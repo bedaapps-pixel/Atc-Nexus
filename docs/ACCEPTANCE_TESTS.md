@@ -1,0 +1,35 @@
+# Acceptance Tests
+
+Run: `cd backend && python -m pytest`. Status as of 19 Dec 2026: **52 passed**.
+
+| Scenario | Test | Status |
+|---|---|---|
+| MASTER Test 1 FIFO | `test_fifo_basic_test1` | Pass |
+| MASTER Test 2 / A20 QC hold | `test_qc_hold_test2_and_a20` | Pass |
+| MASTER Test 3, A27–A29, A54 dates | `test_receipt_usable_dates` | Pass |
+| MASTER Test 4 / Annex D | `test_annex_d_fixture`, `test_end_to_end_from_excel` | Pass |
+| MASTER Test 5 / A30 / A52 overdue | `test_a30_a52_overdue_credit_is_conditional` | Pass |
+| MASTER Test 6 / A53 precision | `test_a53_precision` | Pass |
+| MASTER Test 7 / A50 discrepancy | `test_test7_incoming_discrepancy`, `test_c43_undercount_only_affects_short_or_late_lines` | Pass |
+| MASTER Test 8 cable | `test_cable_worked_example_test8` | Pass |
+| Bushing example | `test_bushing_example` | Pass |
+| A1 | `test_a1_release_one_day_late` | Pass |
+| A5, A25 | `test_a5_a25_same_day_numeric_order` | Pass |
+| A11, A12 | `test_a11_a12_pcon_has_no_preference`, `test_identical_numeric_rank_makes_pool_unresolved` | Pass |
+| A17 | `test_a17_states` | Pass |
+| A18 / C11 | `test_a18_c11_no_component_lines`, `test_no_material_lines` | Pass |
+| A19 | `test_a19_hold_equals_total_deducted_once_across_pool` | Pass |
+| A23 | `test_a23_reservations_irrelevant` | Pass |
+| A26, I09 | `test_a26_weekly_keeps_need_date_gap`, `test_views_reconcile_month_end` | Pass |
+| A34, A35, A36 | receipt and stock code/status tests | Pass |
+| A37 | `test_a37_negative_opening` | Pass |
+| A38 | `test_a38_linked_semi_fg_child` | Pass |
+| A40 | `test_a40_zero_and_unknown_quantities` | Pass |
+| A41, A42 | backlog tests | Pass |
+| A46 | `test_a46_data_issue_dominates_but_keeps_shortage` | Pass |
+| A49 | `test_a49_exclusions_change_status_not_ledger` | Pass |
+| D54 / I04 (engine part) | `test_d54_missing_code_flags_order_and_allocates_rest` | Pass |
+| Missing vs zero stock, unit mismatch | `test_missing_stock_is_unknown_not_zero`, `test_unit_mismatch_is_unknown` | Pass |
+| Ingest: role detection, missing HM01, formulas | `tests/ingest/test_workbooks.py` | Pass |
+| A2–A4, A6–A10, A13–A16, A21–A22, A24, A31–A33, A39, A43–A45, A47–A48, A51 | Covered implicitly or need Data Center / UI layers | Pending |
+| I01–I10 integration | Need Django, Celery and UI | Pending |

@@ -1,0 +1,80 @@
+# Business Rules
+
+Rule version: `2026.12.1` (`backend/nexus_engine/rules.py`). Any change requires an owner decision, a version bump and a regression test.
+
+## Owner decisions (19 Dec 2026)
+| # | Decision |
+|---|---|
+| Q2 | Stack as specified in MASTER_PROMPT (Django/DRF/PostgreSQL/Celery/Redis, React/Vite/Tailwind/shadcn/TanStack) |
+| Q3 | Build order: documents, then calculation engine with acceptance tests, then foundation, then Data Center, then screens |
+| Q4 | Real Odoo workbooks may be used inside the private build environment for reconciliation; never committed |
+| Q5 | C43 discrepancies are flagged in both directions with tolerance 0.001, only where they change a line's coverage (see below) |
+| Q6 | Horizon default 6 months, extendable to 12 in the UI; the engine always allocates all dates |
+| Q7 | Task manager override is an individual `Task Manager` grant; Super Admin has it implicitly |
+| Q8 | Notifications are in-app only in V1 (new revision, task assigned to me, comment on my task) |
+| Q9 | Docker Compose and Ubuntu install guide are delivered; no deployment until hosting is approved |
+| C11 | An eligible MO with zero component rows is Data Issue. An MO with components but no positive material line is No Material Lines |
+
+## Demand (C1, C2, C8–C12, C17, C30–C33, C44)
+- Eligible states: Confirmed, In Progress, To Close. PCON follows identical rules.
+- Material lines: component category root `Raw Material` or `Consumables`. Parents that make Semi-FG stay in scope.
+- Quantity: `Components/Real Quantity` exactly once. Never multiplied, never reduced by U/V, BoM fields are comparison only.
+- Zero quantity is visible and consumes nothing. A missing quantity is unknown.
+- Pool key: exact `(Internal Reference, UoM)`. No unit conversion. No description matching.
+- Demand date: calendar date of MO Start. Starts before the first day of the snapshot month are backlog, folded into the snapshot month once.
+
+## Opening stock (C13–C15, C28–C29, C36)
+`Opening = max(0, signed On Hand − HM01 On Hand)` per pool, once. No inventory row or a different unit makes the pool **unknown**. A hold in a different unit is unknown. `Free To Use`, `Forecasted` and the `Incoming` field never add supply.
+
+## FIFO priority (C16–C18, C35)
+Start date, then numeric order number after the last `/`, then split suffix (`9 < 10 < 10-001 < 10-007 < 10-010 < 11`), then source row. Prefixes never matter. Two different orders with identical date and number, or an order number that cannot be ranked, make the pool **unresolved**: no allocation, Data Issue, reason shown. Partial allocations are kept even if another material blocks the order.
+
+## Receipts (C19–C27, C47)
+- Eligible: Status `Ready`, source `Partner Locations/Vendors`, code, unit, positive open quantity, scheduled date.
+- Scheduled before the Snapshot Date: overdue. Credited once in the snapshot month, no confirmed date, "Overdue Incoming — Delivery Date Unconfirmed".
+- On or after the Snapshot Date: day 1–24 usable next calendar day; day 25–end usable on day 1 of next month.
+
+## Allocation per line
+`S = min(stock left, Q)`, then overdue credit `C`, then dated receipts `D` in usable-date order (including beyond the horizon), then `U = Q − S − C − ΣD`. Identity `Q = S + C + ΣD + U` is asserted for every line; no lot is over-allocated.
+
+## Four shortage measures
+| Measure | Formula |
+|---|---|
+| Gap at Start | `Q − S − D(Start)`; unknown when Start is before the Snapshot Date |
+| Period shortage | `Q − S − C − D(end of need period)` summed per period |
+| Uncovered (purchase) | `U` |
+| Closing balance | previous closing + all eligible receipts usable in the period (+ all overdue open quantity in period 0) − demand. Period 0 opens with usable opening stock |
+
+## Readiness (C39, C45)
+Per line, in order: Data Issue → Uncovered Shortage → Late Material → Covered by Incoming → Ready Now. An order takes the most severe status of its own lines plus lines of linked Semi-FG child orders. Data Issue covers unknown stock, unresolved priority, missing code/quantity (D54), C43 supply risk affecting the line, and full coverage that depends on overdue credit. Ready date: snapshot date for stock-only lines, last usable date for dated lines, unknown otherwise. Days late = `max(0, ready − Start)`; unknown for past Starts covered from stock.
+
+## C43 supply verification (owner decision Q5)
+Compare eligible transfer quantity with inventory `Incoming` per pool. Never add them together.
+- Transfers above control (**overcount** risk) affect lines that use overdue or dated receipts.
+- Control above transfers (**undercount** risk) affect lines that are uncovered, late, or depend on overdue credit.
+Affected lines become Data Issue; purchase and expedite advice for the pool is withheld and a Verify Supply action is shown.
+
+## Linked orders, SEC Item, overlap
+- Child qualifies when it is Semi-FG output, its Source is a different eligible parent, the parent has a positive Semi-FG component with the child's product code, and both share the same nonblank SO line. Cycles are guarded. Child demand is never duplicated.
+- SEC Item: bracketed product code matched to Classification `Code`; a single valid label (not `-`) is Direct; otherwise a unique label from eligible Finished Good orders with the same SO line is Via FG; several are Ambiguous; none is Unassigned. Combined labels such as `7019/7023` stay one label. Product group uses the same method on `Main Product`.
+- MO and PCON sharing SO line and product are flagged for review. Demand is reduced only by approved adjustments with evidence (no self-links, chains or duplicates; capped by original quantities).
+
+## Procurement (selected month range)
+| Action | Rule |
+|---|---|
+| Purchase Required | Σ uncovered of selected lines; supplier Unassigned |
+| Expedite Delivery | Dated quantities usable after the line's Start, per receipt; target = latest receipt date that the availability rule makes usable by the earliest affected Start; days = scheduled − target; a past target is flagged |
+| Late Delivery | Every overdue open lot (always listed when the range starts at the snapshot month) with credit allocated to selected lines and days overdue |
+| QC Hold Review | Positive hold with purchase, late-credit or expedite exposure. Potential relief = min(worst month-end deficit in range, held); never credited |
+| Verify Supply | C43 risk affecting selected lines |
+| Data Issue | Unresolved pool with selected demand |
+Supplier origin: `Saudi Arabia` → Local, other named country → Import, blank/Unknown/N/A/`-` → Unknown.
+
+## Global exclusions (C40–C42)
+Shared list of reviewed full codes. Suppresses readiness impact, alerts and procurement actions only. Demand, stock use, receipts and balances are unchanged.
+
+## Precision
+Decimal everywhere; display up to two decimals; never hide a shortage that rounds to zero.
+
+## Reconciliation against the earlier pilot (16 Dec 2026 data)
+With the pilot's one-direction C43 check, the engine reproduces the pilot exactly: Ready Now 1,790, Covered 364, Late 98, Uncovered 2,946, Data Issue 3,922 + 23 (C11), No Material Lines 111 − 23. Purchase 350, Expedite 67, Late Delivery 271 materials. With the approved Q5 rule, 39 undercount pools move about 720 orders from Uncovered/Late to Data Issue and withhold purchase advice for 20 materials.

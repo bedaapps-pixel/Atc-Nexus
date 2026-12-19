@@ -1,0 +1,61 @@
+"""Synthetic Odoo exports for the Annex D end-to-end fixture (artificial names only)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from openpyxl import Workbook
+
+from nexus_engine.ingest.workbooks import MO_DETAIL, MO_HEADER, TRANSFER_DETAIL, TRANSFER_HEADER
+
+MO_COLUMNS = MO_HEADER[:13] + MO_DETAIL[:4] + ["Components/Product/Name", "Quantity Produced"] + MO_DETAIL[5:]
+STOCK_HEADERS = [
+    "Product Category", "Internal Reference", "Name", "Quantity On Hand", "Unit of Measure",
+    "Forecasted Quantity", "Incoming", "Outgoing", "Free To Use Quantity", "Cost", "Sales\xa0Price",
+]
+
+
+def _save(path: Path, headers: list[str], rows: list[dict], title: str = "Sheet1") -> Path:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = title
+    ws.append(headers)
+    for r in rows:
+        ws.append([r.get(h) for h in headers])
+    wb.save(path)
+    return path
+
+
+def write_annex_d(folder: Path, *, include_hold: bool = True, formula: bool = False) -> list[Path]:
+    mo_rows = []
+    for ref, start, so, qty in [("P/PCON/00001", datetime(2026, 12, 3, 9, 30), "S-A", 8), ("P/MO/00002", datetime(2026, 12, 5, 14, 0), "S-B", 7)]:
+        mo_rows.append(
+            {
+                "Reference": ref, "Product Category": "Finished Good / TX", "Product": "[FG-X] Test assembly",
+                "Start": start, "Quantity To Produce": 1, "Product Unit of Measure": "PC", "SO Line Serial No": so,
+                "State": "Confirmed", "Components/Product/Product Category": "Raw Material / Wire",
+                "Components/Product/Internal Reference": "RM-01", "Components/Product/Name": "Test wire",
+                "Components/Real Quantity": "=8" if formula and qty == 8 else qty, "Components/UoM": "KG",
+            }
+        )
+    files = [_save(folder / "orders.xlsx", MO_COLUMNS, mo_rows)]
+    stock = [
+        {"Product Category": "Raw Material / Wire", "Internal Reference": "RM-01", "Name": "Test wire", "Quantity On Hand": 12, "Unit of Measure": "KG", "Incoming": 6, "Free To Use Quantity": 999},
+        {"Product Category": "Raw Material / Wire", "Internal Reference": "RM-02", "Name": "Other wire", "Quantity On Hand": 0, "Unit of Measure": "KG", "Incoming": 0},
+    ]
+    files.append(_save(folder / "zz_inventory.xlsx", STOCK_HEADERS, stock))
+    if include_hold:
+        files.append(_save(folder / "aa_hold.xlsx", STOCK_HEADERS, [{**stock[0], "Quantity On Hand": 2, "Incoming": 0}]))
+    transfers = [
+        {"Reference": "TEST/IN/01", "Source Location": "Partner Locations/Vendors", "Destination Location": "RM01/Input", "Source Document": "PO-01",
+         "Scheduled Date": datetime(2026, 12, 6, 3, 0), "Status": "Ready", "Contact": "Test Vendor", "Contact/Country": "Saudi Arabia",
+         "Operations/Product Category": "Raw Material / Wire", "Operations/Product/Internal Reference": "RM-01", "Operations/Product/Name": "Test wire",
+         "Operations/Product": "[RM-01] Test wire", "Operations/Quantity": 4, "Operations/Unit of Measure": "KG"},
+        {"Operations/Product Category": "Raw Material / Wire", "Operations/Product/Internal Reference": "RM-01", "Operations/Product/Name": "Test wire",
+         "Operations/Product": "[RM-01] Test wire", "Operations/Quantity": 2, "Operations/Unit of Measure": "KG"},
+    ]
+    files.append(_save(folder / "transfers.xlsx", TRANSFER_HEADER + TRANSFER_DETAIL, transfers))
+    ref_headers = ["Odoo_Category", "Code", "Odoo_Desc.", "Main Product", "Porduct Type", "Product Category", "kVA", "SEC item", "Single/Dual", "kV"]
+    files.append(_save(folder / "classification.xlsx", ref_headers, [{"Odoo_Category": "Finished Good", "Code": "FG-X", "Main Product": "TX", "SEC item": "TEST-01"}], "Classification_Reference"))
+    return files

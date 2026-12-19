@@ -1,0 +1,20 @@
+# Design System
+
+| Token | Light | Dark |
+|---|---|---|
+| Navy (brand) | `#10243E` | `#E6EDF7` |
+| Primary | `#2563EB` | `#60A5FA` |
+| Accent teal | `#0D9488` | `#2DD4BF` |
+| Background | `#F6F8FB` | `#0B1220` |
+| Surface | `#FFFFFF` | `#111A2B` |
+| Text | `#172033` | `#E5E9F0` |
+| Secondary text | `#64748B` | `#94A3B8` |
+| Border | `#E2E8F0` | `#1F2A3D` |
+| Success / Ready Now | `#059669` | `#34D399` |
+| Covered by Incoming | `#2563EB` | `#60A5FA` |
+| Warning / Late Material | `#D97706` | `#FBBF24` |
+| Danger / Uncovered | `#DC2626` | `#F87171` |
+| Data Issue | `#7C3AED` | `#A78BFA` |
+| No Material Lines | `#64748B` | `#94A3B8` |
+
+Typography: Inter, 13 px base in tables, `font-variant-numeric: tabular-nums` for all quantities and dates. Status is always color + label + icon. Unknown is shown as `—` with tooltip "Unknown", never `0`. Negative balances are red text, not filled cells. The green Excel button sits at the same upper-right position on every operational page. Layout: collapsible sidebar, top bar (breadcrumb, Ctrl+K search, active snapshot, notifications, user menu), compact filter bar, reusable side panel with back stack.
