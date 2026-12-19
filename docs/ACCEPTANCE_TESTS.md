@@ -1,6 +1,6 @@
 # Acceptance Tests
 
-Run: `cd backend && python -m pytest`. Status as of 19 Dec 2026: **52 passed**.
+Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 19 Dec 2026: **90 backend + 14 frontend passed; e2e 15 checks passed**.
 
 | Scenario | Test | Status |
 |---|---|---|
@@ -32,4 +32,8 @@ Run: `cd backend && python -m pytest`. Status as of 19 Dec 2026: **52 passed**.
 | Missing vs zero stock, unit mismatch | `test_missing_stock_is_unknown_not_zero`, `test_unit_mismatch_is_unknown` | Pass |
 | Ingest: role detection, missing HM01, formulas | `tests/ingest/test_workbooks.py` | Pass |
 | A2–A4, A6–A10, A13–A16, A21–A22, A24, A31–A33, A39, A43–A45, A47–A48, A51 | Covered implicitly or need Data Center / UI layers | Pending |
-| I01–I10 integration | Need Django, Celery and UI | Pending |
+| I08 server-side denial, session revocation on deactivation | `tests/api/test_users.py`, `frontend/e2e/run.mjs` | Pass |
+| Role × capability matrix (handover p.21) | `tests/api/test_capabilities.py` | Pass |
+| Sign-in, CSRF, lockout, forced password change, logout | `tests/api/test_auth.py`, e2e | Pass |
+| Last administrator protection, stale edit refusal | `tests/api/test_users.py` | Pass |
+| I01–I07, I09 (UI part), I10 | Need Data Center, screens and tasks | Pending |

@@ -3,21 +3,43 @@
 Material planning and decision-support platform built on Odoo Excel exports for transformer, substation and meter-box manufacturing.
 
 ## Status
-Phase 0 (documents) and the calculation engine are complete. See `docs/PROGRESS.md`.
+Phase 0 (documents), the calculation engine and Phase 1 (foundation: accounts, permissions, audit, app shell, Docker) are complete. See `docs/PROGRESS.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Repository
 ```
 backend/
+  config/            Django settings, URLs, Celery
+  apps/              core (health, rules), accounts (users, grants, sessions), audit
   nexus_engine/      deterministic planning engine (framework-free)
-    ingest/          workbook role detection and validation
   scripts/           reconcile.py — control totals for a folder of exports
-  tests/             engine acceptance tests and synthetic Excel fixtures
-docs/                understanding, business rules, architecture, DB, API, design, matrix, plan, tests, progress
+  tests/             engine acceptance, ingest and API tests
+frontend/            React + Vite SPA (Tailwind, Radix/shadcn-style UI, TanStack Query/Table)
+docs/                understanding, business rules, architecture, DB, API, design, matrix, plan, tests, progress, deployment
+scripts/             docker-smoke.sh — builds the stack and proves sign-in through Nginx
 ```
 
-## Run the tests
+## Develop
 ```bash
-cd backend && pip install -r requirements-dev.txt && python -m pytest
+docker compose -f docker-compose.dev.yml up -d          # PostgreSQL + Redis
+cd backend && pip install -r requirements-dev.txt
+DJANGO_DEBUG=1 POSTGRES_PASSWORD=devpass python manage.py migrate
+DJANGO_DEBUG=1 POSTGRES_PASSWORD=devpass python manage.py create_owner --username owner --full-name "Owner"
+DJANGO_DEBUG=1 POSTGRES_PASSWORD=devpass python manage.py runserver
+```
+```bash
+cd frontend && npm install && npm run dev               # http://localhost:5173, proxies /api to :8000
 ```
 
-Operational workbooks, credentials and supplier data must never be committed (`.gitignore` blocks `*.xlsx`).
+## Test
+```bash
+cd backend && DJANGO_DEBUG=1 POSTGRES_PASSWORD=devpass python -m pytest
+```
+```bash
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+```
+Browser check against a running stack (see the header of `frontend/e2e/run.mjs`): `npm run e2e`.
+
+## Deploy
+`docs/DEPLOYMENT.md` (Ubuntu + Docker Compose). Nothing is deployed until hosting is approved.
+
+Operational workbooks, credentials and supplier data must never be committed (`.gitignore` blocks `*.xlsx`, `.env`).

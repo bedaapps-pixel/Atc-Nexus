@@ -8,7 +8,7 @@ Rule version: `2026.12.1` (`backend/nexus_engine/rules.py`). Any change requires
 | Q2 | Stack as specified in MASTER_PROMPT (Django/DRF/PostgreSQL/Celery/Redis, React/Vite/Tailwind/shadcn/TanStack) |
 | Q3 | Build order: documents, then calculation engine with acceptance tests, then foundation, then Data Center, then screens |
 | Q4 | Real Odoo workbooks may be used inside the private build environment for reconciliation; never committed |
-| Q5 | C43 discrepancies are flagged in both directions with tolerance 0.001, only where they change a line's coverage (see below) |
+| Q5 | C43 discrepancies are flagged in both directions with tolerance 0.001, only where they change a line's coverage (see below). Reconfirmed by the owner on 19 Dec 2026 after seeing the impact (~720 orders to Data Issue, purchase advice withheld for 20 materials) |
 | Q6 | Horizon default 6 months, extendable to 12 in the UI; the engine always allocates all dates |
 | Q7 | Task manager override is an individual `Task Manager` grant; Super Admin has it implicitly |
 | Q8 | Notifications are in-app only in V1 (new revision, task assigned to me, comment on my task) |

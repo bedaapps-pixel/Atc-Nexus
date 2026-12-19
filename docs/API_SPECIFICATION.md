@@ -1,12 +1,15 @@
 # API Specification (DRF, `/api/v1/`)
 
-Session authentication (HttpOnly, Secure, SameSite=Lax) with CSRF on unsafe methods. Every planning request includes `revision`; a stale revision returns `409 stale_revision` with the active revision.
+Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, eight hours; stored server-side as a SHA-256 digest) with CSRF on unsafe methods. No session → 401; a pending temporary password → 403 `password_change_required` on everything except auth endpoints; missing capability → 403 `permission_denied`. Every planning request includes `revision`; a stale revision returns `409 stale_revision` with the active revision.
 
 | Method & path | Purpose | Permission |
 |---|---|---|
-| `POST auth/login`, `POST auth/logout`, `GET auth/me`, `POST auth/password` | Session lifecycle | — |
-| `GET/POST users`, `PATCH users/{id}`, `POST users/{id}/reset-password` | Accounts and grants | Super Admin |
-| `GET audit` | Activity log | Super Admin |
+| `GET auth/csrf` | Sets the `nexus_csrf` cookie echoed in `X-CSRFToken` | public |
+| `POST auth/login` | Sign in (CSRF required, rate-limited per address, locked per username after repeated failures). 401 `invalid_credentials`, 429 when locked | public |
+| `POST auth/logout`, `GET auth/me`, `PATCH auth/me/preferences` (`theme`, `sidebar_collapsed`), `POST auth/password` (`current_password`, `new_password`) | Session lifecycle; reachable while a temporary password is pending | signed in |
+| `GET rules` | Fixed planning rules and rule version, read-only | signed in |
+| `GET/POST users/`, `GET/PATCH users/{id}`, `POST users/{id}/reset-password` | Accounts and grants. Create and reset return `temporary_password` once. PATCH accepts `expected_updated_at` (409 `stale_record`). 422 `last_admin`, `self_change`, `grant_not_allowed`, `username_taken` | Super Admin |
+| `GET audit/` (`action` prefix, `actor`, `result`, `target_type`, `from`, `to`, `page`) | Activity log | Super Admin |
 | `GET snapshots`, `GET snapshots/active` | History and freshness | any |
 | `POST imports` (multipart: files[], snapshot_date) | Start validation + proposed calculation (Celery) | publish_data |
 | `GET imports/{id}` | Progress, roles, row counts, issues, proposed summary | publish_data |

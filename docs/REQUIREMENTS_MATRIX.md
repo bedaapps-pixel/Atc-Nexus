@@ -23,6 +23,8 @@
 | Global exclusions | C40–C42 | `readiness.assess`, `procurement` | A49 | Engine done; persistence pending |
 | Workbook validation | MASTER §9 | `ingest.workbooks` | ingest tests | Done (engine) |
 | Snapshot publish/restore, revisions | MASTER §10 | Django `snapshots` app | I02, I03 | Pending |
-| Auth, roles, grants, audit | MASTER §29 | Django `accounts`, `audit` | I08 | Pending |
+| Auth, roles, grants, audit | MASTER §29, handover p.21 | `apps/accounts`, `apps/audit`, Users and Activity Log screens | I08, `tests/api`, e2e | Done |
+| Read-only rules, personal appearance | Handover p.22 | `GET rules`, Settings screen, `auth/me/preferences` | API + e2e | Done |
+| App shell: sidebar, top bar, Ctrl+K, themes, narrow screens | MASTER §30, handover p.18 | `frontend/src/layout` | Vitest + e2e | Done |
 | Screens, reports, Excel, tasks | MASTER §20–28 | frontend + apps | — | Pending |
-| Docker, Nginx, backups | MASTER §36 | `infrastructure/` | — | Pending |
+| Docker, Nginx, backups | MASTER §36, Q9 | `docker-compose.yml`, `frontend/nginx.conf`, `docs/DEPLOYMENT.md` | `scripts/docker-smoke.sh` in CI | Done (not deployed) |

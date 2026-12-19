@@ -5,9 +5,10 @@ Planning data is per snapshot and immutable once published. Users, permissions, 
 ## Permanent
 | Table | Key columns |
 |---|---|
-| `accounts_user` | username, full_name, role (super_admin/engineer/viewer), is_active, must_change_password, last_login, position, department, email |
-| `accounts_grant` | user, permission (`publish_data`, `manage_exclusions`, `export_reports`, `task_manager`) — unique (user, permission) |
-| `audit_event` | actor, at, action, result, target_type, target_id, detail JSONB |
+| `accounts_user` | username (lower-case, unique), full_name, role (super_admin/engineer/viewer), is_active, must_change_password, password (hash only), password_changed_at, last_login, position, department, email, preferences JSONB (theme, sidebar), date_joined, updated_at (edit version) |
+| `accounts_usersession` | session_key = SHA-256 digest of the cookie, session_data, expire_date, user — rows are deleted on logout, reset and deactivation |
+| `accounts_grant` | user, permission (`publish_data`, `manage_exclusions`, `export_reports`, `task_manager`), granted_by, granted_at — unique (user, permission); allowed grants per role in `capabilities.GRANTABLE` |
+| `audit_auditevent` | at, actor (nullable for failed sign-in and console), actor_name, action, result (success/failure/denied), target_type, target_id, target_label, ip_address, detail JSONB without secrets — append-only |
 | `exclusions_revision` | number, actor, at, reason |
 | `exclusions_code` | code, active, added_in, removed_in, actor, reason — history kept |
 | `demand_adjustment` | snapshot, keep_line, reduce_line, qty, evidence, approved_by |

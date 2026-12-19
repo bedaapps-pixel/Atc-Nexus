@@ -4,8 +4,8 @@
 |---|---|---|---|
 | 0 | Understanding, rules, architecture, DB/API design, matrix | Documents in `docs/` | Done |
 | 3 (first, per owner decision Q3) | Engine: ingest, allocation, projection, readiness, procurement | Acceptance tests pass; real export reconciles with pilot | Done |
-| 1 | Django project, accounts/grants/audit, Celery/Redis, Docker dev + prod, React shell, design tokens, navigation, themes | Login works end to end in Docker; API auth tests | Next |
-| 2 | Data Center: upload, role detection UI, validation report, background calculation, preview, atomic publish, restore, Data Quality, Snapshot History | I02–I04 pass | |
+| 1 | Django project, accounts/grants/audit, Celery/Redis, Docker dev + prod, React shell, design tokens, navigation, themes | Login works end to end in Docker; API auth tests | Done (Docker smoke runs in CI) |
+| 2 | Data Center: upload, role detection UI, validation report, background calculation, preview, atomic publish, restore, Data Quality, Snapshot History | I02–I04 pass | Next |
 | 4 | Material Plan, Explorer, MO Readiness, Shortage Analysis, side panel drill-down, Global Exclusions | Screens read only persisted results | |
 | 5 | Procurement follow-up and tabs, follow-up tasks from actions | Counts reconcile with engine | |
 | 6 | Report center, Excel layouts, saved reports | I05, I10; Excel opens without repair | |
