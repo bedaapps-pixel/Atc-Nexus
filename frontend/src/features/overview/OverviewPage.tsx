@@ -3,19 +3,17 @@ import { Link } from "react-router";
 import { Card, Spinner } from "@/components/ui/states";
 import { ACTION_LABEL, formatCount, READINESS } from "@/features/datacenter/api";
 import { favoriteUrl, useFavorites } from "@/features/favorites/api";
-import { rangeOf, type RangeValue, type Status, useFilters } from "@/features/planning/api";
+import { MOST_ORDERS, rangeOf, type RangeValue, type Status, useFilters } from "@/features/planning/api";
 import { usePanel } from "@/features/planning/panel";
-import { ActionBadge, LinkButton, MiniTable, PlanError, QtyText, RangePicker, StatusBadge, StatusIcon } from "@/features/planning/parts";
+import { ActionBadge, LinkButton, MiniTable, PlanError, QtyButton, QtyText, RangePicker, StatusBadge, StatusIcon } from "@/features/planning/parts";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { About, PageBody } from "@/layout/Page";
-import { formatDate } from "@/lib/format";
+import { formatDate, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { listUrl, type Overview, useOverview } from "./api";
 import { STATUS_COLOR } from "./colors";
 import { QUICK_FILTERS } from "./quickFilters";
 import { ReadinessChart } from "./ReadinessChart";
-
-const plural = (count: number, one: string) => `${formatCount(count)} ${one}${count === 1 ? "" : "s"}`;
 
 /** Never rounds a few orders to 0% or almost all of them to 100%. */
 function shareText(share: number): string {
@@ -67,6 +65,31 @@ function Kpis({ data, range }: Props) {
   );
 }
 
+interface TodoProps {
+  label: string;
+  hint?: string;
+  step: string;
+  color: string;
+  count: number;
+  to: string;
+  className?: string;
+}
+
+function Todo({ label, hint, step, color, count, to, className }: TodoProps) {
+  return (
+    <li className="flex flex-1">
+      <Link to={to} title={hint} className={cn("flex min-h-16 flex-1 items-center gap-3 px-4 py-2 -outline-offset-2 hover:bg-surface-2", className)}>
+        <span aria-hidden className="h-9 w-1 shrink-0 rounded-full" style={{ background: count ? color : "var(--border)" }} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-medium leading-[18px]">{label}</span>{" "}
+          <span className="block text-xs leading-4 text-muted">{step}</span>
+        </span>{" "}
+        <span className={cn("num text-[17px] font-semibold", !count && "text-muted")}>{formatCount(count)}</span>
+      </Link>
+    </li>
+  );
+}
+
 /** The open issues someone can act on today, each with the next step and the list behind its number. */
 function ActionCenter({ data, range }: Props) {
   return (
@@ -76,20 +99,21 @@ function ActionCenter({ data, range }: Props) {
           if (!f.todo) return null;
           const count = f.count(data);
           const outside = f.snapshotMonth && range.first > 0;
-          return (
-            <li key={f.label} className="flex flex-1">
-              <Link to={f.to(range)} title={f.hint} className="flex min-h-16 flex-1 items-center gap-3 px-4 py-2 -outline-offset-2 hover:bg-surface-2">
-                <span aria-hidden className="h-9 w-1 shrink-0 rounded-full" style={{ background: count ? f.todo.color : "var(--border)" }} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium leading-[18px]">{f.label}</span>{" "}
-                  <span className="block text-xs leading-4 text-muted">{outside ? "Counted in the snapshot month, outside this period" : count ? f.todo.step : "Nothing to do now"}</span>
-                </span>{" "}
-                <span className={cn("num text-[17px] font-semibold", !count && "text-muted")}>{formatCount(count)}</span>
-              </Link>
-            </li>
-          );
+          const step = outside ? "Counted in the snapshot month, outside this period" : count ? f.todo.step : "Nothing to do now";
+          return <Todo key={f.label} label={f.label} hint={f.hint} step={step} color={f.todo.color} count={count} to={f.to(range)} />;
         })}
       </ul>
+      {data.causes.length > 0 && (
+        <>
+          <h3 className="-mx-4 flex items-baseline justify-between gap-3 border-t border-border bg-surface-2 px-4 py-1.5 text-[13px] font-medium">Data issue orders, by cause <span className="num">{formatCount(data.status_counts.data_issue ?? 0)}</span></h3>
+          <ul aria-label="Data issue orders, by cause" className="-mx-4 flex flex-col divide-y divide-border border-t border-border">
+            {data.causes.map((c) => (
+              <Todo key={c.key} className="min-h-12 py-1.5" label={c.label} step={c.next_step} color="var(--fill-issue)" count={c.count} to={listUrl("/mo-readiness", range, { status: "data_issue", cause: c.key })}
+                hint={c.also_blocked ? `${formatCount(c.also_blocked)} of these orders also wait for material that is short or late` : undefined} />
+            ))}
+          </ul>
+        </>
+      )}
     </Panel>
   );
 }
@@ -118,7 +142,16 @@ function CriticalMaterials({ data, range }: Props) {
                 </Link>
               ),
             },
-            { header: "Quantity", right: true, cell: (c) => (c.quantity === null ? "—" : <><QtyText value={c.quantity} /> <span className="inline-block max-w-14 truncate align-bottom text-xs leading-5 text-muted 2xl:max-w-none" title={c.uom}>{c.uom}</span></>) },
+            { header: "Quantity", right: true, cell: (c) => {
+              if (c.quantity === null) return "—";
+              const figure = c.figure ?? undefined;
+              return (
+                <>
+                  {figure ? <QtyButton quiet value={c.quantity} label={`${ACTION_LABEL[c.action]} ${c.code}`} onClick={() => open({ kind: "material", code: c.code, uom: c.uom, range, figure })} /> : <QtyText value={c.quantity} />}{" "}
+                  <span className="inline-block max-w-14 truncate align-bottom text-xs leading-5 text-muted 2xl:max-w-none" title={c.uom}>{c.uom}</span>
+                </>
+              );
+            } },
             { header: "Orders", right: true, cell: (c) => formatCount(c.affected_count) },
             { header: "First needed", cell: (c) => <span className="num whitespace-nowrap">{formatDate(c.earliest_need)}</span> },
           ]}
@@ -158,21 +191,21 @@ function Suppliers({ data, range }: Props) {
   const top = data.suppliers.slice(0, SUPPLIERS);
   const none = range.first > 0 ? "Overdue deliveries are counted in the snapshot month, which is not in this period." : "No overdue deliveries in this period.";
   return (
-    <Panel title="Overdue suppliers" note="By late receipts" className="xl:flex-1">
+    <Panel title="Overdue suppliers" note="By waiting orders" className="xl:flex-1">
       {top.length === 0 ? <p className="text-[13px] text-muted">{none}</p> : (
         <ol className="-mx-2 flex flex-1 flex-col">
           {top.map((s) => (
             <li key={s.supplier} className="flex max-h-16 flex-1">
-              <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier })} className="grid w-full content-center grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded px-2 py-0.5 text-[13px] hover:bg-surface-2">
+              <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier, sort: MOST_ORDERS })} className="grid w-full content-center grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded px-2 py-0.5 text-[13px] hover:bg-surface-2">
                 <span className="truncate" title={s.supplier}>{s.supplier}</span>{" "}
-                <span className="num font-semibold" title={plural(s.receipts, "late receipt")}>{formatCount(s.receipts)}</span>{" "}
-                <span className="num col-span-2 text-xs text-muted">Up to {plural(s.max_days, "day")} late, {plural(s.orders, "order")}</span>
+                <span className="num font-semibold" title={`${plural(s.orders, "order")} waiting`}>{formatCount(s.orders)}</span>{" "}
+                <span className="num col-span-2 text-xs text-muted">{plural(s.receipts, "late receipt")}, up to {plural(s.max_days, "day")}</span>
               </Link>
             </li>
           ))}
         </ol>
       )}
-      {data.supplier_count > top.length && <Link className="link mt-1.5 w-fit text-[13px]" to={listUrl("/procurement", range, { action: "late" })}>See all {formatCount(data.supplier_count)} suppliers</Link>}
+      {data.supplier_count > top.length && <Link className="link mt-1.5 w-fit text-[13px]" to={listUrl("/procurement", range, { action: "late", sort: MOST_ORDERS })}>See all {formatCount(data.supplier_count)} suppliers</Link>}
     </Panel>
   );
 }

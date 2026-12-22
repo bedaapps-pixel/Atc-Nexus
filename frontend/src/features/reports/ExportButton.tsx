@@ -4,16 +4,20 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { type ReportConfig, useExport } from "./api";
 
+function ExcelButton({ busy, ready, children, ...props }: { busy: boolean; ready: boolean } & React.ComponentProps<typeof Button>) {
+  return (
+    <Button variant="excel" loading={busy} disabled={!ready} title="Export all matching records to Excel" {...props}>
+      {!busy && <FileSpreadsheet />} Excel{children}
+    </Button>
+  );
+}
+
 /** The green Excel button of a screen: every record that matches its current filters, not only the page shown. */
 export function ExportButton({ report, title, ...config }: { report: string; title?: string } & Partial<ReportConfig>) {
   const { data: me } = useMe();
   const { start, busy, ready } = useExport();
   if (!me?.capabilities.includes("export_reports")) return null;
-  return (
-    <Button variant="excel" loading={busy} disabled={!ready} title="Export all matching records to Excel" onClick={() => void start(report, config, title)}>
-      {!busy && <FileSpreadsheet />} Excel
-    </Button>
-  );
+  return <ExcelButton busy={busy} ready={ready} onClick={() => void start(report, config, title)} />;
 }
 
 /** The same button for a screen with more than one workbook. */
@@ -24,9 +28,7 @@ export function ExportMenu({ options, ...config }: { options: { report: string; 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="excel" loading={busy} disabled={!ready} title="Export all matching records to Excel">
-          {!busy && <FileSpreadsheet />} Excel <ChevronDown />
-        </Button>
+        <ExcelButton busy={busy} ready={ready}> <ChevronDown /></ExcelButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
         {options.map((o) => (

@@ -46,6 +46,9 @@ def test_every_number_equals_its_drill_down(owner, viewer, seed_value, rng):
         assert n == count("plan/orders", status=status)
     for action, n in body["material_counts"].items():
         assert n == count("plan/shortages", action=action)
+    assert sum(c["count"] for c in body["causes"]) == body["status_counts"].get("data_issue", 0)
+    for c in body["causes"]:
+        assert c["count"] == count("plan/orders", cause=c["key"])
     assert body["awaiting"] == count("plan/orders", awaiting="1")
     assert [m["offset"] for m in body["months"]] == list(range(rng["first"], rng["last"] + 1))
     for m in body["months"]:
@@ -57,6 +60,10 @@ def test_every_number_equals_its_drill_down(owner, viewer, seed_value, rng):
     for x in body["exposure"]:
         for action in ("late", "expedite"):
             assert x[action] == count("procurement/actions", action=action, origin=x["origin"])
+    for c in body["critical"]:  # the sum that opens must end in the number selected
+        if c["figure"]:
+            m = get(viewer, "plan/material", code=c["code"], uom=c["uom"], **rng)
+            assert m["incoming_conditional" if c["figure"] == "conditional" else c["figure"]] == c["quantity"]
     listed = get(viewer, "plan/shortages", **rng)["results"][:10]
     assert [(c["code"], c["affected_count"]) for c in body["critical"]] == [(r["code"], r["affected_count"]) for r in listed]
 

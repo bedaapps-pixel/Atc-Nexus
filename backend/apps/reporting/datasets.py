@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from django.http import QueryDict
 
-from apps.planning import procurement, queries
+from apps.planning import causes, procurement, queries
 from apps.planning.queries import Range
 from apps.snapshots.models import ImportBatch
 from apps.tasks import views as tasks
@@ -274,13 +274,17 @@ orders = Dataset(
      Column("issue_count", "Data Issues", text("issue_count"), "int"),
      Column("children", "Child Orders", text("children"), "list"),
      Column("excluded_codes", "Excluded Materials", text("excluded_codes"), "list"),
-     Column("notes", "Notes", _order_notes, "list")),
+     Column("notes", "Notes", _order_notes, "list"),
+     Column("cause", "Data Issue Cause", text("cause_label")),
+     Column("next_step", "Data Issue Next Step", text("next_step"))),
     (Filter("search", "Search", single=True), Filter("material", "Uses material", single=True), *ORDER_SCOPE,
      Filter("state", "State"), Filter("status", "Readiness", READINESS_LABEL),
+     Filter("cause", "Data issue cause", causes.LABEL),
      Filter("awaiting", "Awaiting delivery", {"1": "Yes"}, single=True),
      Filter("one_blocker", "One blocker only", {"1": "Yes"}, single=True),
      Filter("overlap", "Overlap to review", {"1": "Yes"}, single=True)),
     (Group("status", "Readiness", "status", lambda x: READINESS_LABEL.get(x["status"], x["status"])),
+     Group("cause", "Data Issue Cause", "cause", named("cause_label")),
      Group("product_group", "Product Group", "product_group", named("product_group")),
      Group("sec_item", "SEC Item", "sec_item", named("sec_item")),
      Group("state", "State", "state", named("state"))),
@@ -289,6 +293,7 @@ orders = Dataset(
      "Orders whose Start date has passed, and orders without a Start date, are listed in the snapshot month.",
      "Remaining Material columns are filled only with the One blocker only filter. Missing Qty is what no supply covers "
      "by the Start date, or what is not in stock when that date has passed. It is empty when the data is uncertain.",
+     "Each Data issue order has one cause. It can also wait for material that is short or late.",
      EXCLUDED_NOTE, UNITS_NOTE),
     default_sort="start,order_ref")
 

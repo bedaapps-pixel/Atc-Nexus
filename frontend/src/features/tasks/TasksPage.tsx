@@ -11,10 +11,9 @@ import { LinkButton, SearchBox, Segments } from "@/features/planning/parts";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { Toolbar } from "@/components/ui/toolbar";
 import { PageHeader, Workspace } from "@/layout/Page";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, plural } from "@/lib/format";
 import { type Task, type TaskViewName, useTasks } from "./api";
 import { NewTaskDialog } from "./NewTaskDialog";
-import { dayCount } from "./TaskView";
 
 const SIZE = 50;
 
@@ -50,8 +49,8 @@ export function TasksPage() {
       done
         ? { id: "completed_by", header: "Completed by", width: 160, cell: (t) => t.completed_by && <PersonName person={t.completed_by} /> }
         : { id: "assignee", header: "Pending with", width: 160, cell: (t) => <PersonName person={t.assignee} /> },
-      { id: "pending", header: "Pending", width: 100, align: "right", cell: (t) => dayCount(t.pending_days) },
-      { id: "age", header: "Total age", width: 100, align: "right", cell: (t) => dayCount(t.total_age) },
+      { id: "pending", header: "Pending", width: 100, align: "right", cell: (t) => plural(t.pending_days, "day") },
+      { id: "age", header: "Total age", width: 100, align: "right", cell: (t) => plural(t.total_age, "day") },
       { id: "material", header: "Material", width: 160, copy: (t) => t.material_code, cell: (t) => t.material_code || "—" },
       { id: "order", header: "Order", width: 150, copy: (t) => t.order_ref, cell: (t) => t.order_ref || "—" },
       { id: "po", header: "Purchase order", width: 140, copy: (t) => t.po, cell: (t) => t.po || "—" },

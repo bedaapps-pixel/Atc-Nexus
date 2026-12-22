@@ -42,7 +42,7 @@ REPORTS: dict[str, Report] = {r.id: r for r in (
     Report("mo-readiness", "MO Readiness", "Which open orders have their materials, and what blocks the others.",
            "Planning", d.orders,
            ("ref", "status", "product", "start", "blocker_count", "blockers", "ready_date", "days_late",
-            "product_group", "sec_item", "so_line", "order_qty", "product_uom", "state", "notes")),
+            "product_group", "sec_item", "so_line", "order_qty", "product_uom", "state", "notes", "cause", "next_step")),
     Report("last-missing", "Last Missing Material", "Orders that wait for exactly one material.", "Planning", d.orders,
            ("ref", "product", "start", "last_code", "last_name", "last_kind", "last_required", "last_missing_qty",
             "last_uom", "last_expected", "last_reasons", "product_group", "sec_item"), {"one_blocker": ["1"]}),

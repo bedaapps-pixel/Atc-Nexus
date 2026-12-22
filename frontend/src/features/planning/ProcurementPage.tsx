@@ -11,10 +11,10 @@ import type { TaskDefaults } from "@/features/tasks/api";
 import { NewTaskDialog } from "@/features/tasks/NewTaskDialog";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
-import { formatDate } from "@/lib/format";
-import { type Action, type FollowUp, type FollowUpGroup, ORIGINS, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan } from "./api";
+import { formatDate, plural } from "@/lib/format";
+import { type Action, byMostOrders, type FollowUp, type FollowUpGroup, MOST_ORDERS, ORIGINS, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan } from "./api";
 import { usePanel } from "./panel";
-import { ActionBadge, CopyButton, FilterBar, LinkButton, OrderLinks, PlanError, QtyText, RangePicker, ReceiptsLink, SearchBox, Segments } from "./parts";
+import { ActionBadge, CopyButton, FilterBar, LinkButton, OrderLinks, PlanError, QtyText, RangePicker, ReceiptsLink, SearchBox, Segments, Toggle } from "./parts";
 
 const TABS: { value: Action | ""; label: string }[] = [
   { value: "", label: "All actions" },
@@ -45,6 +45,7 @@ export function ProcurementPage() {
   const range = rangeOf(filters);
   const { first, last } = range;
   const sort = filters.get("sort");
+  const byOrders = byMostOrders(sort);
   const mode = filters.get("mode") === "material" ? "material" : "supplier";
   const action = filters.get("action");
   const group = filters.get("group");
@@ -66,11 +67,11 @@ export function ProcurementPage() {
       },
       { id: "action", header: "Action", sort: "action", width: 136, copy: (x) => x.action, cell: (x) => <ActionBadge action={x.action} /> },
       { id: "quantity", header: "Quantity", sort: "quantity", width: 120, align: "right", copy: (x) => x.quantity, cell: (x) => x.action === "verify" ? <span className="text-muted">See reason</span> : <><QtyText value={x.quantity} /> <span className="text-xs text-muted">{x.uom}</span></> },
+      { id: "affected", header: "Orders", sort: "affected_count", width: 84, align: "right", copy: (x) => String(x.affected_count), cell: (x) => x.affected_count },
       { id: "supplier", header: "Supplier", sort: "supplier", width: 220, copy: (x) => x.supplier, cell: (x) => <span title={x.supplier}>{x.supplier === "Unassigned" ? <span className="text-muted">Unassigned</span> : x.supplier}</span> },
       { id: "po", header: "Purchase order", sort: "po", width: 150, copy: (x) => x.po, cell: (x) => (x.po ? <span className="flex items-center justify-between *:min-h-6"><ReceiptsLink by="po" value={x.po} range={at} go={open} /><CopyButton small value={x.po} /></span> : "—") },
       when("earliest_need", "First needed", (x) => x.earliest_need),
       when("target_date", "Receive by", (x) => x.target_date, (x) => x.target_passed && <Badge tone="danger" className="ml-1">Passed</Badge>),
-      { id: "affected", header: "Orders", sort: "affected_count", width: 84, align: "right", copy: (x) => String(x.affected_count), cell: (x) => x.affected_count },
       {
         id: "task", header: "Task", width: 170,
         cell: (x) => x.task
@@ -113,10 +114,11 @@ export function ProcurementPage() {
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <div className="flex shrink-0 flex-col border-b border-border px-4 py-2 md:px-5 lg:w-64 lg:border-b-0 lg:border-r lg:pr-4">
               <Segments label="Group by" value={mode} onChange={(m) => filters.set({ mode: m, group: null })} options={[{ value: "supplier", label: "By supplier" }, { value: "material", label: "By material" }]} />
+              <div className="-ml-1 mt-1"><Toggle label="Most waiting orders first" on={byOrders} onChange={(on) => filters.set({ sort: on ? MOST_ORDERS : null })} /></div>
               <ul aria-label={mode === "supplier" ? "Suppliers" : "Materials"} className="-mx-2 mt-2 max-h-44 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
-                {[{ key: "", label: mode === "supplier" ? "All suppliers" : "All materials", note: "", lines: list.data.groups.reduce((n, g) => n + g.lines, 0) }, ...list.data.groups].map((g) => (
+                {[{ key: "", label: mode === "supplier" ? "All suppliers" : "All materials", note: "", lines: list.data.groups.reduce((n, g) => n + g.lines, 0), orders: undefined }, ...list.data.groups].map((g) => (
                   <li key={g.key} style={{ contentVisibility: "auto", containIntrinsicSize: "auto 28px" }}>
-                    <SideListItem on={group === g.key} count={g.lines} title={g.note || g.label} onClick={() => filters.set({ group: g.key })}>{g.label}</SideListItem>
+                    <SideListItem on={group === g.key} count={byOrders ? g.orders : g.lines} title={[g.note || g.label, g.orders !== undefined && `${plural(g.lines, "line")}, ${plural(g.orders, "order")}`].filter(Boolean).join("\n")} onClick={() => filters.set({ group: g.key })}>{g.label}</SideListItem>
                   </li>
                 ))}
               </ul>
@@ -133,7 +135,7 @@ export function ProcurementPage() {
                 onSort={(s) => filters.set({ sort: s })}
                 busy={list.isPlaceholderData}
                 selectable="codes"
-                note="Counts are follow-up lines. One material can need several."
+                note={byOrders ? "Counts beside the table are the different orders that count on these lines." : "Counts are follow-up lines. One material can need several."}
                 empty={<EmptyState title="Nothing to follow up for this selection" />}
                 expanded={(x) => (
                   <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">

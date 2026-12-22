@@ -330,6 +330,32 @@ def test_order_list_filters_and_counts(owner, viewer):
     assert [(b["code"], b["status"]) for b in parent["blockers"]] == [("CU", "uncovered_shortage")]
 
 
+def test_data_issue_orders_are_split_by_cause(owner, viewer):
+    """Built through the engine, so new wording of a reason there fails here."""
+    f = Fixture(DEC1)
+    f.on_hand("OIL", 0, "L", incoming=30).on_hand("ODD", 0, incoming=99).on_hand("CU", 0, incoming=0)
+    f.receipt("OIL", 30, date(2026, 11, 20), "L", po="PO-1", ref="IN/1").receipt("ODD", 2, date(2027, 1, 4), po="PO-2", ref="IN/2")
+    dec = date(2026, 12, 10)
+    f.order("P/MO/1", dec, ("OIL", 1, "L")).order("P/MO/2", dec, ("OIL", 1, "L"), ("ODD", 1)).order("P/MO/3", dec, ("ODD", 1))
+    f.order("P/MO/4", dec).order("P/MO/5", dec, ("GHOST", 1)).order("P/MO/6", dec, ("OIL", 1, "L"), ("CU", 5))
+    f.order("P/MO/7", dec, ("ODD", 1), ("GHOST", 1)).order("P/MO/8", dec, ("CU", 1))
+    f.on_hand("INK", 0, "L", incoming=2).receipt("INK", 2, date(2026, 11, 20), "L", po="PO-3", ref="IN/3")
+    f.order("P/MO/9", dec, ("INK", 2, "L"), ("INK", 7, "L"))  # one material, one line not confirmed and one short
+    seed(owner, f)
+    body = get(viewer, "plan/orders")
+    assert {r["ref"]: r["cause"] for r in body["results"]} == {
+        "P/MO/1": "delivery", "P/MO/2": "delivery_more", "P/MO/3": "verify", "P/MO/4": "components", "P/MO/5": "record",
+        "P/MO/6": "delivery", "P/MO/7": "record", "P/MO/8": None, "P/MO/9": "delivery"}
+    counts = {c["key"]: (c["count"], c["also_blocked"]) for c in body["causes"]}
+    assert counts == {"delivery": (3, 2), "delivery_more": (1, 0), "verify": (1, 0), "components": (1, 0), "record": (2, 0)}
+    assert sum(n for n, _ in counts.values()) == body["status_counts"]["data_issue"]
+    only = get(viewer, "plan/orders", cause="delivery", sort="-cause")
+    assert [r["ref"] for r in only["results"]] == ["P/MO/1", "P/MO/6", "P/MO/9"]
+    assert (only["causes"], only["status_counts"]) == (body["causes"], body["status_counts"])  # like the statuses
+    order = get(viewer, "plan/order", ref="P/MO/1")
+    assert (order["cause_label"], order["next_step"]) == ("Delivery date not confirmed", "Get a confirmed date from the supplier")
+
+
 def test_order_detail_shows_blocking_first_with_child_orders(owner, viewer):
     seed(owner)
     o = get(viewer, "plan/order", ref="PF01/MO/1")
@@ -463,7 +489,7 @@ def test_facets(owner, viewer):
     body = get(viewer, "plan/facets")
     assert body["groups"] == ["Power", "Unit Substation"] and body["sec_items"] == ["7019/7023"]
     assert "Confirmed" in body["states"] and body["suppliers"] == ["Test Vendor"]
-    assert queries.facets(SnapshotPointer.get().active) == body
+    assert {**queries.facets(SnapshotPointer.get().active), "causes": body["causes"]} == body
 
 
 def test_no_data_and_signed_out(db, client):

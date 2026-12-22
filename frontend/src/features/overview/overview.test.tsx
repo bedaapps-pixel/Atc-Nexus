@@ -15,11 +15,15 @@ const overview: Overview = {
   material_counts: { purchase: 350, expedite: 67, late: 271, qc_review: 1 }, materials_total: 512,
   months: [{ month: "2026-12-01", label: "Dec 2026", offset: 0, counts: { ready_now: 1000, uncovered_shortage: 1 } }, { month: "2027-01-01", label: "Jan 2027", offset: 1, counts: { ready_now: 790 } }],
   critical: [
-    { code: "CU/1", uom: "KG", name: "Copper", action: "purchase", actions: ["purchase", "late"], quantity: "1234.5", affected_count: 40, earliest_need: "2026-12-10" },
-    { code: "ODD", uom: "KG", name: "", action: "verify", actions: ["verify"], quantity: null, affected_count: 2, earliest_need: null },
+    { code: "CU/1", uom: "KG", name: "Copper", action: "purchase", actions: ["purchase", "late"], quantity: "1234.5", figure: "uncovered_in_range", affected_count: 40, earliest_need: "2026-12-10" },
+    { code: "ODD", uom: "KG", name: "", action: "verify", actions: ["verify"], quantity: null, figure: null, affected_count: 2, earliest_need: null },
   ],
   suppliers: [{ supplier: "Vendor A", receipts: 9, max_days: 31, orders: 12 }], supplier_count: 1,
   exposure: [{ origin: "Local", late: 5, expedite: 2 }, { origin: "Import", late: 4, expedite: 0 }, { origin: "Unknown", late: 0, expedite: 0 }],
+  causes: [
+    { key: "delivery", label: "Delivery date not confirmed", next_step: "Get a confirmed date from the supplier", action: "late", count: 5, also_blocked: 2 },
+    { key: "verify", label: "Incoming quantity does not match", next_step: "Compare it with the open receipts in Odoo", action: "verify", count: 1, also_blocked: 0 },
+  ],
   awaiting: 6, one_blocker: 8, overdue_receipts: 9, due_week: 3, held: 4,
 };
 const note = (id: number, over = {}) => ({ id, kind: "task_assigned", title: `Bo assigned you a task: Call ${id}`, body: "", task_id: 5, revision: null, created_at: "2026-12-16T08:00:00Z", read: false, ...over });
@@ -64,6 +68,18 @@ describe("Overview", () => {
     expect(query(screen.getByRole("link", { name: "Import, late: 4" }))).toMatchObject({ origin: "Import", action: "late" });
     expect(query(screen.getByRole("link", { name: /^Awaiting delivery confirmation.* 6$/ }))).toMatchObject({ awaiting: "1" });
     expect(screen.getByRole("button", { name: "Excel" })).toBeInTheDocument();
+  });
+
+  it("splits the data issue orders by cause, each with its own next step", async () => {
+    serve();
+    renderApp("/?last=2");
+    const causes = within(await screen.findByRole("list", { name: "Data issue orders, by cause" })).getAllByRole("link");
+    expect(causes.map((c) => c.textContent)).toEqual([
+      "Delivery date not confirmed Get a confirmed date from the supplier 5",
+      "Incoming quantity does not match Compare it with the open receipts in Odoo 1",
+    ]);
+    expect(query(causes[0]!)).toEqual({ first: "0", last: "2", status: "data_issue", cause: "delivery" });
+    expect(screen.queryByText("Correct the source data in Odoo")).not.toBeInTheDocument();
   });
 
   it("never shows a quantity for an action that has none", async () => {

@@ -238,6 +238,10 @@ try {
   await owner.getByRole("link", { name: "Procurement Follow-up" }).click();
   await owner.getByRole("button", { name: /^Details for/ }).first().click();
   await see(owner.getByText("Next step"), "a follow-up line says what to do next");
+  await owner.getByRole("checkbox", { name: "Most waiting orders first" }).click();
+  await owner.waitForURL(/sort=-affected_count/);
+  await see(owner.getByText(/different orders that count on these lines/), "suppliers are ranked by waiting orders");
+  await owner.getByRole("checkbox", { name: "Most waiting orders first" }).click();
   await owner.getByRole("button", { name: /^Create task for/ }).first().click();
   await owner.getByLabel("Assign to").selectOption({ label: "Engineer One" });
   const taskTitle = await owner.getByLabel("Title").inputValue();
@@ -302,6 +306,12 @@ try {
   await owner.waitForURL(/status=data_issue/);
   const orderRow = owner.getByRole("row").filter({ has: owner.getByRole("button", { name: "P/MO/00002", exact: true }) });
   await see(orderRow.getByRole("button", { name: "RM-01" }), "blocking material is listed on its order");
+  const split = owner.getByRole("group", { name: "Data issue by cause" }).getByRole("button");
+  await split.first().click();
+  await owner.waitForURL(/cause=/);
+  await see(owner.getByRole("columnheader", { name: /Data issue cause/ }), "data issues are split by cause");
+  await split.first().click();
+  await owner.waitForURL((url) => !url.search.includes("cause="));
   await owner.screenshot({ path: `${SHOTS}/mo-readiness-light.png` });
   await owner.goto(`${BASE}/exclusions`);
   await owner.getByRole("button", { name: "Exclude materials" }).click();

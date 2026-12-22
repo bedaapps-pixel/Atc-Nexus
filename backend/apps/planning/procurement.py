@@ -134,22 +134,24 @@ def action_lines(batch: ImportBatch, params, rng: Range, excluded: frozenset[str
             counts[x["action"]] += 1
     if wanted:
         rows = [x for x in rows if x["action"] in wanted]
-    groups = _groups(rows, group_of, by_material)
+    groups = _groups(rows, group_of, by_material, params.get("sort", "").split(",")[0] == "-affected_count")
     if group:
         rows = [x for x in rows if group_of(x) == group]
     return Found(_ordered(rows, params.get("sort")), dict(counts), groups)
 
 
-def _groups(rows: list[dict], group_of, by_material: bool) -> list[dict]:
+def _groups(rows: list[dict], group_of, by_material: bool, by_orders: bool) -> list[dict]:
+    """Largest first: by lines, or by the orders that count on them when the lines are listed that way."""
     out: dict[str, dict] = {}
     for x in rows:
         g = out.setdefault(group_of(x), {
             "key": group_of(x), "label": x["code"] if by_material else x["supplier"],
-            "note": f"{x['name']} ({x['uom']})" if by_material else "", "lines": 0, "earliest_need": None})
+            "note": f"{x['name']} ({x['uom']})" if by_material else "", "lines": 0, "orders": set()})
         g["lines"] += 1
-        if x["earliest_need"] and (g["earliest_need"] is None or x["earliest_need"] < g["earliest_need"]):
-            g["earliest_need"] = x["earliest_need"]
-    return sorted(out.values(), key=lambda g: (g["label"] == "Unassigned", -g["lines"], g["label"]))
+        g["orders"].update(x["affected"])
+    found = [{**g, "orders": len(g["orders"])} for g in out.values()]
+    return sorted(found, key=lambda g: (g["label"] == "Unassigned", -g["orders"] if by_orders else 0, -g["lines"],
+                                        g["label"]))
 
 
 def _ordered(rows: list[dict], sort: str | None) -> list[dict]:

@@ -52,6 +52,9 @@ export function initials(name: string): string {
     .join("");
 }
 
+/** "1 order", "1,250 orders". */
+export const plural = (count: number, one: string) => `${count.toLocaleString("en-US")} ${one}${count === 1 ? "" : "s"}`;
+
 const quantity = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 /** Up to two decimals. A real quantity never reads as zero: tiny values show as <0.01. */

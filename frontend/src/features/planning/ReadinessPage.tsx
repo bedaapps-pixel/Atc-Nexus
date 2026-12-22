@@ -1,22 +1,36 @@
 import { useMemo } from "react";
+import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { StatFilter } from "@/components/ui/stat-filter";
 import { EmptyState, Spinner } from "@/components/ui/states";
-import { READINESS } from "@/features/datacenter/api";
+import { formatCount, READINESS } from "@/features/datacenter/api";
+import { listUrl, type StatusCounts } from "@/features/overview/api";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { type LastMissing, type OrderRow, PAGE_SIZE, type Paged, rangeOf, type Status, useFacets, useFilters, usePlan, withNone } from "./api";
+import { type Action, type Cause, type LastMissing, MOST_ORDERS, type OrderRow, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan, withNone } from "./api";
 import { useIsOpen, usePanel } from "./panel";
 import { FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, StatusBadge, StatusIcon, Toggle } from "./parts";
 
 const MISSING_KIND = { shortage: { label: "Shortage", tone: "danger" }, timing: { label: "Late supply", tone: "warning" }, uncertain: { label: "Uncertain data", tone: "issue" } } as const;
 const MORE = ["group", "sec", "state", "material", "awaiting", "one_blocker", "overlap"];
-const KEYS = ["search", "status", ...MORE];
+const KEYS = ["search", "status", "cause", ...MORE];
+const FOLLOW_UP: Partial<Record<Action, string>> = { late: "See the overdue receipts", verify: "See the materials to verify" };
+
+/** What clears the chosen cause, and what will still block its orders after that. */
+function NextStep({ cause, first, last }: { cause: Cause; first: number; last: number }) {
+  return (
+    <p className="shrink-0 border-b border-border bg-surface px-4 py-2 text-[13px] md:px-5">
+      {cause.next_step}.
+      {cause.also_blocked > 0 && <> {formatCount(cause.also_blocked)} of these {formatCount(cause.count)} orders also wait for material that is short or late.</>}
+      {cause.action && <>{" "}<Link className="link whitespace-nowrap" to={listUrl("/procurement", { first, last }, { action: cause.action, sort: MOST_ORDERS })}>{FOLLOW_UP[cause.action]}</Link></>}
+    </p>
+  );
+}
 
 export function ReadinessPage() {
   const filters = useFilters();
@@ -26,10 +40,13 @@ export function ReadinessPage() {
   const { first, last } = range;
   const sort = filters.get("sort");
   const statuses = filters.all("status");
+  const cause = filters.get("cause");
+  const byCause = !!cause || statuses.includes("data_issue");
+  const splits = byCause || statuses.length === 0;
   const oneBlocker = filters.get("one_blocker") === "1";
-  const orders = usePlan<Paged<OrderRow, { status_counts: Partial<Record<Status, number>> }>>("orders", {
+  const orders = usePlan<Paged<OrderRow, { status_counts: StatusCounts; causes: Cause[] }>>("orders", {
     first, last, sort, search: filters.get("search"), material: filters.get("material"), group: filters.all("group"), sec: filters.all("sec"), state: filters.all("state"),
-    status: statuses, awaiting: filters.get("awaiting"), one_blocker: filters.get("one_blocker"), overlap: filters.get("overlap"), page: filters.page, page_size: PAGE_SIZE,
+    status: statuses, cause, awaiting: filters.get("awaiting"), one_blocker: filters.get("one_blocker"), overlap: filters.get("overlap"), page: filters.page, page_size: PAGE_SIZE,
   });
 
   const columns = useMemo<GridColumn<OrderRow>[]>(() => {
@@ -59,6 +76,7 @@ export function ReadinessPage() {
           </span>
         ),
       } satisfies GridColumn<OrderRow>]),
+      { id: "cause", header: "Data issue cause", sort: "cause", width: 230, hiddenByDefault: !byCause, copy: (r) => r.cause_label, cell: (r) => r.cause_label ? <span title={r.next_step ?? undefined}>{r.cause_label}</span> : <span className="text-muted">—</span> },
       { id: "product", header: "Product", sort: "product", width: 280, copy: (r) => r.product, cell: (r) => <span title={r.product}>{r.product}</span> },
       { id: "start", header: "Start", sort: "start", width: 112, copy: (r) => r.start, cell: (r) => <span className="num">{formatDate(r.start)}</span> },
       { id: "ready", header: "Expected ready", sort: "ready_date", width: 130, copy: (r) => r.ready_date, cell: (r) => <span className="num">{formatDate(r.ready_date)}</span> },
@@ -80,9 +98,11 @@ export function ReadinessPage() {
       },
       { id: "actions", header: "Details", width: 90, cell: (r) => <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => openOrder(r)} aria-label={`Details for ${r.ref}`}>View</Button> },
     ];
-  }, [open, first, last, oneBlocker]);
+  }, [open, first, last, oneBlocker, byCause]);
 
   const counts = orders.data?.status_counts ?? {};
+  const causes = orders.data?.causes ?? [];
+  const chosen = causes.find((c) => c.key === cause);
   return (
     <>
       <PageHeader description="Which open orders have their materials. Machine, labour and capacity are not evaluated." actions={<ExportButton report={oneBlocker ? "last-missing" : "mo-readiness"} period={range} sort={sort} filters={filters.pick(oneBlocker ? KEYS.filter((k) => k !== "one_blocker") : KEYS)} />} />
@@ -90,8 +110,19 @@ export function ReadinessPage() {
         label="Filter by readiness"
         options={READINESS.map((r) => ({ key: r.key, label: r.label, count: counts[r.key] ?? 0, icon: <StatusIcon status={r.key} /> }))}
         isOn={(key) => statuses.includes(key)}
-        onToggle={(key) => filters.set({ status: statuses.includes(key) ? statuses.filter((x) => x !== key) : [...statuses, key] })}
+        // A cause splits one status, so it leaves when the statuses change.
+        onToggle={(key) => filters.set({ status: statuses.includes(key) ? statuses.filter((x) => x !== key) : [...statuses, key], cause: null })}
       />
+      {splits && causes.length > 0 && (
+        <StatFilter
+          label="Data issue by cause"
+          lead
+          options={causes}
+          isOn={(key) => cause === key}
+          onToggle={(key) => filters.set(cause === key ? { cause: null } : { cause: key, status: "data_issue" })}
+        />
+      )}
+      {chosen && <NextStep cause={chosen} first={first} last={last} />}
       <Workspace>
         <FilterBar
           {...filters.bar(KEYS, MORE)}

@@ -47,6 +47,7 @@ from nexus_engine.projection import PeriodRow, project
 from nexus_engine.rules import DEFAULT_HORIZON_MONTHS
 
 from . import persist
+from .causes import ALSO_BLOCKED, CAUSES, LABEL, STEP, with_cause
 from .models import (
     DemandLine,
     InventoryRow,
@@ -243,10 +244,18 @@ def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[st
 def material_counts(batch: ImportBatch, params, rng: Range, excluded: frozenset[str]) -> dict[str, int]:
     """How many materials meet each counted condition, under every other filter. A material can meet several, so the
     counts overlap, and choosing one leaves them as they are."""
-    flags = _material_flags(excluded)
-    rows = list(_materials(batch, params, rng, excluded, ignore=COUNTED_FLAGS).values_list(
-        *(Case(When(flags[name], then=Value(1)), default=Value(0)) for name in COUNTED_FLAGS)))
-    return {name: sum(row[i] for row in rows) for i, name in enumerate(COUNTED_FLAGS)}
+    counts = dict.fromkeys(COUNTED_FLAGS, 0)
+    # The figures are read once and judged here: as conditions in SQL, each one would look up the months again.
+    for code, shortage, closing, overdue, hold, status, due_week in _materials(
+            batch, params, rng, excluded, ignore=COUNTED_FLAGS).values_list(
+            "code", "range_shortage", "lowest_closing", "overdue_total", "hold", "status", "due_week"):
+        state = None if code in excluded else balance_state(closing, shortage, overdue)
+        if state:
+            counts[state] += 1
+        counts["due_week"] += due_week
+        counts["held"] += hold > 0
+        counts["unknown"] += status != PoolStatus.OK.value
+    return counts
 
 
 def by_attention(qs, excluded: frozenset[str]):
@@ -482,7 +491,7 @@ def explain_period(batch: ImportBatch, key: MaterialKey, rng: Range, start: date
 
 
 ORDER_SORTS = {"order_ref", "product", "product_group", "sec_item", "so_line", "order_qty", "start", "state",
-               "status", "blocker_count", "ready_date", "days_late"}
+               "status", "cause", "blocker_count", "ready_date", "days_late"}
 
 
 def readiness_rows(batch: ImportBatch):
@@ -496,7 +505,7 @@ def _orders_using(batch: ImportBatch, code: str) -> set[str]:
 
 
 def order_rows(batch: ImportBatch, params, rng: Range | None, *, with_status: bool = True):
-    qs = readiness_rows(batch)
+    qs = with_cause(readiness_rows(batch))
     if rng is not None:
         first, last = rng.months(batch.snapshot_date)
         in_range = Q(bucket_month__gte=first, bucket_month__lte=last)
@@ -509,8 +518,9 @@ def order_rows(batch: ImportBatch, params, rng: Range | None, *, with_status: bo
             if "__none__" in values:
                 match |= Q(**{f"{field}__isnull": True})
             qs = qs.filter(match)
-    if with_status and (statuses := _multi(params, "status")):
-        qs = qs.filter(status__in=statuses)
+    for key in ("status", "cause") if with_status else ():
+        if values := _multi(params, key):
+            qs = qs.filter(**{f"{key}__in": values})
     if params.get("awaiting") == "1":
         qs = qs.filter(awaiting_confirmation=True)
     if params.get("one_blocker") == "1":
@@ -524,9 +534,16 @@ def order_rows(batch: ImportBatch, params, rng: Range | None, *, with_status: bo
     return ordered(qs, params.get("sort"), ORDER_SORTS, ["start", "order_ref"])
 
 
-def status_counts(batch: ImportBatch, params, rng: Range) -> dict[str, int]:
-    rows = order_rows(batch, params, rng, with_status=False).order_by().values("status").annotate(n=Count("id"))
-    return {r["status"]: r["n"] for r in rows}
+def order_counts(batch: ImportBatch, params, rng: Range) -> tuple[dict[str, int], list[dict]]:
+    """Orders by status, and the "Data issue" ones by cause. The causes add up to that status."""
+    statuses: dict[str, int] = defaultdict(int)
+    by_cause = {}
+    for r in (order_rows(batch, params, rng, with_status=False).order_by().values("status", "cause")
+              .annotate(n=Count("id"), blocked=Count("id", filter=Q(ALSO_BLOCKED)))):
+        statuses[r["status"]] += r["n"]
+        by_cause[r["cause"]] = {"count": r["n"], "also_blocked": r["blocked"]}
+    return dict(statuses), [{"key": key, "label": label, "next_step": step, "action": action, **by_cause[key]}
+                            for key, label, step, action in CAUSES if key in by_cause]
 
 
 def order_payload(o: OrderReadiness) -> dict:
@@ -537,7 +554,7 @@ def order_payload(o: OrderReadiness) -> dict:
         "blocker_count": o.blocker_count, "issue_count": o.issue_count, "ready_date": o.ready_date,
         "days_late": o.days_late, "awaiting_confirmation": o.awaiting_confirmation,
         "overlap_review": o.overlap_review, "excluded_codes": o.excluded_codes, "children": o.children,
-        "parent": o.parent,
+        "parent": o.parent, "cause": o.cause, "cause_label": LABEL.get(o.cause), "next_step": STEP.get(o.cause),
     }
 
 
@@ -610,7 +627,7 @@ def applied_overlaps(batch: ImportBatch) -> list[OverlapApproval]:
 
 
 def order_detail(batch: ImportBatch, ref: str) -> dict | None:
-    order = readiness_rows(batch).filter(order_ref=ref).first()
+    order = with_cause(readiness_rows(batch)).filter(order_ref=ref).first()
     if order is None:
         return None
     family = {ref: order}
