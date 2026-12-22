@@ -11,6 +11,7 @@ export function makeQueryClient() {
     defaultOptions: {
       queries: {
         refetchOnWindowFocus: false,
+        gcTime: 30 * 60_000, // going back to a screen shows it at once
         retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
       },
     },

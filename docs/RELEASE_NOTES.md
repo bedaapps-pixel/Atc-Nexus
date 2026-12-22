@@ -5,6 +5,7 @@
 - **Errors** (Settings → System → View errors, Super Admins): every unexpected failure of the server, the background work and the browsers, once each, with a count, the technical trace and Open or Resolved. Super Admins get a notification for a new error or one that came back. Nothing leaves the server.
 - A screen that fails says so and leaves the menu usable.
 - Screens load when they are first opened, so the first page has about a quarter less to load. Files and data are sent compressed, at about a third of their size, and "Loading Nexus" shows until the first screen is ready. After an update of the site, an open page renews itself when needed.
+- **Faster on a distant or slow connection**: the page asks for the account, the data and the screen at the same time instead of one after the other, the other screens are read in the background, and libraries stay in the browser after an update of the site. Shortage Analysis and Material Plan keep the balances they have calculated.
 - No calculation change.
 
 ## Redesign — 22 December 2026

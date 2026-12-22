@@ -23,6 +23,7 @@ from django.db.models import (
 )
 from django.http import QueryDict
 
+from apps.core.pagination import Pagination
 from apps.snapshots.models import DataIssue, ImportBatch
 from nexus_engine import RULE_VERSION
 from nexus_engine.allocation import AllocationPlan, is_material, stock_position
@@ -38,6 +39,7 @@ from nexus_engine.model import (
 )
 from nexus_engine.procurement import ActionLine, material_actions
 from nexus_engine.projection import PeriodRow, project
+from nexus_engine.rules import DEFAULT_HORIZON_MONTHS
 
 from . import persist
 from .models import (
@@ -57,6 +59,7 @@ from .rehydrate import as_plan, load_pools, source_row
 
 log = logging.getLogger(__name__)
 CACHE_SECONDS = 7 * 24 * 3600
+PERIODS_SECONDS = 24 * 3600  # for each material and range, so these are many
 ACTION_PRIORITY = ("data_issue", "verify", "purchase", "late", "expedite", "qc_review")
 QTY = DecimalField(max_digits=38, decimal_places=10)
 
@@ -199,15 +202,36 @@ def ordered(qs, sort: str | None, allowed: set[str], tie: list[str]):
     return qs.order_by(*terms, *tie)
 
 
+def _periods_key(pool_id: int, rng: Range) -> str:
+    """A new calculation writes new pool rows, so its balances never meet older ones."""
+    return f"periods:{pool_id}:{RULE_VERSION}:{rng.first}:{rng.last}:{rng.granularity}"
+
+
+def _periods_payload(batch: ImportBatch, pool: Pool, rng: Range) -> list[dict]:
+    return period_payload(project(pool, periods_for(batch.snapshot_date, rng)),
+                          add_months(batch.snapshot_date, rng.first))
+
+
+def period_balances(batch: ImportBatch, page: list[MaterialPool], rng: Range) -> dict[int, list[dict]]:
+    """Period balances by pool row. Published data never changes, so what a screen has shown is kept."""
+    keys = {p.pk: _periods_key(p.pk, rng) for p in page}
+    kept = cache.get_many(keys.values())
+    missing = [p for p in page if keys[p.pk] not in kept]
+    if missing:
+        pools = load_pools(batch, [(p.code, p.uom) for p in missing])
+        new = {keys[p.pk]: _periods_payload(batch, pools[(p.code, p.uom)], rng) for p in missing}
+        if len(new) <= Pagination.max_page_size:  # a whole report would only push memory up
+            cache.set_many(new, PERIODS_SECONDS)
+        kept |= new
+    return {pk: kept[key] for pk, key in keys.items()}
+
+
 def with_periods(batch: ImportBatch, page: list[MaterialPool], rng: Range, excluded: frozenset[str]) -> list[dict]:
-    pools = load_pools(batch, [(p.code, p.uom) for p in page])
-    periods = periods_for(batch.snapshot_date, rng)
-    first = add_months(batch.snapshot_date, rng.first)
+    balances = period_balances(batch, page, rng)
     return [pool_payload(
         p, excluded, demand_total=p.demand_total, incoming=p.transfer_total,
         incoming_conditional=p.overdue_total, uncovered=p.uncovered_total, order_count=p.order_count,
-        earliest_start=p.earliest_start,
-        periods=period_payload(project(pools[(p.code, p.uom)], periods), first)) for p in page]
+        earliest_start=p.earliest_start, periods=balances[p.pk]) for p in page]
 
 
 def stock_only_rows(batch: ImportBatch, params):
@@ -585,11 +609,20 @@ def warm_actions(batch: ImportBatch, plan: AllocationPlan) -> None:
         cache.set(_actions_key(batch, 0, last), _compact_actions(plan, 0, last), CACHE_SECONDS)
 
 
+def warm_periods(batch: ImportBatch, plan: AllocationPlan) -> None:
+    """The balances of the range that the screens open with."""
+    rng = Range(0, DEFAULT_HORIZON_MONTHS - 1, "month")
+    cache.set_many({_periods_key(pk, rng): _periods_payload(batch, plan.pools[(code, uom)], rng)
+                    for pk, code, uom in MaterialPool.objects.filter(batch=batch).values_list("pk", "code", "uom")},
+                   CACHE_SECONDS)
+
+
 def prepare_quietly(batch: ImportBatch, plan: AllocationPlan) -> None:
     """After new results are committed. Only a speed-up: without it the first readers wait longer."""
     try:
         persist.analyze()
         warm_actions(batch, plan)
+        warm_periods(batch, plan)
     except Exception:
         log.warning("Could not prepare batch %s for readers", batch.pk, exc_info=True)
 
