@@ -15,8 +15,8 @@ from .models import ProfilePhoto, User
 
 SIDE = 256
 MAX_BYTES = 10 * 1024 * 1024
-MAX_PIXELS = 40_000_000
-FORMATS = ("JPEG", "PNG", "WEBP")
+MAX_PIXELS = {"JPEG": 50_000_000, "PNG": 16_000_000, "WEBP": 16_000_000}  # only JPEG can be read reduced
+FORMATS = tuple(MAX_PIXELS)
 
 
 def url(user) -> str | None:
@@ -24,21 +24,33 @@ def url(user) -> str | None:
     return f"/api/v1/photos/{user.pk}/{user.photo_key}" if user.photo_key else None
 
 
+def _small(source) -> Image.Image:
+    """Reduced before anything else, so that no second full-size copy is ever in memory."""
+    if source.mode.startswith("I"):  # 16 bits of grey
+        source = source.point(lambda v: v * (1 / 256)).convert("L")
+    elif source.mode not in ("RGB", "RGBA", "L"):
+        source = source.convert("RGBA")
+    small = source.reduce(max(1, min(source.size) // (SIDE * 2)))
+    return ImageOps.fit(ImageOps.exif_transpose(small).convert("RGBA"), (SIDE, SIDE))
+
+
 def _square(upload) -> bytes:
     if upload.size > MAX_BYTES:
         raise BusinessRuleError("The picture is larger than 10 MB.", code="file_too_large")
     try:
         with Image.open(upload, formats=FORMATS) as source:
-            too_large = source.width * source.height > MAX_PIXELS  # known before anything is unpacked
+            limit = MAX_PIXELS[source.format]
+            too_large = source.width * source.height > limit  # known before anything is unpacked
             if not too_large:
                 source.draft("RGB", (SIDE * 2, SIDE * 2))  # large JPEGs are read at a fraction of their size
-                picture = ImageOps.fit(ImageOps.exif_transpose(source).convert("RGBA"), (SIDE, SIDE))
+                picture = _small(source)
     except Image.DecompressionBombError:
-        too_large = True
+        too_large, limit = True, min(MAX_PIXELS.values())
     except Exception as exc:  # a damaged file can fail in any way
         raise BusinessRuleError("Choose a JPEG, PNG or WebP picture.", code="file_type") from exc
     if too_large:
-        raise BusinessRuleError("The picture is too large. Use one of at most 40 megapixels.", code="file_too_large")
+        raise BusinessRuleError(f"The picture is too large. Use one of at most {limit // 1_000_000} megapixels.",
+                                code="file_too_large")
     paper = Image.new("RGB", picture.size, "white")
     paper.paste(picture, mask=picture)
     out = BytesIO()

@@ -23,11 +23,18 @@ export function reportError(error: unknown): void {
 
 const RELOADED = "nexus.reloaded";
 
-/** After an update of the site the files of the earlier version are gone: load the new one, once. */
-export function reloadForUpdate(now = Date.now()): boolean {
+/** Whether the server has another version of the site than the one that is open. */
+async function siteChanged(): Promise<boolean> {
+  const open = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute("src");
+  const answer = await fetch("/index.html", { cache: "no-store" });
+  return !!open && answer.ok && !(await answer.text()).includes(open);
+}
+
+/** At most once a minute, so that a site that stays broken shows its error instead of reloading for ever. */
+function reloadOnce(): boolean {
   try {
-    if (now - Number(sessionStorage.getItem(RELOADED) ?? 0) < 60_000) return false;
-    sessionStorage.setItem(RELOADED, String(now));
+    if (Date.now() - Number(sessionStorage.getItem(RELOADED) ?? 0) < 60_000) return false;
+    sessionStorage.setItem(RELOADED, String(Date.now()));
   } catch {
     return false; // without storage a second failure could not be told from the first
   }
@@ -35,10 +42,20 @@ export function reloadForUpdate(now = Date.now()): boolean {
   return true;
 }
 
+/** Reads the file of a screen. After an update of the site the files of the earlier version are gone: then the new one is loaded. */
+export async function loadFile<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    const changed = await siteChanged().catch(() => {
+      throw new ApiError(0, "network", "Cannot reach the server. Check the connection and try again.");
+    });
+    if (changed && reloadOnce()) return new Promise<never>(() => undefined); // the page is going away
+    throw error;
+  }
+}
+
 export function watchErrors(): void {
   window.addEventListener("error", (e) => reportError(e.error));
   window.addEventListener("unhandledrejection", (e) => reportError(e.reason));
-  window.addEventListener("vite:preloadError", (e) => {
-    if (reloadForUpdate()) e.preventDefault();
-  });
 }

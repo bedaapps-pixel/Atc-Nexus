@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
@@ -10,7 +10,7 @@ import type { Page } from "@/features/admin/api";
 import { useFilters } from "@/features/planning/api";
 import { CopyButton, LinkButton, Segments } from "@/features/planning/parts";
 import { PageHeader, Workspace } from "@/layout/Page";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { DetailRow } from "./DetailRow";
 
@@ -49,6 +49,13 @@ export function ErrorsPage() {
     refetchInterval: 60_000,
   });
 
+  // The last error of the last page was resolved: that page is gone.
+  const { set, page } = filters;
+  const gone = page > 1 && list.error instanceof ApiError && list.error.status === 404;
+  useEffect(() => {
+    if (gone) set({ page: null });
+  }, [gone, set]);
+
   const columns = useMemo<GridColumn<ErrorRow>[]>(() => [
     { id: "kind", header: "Error", width: 200, pinned: true, copy: (r) => r.kind, cell: (r) => <LinkButton title={r.kind} onClick={() => setShown(r.id)}>{r.kind}</LinkButton> },
     { id: "message", header: "Message", width: 420, copy: (r) => r.message, cell: (r) => <span title={r.message}>{r.message || "—"}</span> },
@@ -71,7 +78,7 @@ export function ErrorsPage() {
             options={[{ value: "open", label: `Open${list.data ? ` (${list.data.open})` : ""}` }, { value: "resolved", label: "Resolved" }]}
           />
         </Toolbar>
-        {list.isPending ? <Spinner /> : list.isError ? <ErrorState message={list.error.message} onRetry={() => list.refetch()} /> : (
+        {list.isPending || gone ? <Spinner /> : list.isError ? <ErrorState message={list.error.message} onRetry={() => list.refetch()} /> : (
           <DataGrid
             caption="Errors"
             storageKey="errors"

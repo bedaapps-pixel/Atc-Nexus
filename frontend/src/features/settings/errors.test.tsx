@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
-import { reloadForUpdate, reportError } from "@/lib/monitor";
+import { loadFile, reportError } from "@/lib/monitor";
 import { admin, engineer, mockFetch, renderApp } from "@/test/utils";
 
 const row = {
@@ -72,7 +72,31 @@ describe("reportError", () => {
   });
 });
 
-it("reloads once after an update of the site", () => {
-  sessionStorage.setItem("nexus.reloaded", String(1_000_000));
-  expect(reloadForUpdate(1_030_000)).toBe(false);
+describe("loadFile", () => {
+  const failing = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module"));
+
+  it("says that the server cannot be reached when the connection is down", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("network"));
+    await expect(loadFile(failing)).rejects.toMatchObject({ code: "network" });
+  });
+
+  it("does not reload for a file that fails in the same version", async () => {
+    const script = document.head.appendChild(Object.assign(document.createElement("script"), { type: "module" }));
+    script.setAttribute("src", "/assets/index-a.js");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('<script type="module" src="/assets/index-a.js">'));
+    await expect(loadFile(failing)).rejects.toThrow("dynamically imported");
+    expect(sessionStorage.getItem("nexus.reloaded")).toBeNull();
+    script.remove();
+  });
+});
+
+it("returns to the first page when the last error of a page was resolved", async () => {
+  mockFetch((url) => {
+    if (url.endsWith("/auth/me")) return { status: 200, body: admin };
+    if (url.includes("page=2")) return { status: 404, body: { code: "not_found", message: "Invalid page." } };
+    if (url.includes("/errors/")) return { status: 200, body: { count: 1, next: null, previous: null, results: [row], open: 1 } };
+    return undefined;
+  });
+  renderApp("/settings/errors?page=2");
+  expect(await screen.findByRole("button", { name: "ValueError" })).toBeInTheDocument();
 });

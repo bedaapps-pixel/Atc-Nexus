@@ -54,13 +54,31 @@ def test_the_usual_kinds_of_pictures_are_accepted(eng, file):
     assert put(eng, file).status_code == 200
 
 
+def test_a_picture_is_turned_upright_and_16_bit_grey_keeps_its_shades(eng):
+    lying = Image.new("RGB", (1200, 1200), "white")
+    lying.paste("black", (0, 0, 1200, 600))  # dark on top; turned a quarter to the right it is dark on the right
+    exif, out = Image.Exif(), BytesIO()
+    exif[0x0112] = 6
+    lying.save(out, "JPEG", exif=exif.tobytes())
+    grey = BytesIO()
+    Image.new("I;16", (300, 300), 20000).save(grey, "PNG")
+
+    def kept(data):
+        body = put(eng, SimpleUploadedFile("me", data.getvalue())).json()
+        return Image.open(BytesIO(eng.get(body["photo"]).content)).convert("L")
+
+    upright = kept(out)
+    assert upright.getpixel((20, 128)) > 240 and upright.getpixel((236, 128)) < 15
+    assert 70 < kept(grey).getpixel((128, 128)) < 86
+
+
 def test_other_files_are_refused(eng, monkeypatch):
     whole = picture("PNG").read()
     for file in (SimpleUploadedFile("a.png", b"<svg onload=alert(1)>"), picture("GIF", mode="P", colour=1),
                  SimpleUploadedFile("a.png", whole[: len(whole) // 2])):
         response = put(eng, file)
         assert response.status_code == 422 and response.json()["code"] == "file_type"
-    monkeypatch.setattr(photos, "MAX_PIXELS", 1000)
+    monkeypatch.setitem(photos.MAX_PIXELS, "JPEG", 1000)
     assert put(eng, picture()).json()["code"] == "file_too_large"
     monkeypatch.setattr(photos, "MAX_BYTES", 10)
     assert put(eng, picture()).json()["code"] == "file_too_large"

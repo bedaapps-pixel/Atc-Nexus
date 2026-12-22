@@ -6,13 +6,13 @@ import { Spinner } from "@/components/ui/states";
 import { DataCenterLayout } from "@/features/datacenter/DataCenterLayout";
 import { PlanningLayout } from "@/features/planning/PlanningLayout";
 import { AppShell } from "@/layout/AppShell";
+import { loadFile } from "@/lib/monitor";
 import { ErrorPage } from "@/pages/ErrorPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 /** Each screen is a file of its own, read when it is first opened. */
 function screen<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K): ReactNode {
-  // Nothing arrives when the file belongs to an earlier version of the site: the page is then reloading.
-  const Screen = lazy(() => load().then((file: Record<K, ComponentType> | undefined) => (file ? { default: file[name] as ComponentType } : new Promise<never>(() => undefined))));
+  const Screen = lazy(() => loadFile(load).then((file) => ({ default: file[name] as ComponentType })));
   return <Screen />;
 }
 

@@ -501,6 +501,7 @@ try {
   console.log("Update of the site while it is open");
   await owner.goto(`${BASE}/settings`);
   await owner.route(/assets\/ActivityPage/, (r) => r.fulfill({ status: 404, body: "" }), { times: 1 });
+  await owner.route("**/index.html", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<script src=/assets/index-newer.js>" }), { times: 1 });
   await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Activity Log" }).click();
   await see(owner.getByRole("cell", { name: "Error resolved" }), "a screen whose file is gone loads after one reload");
 

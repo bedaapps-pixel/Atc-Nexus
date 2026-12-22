@@ -28,7 +28,7 @@ def fail(text="lot 12 is wrong\x00"):
 def test_a_failed_request_is_recorded_without_its_query(admin_client, monkeypatch):
     admin_client.raise_request_exception = False
 
-    text = "duplicate key\nDETAIL:  Key (code)=(secret-code) already exists."
+    text = "duplicate key\nDETAIL:  Key (code)=(secret-code\nsecret second line) already exists."
 
     def broken(*_):
         raise RuntimeError(text)

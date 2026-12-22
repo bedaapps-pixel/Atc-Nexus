@@ -29,7 +29,9 @@ PAUSE_SECONDS = 60
 KEEP_RESOLVED = timedelta(days=30)
 KEEP = timedelta(days=90)
 
-_QUOTED_ROW = re.compile(r"^(DETAIL|CONTEXT|LINE \d+):.*$\n?", re.MULTILINE)
+# Up to the end of that exception, because a quoted value can have lines of its own.
+_QUOTED_ROW = re.compile(r"^(?:DETAIL|CONTEXT|LINE \d+):.*?(?=^The above exception|^During handling|\Z)",
+                         re.MULTILINE | re.DOTALL)
 _busy = threading.local()
 _paused_until = 0.0
 

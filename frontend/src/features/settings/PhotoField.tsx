@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Me, User } from "@/auth/types";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,9 @@ export function PhotoField({ name, photo, userId }: { name: string; photo: strin
   const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const path = userId === undefined ? "/auth/me/photo" : `/users/${userId}/photo`;
+  // A form keeps the account as it was when it opened, so the last answer of the server is newer.
+  const [saved, setSaved] = useState<string | null>();
+  const shown = saved === undefined ? photo : saved;
   const save = useMutation({
     mutationFn: (file: File | null) => {
       if (!file) return api<User>(path, { method: "DELETE" });
@@ -18,13 +21,12 @@ export function PhotoField({ name, photo, userId }: { name: string; photo: strin
       return api<User>(path, { method: "PUT", body });
     },
     onSuccess: (user) => {
+      setSaved(user.photo);
       client.setQueryData<Me>(["me"], (me) => (me?.id === user.id ? { ...me, photo: user.photo } : me));
       void client.invalidateQueries({ queryKey: ["users"] });
       void client.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
-  // A form keeps the account as it was when it opened, so the answer of the server is newer.
-  const shown = save.data ? save.data.photo : photo;
   return (
     <div className="flex items-center gap-4">
       <Avatar name={name} photo={shown} size="lg" />

@@ -24,6 +24,10 @@ it("shows a new photo in the profile and the account menu, and the reason when o
   refuse = false;
   await userEvent.upload(input, file);
   await waitFor(() => expect(container.querySelectorAll('img[src="/api/v1/photos/2/abc"]')).toHaveLength(2));
+  refuse = true;
+  await userEvent.upload(input, file);
+  expect(await screen.findByText("Choose a JPEG, PNG or WebP picture.")).toBeInTheDocument();
+  expect(container.querySelectorAll('img[src="/api/v1/photos/2/abc"]')).toHaveLength(2);
   await userEvent.click(screen.getByRole("button", { name: "Remove photo" }));
   await waitFor(() => expect(container.querySelectorAll("img[src*=photos]")).toHaveLength(0));
   expect(screen.getAllByText("EO").length).toBeGreaterThan(1);
