@@ -75,7 +75,7 @@ def check_against_active(snapshot_date: date, digest: str, pointer: SnapshotPoin
         raise BusinessRuleError(
             f"The Snapshot Date {snapshot_date:%d %b %Y} is older than the active data ({active.snapshot_date:%d %b %Y}).",
             code="older_snapshot")
-    if digest == active.digest:
+    if digest == active.digest and snapshot_date == active.snapshot_date:  # another date is a correction
         raise BusinessRuleError("These workbooks are identical to the active data.", code="duplicate_submission")
 
 

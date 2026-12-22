@@ -106,16 +106,33 @@ def pool_payload(p: MaterialPool | Pool, excluded: frozenset[str], **extra) -> d
     }
 
 
+def category_and_unit(qs, params):
+    if values := _multi(params, "category"):
+        qs = qs.filter(category__in=values)
+    if values := _multi(params, "uom"):
+        qs = qs.filter(uom__in=values)
+    return qs
+
+
+def _name_match(term: str) -> Q:
+    return Q(code__icontains=term) | Q(name__icontains=term) | Q(category__icontains=term)
+
+
+def _bought_on(batch: ImportBatch, term: str) -> Q:
+    """Materials on a matching PO or transfer."""
+    return Q(code__in=ReceiptRow.objects.filter(batch=batch, code__isnull=False).filter(
+        Q(po__icontains=term) | Q(transfer_ref__icontains=term)).values("code"))
+
+
 def search_materials(batch: ImportBatch, qs, term: str):
     """Code, description or category; also materials used by a matching order or bought on a matching PO."""
     term = term.strip()
     if not term:
         return qs
-    match = Q(code__icontains=term) | Q(name__icontains=term) | Q(category__icontains=term)
+    match = _name_match(term)
     if len(term) >= 3:
         match |= Q(code__in=DemandLine.objects.filter(batch=batch, order_ref__icontains=term).values("code"))
-        match |= Q(code__in=ReceiptRow.objects.filter(batch=batch, code__isnull=False).filter(
-            Q(po__icontains=term) | Q(transfer_ref__icontains=term)).values("code"))
+        match |= _bought_on(batch, term)
     return qs.filter(match)
 
 
@@ -156,10 +173,7 @@ def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[st
         lowest_closing=over(Min("closing")),
     )
     qs = search_materials(batch, qs, params.get("search", ""))
-    if codes := _multi(params, "category"):
-        qs = qs.filter(category__in=codes)
-    if uoms := _multi(params, "uom"):
-        qs = qs.filter(uom__in=uoms)
+    qs = category_and_unit(qs, params)
     for flag in _multi(params, "flag"):
         if flag == "excluded":
             qs = qs.filter(code__in=excluded)
@@ -199,15 +213,11 @@ def stock_only_rows(batch: ImportBatch, params):
           .exclude(uom__isnull=True).filter(~Exists(planned)))
     term = params.get("search", "").strip()
     if term:
-        match = Q(code__icontains=term) | Q(name__icontains=term) | Q(category__icontains=term)
+        match = _name_match(term)
         if len(term) >= 3:
-            match |= Q(code__in=ReceiptRow.objects.filter(batch=batch, code__isnull=False).filter(
-                Q(po__icontains=term) | Q(transfer_ref__icontains=term)).values("code"))
+            match |= _bought_on(batch, term)
         qs = qs.filter(match)
-    if codes := _multi(params, "category"):
-        qs = qs.filter(category__in=codes)
-    if uoms := _multi(params, "uom"):
-        qs = qs.filter(uom__in=uoms)
+    qs = category_and_unit(qs, params)
     qs = qs.values("code", "uom").annotate(row_name=Min("name"), row_category=Min("category"),
                                            total=Sum("on_hand"))
     names = {"code": "code", "uom": "uom", "name": "row_name", "category": "row_category", "on_hand": "total"}

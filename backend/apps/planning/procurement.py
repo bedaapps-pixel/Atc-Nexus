@@ -10,14 +10,21 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from django.db.models import F, Q
+from django.db.models import F
 
 from apps.snapshots.models import ImportBatch
 from apps.tasks.models import Task
 from nexus_engine.dates import latest_receipt_date_for
 
 from .models import MaterialPool
-from .queries import ACTION_PRIORITY, Range, _multi, actions_for
+from .queries import (
+    ACTION_PRIORITY,
+    Range,
+    _multi,
+    _name_match,
+    actions_for,
+    category_and_unit,
+)
 
 ORDERS_SHOWN = 100
 SORTS = {"code", "name", "quantity", "open_qty", "supplier", "po", "scheduled", "usable", "target_date", "days",
@@ -79,14 +86,9 @@ def source_key(x: dict) -> str:
 
 def _lines(batch: ImportBatch, params, rng: Range, excluded: frozenset[str]) -> list[dict]:
     actions = actions_for(batch, rng.first, rng.last)
-    pools = MaterialPool.objects.filter(batch=batch, code__in={k[0] for k in actions})
-    if values := _multi(params, "category"):
-        pools = pools.filter(category__in=values)
-    if values := _multi(params, "uom"):
-        pools = pools.filter(uom__in=values)
+    pools = category_and_unit(MaterialPool.objects.filter(batch=batch, code__in={k[0] for k in actions}), params)
     term = params.get("search", "").strip()
-    direct = set(pools.filter(Q(code__icontains=term) | Q(name__icontains=term) | Q(category__icontains=term))
-                 .values_list("code", "uom")) if term else set()
+    direct = set(pools.filter(_name_match(term)).values_list("code", "uom")) if term else set()
     out = []
     for p in pools:
         key = (p.code, p.uom)

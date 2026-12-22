@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.audit.services import record
+from apps.audit.services import client_ip, record
 
 from . import services
 from .authentication import enforce_csrf
@@ -45,17 +45,18 @@ class Login(APIView):
         data = LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         username, password = data.validated_data["username"], data.validated_data["password"]
-        if services.is_locked(username):
+        address = client_ip(request)
+        if services.is_locked(username, address):
             record("auth.sign_in", request=request, result="denied", actor_name=username.lower()[:64],
                    detail={"reason": "locked"})
             raise Throttled(detail="Too many failed attempts. Try again later.")
         user = authenticate(request, username=username, password=password)
         if user is None:
-            services.note_failure(username)
+            services.note_failure(username, address)
             record("auth.sign_in", request=request, result="failure", actor_name=username.lower()[:64],
                    detail={"reason": "invalid_credentials"})
             raise AuthenticationFailed("Username or password is not correct.", code="invalid_credentials")
-        services.clear_failures(username)
+        services.clear_failures(username, address)
         login(request, user)  # rotates the session key
         record("auth.sign_in", request=request, actor=user, target=user)
         return Response(MeSerializer(user).data)

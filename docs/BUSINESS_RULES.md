@@ -1,6 +1,11 @@
 # Business Rules
 
-Rule version: `2026.12.1` (`backend/nexus_engine/rules.py`). Any change requires an owner decision, a version bump and a regression test.
+Rule version: `2026.12.2` (`backend/nexus_engine/rules.py`). Any change requires an owner decision, a version bump and a regression test.
+
+`2026.12.2` (22 Dec 2026) corrects the calculation where it did not follow the approved rules below. No order or action of the 16 Dec 2026 export changed.
+- A parent order is Data Issue when a linked child order has no component rows (C11: such an order is never treated as ready).
+- An excluded material no longer makes an order Data Issue through a negative or missing quantity (C42).
+- Quantities are read with ten decimals, as they are stored, so that Excel's binary noise never becomes a shortage.
 
 ## Owner decisions (19 Dec 2026)
 | # | Decision |
@@ -12,13 +17,13 @@ Rule version: `2026.12.1` (`backend/nexus_engine/rules.py`). Any change requires
 | Q6 | Horizon default 6 months, extendable to 12 in the UI; the engine always allocates all dates |
 | Q7 | Task manager override is an individual `Task Manager` grant; Super Admin has it implicitly |
 | Q8 | Notifications are in-app only in V1 (new revision, task assigned to me, comment on my task) |
-| Q9 | Docker Compose and Ubuntu install guide are delivered; no deployment until hosting is approved |
+| Q9 | Docker Compose and Ubuntu install guide are delivered; no deployment until hosting is approved. Approved and deployed on 22 Dec 2026 |
 | C11 | An eligible MO with zero component rows is Data Issue. An MO with components but no positive material line is No Material Lines |
 
 ## Demand (C1, C2, C8–C12, C17, C30–C33, C44)
 - Eligible states: Confirmed, In Progress, To Close. PCON follows identical rules.
 - Material lines: component category root `Raw Material` or `Consumables`. Parents that make Semi-FG stay in scope.
-- Quantity: `Components/Real Quantity` exactly once. Never multiplied, never reduced by U/V, BoM fields are comparison only.
+- Quantity: `Components/Real Quantity` exactly once. Never multiplied, never reduced by U/V, BoM fields are comparison only: rows whose BoM is absent or names another code are listed in Data Quality (`nexus_engine/bom.py`).
 - Zero quantity is visible and consumes nothing. A missing quantity is unknown.
 - Pool key: exact `(Internal Reference, UoM)`. No unit conversion. No description matching.
 - Demand date: calendar date of MO Start. Starts before the first day of the snapshot month are backlog, folded into the snapshot month once.
@@ -57,7 +62,7 @@ Affected lines become Data Issue; purchase and expedite advice for the pool is w
 ## Linked orders, SEC Item, overlap
 - Child qualifies when it is Semi-FG output, its Source is a different eligible parent, the parent has a positive Semi-FG component with the child's product code, and both share the same nonblank SO line. Cycles are guarded. Child demand is never duplicated.
 - SEC Item: bracketed product code matched to Classification `Code`; a single valid label (not `-`) is Direct; otherwise a unique label from eligible Finished Good orders with the same SO line is Via FG; several are Ambiguous; none is Unassigned. Combined labels such as `7019/7023` stay one label. Product group uses the same method on `Main Product`.
-- MO and PCON sharing SO line and product are flagged for review. Demand is reduced only by approved adjustments with evidence (no self-links, chains or duplicates; capped by original quantities).
+- MO and PCON sharing SO line and product are flagged for review. Demand is reduced only by approved adjustments with evidence (no self-links, chains or duplicates; capped by the original quantities of both lines over all their links).
 
 ## Procurement (selected month range)
 | Action | Rule |
@@ -78,3 +83,8 @@ Decimal everywhere; display up to two decimals; never hide a shortage that round
 
 ## Reconciliation against the earlier pilot (16 Dec 2026 data)
 With the pilot's one-direction C43 check, the engine reproduces the pilot exactly: Ready Now 1,790, Covered 364, Late 98, Uncovered 2,946, Data Issue 3,922 + 23 (C11), No Material Lines 111 − 23. Purchase 350, Expedite 67, Late Delivery 271 materials. With the approved Q5 rule, 39 undercount pools move about 720 orders from Uncovered/Late to Data Issue and withhold purchase advice for 20 materials.
+
+Checked again with the final version on 22 Dec 2026 by running the pilot's own code beside it:
+- QC Hold Review 29 against 30: one held material has its purchase advice withheld by the approved C43 rule.
+- 824 action rows against 793: with the pilot's C43 rule, late (369), purchase (350) and expedite (74) rows are identical line by line, and the pilot does not count QC review (30) and data issue (1) rows. The approved rule turns 20 purchase and 2 expedite rows into Verify Supply (23 rows) and gives late 369, purchase 330, expedite 72, verify 23, QC 29, data issue 1.
+- 585 materials against 586: the pilot lists one material with unknown stock whose only demand is zero; it needs no action.

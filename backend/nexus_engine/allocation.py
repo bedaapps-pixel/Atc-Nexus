@@ -86,6 +86,7 @@ def _adjustments(
     """Validate approved overlap evidence (C7). Returns deduction per reduced line."""
     errors: list[str] = []
     deduction: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    retained: dict[str, Decimal] = defaultdict(lambda: ZERO)
     seen: set[tuple[str, str]] = set()
     keep_ids = {a.keep_line_id for a in adjustments}
     reduce_ids = {a.reduce_line_id for a in adjustments}
@@ -110,8 +111,11 @@ def _adjustments(
             seen.add((adj.keep_line_id, adj.reduce_line_id))
             red_qty = red[0].qty or ZERO
             keep_qty = keep[0].qty or ZERO
-            cap = min(red_qty, keep_qty) - deduction[adj.reduce_line_id]
-            deduction[adj.reduce_line_id] += max(ZERO, min(adj.qty, cap))
+            # Neither line may stand behind more than its own original quantity, over all its links.
+            room = min(red_qty - deduction[adj.reduce_line_id], keep_qty - retained[adj.keep_line_id])
+            taken = max(ZERO, min(adj.qty, room))
+            deduction[adj.reduce_line_id] += taken
+            retained[adj.keep_line_id] += taken
     return dict(deduction), errors
 
 

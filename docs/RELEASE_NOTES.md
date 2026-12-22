@@ -1,0 +1,31 @@
+# Release Notes
+
+## 1.0.0 — 22 December 2026
+First complete version: Data Center, planning engine, planning screens, procurement follow-up, team tasks, thirteen Excel reports, Overview, search, notifications, accounts and activity log, encrypted backups.
+
+New in the final review:
+- The application is called Nexus.
+- Data Quality lists orders whose Bill of Material names another material or none (C44).
+- Settings shows the profile, the version, the state of the services and the last backup, and explains more planning rules.
+- An approved overlap can no longer count more than the quantity of the line that supports it (C7).
+
+Corrected in the final review (rule version `2026.12.2`; the numbers of the 16 December export are the same before and after):
+- A parent order is no longer Ready when its linked child order has no component rows.
+- An excluded material no longer blocks an order through a faulty quantity, and tiny Excel rounding noise is no longer a shortage.
+- Text quantities with an unclear comma, such as "12,5", and text dates in month/day order are refused instead of misread.
+- The same workbooks can be uploaded again with a corrected Snapshot Date.
+- A preview calculated with an older classification can no longer replace a newer one.
+- Discarding and publishing the same preview at once can no longer damage the active data.
+- Two administrators can no longer remove each other at the same moment.
+- Wrong passwords from one address no longer lock the person out everywhere; the change-password screen is limited and logged too.
+- A readiness update lost after an exclusion change is caught up within half an hour.
+- Backups finish even when files change meanwhile, a failed restore stops at once, and an update no longer leaves the web service pointing at the old address.
+
+## Known limitations
+- Data arrives only through Odoo exports; there is no live connection and nothing is written to Odoo.
+- Orders of the same sale that appear both as MO and PCON are flagged, but there is no screen to approve a reduction. The engine supports it (C7).
+- The advisory comparison "what if this order gave its material to that one" (C35, scenario A43) is not included.
+- Profile photos are not included.
+- Errors are written to the server logs; there is no separate error-monitoring service.
+- Reports were opened in LibreOffice and openpyxl. Microsoft Excel itself has not been tried.
+- Changing an exclusion on plant-size data re-assesses every order in the background, which takes several seconds.

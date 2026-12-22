@@ -1,6 +1,6 @@
 # Deployment Guide — Ubuntu 24.04 with Docker Compose
 
-Owner decision Q9: this guide and the Compose files are delivered; nothing is deployed until hosting is approved. Do not load customer production data before then.
+Hosting was approved by the owner on 22 Dec 2026.
 
 ## 1. Server
 - Ubuntu Server 24.04 LTS, 4 vCPU, 8 GB RAM, 60 GB SSD (one snapshot parses in about 20 s; ten snapshots are retained).
@@ -135,7 +135,7 @@ Every 30 minutes the worker cleans up: unpublished previews after an hour, uploa
 ## Security notes
 - No credentials in the repository, images or logs. `.env` is ignored by git and readable only by its owner.
 - Sessions are server-side, eight hours, stored as SHA-256 digests; logout, password reset and deactivation end them.
-- Sign-in is rate-limited per address and locked per username after repeated failures (`NEXUS_LOGIN_MAX_FAILURES`, `NEXUS_LOGIN_LOCK_SECONDS`).
+- Sign-in is rate-limited per address and locked after repeated failures per username and address (`NEXUS_LOGIN_MAX_FAILURES`), and per username for everyone after many failures from several addresses (`NEXUS_LOGIN_MAX_FAILURES_ALL`), for `NEXUS_LOGIN_LOCK_SECONDS`.
 - Database, Redis and workers publish no ports.
 - Automated checks prove that every address refuses anonymous visitors and temporary passwords, that viewers cannot change shared data, and that every change needs the CSRF token (`backend/tests/api/test_hardening.py`).
 - CI stops when a library that production runs has a known vulnerability. Update the server's own packages monthly (`sudo apt upgrade`), and rebuild with `docker compose build --pull` to renew the base images.

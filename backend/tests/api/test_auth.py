@@ -51,6 +51,34 @@ def test_repeated_failures_lock_the_username(settings):
     r = client.post("/api/v1/auth/login", {"username": "eng1", "password": PASSWORD}, format="json")
     assert r.status_code == 429
     assert AuditEvent.objects.filter(action="auth.sign_in", result="denied").count() == 1
+    # a stranger cannot lock the person out: another address still signs in
+    r = client.post("/api/v1/auth/login", {"username": "eng1", "password": PASSWORD}, format="json",
+                    REMOTE_ADDR="10.0.0.9")
+    assert r.status_code == 200
+
+
+def test_failures_from_many_addresses_lock_the_username_for_everyone(settings):
+    settings.NEXUS_LOGIN_MAX_FAILURES, settings.NEXUS_LOGIN_MAX_FAILURES_ALL = 3, 4
+    make_user("eng1")
+    client = APIClient()
+    for i in range(4):
+        client.post("/api/v1/auth/login", {"username": "eng1", "password": "wrong-wrong-1"}, format="json",
+                    REMOTE_ADDR=f"10.0.0.{i}")
+    r = client.post("/api/v1/auth/login", {"username": "eng1", "password": PASSWORD}, format="json",
+                    REMOTE_ADDR="10.0.0.99")
+    assert r.status_code == 429
+
+
+def test_guessing_the_current_password_is_logged_and_limited(settings):
+    settings.NEXUS_LOGIN_MAX_FAILURES = 2
+    make_user("eng1")
+    client = signed_in("eng1")
+    body = {"current_password": "wrong-wrong-1", "new_password": "Another-Pass-2026"}
+    for _ in range(2):
+        assert client.post("/api/v1/auth/password", body, format="json").json()["code"] == "wrong_password"
+    assert AuditEvent.objects.filter(action="auth.password_change", result="failure").count() == 2
+    right = {**body, "current_password": PASSWORD}
+    assert client.post("/api/v1/auth/password", right, format="json").status_code == 429
 
 
 def test_sign_in_requires_csrf_token():

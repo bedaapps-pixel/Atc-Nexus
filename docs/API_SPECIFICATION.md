@@ -5,9 +5,10 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | Method & path | Purpose | Permission |
 |---|---|---|
 | `GET auth/csrf` | Sets the `nexus_csrf` cookie echoed in `X-CSRFToken` | public |
-| `POST auth/login` | Sign in (CSRF required, rate-limited per address, locked per username after repeated failures). 401 `invalid_credentials`, 429 when locked | public |
+| `POST auth/login` | Sign in (CSRF required, rate-limited per address, locked per username and address after repeated failures). 401 `invalid_credentials`, 429 when locked | public |
 | `POST auth/logout`, `GET auth/me`, `PATCH auth/me/preferences` (`theme`, `sidebar_collapsed`), `POST auth/password` (`current_password`, `new_password`) | Session lifecycle; reachable while a temporary password is pending | signed in |
 | `GET rules` | Fixed planning rules and rule version, read-only | signed in |
+| `GET system` | Version, rule version, state of database, cache and worker, last recorded backup | Super Admin |
 | `GET/POST users/`, `GET/PATCH users/{id}`, `POST users/{id}/reset-password` | Accounts and grants. Create and reset return `temporary_password` once. PATCH accepts `expected_updated_at` (409 `stale_record`). 422 `last_admin`, `self_change`, `grant_not_allowed`, `username_taken` | Super Admin |
 | `GET audit/` (`action` prefix, `actor`, `result`, `target_type`, `from`, `to`, `page`) | Activity log | Super Admin |
 | `GET snapshots/active` | Active revision, snapshot date, publisher, files, summary. Polled every minute and on focus; a different revision shows the refresh banner | view_plan |

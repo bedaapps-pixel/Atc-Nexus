@@ -48,8 +48,8 @@
 - Tests: 172 backend, 49 frontend unit, 75-check browser e2e. Not yet run on the real Odoo export.
 
 ## Open items
-- Pending scenarios listed in `ACCEPTANCE_TESTS.md`.
-- QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm with the owner when the real export is run again.
+- Opening a report in Microsoft Excel.
+- What `RELEASE_NOTES.md` lists under known limitations.
 
 - Phase 9 review done:
   - Security: whole-application access and CSRF checks, simultaneous-change checks, dependency audit in CI (no known vulnerabilities in what production runs).
@@ -59,5 +59,7 @@
   - Labels and counts read as separate words to screen readers; keyboard and phone checks for every screen.
 - Plant-size synthetic data with 15 people at once: no errors, median under 0.35 s, slowest 0.83 s.
 - Tests: 201 backend, 49 frontend unit, 92-check browser e2e.
-- Open: a run on the real Odoo export (QC review 29 against the pilot's 30, action rows 824 against 793), opening a report in Microsoft Excel, the handover texts of the unconfirmed scenarios, and approval of the hosting.
-- Photo profile field (proposed in the handover) is not implemented yet.
+
+- Live at the owner's server since 22 Dec 2026, named Nexus.
+- Final version compared with the pilot on the real 16 Dec export: every difference is explained in `BUSINESS_RULES.md`.
+- MASTER prompt and handover reviewed section by section. Added: tests for the remaining scenarios, Bill of Material differences, Settings (profile, system, last backup), user and administration guides, release notes.
