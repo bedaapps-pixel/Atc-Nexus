@@ -164,3 +164,20 @@ def test_monthly_shortage_keeps_the_original_miss():
     f = Fixture(DEC1).on_hand("RM-01", 0, incoming=5).order("P/MO/1", date(2026, 12, 5), ("RM-01", 5))
     d = demand(allocate(f.receipt("RM-01", 5, date(2026, 12, 10)).build()), "P/MO/1")
     assert gap_at_start(d, DEC1) == 5 and monthly_shortage(d) == 0
+
+
+def test_a_parent_is_never_ready_over_a_child_without_components():
+    f = Fixture(DEC1).on_hand("CU", 50, incoming=0)
+    f.order("PF01/MO/1", date(2026, 12, 10), ("CU", 5), ("SF-1", 1, "PC", "Semi-FG / Winding"), so_line="S-1")
+    f.order("SF01/MO/2", date(2026, 12, 5), category="Semi-FG / Winding", product="[SF-1] Coil", so_line="S-1", source="PF01/MO/1")
+    parent = assess(allocate(f.build())).orders["PF01/MO/1"]
+    assert parent.status is Readiness.DATA_ISSUE and parent.ready_date is None
+    assert any("SF01/MO/2" in r for r in parent.reasons)
+
+
+def test_an_excluded_material_does_not_block_through_a_faulty_quantity():
+    f = Fixture(DEC1).on_hand("CU", 50, incoming=0).on_hand("STEEL", 5, incoming=0)
+    plan = allocate(f.order("P/MO/1", date(2026, 12, 10), ("CU", 5), ("STEEL", -1)).build())
+    assert assess(plan).orders["P/MO/1"].status is Readiness.DATA_ISSUE
+    order = assess(plan, {"STEEL"}).orders["P/MO/1"]
+    assert order.status is Readiness.READY and order.excluded_codes == ["STEEL"] and not order.issues

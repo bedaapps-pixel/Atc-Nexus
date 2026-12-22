@@ -41,13 +41,14 @@ def _bump(state: ExclusionState) -> None:
         refresh_if_outdated(batch)
 
 
-def refresh_if_outdated(batch: ImportBatch) -> None:
+def refresh_if_outdated(batch: ImportBatch) -> bool:
     """Queue a readiness refresh when the batch was assessed under another exclusion revision."""
     if batch.exclusion_revision == ExclusionState.get().revision:
-        return
+        return False
     from .tasks import refresh_readiness
 
     transaction.on_commit(lambda: refresh_readiness.delay(batch.pk))
+    return True
 
 
 def candidates(batch: ImportBatch, method: str, value: str):

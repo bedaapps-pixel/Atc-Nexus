@@ -9,7 +9,17 @@ New in the final review:
 - Settings shows the profile, the version, the state of the services and the last backup, and explains more planning rules.
 - An approved overlap can no longer count more than the quantity of the line that supports it (C7).
 
-Rule version `2026.12.1` is unchanged: no published number changes.
+Corrected in the final review (rule version `2026.12.2`; the numbers of the 16 December export are the same before and after):
+- A parent order is no longer Ready when its linked child order has no component rows.
+- An excluded material no longer blocks an order through a faulty quantity, and tiny Excel rounding noise is no longer a shortage.
+- Text quantities with an unclear comma, such as "12,5", and text dates in month/day order are refused instead of misread.
+- The same workbooks can be uploaded again with a corrected Snapshot Date.
+- A preview calculated with an older classification can no longer replace a newer one.
+- Discarding and publishing the same preview at once can no longer damage the active data.
+- Two administrators can no longer remove each other at the same moment.
+- Wrong passwords from one address no longer lock the person out everywhere; the change-password screen is limited and logged too.
+- A readiness update lost after an exclusion change is caught up within half an hour.
+- Backups finish even when files change meanwhile, a failed restore stops at once, and an update no longer leaves the web service pointing at the old address.
 
 ## Known limitations
 - Data arrives only through Odoo exports; there is no live connection and nothing is written to Odoo.

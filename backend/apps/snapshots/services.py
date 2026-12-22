@@ -103,7 +103,10 @@ def process_batch(batch_id: int) -> None:
         summary["warnings"] = len(result.issues)
         summary["classification"] = "submitted" if has_classification else ("reused" if previous else "none")
 
-        pointer = SnapshotPointer.get()
+        if has_classification:
+            pointer = SnapshotPointer.get()
+        # Otherwise the reference came from the data that was active at the start. If someone published since,
+        # this preview must be refused as stale instead of bringing the older reference back.
         batch.base_revision = pointer.revision
         batch.base_batch = pointer.active
         if not has_classification and previous:
@@ -214,7 +217,9 @@ def purge(batch_id: int):
     ImportBatch.objects.filter(pk=batch_id).update(data_purged=True)
 
 
-def discard(batch: ImportBatch, user, request=None) -> ImportBatch:
+@transaction.atomic
+def discard(batch_id: int, user, request=None) -> ImportBatch:
+    batch = ImportBatch.objects.select_for_update().get(pk=batch_id)  # a publication may be finishing
     if batch.uploaded_by_id != user.pk:
         raise BusinessRuleError("Only the person who uploaded this batch can discard it.", code="not_owner")
     if batch.status not in (S.PREVIEW, S.FAILED, S.ERROR, S.STALE, S.EXPIRED):

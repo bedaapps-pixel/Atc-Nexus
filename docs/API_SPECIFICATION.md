@@ -5,7 +5,7 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | Method & path | Purpose | Permission |
 |---|---|---|
 | `GET auth/csrf` | Sets the `nexus_csrf` cookie echoed in `X-CSRFToken` | public |
-| `POST auth/login` | Sign in (CSRF required, rate-limited per address, locked per username after repeated failures). 401 `invalid_credentials`, 429 when locked | public |
+| `POST auth/login` | Sign in (CSRF required, rate-limited per address, locked per username and address after repeated failures). 401 `invalid_credentials`, 429 when locked | public |
 | `POST auth/logout`, `GET auth/me`, `PATCH auth/me/preferences` (`theme`, `sidebar_collapsed`), `POST auth/password` (`current_password`, `new_password`) | Session lifecycle; reachable while a temporary password is pending | signed in |
 | `GET rules` | Fixed planning rules and rule version, read-only | signed in |
 | `GET system` | Version, rule version, state of database, cache and worker, last recorded backup | Super Admin |

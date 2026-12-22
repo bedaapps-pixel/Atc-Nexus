@@ -134,6 +134,21 @@ def text(v: Any) -> str | None:
     return s or None
 
 
+# Digits kept after the decimal point. Matches the database, so a recalculation from stored rows gives the same plan.
+QUANTITY_PLACES = 10
+_GROUPED = re.compile(r"[+-]?\d{1,3}(,\d{3})+(\.\d+)?")
+
+
+def _trim(d: Decimal) -> Decimal:
+    """Drops binary noise such as 0.30000000000000004, which would otherwise read as a shortage."""
+    if not d.is_finite():
+        raise CellError(f"not a number: {d}")
+    if -int(d.as_tuple().exponent) <= QUANTITY_PLACES:
+        return d
+    fixed = f"{round(d, QUANTITY_PLACES):f}".rstrip("0").rstrip(".")
+    return abs(Decimal(fixed)) if Decimal(fixed) == 0 else Decimal(fixed)
+
+
 def decimal(v: Any) -> Decimal | None:
     if v is None or (isinstance(v, str) and not v.strip()):
         return None
@@ -142,14 +157,21 @@ def decimal(v: Any) -> Decimal | None:
     if isinstance(v, int):
         return Decimal(v)
     if isinstance(v, float):
-        return Decimal(repr(v))
+        return _trim(Decimal(repr(v)))
+    s = str(v).strip()
+    if "," in s:
+        if not _GROUPED.fullmatch(s):  # "12,5" must not become 125
+            raise CellError(f"unclear decimal or thousands separator: {v!r}")
+        s = s.replace(",", "")
     try:
-        return Decimal(str(v).replace(",", "").strip())
+        return _trim(Decimal(s))
     except InvalidOperation as exc:
         raise CellError(f"not a number: {v!r}") from exc
 
 
-_DATE_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y", "%m/%d/%Y %H:%M:%S", "%m/%d/%Y")
+# Text dates with slashes are day/month/year only. A month/day file is refused at its first day above 12
+# instead of being read half one way and half the other.
+_DATE_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y")
 
 
 def day(v: Any) -> date | None:

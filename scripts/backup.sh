@@ -24,7 +24,8 @@ encrypt() { gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file
 # Nothing is ever written unencrypted. pipefail makes a failed dump fail the backup.
 # The database goes first: workbooks are never changed after upload, so every file it names is in the second archive.
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' | encrypt "$WORK/database.dump.gpg"
-docker compose exec -T backend tar czf - -C /data/private --exclude=./exports . | encrypt "$WORK/files.tgz.gpg"
+# Exit code 1 only says that a file came or went while tar was reading, for example an expired preview.
+docker compose exec -T backend sh -c 'tar czf - -C /data/private --exclude=./exports . || [ $? -eq 1 ]' | encrypt "$WORK/files.tgz.gpg"
 git rev-parse HEAD >"$WORK/version.txt" 2>/dev/null || echo unknown >"$WORK/version.txt"
 (cd "$WORK" && sha256sum database.dump.gpg files.tgz.gpg version.txt >SHA256SUMS)
 

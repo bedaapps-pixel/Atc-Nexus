@@ -1,6 +1,11 @@
 # Business Rules
 
-Rule version: `2026.12.1` (`backend/nexus_engine/rules.py`). Any change requires an owner decision, a version bump and a regression test.
+Rule version: `2026.12.2` (`backend/nexus_engine/rules.py`). Any change requires an owner decision, a version bump and a regression test.
+
+`2026.12.2` (22 Dec 2026) corrects the calculation where it did not follow the approved rules below. No order or action of the 16 Dec 2026 export changed.
+- A parent order is Data Issue when a linked child order has no component rows (C11: such an order is never treated as ready).
+- An excluded material no longer makes an order Data Issue through a negative or missing quantity (C42).
+- Quantities are read with ten decimals, as they are stored, so that Excel's binary noise never becomes a shortage.
 
 ## Owner decisions (19 Dec 2026)
 | # | Decision |
