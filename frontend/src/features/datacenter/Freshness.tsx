@@ -6,7 +6,7 @@ import { useMe } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { daysOld, formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { type ActiveSnapshot, exclusionsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
+import { type ActiveSnapshot, exclusionsPending, overlapsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
 
 /** Active snapshot for this tab; the first answer becomes the revision the tab shows. */
 export function useFreshness() {
@@ -67,10 +67,11 @@ export function Freshness({ className }: { className?: string }) {
 export function StaleBanner() {
   const { active, stale } = useFreshness();
   const adopt = useAdoptRevision();
-  if (!stale && exclusionsPending(active)) {
+  const overlap = overlapsPending(active);
+  if (!stale && (overlap || exclusionsPending(active))) {
     return (
       <p role="status" className="shrink-0 border-b border-border bg-surface-2 px-4 py-2 text-[13px] text-muted md:px-6">
-        Global exclusions changed. Order readiness is being updated and will refresh here by itself.
+        {overlap ? "An MO and PCON overlap approval changed. The planning numbers are being updated." : "Global exclusions changed. Order readiness is being updated and will refresh here by itself."}
       </p>
     );
   }
@@ -78,7 +79,7 @@ export function StaleBanner() {
   return (
     <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-warning/40 bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-4 py-2 text-[13px] md:px-6">
       <p>
-        <span className="font-medium">Newer planning data was published</span>
+        <span className="font-medium">Newer planning data is available</span>
         {active.batch ? (
           <span className="text-muted">, snapshot {formatDate(active.batch.snapshot_date)}{active.batch.published_by ? `, by ${active.batch.published_by}` : ""}.</span>
         ) : null}{" "}

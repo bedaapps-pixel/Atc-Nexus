@@ -145,7 +145,7 @@ export function useExport() {
     } catch (err) {
       const stale = err instanceof ApiError && err.code === "stale_revision";
       if (stale) void client.invalidateQueries({ queryKey: ["snapshot"] });
-      toast.error(stale ? "Newer planning data was published. Refresh, then export again." : (err as Error).message, { id });
+      toast.error(stale ? "Newer planning data is available. Refresh, then export again." : (err as Error).message, { id });
     } finally {
       setBusy(false);
       void client.invalidateQueries({ queryKey: ["reports", "files"] });

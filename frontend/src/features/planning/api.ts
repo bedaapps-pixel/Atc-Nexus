@@ -218,6 +218,7 @@ export interface OrderDetail extends OrderRow {
   other_components: { row: number; code: string | null; name: string; category: string; uom: string | null; qty: Qty; note: string }[];
   linked: { ref: string; product: string; status: Status; start: string | null }[];
   overlap_with: string[];
+  overlap_reductions?: { code: string; uom: string; quantity: string; keep_ref: string; reduce_ref: string; evidence: string }[];
 }
 
 export interface ShortageRow extends MaterialRow {

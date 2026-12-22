@@ -97,7 +97,7 @@ export function PlanError({ error, onRetry }: { error: unknown; onRetry: () => v
   useEffect(() => {
     if (stale) void client.invalidateQueries({ queryKey: ["snapshot"] });
   }, [stale, client]);
-  return <ErrorState message={stale ? "Newer planning data was published. Refresh to continue." : (error as Error).message} onRetry={stale ? undefined : onRetry} />;
+  return <ErrorState message={stale ? "Newer planning data is available. Refresh to continue." : (error as Error).message} onRetry={stale ? undefined : onRetry} />;
 }
 
 export function Section({ title, note, children }: { title: string; note?: React.ReactNode; children: React.ReactNode }) {
