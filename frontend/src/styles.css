@@ -21,6 +21,9 @@
   --danger: #dc2626;
   --data-issue: #7c3aed;
   --neutral: #64748b;
+  --chart-incoming: #2563eb;
+  --chart-conditional: #b45309;
+  --chart-demand: #0d9488;
   --excel: #107c41;
   --sidebar: #10243e;
   --sidebar-fg: #cbd5e1;
@@ -45,6 +48,9 @@
   --danger: #f87171;
   --data-issue: #a78bfa;
   --neutral: #94a3b8;
+  --chart-incoming: #3b82f6;
+  --chart-conditional: #d97706;
+  --chart-demand: #0d9488;
   --excel: #34d399;
   --sidebar: #0a1120;
   --sidebar-fg: #94a3b8;

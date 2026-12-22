@@ -9,6 +9,12 @@ import { DataCenterLayout } from "@/features/datacenter/DataCenterLayout";
 import { HistoryPage } from "@/features/datacenter/HistoryPage";
 import { ImportPage } from "@/features/datacenter/ImportPage";
 import { QualityPage } from "@/features/datacenter/QualityPage";
+import { ExclusionsPage } from "@/features/planning/ExclusionsPage";
+import { ExplorerPage, MaterialPage } from "@/features/planning/ExplorerPage";
+import { MaterialPlanPage } from "@/features/planning/MaterialPlanPage";
+import { PlanningLayout } from "@/features/planning/PlanningLayout";
+import { ReadinessPage } from "@/features/planning/ReadinessPage";
+import { ShortagesPage } from "@/features/planning/ShortagesPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { AppShell } from "@/layout/AppShell";
 import { NAV } from "@/layout/nav";
@@ -32,6 +38,17 @@ export const routes = [
         element: <AppShell />,
         children: [
           ...pending.map((n) => ({ path: n.to, element: <ModulePage /> })),
+          {
+            element: <RequireCapability capability="view_plan"><PlanningLayout /></RequireCapability>,
+            children: [
+              { path: "/material-plan", element: <MaterialPlanPage /> },
+              { path: "/explorer", element: <ExplorerPage /> },
+              { path: "/explorer/material", element: <MaterialPage /> },
+              { path: "/mo-readiness", element: <ReadinessPage /> },
+              { path: "/shortages", element: <ShortagesPage /> },
+            ],
+          },
+          { path: "/exclusions", element: <RequireCapability capability="view_plan"><ExclusionsPage /></RequireCapability> },
           {
             path: "/data-center",
             element: <RequireCapability capability="view_plan"><DataCenterLayout /></RequireCapability>,

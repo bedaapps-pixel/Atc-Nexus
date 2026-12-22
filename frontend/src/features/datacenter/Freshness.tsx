@@ -4,7 +4,7 @@ import { useMe } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
+import { exclusionsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
 
 /** Active snapshot for this tab; the first answer becomes the revision the tab shows. */
 export function useFreshness() {
@@ -55,6 +55,13 @@ export function SnapshotChip() {
 export function StaleBanner() {
   const { active, stale } = useFreshness();
   const adopt = useAdoptRevision();
+  if (!stale && exclusionsPending(active)) {
+    return (
+      <p role="status" className="mb-4 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted">
+        Global exclusions changed. Order readiness is being updated and will refresh here by itself.
+      </p>
+    );
+  }
   if (!stale || !active) return null;
   return (
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">

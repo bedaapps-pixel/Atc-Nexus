@@ -23,9 +23,15 @@
 - Real 16 Dec export (local container only, never committed): validate + calculate + save in ~19 s; readiness and action counts identical to the engine reconciliation; publish in 0.01 s.
 - Tests: 104 backend, 20 frontend unit, 32-check browser e2e (Gunicorn + Celery worker + built SPA). CI smoke now uploads artificial workbooks through Nginx and publishes them.
 
+## 2026-12-22
+- Phase 4 planning screens done: Material Plan, Material Explorer, MO Readiness, Shortage Analysis, shared drill-down side panel, Global exclusions with review, reason and history.
+- Tables have frozen and resizable columns, saved layout, multi-column sort, keyboard movement and copy; filters live in the URL.
+- Synthetic plant-size batch (9,299 orders, ~121k demand lines, 1,669 materials): lists open in under 0.3 s, shortages in 0.5 s for the common periods and 5–7 s the first time a custom period is chosen; an exclusion change re-assesses all orders in ~9 s in the worker.
+- Tests: 121 backend, 30 frontend unit, 46-check browser e2e. Not yet run on the real Odoo export.
+
 ## Open items
 - Pending scenarios listed in `ACCEPTANCE_TESTS.md`.
 - QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm in Phase 5 with the owner.
-- Phase 4 (planning screens) next.
+- Phase 5 (procurement follow-up) next. Excel export of these screens is Phase 6; favorites, quick filters and record search in Ctrl+K are Phase 8.
 - Abandoned previews are expired and purged when the Data Center is next opened or used; a scheduled clean-up can be added in Phase 9.
 - Photo profile field (proposed in the handover) is not implemented yet.

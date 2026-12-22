@@ -16,6 +16,7 @@
 | Danger / Uncovered | `#DC2626` | `#F87171` |
 | Data Issue | `#7C3AED` | `#A78BFA` |
 | No Material Lines | `#64748B` | `#94A3B8` |
+| Chart: confirmed / conditional incoming / demand | `#2563EB` / `#B45309` / `#0D9488` | `#3B82F6` / `#D97706` / `#0D9488` |
 
 Light-mode success and warning are one step darker than first proposed so status text keeps 4.5:1 contrast on white. Tokens live in `frontend/src/styles.css` as CSS variables mapped to Tailwind colors; components never use raw hex values.
 

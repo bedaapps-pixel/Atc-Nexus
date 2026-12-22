@@ -154,6 +154,13 @@ def _set_opening(pool: Pool, stock: dict[str, list[StockRow]], holds: dict[str, 
         pool.reasons.append(f"Signed On Hand less QC hold is {net}; opening supply set to 0 (C29)")
 
 
+def stock_position(key: MaterialKey, stock: list[StockRow], holds: list[StockRow]) -> Pool:
+    """Opening stock for a material without demand, by the same rules as planned materials."""
+    pool = Pool(key=key)
+    _set_opening(pool, _stock_index(stock), _stock_index(holds))
+    return pool
+
+
 def _receipt_problem(r: ReceiptLine) -> str | None:
     if (r.status or "") != READY_STATUS:
         return f"Status {r.status or 'blank'} is not Ready"

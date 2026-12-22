@@ -1,5 +1,6 @@
 import {
   Boxes,
+  CircleSlash,
   ClipboardCheck,
   Database,
   FileSpreadsheet,
@@ -29,14 +30,15 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { to: "/", label: "Overview", icon: Gauge, section: "Planning", phase: 7, keywords: "dashboard kpi" },
-  { to: "/material-plan", label: "Material Plan", icon: LayoutList, section: "Planning", phase: 4 },
-  { to: "/explorer", label: "Material Explorer", icon: PackageSearch, section: "Planning", phase: 4, keywords: "ledger fifo" },
-  { to: "/mo-readiness", label: "MO Readiness", icon: ClipboardCheck, section: "Planning", phase: 4, keywords: "orders manufacturing" },
-  { to: "/shortages", label: "Shortage Analysis", icon: TrendingDown, section: "Planning", phase: 4 },
+  { to: "/material-plan", label: "Material Plan", icon: LayoutList, section: "Planning", capability: "view_plan" },
+  { to: "/explorer", label: "Material Explorer", icon: PackageSearch, section: "Planning", capability: "view_plan", keywords: "ledger fifo" },
+  { to: "/mo-readiness", label: "MO Readiness", icon: ClipboardCheck, section: "Planning", capability: "view_plan", keywords: "orders manufacturing" },
+  { to: "/shortages", label: "Shortage Analysis", icon: TrendingDown, section: "Planning", capability: "view_plan" },
   { to: "/procurement", label: "Procurement Follow-up", icon: Truck, section: "Procurement", phase: 5, keywords: "supplier po purchase expedite" },
   { to: "/tasks", label: "Team Tasks", icon: ListChecks, section: "Work", phase: 7, keywords: "to do" },
   { to: "/reports", label: "Reports", icon: FileSpreadsheet, section: "Work", phase: 6, keywords: "excel export" },
   { to: "/data-center", label: "Data Center", icon: Database, section: "Data", keywords: "upload import snapshot publish quality history restore" },
+  { to: "/exclusions", label: "Global exclusions", icon: CircleSlash, section: "Data", capability: "view_plan", keywords: "exclude ignore materials" },
   { to: "/admin/users", label: "Users", icon: Users, section: "Administration", capability: "manage_users", keywords: "accounts grants" },
   { to: "/admin/activity", label: "Activity Log", icon: History, section: "Administration", capability: "view_audit", keywords: "audit history" },
   { to: "/settings", label: "Settings", icon: Settings, section: "Administration", keywords: "theme appearance rules" },

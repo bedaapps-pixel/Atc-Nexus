@@ -1,6 +1,6 @@
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
-from django.views.decorators.csrf import ensure_csrf_cookie
 from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed, Throttled
 from rest_framework.permissions import AllowAny
@@ -12,7 +12,12 @@ from apps.audit.services import record
 
 from . import services
 from .authentication import enforce_csrf
-from .serializers import LoginSerializer, MeSerializer, PasswordChangeSerializer, PreferencesSerializer
+from .serializers import (
+    LoginSerializer,
+    MeSerializer,
+    PasswordChangeSerializer,
+    PreferencesSerializer,
+)
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")

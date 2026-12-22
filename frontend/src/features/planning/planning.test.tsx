@@ -1,0 +1,186 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { formatQty } from "@/lib/format";
+import { forgetViewedRevision } from "@/lib/revision";
+import { admin, engineer, mockFetch, renderApp } from "@/test/utils";
+import type { MaterialRow, OrderRow, PeriodCell } from "./api";
+import { usePanel } from "./panel";
+
+const active = {
+  revision: 4,
+  changed_at: "2026-12-16T08:00:00Z",
+  exclusions: { applied: 2, wanted: 2 },
+  batch: { id: 9, publication: 3, snapshot_date: "2026-12-16", published_at: "2026-12-16T08:00:00Z", published_by: "Eng One", rule_version: "1", files: [], summary: {} },
+};
+const periods = [
+  { start: "2026-12-01", end: "2026-12-31", label: "Dec 2026", month: "2026-12-01" },
+  { start: "2027-01-01", end: "2027-01-31", label: "Jan 2027", month: "2027-01-01" },
+];
+const cell = (start: string, closing: string | null, over: Partial<PeriodCell> = {}): PeriodCell => ({
+  start, opening: "0", demand: "10", backlog: "0", incoming: "0", incoming_dated: "0", incoming_conditional: "0", closing, shortage: closing === null ? null : "0", deferred_out: "0", ...over,
+});
+const material = (code: string, over: Partial<MaterialRow> = {}): MaterialRow => ({
+  code, uom: "M", name: `${code} name`, category: "Raw Material / Wire", on_hand: "100.0000", hold: "0", opening: "100", allocated_stock: "80", stock_left: "20", status: "ok", reasons: [], supply_flags: [],
+  excluded: false, demand_total: "20", uncovered: "0", order_count: 1, incoming: "5", incoming_conditional: "5", earliest_start: "2026-12-10",
+  periods: [cell("2026-12-01", "-0.0004", { incoming: "5", incoming_conditional: "5" }), cell("2027-01-01", "-5880.4133")], ...over,
+});
+const order: OrderRow = {
+  ref: "PF01/MO/1", product: "[TX-1] Transformer", product_group: null, sec_item: "7019/7023", sec_source: "Via FG", so_line: "S-1", order_qty: "1", product_uom: "PC", start: "2026-12-10", state: "Confirmed",
+  status: "uncovered_shortage", reasons: [], blockers: [{ code: "CU", uom: "KG", name: "Copper", status: "uncovered_shortage" }], blocker_count: 1, issue_count: 0, ready_date: null, days_late: null,
+  awaiting_confirmation: false, overlap_review: false, excluded_codes: [], children: [], parent: null,
+};
+const explanation = {
+  ...cell("2027-01-01", "-5880.4133"), code: "CAB", uom: "M", name: "Cable", label: "Jan 2027", end: "2027-01-31", first_period: false, on_hand: "100", hold: "0", demand_count: 1,
+  demand_lines: [{ order_ref: "PF01/MO/1", row: 7, start: "2027-01-04", required: "10", backlog: false }], receipt_lines: [], stock_rows: [], files: { mo: "mo.xlsx" }, rule_version: "1",
+};
+const line = (code: string, status: string) => ({
+  id: code, row: 1, fifo_rank: 1, order_ref: order.ref, product: "", sec_item: null, code, uom: "KG", start: "2026-12-10", backlog: false, required: "30", stock: "0", overdue: "0", dated: "0",
+  uncovered: status === "ready_now" ? "0" : "30", gap_at_start: "0", status, reasons: [], ready_date: null, sources: [], name: "", category: "", on_hand: "0", hold: "0", opening: "0", excluded: false,
+});
+const orderDetail = {
+  ...order, warnings: [], end: null, bom: null, source: null, row: 2, lines: [line("CU", "uncovered_shortage"), line("CAB", "ready_now")], issues: [], other_components: [], linked: [], overlap_with: [],
+};
+
+function serve(me = engineer, extra: (url: string, init?: RequestInit) => { status: number; body?: unknown } | undefined = () => undefined) {
+  return mockFetch((url, init) => {
+    const custom = extra(url, init);
+    if (custom) return custom;
+    const path = url.split("?")[0]!.replace("/api/v1", "");
+    const body: Record<string, unknown> = {
+      "/auth/me": me,
+      "/snapshots/active": active,
+      "/plan/facets": { categories: ["Raw Material / Wire"], uoms: ["M", "KG"], groups: ["Power"], sec_items: [], states: ["Confirmed"], suppliers: [] },
+      "/plan/materials": { count: 2, results: [material("CAB"), material("GHOST", { on_hand: null, opening: null, status: "unknown_stock", reasons: ["No inventory row"], periods: [cell("2026-12-01", null), cell("2027-01-01", null)] })], periods },
+      "/plan/material/period": explanation,
+      "/plan/orders": { count: 1, results: [order], status_counts: { uncovered_shortage: 1 } },
+      "/plan/order": orderDetail,
+      "/exclusions/": { revision: 2, applied_revision: 2, active: [], history: [], to_review: [{ method: "prefix", value: "FL", count: 2 }] },
+      "/exclusions/candidates": { results: [{ code: "FL1", name: "Flux", category: "", uoms: ["KG"], order_count: 3, excluded: false }, { code: "FL2", name: "", category: "", uoms: ["KG"], order_count: 0, excluded: false }] },
+    };
+    return path in body ? { status: 200, body: body[path] } : undefined;
+  });
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  forgetViewedRevision();
+  localStorage.clear();
+  usePanel.setState({ stack: [], wide: false });
+});
+
+describe("quantities", () => {
+  it("never shows a real quantity as zero, nor an unknown one as a number", () => {
+    expect([null, "0.0000", "0.0004", "-0.0004", "-5880.4133", "19854.94"].map(formatQty)).toEqual(["—", "0", "<0.01", "-<0.01", "-5,880.41", "19,854.94"]);
+  });
+});
+
+describe("Material Plan", () => {
+  it("groups periods, marks unknown stock and overdue supply", async () => {
+    serve();
+    renderApp("/material-plan");
+    expect(await screen.findByRole("columnheader", { name: "Jan 2027" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CAB Dec 2026 balance: -<0.01" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "GHOST Dec 2026 balance: unknown" })).toHaveTextContent("—");
+    expect(screen.getByRole("button", { name: /CAB Dec 2026 incoming: 5, includes overdue supply/ })).toBeInTheDocument();
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+  });
+
+  it("sends filters and multi-column sort bound to the viewed revision", async () => {
+    const calls = serve();
+    const { router } = renderApp("/material-plan?uom=M&uom=KG&first=1&last=3");
+    const user = userEvent.setup();
+    await screen.findByRole("columnheader", { name: "Jan 2027" });
+    await user.click(screen.getByRole("button", { name: "On hand" }));
+    await user.keyboard("{Shift>}");
+    await user.click(screen.getByRole("button", { name: "Category", description: /adds a second sort/ }));
+    await user.keyboard("{/Shift}");
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("sort")).toBe("on_hand,category"));
+    const last = new URL(calls.filter((c) => c.url.includes("/plan/materials")).at(-1)!.url, "http://x").searchParams;
+    expect(last.getAll("uom")).toEqual(["M", "KG"]);
+    expect([last.get("revision"), last.get("first"), last.get("last"), last.get("sort")]).toEqual(["4", "1", "3", "on_hand,category"]);
+  });
+
+  it("explains a quantity, drills to the order and comes back", async () => {
+    serve();
+    renderApp("/material-plan");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "CAB Jan 2027 balance: -5,880.41" }));
+    const panel = await screen.findByRole("dialog");
+    expect(await within(panel).findByText("Balance carried in")).toBeInTheDocument();
+    await user.click(within(panel).getByRole("button", { name: "PF01/MO/1" }));
+    expect(await within(panel).findByText("Blocking materials (1)")).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "CAB" })).not.toBeInTheDocument();
+    await user.click(within(panel).getByRole("button", { name: "Show all materials" }));
+    expect(within(panel).getByRole("button", { name: "CAB" })).toBeInTheDocument();
+    await user.click(within(panel).getByRole("button", { name: "Back" }));
+    expect(await within(panel).findByText("Balance carried in")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getByRole("button", { name: "CAB Jan 2027 balance: -5,880.41" })).toHaveFocus());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("remembers hidden columns", async () => {
+    serve();
+    const first = renderApp("/material-plan");
+    const user = userEvent.setup();
+    await screen.findByRole("columnheader", { name: "Jan 2027" });
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    await user.click(screen.getByRole("checkbox", { name: "Demand by period" }));
+    expect(screen.queryByRole("button", { name: "CAB Jan 2027 demand: 10" })).not.toBeInTheDocument();
+    first.unmount();
+    renderApp("/material-plan");
+    await screen.findByRole("columnheader", { name: "Jan 2027" });
+    expect(screen.queryByRole("button", { name: "CAB Jan 2027 demand: 10" })).not.toBeInTheDocument();
+  });
+
+  it("says so when newer data was published", async () => {
+    serve(engineer, (url) => (url.includes("/plan/materials") ? { status: 409, body: { code: "stale_revision", message: "Stale" } } : undefined));
+    renderApp("/material-plan");
+    expect(await screen.findByText("Newer planning data was published. Refresh to continue.")).toBeInTheDocument();
+  });
+
+  it("asks for a publication when there is no data", async () => {
+    serve(engineer, (url) => (url.endsWith("/snapshots/active") ? { status: 200, body: { revision: 0, changed_at: null, batch: null, exclusions: { applied: null, wanted: 1 } } } : undefined));
+    renderApp("/material-plan");
+    expect(await screen.findByText("No planning data yet")).toBeInTheDocument();
+  });
+});
+
+describe("MO Readiness", () => {
+  it("filters by status from the counters", async () => {
+    const calls = serve();
+    renderApp("/mo-readiness");
+    const user = userEvent.setup();
+    expect(await screen.findByRole("button", { name: "PF01/MO/1" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "1 Uncovered shortage" }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes("status=uncovered_shortage"))).toBe(true));
+    expect(screen.getByRole("button", { name: "1 Uncovered shortage" })).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("Global exclusions", () => {
+  it("is read-only without the permission", async () => {
+    serve();
+    renderApp("/exclusions");
+    expect(await screen.findByText("Nothing is excluded")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Exclude materials" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Not reviewed yet")).not.toBeInTheDocument();
+  });
+
+  it("excludes only the reviewed codes and needs a reason", async () => {
+    const calls = serve(admin, (_, init) => (init?.method === "POST" ? { status: 201, body: { revision: 3 } } : undefined));
+    renderApp("/exclusions");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(await within(dialog).findByRole("checkbox", { name: /FL2/ }));
+    const submit = within(dialog).getByRole("button", { name: "Exclude 1 material" });
+    expect(submit).toBeDisabled();
+    await user.type(within(dialog).getByLabelText("Reason"), "Bulk item");
+    await user.click(submit);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const post = calls.find((c) => c.init?.method === "POST" && c.url.endsWith("/exclusions/"))!;
+    expect(JSON.parse(post.init!.body as string)).toEqual({ codes: ["FL1"], method: "prefix", value: "FL", reason: "Bulk item" });
+  });
+});

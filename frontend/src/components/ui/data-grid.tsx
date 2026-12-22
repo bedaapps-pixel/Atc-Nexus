@@ -1,0 +1,385 @@
+import * as Popover from "@radix-ui/react-popover";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3 } from "lucide-react";
+import { Fragment, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+import { Button } from "./button";
+
+export interface GridColumn<T> {
+  id: string;
+  header: string;
+  cell: (row: T) => React.ReactNode;
+  width?: number;
+  align?: "right";
+  /** Server sort key; absent when the column cannot be sorted. */
+  sort?: string;
+  /** Stays in place while scrolling sideways. Pinned columns come first. */
+  pinned?: boolean;
+  /** Columns under one heading, for example a month. */
+  group?: string;
+  /** Columns that are shown, hidden and sized together, for example one measure across all months. */
+  family?: { id: string; label: string };
+  hiddenByDefault?: boolean;
+  /** Plain value for Ctrl+C. */
+  copy?: (row: T) => string | null | undefined;
+}
+
+interface Saved {
+  widths: Record<string, number>;
+  hidden: Record<string, boolean>;
+  order: string[];
+}
+
+interface Props<T> {
+  columns: GridColumn<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  caption: string;
+  /** Personal layout (widths, visibility, order) is kept in this browser under this name. */
+  storageKey: string;
+  sort?: string;
+  onSort?: (sort: string) => void;
+  empty?: React.ReactNode;
+  toolbar?: React.ReactNode;
+  expanded?: (row: T) => React.ReactNode;
+  busy?: boolean;
+}
+
+const VIRTUAL_FROM = 60;
+const ROW_HEIGHT = 37;
+const MIN_WIDTH = 64;
+const familyOf = <T,>(c: GridColumn<T>) => c.family?.id ?? c.id;
+
+function useSaved(key: string) {
+  const name = `nexus.grid.${key}`;
+  const [saved, setSaved] = useState<Saved>(() => {
+    const blank = { widths: {}, hidden: {}, order: [] };
+    try {
+      return { ...blank, ...JSON.parse(localStorage.getItem(name) ?? "{}") };
+    } catch {
+      return blank;
+    }
+  });
+  const update = (next: Saved) => {
+    setSaved(next);
+    try {
+      localStorage.setItem(name, JSON.stringify(next));
+    } catch {
+      // Private browsing: the layout lasts until the page closes.
+    }
+  };
+  return [saved, update] as const;
+}
+
+function nextSort(sort: string, key: string, additive: boolean): string {
+  const terms = sort ? sort.split(",") : [];
+  const now = terms.find((t) => t.replace("-", "") === key);
+  const next = now === undefined ? key : now === key ? `-${key}` : null;
+  if (!additive) return next ?? "";
+  return (now === undefined ? [...terms, next] : terms.map((t) => (t === now ? next : t))).filter(Boolean).join(",");
+}
+
+/** Dense planning table: sticky headings, frozen and resizable columns, saved layout, arrow keys and copy. */
+export function DataGrid<T>({ columns, rows, rowKey, caption, storageKey, sort = "", onSort, empty, toolbar, expanded, busy }: Props<T>) {
+  const [saved, save] = useSaved(storageKey);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const scroller = useRef<HTMLDivElement>(null);
+  const isHidden = (c: GridColumn<T>) => saved.hidden[familyOf(c)] ?? c.hiddenByDefault ?? false;
+  const widthOf = (c: GridColumn<T>) => saved.widths[familyOf(c)] ?? c.width ?? 120;
+  const position = (c: GridColumn<T>) => {
+    const i = saved.order.indexOf(familyOf(c));
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const arranged = [
+    ...columns.filter((c) => c.pinned),
+    ...columns.filter((c) => !c.pinned && !c.group).sort((a, b) => position(a) - position(b)),
+    ...columns.filter((c) => !c.pinned && c.group),
+  ];
+  const visible = arranged.filter((c) => !isHidden(c));
+  const lead = expanded ? 36 : 0;
+  const lefts = new Map<string, number>();
+  let left = lead;
+  for (const c of visible) {
+    if (!c.pinned) break;
+    lefts.set(c.id, left);
+    left += widthOf(c);
+  }
+  const lastPinned = [...lefts.keys()].at(-1);
+  const total = lead + visible.reduce((n, c) => n + widthOf(c), 0);
+  const groups = visible.reduce<{ label: string; span: number; pinned: boolean; id: string }[]>((acc, c) => {
+    const last = acc.at(-1);
+    if (last && last.label === (c.group ?? "") && last.pinned === !!c.pinned) last.span += 1;
+    else acc.push({ label: c.group ?? "", span: 1, pinned: !!c.pinned, id: c.id });
+    return acc;
+  }, []);
+  const grouped = visible.some((c) => c.group);
+
+  const virtual = rows.length > VIRTUAL_FROM && open.size === 0;
+  const virtualizer = useVirtualizer({ count: rows.length, getScrollElement: () => scroller.current, estimateSize: () => ROW_HEIGHT, overscan: 12, enabled: virtual });
+  const items = virtual ? virtualizer.getVirtualItems() : rows.map((_, index) => ({ index, start: 0, end: 0 }));
+  const before = virtual ? items[0]?.start ?? 0 : 0;
+  const after = virtual ? virtualizer.getTotalSize() - (items.at(-1)?.end ?? 0) : 0;
+  const span = visible.length + (expanded ? 1 : 0);
+
+  const resize = (c: GridColumn<T>, width: number) => save({ ...saved, widths: { ...saved.widths, [familyOf(c)]: Math.max(MIN_WIDTH, Math.round(width)) } });
+  const startResize = (c: GridColumn<T>, e: React.PointerEvent) => {
+    e.preventDefault();
+    const from = e.clientX;
+    const base = widthOf(c);
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const move = (ev: Event) => resize(c, base + (ev as PointerEvent).clientX - from);
+    const stop = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", stop);
+      handle.removeEventListener("pointercancel", stop);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", stop);
+    handle.addEventListener("pointercancel", stop);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const td = (e.target as HTMLElement).closest<HTMLTableCellElement>("td[data-col]");
+    if (!td) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && !window.getSelection()?.toString()) {
+      void navigator.clipboard?.writeText(td.dataset.copy ?? td.innerText);
+      return;
+    }
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const row = Number(td.dataset.row) + step[0]!;
+    const col = Number(td.dataset.col) + step[1]!;
+    const target = scroller.current?.querySelector<HTMLElement>(`td[data-row="${row}"][data-col="${col}"]`);
+    (target?.querySelector<HTMLElement>("button, a") ?? target)?.focus();
+    target?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  };
+
+  const pin = (c: GridColumn<T>, z: string) =>
+    c.pinned ? { className: cn("sticky", z, c.id === lastPinned && "border-r"), style: { left: lefts.get(c.id) } } : { className: "", style: {} };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <div className="min-w-0 text-xs text-muted">{toolbar}</div>
+        <ColumnMenu columns={arranged} isHidden={isHidden} saved={saved} save={save} />
+      </div>
+      <div
+        ref={scroller}
+        tabIndex={0}
+        role="region"
+        aria-label={caption}
+        aria-busy={busy || undefined}
+        className={cn("max-h-[calc(100dvh-15rem)] min-h-64 overflow-auto", busy && "opacity-60")}
+      >
+        <table className="border-separate border-spacing-0 text-[13px]" style={{ width: total, minWidth: "100%", tableLayout: "fixed" }} onKeyDown={onKeyDown}>
+          <caption className="sr-only">{caption}</caption>
+          <colgroup>
+            {expanded && <col style={{ width: lead }} />}
+            {visible.map((c) => (
+              <col key={c.id} style={{ width: widthOf(c) }} />
+            ))}
+          </colgroup>
+          <thead className="sticky top-0 z-20">
+            {grouped && (
+              <tr>
+                {expanded && <th className="sticky left-0 z-30 border-b border-border bg-surface-2" />}
+                {groups.map((g) => (
+                  <th
+                    key={g.id}
+                    colSpan={g.span}
+                    scope={g.label ? "colgroup" : undefined}
+                    className={cn("h-7 border-b border-border bg-surface-2 px-2 text-left text-xs font-semibold", g.label && "border-l", g.pinned && "sticky z-30")}
+                    style={g.pinned ? { left: lead } : undefined}
+                  >
+                    {g.label}
+                  </th>
+                ))}
+              </tr>
+            )}
+            <tr>
+              {expanded && (
+                <th className="sticky left-0 z-30 border-b border-border bg-surface-2">
+                  <span className="sr-only">Details</span>
+                </th>
+              )}
+              {visible.map((c, i) => {
+                const p = pin(c, "z-30");
+                const terms = sort.split(",");
+                const at = c.sort ? terms.findIndex((t) => t.replace("-", "") === c.sort) : -1;
+                const desc = at >= 0 && terms[at]!.startsWith("-");
+                const starts = c.group && visible[i - 1]?.group !== c.group;
+                return (
+                  <th
+                    key={c.id}
+                    scope="col"
+                    style={p.style}
+                    aria-sort={at < 0 ? undefined : desc ? "descending" : "ascending"}
+                    className={cn("group relative h-9 border-b border-border bg-surface-2 px-2 text-xs font-medium text-muted", c.align === "right" ? "text-right" : "text-left", starts && "border-l", p.className, !p.className && "relative")}
+                  >
+                    {c.sort && onSort ? (
+                      <button
+                        type="button"
+                        title="Click to sort. Shift+click adds a second sort column."
+                        onClick={(e) => onSort(nextSort(sort, c.sort!, e.shiftKey))}
+                        className="inline-flex max-w-full items-center gap-1 hover:text-text"
+                      >
+                        <span className="truncate">{c.header}</span>
+                        {at < 0 ? <ArrowUpDown className="size-3 shrink-0 opacity-40" /> : desc ? <ArrowDown className="size-3 shrink-0" /> : <ArrowUp className="size-3 shrink-0" />}
+                        {at >= 0 && terms.length > 1 && <span className="num">{at + 1}</span>}
+                      </button>
+                    ) : (
+                      <span className="block truncate">{c.header}</span>
+                    )}
+                    <span
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label={`Resize ${c.header}`}
+                      aria-valuenow={widthOf(c)}
+                      tabIndex={-1}
+                      onPointerDown={(e) => startResize(c, e)}
+                      className="absolute inset-y-1 right-0 w-1.5 cursor-col-resize touch-none rounded hover:bg-primary/40"
+                    />
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={span}>{empty}</td>
+              </tr>
+            )}
+            {before > 0 && <tr aria-hidden><td colSpan={span} style={{ height: before, padding: 0 }} /></tr>}
+            {items.map(({ index }) => {
+              const row = rows[index]!;
+              const key = rowKey(row);
+              const isOpen = open.has(key);
+              return (
+                <Fragment key={key}>
+                  <tr className="group/row">
+                    {expanded && (
+                      <td className="sticky left-0 z-10 border-b border-border bg-surface px-1 group-hover/row:bg-surface-2">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-label={`Details for ${key}`}
+                          onClick={() => {
+                            const next = new Set(open);
+                            if (!next.delete(key)) next.add(key);
+                            setOpen(next);
+                          }}
+                          className="rounded p-1 text-muted hover:text-text"
+                        >
+                          {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+                        </button>
+                      </td>
+                    )}
+                    {visible.map((c, col) => {
+                      const p = pin(c, "z-10");
+                      const starts = c.group && visible[col - 1]?.group !== c.group;
+                      return (
+                        <td
+                          key={c.id}
+                          tabIndex={-1}
+                          data-row={index}
+                          data-col={col}
+                          data-copy={c.copy?.(row) ?? undefined}
+                          style={p.style}
+                          className={cn("h-[37px] truncate border-b border-border bg-surface px-2 group-hover/row:bg-surface-2", c.align === "right" && "num text-right", starts && "border-l", p.className)}
+                        >
+                          {c.cell(row)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                  {isOpen && expanded && (
+                    <tr>
+                      <td colSpan={span} className="border-b border-border bg-surface-2/50 p-0">
+                        <div className="sticky left-0 w-fit max-w-[min(100vw,72rem)] p-4">{expanded(row)}</div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+            {after > 0 && <tr aria-hidden><td colSpan={span} style={{ height: after, padding: 0 }} /></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ColumnMenu<T>({ columns, isHidden, saved, save }: { columns: GridColumn<T>[]; isHidden: (c: GridColumn<T>) => boolean; saved: Saved; save: (s: Saved) => void }) {
+  const seen = new Set<string>();
+  const entries = columns.filter((c) => !seen.has(familyOf(c)) && seen.add(familyOf(c)));
+  const movable = entries.filter((c) => !c.pinned && !c.group);
+  const move = (c: GridColumn<T>, by: number) => {
+    const ids = movable.map(familyOf);
+    const i = ids.indexOf(familyOf(c));
+    const [id] = ids.splice(i, 1);
+    ids.splice(i + by, 0, id!);
+    save({ ...saved, order: ids });
+  };
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <Button variant="ghost" size="sm">
+          <Columns3 /> Columns
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" sideOffset={4} aria-label="Columns" className="z-50 max-h-[70vh] w-72 overflow-y-auto rounded-md border border-border bg-surface p-2 shadow-lg">
+          {entries.map((c) => {
+            const label = c.family?.label ?? c.header;
+            const at = movable.indexOf(c);
+            return (
+              <div key={familyOf(c)} className="flex items-center gap-1 rounded px-2 py-1 text-sm hover:bg-surface-2">
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={!isHidden(c)}
+                    disabled={c.pinned}
+                    onChange={(e) => save({ ...saved, hidden: { ...saved.hidden, [familyOf(c)]: !e.target.checked } })}
+                  />
+                  <span className="truncate">{label}</span>
+                </label>
+                {at >= 0 && (
+                  <>
+                    <button type="button" disabled={at === 0} onClick={() => move(c, -1)} aria-label={`Move ${label} left`} className="rounded p-1 text-muted hover:text-text disabled:opacity-30">
+                      <ChevronUp className="size-4" />
+                    </button>
+                    <button type="button" disabled={at === movable.length - 1} onClick={() => move(c, 1)} aria-label={`Move ${label} right`} className="rounded p-1 text-muted hover:text-text disabled:opacity-30">
+                      <ChevronDown className="size-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+            );
+          })}
+          <button type="button" onClick={() => save({ widths: {}, hidden: {}, order: [] })} className="mt-1 w-full rounded px-2 py-1.5 text-left text-sm text-primary hover:bg-surface-2">
+            Reset layout
+          </button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+export function Pager({ page, count, pageSize, noun, onPage }: { page: number; count: number; pageSize: number; noun: string; onPage: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(count / pageSize));
+  return (
+    <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted">
+      <span className="num">{count.toLocaleString("en-US")} {noun}</span>
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft /></Button>
+        <span className="num">Page {page} of {pages}</span>
+        <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight /></Button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,21 @@
+from django.urls import path
+
+from . import views as v
+
+# Codes and units are free text (slashes, spaces), so records are addressed by query parameters.
+plan = [
+    path("materials", v.Materials.as_view(), name="plan-materials"),
+    path("material", v.Material.as_view(), name="plan-material"),
+    path("material/demand", v.MaterialDemand.as_view(), name="plan-material-demand"),
+    path("material/period", v.MaterialPeriod.as_view(), name="plan-material-period"),
+    path("orders", v.Orders.as_view(), name="plan-orders"),
+    path("order", v.OrderDetail.as_view(), name="plan-order"),
+    path("shortages", v.Shortages.as_view(), name="plan-shortages"),
+    path("facets", v.Facets.as_view(), name="plan-facets"),
+]
+
+exclusions = [
+    path("", v.Exclusions.as_view(), name="exclusions"),
+    path("candidates", v.ExclusionCandidates.as_view(), name="exclusion-candidates"),
+    path("<int:pk>/remove", v.ExclusionRemove.as_view(), name="exclusion-remove"),
+]

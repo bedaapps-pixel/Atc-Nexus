@@ -14,18 +14,19 @@ from datetime import date
 from django.db import connection
 
 from nexus_engine.allocation import AllocationPlan
-from nexus_engine.dates import build_periods
+from nexus_engine.dates import build_periods, month_start
 from nexus_engine.model import (
     ZERO,
     Classification,
     ComponentLine,
     Order,
+    Readiness,
     ReceiptLine,
     SnapshotInput,
     StockRow,
 )
 from nexus_engine.projection import gap_at_start, project
-from nexus_engine.readiness import Assessment
+from nexus_engine.readiness import Assessment, OrderAssessment
 
 from .models import (
     RESULT_MODELS,
@@ -140,7 +141,8 @@ def load_input(batch_id: int, snapshot_date: date) -> SnapshotInput:
 # ------------------------------------------------------------------ results
 
 
-def save_results(batch_id: int, plan: AllocationPlan, assessment: Assessment) -> dict[str, int]:
+def save_results(batch_id: int, plan: AllocationPlan, assessment: Assessment,
+                 exclusion_revision: int = 0) -> dict[str, int]:
     b = batch_id
     snap = plan.snapshot_date
     counts = {}
@@ -198,19 +200,45 @@ def save_results(batch_id: int, plan: AllocationPlan, assessment: Assessment) ->
         "incoming_conditional", "closing", "shortage", "deferred_out",
     ], period_rows())
 
-    counts["readiness"] = save_readiness(b, assessment, exclusion_revision=0)
+    counts["readiness"] = save_readiness(b, assessment, snap, exclusion_revision)
     return counts
 
 
-def save_readiness(batch_id: int, assessment: Assessment, exclusion_revision: int) -> int:
+BLOCKING = {Readiness.DATA_ISSUE, Readiness.UNCOVERED, Readiness.LATE}
+
+
+def _blockers(oa: OrderAssessment) -> list[dict]:
+    """Distinct materials that stop or delay the order, most severe first (oa.lines is already sorted)."""
+    seen: dict[tuple[str, str], dict] = {}
+    for la in oa.lines:
+        if la.status in BLOCKING:
+            code, uom = la.demand.key
+            seen.setdefault((code, uom), {"code": code, "uom": uom, "name": la.demand.line.name or "",
+                                          "status": la.status.value})
+    return list(seen.values())
+
+
+def save_readiness(batch_id: int, assessment: Assessment, snapshot_date: date, exclusion_revision: int) -> int:
+    first_month = month_start(snapshot_date)
+
+    def rows():
+        for ref, oa in assessment.orders.items():
+            o = oa.order
+            bucket = None if o.start is None else max(first_month, month_start(o.start))
+            blockers = _blockers(oa)
+            yield (batch_id, exclusion_revision, ref, o.product or "", o.product_code, o.so_line, o.qty_to_produce,
+                   o.product_uom, o.state or "", o.start, bucket, blockers, len(blockers), oa.excluded_codes,
+                   oa.status.value, oa.reasons, oa.warnings, oa.ready_date, oa.days_late, oa.sec_item, oa.sec_source,
+                   oa.product_group, oa.overlap_review, oa.awaiting_confirmation, oa.children,
+                   assessment.parent_of.get(ref), len(oa.lines), len(oa.blocking), len(oa.issues))
+
     return copy_rows(OrderReadiness, [
-        "batch_id", "exclusion_revision", "order_ref", "status", "reasons", "warnings", "ready_date", "days_late",
-        "sec_item", "sec_source", "product_group", "overlap_review", "awaiting_confirmation", "children", "parent",
-        "line_count", "blocking_count", "issue_count",
-    ], ((batch_id, exclusion_revision, ref, oa.status.value, oa.reasons, oa.warnings, oa.ready_date, oa.days_late,
-         oa.sec_item, oa.sec_source, oa.product_group, oa.overlap_review, oa.awaiting_confirmation, oa.children,
-         assessment.parent_of.get(ref), len(oa.lines), len(oa.blocking), len(oa.issues))
-        for ref, oa in assessment.orders.items()))
+        "batch_id", "exclusion_revision", "order_ref", "product", "product_code", "so_line", "order_qty",
+        "product_uom", "state", "start", "bucket_month", "blockers", "blocker_count", "excluded_codes",
+        "status", "reasons", "warnings", "ready_date", "days_late", "sec_item", "sec_source", "product_group",
+        "overlap_review", "awaiting_confirmation", "children", "parent", "line_count", "blocking_count",
+        "issue_count",
+    ], rows())
 
 
 # ------------------------------------------------------------------ engine findings and summary
@@ -246,14 +274,23 @@ def engine_issues(plan: AllocationPlan) -> list[dict]:
     return out
 
 
-def build_summary(plan: AllocationPlan, assessment: Assessment, actions: dict) -> dict:
+def readiness_summary(assessment: Assessment, actions: dict) -> dict:
+    """The part of the summary that depends on Global exclusions."""
     statuses = Counter(oa.status.value for oa in assessment.orders.values())
     action_counts = Counter(k for m in actions.values() for k in m.actions)
     return {
+        "readiness": dict(sorted(statuses.items())),
+        "actions_6m": dict(sorted(action_counts.items())),
+        "action_materials_6m": len(actions),
+    }
+
+
+def build_summary(plan: AllocationPlan, assessment: Assessment, actions: dict) -> dict:
+    return {
+        **readiness_summary(assessment, actions),
         "snapshot_date": plan.snapshot_date.isoformat(),
         "orders_total": len(plan.orders),
         "orders_active": len(assessment.orders),
-        "readiness": dict(sorted(statuses.items())),
         "pools": len(plan.pools),
         "pools_unknown_stock": sum(1 for p in plan.pools.values() if p.status.value == "unknown_stock"),
         "pools_unresolved": sum(1 for p in plan.pools.values() if p.status.value == "unresolved_priority"),
@@ -264,7 +301,5 @@ def build_summary(plan: AllocationPlan, assessment: Assessment, actions: dict) -
         "unplanned_receipts": len(plan.unplanned_receipts),
         "uncovered_materials": sum(1 for p in plan.pools.values()
                                    if any(d.uncovered > 0 for d in p.demand)),
-        "actions_6m": dict(sorted(action_counts.items())),
-        "action_materials_6m": len(actions),
     }
 

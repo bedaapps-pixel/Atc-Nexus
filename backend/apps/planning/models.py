@@ -5,7 +5,9 @@ Rows are bulk-loaded with COPY (see persist.py); screens and reports read them
 for the active batch only. Text columns keep source values exactly as exported.
 """
 
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from apps.snapshots.models import ImportBatch
 
@@ -223,8 +225,22 @@ class PoolPeriod(_BatchRow):
 
 
 class OrderReadiness(_BatchRow):
+    """Order status under one Global exclusion revision. Order fields are copied so lists filter without joins."""
+
     exclusion_revision = models.PositiveIntegerField(default=0)
     order_ref = models.TextField()
+    product = models.TextField(blank=True, default="")
+    product_code = models.TextField(null=True)
+    so_line = models.TextField(null=True)
+    order_qty = _qty(null=True)
+    product_uom = models.TextField(null=True)
+    state = models.TextField(blank=True, default="")
+    start = models.DateField(null=True)
+    bucket_month = models.DateField(null=True)
+    # Distinct code + unit combinations that are uncovered, late or uncertain (linked child orders included)
+    blockers = models.JSONField(default=list)
+    blocker_count = models.PositiveIntegerField(default=0)
+    excluded_codes = models.JSONField(default=list)
     status = models.CharField(max_length=24)
     reasons = models.JSONField(default=list)
     warnings = models.JSONField(default=list)
@@ -244,7 +260,50 @@ class OrderReadiness(_BatchRow):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["batch", "exclusion_revision", "order_ref"],
                                                name="readiness_batch_order")]
-        indexes = [models.Index(fields=["batch", "exclusion_revision", "status"])]
+        indexes = [models.Index(fields=["batch", "exclusion_revision", "status"]),
+                   models.Index(fields=["batch", "exclusion_revision", "start"])]
+
+
+# ------------------------------------------------------------------ Global exclusions (shared, kept across snapshots)
+
+
+class ExclusionState(models.Model):
+    """Single row (id=1): bumped by every exclusion change. Starts at 1 so batches saved before
+    exclusions existed (revision 0) are recognised as needing a readiness refresh."""
+
+    revision = models.PositiveIntegerField(default=1)
+    changed_at = models.DateTimeField(null=True)
+
+    @classmethod
+    def get(cls, lock: bool = False) -> "ExclusionState":
+        cls.objects.get_or_create(pk=1)
+        return (cls.objects.select_for_update() if lock else cls.objects).get(pk=1)
+
+
+class MaterialExclusion(models.Model):
+    """One reviewed material code. Removal closes the row; history is never deleted."""
+
+    class Method(models.TextChoices):
+        CODE = "code", "Exact code"
+        PREFIX = "prefix", "Code prefix"
+        CATEGORY = "category", "Component category"
+
+    code = models.TextField()
+    name = models.TextField(blank=True)
+    category = models.TextField(blank=True)
+    method = models.CharField(max_length=10, choices=Method.choices)
+    method_value = models.TextField(help_text="What was searched when the code was reviewed")
+    reason = models.TextField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(default=timezone.now)
+    removed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+")
+    removed_at = models.DateTimeField(null=True)
+    removed_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "code"]
+        constraints = [models.UniqueConstraint(fields=["code"], condition=models.Q(removed_at__isnull=True),
+                                               name="exclusion_one_active_per_code")]
 
 
 SOURCE_MODELS = [MoOrder, MoComponent, InventoryRow, ReceiptRow, ClassificationRow]

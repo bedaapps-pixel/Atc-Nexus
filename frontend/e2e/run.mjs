@@ -146,6 +146,59 @@ try {
   await eng.goto(`${BASE}/data-center/history`);
   ok((await eng.getByRole("button", { name: /Restore/ }).count()) === 0, "engineer cannot restore");
 
+  console.log("Planning screens");
+  await owner.getByRole("link", { name: "Material Plan" }).click();
+  await owner.locator("tbody tr").first().waitFor();
+  const balance = owner.getByRole("button", { name: / balance: / }).first();
+  await balance.click();
+  const panel = owner.getByRole("dialog");
+  await see(panel.getByText("Closing balance"), "a balance opens its calculation");
+  await panel.getByRole("button", { name: /^Open material/ }).click();
+  await see(panel.getByText("Demand and allocation").first(), "drill-down reaches the material");
+  await panel.getByRole("button", { name: "Back" }).click();
+  await see(panel.getByText("Closing balance"), "Back returns to the calculation");
+  await owner.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  await owner.waitForFunction(() => / balance: /.test(document.activeElement?.getAttribute("aria-label") ?? ""));
+  ok(true, "closing the panel returns focus to the quantity");
+  await owner.getByLabel("View by").selectOption("week");
+  await see(owner.getByRole("columnheader", { name: /W1/ }), "weekly view");
+  await owner.reload();
+  ok((await owner.getByLabel("View by").inputValue()) === "week", "filters survive a reload");
+  await owner.screenshot({ path: `${SHOTS}/material-plan-light.png` });
+  await owner.getByRole("link", { name: "Material Explorer" }).click();
+  await owner.getByRole("button", { name: "Stock only" }).click();
+  await see(owner.getByText("Not part of any planning total", { exact: false }), "stock-only materials are separate");
+  await eng.goto(`${BASE}/shortages`);
+  await eng.locator("tbody tr").first().waitFor();
+  await eng.screenshot({ path: `${SHOTS}/shortages-dark.png` });
+
+  console.log("Global exclusions");
+  await owner.getByRole("link", { name: "MO Readiness" }).click();
+  await owner.getByRole("group", { name: "Filter by readiness" }).getByRole("button", { name: /Data issue/ }).click();
+  await owner.waitForURL(/status=data_issue/);
+  const orderRow = owner.getByRole("row").filter({ has: owner.getByRole("button", { name: "P/MO/00002", exact: true }) });
+  await see(orderRow.getByRole("button", { name: "RM-01" }), "blocking material is listed on its order");
+  await owner.screenshot({ path: `${SHOTS}/mo-readiness-light.png` });
+  await owner.goto(`${BASE}/exclusions`);
+  await owner.getByRole("button", { name: "Exclude materials" }).click();
+  await owner.getByLabel("Exact code").fill("RM-01");
+  await owner.getByRole("button", { name: "Find", exact: true }).click();
+  await owner.getByLabel("Reason").fill("Issued in bulk");
+  await owner.getByRole("button", { name: "Exclude 1 material" }).click();
+  await see(owner.getByRole("cell", { name: "Issued in bulk" }), "exclusion is listed with its reason");
+  await owner.goto(`${BASE}/mo-readiness?search=P/MO/00002`);
+  await owner.getByText("1 excluded").first().waitFor({ timeout: 20_000 });
+  ok((await orderRow.getByRole("button", { name: "RM-01" }).count()) === 0, "worker re-assessed the order without the excluded material");
+  await eng.goto(`${BASE}/exclusions`);
+  await see(eng.getByText("Issued in bulk"), "other users see the exclusion");
+  ok((await eng.getByRole("button", { name: "Exclude materials" }).count()) === 0, "without the permission the list is read-only");
+  await owner.goto(`${BASE}/exclusions`);
+  await owner.getByRole("button", { name: /Include .* again/ }).click();
+  await owner.getByLabel("Reason").fill("Now tracked");
+  await owner.getByRole("dialog").getByRole("button", { name: "Include again" }).click();
+  await see(owner.getByText("Nothing is excluded"), "exclusion can be reversed");
+
   console.log("Deactivation ends the engineer's session");
   await owner.goto(`${BASE}/admin/users`);
   await owner.getByRole("button", { name: "Actions for Engineer One" }).click();
@@ -178,6 +231,11 @@ try {
   await mobile.goto(`${BASE}/data-center`);
   await see(mobile.getByText("Recent uploads"), "Data Center works on a phone");
   await mobile.screenshot({ path: `${SHOTS}/data-center-mobile.png`, fullPage: true });
+
+  await mobile.goto(`${BASE}/mo-readiness`);
+  await mobile.locator("tbody button").first().click();
+  await see(mobile.getByRole("dialog").getByText("Expected ready"), "order details open on a phone");
+  await mobile.screenshot({ path: `${SHOTS}/order-mobile.png` });
 
   console.log("Sign out");
   await owner.getByRole("button", { name: /Account menu/ }).click();

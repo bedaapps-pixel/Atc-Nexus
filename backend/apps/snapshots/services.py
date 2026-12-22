@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from apps.audit.services import record
 from apps.core.exceptions import BusinessRuleError, Conflict
-from apps.planning import persist
+from apps.planning import exclusions, persist, queries
 from nexus_engine import RULE_VERSION
 from nexus_engine.allocation import allocate
 from nexus_engine.ingest.workbooks import parse_batch
@@ -84,15 +84,16 @@ def process_batch(batch_id: int) -> None:
         t0 = time.perf_counter()
         snap = result.snapshot
         plan = allocate(snap)
-        assessment = assess(plan, classification=snap.classification)
-        actions = material_actions(plan, 0, ACTION_MONTHS - 1)
+        excl_revision, excluded = exclusions.current()
+        assessment = assess(plan, exclusions=excluded, classification=snap.classification)
+        actions = material_actions(plan, 0, ACTION_MONTHS - 1, excluded)
         timings["calculate"] = round(time.perf_counter() - t0, 2)
 
         _stage(batch, ImportBatch.Stage.SAVING)
         t0 = time.perf_counter()
         with transaction.atomic():
             rows = persist.save_sources(batch.pk, snap)
-            rows.update(persist.save_results(batch.pk, plan, assessment))
+            rows.update(persist.save_results(batch.pk, plan, assessment, excl_revision))
             _save_issues(batch, "engine", persist.engine_issues(plan))
         timings["save"] = round(time.perf_counter() - t0, 2)
 
@@ -107,7 +108,8 @@ def process_batch(batch_id: int) -> None:
         if not has_classification and previous:
             batch.classification_source = active
         batch.summary = summary
-        batch.changes = compare(batch.pk, summary, pointer.active)
+        batch.exclusion_revision = excl_revision
+        batch.changes = compare(batch, summary, pointer.active)
         batch.rule_version = RULE_VERSION
         batch.durations = timings
         batch.status = S.PREVIEW
@@ -121,9 +123,14 @@ def process_batch(batch_id: int) -> None:
                                                        error=f"{type(exc).__name__}: {exc}"[:2000],
                                                        durations=timings)
         intake.delete_files(batch)
+        return
+    try:
+        queries.warm_actions(batch, plan)
+    except Exception:  # only a speed-up: the first reader calculates instead
+        log.warning("Could not warm action cache for batch %s", batch_id, exc_info=True)
 
 
-def compare(batch_id: int, summary: dict, active: ImportBatch | None) -> dict:
+def compare(batch: ImportBatch, summary: dict, active: ImportBatch | None) -> dict:
     """What publishing would change compared with the active data."""
     if active is None or not active.has_data:
         return {"first_publication": True}
@@ -141,12 +148,12 @@ def compare(batch_id: int, summary: dict, active: ImportBatch | None) -> dict:
               COUNT(*) FILTER (WHERE a.order_ref IS NOT NULL AND b.order_ref IS NOT NULL AND a.status <> b.status),
               COUNT(*) FILTER (WHERE a.order_ref IS NULL),
               COUNT(*) FILTER (WHERE b.order_ref IS NULL)
-            FROM (SELECT order_ref, status FROM planning_orderreadiness WHERE batch_id = %s AND exclusion_revision = 0) a
+            FROM (SELECT order_ref, status FROM planning_orderreadiness WHERE batch_id = %s AND exclusion_revision = %s) a
             FULL OUTER JOIN
-                 (SELECT order_ref, status FROM planning_orderreadiness WHERE batch_id = %s AND exclusion_revision = 0) b
+                 (SELECT order_ref, status FROM planning_orderreadiness WHERE batch_id = %s AND exclusion_revision = %s) b
             ON a.order_ref = b.order_ref
             """,
-            [active.pk, batch_id],
+            [active.pk, active.exclusion_revision, batch.pk, batch.exclusion_revision],
         )
         changed, added, removed = cur.fetchone()
     return {
@@ -267,6 +274,7 @@ def publish(batch_id: int, user, expected_revision: int, request=None) -> Import
                                      for f in batch.files.all()]})
             archived = apply_retention(pointer)
             _supersede_open_previews(pointer.revision)
+            exclusions.refresh_if_outdated(batch)
             for batch_pk in archived:
                 transaction.on_commit(lambda pk=batch_pk: _schedule_purge(pk))
     if error is not None:
@@ -318,4 +326,5 @@ def restore(batch_id: int, user, expected_revision: int, request=None) -> Import
                detail={"new_revision": pointer.revision, "restored_publication": batch.revision,
                        "replaced_publication": previous.revision if previous else None})
         _supersede_open_previews(pointer.revision)
+        exclusions.refresh_if_outdated(batch)
     return batch
