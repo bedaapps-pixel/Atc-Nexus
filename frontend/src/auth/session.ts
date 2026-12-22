@@ -1,5 +1,6 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/api";
+import { forgetViewedRevision } from "@/lib/revision";
 import type { Capability, Me } from "./types";
 
 export const ME_KEY = ["me"] as const;
@@ -32,4 +33,5 @@ export function resetSession(client: QueryClient) {
   client.cancelQueries();
   client.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
   client.setQueryData(ME_KEY, null);
+  forgetViewedRevision();
 }

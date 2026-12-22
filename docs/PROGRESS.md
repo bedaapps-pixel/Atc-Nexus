@@ -14,8 +14,18 @@
   - Docker Compose (db, redis, backend, worker, web/Nginx with security headers), Ubuntu guide with backup/restore, CI with Docker smoke test.
 - Tests: 90 backend, 14 frontend unit, 15-check browser e2e against Gunicorn + built SPA. Docker images could not be built in the development container (Docker Hub rate limit); the CI smoke test covers them.
 
+## 2026-12-20
+- Phase 2 Data Center done:
+  - Upload of 4–5 `.xlsx` exports (stored renamed on the private volume), role detection from columns, validation report with row numbers.
+  - Background validation and calculation in the Celery worker into isolated per-batch tables (PostgreSQL COPY); preview with readiness, actions and changes against the active snapshot; preview bound to its uploader and expires after one hour.
+  - Atomic publish and Super Admin restore through a row-locked pointer with a monotonic revision; ten publications retained; archived ones purged.
+  - Data Quality and Snapshot History screens; top-bar snapshot chip; refresh banner when another user publishes.
+- Real 16 Dec export (local container only, never committed): validate + calculate + save in ~19 s; readiness and action counts identical to the engine reconciliation; publish in 0.01 s.
+- Tests: 104 backend, 20 frontend unit, 32-check browser e2e (Gunicorn + Celery worker + built SPA). CI smoke now uploads artificial workbooks through Nginx and publishes them.
+
 ## Open items
 - Pending scenarios listed in `ACCEPTANCE_TESTS.md`.
 - QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm in Phase 5 with the owner.
-- Phase 2 (Data Center) next.
+- Phase 4 (planning screens) next.
+- Abandoned previews are expired and purged when the Data Center is next opened or used; a scheduled clean-up can be added in Phase 9.
 - Photo profile field (proposed in the handover) is not implemented yet.

@@ -1,15 +1,26 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
+import { useMe } from "@/auth/session";
 import { ChangePasswordPage } from "@/auth/ChangePasswordPage";
 import { GuestOnly, RequireAuth, RequireCapability } from "@/auth/guards";
 import { LoginPage } from "@/auth/LoginPage";
 import { ActivityPage } from "@/features/admin/ActivityPage";
 import { UsersPage } from "@/features/admin/UsersPage";
+import { DataCenterLayout } from "@/features/datacenter/DataCenterLayout";
+import { HistoryPage } from "@/features/datacenter/HistoryPage";
+import { ImportPage } from "@/features/datacenter/ImportPage";
+import { QualityPage } from "@/features/datacenter/QualityPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { AppShell } from "@/layout/AppShell";
 import { NAV } from "@/layout/nav";
 import { ModulePage, NotFoundPage } from "@/pages/ModulePage";
 
 const pending = NAV.filter((n) => n.phase !== undefined);
+
+/** Uploading needs the publish permission; everyone else starts on Data Quality. */
+function DataCenterHome() {
+  const { data: me } = useMe();
+  return me?.capabilities.includes("publish_data") ? <ImportPage /> : <Navigate to="/data-center/quality" replace />;
+}
 
 export const routes = [
   { path: "/login", element: <GuestOnly><LoginPage /></GuestOnly> },
@@ -21,6 +32,15 @@ export const routes = [
         element: <AppShell />,
         children: [
           ...pending.map((n) => ({ path: n.to, element: <ModulePage /> })),
+          {
+            path: "/data-center",
+            element: <RequireCapability capability="view_plan"><DataCenterLayout /></RequireCapability>,
+            children: [
+              { index: true, element: <DataCenterHome /> },
+              { path: "quality", element: <QualityPage /> },
+              { path: "history", element: <HistoryPage /> },
+            ],
+          },
           { path: "/admin/users", element: <RequireCapability capability="manage_users"><UsersPage /></RequireCapability> },
           { path: "/admin/activity", element: <RequireCapability capability="view_audit"><ActivityPage /></RequireCapability> },
           { path: "/settings", element: <SettingsPage /> },

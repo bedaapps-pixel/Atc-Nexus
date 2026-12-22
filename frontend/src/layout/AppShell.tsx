@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import { useMe } from "@/auth/session";
+import { StaleBanner } from "@/features/datacenter/Freshness";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/theme/theme";
@@ -52,6 +53,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <main id="main" tabIndex={-1} className="flex-1 p-3 outline-none md:p-5">
+          <StaleBanner />
           <Outlet />
         </main>
       </div>

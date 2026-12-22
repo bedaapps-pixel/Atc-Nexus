@@ -36,7 +36,7 @@ export const NAV: NavItem[] = [
   { to: "/procurement", label: "Procurement Follow-up", icon: Truck, section: "Procurement", phase: 5, keywords: "supplier po purchase expedite" },
   { to: "/tasks", label: "Team Tasks", icon: ListChecks, section: "Work", phase: 7, keywords: "to do" },
   { to: "/reports", label: "Reports", icon: FileSpreadsheet, section: "Work", phase: 6, keywords: "excel export" },
-  { to: "/data-center", label: "Data Center", icon: Database, section: "Data", phase: 2, keywords: "upload import snapshot publish" },
+  { to: "/data-center", label: "Data Center", icon: Database, section: "Data", keywords: "upload import snapshot publish quality history restore" },
   { to: "/admin/users", label: "Users", icon: Users, section: "Administration", capability: "manage_users", keywords: "accounts grants" },
   { to: "/admin/activity", label: "Activity Log", icon: History, section: "Administration", capability: "view_audit", keywords: "audit history" },
   { to: "/settings", label: "Settings", icon: Settings, section: "Administration", keywords: "theme appearance rules" },

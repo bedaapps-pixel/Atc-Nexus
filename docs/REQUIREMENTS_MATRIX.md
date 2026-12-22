@@ -22,7 +22,7 @@
 | Procurement actions | MASTER §19 | `procurement.material_actions` | Annex D, cable, bushing | Done (engine) |
 | Global exclusions | C40–C42 | `readiness.assess`, `procurement` | A49 | Engine done; persistence pending |
 | Workbook validation | MASTER §9 | `ingest.workbooks` | ingest tests | Done (engine) |
-| Snapshot publish/restore, revisions | MASTER §10 | Django `snapshots` app | I02, I03 | Pending |
+| Snapshot publish/restore, revisions | MASTER §10 | `apps/snapshots`, `apps/planning`, Data Center screens | I02, I03, I04 | Done |
 | Auth, roles, grants, audit | MASTER §29, handover p.21 | `apps/accounts`, `apps/audit`, Users and Activity Log screens | I08, `tests/api`, e2e | Done |
 | Read-only rules, personal appearance | Handover p.22 | `GET rules`, Settings screen, `auth/me/preferences` | API + e2e | Done |
 | App shell: sidebar, top bar, Ctrl+K, themes, narrow screens | MASTER §30, handover p.18 | `frontend/src/layout` | Vitest + e2e | Done |

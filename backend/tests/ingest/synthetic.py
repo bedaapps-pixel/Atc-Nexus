@@ -27,7 +27,11 @@ def _save(path: Path, headers: list[str], rows: list[dict], title: str = "Sheet1
     return path
 
 
-def write_annex_d(folder: Path, *, include_hold: bool = True, formula: bool = False) -> list[Path]:
+def write_annex_d(folder: Path, *, include_hold: bool = True, formula: bool = False,
+                  include_classification: bool = True, variant: int = 0, d54: bool | None = None) -> list[Path]:
+    """Annex D workbooks. `variant` changes an unrelated stock quantity (a distinct but valid batch).
+    `d54` adds a second material line to P/MO/00002: True with a blank code (D54), False with code RM-02."""
+    folder.mkdir(parents=True, exist_ok=True)
     mo_rows = []
     for ref, start, so, qty in [("P/PCON/00001", datetime(2026, 12, 3, 9, 30), "S-A", 8), ("P/MO/00002", datetime(2026, 12, 5, 14, 0), "S-B", 7)]:
         mo_rows.append(
@@ -39,10 +43,14 @@ def write_annex_d(folder: Path, *, include_hold: bool = True, formula: bool = Fa
                 "Components/Real Quantity": "=8" if formula and qty == 8 else qty, "Components/UoM": "KG",
             }
         )
+    if d54 is not None:
+        mo_rows.append({"Components/Product/Product Category": "Raw Material / Wire",
+                        "Components/Product/Internal Reference": None if d54 else "RM-02",
+                        "Components/Product/Name": "Other wire", "Components/Real Quantity": 3, "Components/UoM": "KG"})
     files = [_save(folder / "orders.xlsx", MO_COLUMNS, mo_rows)]
     stock = [
         {"Product Category": "Raw Material / Wire", "Internal Reference": "RM-01", "Name": "Test wire", "Quantity On Hand": 12, "Unit of Measure": "KG", "Incoming": 6, "Free To Use Quantity": 999},
-        {"Product Category": "Raw Material / Wire", "Internal Reference": "RM-02", "Name": "Other wire", "Quantity On Hand": 0, "Unit of Measure": "KG", "Incoming": 0},
+        {"Product Category": "Raw Material / Wire", "Internal Reference": "RM-02", "Name": "Other wire", "Quantity On Hand": variant, "Unit of Measure": "KG", "Incoming": 0},
     ]
     files.append(_save(folder / "zz_inventory.xlsx", STOCK_HEADERS, stock))
     if include_hold:
@@ -56,6 +64,8 @@ def write_annex_d(folder: Path, *, include_hold: bool = True, formula: bool = Fa
          "Operations/Product": "[RM-01] Test wire", "Operations/Quantity": 2, "Operations/Unit of Measure": "KG"},
     ]
     files.append(_save(folder / "transfers.xlsx", TRANSFER_HEADER + TRANSFER_DETAIL, transfers))
+    if not include_classification:
+        return files
     ref_headers = ["Odoo_Category", "Code", "Odoo_Desc.", "Main Product", "Porduct Type", "Product Category", "kVA", "SEC item", "Single/Dual", "kV"]
     files.append(_save(folder / "classification.xlsx", ref_headers, [{"Odoo_Category": "Finished Good", "Code": "FG-X", "Main Product": "TX", "SEC item": "TEST-01"}], "Classification_Reference"))
     return files

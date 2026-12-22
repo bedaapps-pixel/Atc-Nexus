@@ -3,7 +3,7 @@
 Material planning and decision-support platform built on Odoo Excel exports for transformer, substation and meter-box manufacturing.
 
 ## Status
-Phase 0 (documents), the calculation engine and Phase 1 (foundation: accounts, permissions, audit, app shell, Docker) are complete. See `docs/PROGRESS.md` and `docs/IMPLEMENTATION_PLAN.md`.
+Phase 0 (documents), the calculation engine, Phase 1 (foundation: accounts, permissions, audit, app shell, Docker) and Phase 2 (Data Center) are complete. See `docs/PROGRESS.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Repository
 ```
@@ -37,7 +37,7 @@ cd backend && DJANGO_DEBUG=1 POSTGRES_PASSWORD=devpass python -m pytest
 ```bash
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
-Browser check against a running stack (see the header of `frontend/e2e/run.mjs`): `npm run e2e`.
+Browser check against a running stack with a worker (see the header of `frontend/e2e/run.mjs`): generate artificial workbooks with `python3 scripts/make-sample-workbooks.py DIR`, then `NEXUS_E2E_WORKBOOKS=DIR npm run e2e`.
 
 ## Deploy
 `docs/DEPLOYMENT.md` (Ubuntu + Docker Compose). Nothing is deployed until hosting is approved.

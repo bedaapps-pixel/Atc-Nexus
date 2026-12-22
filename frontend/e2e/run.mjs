@@ -1,8 +1,10 @@
 // End-to-end check against a running stack (default http://127.0.0.1:4173).
 // Usage: NEXUS_E2E_URL=... NEXUS_OWNER_PASSWORD=... node e2e/run.mjs
-// Expects a Super Admin "owner" created with --temporary and the given password.
+// Expects a Super Admin "owner" created with --temporary and the given password, a running worker,
+// and NEXUS_E2E_WORKBOOKS pointing at the output of scripts/make-sample-workbooks.py.
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
@@ -10,6 +12,9 @@ const { chromium, devices } = require("playwright");
 const BASE = process.env.NEXUS_E2E_URL ?? "http://127.0.0.1:4173";
 const OWNER_TEMP = process.env.NEXUS_OWNER_PASSWORD;
 const SHOTS = process.env.NEXUS_E2E_SHOTS ?? "e2e/screenshots";
+const WORKBOOKS = process.env.NEXUS_E2E_WORKBOOKS;
+if (!WORKBOOKS) throw new Error("Set NEXUS_E2E_WORKBOOKS (python scripts/make-sample-workbooks.py DIR).");
+const workbookSet = (name) => readdirSync(join(WORKBOOKS, name)).map((f) => join(WORKBOOKS, name, f));
 mkdirSync(SHOTS, { recursive: true });
 
 let step = 0;
@@ -97,8 +102,52 @@ try {
   await eng.getByRole("navigation", { name: "Main" }).waitFor();
   ok(await eng.evaluate(() => document.documentElement.classList.contains("dark")), "theme survives reload");
 
+  console.log("Data Center: upload, preview, publish");
+  await owner.goto(`${BASE}/data-center/quality`);
+  await see(owner.getByRole("main").getByText("No published data"), "owner sees that nothing is published yet");
+  await eng.getByRole("link", { name: "Data Center" }).click();
+  await eng.getByLabel("Workbooks").setInputFiles(workbookSet("set1"));
+  await eng.getByRole("button", { name: /Upload and calculate/ }).click();
+  await eng.getByText("Detected workbooks").waitFor({ timeout: 60_000 });
+  await see(eng.getByText("Manufacturing orders").first(), "roles detected from columns");
+  await see(eng.getByText("This will be the first publication."), "preview compares with active data");
+  await see(eng.getByText("Validation report"), "validation report listed");
+  await eng.screenshot({ path: `${SHOTS}/data-center-preview-dark.png`, fullPage: true });
+  await eng.getByRole("button", { name: /^Publish$/ }).click();
+  await eng.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await see(eng.getByText("Published as revision 1."), "first publication is revision 1");
+  await see(eng.getByTestId("snapshot-chip"), "top bar shows the active snapshot");
+
+  console.log("Data quality bound to the revision");
+  await owner.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await see(owner.getByText("Newer planning data was published"), "open tab is told newer data exists");
+  await owner.getByRole("button", { name: /Refresh data/ }).click();
+  await see(owner.getByRole("cell", { name: "P/MO/00002" }).first(), "D54 line issue is listed with its order");
+  await owner.screenshot({ path: `${SHOTS}/data-quality-light.png`, fullPage: true });
+
+  console.log("Second publication reuses classification");
+  await eng.getByRole("button", { name: "Close batch" }).click();
+  await eng.getByLabel("Workbooks").setInputFiles(workbookSet("set2"));
+  await eng.getByRole("button", { name: /Upload and calculate/ }).click();
+  await eng.getByText("Detected workbooks").waitFor({ timeout: 60_000 });
+  await see(eng.getByText(/reference from the active snapshot was reused/), "classification reused from active");
+  await see(eng.getByText(/orders change readiness/), "changes against active are shown");
+  await eng.getByRole("button", { name: /^Publish$/ }).click();
+  await eng.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await see(eng.getByText("Published as revision 2."), "second publication is revision 2");
+
+  console.log("Restore");
+  await owner.goto(`${BASE}/data-center/history`);
+  await owner.getByRole("button", { name: /Restore/ }).click();
+  await owner.getByRole("dialog").getByRole("button", { name: /Restore/ }).click();
+  await see(owner.getByText("Restored").first(), "restore is recorded as an activation");
+  await see(owner.getByRole("cell", { name: "1", exact: true }), "history lists publications");
+  await owner.screenshot({ path: `${SHOTS}/snapshot-history-light.png`, fullPage: true });
+  await eng.goto(`${BASE}/data-center/history`);
+  ok((await eng.getByRole("button", { name: /Restore/ }).count()) === 0, "engineer cannot restore");
+
   console.log("Deactivation ends the engineer's session");
-  await owner.reload();
+  await owner.goto(`${BASE}/admin/users`);
   await owner.getByRole("button", { name: "Actions for Engineer One" }).click();
   await owner.getByRole("menuitem", { name: "Deactivate" }).click();
   await owner.getByRole("dialog").getByRole("button", { name: "Deactivate" }).click();
@@ -111,6 +160,8 @@ try {
   await owner.getByRole("link", { name: "Activity Log" }).click();
   await owner.getByRole("cell", { name: "Account deactivated" }).waitFor();
   await see(owner.getByRole("cell", { name: "Sign in" }).first(), "sign-ins are recorded");
+  await see(owner.getByRole("cell", { name: "Data published" }).first(), "publications are recorded");
+  await see(owner.getByRole("cell", { name: "Snapshot restored" }).first(), "restores are recorded");
   await owner.screenshot({ path: `${SHOTS}/activity-light.png` });
 
   console.log("Narrow screen");
@@ -124,6 +175,9 @@ try {
   await mobile.getByText("Engineer One").waitFor();
   ok(true, "mobile drawer navigation works");
   await mobile.screenshot({ path: `${SHOTS}/users-mobile.png` });
+  await mobile.goto(`${BASE}/data-center`);
+  await see(mobile.getByText("Recent uploads"), "Data Center works on a phone");
+  await mobile.screenshot({ path: `${SHOTS}/data-center-mobile.png`, fullPage: true });
 
   console.log("Sign out");
   await owner.getByRole("button", { name: /Account menu/ }).click();
