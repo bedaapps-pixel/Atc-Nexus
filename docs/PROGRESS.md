@@ -52,7 +52,7 @@
 
 - Profile photos, error monitoring and lazy loading done, GitHub issue 15. Choices: photos are kept in the database as small JPEGs; errors are collected from the log at error level and never leave the server; the page is under Settings, so the menu is unchanged.
 - The real 16 December export is published on the live site as revision 1 (22 Dec 2026, at the owner's request); the figures equal the private test.
-- Tests: 306 backend, 67 frontend unit, 119-check browser e2e.
+- Tests: 305 backend, 67 frontend unit, 119-check browser e2e.
 
 ## Open items
 - Opening a report in Microsoft Excel.
