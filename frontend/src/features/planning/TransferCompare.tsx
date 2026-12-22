@@ -171,7 +171,7 @@ function Result({ need, donor, open }: { need: Need; donor: Donor; open: (ref: s
               { header: "Order", cell: (x) => <><LinkButton onClick={() => open(x.ref)}>{x.ref}</LinkButton><p className="text-xs text-muted">{ROLE[x.role]}, start {formatDate(x.start)}</p></> },
               { header: "Now", cell: (x) => <State value={x.before} /> },
               { header: "After the transfer", cell: (x) => <State value={x.after} /> },
-              { header: `${need.code} (${need.uom})`, cell: (x) => <ul className="min-w-44 text-xs">{x.lines.map((l) => <li key={l.line}>{change(l)}</li>)}</ul> },
+              { header: `${need.code} (${need.uom})`, cell: (x) => <ul className="min-w-44 text-xs">{x.lines.flatMap((l) => changes(l).map((c) => <li key={l.line + c}>{c}</li>))}</ul> },
             ]}
           />
           {result.data.impact_count > result.data.impacts.length && <p className="text-xs text-muted">{result.data.impacts.length} of {result.data.impact_count} affected orders shown.</p>}
@@ -194,11 +194,11 @@ function State({ value }: { value: Reading }) {
   );
 }
 
-function change({ before, after }: Impact["lines"][number]): string {
+function changes({ before, after }: Impact["lines"][number]): string[] {
   const parts = [`stock ${formatQty(before.stock)} → ${formatQty(after.stock)}`];
   if (before.uncovered !== after.uncovered) parts.push(`missing ${formatQty(before.uncovered)} → ${formatQty(after.uncovered)}`);
   if (before.ready_date !== after.ready_date) parts.push(`usable ${formatDate(before.ready_date)} → ${formatDate(after.ready_date)}`);
-  return parts.join(", ");
+  return parts;
 }
 
 const label = (status: Status) => READINESS.find((r) => r.key === status)?.label.toLowerCase() ?? status;

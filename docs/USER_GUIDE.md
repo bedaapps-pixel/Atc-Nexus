@@ -37,6 +37,10 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 
 Readiness is about materials only. It says nothing about machines or people.
 
+**Compare a transfer**, in the details of an order that lacks stock, shows what would change if an earlier order gave it some: for this order, for the one that gives, and for any other. It is advice only. Agree with the people involved, for example with the "Create task" button, and make the change in Odoo.
+
+**Overlap Review** lists MO and PCON orders for the same sale line and product, which may ask for the same material twice. With the "Approve demand overlap" permission, choose the order that keeps the need, the shared quantity and the proof. The numbers update for everyone within about a minute.
+
 ## Actions
 | Action | What to do |
 |---|---|

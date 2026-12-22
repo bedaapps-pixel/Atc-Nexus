@@ -33,6 +33,7 @@ Nginx ──► static frontend
 - Screens read the stored ledger. For period views and actions the stored rows are loaded back into engine objects and passed to `project()` and `material_actions()`, so there is one copy of every formula and nothing is re-allocated.
 - Actions for the common ranges (1, 3, 6 and 12 months) are cached by the worker when it saves a batch; another range is calculated on first use and cached.
 - An exclusion change raises the wanted revision; the worker re-assesses the active batch and swaps its readiness rows in one transaction. Until then screens keep the previous readiness and say it is being updated. Demand, ledger and balances are never touched.
+- An approved overlap does change demand. The worker calculates the active batch again from its stored source rows, replaces its results in one transaction and raises the revision (`apps/planning/refresh.py`). Reads of several tables run in one repeatable-read transaction, so an answer is entirely old or entirely new.
 
 ## Security
 - Every request is authorized on the server from the role and grants in the database (`capabilities.py`); the UI hides what a user cannot do but never decides it.
