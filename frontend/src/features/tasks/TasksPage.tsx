@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { PersonName } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
@@ -47,14 +48,14 @@ export function TasksPage() {
     return [
       { id: "title", header: "Task", width: 300, pinned: true, copy: (t) => t.title, cell: (t) => <LinkButton title={t.title} onClick={() => open({ kind: "task", id: t.id, title: t.title })}>{t.title}</LinkButton> },
       done
-        ? { id: "completed_by", header: "Completed by", width: 160, cell: (t) => t.completed_by?.full_name }
-        : { id: "assignee", header: "Pending with", width: 160, cell: (t) => t.assignee.full_name },
+        ? { id: "completed_by", header: "Completed by", width: 160, cell: (t) => t.completed_by && <PersonName person={t.completed_by} /> }
+        : { id: "assignee", header: "Pending with", width: 160, cell: (t) => <PersonName person={t.assignee} /> },
       { id: "pending", header: "Pending", width: 100, align: "right", cell: (t) => dayCount(t.pending_days) },
       { id: "age", header: "Total age", width: 100, align: "right", cell: (t) => dayCount(t.total_age) },
       { id: "material", header: "Material", width: 160, copy: (t) => t.material_code, cell: (t) => t.material_code || "—" },
       { id: "order", header: "Order", width: 150, copy: (t) => t.order_ref, cell: (t) => t.order_ref || "—" },
       { id: "po", header: "Purchase order", width: 140, copy: (t) => t.po, cell: (t) => t.po || "—" },
-      { id: "by", header: "Created by", width: 150, cell: (t) => t.created_by.full_name },
+      { id: "by", header: "Created by", width: 150, cell: (t) => <PersonName person={t.created_by} /> },
       { id: "created", header: "Created", width: 150, cell: (t) => <span className="num">{formatDateTime(t.created_at)}</span> },
       done
         ? { id: "completed", header: "Completed", width: 150, cell: (t) => <span className="num">{formatDateTime(t.completed_at)}</span> }

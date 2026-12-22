@@ -4,13 +4,15 @@ from rest_framework.test import APIClient
 
 from apps.accounts.capabilities import Role
 from apps.accounts.models import User
+from apps.core import monitoring
 
 PASSWORD = "Strong-Pass-2026"
 
 
 @pytest.fixture(autouse=True)
-def _clear_cache():
+def _clear_cache(monkeypatch):
     cache.clear()
+    monkeypatch.setattr(monitoring, "_paused_until", 0.0)
     yield
     cache.clear()
 

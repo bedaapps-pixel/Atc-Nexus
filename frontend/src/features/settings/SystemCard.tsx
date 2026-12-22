@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Card, ErrorState, Spinner } from "@/components/ui/states";
 import { api } from "@/lib/api";
@@ -13,6 +14,7 @@ interface System {
   database: State;
   cache: State;
   worker: State;
+  open_errors: number;
   last_backup: { at: string; name: string; bytes: number | null } | null;
 }
 
@@ -50,6 +52,10 @@ export function SystemCard() {
           {([["Database", s.database], ["Cache", s.cache], ["Background work", s.worker]] as const).map(([label, state]) => (
             <DetailRow key={label} label={label}><Badge tone={STATE[state].tone}>{STATE[state].label}</Badge></DetailRow>
           ))}
+          <DetailRow label="Errors">
+            {s.open_errors > 0 ? <Badge tone="warning">{s.open_errors} open</Badge> : <Badge tone="success">None open</Badge>}{" "}
+            <Link to="/settings/errors" className="link">View errors</Link>
+          </DetailRow>
           <DetailRow label="Last backup">
             {backup ? (
               <>

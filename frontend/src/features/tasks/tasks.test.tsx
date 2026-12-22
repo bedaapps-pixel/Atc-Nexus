@@ -7,8 +7,8 @@ import { forgetViewedRevision } from "@/lib/revision";
 import { engineer, mockFetch, renderApp } from "@/test/utils";
 import type { TaskDetail } from "./api";
 
-const me = { id: engineer.id, full_name: engineer.full_name };
-const anna = { id: 7, full_name: "Anna Ali" };
+const me = { id: engineer.id, full_name: engineer.full_name, photo: null };
+const anna = { id: 7, full_name: "Anna Ali", photo: null };
 const task: TaskDetail = {
   id: 5, title: "Confirm delivery date OIL (PO-9)", description: "", status: "open", created_by: anna, created_at: "2026-12-10T08:00:00Z", assignee: me, assigned_at: "2026-12-18T08:00:00Z", completed_by: null, completed_at: null,
   updated_at: "2026-12-18T08:00:00Z", material_code: "OIL", material_uom: "L", order_ref: "", po: "PO-9", action: "late", pending_days: 4, total_age: 12, can_manage: true,

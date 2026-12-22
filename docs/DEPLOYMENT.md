@@ -109,7 +109,7 @@ Wrong data published, but the application is fine? Do not restore a backup: a Su
 |---|---|---|
 | Application | `curl -fsS https://nexus.plant.local/api/v1/health` every 5 minutes from the plant's monitoring | no answer, or not `"status":"ok"` |
 | Worker (imports, exports, clean-up) | `"worker"` in the same answer. The screens keep working without it | `"unavailable"` for 5 minutes: `docker compose restart worker` |
-| Errors | `docker compose logs --since 24h backend worker \| grep -E "ERROR\|Traceback"` | anything appears; the lines before it name the request |
+| Errors | Settings → System → View errors; Super Admins are notified. For the full log: `docker compose logs --since 24h backend worker \| grep -E "ERROR\|Traceback"` | anything appears; the lines before it name the request |
 | Disk | `df -h /var/lib/docker /var/backups` | above 80 % |
 | Backup | newest folder in `/var/backups/atc-nexus` | older than a day |
 
@@ -138,4 +138,4 @@ Every 30 minutes the worker cleans up: unpublished previews after an hour, uploa
 - Sign-in is rate-limited per address and locked after repeated failures per username and address (`NEXUS_LOGIN_MAX_FAILURES`), and per username for everyone after many failures from several addresses (`NEXUS_LOGIN_MAX_FAILURES_ALL`), for `NEXUS_LOGIN_LOCK_SECONDS`.
 - Database, Redis and workers publish no ports.
 - Automated checks prove that every address refuses anonymous visitors and temporary passwords, that viewers cannot change shared data, and that every change needs the CSRF token (`backend/tests/api/test_hardening.py`).
-- CI stops when a library that production runs has a known vulnerability. Update the server's own packages monthly (`sudo apt upgrade`), and rebuild with `docker compose build --pull` to renew the base images.
+- CI stops when a library that production runs has a known vulnerability. One exception is accepted: CVE-2026-137940 in Pillow 13.0.0, in a function Nexus does not use. Move to Pillow 13.1.0 when it is released and remove the exception from `ci.yml`. Update the server's own packages monthly (`sudo apt upgrade`), and rebuild with `docker compose build --pull` to renew the base images.

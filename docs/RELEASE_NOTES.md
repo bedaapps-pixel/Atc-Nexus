@@ -1,5 +1,12 @@
 # Release Notes
 
+## Profile photos and error monitoring
+- **Profile photo**: add, change or remove your own in Settings. It shows in the menu, the list of users and the tasks. Super Admins can change any photo. Pictures are made small and square, and hidden details such as the place they were taken are removed.
+- **Errors** (Settings → System → View errors, Super Admins): every unexpected failure of the server, the background work and the browsers, once each, with a count, the technical trace and Open or Resolved. Super Admins get a notification for a new error or one that came back. Nothing leaves the server.
+- A screen that fails says so and leaves the menu usable.
+- Screens load when they are first opened, so the first page has about a quarter less to load. After an update of the site, an open page renews itself when needed.
+- No calculation change.
+
 ## Redesign — 22 December 2026
 - New look in the company's colours, light or dark throughout, with the Inter typeface.
 - Menu grouped by kind of work; collapsed, it keeps the names under the icons.
@@ -49,7 +56,6 @@ Corrected in the final review (rule version `2026.12.2`; the numbers of the 16 D
 
 ## Known limitations
 - Data arrives only through Odoo exports; there is no live connection and nothing is written to Odoo.
-- Profile photos are not included.
-- Errors are written to the server logs; there is no separate error-monitoring service.
+- Error monitoring needs the application's own database. When the server, a container or the database is down, look at the container logs; a check from outside is described in `DEPLOYMENT.md`, section 8.
 - Reports were opened in LibreOffice and openpyxl. Microsoft Excel itself has not been tried.
 - Changing an exclusion on plant-size data re-assesses every order in the background, which takes several seconds.

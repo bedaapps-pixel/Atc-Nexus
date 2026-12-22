@@ -19,6 +19,8 @@ export interface User {
   id: number;
   username: string;
   full_name: string;
+  /** Address of the photo; it changes with the picture. */
+  photo: string | null;
   role: Role;
   role_label: string;
   is_active: boolean;

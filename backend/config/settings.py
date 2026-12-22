@@ -151,7 +151,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.Pagination",
     "EXCEPTION_HANDLER": "apps.core.exceptions.handler",
-    "DEFAULT_THROTTLE_RATES": {"login": env("NEXUS_LOGIN_RATE", "20/min")},
+    "DEFAULT_THROTTLE_RATES": {"login": env("NEXUS_LOGIN_RATE", "20/min"), "browser_errors": "10/min"},
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
 }
 
@@ -170,7 +170,8 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
-    "root": {"handlers": ["console"], "level": env("NEXUS_LOG_LEVEL", "INFO")},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"},
+                 "errors": {"class": "apps.core.monitoring.ErrorCollector"}},
+    "root": {"handlers": ["console", "errors"], "level": env("NEXUS_LOG_LEVEL", "INFO")},
     "loggers": {"django.request": {"level": "WARNING"}},
 }

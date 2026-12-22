@@ -9,6 +9,7 @@ export const engineer: Me = {
   id: 2,
   username: "eng1",
   full_name: "Eng One",
+  photo: null,
   role: "engineer",
   role_label: "Engineer",
   is_active: true,

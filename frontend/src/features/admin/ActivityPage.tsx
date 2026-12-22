@@ -23,6 +23,8 @@ export const ACTION_LABEL: Record<string, string> = {
   "user.deactivate": "Account deactivated",
   "user.reactivate": "Account reactivated",
   "user.reset_password": "Password reset",
+  "user.photo_change": "Photo changed",
+  "user.photo_remove": "Photo removed",
   "data.upload": "Data uploaded",
   "data.publish": "Data published",
   "data.restore": "Snapshot restored",
@@ -35,6 +37,8 @@ export const ACTION_LABEL: Record<string, string> = {
   "task.assign": "Task handed over",
   "task.complete": "Task completed",
   "report.export": "Report exported",
+  "error.resolve": "Error resolved",
+  "error.reopen": "Error opened again",
   "system.backup": "Backup made",
 };
 

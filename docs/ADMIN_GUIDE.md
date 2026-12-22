@@ -6,6 +6,7 @@ For Super Admins. Installing, updating and restoring the server is in `DEPLOYMEN
 - **Users → Add user** creates an account and shows a temporary password once. The person must change it at the first sign-in.
 - Deactivate people who leave; their tasks and history stay. Hand over their open tasks first.
 - Resetting a password or deactivating an account signs that person out everywhere.
+- Everyone can set their own photo. In **Edit** you can change or remove the photo of any account.
 - The last active Super Admin cannot be disabled, and nobody can change their own role.
 
 | Can | Super Admin | Engineer | Viewer |
@@ -14,7 +15,7 @@ For Super Admins. Installing, updating and restoring the server is in `DEPLOYMEN
 | Export Excel | Yes | Yes | With permission |
 | Publish data, manage exclusions, approve overlap | Yes | With permission | No |
 | Manage every task (Task Manager) | Yes | With permission | With permission |
-| Restore snapshots, users, activity log, system information | Yes | No | No |
+| Restore snapshots, users, activity log, system information and errors | Yes | No | No |
 
 Nobody can change the calculation rules in the application.
 
@@ -26,6 +27,7 @@ Nobody can change the calculation rules in the application.
 
 ## Check regularly
 - **Settings → System:** the database, cache and background work must say "Working", and the last backup must be less than a day and a half old.
+- **Settings → System → View errors:** unexpected failures. Open one, copy the trace for the developer, and mark it as resolved once it is dealt with; it opens again if it comes back. A notification tells you about new ones.
 - **Activity Log:** sign-ins, uploads, publications, restores, exports and account changes.
 - Copy backups to another machine, and keep the backup key somewhere other than the server. Without the key a backup cannot be opened.
 

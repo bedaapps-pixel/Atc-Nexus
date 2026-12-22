@@ -8,7 +8,13 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `POST auth/login` | Sign in (CSRF required, rate-limited per address, locked per username and address after repeated failures). 401 `invalid_credentials`, 429 when locked | public |
 | `POST auth/logout`, `GET auth/me`, `PATCH auth/me/preferences` (`theme`, `sidebar_collapsed`), `POST auth/password` (`current_password`, `new_password`) | Session lifecycle; reachable while a temporary password is pending | signed in |
 | `GET rules` | Fixed planning rules and rule version, read-only | signed in |
-| `GET system` | Version, rule version, state of database, cache and worker, last recorded backup | Super Admin |
+| `PUT, DELETE auth/me/photo` (multipart `photo`: JPEG, PNG or WebP, 10 MB; 50 megapixels for JPEG, 16 for the others) | Own profile photo; answers like `auth/me`. 422 `file_type`, `file_too_large` | signed in |
+| `PUT, DELETE users/{id}/photo` | The same for any account; answers like `users/{id}` and leaves `updated_at` | Super Admin |
+| `GET photos/{id}/{key}` | The picture. Accounts and the people of a task carry this address as `photo`, or null | signed in |
+| `GET errors/?status=open,resolved` | Collected errors, newest first, paged, with the number of `open` ones | Super Admin |
+| `GET, PATCH errors/{id}` (`status`) | With trace, context and version; resolve or open again | Super Admin |
+| `POST errors/browser` (`kind`, `message`, `trace`, `path`) | A failure in the browser; 10 a minute for each user | signed in |
+| `GET system` | Version, rule version, state of database, cache and worker, number of open errors, last recorded backup | Super Admin |
 | `GET/POST users/`, `GET/PATCH users/{id}`, `POST users/{id}/reset-password` | Accounts and grants. Create and reset return `temporary_password` once. PATCH accepts `expected_updated_at` (409 `stale_record`). 422 `last_admin`, `self_change`, `grant_not_allowed`, `username_taken` | Super Admin |
 | `GET audit/` (`action` prefix, `actor`, `result`, `target_type`, `from`, `to`, `page`) | Activity log | Super Admin |
 | `GET snapshots/active` | Active revision, snapshot date, publisher, files, summary, and whether an exclusion or overlap change is still being applied. Polled every minute and on focus; a different revision shows the refresh banner | view_plan |

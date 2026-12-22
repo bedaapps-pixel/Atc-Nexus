@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { Avatar, PersonName } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Select, Textarea } from "@/components/ui/input";
@@ -31,10 +32,10 @@ export function TaskView({ id, go }: { id: number; go: (entry: PanelEntry) => vo
       {t.description && <p className="mb-4 whitespace-pre-wrap break-words text-sm">{t.description}</p>}
       <Stats
         items={[
-          { label: t.status === "open" ? "Pending with" : "Completed by", value: (t.completed_by ?? t.assignee).full_name },
+          { label: t.status === "open" ? "Pending with" : "Completed by", value: <PersonName person={t.completed_by ?? t.assignee} /> },
           { label: "Pending days", value: dayCount(t.pending_days) },
           { label: "Total age", value: dayCount(t.total_age) },
-          { label: "Created by", value: t.created_by.full_name },
+          { label: "Created by", value: <PersonName person={t.created_by} /> },
           { label: "Last update", value: formatDateTime(t.updated_at) },
           ...(t.material_code ? [{ label: "Material", value: t.material_uom ? link(t.material_code, { kind: "material", code: t.material_code, uom: t.material_uom, range: DEFAULT_RANGE }) : t.material_code }] : []),
           ...(t.order_ref ? [{ label: "Order", value: link(t.order_ref, { kind: "order", ref: t.order_ref, range: DEFAULT_RANGE }) }] : []),
@@ -46,9 +47,12 @@ export function TaskView({ id, go }: { id: number; go: (entry: PanelEntry) => vo
       <Section title="History">
         <ol className="space-y-3 border-l border-border pl-4 text-sm">
           {[...t.history].reverse().map((h, i) => (
-            <li key={i}>
-              <p>{sentence(h)} <span className="num whitespace-nowrap text-xs text-muted">{formatDateTime(h.at)}</span></p>
-              {h.text && <p className="mt-0.5 whitespace-pre-wrap break-words text-muted">{h.text}</p>}
+            <li key={i} className="flex gap-2">
+              <Avatar name={h.by.full_name} photo={h.by.photo} size="sm" />
+              <div className="min-w-0">
+                <p>{sentence(h)} <span className="num whitespace-nowrap text-xs text-muted">{formatDateTime(h.at)}</span></p>
+                {h.text && <p className="mt-0.5 whitespace-pre-wrap break-words text-muted">{h.text}</p>}
+              </div>
             </li>
           ))}
         </ol>

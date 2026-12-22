@@ -4,8 +4,9 @@ import { GRANT_LABEL } from "@/auth/types";
 import { Card } from "@/components/ui/states";
 import { formatDateTime, UNKNOWN } from "@/lib/format";
 import { DetailRow } from "./DetailRow";
+import { PhotoField } from "./PhotoField";
 
-/** What the application knows about the signed-in person. Changes are made by an administrator. */
+/** What the application knows about the signed-in person. The photo is their own to change, the rest is an administrator's. */
 export function ProfileCard() {
   const { data: me } = useMe();
   if (!me) return null;
@@ -22,7 +23,8 @@ export function ProfileCard() {
   return (
     <Card className="p-4">
       <h2 className="font-medium">Profile</h2>
-      <p className="mb-3 text-sm text-muted">An administrator can change these details.</p>
+      <p className="mb-3 text-sm text-muted">Shown to your colleagues. An administrator can change the details below.</p>
+      <div className="mb-4"><PhotoField name={me.full_name} photo={me.photo} /></div>
       <dl className="space-y-2 text-sm">
         {rows.map(([label, value]) => (
           <DetailRow key={label} label={label}>{value}</DetailRow>

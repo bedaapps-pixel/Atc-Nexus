@@ -3,6 +3,7 @@ import { KeyRound, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { useNavigate } from "react-router";
 import { resetSession, useMe } from "@/auth/session";
 import type { Me, Theme } from "@/auth/types";
+import { Avatar } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,7 +15,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api } from "@/lib/api";
-import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/theme/theme";
 
@@ -54,7 +54,7 @@ export function UserMenu({ named, className }: { named?: boolean; className?: st
         className={cn("flex items-center gap-2.5 rounded-md p-1 hover:bg-surface-2", className)}
         aria-label={`Account menu for ${me.full_name}`}
       >
-        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-brand text-xs font-semibold text-brand-fg">{initials(me.full_name)}</span>
+        <Avatar name={me.full_name} photo={me.photo} />
         {named && (
           <span className="min-w-0 text-left leading-tight">
             <span className="block truncate text-[13px] font-medium">{me.full_name}</span>

@@ -16,6 +16,8 @@ from apps.snapshots import intake
 from apps.snapshots import services as snapshots
 from apps.snapshots.models import ImportBatch, ImportFile, SnapshotPointer
 
+from . import monitoring
+
 log = logging.getLogger(__name__)
 S = ImportBatch.Status
 # Longer than CELERY_TASK_TIME_LIMIT, so a batch that is still being calculated is never touched.
@@ -68,6 +70,7 @@ STEPS = {
     "folders removed": remove_orphan_folders,
     "exports removed": reports.purge_old,
     "readiness refreshes queued": finish_readiness_refresh,
+    "errors removed": monitoring.purge_old,
     "sessions removed": remove_expired_sessions,
 }
 
