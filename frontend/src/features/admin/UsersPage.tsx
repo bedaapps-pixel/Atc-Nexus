@@ -187,9 +187,9 @@ export function UsersPage() {
             }
           >
             <DialogFooter>
-              <Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button>
+              <Button variant="secondary" autoFocus onClick={() => setConfirm(null)}>Cancel</Button>
               <Button variant={confirm.kind === "deactivate" ? "danger" : "primary"} loading={update.isPending || reset.isPending} onClick={runConfirm}>
-                {confirm.kind === "reset" ? "Reset password" : confirm.kind === "deactivate" ? "Deactivate" : "Reactivate"}
+                {confirm.kind === "reset" ? "Reset password" : confirm.kind === "deactivate" ? "Deactivate account" : "Reactivate account"}
               </Button>
             </DialogFooter>
           </DialogContent>

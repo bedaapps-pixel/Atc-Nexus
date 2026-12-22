@@ -114,7 +114,7 @@ try {
   await see(eng.getByText("Validation report"), "validation report listed");
   await eng.screenshot({ path: `${SHOTS}/data-center-preview-dark.png`, fullPage: true });
   await eng.getByRole("button", { name: /^Publish$/ }).click();
-  await eng.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await eng.getByRole("dialog").getByRole("button", { name: "Publish to everyone" }).click();
   await see(eng.getByText("Published as revision 1."), "first publication is revision 1");
   await see(eng.getByText("This is the active data for everyone since", { exact: false }), "and says that everyone sees it");
   await see(eng.getByTestId("freshness"), "the menu shows the active snapshot");
@@ -134,7 +134,7 @@ try {
   await see(eng.getByText(/reference from the active snapshot was reused/), "classification reused from active");
   await see(eng.getByText(/orders change readiness/), "changes against active are shown");
   await eng.getByRole("button", { name: /^Publish$/ }).click();
-  await eng.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await eng.getByRole("dialog").getByRole("button", { name: "Publish to everyone" }).click();
   await see(eng.getByText("Published as revision 2."), "second publication is revision 2");
 
   console.log("Restore");
@@ -288,7 +288,7 @@ try {
   await see(owner.getByRole("columnheader", { name: "Order List" }), "a chosen column appears in the preview");
   await owner.getByRole("button", { name: "Save", exact: true }).click();
   await owner.getByLabel("Name").fill("Monday meeting");
-  await owner.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Save report" }).click();
   await see(owner.getByRole("heading", { name: "Monday meeting" }), "a personal report is saved");
   await owner.reload();
   await see(owner.getByRole("columnheader", { name: "Order List" }), "it opens again with its own columns");
@@ -329,7 +329,7 @@ try {
   await owner.goto(`${BASE}/exclusions`);
   await owner.getByRole("button", { name: /Include .* again/ }).click();
   await owner.getByLabel("Reason").fill("Now tracked");
-  await owner.getByRole("dialog").getByRole("button", { name: "Include again" }).click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Include material again" }).click();
   await see(owner.getByText("Nothing is excluded"), "exclusion can be reversed");
 
   console.log("Stock transfer comparison");
@@ -377,7 +377,7 @@ try {
   await owner.goto(`${BASE}/admin/users`);
   await owner.getByRole("button", { name: "Actions for Engineer One" }).click();
   await owner.getByRole("menuitem", { name: "Deactivate" }).click();
-  await owner.getByRole("dialog").getByRole("button", { name: "Deactivate" }).click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Deactivate account" }).click();
   await owner.getByText("was deactivated").waitFor();
   await eng.goto(`${BASE}/settings`);
   await eng.getByRole("heading", { name: "Sign in" }).waitFor();

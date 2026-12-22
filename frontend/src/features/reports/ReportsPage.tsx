@@ -150,8 +150,8 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
         <Dialog open onOpenChange={() => setDialog(null)}>
           <DialogContent title={`Delete "${saved.name}"?`} description="Only your saved settings are deleted. The report itself stays available.">
             <DialogFooter>
-              <Button variant="secondary" onClick={() => setDialog(null)}>Cancel</Button>
-              <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(saved.id, { onSuccess: () => { toast.success(`"${saved.name}" was deleted.`); onSaved(null); }, onError: (e) => toast.error(e.message) })}>Delete</Button>
+              <Button variant="secondary" autoFocus onClick={() => setDialog(null)}>Cancel</Button>
+              <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(saved.id, { onSuccess: () => { toast.success(`"${saved.name}" was deleted.`); onSaved(null); }, onError: (e) => toast.error(e.message) })}>Delete report</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -180,7 +180,7 @@ function SaveDialog({ report, saved, config, onClose, onSaved }: { report: Repor
           </Field>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit" loading={save.isPending} disabled={!name.trim()}>{same ? "Save changes" : "Save"}</Button>
+            <Button type="submit" loading={save.isPending} disabled={!name.trim()}>{same ? "Save changes" : "Save report"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

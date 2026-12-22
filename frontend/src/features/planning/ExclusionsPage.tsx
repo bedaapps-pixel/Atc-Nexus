@@ -167,7 +167,7 @@ function RemoveDialog({ item, onClose }: { item: Exclusion; onClose: () => void 
     <ReasonDialog
       title={`Include ${item.code} again`}
       description="The material will count towards order readiness, alerts and actions again."
-      action="Include again"
+      action="Include material again"
       pending={remove.isPending}
       error={remove.error}
       onClose={onClose}

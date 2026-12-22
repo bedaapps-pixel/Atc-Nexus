@@ -40,7 +40,11 @@ Inter, served by the application itself, with tabular numerals for every quantit
 - Every calculated number opens its sum (`Sum`), and the last line of the sum is the number that was selected.
 - A number that opens something has a quiet underline (`QUIET`) in the panel and in summaries. In a large table the underline shows on hover and focus only.
 - Details open in the panel, a decision or a short form in a dialog, and a record with an address of its own on a page.
+- A dialog that decides something names the result on its button ("Publish to everyone", not "OK"). When it affects everyone, the focus starts on Cancel, or on a reason that must be typed first, so a stray Enter changes nothing.
 - Plain sentences. A button names its result. An empty table says why it is empty and what to do next.
+
+## Age of the data
+The snapshot date and its age stand in one place: the sidebar, or the bar on a small screen (`Freshness`). After `OLD_AFTER_DAYS` (3) the age takes the warning colour, and people who may import get a link to do so.
 
 ## Layout
 - Sidebar: grouped entries, or a rail of named icons when collapsed. Entries that share a rail name open from the same icon (`frontend/src/layout/nav.ts`).

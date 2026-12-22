@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { admin, engineer, mockFetch, renderApp } from "@/test/utils";
 import type { ActiveSnapshot, BatchDetail, HistoryBatch } from "./api";
 
@@ -67,6 +67,8 @@ function xlsx(name: string) {
   return new File(["PK"], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 
+afterEach(() => void vi.useRealTimers());
+
 describe("Data Center", () => {
   it("uploads four workbooks, shows the preview and publishes it", async () => {
     let uploaded: FormData | null = null;
@@ -113,8 +115,29 @@ describe("Data Center", () => {
 
     await user.click(screen.getByRole("button", { name: /^Publish$/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Publish" }));
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus(); // a stray Enter publishes nothing
+    await user.click(within(dialog).getByRole("button", { name: "Publish to everyone" }));
     await waitFor(() => expect(published).toEqual({ expected_revision: 1 }));
+  });
+
+  it.each([
+    [3, publisher, false],
+    [4, publisher, true],
+    [4, engineer, false],
+  ])("shows data of %i days so that it stands out only when old", async (days, me, link) => {
+    const now = new Date("2026-12-22T09:00:00Z");
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    const active = activeRev(1);
+    const snapshot_date = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+    mockFetch((url) => {
+      if (url.endsWith("/auth/me")) return { status: 200, body: me };
+      if (url.endsWith("/snapshots/active")) return { status: 200, body: { ...active, batch: { ...active.batch, snapshot_date } } };
+      return undefined;
+    });
+    renderApp("/settings");
+    const age = (await screen.findAllByText(`${days} days old`))[0]!;
+    expect(age.classList.contains("text-warning")).toBe(days > 3);
+    expect(screen.queryAllByRole("link", { name: "Import newer data" }).length > 0).toBe(link);
   });
 
   it("rejects non-workbook files before upload", async () => {

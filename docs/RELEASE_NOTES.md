@@ -1,5 +1,9 @@
 # Release Notes
 
+## Age of the data, and clearer dialogs
+- When the snapshot is more than 3 days old, its age in the menu shows in the warning colour. People who may import see an Import link beside it.
+- Buttons in dialogs name their result, for example "Publish to everyone". In dialogs that change something for others the focus starts on Cancel.
+
 ## Data issue orders by cause, and which supplier to call first
 - Overview and MO Readiness split the "Data issue" orders by cause: delivery date not confirmed, incoming quantity that does not match, no component lines, incomplete record. Each cause has its own next step. Before, the Overview said to correct the data in Odoo, also when the only thing missing was a date from the supplier.
 - The status and its count are unchanged. The causes add up to it.
