@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { EmptyState, Spinner } from "@/components/ui/states";
 import { ExportButton } from "@/features/reports/ExportButton";
-import { PageHeader } from "@/layout/AppShell";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { MATERIAL_FLAGS, type MaterialRow, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, useFacets, useFilters, usePlan } from "./api";
 import { usePanel } from "./panel";
 import { FilterBar, MaterialCell, periodColumns, PlanError, QtyText, RangePicker, SearchBox } from "./parts";
@@ -49,7 +49,7 @@ export function MaterialPlanPage() {
   return (
     <>
       <PageHeader title="Material Plan" description="Demand, incoming and balance for every planned material. Select a quantity to see how it was calculated." actions={<ExportButton report="requirements-forecast" title="Material Plan" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
-      <Card>
+      <Workspace>
         <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
           <SearchBox label="Search materials" placeholder="Material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} />
@@ -58,8 +58,7 @@ export function MaterialPlanPage() {
           <MultiSelect label="Condition" options={MATERIAL_FLAGS} value={filters.all("flag")} onChange={(flag) => filters.set({ flag })} />
         </FilterBar>
         {plan.isPending ? <Spinner /> : plan.isError ? <PlanError error={plan.error} onRetry={() => plan.refetch()} /> : (
-          <>
-            <DataGrid
+          <DataGrid
               caption="Material plan"
               storageKey="material-plan"
               columns={columns}
@@ -68,13 +67,13 @@ export function MaterialPlanPage() {
               sort={sort}
               onSort={(s) => filters.set({ sort: s })}
               busy={plan.isPlaceholderData}
-              toolbar={<span><span aria-hidden className="mr-1 inline-block size-1.5 rounded-full bg-warning align-middle" />Incoming includes overdue supply without a confirmed date</span>}
+              selectable="codes"
+              note={<span><span aria-hidden className="mr-1 inline-block size-1.5 rounded-full bg-warning align-middle" />Incoming includes overdue supply without a confirmed date</span>}
               empty={<EmptyState title="No matching materials" />}
+              footer={<Pager page={filters.page} count={plan.data.count} pageSize={PAGE_SIZE} noun="materials" onPage={(p) => filters.set({ page: String(p) })} />}
             />
-            <Pager page={filters.page} count={plan.data.count} pageSize={PAGE_SIZE} noun="materials" onPage={(p) => filters.set({ page: String(p) })} />
-          </>
         )}
-      </Card>
+      </Workspace>
     </>
   );
 }

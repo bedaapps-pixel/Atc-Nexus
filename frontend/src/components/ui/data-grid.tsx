@@ -1,9 +1,12 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3 } from "lucide-react";
-import { Fragment, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3, Copy } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
+import { useUi } from "@/theme/theme";
 import { Button } from "./button";
+import { useToolbarSlot } from "./toolbar";
 
 export interface GridColumn<T> {
   id: string;
@@ -42,13 +45,19 @@ interface Props<T> {
   sort?: string;
   onSort?: (sort: string) => void;
   empty?: React.ReactNode;
-  toolbar?: React.ReactNode;
+  /** One line under the table that explains what it shows. */
+  note?: React.ReactNode;
+  /** Page controls, at the end of the same line. */
+  footer?: React.ReactNode;
+  /** Adds a checkbox per row, to copy the first column of the chosen rows. Names what is copied, for example "codes". */
+  selectable?: string;
   expanded?: (row: T) => React.ReactNode;
   busy?: boolean;
 }
 
 const VIRTUAL_FROM = 60;
-const ROW_HEIGHT = 37;
+const ROW_HEIGHT = { compact: 32, comfortable: 40 };
+const BOX = 32;
 const MIN_WIDTH = 64;
 const familyOf = <T,>(c: GridColumn<T>) => c.family?.id ?? c.id;
 
@@ -82,7 +91,10 @@ function nextSort(sort: string, key: string, additive: boolean): string {
 }
 
 /** Dense planning table: sticky headings, frozen and resizable columns, saved layout, arrow keys and copy. */
-export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, toolbar, expanded, busy }: Props<T>) {
+export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, note, footer, selectable, expanded, busy }: Props<T>) {
+  const rowHeight = ROW_HEIGHT[useUi((s) => s.density)];
+  const slot = useToolbarSlot();
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [saved, save] = useSaved(storageKey);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const scroller = useRef<HTMLDivElement>(null);
@@ -98,7 +110,8 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
     ...columns.filter((c) => !c.pinned && c.group),
   ];
   const visible = arranged.filter((c) => !isHidden(c));
-  const lead = expanded ? 36 : 0;
+  const lead = (selectable ? BOX : 0) + (expanded ? BOX : 0);
+  const leadCells = (selectable ? 1 : 0) + (expanded ? 1 : 0);
   const lefts = new Map<string, number>();
   let left = lead;
   for (const c of visible) {
@@ -117,11 +130,22 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
   const grouped = visible.some((c) => c.group);
 
   const virtual = rows.length > VIRTUAL_FROM && open.size === 0;
-  const virtualizer = useVirtualizer({ count: rows.length, getScrollElement: () => scroller.current, estimateSize: () => ROW_HEIGHT, overscan: 12, enabled: virtual });
+  const virtualizer = useVirtualizer({ count: rows.length, getScrollElement: () => scroller.current, estimateSize: () => rowHeight, overscan: 12, enabled: virtual });
   const items = virtual ? virtualizer.getVirtualItems() : rows.map((_, index) => ({ index, start: 0, end: 0 }));
   const before = virtual ? items[0]?.start ?? 0 : 0;
   const after = virtual ? virtualizer.getTotalSize() - (items.at(-1)?.end ?? 0) : 0;
-  const span = visible.length + (expanded ? 1 : 0);
+  const span = visible.length + leadCells;
+  useEffect(() => virtualizer.measure(), [virtualizer, rowHeight]);
+
+  // Only rows on this page count as selected; a new page, sort or filter leaves none hidden behind it.
+  const selected = selectable ? rows.filter((r) => chosen.has(rowKey(r))) : [];
+  const first = visible[0];
+  const codes = [...new Set(selected.map((r) => first?.copy?.(r)).filter(Boolean))].join("\n");
+  const toggle = (id: string) => {
+    const next = new Set(chosen);
+    if (!next.delete(id)) next.add(id);
+    setChosen(next);
+  };
 
   const resize = (c: GridColumn<T>, width: number) => save({ ...saved, widths: { ...saved.widths, [familyOf(c)]: Math.max(MIN_WIDTH, Math.round(width)) } });
   const startResize = (c: GridColumn<T>, e: React.PointerEvent) => {
@@ -161,24 +185,24 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
   const pin = (c: GridColumn<T>, z: string) =>
     c.pinned ? { className: cn("sticky", z, c.id === lastPinned && "border-r"), style: { left: lefts.get(c.id) } } : { className: "", style: {} };
 
+  const menu = <ColumnMenu columns={arranged} isHidden={isHidden} saved={saved} save={save} />;
+
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <div className="min-w-0 text-xs text-muted">{toolbar}</div>
-        <ColumnMenu columns={arranged} isHidden={isHidden} saved={saved} save={save} />
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      {slot ? createPortal(menu, slot) : <div className="flex justify-end border-b border-border px-4 py-2">{menu}</div>}
       <div
         ref={scroller}
         tabIndex={0}
         role="region"
         aria-label={caption}
         aria-busy={busy || undefined}
-        className={cn("max-h-[calc(100dvh-15rem)] min-h-64 overflow-auto", busy && "opacity-60")}
+        className={cn("max-h-[calc(100dvh-8rem)] min-h-64 flex-1 overflow-auto -outline-offset-2 lg:max-h-none", busy && "opacity-60")}
       >
         <table className="border-separate border-spacing-0 text-[13px]" style={{ width: total, minWidth: "100%", tableLayout: "fixed" }} onKeyDown={onKeyDown}>
           <caption className="sr-only">{caption}</caption>
           <colgroup>
-            {expanded && <col style={{ width: lead }} />}
+            {selectable && <col style={{ width: BOX }} />}
+            {expanded && <col style={{ width: BOX }} />}
             {visible.map((c) => (
               <col key={c.id} style={{ width: widthOf(c) }} />
             ))}
@@ -186,13 +210,13 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
           <thead className="sticky top-0 z-20">
             {grouped && (
               <tr>
-                {expanded && <th className="sticky left-0 z-30 border-b border-border bg-surface-2" />}
+                {leadCells > 0 && <th colSpan={leadCells} className="sticky left-0 z-30 bg-surface" />}
                 {groups.map((g) => (
                   <th
                     key={g.id}
                     colSpan={g.span}
                     scope={g.label ? "colgroup" : undefined}
-                    className={cn("h-7 border-b border-border bg-surface-2 px-2 text-left text-xs font-semibold", g.label && "border-l", g.pinned && "sticky z-30")}
+                    className={cn("h-7 bg-surface px-2 text-left text-xs font-semibold", g.label && "border-b border-l border-border", g.pinned && "sticky z-30 border-r border-border")}
                     style={g.pinned ? { left: lead } : undefined}
                   >
                     {g.label}
@@ -201,8 +225,21 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
               </tr>
             )}
             <tr>
+              {selectable && (
+                <th className="sticky left-0 z-30 border-b border-border-strong bg-surface text-center">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all rows on this page"
+                    className="size-3.5 align-middle accent-action"
+                    disabled={rows.length === 0}
+                    checked={rows.length > 0 && selected.length === rows.length}
+                    ref={(el) => { if (el) el.indeterminate = selected.length > 0 && selected.length < rows.length; }}
+                    onChange={(e) => setChosen(new Set(e.target.checked ? rows.map(rowKey) : []))}
+                  />
+                </th>
+              )}
               {expanded && (
-                <th className="sticky left-0 z-30 border-b border-border bg-surface-2">
+                <th className="sticky z-30 border-b border-border-strong bg-surface" style={{ left: lead - BOX }}>
                   <span className="sr-only">Details</span>
                 </th>
               )}
@@ -218,17 +255,17 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                     scope="col"
                     style={p.style}
                     aria-sort={at < 0 ? undefined : desc ? "descending" : "ascending"}
-                    className={cn("group relative h-9 border-b border-border bg-surface-2 px-2 text-xs font-medium text-muted", c.align === "right" ? "text-right" : "text-left", starts && "border-l", p.className, !p.className && "relative")}
+                    className={cn("group relative h-8 border-b border-border-strong bg-surface px-2 text-xs font-medium text-muted", c.align === "right" ? "text-right" : "text-left", starts && "border-l", p.className)}
                   >
                     {c.sort && onSort ? (
                       <button
                         type="button"
                         title="Click to sort. Shift+click adds a second sort column."
                         onClick={(e) => onSort(nextSort(sort, c.sort!, e.shiftKey))}
-                        className="inline-flex max-w-full items-center gap-1 hover:text-text"
+                        className={cn("inline-flex max-w-full items-center gap-1 hover:text-text", at >= 0 && "text-text")}
                       >
                         <span className="truncate">{c.header}</span>
-                        {at < 0 ? <ArrowUpDown className="size-3 shrink-0 opacity-40" /> : desc ? <ArrowDown className="size-3 shrink-0" /> : <ArrowUp className="size-3 shrink-0" />}
+                        {at < 0 ? <ArrowUpDown className="size-3 shrink-0 opacity-0 group-hover:opacity-70 group-focus-within:opacity-70" /> : desc ? <ArrowDown className="size-3 shrink-0" /> : <ArrowUp className="size-3 shrink-0" />}
                         {at >= 0 && terms.length > 1 && <span className="num">{at + 1}</span>}
                       </button>
                     ) : (
@@ -259,11 +296,18 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
               const row = rows[index]!;
               const key = rowKey(row);
               const isOpen = open.has(key);
+              const isChosen = !!selectable && chosen.has(key);
+              const tint = isChosen ? "bg-[color-mix(in_srgb,var(--primary)_9%,var(--surface))]" : "bg-surface group-hover/row:bg-surface-2";
               return (
                 <Fragment key={key}>
                   <tr className="group/row">
+                    {selectable && (
+                      <td className={cn("sticky left-0 z-10 border-b border-border text-center", tint)}>
+                        <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle accent-action" checked={isChosen} onChange={() => toggle(key)} />
+                      </td>
+                    )}
                     {expanded && (
-                      <td className="sticky left-0 z-10 border-b border-border bg-surface px-1 group-hover/row:bg-surface-2">
+                      <td className={cn("sticky z-10 border-b border-border text-center", tint)} style={{ left: lead - BOX }}>
                         <button
                           type="button"
                           aria-expanded={isOpen}
@@ -273,7 +317,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                             if (!next.delete(key)) next.add(key);
                             setOpen(next);
                           }}
-                          className="rounded p-1 text-muted hover:text-text"
+                          className="rounded p-0.5 align-middle text-muted hover:text-text"
                         >
                           {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                         </button>
@@ -289,8 +333,8 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                           data-row={index}
                           data-col={col}
                           data-copy={c.copy?.(row) ?? undefined}
-                          style={p.style}
-                          className={cn("h-[37px] truncate border-b border-border bg-surface px-2 group-hover/row:bg-surface-2", c.align === "right" && "num text-right", starts && "border-l", p.className)}
+                          style={{ ...p.style, height: rowHeight }}
+                          className={cn("truncate border-b border-border px-2", tint, c.align === "right" && "num text-right", starts && "border-l", p.className)}
                         >
                           {c.cell(row)}
                         </td>
@@ -299,8 +343,8 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                   </tr>
                   {isOpen && expanded && (
                     <tr>
-                      <td colSpan={span} className="border-b border-border bg-surface-2/50 p-0">
-                        <div className="sticky left-0 w-fit max-w-[min(100vw,72rem)] p-4">{expanded(row)}</div>
+                      <td colSpan={span} className="border-b border-border bg-surface-2 p-0">
+                        <div className="sticky left-0 w-fit max-w-[min(100vw,72rem)] px-6 py-4">{expanded(row)}</div>
                       </td>
                     </tr>
                   )}
@@ -311,7 +355,29 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
           </tbody>
         </table>
       </div>
+      {(note || footer || selected.length > 0) && (
+        <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-border px-4 py-1 text-xs text-muted md:px-6">
+          {selected.length > 0 ? (
+            <div role="status" className="flex items-center gap-2">
+              <span className="num font-medium text-text">{selected.length} selected</span>
+              <CopyCodes text={codes} what={selectable!} />
+              <Button variant="ghost" size="sm" onClick={() => setChosen(new Set())}>Clear</Button>
+            </div>
+          ) : <div className="min-w-0">{note}</div>}
+          {footer}
+        </div>
+      )}
     </div>
+  );
+}
+
+function CopyCodes({ text, what }: { text: string; what: string }) {
+  const [copied, setCopied] = useState("");
+  const done = copied !== "" && copied === text;
+  return (
+    <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard?.writeText(text).then(() => setCopied(text))}>
+      {done ? <Check /> : <Copy />} {done ? "Copied" : `Copy ${what}`}
+    </Button>
   );
 }
 
@@ -329,12 +395,12 @@ function ColumnMenu<T>({ columns, isHidden, saved, save }: { columns: GridColumn
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="ghost">
           <Columns3 /> Columns
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={4} aria-label="Columns" className="z-50 max-h-[70vh] w-72 overflow-y-auto rounded-md border border-border bg-surface p-2 shadow-lg">
+        <Popover.Content align="end" sideOffset={4} aria-label="Columns" className="z-50 max-h-[70vh] w-72 overflow-y-auto rounded-lg border border-border bg-surface p-2 shadow-pop">
           {entries.map((c) => {
             const label = c.family?.label ?? c.header;
             const at = movable.indexOf(c);
@@ -343,7 +409,7 @@ function ColumnMenu<T>({ columns, isHidden, saved, save }: { columns: GridColumn
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
-                    className="size-4 accent-primary"
+                    className="size-4 accent-action"
                     checked={!isHidden(c)}
                     disabled={c.pinned}
                     onChange={(e) => save({ ...saved, hidden: { ...saved.hidden, [familyOf(c)]: !e.target.checked } })}
@@ -375,13 +441,11 @@ function ColumnMenu<T>({ columns, isHidden, saved, save }: { columns: GridColumn
 export function Pager({ page, count, pageSize, noun, onPage }: { page: number; count: number; pageSize: number; noun: string; onPage: (page: number) => void }) {
   const pages = Math.max(1, Math.ceil(count / pageSize));
   return (
-    <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted">
-      <span className="num">{count.toLocaleString("en-US")} {count === 1 ? noun.replace(/s$/, "") : noun}</span>
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft /></Button>
-        <span className="num">Page {page} of {pages}</span>
-        <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight /></Button>
-      </div>
+    <div className="num ml-auto flex items-center gap-1 text-xs text-muted">
+      <span className="mr-3">{count.toLocaleString("en-US")} {count === 1 ? noun.replace(/s$/, "") : noun}</span>
+      <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft /></Button>
+      <span>Page {page} of {pages}</span>
+      <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight /></Button>
     </div>
   );
 }

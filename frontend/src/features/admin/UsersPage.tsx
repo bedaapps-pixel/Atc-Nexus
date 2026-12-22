@@ -7,11 +7,12 @@ import { GRANT_LABEL, type User } from "@/auth/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { Toolbar } from "@/components/ui/toolbar";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
-import { PageHeader } from "@/layout/AppShell";
+import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useResetPassword, useUpdateUser, useUsers } from "./api";
@@ -62,7 +63,7 @@ export function UsersPage() {
           ) : row.original.grants.length ? (
             <div className="flex flex-wrap gap-1">
               {row.original.grants.map((g) => (
-                <Badge key={g} tone="primary">{GRANT_LABEL[g]}</Badge>
+                <Badge key={g} tone="info">{GRANT_LABEL[g]}</Badge>
               ))}
             </div>
           ) : (
@@ -141,18 +142,18 @@ export function UsersPage() {
           </Button>
         }
       />
-      <Card>
-        <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
+      <Workspace className="lg:basis-auto">
+        <Toolbar>
           <div className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted" aria-hidden />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name or department" aria-label="Filter users" className="pl-8" />
+            <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name or department" aria-label="Filter users" className="pl-7" />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+          <label className="flex items-center gap-1.5 text-[13px]">
+            <input type="checkbox" className="size-3.5 accent-action" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
           </label>
           <span className="num ml-auto text-xs text-muted">{rows.length} of {users.data?.length ?? 0}</span>
-        </div>
+        </Toolbar>
         {users.isPending ? (
           <Spinner />
         ) : users.isError ? (
@@ -166,7 +167,7 @@ export function UsersPage() {
             empty={<EmptyState title="No matching users" />}
           />
         )}
-      </Card>
+      </Workspace>
 
       <UserFormDialog
         open={formOpen}

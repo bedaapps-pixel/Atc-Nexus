@@ -4,11 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { StatFilter } from "@/components/ui/stat-filter";
+import { EmptyState, Spinner } from "@/components/ui/states";
 import type { TaskDefaults } from "@/features/tasks/api";
 import { NewTaskDialog } from "@/features/tasks/NewTaskDialog";
 import { ExportButton } from "@/features/reports/ExportButton";
-import { PageHeader } from "@/layout/AppShell";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type Action, type FollowUp, type FollowUpGroup, ORIGINS, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan } from "./api";
@@ -89,15 +90,13 @@ export function ProcurementPage() {
   return (
     <>
       <PageHeader title="Procurement Follow-up" description="What to chase, buy or check for the selected period, with the reason and the next step." actions={<ExportButton report="procurement" period={range} sort={sort} filters={{ ...filters.pick(["search", "category", "origin", "action"]), ...(group && (mode === "supplier" ? { supplier: [group] } : { group: [group] })) }} />} />
-      <div role="group" aria-label="Filter by action" className="mb-3 flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button key={t.value} type="button" aria-pressed={action === t.value} onClick={() => filters.set({ action: t.value, group: null })} className={cn("flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-2", action === t.value ? "border-primary ring-1 ring-primary" : "border-border")}>
-            <span className="num font-semibold">{(t.value ? counts[t.value] ?? 0 : all).toLocaleString("en-US")}</span>{" "}
-            <span className="text-muted">{t.label}</span>
-          </button>
-        ))}
-      </div>
-      <Card>
+      <StatFilter
+        label="Filter by action"
+        options={TABS.map((t) => ({ key: t.value, label: t.label, count: t.value ? counts[t.value] ?? 0 : all }))}
+        isOn={(key) => action === key}
+        onToggle={(key) => filters.set({ action: key, group: null })}
+      />
+      <Workspace>
         <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
           <SearchBox label="Search follow-up" placeholder="Material, supplier, PO or order" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} granularity={false} />
@@ -105,13 +104,13 @@ export function ProcurementPage() {
           <MultiSelect label="Origin" options={ORIGINS} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
         </FilterBar>
         {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
-          <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-            <div className="border-b border-border p-3 lg:border-b-0 lg:border-r">
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <div className="flex shrink-0 flex-col border-b border-border px-4 py-2 lg:w-60 lg:border-b-0 lg:border-r lg:pr-2">
               <Segments label="Group by" value={mode} onChange={(m) => filters.set({ mode: m, group: null })} options={[{ value: "supplier", label: "By supplier" }, { value: "material", label: "By material" }]} />
-              <ul aria-label={mode === "supplier" ? "Suppliers" : "Materials"} className="mt-2 max-h-44 overflow-y-auto lg:max-h-[calc(100dvh-17rem)]">
+              <ul aria-label={mode === "supplier" ? "Suppliers" : "Materials"} className="-mx-2 mt-2 max-h-44 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
                 {[{ key: "", label: mode === "supplier" ? "All suppliers" : "All materials", note: "", lines: list.data.groups.reduce((n, g) => n + g.lines, 0) }, ...list.data.groups].map((g) => (
-                  <li key={g.key} style={{ contentVisibility: "auto", containIntrinsicSize: "auto 34px" }}>
-                    <button type="button" aria-pressed={group === g.key} title={g.note || g.label} onClick={() => filters.set({ group: g.key })} className={cn("flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface-2", group === g.key && "bg-surface-2 font-medium text-primary")}>
+                  <li key={g.key} style={{ contentVisibility: "auto", containIntrinsicSize: "auto 28px" }}>
+                    <button type="button" aria-pressed={group === g.key} title={g.note || g.label} onClick={() => filters.set({ group: g.key })} className={cn("flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-[13px] leading-5 -outline-offset-2 hover:bg-surface-2 pointer-coarse:py-2", group === g.key && "bg-neutral/12 font-medium")}>
                       <span className="truncate">{g.label}</span>{" "}
                       <span className="num shrink-0 text-xs text-muted">{g.lines.toLocaleString("en-US")}</span>
                     </button>
@@ -119,7 +118,7 @@ export function ProcurementPage() {
                 ))}
               </ul>
             </div>
-            <div className="min-w-0">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               <DataGrid
                 caption="Follow-up actions"
                 storageKey="procurement"
@@ -130,7 +129,8 @@ export function ProcurementPage() {
                 sort={sort}
                 onSort={(s) => filters.set({ sort: s })}
                 busy={list.isPlaceholderData}
-                toolbar="Counts are follow-up lines. One material can need several."
+                selectable="codes"
+                note="Counts are follow-up lines. One material can need several."
                 empty={<EmptyState title="Nothing to follow up for this selection" />}
                 expanded={(x) => (
                   <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
@@ -139,12 +139,12 @@ export function ProcurementPage() {
                     <div className="sm:col-span-2"><dt className="text-xs text-muted">Affected orders ({x.affected_count}{x.affected_count > x.affected_orders.length ? `, first ${x.affected_orders.length} listed` : ""})</dt><dd className="mt-0.5"><OrderLinks refs={x.affected_orders} onOpen={(ref) => open({ kind: "order", ref, range })} /></dd></div>
                   </dl>
                 )}
+                footer={<Pager page={filters.page} count={list.data.count} pageSize={PAGE_SIZE} noun="lines" onPage={(p) => filters.set({ page: String(p) })} />}
               />
-              <Pager page={filters.page} count={list.data.count} pageSize={PAGE_SIZE} noun="lines" onPage={(p) => filters.set({ page: String(p) })} />
             </div>
           </div>
         )}
-      </Card>
+      </Workspace>
       {task && <NewTaskDialog defaults={task} onClose={() => setTask(null)} />}
     </>
   );

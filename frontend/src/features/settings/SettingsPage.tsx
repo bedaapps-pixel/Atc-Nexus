@@ -1,54 +1,70 @@
 import { useQuery } from "@tanstack/react-query";
-import { Lock, Monitor, Moon, Sun } from "lucide-react";
+import { Lock, type LucideIcon, Monitor, Moon, Rows2, Rows4, Sun } from "lucide-react";
 import type { Theme } from "@/auth/types";
 import { Card, ErrorState, Spinner } from "@/components/ui/states";
-import { PageHeader } from "@/layout/AppShell";
+import { PageBody, PageHeader } from "@/layout/Page";
 import { useSaveTheme } from "@/layout/UserMenu";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useUi } from "@/theme/theme";
+import { type Density, useUi } from "@/theme/theme";
 
 interface Rules {
   rule_version: string;
   rules: { name: string; value: string; reference: string }[];
 }
 
-const THEMES: { value: Theme; label: string; icon: typeof Sun }[] = [
+const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
   { value: "system", label: "System", icon: Monitor },
 ];
 
+const DENSITIES: { value: Density; label: string; icon: LucideIcon }[] = [
+  { value: "compact", label: "Compact", icon: Rows4 },
+  { value: "comfortable", label: "Comfortable", icon: Rows2 },
+];
+
+function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string; icon: LucideIcon }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex gap-2">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "flex flex-1 flex-col items-center gap-1.5 rounded-md border border-border-strong p-3 text-sm hover:bg-surface-2",
+            value === o.value && "border-primary bg-primary/10 font-medium text-primary hover:bg-primary/10",
+          )}
+        >
+          <o.icon className="size-5" aria-hidden />
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const theme = useUi((s) => s.theme);
+  const density = useUi((s) => s.density);
+  const setDensity = useUi((s) => s.setDensity);
   const saveTheme = useSaveTheme();
   const rules = useQuery({ queryKey: ["rules"], queryFn: () => api<Rules>("/rules"), staleTime: Infinity });
 
   return (
     <>
-      <PageHeader title="Settings" description="Appearance is personal. Planning rules are fixed and shown for reference." />
-      <div className="grid gap-4 xl:grid-cols-[22rem_1fr]">
+      <PageHeader title="Settings" description="Appearance is personal. Planning rules are shown for reference." />
+      <PageBody className="grid gap-4 xl:grid-cols-[22rem_1fr]">
         <Card className="h-fit p-4">
           <h2 className="font-medium">Appearance</h2>
           <p className="mb-3 text-sm text-muted">Saved to your account.</p>
-          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
-            {THEMES.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                role="radio"
-                aria-checked={theme === t.value}
-                onClick={() => saveTheme(t.value)}
-                className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-md border border-border p-3 text-sm hover:bg-surface-2",
-                  theme === t.value && "border-primary bg-primary/10 text-primary",
-                )}
-              >
-                <t.icon className="size-5" aria-hidden />
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Choice label="Theme" options={THEMES} value={theme} onChange={saveTheme} />
+          <h3 className="mb-0.5 mt-5 text-sm font-medium">Table rows</h3>
+          <p className="mb-3 text-sm text-muted">Kept in this browser.</p>
+          <Choice label="Table rows" options={DENSITIES} value={density} onChange={setDensity} />
         </Card>
 
         <Card>
@@ -58,7 +74,7 @@ export function SettingsPage() {
               <p className="text-sm text-muted">Read-only. Changes need an owner decision and a new rule version.</p>
             </div>
             {rules.data && (
-              <span className="num inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted">
+              <span className="num inline-flex items-center gap-1.5 text-xs text-muted">
                 <Lock className="size-3" aria-hidden /> v{rules.data.rule_version}
               </span>
             )}
@@ -79,7 +95,7 @@ export function SettingsPage() {
             </dl>
           )}
         </Card>
-      </div>
+      </PageBody>
     </>
   );
 }

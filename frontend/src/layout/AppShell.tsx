@@ -29,19 +29,17 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex h-full">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2">
+    <div className="flex min-h-full bg-frame lg:h-dvh lg:overflow-hidden">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2 focus:text-text">
         Skip to content
       </a>
-      <aside className={cn("hidden shrink-0 transition-[width] duration-200 lg:block", collapsed ? "w-16" : "w-60")}>
-        <div className={cn("fixed inset-y-0 left-0", collapsed ? "w-16" : "w-60")}>
-          <Sidebar items={items} collapsed={collapsed} onToggle={toggle} />
-        </div>
+      <aside className={cn("hidden shrink-0 transition-[width] duration-200 lg:block", collapsed ? "w-14" : "w-56")}>
+        <Sidebar items={items} collapsed={collapsed} onToggle={toggle} />
       </aside>
 
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40 lg:hidden" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim lg:hidden" />
           <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-64 lg:hidden">
             <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">Main navigation</DialogPrimitive.Description>
@@ -52,24 +50,12 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" tabIndex={-1} className="flex-1 p-3 outline-none md:p-5">
+        <main id="main" tabIndex={-1} className="flex flex-1 flex-col border-t border-border bg-surface outline-none lg:min-h-0 lg:overflow-y-auto lg:rounded-tl-xl lg:border-l">
           <StaleBanner />
           <Outlet />
         </main>
       </div>
       <CommandPalette />
-    </div>
-  );
-}
-
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
-  return (
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
-      </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
 }

@@ -29,7 +29,7 @@ export function SnapshotChip() {
   if (!batch) {
     return (
       <Tooltip content="No planning data has been published yet">
-        <span className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted sm:inline-flex" tabIndex={0}>
+        <span className="hidden items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] sm:inline-flex" tabIndex={0}>
           <DatabaseZap className="size-3.5" aria-hidden /> No published data
         </span>
       </Tooltip>
@@ -40,13 +40,13 @@ export function SnapshotChip() {
       content={`Publication ${batch.publication}, revision ${viewing ?? active.revision}. Published ${formatDateTime(batch.published_at)}${batch.published_by ? ` by ${batch.published_by}` : ""}.`}
     >
       <span
-        className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs sm:inline-flex"
+        className="hidden items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] sm:inline-flex"
         tabIndex={0}
         data-testid="snapshot-chip"
       >
-        <DatabaseZap className="size-3.5 text-success" aria-hidden />
-        <span className="text-muted">Snapshot</span>
-        <span className="num font-medium">{formatDate(batch.snapshot_date)}</span>
+        <DatabaseZap className="size-3.5 text-brand" aria-hidden />
+        <span className="max-xl:sr-only">Snapshot</span>
+        <span className="num font-medium text-text">{formatDate(batch.snapshot_date)}</span>
       </span>
     </Tooltip>
   );
@@ -57,18 +57,18 @@ export function StaleBanner() {
   const adopt = useAdoptRevision();
   if (!stale && exclusionsPending(active)) {
     return (
-      <p role="status" className="mb-4 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted">
+      <p role="status" className="shrink-0 border-b border-border bg-surface-2 px-4 py-2 text-[13px] text-muted md:px-6">
         Global exclusions changed. Order readiness is being updated and will refresh here by itself.
       </p>
     );
   }
   if (!stale || !active) return null;
   return (
-    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+    <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-warning/40 bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-4 py-2 text-[13px] md:px-6">
       <p>
         <span className="font-medium">Newer planning data was published</span>
         {active.batch ? (
-          <span className="text-muted"> — snapshot {formatDate(active.batch.snapshot_date)}{active.batch.published_by ? `, by ${active.batch.published_by}` : ""}.</span>
+          <span className="text-muted">, snapshot {formatDate(active.batch.snapshot_date)}{active.batch.published_by ? `, by ${active.batch.published_by}` : ""}.</span>
         ) : null}{" "}
         <span className="text-muted">This screen still shows the earlier data.</span>
       </p>

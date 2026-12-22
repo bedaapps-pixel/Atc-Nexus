@@ -166,6 +166,8 @@ try {
   await owner.reload();
   ok((await owner.getByLabel("View by").inputValue()) === "week", "filters survive a reload");
   await owner.screenshot({ path: `${SHOTS}/material-plan-light.png` });
+  await owner.getByRole("checkbox", { name: /^Select (?!all)/ }).first().check();
+  await see(owner.getByRole("status").filter({ hasText: "1 selected" }).getByRole("button", { name: "Copy codes" }), "a chosen row offers to copy its code");
   await owner.getByRole("link", { name: "Material Explorer" }).click();
   await owner.getByRole("button", { name: "Stock only" }).click();
   await see(owner.getByText("Not part of any planning total", { exact: false }), "stock-only materials are separate");
@@ -175,8 +177,8 @@ try {
 
   console.log("Overview");
   await owner.getByRole("link", { name: "Overview" }).click();
-  const figures = owner.getByRole("list", { name: "Key figures" });
-  await see(figures, "the key figures are shown");
+  const figures = owner.getByRole("list", { name: "Orders by readiness" });
+  await see(figures, "the orders are counted by readiness");
   await owner.screenshot({ path: `${SHOTS}/overview-light.png`, fullPage: true });
   const figure = figures.getByRole("link", { name: /Ready now/ });
   const readyOrders = Number((await figure.innerText()).match(/\d+/)[0]);
@@ -185,7 +187,7 @@ try {
   await owner.locator("tbody tr").first().waitFor();
   ok(readyOrders > 0 && (await owner.locator("tbody tr").count()) === readyOrders, `the figure opens exactly its ${readyOrders} orders`);
   await eng.goto(`${BASE}/`);
-  await see(eng.getByRole("list", { name: "Key figures" }), "every user has the Overview");
+  await see(eng.getByRole("list", { name: "Orders by readiness" }), "every user has the Overview");
   await eng.screenshot({ path: `${SHOTS}/overview-dark.png`, fullPage: true });
 
   console.log("Search, favorites and quick filters");
@@ -366,7 +368,7 @@ try {
   await mobile.screenshot({ path: `${SHOTS}/data-center-mobile.png`, fullPage: true });
 
   await mobile.goto(`${BASE}/`);
-  await see(mobile.getByRole("list", { name: "Key figures" }), "the Overview works on a phone");
+  await see(mobile.getByRole("list", { name: "Orders by readiness" }), "the Overview works on a phone");
   ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and fits its width");
   await mobile.screenshot({ path: `${SHOTS}/overview-mobile.png`, fullPage: true });
   for (const path of ["material-plan", "shortages", "procurement", "tasks", "reports", "explorer", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings"]) {

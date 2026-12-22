@@ -2,14 +2,15 @@ import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
-import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { useFreshness } from "@/features/datacenter/Freshness";
 import { useFilters } from "@/features/planning/api";
 import { usePanel } from "@/features/planning/panel";
 import { LinkButton, SearchBox, Segments } from "@/features/planning/parts";
 import { SidePanel } from "@/features/planning/SidePanel";
 import { ExportButton } from "@/features/reports/ExportButton";
-import { PageHeader } from "@/layout/AppShell";
+import { Toolbar } from "@/components/ui/toolbar";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
 import { type Task, type TaskViewName, useTasks } from "./api";
 import { NewTaskDialog } from "./NewTaskDialog";
@@ -58,24 +59,31 @@ export function TasksPage() {
 
   return (
     <>
-      <PageHeader title="Team Tasks" description="Follow-ups between colleagues. Tasks never change planning quantities." actions={<><Button onClick={() => setCreating(true)}><Plus /> New task</Button><ExportButton report="tasks" filters={{ ...filters.pick(["search"]), view: [view] }} /></>} />
-      <Card>
-        <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
+      <PageHeader title={view === "mine" ? "My Tasks" : view === "team" ? "Team Tasks" : "Completed Tasks"} description="Follow-ups between colleagues. Tasks never change planning quantities." actions={<><Button onClick={() => setCreating(true)}><Plus /> New task</Button><ExportButton report="tasks" filters={{ ...filters.pick(["search"]), view: [view] }} /></>} />
+      <Workspace>
+        <Toolbar>
           <Segments
             label="Which tasks"
             value={view}
             onChange={(v) => filters.set({ view: v })}
             options={[{ value: "mine", label: `My tasks${counts ? ` (${counts.mine})` : ""}` }, { value: "team", label: `Team tasks${counts ? ` (${counts.team})` : ""}` }, { value: "completed", label: "Completed" }]}
           />
-          <div className="w-full sm:w-80"><SearchBox label="Search tasks" placeholder="Title, person, material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} /></div>
-        </div>
+          <SearchBox wide label="Search tasks" placeholder="Title, person, material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
+        </Toolbar>
         {tasks.isPending ? <Spinner /> : tasks.isError ? <ErrorState message={(tasks.error as Error).message} onRetry={() => tasks.refetch()} /> : (
-          <>
-            <DataGrid caption="Tasks" storageKey={view === "completed" ? "tasks-completed" : "tasks"} columns={columns} rows={tasks.data.results} rowKey={(t) => String(t.id)} busy={tasks.isPlaceholderData} toolbar={view === "completed" ? undefined : "Longest pending first"} empty={<EmptyState title={view === "mine" ? "Nothing is pending with you" : "No tasks here"} />} />
-            <Pager page={filters.page} count={tasks.data.count} pageSize={SIZE} noun="tasks" onPage={(p) => filters.set({ page: String(p) })} />
-          </>
+          <DataGrid
+            caption="Tasks"
+            storageKey={view === "completed" ? "tasks-completed" : "tasks"}
+            columns={columns}
+            rows={tasks.data.results}
+            rowKey={(t) => String(t.id)}
+            busy={tasks.isPlaceholderData}
+            note={view === "completed" ? undefined : "Longest pending first"}
+            footer={<Pager page={filters.page} count={tasks.data.count} pageSize={SIZE} noun="tasks" onPage={(p) => filters.set({ page: String(p) })} />}
+            empty={<EmptyState title={view === "mine" ? "Nothing is pending with you" : "No tasks here"} />}
+          />
         )}
-      </Card>
+      </Workspace>
       {creating && <NewTaskDialog onClose={() => setCreating(false)} />}
       <SidePanel />
     </>

@@ -12,12 +12,18 @@ function apply(theme: Theme) {
   document.documentElement.classList.toggle("dark", resolve(theme) === "dark");
 }
 
+export type Density = "compact" | "comfortable";
+const DENSITY_KEY = "nexus-density";
+
 interface UiState {
   theme: Theme;
+  density: Density;
   sidebarCollapsed: boolean;
   mobileNavOpen: boolean;
   paletteOpen: boolean;
   setTheme: (t: Theme) => void;
+  /** Row height of the planning tables, kept in this browser like their column layout. */
+  setDensity: (d: Density) => void;
   setSidebarCollapsed: (v: boolean) => void;
   setMobileNavOpen: (v: boolean) => void;
   setPaletteOpen: (v: boolean) => void;
@@ -32,8 +38,17 @@ function stored(): Theme {
   }
 }
 
+function storedDensity(): Density {
+  try {
+    return localStorage.getItem(DENSITY_KEY) === "comfortable" ? "comfortable" : "compact";
+  } catch {
+    return "compact";
+  }
+}
+
 export const useUi = create<UiState>((set) => ({
   theme: stored(),
+  density: storedDensity(),
   sidebarCollapsed: false,
   mobileNavOpen: false,
   paletteOpen: false,
@@ -45,6 +60,14 @@ export const useUi = create<UiState>((set) => ({
     }
     apply(theme);
     set({ theme });
+  },
+  setDensity: (density) => {
+    try {
+      localStorage.setItem(DENSITY_KEY, density);
+    } catch {
+      /* ignore */
+    }
+    set({ density });
   },
   setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
   setMobileNavOpen: (mobileNavOpen) => set({ mobileNavOpen }),

@@ -1,9 +1,6 @@
-import { Card, EmptyState } from "@/components/ui/states";
+import { Link } from "react-router";
+import { EmptyState } from "@/components/ui/states";
 
 export function NotFoundPage() {
-  return (
-    <Card>
-      <EmptyState title="Page not found">Check the address or use the menu.</EmptyState>
-    </Card>
-  );
+  return <EmptyState title="Page not found">Check the address, or go back to the <Link to="/" className="link">Overview</Link>.</EmptyState>;
 }

@@ -33,7 +33,7 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-[13px]">
         <caption className="sr-only">{caption}</caption>
-        <thead className="sticky top-0 z-10 bg-surface-2">
+        <thead className="sticky top-0 z-10 bg-surface">
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id}>
               {hg.headers.map((header) => {
@@ -44,12 +44,12 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
                     key={header.id}
                     scope="col"
                     aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                    className="whitespace-nowrap border-b border-border px-3 py-2 text-left text-xs font-medium text-muted"
+                    className="whitespace-nowrap border-b border-border-strong px-3 py-2 text-left text-xs font-medium text-muted first:pl-4 last:pr-4 md:first:pl-6 md:last:pr-6"
                   >
                     {sortable ? (
-                      <button type="button" onClick={header.column.getToggleSortingHandler()} className="inline-flex items-center gap-1 hover:text-text">
+                      <button type="button" onClick={header.column.getToggleSortingHandler()} className="group/sort inline-flex items-center gap-1 hover:text-text">
                         {flexRender(header.column.columnDef.header, header.getContext())}
-                        {dir === "asc" ? <ArrowUp className="size-3" /> : dir === "desc" ? <ArrowDown className="size-3" /> : <ArrowUpDown className="size-3 opacity-40" />}
+                        {dir === "asc" ? <ArrowUp className="size-3" /> : dir === "desc" ? <ArrowDown className="size-3" /> : <ArrowUpDown className="size-3 opacity-0 group-hover/sort:opacity-70 group-focus-visible/sort:opacity-70" />}
                       </button>
                     ) : (
                       flexRender(header.column.columnDef.header, header.getContext())
@@ -67,9 +67,9 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
             </tr>
           ) : (
             table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className={cn("border-b border-border last:border-0 hover:bg-surface-2/60", rowClassName?.(row.original))}>
+              <tr key={row.id} className={cn("border-b border-border last:border-0 hover:bg-surface-2", rowClassName?.(row.original))}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-2 align-middle">
+                  <td key={cell.id} className="px-3 py-1.5 align-middle first:pl-4 last:pr-4 md:first:pl-6 md:last:pr-6">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

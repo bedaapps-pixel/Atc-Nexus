@@ -19,7 +19,7 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
           {months.map((m, i) => (
             <li key={m.month} className="flex min-w-10 flex-1 flex-col items-center">
               <span className="num text-xs font-medium">{n(totals[i]!)}</span>
-              <div className="mt-1 flex h-52 w-full max-w-14 flex-col justify-end gap-0.5">
+              <div className="mt-1 flex h-56 w-full max-w-20 flex-col justify-end gap-0.5">
                 {[...READINESS].reverse().map((s) => {
                   const count = m.counts[s.key as Status] ?? 0;
                   if (count === 0) return null;
@@ -41,8 +41,8 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
           ))}
         </ol>
       </div>
-      <details className="mt-3 text-sm">
-        <summary className="w-fit cursor-pointer text-primary">Show as table</summary>
+      <details className="mt-2">
+        <summary className="w-fit cursor-pointer text-[13px] text-muted hover:text-text">Show as table</summary>
         <div className="mt-2">
           <MiniTable
             caption="Orders by Start month and readiness"

@@ -27,7 +27,7 @@ export function TaskView({ id, go }: { id: number; go: (entry: PanelEntry) => vo
   return (
     <div>
       <div className="mb-3 flex flex-wrap gap-2">
-        <Badge tone={t.status === "open" ? "primary" : "success"}>{t.status === "open" ? "Open" : "Completed"}</Badge>
+        <Badge tone={t.status === "open" ? "info" : "success"}>{t.status === "open" ? "Open" : "Completed"}</Badge>
         {t.action && <ActionBadge action={t.action} />}
       </div>
       {t.description && <p className="mb-4 whitespace-pre-wrap break-words text-sm">{t.description}</p>}

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Figures } from "@/components/ui/figures";
 import { useActiveSnapshot, useQualityIssues, useQualitySummary, useViewedRevision } from "./api";
 import { IssuesTable, issueCodeLabel, useIssueParams } from "./IssuesTable";
 
@@ -35,28 +36,18 @@ export function QualityPage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted">
+      <p className="text-[13px] text-muted">
         Checks for the active snapshot of <span className="font-medium text-text">{formatDate(active.data.batch.snapshot_date)}</span>. Fix the source data in Odoo,
         then upload again; issues are never edited here.
       </p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Card className="p-3">
-          <p className="text-xs text-muted">Critical</p>
-          <p className={cn("num mt-1 text-lg font-semibold", total("critical") && "text-danger")}>{total("critical").toLocaleString("en-US")}</p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-xs text-muted">Warnings</p>
-          <p className={cn("num mt-1 text-lg font-semibold", total("warning") && "text-warning")}>{total("warning").toLocaleString("en-US")}</p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-xs text-muted">Line data issues</p>
-          <p className="num mt-1 text-lg font-semibold">{(active.data.batch.summary.line_issues ?? 0).toLocaleString("en-US")}</p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-xs text-muted">Receipt issues</p>
-          <p className="num mt-1 text-lg font-semibold">{(active.data.batch.summary.receipt_issues ?? 0).toLocaleString("en-US")}</p>
-        </Card>
-      </div>
+      <Figures
+        items={[
+          { label: "Critical", value: total("critical"), tone: "text-danger" },
+          { label: "Warnings", value: total("warning"), tone: "text-warning" },
+          { label: "Line data issues", value: active.data.batch.summary.line_issues ?? 0 },
+          { label: "Receipt issues", value: active.data.batch.summary.receipt_issues ?? 0 },
+        ]}
+      />
       {byCode.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="Issues by check">
           {byCode.map((c) => (
@@ -66,8 +57,8 @@ export function QualityPage() {
                 onClick={() => onChange("code", filters.code === c.code ? "" : c.code)}
                 aria-pressed={filters.code === c.code}
                 className={cn(
-                  "rounded-full border px-2.5 py-0.5 text-xs hover:bg-surface-2",
-                  filters.code === c.code ? "border-primary text-primary" : c.critical ? "border-danger/40" : "border-border",
+                  "rounded-md border bg-surface px-2 py-1 text-xs hover:bg-surface-2",
+                  filters.code === c.code ? "border-action font-medium" : c.critical ? "border-danger/40" : "border-border",
                 )}
               >
                 {issueCodeLabel(c.code)} <span className="num text-muted">{c.count.toLocaleString("en-US")}</span>

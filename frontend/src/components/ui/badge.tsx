@@ -1,15 +1,15 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-const badge = cva("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium [&_svg]:size-3", {
+const badge = cva("inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium leading-4 [&_svg]:size-3", {
   variants: {
     tone: {
-      neutral: "border-border bg-surface-2 text-muted",
-      primary: "border-primary/30 bg-primary/10 text-primary",
-      success: "border-success/30 bg-success/10 text-success",
-      warning: "border-warning/30 bg-warning/10 text-warning",
-      danger: "border-danger/30 bg-danger/10 text-danger",
-      issue: "border-data-issue/30 bg-data-issue/10 text-data-issue",
+      neutral: "bg-neutral/12 text-muted",
+      info: "bg-covered/10 text-covered",
+      success: "bg-success/10 text-success",
+      warning: "bg-warning/10 text-warning",
+      danger: "bg-danger/10 text-danger",
+      issue: "bg-data-issue/10 text-data-issue",
     },
   },
   defaultVariants: { tone: "neutral" },

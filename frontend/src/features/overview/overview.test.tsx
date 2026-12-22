@@ -54,15 +54,16 @@ describe("Overview", () => {
   it("labels what each figure counts and links it to the same records", async () => {
     serve();
     renderApp("/?last=2");
-    const figures = await screen.findByRole("list", { name: "Key figures" });
-    const cards = within(figures).getAllByRole("link");
-    expect(cards.map((c) => c.textContent)).toEqual(["Ready now1,790 orders", "Uncovered shortage1 order", "Purchase required350 materials", "Expedite delivery67 materials", "Late delivery271 materials", "QC hold review1 material"]);
-    expect(query(cards[0]!)).toEqual({ first: "0", last: "2", status: "ready_now" });
-    expect(cards[2]).toHaveAttribute("href", "/shortages?first=0&last=2&action=purchase");
+    const orders = within(await screen.findByRole("list", { name: "Orders by readiness" })).getAllByRole("link");
+    expect(orders.map((c) => c.textContent)).toEqual(["Ready now1,790 >99%", "Covered by incoming0 0%", "Late material0 0%", "Uncovered shortage1 <1%", "Data issue0 0%", "No material lines0 0%"]);
+    expect(query(orders[0]!)).toEqual({ first: "0", last: "2", status: "ready_now" });
+    const materials = within(screen.getByRole("list", { name: "Materials needing action" })).getAllByRole("link");
+    expect(materials.map((c) => c.textContent)).toEqual(["Purchase required 350 materials", "Late delivery 271 materials", "Expedite delivery 67 materials", "QC hold review 1 material"]);
+    expect(materials[0]).toHaveAttribute("href", "/shortages?first=0&last=2&action=purchase");
     expect(query(screen.getByRole("link", { name: "Jan 2027, ready now: 790 of 790 orders" }))).toEqual({ first: "1", last: "1", status: "ready_now" });
     expect(query(screen.getByRole("link", { name: /^Vendor A/ }))).toMatchObject({ action: "late", group: "Vendor A" });
     expect(query(screen.getByRole("link", { name: "Import, late: 4" }))).toMatchObject({ origin: "Import", action: "late" });
-    expect(query(screen.getByRole("link", { name: "6 orders" }))).toMatchObject({ awaiting: "1" });
+    expect(query(screen.getByRole("link", { name: "Awaiting delivery confirmation 6 orders" }))).toMatchObject({ awaiting: "1" });
     expect(screen.getByRole("button", { name: "Excel" })).toBeInTheDocument();
   });
 

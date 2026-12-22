@@ -1,9 +1,8 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/data-grid";
 import { DataTable } from "@/components/ui/data-table";
 import { Input, Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
@@ -47,8 +46,8 @@ export function IssuesTable({ query, filters, onChange, codes, caption }: Props)
           return (
             <span className="whitespace-nowrap">
               {ROLE_LABEL[r.role as Role] ?? r.role}
-              {r.row ? <span className="num text-muted"> · row {r.row}</span> : null}
-              {r.column ? <span className="text-muted"> · {r.column}</span> : null}
+              {r.row ? <span className="num text-muted">, row {r.row}</span> : null}
+              {r.column ? <span className="text-muted">, {r.column}</span> : null}
             </span>
           );
         },
@@ -72,11 +71,10 @@ export function IssuesTable({ query, filters, onChange, codes, caption }: Props)
   );
   const uniqueCodes = [...new Set(codes.map((c) => c.code))].sort();
   const total = query.data?.count ?? 0;
-  const pages = Math.max(1, Math.ceil(total / 50));
 
   return (
     <>
-      <div className="flex flex-wrap gap-3 border-b border-border p-3 [&>*]:min-w-44 [&>*]:flex-1">
+      <div className="flex flex-wrap gap-2 border-b border-border px-4 py-2 md:px-6 [&>*]:w-auto [&>input]:w-60">
         <Select aria-label="Severity" value={filters.severity ?? ""} onChange={(e) => onChange("severity", e.target.value)}>
           <option value="">All severities</option>
           <option value="critical">Critical</option>
@@ -114,17 +112,8 @@ export function IssuesTable({ query, filters, onChange, codes, caption }: Props)
       ) : (
         <>
           <DataTable caption={caption} data={query.data.results} columns={columns} empty={<EmptyState title="No matching issues" />} />
-          <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted">
-            <span className="num">{total.toLocaleString("en-US")} issues</span>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" disabled={filters.page <= 1} onClick={() => onChange("page", String(filters.page - 1))} aria-label="Previous page">
-                <ChevronLeft />
-              </Button>
-              <span className="num">Page {filters.page} of {pages}</span>
-              <Button variant="ghost" size="sm" disabled={filters.page >= pages} onClick={() => onChange("page", String(filters.page + 1))} aria-label="Next page">
-                <ChevronRight />
-              </Button>
-            </div>
+          <div className="flex min-h-10 items-center border-t border-border px-4 md:px-6">
+            <Pager page={filters.page} count={total} pageSize={50} noun="issues" onPage={(p) => onChange("page", String(p))} />
           </div>
         </>
       )}

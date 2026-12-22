@@ -12,7 +12,7 @@ export function DropdownMenuContent({ className, ...props }: React.ComponentProp
       <Menu.Content
         sideOffset={6}
         align="end"
-        className={cn("z-50 min-w-48 rounded-md border border-border bg-surface p-1 text-sm shadow-lg", className)}
+        className={cn("z-50 min-w-48 rounded-lg border border-border bg-surface p-1 text-[13px] shadow-pop", className)}
         {...props}
       />
     </Menu.Portal>

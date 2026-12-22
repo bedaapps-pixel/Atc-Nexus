@@ -1,26 +1,46 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Copy } from "lucide-react";
+import { Check, CircleArrowDown, CircleCheck, CircleHelp, CircleMinus, CircleX, Clock, Copy, type LucideIcon, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GridColumn } from "@/components/ui/data-grid";
 import { Input, Select } from "@/components/ui/input";
 import { ErrorState } from "@/components/ui/states";
+import { Toolbar } from "@/components/ui/toolbar";
 import { ACTION_LABEL, READINESS, useActiveSnapshot } from "@/features/datacenter/api";
 import { ApiError } from "@/lib/api";
 import { formatQty, UNKNOWN } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Action, Filters, MaterialBase, PeriodCell, PeriodHeader, Qty, RangeValue, Status } from "./api";
 
-export function StatusBadge({ status }: { status: Status }) {
-  const s = READINESS.find((r) => r.key === status);
-  return <Badge tone={s?.tone}>{s?.label ?? status}</Badge>;
+const STATUS_ICON: Record<Status, { icon: LucideIcon; color: string }> = {
+  ready_now: { icon: CircleCheck, color: "text-success" },
+  covered_by_incoming: { icon: CircleArrowDown, color: "text-covered" },
+  late_material: { icon: Clock, color: "text-warning" },
+  uncovered_shortage: { icon: CircleX, color: "text-danger" },
+  data_issue: { icon: CircleHelp, color: "text-data-issue" },
+  no_material_lines: { icon: CircleMinus, color: "text-neutral" },
+};
+
+export function StatusIcon({ status, className }: { status: Status; className?: string }) {
+  const { icon: Icon, color } = STATUS_ICON[status];
+  return <Icon className={cn("size-3.5 shrink-0", color, className)} strokeWidth={2.25} aria-hidden />;
 }
 
-const ACTION_TONE: Record<Action, "danger" | "warning" | "primary" | "issue" | "neutral"> = {
+/** The state of an order or line: a coloured sign with its name. Things to do are filled badges instead. */
+export function StatusBadge({ status }: { status: Status }) {
+  return (
+    <span className="inline-flex items-center align-middle gap-1.5 whitespace-nowrap">
+      {status in STATUS_ICON && <StatusIcon status={status} />}
+      {READINESS.find((r) => r.key === status)?.label ?? status}
+    </span>
+  );
+}
+
+const ACTION_TONE: Record<Action, "danger" | "warning" | "info" | "issue" | "neutral"> = {
   purchase: "danger",
   late: "warning",
-  expedite: "primary",
+  expedite: "info",
   qc_review: "neutral",
   verify: "issue",
   data_issue: "issue",
@@ -40,7 +60,7 @@ export function QtyText({ value, tone }: { value: Qty; tone?: "auto" | "shortage
   );
 }
 
-const linkClass = "max-w-full truncate rounded text-left text-primary underline-offset-4 hover:underline";
+const linkClass = "link max-w-full truncate rounded-sm text-left";
 
 export function LinkButton({ className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" className={cn(linkClass, className)} {...props} />;
@@ -109,25 +129,25 @@ export interface Col<T> {
   right?: boolean;
 }
 
-/** Small read-only table inside panels and detail pages. */
-export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None" }: { caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
+/** Small read-only table inside panels and detail pages. `bare` leaves out the frame when a block already gives one. */
+export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", bare }: { bare?: boolean; caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <div className="overflow-x-auto rounded-lg border border-border" tabIndex={0} role="region" aria-label={caption}>
+    <div className={cn("overflow-x-auto", !bare && "rounded-lg border border-border")} tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full text-[13px]">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-surface-2">
+        <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.header} scope="col" className={cn("whitespace-nowrap px-2 py-1.5 text-xs font-medium text-muted", c.right ? "text-right" : "text-left")}>{c.header}</th>
+              <th key={c.header} scope="col" className={cn("whitespace-nowrap border-b border-border-strong px-2.5 py-1.5 text-xs font-medium text-muted", c.right ? "text-right" : "text-left")}>{c.header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={rowKey(row, i)} className="border-t border-border">
+            <tr key={rowKey(row, i)} className="border-b border-border last:border-0 hover:bg-surface-2">
               {columns.map((c) => (
-                <td key={c.header} className={cn("px-2 py-1.5 align-top", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
+                <td key={c.header} className={cn("px-2.5 py-1.5 align-top", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
               ))}
             </tr>
           ))}
@@ -138,7 +158,7 @@ export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None" }:
 }
 
 /** Text filter that applies on Enter or shortly after typing stops, and follows the URL when it changes. */
-export function SearchBox({ value, onChange, label, placeholder }: { value: string; onChange: (v: string) => void; label: string; placeholder: string }) {
+export function SearchBox({ value, onChange, label, placeholder, wide }: { value: string; onChange: (v: string) => void; label: string; placeholder: string; wide?: boolean }) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
@@ -150,7 +170,12 @@ export function SearchBox({ value, onChange, label, placeholder }: { value: stri
     const t = setTimeout(() => onChange(text.trim()), 350);
     return () => clearTimeout(t);
   }, [text, value, onChange]);
-  return <Input type="search" aria-label={label} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onChange(text.trim())} />;
+  return (
+    <span className={cn("relative block w-full", wide ? "sm:w-96" : "sm:w-60")}>
+      <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden />
+      <Input type="search" className="pl-7" aria-label={label} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onChange(text.trim())} />
+    </span>
+  );
 }
 
 function monthLabels(snapshot: string | undefined): string[] {
@@ -175,7 +200,7 @@ export function RangePicker({ range, filters, granularity = true }: { range: Ran
   const setRange = (first: number, last: number) => filters.set({ first: String(first), last: String(Math.max(first, last)) });
   return (
     <>
-      <Select
+      <Select className="w-auto"
         aria-label="Planning period"
         value={isCustom ? "custom" : String(preset.last)}
         onChange={(e) => {
@@ -188,16 +213,16 @@ export function RangePicker({ range, filters, granularity = true }: { range: Ran
       </Select>
       {isCustom && (
         <>
-          <Select aria-label="From month" value={range.first} onChange={(e) => setRange(Number(e.target.value), range.last)}>
+          <Select className="w-auto" aria-label="From month" value={range.first} onChange={(e) => setRange(Number(e.target.value), range.last)}>
             {months.map((m, i) => <option key={m} value={i}>From {m}</option>)}
           </Select>
-          <Select aria-label="To month" value={range.last} onChange={(e) => setRange(range.first, Number(e.target.value))}>
+          <Select className="w-auto" aria-label="To month" value={range.last} onChange={(e) => setRange(range.first, Number(e.target.value))}>
             {months.map((m, i) => i >= range.first && <option key={m} value={i}>To {m}</option>)}
           </Select>
         </>
       )}
       {granularity && (
-        <Select aria-label="View by" value={range.granularity} onChange={(e) => filters.set({ granularity: e.target.value })}>
+        <Select className="w-auto" aria-label="View by" value={range.granularity} onChange={(e) => filters.set({ granularity: e.target.value })}>
           <option value="month">By month</option>
           <option value="half">By half month</option>
           <option value="week">By week</option>
@@ -258,19 +283,19 @@ export function MaterialCell({ row, onOpen }: { row: MaterialBase; onOpen: () =>
 
 export function FilterBar({ children, active, onClear }: { children: React.ReactNode; active: boolean; onClear: () => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2 border-b border-border p-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] [&>input]:col-span-2 sm:[&>input]:col-span-1">
+    <Toolbar>
       {children}
-      {active && <Button variant="ghost" onClick={onClear}>Clear filters</Button>}
-    </div>
+      {active && <Button variant="ghost" onClick={onClear}><X /> Clear filters</Button>}
+    </Toolbar>
   );
 }
 
 /** One choice out of a few, always visible. */
 export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex w-fit rounded-md border border-border p-0.5">
+    <div role="group" aria-label={label} className="flex w-fit rounded-md bg-neutral/12 p-0.5">
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cn("h-8 whitespace-nowrap rounded px-3 text-sm", value === o.value ? "bg-primary text-primary-fg" : "text-muted hover:text-text")}>
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cn("h-7 whitespace-nowrap rounded px-2.5 text-[13px] pointer-coarse:h-9", value === o.value ? "bg-surface font-medium text-text shadow-[0_1px_2px_rgb(16_36_62/0.18)]" : "text-muted hover:text-text")}>
           {o.label}
         </button>
       ))}
@@ -280,8 +305,8 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
 
 export function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
-    <label className="flex h-9 cursor-pointer items-center gap-2 text-sm">
-      <input type="checkbox" className="size-4 accent-primary" checked={on} onChange={(e) => onChange(e.target.checked)} />
+    <label className="flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap px-1 text-[13px] pointer-coarse:h-10">
+      <input type="checkbox" className="size-3.5 accent-action" checked={on} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );

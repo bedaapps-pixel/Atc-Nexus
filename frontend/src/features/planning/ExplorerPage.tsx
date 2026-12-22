@@ -3,10 +3,11 @@ import { useMemo } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
-import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { EmptyState, Spinner } from "@/components/ui/states";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { ExportButton } from "@/features/reports/ExportButton";
-import { PageHeader } from "@/layout/AppShell";
+import { Toolbar } from "@/components/ui/toolbar";
+import { PageBody, PageHeader, Workspace } from "@/layout/Page";
 import { formatDate } from "@/lib/format";
 import { type MaterialRow, PAGE_SIZE, type Paged, rangeOf, useFilters, usePlan } from "./api";
 import { MaterialView } from "./MaterialView";
@@ -46,21 +47,28 @@ export function ExplorerPage() {
   return (
     <>
       <PageHeader title="Material Explorer" description="Find a material and follow its supply to the orders that use it." actions={<ExportButton report={stockOnly ? "stock-only" : "material-requirements"} sort={sort} filters={filters.pick(["search"])} />} />
-      <Card>
-        <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
+      <Workspace>
+        <Toolbar>
           <Segments label="Which materials" value={stockOnly ? "stock_only" : ""} onChange={(scope) => filters.set({ scope, sort: null })} options={[{ value: "", label: "Planned" }, { value: "stock_only", label: "Stock only" }]} />
-          <div className="w-full sm:w-96">
-            <SearchBox label="Search materials" placeholder="Code, description, category, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
-          </div>
-          {stockOnly && <p className="text-xs text-muted">In stock with no planned demand or receipts. Not part of any planning total.</p>}
-        </div>
+          <SearchBox wide label="Search materials" placeholder="Code, description, category, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
+        </Toolbar>
         {list.isPending ? <Spinner /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
-          <>
-            <DataGrid caption="Materials" storageKey={stockOnly ? "explorer-stock" : "explorer"} columns={columns} rows={list.data.results} rowKey={(r) => `${r.code} ${r.uom}`} sort={sort} onSort={(s) => filters.set({ sort: s })} busy={list.isPlaceholderData} empty={<EmptyState title="No matching materials">Try part of the code, or look under the other tab.</EmptyState>} />
-            <Pager page={filters.page} count={list.data.count} pageSize={PAGE_SIZE} noun="materials" onPage={(p) => filters.set({ page: String(p) })} />
-          </>
+          <DataGrid
+            caption="Materials"
+            storageKey={stockOnly ? "explorer-stock" : "explorer"}
+            columns={columns}
+            rows={list.data.results}
+            rowKey={(r) => `${r.code} ${r.uom}`}
+            sort={sort}
+            onSort={(s) => filters.set({ sort: s })}
+            busy={list.isPlaceholderData}
+            selectable="codes"
+            note={stockOnly && "In stock with no planned demand or receipts. Not part of any planning total."}
+            footer={<Pager page={filters.page} count={list.data.count} pageSize={PAGE_SIZE} noun="materials" onPage={(p) => filters.set({ page: String(p) })} />}
+            empty={<EmptyState title="No matching materials">Try part of the code, or look under the other tab.</EmptyState>}
+          />
         )}
-      </Card>
+      </Workspace>
     </>
   );
 }
@@ -71,15 +79,14 @@ export function MaterialPage() {
   const range = rangeOf(filters);
   const code = filters.get("code");
   const uom = filters.get("uom");
-  if (!code || !uom) return <Card><EmptyState title="Choose a material"><Link to="/explorer" className="text-primary underline">Open Material Explorer</Link></EmptyState></Card>;
+  if (!code || !uom) return <EmptyState title="Choose a material"><Link to="/explorer" className="link">Open Material Explorer</Link></EmptyState>;
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="mb-2"><Link to="/explorer"><ArrowLeft /> All materials</Link></Button>
-      <PageHeader title={code} description={`Unit: ${uom}`} actions={<><FavoriteButton item={{ kind: "material", key: code, uom }} label={code} /><CopyButton value={code} /></>} />
-      <Card className="p-4">
-        <div className="mb-4 grid gap-2 sm:flex sm:[&>select]:w-44"><RangePicker range={range} filters={filters} /></div>
+      <PageHeader title={code} description={`Unit: ${uom}`} actions={<><Button asChild variant="ghost"><Link to="/explorer"><ArrowLeft /> All materials</Link></Button><FavoriteButton item={{ kind: "material", key: code, uom }} label={code} /><CopyButton value={code} /></>} />
+      <PageBody className="flex-1 bg-surface">
+        <div className="mb-4 flex flex-wrap gap-2"><RangePicker range={range} filters={filters} /></div>
         <MaterialView key={`${code} ${uom}`} code={code} uom={uom} range={range} go={open} />
-      </Card>
+      </PageBody>
     </>
   );
 }

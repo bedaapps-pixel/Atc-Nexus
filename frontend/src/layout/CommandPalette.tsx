@@ -44,8 +44,8 @@ export function CommandPalette() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-surface shadow-2xl sm:top-[12vh]">
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
+        <DialogPrimitive.Content className="fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-pop sm:top-[12vh]">
           <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">Find a page, material, order, purchase order, SEC Item, supplier or sales order line</DialogPrimitive.Description>
           <Palette onClose={() => setOpen(false)} />
@@ -141,7 +141,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                   aria-selected={i === current}
                   onMouseMove={() => i !== current && setActive(i)}
                   onClick={() => go(item)}
-                  className={cn("flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm", i === current && "bg-surface-2")}
+                  className={cn("flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm", i === current && "bg-primary/10")}
                 >
                   <item.icon className="size-4 shrink-0 text-muted" aria-hidden />
                   <span className="max-w-[60%] shrink-0 truncate">{item.label}</span>
