@@ -119,7 +119,7 @@ function CriticalMaterials({ data, range }: Props) {
               ),
             },
             { header: "Quantity", right: true, cell: (c) => (c.quantity === null ? "—" : <><QtyText value={c.quantity} /> <span className="inline-block max-w-14 truncate align-bottom text-xs leading-5 text-muted 2xl:max-w-none" title={c.uom}>{c.uom}</span></>) },
-            { header: "Orders", right: true, cell: (c) => <Link className="link" to={listUrl("/mo-readiness", range, { material: c.code })} aria-label={`${plural(c.affected_count, "order")} affected by ${c.code}`}>{formatCount(c.affected_count)}</Link> },
+            { header: "Orders", right: true, cell: (c) => formatCount(c.affected_count) },
             { header: "First needed", cell: (c) => <span className="num whitespace-nowrap">{formatDate(c.earliest_need)}</span> },
           ]}
         />

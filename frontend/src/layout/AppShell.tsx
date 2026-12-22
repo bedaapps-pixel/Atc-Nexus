@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigationType } from "react-router";
 import { useMe } from "@/auth/session";
 import { ToolbarScope } from "@/components/ui/toolbar";
 import { StaleBanner } from "@/features/datacenter/Freshness";
+import { SidePanel } from "@/features/planning/SidePanel";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/theme/theme";
@@ -48,7 +49,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex min-h-full bg-bg lg:h-dvh lg:overflow-hidden">
+    <div className="flex min-h-full bg-bg lg:h-dvh lg:overflow-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2">
         Skip to content
       </a>
@@ -69,10 +70,13 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" {...scroll} tabIndex={-1} className="flex flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
-          <StaleBanner />
-          <ToolbarScope><Outlet /></ToolbarScope>
-        </main>
+        <div className="flex flex-1 lg:min-h-0">
+          <main id="main" {...scroll} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
+            <StaleBanner />
+            <ToolbarScope><Outlet /></ToolbarScope>
+          </main>
+          <SidePanel />
+        </div>
       </div>
       <CommandPalette />
     </div>

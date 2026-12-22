@@ -109,13 +109,14 @@ try {
   await eng.getByLabel("Workbooks").setInputFiles(workbookSet("set1"));
   await eng.getByRole("button", { name: /Upload and calculate/ }).click();
   await eng.getByText("Detected workbooks").waitFor({ timeout: 60_000 });
-  await see(eng.getByText("Manufacturing orders").first(), "roles detected from columns");
+  await see(eng.getByText("Manufacturing orders").filter({ visible: true }), "roles detected from columns");
   await see(eng.getByText("This will be the first publication."), "preview compares with active data");
   await see(eng.getByText("Validation report"), "validation report listed");
   await eng.screenshot({ path: `${SHOTS}/data-center-preview-dark.png`, fullPage: true });
   await eng.getByRole("button", { name: /^Publish$/ }).click();
   await eng.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
   await see(eng.getByText("Published as revision 1."), "first publication is revision 1");
+  await see(eng.getByText("This is the active data for everyone since", { exact: false }), "and says that everyone sees it");
   await see(eng.getByTestId("freshness"), "top bar shows the active snapshot");
 
   console.log("Data quality bound to the revision");
@@ -126,7 +127,7 @@ try {
   await owner.screenshot({ path: `${SHOTS}/data-quality-light.png`, fullPage: true });
 
   console.log("Second publication reuses classification");
-  await eng.getByRole("button", { name: "Close batch" }).click();
+  await eng.getByRole("button", { name: "New upload" }).click();
   await eng.getByLabel("Workbooks").setInputFiles(workbookSet("set2"));
   await eng.getByRole("button", { name: /Upload and calculate/ }).click();
   await eng.getByText("Detected workbooks").waitFor({ timeout: 60_000 });
@@ -154,7 +155,7 @@ try {
   const panel = owner.getByRole("dialog");
   await see(panel.getByText("Closing balance"), "a balance opens its calculation");
   await panel.getByRole("button", { name: /^Open material/ }).click();
-  await see(panel.getByText("Demand and allocation").first(), "drill-down reaches the material");
+  await see(panel.getByRole("heading", { name: "Allocation" }), "drill-down reaches the material");
   await panel.getByRole("button", { name: "Back" }).click();
   await see(panel.getByText("Closing balance"), "Back returns to the calculation");
   await owner.keyboard.press("Escape");
@@ -239,6 +240,9 @@ try {
   await eng.getByRole("button", { name: /Plant Owner assigned you/ }).click();
   await see(eng.getByRole("dialog").getByRole("textbox", { name: "Comment" }), "a notification opens the assigned task");
   await eng.getByRole("textbox", { name: "Comment" }).fill("Called the supplier");
+  await eng.getByRole("button", { name: "Make wider" }).click();
+  await eng.getByRole("button", { name: "Make narrower" }).click();
+  ok((await eng.getByRole("textbox", { name: "Comment" }).inputValue()) === "Called the supplier", "changing the width of the details keeps what was typed");
   await eng.getByRole("button", { name: "Add comment" }).click();
   await see(eng.getByText("Called the supplier").last(), "the engineer sees and comments on the task");
   await eng.screenshot({ path: `${SHOTS}/task-dark.png` });
@@ -323,7 +327,9 @@ try {
   await panel.getByRole("button", { name: "Create task" }).last().click();
   await owner.getByRole("dialog", { name: "New task" }).getByRole("button", { name: "Create task" }).click();
   await see(owner.getByText("Task assigned to Plant Owner."), "the comparison can be handed over as a task");
+  await owner.waitForFunction(() => !!document.activeElement?.closest("[role=dialog]")); // Back in the panel once the form is gone.
   await owner.keyboard.press("Escape");
+  await owner.getByRole("dialog").waitFor({ state: "hidden" });
 
   console.log("Overlap approval");
   await owner.getByRole("link", { name: "Overlap Review" }).click();
@@ -386,11 +392,39 @@ try {
   await owner.keyboard.press("Enter");
   await owner.getByRole("dialog").waitFor();
   await owner.waitForFunction(() => !!document.activeElement?.closest("[role=dialog]"));
-  for (let i = 0; i < 25; i++) await owner.keyboard.press("Tab");
-  ok((await focused()).inDialog, "Tab stays inside the open panel");
+  ok(true, "Enter opens the details beside the table and moves there");
+  const other = owner.locator("tbody tr").last().getByRole("button").first();
+  const otherName = await other.innerText();
+  await other.click();
+  await see(owner.getByRole("dialog", { name: otherName }), "the table stays usable and another order replaces the first");
   await owner.keyboard.press("Escape");
   await owner.getByRole("dialog").waitFor({ state: "hidden" });
+  await owner.setViewportSize({ width: 1280, height: 800 });
+  await owner.getByRole("button", { name: opener.text, exact: true }).focus();
+  await owner.keyboard.press("Enter");
+  await owner.getByRole("dialog").waitFor();
+  await owner.waitForFunction(() => !!document.activeElement?.closest("[role=dialog]"));
+  for (let i = 0; i < 25; i++) await owner.keyboard.press("Tab");
+  ok((await focused()).inDialog, "on a smaller screen it covers the page and Tab stays inside");
+  await owner.keyboard.press("Escape");
+  await owner.getByRole("dialog").waitFor({ state: "hidden" });
+  for (let i = 0; i < 20 && (await focused()).text !== opener.text; i++) await owner.waitForTimeout(50); // Focus moves just after the panel is gone.
   ok((await focused()).text === opener.text, "Escape closes it and returns to the same order");
+
+  // From the Overview into the orders, so that Back leaves the page with a task half written.
+  await owner.goto(`${BASE}/`);
+  await owner.getByRole("link", { name: "MO Readiness" }).first().click();
+  await owner.locator("tbody button").first().click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Create task" }).click();
+  await owner.getByRole("dialog", { name: "New task" }).waitFor();
+  await owner.goBack();
+  await owner.getByRole("list", { name: "Key figures" }).waitFor();
+  await owner.goForward();
+  await owner.locator("tbody button").first().click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Create task" }).waitFor();
+  ok(await owner.getByRole("dialog", { name: "New task" }).count() === 0, "a task left with Back does not return on the next record");
+  await owner.keyboard.press("Escape");
+  await owner.getByRole("dialog").waitFor({ state: "hidden" });
 
   console.log("Narrow screen");
   const phone = await browser.newContext({ ...devices["Pixel 7"] });

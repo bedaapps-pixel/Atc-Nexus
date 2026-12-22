@@ -40,16 +40,24 @@ export function ReportFilters({ report, config, facets, onChange }: { report: Re
     },
   });
   return (
-    <FilterBar active={Object.keys(config.filters).length > 0} onClear={() => onChange({ filters: {} })}>
+    <FilterBar
+      used={Object.keys(config.filters).filter((k) => k !== "search").length}
+      active={Object.keys(config.filters).length > 0}
+      onClear={() => onChange({ filters: {} })}
+      more={
+        <>
+          {report.filters.includes("material") && <SearchBox label="Material code" placeholder="Exact material code" value={config.filters.material?.[0] ?? ""} onChange={(v) => set("material", v ? [v] : [])} />}
+          {report.filters.map((key) => {
+            const value = config.filters[key] ?? [];
+            if (key in TOGGLES) return <Toggle key={key} label={TOGGLES[key]!} on={value[0] === "1"} onChange={(on) => set(key, on ? ["1"] : [])} />;
+            const c = choices(key, report, facets);
+            return c && <MultiSelect key={key} label={c.label} options={c.options} value={value} onChange={(v) => set(key, v)} />;
+          })}
+        </>
+      }
+    >
       {report.filters.includes("search") && <SearchBox label="Search" placeholder={SEARCH_HINT[report.noun] ?? "Search"} value={config.filters.search?.[0] ?? ""} onChange={(v) => set("search", v ? [v] : [])} />}
-      {report.filters.includes("material") && <SearchBox label="Material code" placeholder="Exact material code" value={config.filters.material?.[0] ?? ""} onChange={(v) => set("material", v ? [v] : [])} />}
       {report.months && <RangePicker range={config.period} filters={{ set: setPeriod }} granularity={report.by_period} />}
-      {report.filters.map((key) => {
-        const value = config.filters[key] ?? [];
-        if (key in TOGGLES) return <Toggle key={key} label={TOGGLES[key]!} on={value[0] === "1"} onChange={(on) => set(key, on ? ["1"] : [])} />;
-        const c = choices(key, report, facets);
-        return c && <MultiSelect key={key} label={c.label} options={c.options} value={value} onChange={(v) => set(key, v)} />;
-      })}
     </FilterBar>
   );
 }

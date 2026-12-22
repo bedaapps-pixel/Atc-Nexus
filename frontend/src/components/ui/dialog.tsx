@@ -7,6 +7,15 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+/** Notes what has the focus while the dialog is first drawn, which is before a field in it takes the focus. */
+function KeepFocused({ in: ref }: { in: React.RefObject<Element | null> }) {
+  const [element] = React.useState(() => document.activeElement);
+  React.useEffect(() => {
+    ref.current = element;
+  }, [ref, element]);
+  return null;
+}
+
 export function DialogContent({
   className,
   children,
@@ -14,6 +23,8 @@ export function DialogContent({
   description,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { title: string; description?: string }) {
+  // Most dialogs are opened by code, without a trigger that Radix could return the focus to.
+  const opener = React.useRef<Element | null>(null);
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
@@ -22,8 +33,14 @@ export function DialogContent({
           "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-surface p-5 shadow-pop",
           className,
         )}
+        onCloseAutoFocus={(e) => {
+          if (!(opener.current instanceof HTMLElement) || !opener.current.isConnected || opener.current === document.body) return;
+          e.preventDefault();
+          opener.current.focus({ preventScroll: true });
+        }}
         {...props}
       >
+        <KeepFocused in={opener} />
         <div className="mb-4 pr-8">
           <DialogPrimitive.Title className="text-base font-semibold">{title}</DialogPrimitive.Title>
           {description ? (

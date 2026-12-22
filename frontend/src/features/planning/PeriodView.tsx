@@ -4,7 +4,7 @@ import { formatDate, formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type PeriodExplanation, type Qty, type RangeValue, usePlan } from "./api";
 import type { PanelEntry } from "./panel";
-import { LinkButton, MiniTable, PlanError, QtyText, Section } from "./parts";
+import { LinkButton, MiniTable, PlanError, QtyText, Section, UsableDate } from "./parts";
 
 /** How one period's balance was made, with the source rows behind it. */
 export function PeriodView({ code, uom, start, range, go }: { code: string; uom: string; start: string; range: RangeValue; go: (entry: PanelEntry) => void }) {
@@ -46,7 +46,7 @@ export function PeriodView({ code, uom, start, range, go }: { code: string; uom:
       <Section title="Demand rows and their allocation" note={[e.demand_count > e.demand_lines.length && `First ${e.demand_lines.length} of ${e.demand_count} rows.`, "Allocation is for the whole plan, so supply can come from another period.", file("mo")].filter(Boolean).join(" ")}>
         <MiniTable caption="Demand rows" rows={e.demand_lines} rowKey={(d) => `${d.order_ref}-${d.row}`} columns={[
           { header: "Order", cell: (d) => <LinkButton onClick={() => go({ kind: "order", ref: d.order_ref, range })}>{d.order_ref}</LinkButton> },
-          { header: "Start", cell: (d) => <>{formatDate(d.start)} {d.backlog && <Badge tone="warning">Past start</Badge>}</> },
+          { header: "Start", cell: (d) => <span className="num whitespace-nowrap">{formatDate(d.start)} {d.backlog && <Badge tone="warning">Past start</Badge>}</span> },
           { header: "Required", right: true, cell: (d) => <QtyText value={d.required} /> },
           { header: "From stock", right: true, cell: (d) => <QtyText value={d.stock} /> },
           { header: "Confirmed", right: true, cell: (d) => <QtyText value={d.dated} /> },
@@ -60,7 +60,7 @@ export function PeriodView({ code, uom, start, range, go }: { code: string; uom:
           { header: "PO / Transfer", cell: (r) => <>{r.po ?? "—"}<p className="text-xs text-muted">{r.transfer}</p></> },
           { header: "Supplier", cell: (r) => r.supplier ?? "—" },
           { header: "Scheduled", cell: (r) => formatDate(r.scheduled) },
-          { header: "Usable", cell: (r) => (r.overdue ? <Badge tone="warning">Overdue</Badge> : formatDate(r.usable)) },
+          { header: "Usable", cell: (r) => <UsableDate receipt={r} /> },
           { header: "Quantity", right: true, cell: (r) => <QtyText value={r.qty} /> },
           { header: "Allocated", right: true, cell: (r) => <QtyText value={r.allocated} /> },
           { header: "Excel row", right: true, cell: (r) => r.row },

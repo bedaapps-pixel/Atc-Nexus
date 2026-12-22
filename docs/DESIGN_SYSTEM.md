@@ -12,10 +12,10 @@ Colours follow the company website: white, near-black and green. A screen is lig
 | Text | `#161b19` | `#e8ecea` |
 | Secondary text | `#5b6662` | `#9ba6a1` |
 | Border | `#e2e7e4` | `#29302d` |
-| Success / Ready now | `#047857` | `#34d399` |
+| Success / Ready now | `#046b4e` | `#34d399` |
 | Covered by incoming | `#1f5bdd` | `#60a5fa` |
 | Warning / Late material | `#a84d08` | `#fbbf24` |
-| Danger / Uncovered shortage | `#cb2020` | `#f98080` |
+| Danger / Uncovered shortage | `#bd1b1b` | `#f98080` |
 | Data issue | `#6d32d6` | `#b197fc` |
 | No material lines, QC hold | `#64706b` | `#94a09b` |
 | Readiness fills in charts: ready / covered / late / uncovered / data issue | `#059669` / `#2563eb` / `#d98a00` / `#c81e1e` / `#7c3aed` | `#10a070` / `#3b82f6` / `#cf9010` / `#d94141` / `#9b7bf5` |
@@ -36,7 +36,16 @@ Inter, served by the application itself, with tabular numerals for every quantit
 - Top bar: section, page title, search (Ctrl+K), the data on screen (snapshot date, age, revision, publisher), notifications, user.
 - List screens (`Workspace`): counts that filter, one toolbar row, then a table that fills the remaining height. The page's Excel button ends the toolbar.
 - Other screens (`PageBody`): blocks on the grey background, with a thin border and no shadow.
-- Only menus, dialogs and side panels cast a shadow.
+- Details of a record stand in a panel beside the table from 1360 px, and the table stays usable. On narrower screens, on the Overview, or when made wider, the panel covers the page and keeps the focus. There is one panel, in `AppShell`; any screen opens it with `usePanel`.
+- A quantity opens the panel at the section that explains it (`MaterialSection`).
+- When a toolbar is narrow, `FilterBar` folds the filters given as `more` behind one Filters button that shows how many are in use.
+- Only menus, dialogs and a panel that covers the page cast a shadow.
+
+## Import
+The Data Center shows an import as seven steps: snapshot date, upload, identify types, validate, calculate, review, publish (`ImportSteps`). Every state says in words whether the import is published, and which snapshot everyone sees now (`ActiveData`).
+
+## Small screens and touch
+Every screen fits 390 px without sideways page scrolling. Tables scroll inside their own region (`ScrollRegion`, `DataGrid`) with the first column in place. Checkboxes grow to 24 px for a finger; controls are at least 24 px high.
 
 ## Shared parts
-`components/ui`: `DataGrid` (frozen, resizable and hideable columns, selection, copy), `StatFilter` (counts that filter), `Toolbar`, `SideListItem`, `Figures`, `MultiSelect`. `features/planning/parts.tsx`: `StatusBadge`, `ActionBadge`, `QtyText`, `QtyButton` (a quantity that opens its explanation), `MiniTable`, `Section`, `Stats`, `RangePicker`, `FilterBar`.
+`components/ui`: `DataGrid` (frozen, resizable and hideable columns, selection, copy), `StatFilter` (counts that filter), `Toolbar`, `ScrollRegion`, `SideListItem`, `Figures`, `MultiSelect`. `features/planning/parts.tsx`: `StatusBadge`, `ActionBadge`, `QtyText`, `QtyButton` (a quantity that opens its explanation), `MiniTable`, `Section`, `Stats`, `RangePicker`, `FilterBar`, `OrderLinks`, `ReceiptsLink`, `SupplyBadge`, `UsableDate`.

@@ -2,9 +2,8 @@ import { Outlet } from "react-router";
 import { EmptyState, Spinner } from "@/components/ui/states";
 import { useFreshness } from "@/features/datacenter/Freshness";
 import { LinkedPanel } from "./LinkedPanel";
-import { SidePanel } from "./SidePanel";
 
-/** Planning screens need published data; the side panel is shared by all of them. */
+/** Planning screens need published data. */
 export function PlanningLayout() {
   const { active, viewing } = useFreshness();
   if (!active || viewing === null) return <Spinner />;
@@ -14,7 +13,6 @@ export function PlanningLayout() {
   return (
     <>
       <Outlet />
-      <SidePanel />
       <LinkedPanel />
     </>
   );

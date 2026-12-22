@@ -198,7 +198,8 @@ export function useActiveSnapshot(enabled = true) {
     queryFn: ({ signal }) => api<ActiveSnapshot>("/snapshots/active", { signal }),
     refetchInterval: (q) => (exclusionsPending(q.state.data) || overlapsPending(q.state.data) ? 3_000 : 60_000),
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: "always",
+    staleTime: 30_000, // Many parts read it; each one that appears must not ask again.
     enabled,
   });
 }
@@ -322,6 +323,9 @@ export function formatBytes(n: number): string {
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/** How many issues of one severity a summary holds. */
+export const countIssues = (rows: IssueCount[], severity: Severity) => rows.filter((i) => i.severity === severity).reduce((n, i) => n + i.count, 0);
 
 export function formatCount(n: number | null | undefined): string {
   return n === null || n === undefined ? "—" : n.toLocaleString("en-US");

@@ -11,11 +11,12 @@ import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type LastMissing, type OrderRow, PAGE_SIZE, type Paged, rangeOf, type Status, useFacets, useFilters, usePlan, withNone } from "./api";
-import { usePanel } from "./panel";
+import { useIsOpen, usePanel } from "./panel";
 import { FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, StatusBadge, StatusIcon, Toggle } from "./parts";
 
 const MISSING_KIND = { shortage: { label: "Shortage", tone: "danger" }, timing: { label: "Late supply", tone: "warning" }, uncertain: { label: "Uncertain data", tone: "issue" } } as const;
-const KEYS = ["search", "group", "sec", "state", "status", "material", "awaiting", "one_blocker", "overlap"];
+const MORE = ["group", "sec", "state", "material", "awaiting", "one_blocker", "overlap"];
+const KEYS = ["search", "status", ...MORE];
 
 export function ReadinessPage() {
   const filters = useFilters();
@@ -49,8 +50,6 @@ export function ReadinessPage() {
       { id: "ref", header: "Order", sort: "order_ref", width: 160, pinned: true, copy: (r) => r.ref, cell: (r) => <LinkButton onClick={() => openOrder(r)}>{r.ref}</LinkButton> },
       ...(oneBlocker ? remaining : []),
       { id: "status", header: "Readiness", sort: "status", width: 170, copy: (r) => r.status, cell: (r) => <StatusBadge status={r.status} /> },
-      { id: "product", header: "Product", sort: "product", width: 280, copy: (r) => r.product, cell: (r) => <span title={r.product}>{r.product}</span> },
-      { id: "start", header: "Start", sort: "start", width: 112, copy: (r) => r.start, cell: (r) => <span className="num">{formatDate(r.start)}</span> },
       ...(oneBlocker ? [] : [{
         id: "blockers", header: "Blocking materials", sort: "blocker_count", width: 260, copy: (r) => r.blockers.map((b) => b.code).join(", "),
         cell: (r) => r.blocker_count === 0 ? <span className="text-muted">{r.issue_count ? `${r.issue_count} data issue${r.issue_count > 1 ? "s" : ""}` : "—"}</span> : (
@@ -60,6 +59,8 @@ export function ReadinessPage() {
           </span>
         ),
       } satisfies GridColumn<OrderRow>]),
+      { id: "product", header: "Product", sort: "product", width: 280, copy: (r) => r.product, cell: (r) => <span title={r.product}>{r.product}</span> },
+      { id: "start", header: "Start", sort: "start", width: 112, copy: (r) => r.start, cell: (r) => <span className="num">{formatDate(r.start)}</span> },
       { id: "ready", header: "Expected ready", sort: "ready_date", width: 130, copy: (r) => r.ready_date, cell: (r) => <span className="num">{formatDate(r.ready_date)}</span> },
       { id: "late", header: "Days late", sort: "days_late", width: 96, align: "right", copy: (r) => (r.days_late === null ? null : String(r.days_late)), cell: (r) => <span className={cn(r.days_late ? "font-medium text-warning" : "text-muted")}>{r.days_late ?? "—"}</span> },
       { id: "group", header: "Product group", sort: "product_group", width: 150, copy: (r) => r.product_group, cell: (r) => r.product_group ?? <span className="text-muted">Unassigned</span> },
@@ -92,16 +93,22 @@ export function ReadinessPage() {
         onToggle={(key) => filters.set({ status: statuses.includes(key) ? statuses.filter((x) => x !== key) : [...statuses, key] })}
       />
       <Workspace>
-        <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
+        <FilterBar
+          {...filters.bar(KEYS, MORE)}
+          more={
+            <>
+              <SearchBox label="Material code" placeholder="Exact material code" value={filters.get("material")} onChange={(material) => filters.set({ material })} />
+              <MultiSelect label="Product group" options={withNone(facets.data?.groups)} value={filters.all("group")} onChange={(group) => filters.set({ group })} />
+              <MultiSelect label="SEC Item" options={withNone(facets.data?.sec_items)} value={filters.all("sec")} onChange={(sec) => filters.set({ sec })} />
+              <MultiSelect label="State" options={facets.data?.states ?? []} value={filters.all("state")} onChange={(state) => filters.set({ state })} />
+              <Toggle label="Awaiting delivery" on={filters.get("awaiting") === "1"} onChange={(on) => filters.set({ awaiting: on ? "1" : null })} />
+              <Toggle label="One blocker only" on={filters.get("one_blocker") === "1"} onChange={(on) => filters.set({ one_blocker: on ? "1" : null })} />
+              <Toggle label="Overlap to review" on={filters.get("overlap") === "1"} onChange={(on) => filters.set({ overlap: on ? "1" : null })} />
+            </>
+          }
+        >
           <SearchBox label="Search orders" placeholder="Order or product" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
-          <SearchBox label="Material code" placeholder="Exact material code" value={filters.get("material")} onChange={(material) => filters.set({ material })} />
           <RangePicker range={range} filters={filters} granularity={false} />
-          <MultiSelect label="Product group" options={withNone(facets.data?.groups)} value={filters.all("group")} onChange={(group) => filters.set({ group })} />
-          <MultiSelect label="SEC Item" options={withNone(facets.data?.sec_items)} value={filters.all("sec")} onChange={(sec) => filters.set({ sec })} />
-          <MultiSelect label="State" options={facets.data?.states ?? []} value={filters.all("state")} onChange={(state) => filters.set({ state })} />
-          <Toggle label="Awaiting delivery" on={filters.get("awaiting") === "1"} onChange={(on) => filters.set({ awaiting: on ? "1" : null })} />
-          <Toggle label="One blocker only" on={filters.get("one_blocker") === "1"} onChange={(on) => filters.set({ one_blocker: on ? "1" : null })} />
-          <Toggle label="Overlap to review" on={filters.get("overlap") === "1"} onChange={(on) => filters.set({ overlap: on ? "1" : null })} />
         </FilterBar>
         {orders.isPending ? <Spinner /> : orders.isError ? <PlanError error={orders.error} onRetry={() => orders.refetch()} /> : (
           <DataGrid
@@ -109,6 +116,7 @@ export function ReadinessPage() {
             key={oneBlocker ? "one" : "all"}
             storageKey={oneBlocker ? "readiness-one" : "readiness"}
             columns={columns}
+            useCurrent={useIsOpen}
             rows={orders.data.results}
             rowKey={(r) => r.ref}
             sort={sort}

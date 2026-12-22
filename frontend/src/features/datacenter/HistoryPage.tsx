@@ -5,6 +5,7 @@ import { useMe } from "@/auth/session";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { StatusIcon } from "@/features/planning/parts";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -44,13 +45,13 @@ export function HistoryPage() {
   }
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid gap-4 *:min-w-0 xl:grid-cols-[minmax(0,1fr)_320px]">
       <Card>
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-semibold">Publications</h2>
           <p className="text-xs text-muted">The ten latest are kept and can be restored; older ones are archived without their calculated data.</p>
         </div>
-        <div className="overflow-x-auto">
+        <ScrollRegion label="Publications">
           <table className="w-full text-[13px]">
             <caption className="sr-only">Publications</caption>
             <thead className="border-b border-border-strong text-left text-xs text-muted">
@@ -103,7 +104,7 @@ export function HistoryPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </Card>
       <Card>
         <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Activations</h2>

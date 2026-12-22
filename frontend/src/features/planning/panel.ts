@@ -1,14 +1,18 @@
 import { create } from "zustand";
-import type { RangeValue } from "./api";
+import { materialKey, type RangeValue } from "./api";
+
+export type MaterialSection = "summary" | "projection" | "demand" | "incoming" | "allocation";
 
 export type PanelEntry =
-  | { kind: "material"; code: string; uom: string; range: RangeValue }
+  | { kind: "material"; code: string; uom: string; range: RangeValue; section?: MaterialSection }
   | { kind: "order"; ref: string; range: RangeValue }
   | { kind: "receipts"; by: "po" | "supplier"; value: string; range: RangeValue }
   | { kind: "task"; id: number; title: string }
   | { kind: "period"; code: string; uom: string; start: string; range: RangeValue };
 
-type Placed = PanelEntry & { scroll: number };
+/** `visit` tells two openings of the same record apart. */
+type Placed = PanelEntry & { scroll: number; visit: number };
+let visits = 0;
 
 interface PanelState {
   stack: Placed[];
@@ -28,10 +32,19 @@ export const usePanel = create<PanelState>((set) => ({
   stack: [],
   wide: false,
   opener: null,
-  open: (entry) => set({ stack: [{ ...entry, scroll: 0 }], opener: document.activeElement }),
+  open: (entry) => set({ stack: [{ ...entry, scroll: 0, visit: ++visits }], opener: document.activeElement }),
   push: (entry, scroll) =>
-    set((s) => ({ stack: [...s.stack.map((e, i) => (i === s.stack.length - 1 ? { ...e, scroll } : e)), { ...entry, scroll: 0 }] })),
+    set((s) => ({ stack: [...s.stack.map((e, i) => (i === s.stack.length - 1 ? { ...e, scroll } : e)), { ...entry, scroll: 0, visit: ++visits }] })),
   back: () => set((s) => ({ stack: s.stack.slice(0, -1) })),
   close: () => set({ stack: [] }),
   toggleWide: () => set((s) => ({ wide: !s.wide })),
 }));
+
+function rowKeyOf(e: PanelEntry | undefined): string | undefined {
+  if (e?.kind === "order") return e.ref;
+  if (e?.kind === "task") return String(e.id);
+  return e?.kind === "material" || e?.kind === "period" ? materialKey(e) : undefined;
+}
+
+/** Whether the details of the record in this table row are open. */
+export const useIsOpen = (rowKey: string) => usePanel((s) => rowKeyOf(s.stack[0]) === rowKey);

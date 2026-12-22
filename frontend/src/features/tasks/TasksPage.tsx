@@ -5,9 +5,8 @@ import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { useFreshness } from "@/features/datacenter/Freshness";
 import { useFilters } from "@/features/planning/api";
-import { usePanel } from "@/features/planning/panel";
+import { useIsOpen, usePanel } from "@/features/planning/panel";
 import { LinkButton, SearchBox, Segments } from "@/features/planning/parts";
-import { SidePanel } from "@/features/planning/SidePanel";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { Toolbar } from "@/components/ui/toolbar";
 import { PageHeader, Workspace } from "@/layout/Page";
@@ -75,6 +74,7 @@ export function TasksPage() {
             caption="Tasks"
             storageKey={view === "completed" ? "tasks-completed" : "tasks"}
             columns={columns}
+            useCurrent={useIsOpen}
             rows={tasks.data.results}
             rowKey={(t) => String(t.id)}
             busy={tasks.isPlaceholderData}
@@ -85,7 +85,6 @@ export function TasksPage() {
         )}
       </Workspace>
       {creating && <NewTaskDialog onClose={() => setCreating(false)} />}
-      <SidePanel />
     </>
   );
 }

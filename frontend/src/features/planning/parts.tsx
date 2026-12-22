@@ -1,17 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, CircleArrowDown, CircleCheck, CircleHelp, CircleMinus, CircleX, Clock, Copy, type LucideIcon, Search, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, CircleArrowDown, CircleCheck, CircleHelp, CircleMinus, CircleX, Clock, Copy, type LucideIcon, Search, SlidersHorizontal, X } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GridColumn } from "@/components/ui/data-grid";
 import { Input, Select } from "@/components/ui/input";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { ErrorState } from "@/components/ui/states";
 import { Toolbar } from "@/components/ui/toolbar";
 import { ACTION_LABEL, READINESS, useActiveSnapshot } from "@/features/datacenter/api";
 import { ApiError } from "@/lib/api";
-import { formatQty, UNKNOWN } from "@/lib/format";
+import { formatDate, formatQty, UNKNOWN } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Action, Filters, MaterialBase, PeriodCell, PeriodHeader, Qty, RangeValue, Status } from "./api";
+import type { PanelEntry } from "./panel";
 
 const STATUS_ICON: Record<Status, { icon: LucideIcon; color: string }> = {
   ready_now: { icon: CircleCheck, color: "text-success" },
@@ -66,6 +68,36 @@ export function LinkButton({ className, ...props }: React.ButtonHTMLAttributes<H
   return <button type="button" className={cn(linkClass, className)} {...props} />;
 }
 
+/** Opens the receipts of a purchase order or a supplier. */
+export function ReceiptsLink({ by, value, range, go }: { by: "po" | "supplier"; value: string | null; range: RangeValue; go: (entry: PanelEntry) => void }) {
+  if (!value) return "—";
+  return <LinkButton onClick={() => go({ kind: "receipts", by, value, range })}>{value}</LinkButton>;
+}
+
+/** Supply with a date it can be used from is confirmed; overdue supply without one is conditional. */
+export function SupplyBadge({ overdue }: { overdue: boolean }) {
+  return overdue ? <Badge tone="warning">Conditional</Badge> : <Badge tone="info">Confirmed</Badge>;
+}
+
+export function UsableDate({ receipt: r }: { receipt: { overdue: boolean; usable: string | null } }) {
+  return r.overdue ? <Badge tone="warning">Overdue</Badge> : <span className="num whitespace-nowrap">{formatDate(r.usable)}</span>;
+}
+
+/** Links to orders, the first few until the reader asks for all, with the quantity of each where it is known. */
+export function OrderLinks({ orders, onOpen }: { orders: { ref: string; qty?: string }[]; onOpen: (ref: string) => void }) {
+  const [all, setAll] = useState(false);
+  if (orders.length === 0) return <span className="text-muted">—</span>;
+  const shown = all ? orders : orders.slice(0, 5);
+  return (
+    <span className="flex flex-wrap gap-x-3 leading-6 pointer-coarse:leading-9">
+      {shown.map(({ ref, qty }, i) => (
+        <span key={`${ref} ${i}`} className="whitespace-nowrap"><LinkButton onClick={() => onOpen(ref)}>{ref}</LinkButton>{qty !== undefined && <span className="num text-muted"> {formatQty(qty)}</span>}</span>
+      ))}
+      {orders.length > shown.length && <button type="button" className="text-muted underline" onClick={() => setAll(true)}>{orders.length - shown.length} more</button>}
+    </span>
+  );
+}
+
 /** A quantity that opens its explanation. */
 export function QtyButton({ value, label, onClick, tone, note }: { value: Qty; label: string; onClick: () => void; tone?: "shortage"; note?: string }) {
   return (
@@ -84,7 +116,7 @@ export function CopyButton({ value, small }: { value: string; small?: boolean })
     return () => clearTimeout(t);
   }, [done]);
   return (
-    <Button variant="ghost" size="icon" className={cn(small && "size-6 text-muted [&_svg]:size-3.5")} aria-label={done ? "Copied" : `Copy ${value}`} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
+    <Button variant="ghost" size="icon" className={cn(small && "size-6 shrink-0 text-muted [&_svg]:size-3.5")} aria-label={done ? "Copied" : `Copy ${value}`} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
       {done ? <Check /> : <Copy />}
     </Button>
   );
@@ -100,9 +132,12 @@ export function PlanError({ error, onRetry }: { error: unknown; onRetry: () => v
   return <ErrorState message={stale ? "Newer planning data is available. Refresh to continue." : (error as Error).message} onRetry={stale ? undefined : onRetry} />;
 }
 
-export function Section({ title, note, children }: { title: string; note?: React.ReactNode; children: React.ReactNode }) {
+/** Room for the section links, and on a phone the top bar, above a section that was jumped to. */
+export const SECTION_ROOM = "scroll-mt-[calc(max(var(--sticky-top,0rem),0rem)+3rem)]";
+
+export function Section({ title, note, children, id }: { title: string; note?: React.ReactNode; children: React.ReactNode; id?: string }) {
   return (
-    <section className="mt-6">
+    <section className={cn("mt-6 min-w-0", SECTION_ROOM)} data-section={id}>
       <h3 className="text-sm font-semibold">{title}</h3>
       {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
       <div className="mt-2">{children}</div>
@@ -129,31 +164,40 @@ export interface Col<T> {
   right?: boolean;
 }
 
-/** Small read-only table inside panels and detail pages. `bare` leaves out the frame when a block already gives one. */
-export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", bare }: { bare?: boolean; caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
+/**
+ * Small read-only table inside panels and detail pages. Its first column stays while it scrolls sideways. `bare` leaves out
+ * the frame when a block already gives one; `detail` adds a full-width line under a row.
+ */
+export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", bare, detail }: { bare?: boolean; detail?: (row: T) => React.ReactNode; caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <div className={cn("overflow-x-auto", !bare && "rounded-lg border border-border")} tabIndex={0} role="region" aria-label={caption}>
+    <ScrollRegion label={caption} className={cn(!bare && "rounded-lg border border-border")}>
       <table className="w-full text-[13px]">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.header} scope="col" className={cn("whitespace-nowrap border-b border-border-strong px-2.5 py-1.5 text-xs font-medium text-muted", c.right ? "text-right" : "text-left")}>{c.header}</th>
+              <th key={c.header} scope="col" className={cn("whitespace-nowrap border-b border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-muted first:sticky first:left-0 first:z-[1]", c.right ? "text-right" : "text-left")}>{c.header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
-            <tr key={rowKey(row, i)} className="border-b border-border last:border-0 hover:bg-surface-2">
-              {columns.map((c) => (
-                <td key={c.header} className={cn("px-2.5 py-1 align-top leading-5", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
-              ))}
-            </tr>
-          ))}
+          {rows.map((row, i) => {
+            const more = detail?.(row);
+            return (
+              <Fragment key={rowKey(row, i)}>
+                <tr className={cn("group/row last:border-0", !more && "border-b border-border")}>
+                  {columns.map((c) => (
+                    <td key={c.header} className={cn("bg-surface px-2.5 py-1 align-top leading-5 first:sticky first:left-0 first:z-[1] group-hover/row:bg-surface-2", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
+                  ))}
+                </tr>
+                {more && <tr className="border-b border-border last:border-0"><td colSpan={columns.length} className="px-2.5 pb-2 text-xs text-muted"><div className="sticky left-2.5 w-fit max-w-[calc(100cqw-1.25rem)]">{more}</div></td></tr>}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -236,7 +280,7 @@ const MEASURES: { key: "opening" | "demand" | "incoming" | "incoming_conditional
   { key: "opening", label: "Opening", hidden: true },
   { key: "demand", label: "Demand" },
   { key: "incoming", label: "Incoming" },
-  { key: "incoming_conditional", label: "Conditional", hidden: true },
+  { key: "incoming_conditional", label: "Conditional" },
   { key: "shortage", label: "Shortage" },
   { key: "closing", label: "Balance" },
 ];
@@ -281,10 +325,19 @@ export function MaterialCell({ row, onOpen }: { row: MaterialBase; onOpen: () =>
   );
 }
 
-export function FilterBar({ children, active, onClear }: { children: React.ReactNode; active: boolean; onClear: () => void }) {
+/**
+ * Search, period and filters above a table. Where the bar is narrow, on a phone or beside open details, `more` waits
+ * behind a button so the table keeps its height; `used` says how many of those filters are on.
+ */
+export function FilterBar({ children, more, used, active, onClear }: { children: React.ReactNode; more: React.ReactNode; used: number; active: boolean; onClear: () => void }) {
+  const [open, setOpen] = useState(false);
   return (
     <Toolbar>
       {children}
+      <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)} className="@4xl:hidden">
+        <SlidersHorizontal /> Filters{used > 0 && <span className="num rounded bg-action px-1.5 text-xs leading-[18px] text-action-fg">{used}</span>}
+      </Button>
+      <div className={cn("w-full flex-wrap items-center gap-2 @4xl:contents", open ? "flex" : "hidden")}>{more}</div>
       {active && <Button variant="ghost" onClick={onClear}><X /> Clear filters</Button>}
     </Toolbar>
   );

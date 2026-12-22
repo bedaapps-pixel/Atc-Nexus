@@ -349,6 +349,9 @@ export function usePlan<T>(path: string, query: Query, enabled = true) {
   });
 }
 
+/** A material is a code in one unit. */
+export const materialKey = (m: { code: string; uom: string }) => `${m.code} ${m.uom}`;
+
 export type Paged<T, X = unknown> = Page<T> & X;
 
 export function useFacets() {
@@ -385,7 +388,12 @@ export function useFilters() {
       /** The given filters that are in use, as a report takes them. */
       pick: (keys: string[]) => Object.fromEntries(keys.map((k) => [k, params.getAll(k).filter(Boolean)] as const).filter(([, v]) => v.length > 0)),
       set,
-      clear: (keys: string[]) => set(Object.fromEntries(keys.map((k) => [k, null]))),
+      /** What a FilterBar shows about the page's filters, of which `more` can be folded away. */
+      bar: (keys: string[], more: string[]) => ({
+        used: more.filter((k) => params.get(k)).length,
+        active: keys.some((k) => params.get(k)),
+        onClear: () => set(Object.fromEntries(keys.map((k) => [k, null]))),
+      }),
     }),
     [params, set],
   );

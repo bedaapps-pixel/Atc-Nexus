@@ -29,7 +29,7 @@ export function ProjectionChart({ headers, periods, uom }: { headers: PeriodHead
     o.observe(box.current);
     return () => o.disconnect();
   }, []);
-  const width = Math.max(560, room, periods.length * 44 + PAD.left + PAD.right);
+  const width = Math.max(room || 560, periods.length * 44 + PAD.left + PAD.right);
   const num = (v: string | null) => (v === null ? null : Number(v));
   const tops = periods.flatMap((p) => [Number(p.incoming), Number(p.demand), num(p.closing) ?? 0]);
   const max = Math.max(0, ...tops);

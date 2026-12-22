@@ -56,7 +56,7 @@ export function TopBar() {
         <Search className="size-5" />
       </button>
 
-      <div className="flex items-center gap-1 md:ml-auto md:gap-2">
+      <div className="flex shrink-0 items-center gap-1 md:ml-auto md:gap-2">
         {wide && <Freshness className="pr-2 md:border-r md:border-border md:pr-4" />}
         <NotificationsMenu />
         <UserMenu />
@@ -68,7 +68,7 @@ export function TopBar() {
 function About({ title, text }: { title: string; text: string }) {
   return (
     <Popover.Root>
-      <Popover.Trigger aria-label={`About ${title}`} className="shrink-0 rounded p-1 text-muted hover:bg-surface-2 hover:text-text">
+      <Popover.Trigger aria-label={`About ${title}`} className="shrink-0 rounded p-[5px] text-muted hover:bg-surface-2 hover:text-text">
         <Info className="size-3.5" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
