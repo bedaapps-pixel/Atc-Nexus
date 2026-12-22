@@ -192,14 +192,18 @@ export function overlapsPending(active: ActiveSnapshot | undefined): boolean {
   return !!active?.overlaps && active.overlaps.applied !== active.overlaps.wanted;
 }
 
+export const ACTIVE_QUERY = {
+  queryKey: ["snapshot", "active"],
+  queryFn: ({ signal }: { signal: AbortSignal }) => api<ActiveSnapshot>("/snapshots/active", { signal }),
+  staleTime: 30_000, // Many parts read it; each one that appears must not ask again.
+};
+
 export function useActiveSnapshot(enabled = true) {
   return useQuery({
-    queryKey: ["snapshot", "active"],
-    queryFn: ({ signal }) => api<ActiveSnapshot>("/snapshots/active", { signal }),
+    ...ACTIVE_QUERY,
     refetchInterval: (q) => (exclusionsPending(q.state.data) || overlapsPending(q.state.data) ? 3_000 : 60_000),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: "always",
-    staleTime: 30_000, // Many parts read it; each one that appears must not ask again.
     enabled,
   });
 }

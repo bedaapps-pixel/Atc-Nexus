@@ -2,11 +2,12 @@
 
 from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 
 from apps.accounts.capabilities import Role
-from apps.planning.queries import warm_actions
+from apps.planning.queries import prepare_quietly
 from nexus_engine.procurement import material_actions
 
 from .conftest import make_user, signed_in
@@ -99,11 +100,18 @@ def test_lines_reconcile_with_the_engine(owner, viewer):
 
 def test_warmed_and_first_read_agree(owner, viewer):
     batch, plan, _ = seed(owner, scenario())
-    first = lines(viewer)
     from django.core.cache import cache
+
+    def screens():
+        return [lines(viewer), *(viewer.get(f"/api/v1/plan/{name}?revision=1").json() for name in ("materials", "shortages"))]
+
     cache.clear()
-    warm_actions(batch, plan)
-    assert lines(viewer) == first
+    first = screens()
+    assert screens() == first  # from what the first reader left
+    cache.clear()
+    prepare_quietly(batch, plan)
+    with patch("apps.planning.queries.load_pools", side_effect=AssertionError("not prepared")):
+        assert screens() == first
 
 
 def test_excluded_materials_have_no_actions(owner, viewer, settings):

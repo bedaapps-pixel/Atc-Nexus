@@ -113,6 +113,8 @@ Wrong data published, but the application is fine? Do not restore a backup: a Su
 | Disk | `df -h /var/lib/docker /var/backups` | above 80 % |
 | Backup | newest folder in `/var/backups/atc-nexus` | older than a day |
 
+When someone finds the application slow, `docker compose logs --since 1h nexus-web | grep /api/` shows two times for each request: `total` and `backend`, in seconds. A high `backend` is the server; a `total` far above it is the visitor's connection.
+
 Without a monitoring system, cron can write failures to the system log:
 ```cron
 */5 * * * * curl -fsS --max-time 10 https://nexus.plant.local/api/v1/health | grep -q '"worker":"ok"' || logger -t atc-nexus -p user.err "Health check failed"

@@ -14,8 +14,10 @@ export async function fetchMe(): Promise<Me | null> {
   }
 }
 
+export const ME_QUERY = { queryKey: ME_KEY, queryFn: fetchMe, staleTime: 5 * 60_000, retry: false };
+
 export function useMe() {
-  return useQuery({ queryKey: ME_KEY, queryFn: fetchMe, staleTime: 5 * 60_000, retry: false });
+  return useQuery(ME_QUERY);
 }
 
 export function useCan(capability: Capability): boolean {
