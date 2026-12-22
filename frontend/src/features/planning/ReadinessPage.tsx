@@ -1,0 +1,111 @@
+import { useMemo } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { READINESS } from "@/features/datacenter/api";
+import { PageHeader } from "@/layout/AppShell";
+import { formatDate, formatQty } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { type OrderRow, PAGE_SIZE, type Paged, rangeOf, type Status, useFacets, useFilters, usePlan } from "./api";
+import { usePanel } from "./panel";
+import { FilterBar, LinkButton, PlanError, RangePicker, SearchBox, StatusBadge, Toggle } from "./parts";
+
+const KEYS = ["search", "group", "sec", "state", "status", "material", "awaiting", "one_blocker", "overlap"];
+const withNone = (values: string[] | undefined) => [{ value: "__none__", label: "Unassigned" }, ...(values ?? []).map((v) => ({ value: v, label: v }))];
+
+export function ReadinessPage() {
+  const filters = useFilters();
+  const facets = useFacets();
+  const open = usePanel((s) => s.open);
+  const range = rangeOf(filters);
+  const { first, last } = range;
+  const sort = filters.get("sort");
+  const statuses = filters.all("status");
+  const orders = usePlan<Paged<OrderRow, { status_counts: Partial<Record<Status, number>> }>>("orders", {
+    first, last, sort, search: filters.get("search"), material: filters.get("material"), group: filters.all("group"), sec: filters.all("sec"), state: filters.all("state"),
+    status: statuses, awaiting: filters.get("awaiting"), one_blocker: filters.get("one_blocker"), overlap: filters.get("overlap"), page: filters.page, page_size: PAGE_SIZE,
+  });
+
+  const columns = useMemo<GridColumn<OrderRow>[]>(() => {
+    const at = { first, last, granularity: "month" as const };
+    const openOrder = (r: OrderRow) => open({ kind: "order", ref: r.ref, range: at });
+    return [
+      { id: "ref", header: "Order", sort: "order_ref", width: 160, pinned: true, copy: (r) => r.ref, cell: (r) => <LinkButton onClick={() => openOrder(r)}>{r.ref}</LinkButton> },
+      { id: "status", header: "Readiness", sort: "status", width: 170, copy: (r) => r.status, cell: (r) => <StatusBadge status={r.status} /> },
+      { id: "product", header: "Product", sort: "product", width: 280, copy: (r) => r.product, cell: (r) => <span title={r.product}>{r.product}</span> },
+      { id: "start", header: "Start", sort: "start", width: 112, copy: (r) => r.start, cell: (r) => <span className="num">{formatDate(r.start)}</span> },
+      {
+        id: "blockers", header: "Blocking materials", sort: "blocker_count", width: 260, copy: (r) => r.blockers.map((b) => b.code).join(", "),
+        cell: (r) => r.blocker_count === 0 ? <span className="text-muted">{r.issue_count ? `${r.issue_count} data issue${r.issue_count > 1 ? "s" : ""}` : "—"}</span> : (
+          <span className="flex items-center gap-1.5">
+            <LinkButton title={r.blockers.map((b) => `${b.code} ${b.name}`).join("\n")} onClick={() => open({ kind: "material", code: r.blockers[0]!.code, uom: r.blockers[0]!.uom, range: at })}>{r.blockers[0]!.code}</LinkButton>
+            {r.blocker_count > 1 && <button type="button" onClick={() => openOrder(r)} className="shrink-0 text-xs text-muted hover:underline">and {r.blocker_count - 1} more</button>}
+          </span>
+        ),
+      },
+      { id: "ready", header: "Expected ready", sort: "ready_date", width: 130, copy: (r) => r.ready_date, cell: (r) => <span className="num">{formatDate(r.ready_date)}</span> },
+      { id: "late", header: "Days late", sort: "days_late", width: 96, align: "right", copy: (r) => (r.days_late === null ? null : String(r.days_late)), cell: (r) => <span className={cn(r.days_late ? "font-medium text-warning" : "text-muted")}>{r.days_late ?? "—"}</span> },
+      { id: "group", header: "Product group", sort: "product_group", width: 150, copy: (r) => r.product_group, cell: (r) => r.product_group ?? <span className="text-muted">Unassigned</span> },
+      { id: "sec", header: "SEC Item", sort: "sec_item", width: 150, copy: (r) => r.sec_item, cell: (r) => <span title={r.sec_source}>{r.sec_item ?? "—"} {r.sec_source !== "Direct" && <span className="text-xs text-muted">{r.sec_source}</span>}</span> },
+      { id: "so", header: "Sales order line", sort: "so_line", width: 140, copy: (r) => r.so_line, cell: (r) => r.so_line ?? "—" },
+      { id: "qty", header: "Quantity", sort: "order_qty", width: 110, align: "right", copy: (r) => r.order_qty, cell: (r) => <>{formatQty(r.order_qty)} <span className="text-xs text-muted">{r.product_uom}</span></> },
+      { id: "state", header: "State", sort: "state", width: 120, copy: (r) => r.state, cell: (r) => r.state },
+      {
+        id: "notes", header: "Notes", width: 230,
+        cell: (r) => (
+          <span className="flex gap-1">
+            {r.awaiting_confirmation && <Badge tone="warning">Awaiting delivery</Badge>}
+            {r.overlap_review && <Badge tone="warning">Overlap</Badge>}
+            {r.excluded_codes.length > 0 && <Badge title={r.excluded_codes.join(", ")}>{r.excluded_codes.length} excluded</Badge>}
+          </span>
+        ),
+      },
+      { id: "actions", header: "Details", width: 90, cell: (r) => <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => openOrder(r)} aria-label={`Details for ${r.ref}`}>View</Button> },
+    ];
+  }, [open, first, last]);
+
+  const counts = orders.data?.status_counts ?? {};
+  return (
+    <>
+      <PageHeader title="MO Readiness" description="Which open orders have their materials. Machine, labour and capacity are not evaluated." />
+      <div role="group" aria-label="Filter by readiness" className="mb-3 flex flex-wrap gap-2">
+        {READINESS.map((s) => {
+          const on = statuses.includes(s.key);
+          return (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => filters.set({ status: on ? statuses.filter((x) => x !== s.key) : [...statuses, s.key] })}
+              className={cn("flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-2", on ? "border-primary ring-1 ring-primary" : "border-border")}
+            >
+              <span className="num font-semibold">{(counts[s.key as Status] ?? 0).toLocaleString("en-US")}</span>
+              <span className="text-muted">{s.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <Card>
+        <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
+          <SearchBox label="Search orders" placeholder="Order or product" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
+          <SearchBox label="Material code" placeholder="Exact material code" value={filters.get("material")} onChange={(material) => filters.set({ material })} />
+          <RangePicker range={range} filters={filters} granularity={false} />
+          <MultiSelect label="Product group" options={withNone(facets.data?.groups)} value={filters.all("group")} onChange={(group) => filters.set({ group })} />
+          <MultiSelect label="SEC Item" options={withNone(facets.data?.sec_items)} value={filters.all("sec")} onChange={(sec) => filters.set({ sec })} />
+          <MultiSelect label="State" options={facets.data?.states ?? []} value={filters.all("state")} onChange={(state) => filters.set({ state })} />
+          <Toggle label="Awaiting delivery" on={filters.get("awaiting") === "1"} onChange={(on) => filters.set({ awaiting: on ? "1" : null })} />
+          <Toggle label="One blocker only" on={filters.get("one_blocker") === "1"} onChange={(on) => filters.set({ one_blocker: on ? "1" : null })} />
+          <Toggle label="Overlap to review" on={filters.get("overlap") === "1"} onChange={(on) => filters.set({ overlap: on ? "1" : null })} />
+        </FilterBar>
+        {orders.isPending ? <Spinner /> : orders.isError ? <PlanError error={orders.error} onRetry={() => orders.refetch()} /> : (
+          <>
+            <DataGrid caption="Manufacturing orders" storageKey="readiness" columns={columns} rows={orders.data.results} rowKey={(r) => r.ref} sort={sort} onSort={(s) => filters.set({ sort: s })} busy={orders.isPlaceholderData} toolbar="Orders whose Start date has passed are listed in the snapshot month." empty={<EmptyState title="No matching orders" />} />
+            <Pager page={filters.page} count={orders.data.count} pageSize={PAGE_SIZE} noun="orders" onPage={(p) => filters.set({ page: String(p) })} />
+          </>
+        )}
+      </Card>
+    </>
+  );
+}

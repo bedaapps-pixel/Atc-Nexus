@@ -25,6 +25,8 @@ export const ACTION_LABEL: Record<string, string> = {
   "data.publish": "Data published",
   "data.restore": "Snapshot restored",
   "data.discard": "Preview discarded",
+  "exclusion.add": "Materials excluded",
+  "exclusion.remove": "Material included again",
 };
 
 const RESULT_TONE = { success: "success", failure: "danger", denied: "warning" } as const;
@@ -97,6 +99,7 @@ export function ActivityPage() {
             <option value="auth.">Sign-in and passwords</option>
             <option value="user.">Accounts</option>
             <option value="data.">Data</option>
+            <option value="exclusion.">Global exclusions</option>
             {Object.entries(ACTION_LABEL).map(([k, v]) => (
               <option key={k} value={k}>— {v}</option>
             ))}

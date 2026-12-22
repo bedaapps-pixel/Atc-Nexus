@@ -9,8 +9,8 @@ Planning data is per snapshot and immutable once published. Users, permissions, 
 | `accounts_usersession` | session_key = SHA-256 digest of the cookie, session_data, expire_date, user — rows are deleted on logout, reset and deactivation |
 | `accounts_grant` | user, permission (`publish_data`, `manage_exclusions`, `export_reports`, `task_manager`), granted_by, granted_at — unique (user, permission); allowed grants per role in `capabilities.GRANTABLE` |
 | `audit_auditevent` | at, actor (nullable for failed sign-in and console), actor_name, action, result (success/failure/denied), target_type, target_id, target_label, ip_address, detail JSONB without secrets — append-only |
-| `exclusions_revision` | number, actor, at, reason |
-| `exclusions_code` | code, active, added_in, removed_in, actor, reason — history kept |
+| `planning_exclusionstate` | single row: revision, raised by every exclusion change |
+| `planning_materialexclusion` | code, name, category, method (code/prefix/category) and value, reason, created_by/at, removed_by/at, removed_reason — one active row per code, history kept |
 | `demand_adjustment` | snapshot, keep_line, reduce_line, qty, evidence, approved_by |
 | `saved_report` | user, report_id, name, columns JSONB, filters JSONB, grouping |
 | `favorite` | user, kind, key |
@@ -38,6 +38,6 @@ Every per-batch row table is written with PostgreSQL COPY and deleted with one `
 | `ledger_line` | demand line: required, stock, overdue, dated, uncovered, gap_at_start, fifo_rank, bucket_month |
 | `ledger_allocation` | demand line × source (stock / receipt row): qty, kind, usable date |
 | `pool_period` | pool × month (12 months): opening, demand, backlog, dated, conditional, closing, shortage |
-| `order_readiness` | (snapshot, exclusion revision) × order: status, ready date, days late, SEC, group, flags |
+| `order_readiness` | (snapshot, exclusion revision) × order: status, ready date, days late, SEC, group, product, state, blocking materials, excluded codes, flags. `snapshots_importbatch.exclusion_revision` names the set in use |
 
 Numeric columns use `NUMERIC(28,10)`. Identifiers are text. Foreign keys use `(snapshot_id, source_row)`; transient indexes are never exposed. Indexes: pool code, order ref, SO line, PO, supplier, status. The latest ten published snapshots are retained.

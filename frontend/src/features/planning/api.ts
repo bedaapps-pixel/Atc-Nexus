@@ -1,0 +1,357 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router";
+import type { Page } from "@/features/admin/api";
+import { useActiveSnapshot } from "@/features/datacenter/api";
+import { api, ApiError, type Query } from "@/lib/api";
+import { useViewedRevision } from "@/lib/revision";
+
+/** Decimal quantity as sent by the server. `null` means unknown, never zero. */
+export type Qty = string | null;
+export type Status = "ready_now" | "covered_by_incoming" | "late_material" | "uncovered_shortage" | "data_issue" | "no_material_lines";
+export type Action = "purchase" | "expedite" | "late" | "qc_review" | "verify" | "data_issue";
+export type Granularity = "month" | "half" | "week";
+
+export interface PeriodHeader {
+  start: string;
+  end: string;
+  label: string;
+  month: string;
+}
+
+export interface PeriodCell {
+  start: string;
+  opening: Qty;
+  demand: string;
+  backlog: string;
+  incoming: string;
+  incoming_dated: string;
+  incoming_conditional: string;
+  closing: Qty;
+  shortage: Qty;
+  deferred_out: string;
+}
+
+export interface MaterialBase {
+  code: string;
+  uom: string;
+  name: string;
+  category: string;
+  on_hand: Qty;
+  hold: string;
+  opening: Qty;
+  allocated_stock: Qty;
+  stock_left: Qty;
+  status: "ok" | "unknown_stock" | "unresolved_priority";
+  reasons: string[];
+  supply_flags: string[];
+  excluded: boolean;
+  demand_total: string;
+  uncovered: string;
+  order_count: number;
+}
+
+export interface MaterialRow extends MaterialBase {
+  incoming: string;
+  incoming_conditional: string;
+  earliest_start: string | null;
+  periods: PeriodCell[];
+}
+
+export interface ReceiptRef {
+  id: string;
+  po: string | null;
+  transfer: string;
+  supplier: string | null;
+  country: string | null;
+  scheduled: string | null;
+  status: string | null;
+  row: number;
+}
+
+export interface Lot extends ReceiptRef {
+  overdue: boolean;
+  usable: string | null;
+  open_qty: string;
+  allocated: string;
+  remaining: string;
+  affected_orders: { ref: string; qty: string }[];
+}
+
+export interface MaterialDetail extends MaterialBase {
+  incoming: string;
+  incoming_conditional: string;
+  incoming_control: Qty;
+  stock_only: boolean;
+  zero_lines: number;
+  period_headers: PeriodHeader[];
+  periods: PeriodCell[];
+  receipts: Lot[];
+  other_receipts: (ReceiptRef & { open_qty: Qty })[];
+  stock_rows: { kind: "stock" | "hold"; row: number; on_hand: string }[];
+}
+
+export interface Source {
+  kind: "stock" | "overdue" | "dated";
+  qty: string;
+  usable: string | null;
+  receipt: ReceiptRef | null;
+}
+
+export interface DemandRow {
+  id: string;
+  row: number;
+  fifo_rank: number;
+  order_ref: string;
+  product: string;
+  sec_item: string | null;
+  code: string;
+  uom: string;
+  start: string;
+  backlog: boolean;
+  required: string;
+  stock: Qty;
+  overdue: Qty;
+  dated: Qty;
+  uncovered: Qty;
+  gap_at_start: Qty;
+  status: Status;
+  reasons: string[];
+  ready_date: string | null;
+  sources: Source[];
+}
+
+export interface PeriodExplanation extends PeriodCell {
+  code: string;
+  uom: string;
+  name: string;
+  label: string;
+  end: string;
+  first_period: boolean;
+  on_hand: Qty;
+  hold: string;
+  demand_count: number;
+  demand_lines: { order_ref: string; row: number; start: string; required: string; backlog: boolean }[];
+  receipt_lines: { po: string | null; transfer: string; row: number; supplier: string | null; scheduled: string; usable: string | null; overdue: boolean; qty: string }[];
+  stock_rows: { kind: "stock" | "hold"; row: number; on_hand: string }[];
+  files: Record<string, string>;
+  rule_version: string;
+}
+
+export interface OrderRow {
+  ref: string;
+  product: string;
+  product_group: string | null;
+  sec_item: string | null;
+  sec_source: string;
+  so_line: string | null;
+  order_qty: Qty;
+  product_uom: string | null;
+  start: string | null;
+  state: string;
+  status: Status;
+  reasons: string[];
+  blockers: { code: string; uom: string; name: string; status: Status }[];
+  blocker_count: number;
+  issue_count: number;
+  ready_date: string | null;
+  days_late: number | null;
+  awaiting_confirmation: boolean;
+  overlap_review: boolean;
+  excluded_codes: string[];
+  children: string[];
+  parent: string | null;
+}
+
+export interface OrderLine extends DemandRow {
+  name: string;
+  category: string;
+  on_hand: Qty;
+  hold: string;
+  opening: Qty;
+  excluded: boolean;
+}
+
+export interface OrderDetail extends OrderRow {
+  warnings: string[];
+  end: string | null;
+  bom: string | null;
+  source: string | null;
+  row: number | null;
+  lines: OrderLine[];
+  issues: { order_ref: string; row: number | null; message: string; code: string }[];
+  other_components: { row: number; code: string | null; name: string; category: string; uom: string | null; qty: Qty; note: string }[];
+  linked: { ref: string; product: string; status: Status; start: string | null }[];
+  overlap_with: string[];
+}
+
+export interface ShortageRow extends MaterialRow {
+  actions: Action[];
+  purchase: string;
+  expedite: string;
+  overdue: string;
+  overdue_credit: string;
+  qc_relief: string;
+  shortage: Qty;
+  earliest_need: string | null;
+  suppliers: string[];
+  origins: string[];
+  pos: string[];
+  affected_count: number;
+  affected_orders: string[];
+}
+
+export interface Facets {
+  categories: string[];
+  uoms: string[];
+  groups: string[];
+  sec_items: string[];
+  states: string[];
+  suppliers: string[];
+}
+
+export interface Exclusion {
+  id: number;
+  code: string;
+  name: string;
+  category: string;
+  method: Method;
+  method_label: string;
+  method_value: string;
+  reason: string;
+  created_by: string;
+  created_at: string;
+  removed_by: string | null;
+  removed_at: string | null;
+  removed_reason: string;
+}
+
+export type Method = "code" | "prefix" | "category";
+
+export interface ExclusionList {
+  revision: number;
+  applied_revision: number | null;
+  active: Exclusion[];
+  history: Exclusion[];
+  to_review: { method: Method; value: string; count: number }[];
+}
+
+export interface Candidate {
+  code: string;
+  name: string;
+  category: string;
+  uoms: string[];
+  order_count: number;
+  excluded: boolean;
+}
+
+export const PAGE_SIZE = 100;
+
+/** Read published planning data for the revision this tab shows; exclusion changes re-read it. */
+export function usePlan<T>(path: string, query: Query, enabled = true) {
+  const revision = useViewedRevision((s) => s.viewing);
+  const applied = useActiveSnapshot().data?.exclusions?.applied ?? null;
+  return useQuery({
+    queryKey: ["data", revision, applied, path, query],
+    queryFn: ({ signal }) => api<T>(`/plan/${path}`, { query: { ...query, revision }, signal }),
+    enabled: enabled && revision !== null && revision > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+    retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
+  });
+}
+
+export type Paged<T, X = unknown> = Page<T> & X;
+
+export function useFacets() {
+  return usePlan<Facets>("facets", {});
+}
+
+/** Filters live in the URL, so Back, reload and shared links restore them. */
+export function useFilters() {
+  const [params, setParams] = useSearchParams();
+  const set = useCallback(
+    (changes: Record<string, string | string[] | null>) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          for (const [key, value] of Object.entries(changes)) {
+            next.delete(key);
+            if (Array.isArray(value)) value.forEach((v) => next.append(key, v));
+            else if (value) next.set(key, value);
+          }
+          if (!("page" in changes)) next.delete("page");
+          return next;
+        },
+        // Applied before the next paint, so a checkbox does not flicker.
+        { replace: true, flushSync: true },
+      );
+    },
+    [setParams],
+  );
+  return useMemo(
+    () => ({
+      get: (key: string) => params.get(key) ?? "",
+      all: (key: string) => params.getAll(key),
+      page: Math.max(1, Number(params.get("page")) || 1),
+      set,
+      clear: (keys: string[]) => set(Object.fromEntries(keys.map((k) => [k, null]))),
+    }),
+    [params, set],
+  );
+}
+export type Filters = ReturnType<typeof useFilters>;
+
+export interface RangeValue {
+  first: number;
+  last: number;
+  granularity: Granularity;
+}
+
+const month = (raw: string, fallback: number) => {
+  const n = raw === "" ? fallback : Number(raw);
+  return Number.isInteger(n) && n >= 0 && n <= 11 ? n : fallback;
+};
+
+export function rangeOf(filters: Filters): RangeValue {
+  const first = month(filters.get("first"), 0);
+  const last = Math.max(first, month(filters.get("last"), 5));
+  const g = filters.get("granularity");
+  return { first, last, granularity: g === "half" || g === "week" ? g : "month" };
+}
+
+export function useExclusions() {
+  const applied = useActiveSnapshot().data?.exclusions?.applied ?? null;
+  return useQuery({
+    queryKey: ["exclusions", applied],
+    queryFn: ({ signal }) => api<ExclusionList>("/exclusions/", { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCandidates(search: { method: Method; value: string } | null) {
+  return useQuery({
+    queryKey: ["exclusions", "candidates", search],
+    queryFn: ({ signal }) => api<{ results: Candidate[] }>("/exclusions/candidates", { query: { ...search }, signal }).then((r) => r.results),
+    enabled: search !== null,
+  });
+}
+
+function useExclusionChange<V>(send: (v: V) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["exclusions"] }),
+        client.invalidateQueries({ queryKey: ["snapshot"] }),
+        client.invalidateQueries({ queryKey: ["data"] }),
+      ]),
+  });
+}
+
+export const useAddExclusions = () =>
+  useExclusionChange((body: { codes: string[]; method: Method; value: string; reason: string }) => api("/exclusions/", { method: "POST", body }));
+
+export const useRemoveExclusion = () =>
+  useExclusionChange(({ id, reason }: { id: number; reason: string }) => api(`/exclusions/${id}/remove`, { method: "POST", body: { reason } }));

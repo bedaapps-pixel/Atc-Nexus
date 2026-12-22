@@ -1,0 +1,275 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Check, Copy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { GridColumn } from "@/components/ui/data-grid";
+import { Input, Select } from "@/components/ui/input";
+import { ErrorState } from "@/components/ui/states";
+import { ACTION_LABEL, READINESS, useActiveSnapshot } from "@/features/datacenter/api";
+import { ApiError } from "@/lib/api";
+import { formatQty, UNKNOWN } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Action, Filters, MaterialBase, PeriodCell, PeriodHeader, Qty, RangeValue, Status } from "./api";
+
+export function StatusBadge({ status }: { status: Status }) {
+  const s = READINESS.find((r) => r.key === status);
+  return <Badge tone={s?.tone}>{s?.label ?? status}</Badge>;
+}
+
+const ACTION_TONE: Record<Action, "danger" | "warning" | "primary" | "issue" | "neutral"> = {
+  purchase: "danger",
+  late: "warning",
+  expedite: "primary",
+  qc_review: "neutral",
+  verify: "issue",
+  data_issue: "issue",
+};
+
+export function ActionBadge({ action }: { action: Action }) {
+  return <Badge tone={ACTION_TONE[action]}>{ACTION_LABEL[action] ?? action}</Badge>;
+}
+
+export function QtyText({ value, tone }: { value: Qty; tone?: "auto" | "shortage" }) {
+  const n = value === null ? null : Number(value);
+  const bad = n !== null && (tone === "shortage" ? n > 0 : n < 0);
+  return (
+    <span className={cn("num", bad && "font-medium text-danger", n === 0 && "text-muted")} title={value ?? "Unknown"}>
+      {formatQty(value)}
+    </span>
+  );
+}
+
+const linkClass = "max-w-full truncate rounded text-left text-primary underline-offset-4 hover:underline";
+
+export function LinkButton({ className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" className={cn(linkClass, className)} {...props} />;
+}
+
+/** A quantity that opens its explanation. */
+export function QtyButton({ value, label, onClick, tone, note }: { value: Qty; label: string; onClick: () => void; tone?: "shortage"; note?: string }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={`${label}: ${value === null ? "unknown" : formatQty(value)}${note ? `, ${note}` : ""}`} title={note} className="max-w-full truncate rounded px-1 hover:underline">
+      <QtyText value={value} tone={tone} />
+      {note && <span aria-hidden className="ml-1 inline-block size-1.5 rounded-full bg-warning align-middle" />}
+    </button>
+  );
+}
+
+export function CopyButton({ value }: { value: string }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(false), 1500);
+    return () => clearTimeout(t);
+  }, [done]);
+  return (
+    <Button variant="ghost" size="icon" aria-label={done ? "Copied" : `Copy ${value}`} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
+      {done ? <Check /> : <Copy />}
+    </Button>
+  );
+}
+
+/** Read errors. A stale revision also re-reads the active snapshot so the refresh banner appears at once. */
+export function PlanError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const client = useQueryClient();
+  const stale = error instanceof ApiError && error.code === "stale_revision";
+  useEffect(() => {
+    if (stale) void client.invalidateQueries({ queryKey: ["snapshot"] });
+  }, [stale, client]);
+  return <ErrorState message={stale ? "Newer planning data was published. Refresh to continue." : (error as Error).message} onRetry={stale ? undefined : onRetry} />;
+}
+
+export function Section({ title, note, children }: { title: string; note?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="mt-6">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+export function Stats({ items }: { items: { label: string; value: React.ReactNode }[] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
+      {items.map((i) => (
+        <div key={i.label} className="px-3 py-2 shadow-[0_0_0_1px_var(--border)]">
+          <dt className="text-xs text-muted">{i.label}</dt>
+          <dd className="num mt-0.5 break-words text-sm font-medium">{i.value ?? UNKNOWN}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export interface Col<T> {
+  header: string;
+  cell: (row: T) => React.ReactNode;
+  right?: boolean;
+}
+
+/** Small read-only table inside panels and detail pages. */
+export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None" }: { caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
+  if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border" tabIndex={0} role="region" aria-label={caption}>
+      <table className="w-full text-[13px]">
+        <caption className="sr-only">{caption}</caption>
+        <thead className="bg-surface-2">
+          <tr>
+            {columns.map((c) => (
+              <th key={c.header} scope="col" className={cn("whitespace-nowrap px-2 py-1.5 text-xs font-medium text-muted", c.right ? "text-right" : "text-left")}>{c.header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={rowKey(row, i)} className="border-t border-border">
+              {columns.map((c) => (
+                <td key={c.header} className={cn("px-2 py-1.5 align-top", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Text filter that applies on Enter or shortly after typing stops, and follows the URL when it changes. */
+export function SearchBox({ value, onChange, label, placeholder }: { value: string; onChange: (v: string) => void; label: string; placeholder: string }) {
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    if (value !== text.trim()) setText(value);
+  }
+  useEffect(() => {
+    if (text.trim() === value) return;
+    const t = setTimeout(() => onChange(text.trim()), 350);
+    return () => clearTimeout(t);
+  }, [text, value, onChange]);
+  return <Input type="search" aria-label={label} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onChange(text.trim())} />;
+}
+
+function monthLabels(snapshot: string | undefined): string[] {
+  if (!snapshot) return [];
+  const [y, m] = snapshot.split("-").map(Number) as [number, number];
+  const fmt = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(Date.UTC(y, m - 1 + i, 1))));
+}
+
+const PRESETS = [
+  { last: 0, label: "Snapshot month" },
+  { last: 2, label: "3 months" },
+  { last: 5, label: "6 months" },
+  { last: 11, label: "12 months" },
+];
+
+export function RangePicker({ range, filters, granularity = true }: { range: RangeValue; filters: Filters; granularity?: boolean }) {
+  const months = monthLabels(useActiveSnapshot().data?.batch?.snapshot_date);
+  const preset = range.first === 0 ? PRESETS.find((p) => p.last === range.last) : undefined;
+  const [custom, setCustom] = useState(false);
+  const isCustom = custom || !preset;
+  const setRange = (first: number, last: number) => filters.set({ first: String(first), last: String(Math.max(first, last)) });
+  return (
+    <>
+      <Select
+        aria-label="Planning period"
+        value={isCustom ? "custom" : String(preset.last)}
+        onChange={(e) => {
+          setCustom(e.target.value === "custom");
+          if (e.target.value !== "custom") setRange(0, Number(e.target.value));
+        }}
+      >
+        {PRESETS.map((p) => <option key={p.last} value={p.last}>{p.label}</option>)}
+        <option value="custom">Custom period</option>
+      </Select>
+      {isCustom && (
+        <>
+          <Select aria-label="From month" value={range.first} onChange={(e) => setRange(Number(e.target.value), range.last)}>
+            {months.map((m, i) => <option key={m} value={i}>From {m}</option>)}
+          </Select>
+          <Select aria-label="To month" value={range.last} onChange={(e) => setRange(range.first, Number(e.target.value))}>
+            {months.map((m, i) => i >= range.first && <option key={m} value={i}>To {m}</option>)}
+          </Select>
+        </>
+      )}
+      {granularity && (
+        <Select aria-label="View by" value={range.granularity} onChange={(e) => filters.set({ granularity: e.target.value })}>
+          <option value="month">By month</option>
+          <option value="half">By half month</option>
+          <option value="week">By week</option>
+        </Select>
+      )}
+    </>
+  );
+}
+
+const MEASURES: { key: "opening" | "demand" | "incoming" | "incoming_conditional" | "shortage" | "closing"; label: string; hidden?: boolean }[] = [
+  { key: "opening", label: "Opening", hidden: true },
+  { key: "demand", label: "Demand" },
+  { key: "incoming", label: "Incoming" },
+  { key: "incoming_conditional", label: "Conditional", hidden: true },
+  { key: "shortage", label: "Shortage" },
+  { key: "closing", label: "Balance" },
+];
+
+/** Demand, incoming, shortage and balance per period. Every quantity opens its explanation. */
+export function periodColumns<T extends MaterialBase & { periods: PeriodCell[] }>(headers: PeriodHeader[], explain: (row: T, start: string) => void): GridColumn<T>[] {
+  return headers.flatMap((h, index) =>
+    MEASURES.map((m): GridColumn<T> => ({
+      id: `${h.start}.${m.key}`,
+      header: m.label,
+      group: h.label,
+      family: { id: `period.${m.key}`, label: `${m.label} by period` },
+      width: 92,
+      align: "right",
+      hiddenByDefault: m.hidden,
+      copy: (row) => row.periods[index]?.[m.key],
+      cell: (row) => {
+        const p = row.periods[index];
+        if (!p) return UNKNOWN;
+        const conditional = m.key === "incoming" && Number(p.incoming_conditional) > 0;
+        return (
+          <QtyButton
+            value={p[m.key]}
+            tone={m.key === "shortage" ? "shortage" : undefined}
+            label={`${row.code} ${h.label} ${m.label.toLowerCase()}`}
+            note={conditional ? "includes overdue supply without a confirmed date" : undefined}
+            onClick={() => explain(row, h.start)}
+          />
+        );
+      },
+    })),
+  );
+}
+
+export function MaterialCell({ row, onOpen }: { row: MaterialBase; onOpen: () => void }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <LinkButton onClick={onOpen} title={row.code}>{row.code}</LinkButton>
+      {row.status !== "ok" && <Badge tone="issue" title={row.reasons.join("\n")}>Unknown</Badge>}
+      {row.excluded && <Badge title="Globally excluded from readiness and actions">Excluded</Badge>}
+    </span>
+  );
+}
+
+export function FilterBar({ children, active, onClear }: { children: React.ReactNode; active: boolean; onClear: () => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 border-b border-border p-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] [&>input]:col-span-2 sm:[&>input]:col-span-1">
+      {children}
+      {active && <Button variant="ghost" onClick={onClear}>Clear filters</Button>}
+    </div>
+  );
+}
+
+export function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex h-9 cursor-pointer items-center gap-2 text-sm">
+      <input type="checkbox" className="size-4 accent-primary" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}

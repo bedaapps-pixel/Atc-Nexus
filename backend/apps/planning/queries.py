@@ -76,8 +76,8 @@ def period_payload(rows: list[PeriodRow], first_month: date) -> list[dict]:
     """Selected periods only; balances before them are still carried in."""
     return [{
         "start": r.period.start, "opening": r.opening, "demand": r.demand, "backlog": r.backlog,
-        "incoming_dated": r.incoming_dated, "incoming_conditional": r.incoming_conditional, "closing": r.closing,
-        "shortage": r.shortage, "deferred_out": r.deferred_out,
+        "incoming": r.incoming, "incoming_dated": r.incoming_dated, "incoming_conditional": r.incoming_conditional,
+        "closing": r.closing, "shortage": r.shortage, "deferred_out": r.deferred_out,
     } for r in rows if r.period.month >= first_month]
 
 
@@ -174,7 +174,7 @@ def with_periods(batch: ImportBatch, page: list[MaterialPool], rng: Range, exclu
     periods = periods_for(batch.snapshot_date, rng)
     first = add_months(batch.snapshot_date, rng.first)
     return [pool_payload(
-        p, excluded, demand_total=p.demand_total, incoming=p.transfer_total - p.overdue_total,
+        p, excluded, demand_total=p.demand_total, incoming=p.transfer_total,
         incoming_conditional=p.overdue_total, uncovered=p.uncovered_total, order_count=p.order_count,
         earliest_start=p.earliest_start,
         periods=period_payload(project(pools[(p.code, p.uom)], periods), first)) for p in page]
@@ -256,7 +256,7 @@ def material_detail(batch: ImportBatch, key: MaterialKey, rng: Range, excluded: 
     periods = periods_for(batch.snapshot_date, rng)
     stock_rows = InventoryRow.objects.filter(batch=batch, code=key[0], uom=key[1]).order_by("kind", "row")
     body.update({
-        "incoming": sum((lot.qty for lot in pool.lots if not lot.overdue), ZERO),
+        "incoming": pool.transfer_total,
         "incoming_conditional": pool.overdue_total,
         "incoming_control": pool.incoming_control,
         "zero_lines": stored.zero_line_count if stored else 0,

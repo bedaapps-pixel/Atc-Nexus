@@ -40,3 +40,14 @@ export function initials(name: string): string {
     .map((p) => p[0]!.toUpperCase())
     .join("");
 }
+
+const quantity = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/** Up to two decimals. A real quantity never reads as zero: tiny values show as <0.01. */
+export function formatQty(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return UNKNOWN;
+  const n = Number(value);
+  if (Number.isNaN(n)) return UNKNOWN;
+  if (n !== 0 && Math.abs(n) < 0.005) return n < 0 ? "-<0.01" : "<0.01";
+  return quantity.format(n);
+}

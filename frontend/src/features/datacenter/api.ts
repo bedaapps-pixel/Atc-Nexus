@@ -111,6 +111,8 @@ export interface Issue {
 export interface ActiveSnapshot {
   revision: number;
   changed_at: string | null;
+  /** Readiness follows Global exclusions; `wanted` runs ahead while the server re-assesses. */
+  exclusions?: { applied: number | null; wanted: number };
   batch: null | {
     id: number;
     publication: number;
@@ -178,11 +180,16 @@ const LIVE: BatchStatus[] = ["processing"];
 
 export { useViewedRevision };
 
+export function exclusionsPending(active: ActiveSnapshot | undefined): boolean {
+  const e = active?.exclusions;
+  return !!e && e.applied !== null && e.applied !== e.wanted;
+}
+
 export function useActiveSnapshot(enabled = true) {
   return useQuery({
     queryKey: ["snapshot", "active"],
     queryFn: ({ signal }) => api<ActiveSnapshot>("/snapshots/active", { signal }),
-    refetchInterval: 60_000,
+    refetchInterval: (q) => (exclusionsPending(q.state.data) ? 3_000 : 60_000),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     enabled,

@@ -40,4 +40,7 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | I03 ten retained, restore without a new slot, atomic failure | `test_i03_retention_restore_and_atomic_failure`, e2e restore | Pass |
 | I04 missing code → data issue, valid lines allocate, correction clears | `test_i04_missing_code_then_correction`, e2e Data Quality | Pass |
 | Upload rejections, failed validation keeps active data, permissions, expiry, classification reuse, processing error, discard | `tests/api/test_data_center.py` | Pass |
-| I01, I05–I07, I09 (UI part), I10 | Need planning screens and tasks | Pending |
+| I09 month-end balances agree in month, half-month and week views | `test_material_plan_periods_and_carry_forward` | Pass |
+| Stored ledger gives the same projections and actions as the engine | `test_rehydrated_ledger_gives_the_engine_answers` (random plans) | Pass |
+| Planning screens: filters, unknown stock, plant-wide quantities, exclusions, permissions | `tests/api/test_planning.py`, `planning.test.tsx`, e2e | Pass |
+| I01, I05–I07, I10 | Need the dashboard, reports and tasks | Pending |

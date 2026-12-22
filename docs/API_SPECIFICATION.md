@@ -21,11 +21,14 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `POST snapshots/{id}/restore` (`expected_revision`) | Make a retained publication active again as a new revision; uses no history slot. 422 `not_restorable`, `already_active` | Super Admin |
 | `GET quality/summary`, `GET quality/` (`revision` required; filters as issues) | Data Quality for the active snapshot. 409 `stale_revision`, `no_data` | view_plan |
 | `GET plan/overview` | KPIs, readiness chart, critical materials, suppliers | any |
-| `GET plan/materials`, `GET plan/materials/{code}/{uom}` | Material Plan / Explorer, periods, ledger, lots | any |
-| `GET plan/orders`, `GET plan/orders/{ref}` | MO Readiness and detail | any |
-| `GET plan/shortages` | Shortage Analysis | any |
+| `GET plan/materials` (`search`, `category`, `uom`, `flag`; `scope=stock_only` for unplanned stock) | Material Plan and Explorer list, with periods | view_plan |
+| `GET plan/material?code&uom`, `GET plan/material/demand?code&uom`, `GET plan/material/period?code&uom&start` | Material detail with receipts and allocation; demand in FIFO order; how one period's balance was made, with source rows | view_plan |
+| `GET plan/orders` (`search`, `group`, `sec`, `state`, `status`, `material`, `awaiting`, `one_blocker`, `overlap`), `GET plan/order?ref` | MO Readiness with `status_counts`, and order detail | view_plan |
+| `GET plan/shortages` (`search`, `category`, `group`, `sec`, `action`, `supplier`, `origin`, `excluded`) | Shortage Analysis with `action_counts`. Quantities stay plant-wide under every filter | view_plan |
+| `GET plan/facets` | Filter values | view_plan |
 | `GET procurement/actions` | Follow-up by supplier or material, action tabs | any |
-| `GET/POST/DELETE exclusions` | Global exclusions with preview by code/prefix/category | manage_exclusions |
+| `GET exclusions/` | Active exclusions, history, materials to review, wanted and applied revision | view_plan |
+| `GET exclusions/candidates` (`method` code/prefix/category, `value`), `POST exclusions/` (`codes`, `method`, `value`, `reason`), `POST exclusions/{id}/remove` (`reason`) | Preview exact codes, exclude, include again. Readiness is re-assessed by the worker. 422 `unknown_code`, `already_excluded`, `already_removed` | manage_exclusions |
 | `POST reports/{id}/preview`, `POST reports/{id}/export` | Report center, background Excel | export_reports |
 | `GET/POST saved-reports`, `GET/POST favorites` | Personal | own |
 | `GET/POST tasks`, `POST tasks/{id}/comment|assign|complete` | Team tasks | members / owner / task_manager |
@@ -33,4 +36,4 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `GET search?q=` | Command palette, grouped by record type | any |
 | `GET health` | Liveness and dependencies | public |
 
-Common query parameters: `revision`, `from`, `to` (month offsets), `granularity` (month/half/week), `page`, `page_size`, `sort`, filters per screen. Errors: `{ "code": "...", "message": "...", "detail": {...} }`.
+Common query parameters: `revision`, `first`, `last` (month offsets 0–11 from the snapshot month, default 0–5), `granularity` (month/half/week), `page`, `page_size`, `sort` (`-a,b`; unknown values last), filters per screen (repeat a parameter for several values; `__none__` = unassigned). Quantities are decimal strings; `null` means unknown. Errors: `{ "code": "...", "message": "...", "detail": {...} }`.

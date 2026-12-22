@@ -9,7 +9,13 @@ import pytest
 from apps.accounts.capabilities import Role
 from apps.audit.models import AuditEvent
 from apps.planning import exclusions, persist, queries
-from apps.planning.models import DemandLine, LedgerEntry, MaterialExclusion, OrderReadiness, PoolPeriod
+from apps.planning.models import (
+    DemandLine,
+    LedgerEntry,
+    MaterialExclusion,
+    OrderReadiness,
+    PoolPeriod,
+)
 from apps.planning.rehydrate import as_plan, load_pools
 from apps.snapshots.models import SnapshotPointer
 from nexus_engine.dates import build_periods
