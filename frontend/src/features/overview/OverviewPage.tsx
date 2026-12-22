@@ -17,6 +17,13 @@ const n = (v: number) => v.toLocaleString("en-US");
 const plural = (count: number, one: string) => `${n(count)} ${one}${count === 1 ? "" : "s"}`;
 const link = "text-primary underline-offset-4 hover:underline";
 
+/** Never rounds a few orders to 0% or almost all of them to 100%. */
+function shareText(share: number): string {
+  if (share > 0 && share < 1) return "<1%";
+  if (share > 99 && share < 100) return ">99%";
+  return `${Math.round(share)}%`;
+}
+
 function snapshotAge(date: string): string {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: PLANT_TIME_ZONE }).format(new Date());
   const days = Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000);
@@ -29,7 +36,7 @@ function Freshness() {
   const b = active.batch;
   return (
     <p className="mb-4 text-sm text-muted">
-      Snapshot <span className="font-medium text-text">{formatDate(b.snapshot_date)}</span>, {snapshotAge(b.snapshot_date)}. Revision {active.revision}, published {formatDateTime(b.published_at)}{b.published_by ? ` by ${b.published_by}` : ""}.
+      Snapshot <span className="font-medium text-text">{formatDate(b.snapshot_date)}</span>, {snapshotAge(b.snapshot_date)}. Revision {active.revision}{b.published_at ? `, published ${formatDateTime(b.published_at)}` : ""}{b.published_by ? ` by ${b.published_by}` : ""}.
     </p>
   );
 }
@@ -86,7 +93,7 @@ function Distribution({ data, range }: { data: Overview; range: RangeValue }) {
                 <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: STATUS_COLOR[s.key as Status] }} />
                 <span className="flex-1">{s.label}</span>
                 <span className="num font-medium">{n(count)}</span>
-                <span className="num w-12 text-right text-xs text-muted">{count > 0 && share < 1 ? "<1" : Math.round(share)}%</span>
+                <span className="num w-12 text-right text-xs text-muted">{shareText(share)}</span>
               </span>
               <span aria-hidden className="mt-1 block h-1.5 rounded-full bg-surface-2"><span className="block h-full rounded-full" style={{ width: `${share}%`, background: STATUS_COLOR[s.key as Status] }} /></span>
             </Link>

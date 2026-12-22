@@ -20,7 +20,7 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `POST imports/{id}/discard` | Discard own preview or failed batch; its rows are purged | publish_data |
 | `POST snapshots/{id}/restore` (`expected_revision`) | Make a retained publication active again as a new revision; uses no history slot. 422 `not_restorable`, `already_active` | Super Admin |
 | `GET quality/summary`, `GET quality/` (`revision` required; filters as issues) | Data Quality for the active snapshot. 409 `stale_revision`, `no_data` | view_plan |
-| `GET plan/overview` | KPIs, readiness chart, critical materials, suppliers | any |
+| `GET plan/overview?revision&first&last` | Readiness and action counts, orders by Start month, top 10 critical materials, top 8 overdue suppliers, receipts by origin, orders awaiting confirmation | any |
 | `GET plan/materials` (`search`, `category`, `uom`, `flag`; `scope=stock_only` for unplanned stock) | Material Plan and Explorer list, with periods | view_plan |
 | `GET plan/material?code&uom`, `GET plan/material/demand?code&uom`, `GET plan/material/period?code&uom&start` | Material detail with receipts and allocation; demand in FIFO order; how one period's balance was made, with source rows | view_plan |
 | `GET plan/orders` (`search`, `group`, `sec`, `state`, `status`, `material`, `awaiting`, `one_blocker`, `overlap`), `GET plan/order?ref` | MO Readiness with `status_counts`, and order detail | view_plan |
@@ -38,7 +38,7 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `GET tasks/` (`view` mine/team/completed, `search`), `POST tasks/`, `GET tasks/people`, `GET tasks/{id}` | Team tasks with pending days and total age. 409 `task_exists` when the same follow-up already has an open task | participate_tasks |
 | `POST tasks/{id}/comment` (`body`) | Comment; never resets a clock | participate_tasks |
 | `POST tasks/{id}/assign` (`holder`, `assignee`, `note`), `POST tasks/{id}/complete` (`holder`, `note`) | Hand over or complete. `holder` is who held it on the user's screen: 409 `stale_record`, `already_completed`; 422 `not_holder` | the holder or task_manager |
-| `GET notifications`, `POST notifications/read` | In-app notifications | own |
+| `GET notifications/`, `POST notifications/read` with `id` or `up_to` | Latest 30 in-app notifications and the unread count | own |
 | `GET search?q=` | Command palette, grouped by record type | any |
 | `GET health` | Liveness and dependencies | public |
 

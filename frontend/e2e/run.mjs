@@ -173,6 +173,21 @@ try {
   await eng.locator("tbody tr").first().waitFor();
   await eng.screenshot({ path: `${SHOTS}/shortages-dark.png` });
 
+  console.log("Overview");
+  await owner.getByRole("link", { name: "Overview" }).click();
+  const figures = owner.getByRole("list", { name: "Key figures" });
+  await see(figures, "the key figures are shown");
+  await owner.screenshot({ path: `${SHOTS}/overview-light.png`, fullPage: true });
+  const figure = figures.getByRole("link", { name: /Ready now/ });
+  const readyOrders = Number((await figure.innerText()).match(/\d+/)[0]);
+  await figure.click();
+  await owner.waitForURL(/mo-readiness.*status=ready_now/);
+  await owner.locator("tbody tr").first().waitFor();
+  ok(readyOrders > 0 && (await owner.locator("tbody tr").count()) === readyOrders, `the figure opens exactly its ${readyOrders} orders`);
+  await eng.goto(`${BASE}/`);
+  await see(eng.getByRole("list", { name: "Key figures" }), "every user has the Overview");
+  await eng.screenshot({ path: `${SHOTS}/overview-dark.png`, fullPage: true });
+
   console.log("Procurement follow-up and tasks");
   await owner.getByRole("link", { name: "Procurement Follow-up" }).click();
   await owner.getByRole("button", { name: /^Details for/ }).first().click();
@@ -183,8 +198,10 @@ try {
   await owner.getByRole("button", { name: "Create task", exact: true }).click();
   await see(owner.getByRole("button", { name: "With Engineer One" }), "the line shows who has its task");
   await owner.screenshot({ path: `${SHOTS}/procurement-light.png` });
-  await eng.goto(`${BASE}/tasks`);
-  await eng.getByRole("button", { name: taskTitle }).click();
+  await eng.goto(`${BASE}/`);
+  await eng.getByRole("button", { name: /^Notifications, \d+ unread/ }).click();
+  await eng.getByRole("button", { name: /Plant Owner assigned you/ }).click();
+  await see(eng.getByRole("dialog").getByRole("textbox", { name: "Comment" }), "a notification opens the assigned task");
   await eng.getByRole("textbox", { name: "Comment" }).fill("Called the supplier");
   await eng.getByRole("button", { name: "Add comment" }).click();
   await see(eng.getByText("Called the supplier").last(), "the engineer sees and comments on the task");
@@ -192,6 +209,11 @@ try {
   await eng.getByRole("button", { name: "Complete task" }).click();
   await see(eng.getByText("Engineer One completed the task."), "the person holding it completes it");
   await owner.goto(`${BASE}/tasks?view=completed`);
+  await owner.getByRole("button", { name: /^Notifications, \d+ unread/ }).click();
+  await see(owner.getByRole("button", { name: /Engineer One commented on/ }), "the creator is told about the comment");
+  await owner.getByRole("button", { name: "Mark all as read" }).click();
+  await see(owner.getByRole("button", { name: "Notifications", exact: true }), "notifications can be marked as read");
+  await owner.keyboard.press("Escape");
   await see(owner.getByRole("button", { name: taskTitle }), "completed tasks are kept");
 
   console.log("Reports and Excel");
@@ -284,6 +306,10 @@ try {
   await see(mobile.getByText("Recent uploads"), "Data Center works on a phone");
   await mobile.screenshot({ path: `${SHOTS}/data-center-mobile.png`, fullPage: true });
 
+  await mobile.goto(`${BASE}/`);
+  await see(mobile.getByRole("list", { name: "Key figures" }), "the Overview works on a phone");
+  ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and fits its width");
+  await mobile.screenshot({ path: `${SHOTS}/overview-mobile.png`, fullPage: true });
   await mobile.goto(`${BASE}/mo-readiness`);
   await mobile.locator("tbody button").first().click();
   await see(mobile.getByRole("dialog").getByText("Expected ready"), "order details open on a phone");

@@ -37,9 +37,14 @@
 - Synthetic plant-size timing: Shortage Analysis 4 s, MO Readiness (9,299 orders) 2 s, twelve months by week 9 s.
 - Tests: 149 backend, 41 frontend unit, 61-check browser e2e. Not yet run on the real Odoo export.
 
+- Phase 7 Overview and notifications done: six linked key figures, orders by Start month and readiness (with a table view), critical materials, overdue suppliers, local and import receipts, orders awaiting confirmation, and the age of the snapshot. Every number opens the records behind it for the same period. No trends are shown, because the data has none.
+- Notifications in the top bar: new planning data, a task assigned to me, a comment on a task I hold or created. The list refreshes every minute.
+- Synthetic plant-size timing: Overview 0.15 s for the common periods, 4–5 s the first time a custom period is chosen.
+- Tests: 158 backend, 45 frontend unit, 69-check browser e2e. Not yet run on the real Odoo export.
+
 ## Open items
 - Pending scenarios listed in `ACCEPTANCE_TESTS.md`.
 - QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm with the owner when the real export is run again.
-- Phase 7 (Overview dashboard and notifications) next. Favorites, quick filters and record search in Ctrl+K are Phase 8.
+- Phase 8 next: record search in Ctrl+K, favorites, quick filters, Explain This Number, last missing material.
 - Abandoned previews are expired and purged when the Data Center is next opened or used; a scheduled clean-up can be added in Phase 9.
 - Photo profile field (proposed in the handover) is not implemented yet.

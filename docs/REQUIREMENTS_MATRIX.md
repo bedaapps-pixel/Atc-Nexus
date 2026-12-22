@@ -21,7 +21,7 @@
 | C43 verify supply | C43, Q5 | `allocation`, `DemandResult.supply_affected` | Test 7, undercount test | Done |
 | Procurement actions | MASTER §19 | `procurement.material_actions` | Annex D, cable, bushing | Done |
 | Procurement follow-up workspace | MASTER §25 | `apps/planning/procurement.py`, `ProcurementPage` | `test_procurement.py`, Vitest, e2e | Done |
-| Team tasks, clocks, handover history | MASTER §28 | `apps/tasks`, `TasksPage`, `TaskView` | `test_tasks.py`, Vitest, e2e | Done; notifications in Phase 7 |
+| Team tasks, clocks, handover history | MASTER §28 | `apps/tasks`, `TasksPage`, `TaskView` | `test_tasks.py`, Vitest, e2e | Done |
 | Global exclusions | C40–C42 | `readiness.assess`, `procurement` | A49, `test_exclusion_changes_readiness_and_actions_only`, e2e | Done |
 | Workbook validation | MASTER §9 | `ingest.workbooks` | ingest tests | Done (engine) |
 | Snapshot publish/restore, revisions | MASTER §10 | `apps/snapshots`, `apps/planning`, Data Center screens | I02, I03, I04 | Done |
@@ -33,5 +33,5 @@
 | MO Readiness workspace and side panel | MASTER §23 | `queries.order_rows`, `ReadinessPage`, `OrderView` | `test_order_list_filters_and_counts`, `test_order_detail_shows_blocking_first_with_child_orders`, e2e | Done |
 | Shortage Analysis | MASTER §24 | `queries.shortage_rows`, `ShortagesPage` | `test_shortages_keep_plant_wide_quantities_under_filters` | Done |
 | Report center, Excel layouts, saved reports, Excel button on every planning screen | MASTER §27 | `apps/reporting`, `ReportsPage`, `ExportButton` | `test_reports.py`, `reports.test.tsx`, e2e | Done |
-| Dashboard, notifications | MASTER §20 | frontend + apps | — | Pending |
+| Dashboard, notifications | MASTER §20 | `planning/overview.py`, `apps/notifications`, `OverviewPage`, `NotificationsMenu` | `test_overview.py`, Vitest, e2e | Done |
 | Docker, Nginx, backups | MASTER §36, Q9 | `docker-compose.yml`, `frontend/nginx.conf`, `docs/DEPLOYMENT.md` | `scripts/docker-smoke.sh` in CI | Done (not deployed) |

@@ -15,9 +15,9 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
   return (
     <>
       <div className="overflow-x-auto">
-        <ol className="flex min-w-fit items-end gap-2 sm:gap-4" aria-label="Orders by Start month and readiness">
+        <ol className="flex min-w-fit items-end gap-1.5 sm:gap-4" aria-label="Orders by Start month and readiness">
           {months.map((m, i) => (
-            <li key={m.month} className="flex min-w-14 flex-1 flex-col items-center">
+            <li key={m.month} className="flex min-w-10 flex-1 flex-col items-center">
               <span className="num text-xs font-medium">{n(totals[i]!)}</span>
               <div className="mt-1 flex h-52 w-full max-w-14 flex-col justify-end gap-0.5">
                 {[...READINESS].reverse().map((s) => {
@@ -36,7 +36,7 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
                   );
                 })}
               </div>
-              <span className="mt-1.5 w-full border-t border-border pt-1 text-center text-xs text-muted">{m.label}</span>
+              <span className="mt-1.5 w-full border-t border-border pt-1 text-center text-xs text-muted">{m.label.split(" ").map((part) => <span key={part} className="block sm:inline">{part} </span>)}</span>
             </li>
           ))}
         </ol>
