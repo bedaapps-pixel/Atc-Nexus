@@ -113,7 +113,7 @@ Wrong data published, but the application is fine? Do not restore a backup: a Su
 | Disk | `df -h /var/lib/docker /var/backups` | above 80 % |
 | Backup | newest folder in `/var/backups/atc-nexus` | older than a day |
 
-When someone finds the application slow, `docker compose logs --since 1h nexus-web | grep /api/` shows two times for each request: `total` and `backend`, in seconds. A high `backend` is the server; a `total` far above it is the visitor's connection.
+When someone finds the application slow, `docker compose logs --since 1h nexus-web | grep /api/` shows two times for each request: `total` and `backend`, in seconds. A high `backend` is the server. Traefik takes the answer at once and passes it on, so the way to the visitor is in neither: when both are low, the wait is their connection or browser.
 
 Without a monitoring system, cron can write failures to the system log:
 ```cron

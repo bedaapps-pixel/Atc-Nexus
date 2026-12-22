@@ -96,6 +96,9 @@ CELERY_TASK_TIME_LIMIT = 60 * 30
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TIMEZONE = "Asia/Riyadh"
 # The worker container also runs the clock (celery worker --beat), so there must be only one of it.
+# It keeps its times in memory: they only count minutes since the start, and the file Celery writes by default stopped
+# the clock on 22 December 2026 ("sqlite3.OperationalError: locking protocol") while the worker went on without it.
+CELERY_BEAT_SCHEDULER = "celery.beat:Scheduler"
 CELERY_BEAT_SCHEDULE = {
     "heartbeat": {"task": "core.heartbeat", "schedule": 60},
     "housekeeping": {"task": "core.housekeeping", "schedule": 60 * 30},
