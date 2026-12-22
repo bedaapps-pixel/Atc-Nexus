@@ -83,20 +83,27 @@ class TaskView(APIView):
         return dict(data.validated_data)
 
 
+def task_rows(user, params):
+    """One view of the task list; the screen and its Excel export both read it."""
+    completed = params.get("view") == "completed"
+    rows = Task.objects.filter(completed_at__isnull=not completed)
+    if params.get("view") == "mine":
+        rows = rows.filter(assignee=user)
+    if term := params.get("search", "").strip():
+        match = Q()
+        for field in ("title", "description", "material_code", "order_ref", "po", "assignee__full_name"):
+            match |= Q(**{f"{field}__icontains": term})
+        rows = rows.filter(match)
+    order = ["-completed_at", "-id"] if completed else ["assigned_at", "id"]
+    return rows.select_related(*PEOPLE).order_by(*order)
+
+
 class Tasks(TaskView):
     def get(self, request):
-        q = request.query_params
         open_tasks = Task.objects.filter(completed_at__isnull=True)
         mine = open_tasks.filter(assignee=request.user)
-        rows = {"mine": mine, "completed": Task.objects.filter(completed_at__isnull=False)}.get(q.get("view"), open_tasks)
-        if term := q.get("search", "").strip():
-            match = Q()
-            for field in ("title", "description", "material_code", "order_ref", "po", "assignee__full_name"):
-                match |= Q(**{f"{field}__icontains": term})
-            rows = rows.filter(match)
-        order = ["-completed_at", "-id"] if q.get("view") == "completed" else ["assigned_at", "id"]
         paginator = Pagination()
-        page = paginator.paginate_queryset(rows.select_related(*PEOPLE).order_by(*order), request, view=self)
+        page = paginator.paginate_queryset(task_rows(request.user, request.query_params), request, view=self)
         response = paginator.get_paginated_response([payload(t, request.user) for t in page])
         response.data["counts"] = {"mine": mine.count(), "team": open_tasks.count()}
         return response

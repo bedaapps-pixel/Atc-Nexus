@@ -14,5 +14,6 @@ urlpatterns = [
     path("api/v1/plan/", include(planning_urls.plan)),
     path("api/v1/procurement/", include(planning_urls.procurement)),
     path("api/v1/tasks/", include("apps.tasks.urls")),
+    path("api/v1/reports/", include("apps.reporting.urls")),
     path("api/v1/exclusions/", include(planning_urls.exclusions)),
 ]

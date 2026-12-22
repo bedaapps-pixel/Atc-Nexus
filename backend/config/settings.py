@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.snapshots",
     "apps.planning",
     "apps.tasks",
+    "apps.reporting",
 ]
 
 MIDDLEWARE = [
