@@ -109,7 +109,7 @@ try {
   await eng.getByLabel("Workbooks").setInputFiles(workbookSet("set1"));
   await eng.getByRole("button", { name: /Upload and calculate/ }).click();
   await eng.getByText("Detected workbooks").waitFor({ timeout: 60_000 });
-  await see(eng.getByText("Manufacturing orders").first(), "roles detected from columns");
+  await see(eng.getByText("Manufacturing orders").filter({ visible: true }), "roles detected from columns");
   await see(eng.getByText("This will be the first publication."), "preview compares with active data");
   await see(eng.getByText("Validation report"), "validation report listed");
   await eng.screenshot({ path: `${SHOTS}/data-center-preview-dark.png`, fullPage: true });
@@ -240,6 +240,9 @@ try {
   await eng.getByRole("button", { name: /Plant Owner assigned you/ }).click();
   await see(eng.getByRole("dialog").getByRole("textbox", { name: "Comment" }), "a notification opens the assigned task");
   await eng.getByRole("textbox", { name: "Comment" }).fill("Called the supplier");
+  await eng.getByRole("button", { name: "Make wider" }).click();
+  await eng.getByRole("button", { name: "Make narrower" }).click();
+  ok((await eng.getByRole("textbox", { name: "Comment" }).inputValue()) === "Called the supplier", "changing the width of the details keeps what was typed");
   await eng.getByRole("button", { name: "Add comment" }).click();
   await see(eng.getByText("Called the supplier").last(), "the engineer sees and comments on the task");
   await eng.screenshot({ path: `${SHOTS}/task-dark.png` });

@@ -65,7 +65,7 @@ export function ImportSteps({ steps }: { steps: ImportStep[] }) {
               <span className={cn("text-[13px] leading-4", s.state === "todo" ? "text-muted" : "font-medium")}>{s.label}</span>
               <span className="sr-only">, {SPOKEN[s.state]}</span>
             </span>
-            {s.note && <span className="num mt-0.5 block truncate pl-[26px] text-xs text-muted max-md:hidden" title={s.note}>{s.note}</span>}
+            {s.note && <span className="num mt-0.5 block pl-[26px] text-xs text-muted max-md:hidden">{s.note}</span>}
           </li>
         ))}
       </ol>

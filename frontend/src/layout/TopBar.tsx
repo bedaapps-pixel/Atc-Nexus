@@ -68,7 +68,7 @@ export function TopBar() {
 function About({ title, text }: { title: string; text: string }) {
   return (
     <Popover.Root>
-      <Popover.Trigger aria-label={`About ${title}`} className="shrink-0 rounded p-1 text-muted hover:bg-surface-2 hover:text-text">
+      <Popover.Trigger aria-label={`About ${title}`} className="shrink-0 rounded p-[5px] text-muted hover:bg-surface-2 hover:text-text">
         <Info className="size-3.5" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>

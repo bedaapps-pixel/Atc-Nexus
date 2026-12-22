@@ -10,7 +10,9 @@ export type PanelEntry =
   | { kind: "task"; id: number; title: string }
   | { kind: "period"; code: string; uom: string; start: string; range: RangeValue };
 
-type Placed = PanelEntry & { scroll: number };
+/** `visit` tells two openings of the same record apart. */
+type Placed = PanelEntry & { scroll: number; visit: number };
+let visits = 0;
 
 interface PanelState {
   stack: Placed[];
@@ -33,9 +35,9 @@ export const usePanel = create<PanelState>((set) => ({
   stack: [],
   wide: false,
   opener: null,
-  open: (entry) => set({ stack: [{ ...entry, scroll: 0 }], opener: document.activeElement }),
+  open: (entry) => set({ stack: [{ ...entry, scroll: 0, visit: ++visits }], opener: document.activeElement }),
   push: (entry, scroll) =>
-    set((s) => ({ stack: [...s.stack.map((e, i) => (i === s.stack.length - 1 ? { ...e, scroll } : e)), { ...entry, scroll: 0 }] })),
+    set((s) => ({ stack: [...s.stack.map((e, i) => (i === s.stack.length - 1 ? { ...e, scroll } : e)), { ...entry, scroll: 0, visit: ++visits }] })),
   back: () => set((s) => ({ stack: s.stack.slice(0, -1) })),
   close: () => set({ stack: [] }),
   toggleWide: () => set((s) => ({ wide: !s.wide })),

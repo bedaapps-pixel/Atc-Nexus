@@ -42,13 +42,13 @@ export function HistoryPage() {
   }
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid gap-4 *:min-w-0 xl:grid-cols-[minmax(0,1fr)_320px]">
       <Card>
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-semibold">Publications</h2>
           <p className="text-xs text-muted">The ten latest are kept and can be restored; older ones are archived without their calculated data.</p>
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Publications">
           <table className="w-full text-[13px]">
             <caption className="sr-only">Publications</caption>
             <thead className="border-b border-border-strong text-left text-xs text-muted">

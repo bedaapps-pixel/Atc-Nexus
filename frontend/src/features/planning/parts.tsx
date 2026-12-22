@@ -84,7 +84,7 @@ export function CopyButton({ value, small }: { value: string; small?: boolean })
     return () => clearTimeout(t);
   }, [done]);
   return (
-    <Button variant="ghost" size="icon" className={cn(small && "size-6 text-muted [&_svg]:size-3.5")} aria-label={done ? "Copied" : `Copy ${value}`} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
+    <Button variant="ghost" size="icon" className={cn(small && "size-6 shrink-0 text-muted [&_svg]:size-3.5")} aria-label={done ? "Copied" : `Copy ${value}`} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
       {done ? <Check /> : <Copy />}
     </Button>
   );
@@ -136,7 +136,7 @@ export interface Col<T> {
 export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", bare, detail }: { bare?: boolean; detail?: (row: T) => React.ReactNode; caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <div className={cn("overflow-x-auto", !bare && "rounded-lg border border-border")} tabIndex={0} role="region" aria-label={caption}>
+    <div className={cn("relative overflow-x-auto", !bare && "rounded-lg border border-border")} tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full text-[13px]">
         <caption className="sr-only">{caption}</caption>
         <thead>

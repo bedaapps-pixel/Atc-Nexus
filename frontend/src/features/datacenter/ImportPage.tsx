@@ -64,7 +64,9 @@ export function ImportPage() {
   return (
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0">
-        {selected === null ? <UploadCard onUploaded={(b) => select(b.id)} /> : <BatchPanel id={selected} onClose={() => select(null)} />}
+        {/* Kept while a batch is open, so chosen files and an upload under way are not lost. */}
+        <div hidden={selected !== null}><UploadCard onUploaded={(b) => select(b.id)} /></div>
+        {selected !== null && <BatchPanel id={selected} onClose={() => select(null)} />}
       </div>
       <Card>
         <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Recent uploads</h2>
@@ -163,7 +165,11 @@ function UploadCard({ onUploaded }: { onUploaded: (b: Batch) => void }) {
           toast.success("Upload received. Validating and calculating.");
           onUploaded(batch);
         },
-        onError: (err) => setError(err instanceof ApiError ? err.message : "Upload failed."),
+        onError: (err) => {
+          const message = err instanceof ApiError ? err.message : "Upload failed.";
+          setError(message);
+          toast.error(message);
+        },
       },
     );
   };
@@ -242,9 +248,9 @@ function UploadCard({ onUploaded }: { onUploaded: (b: Batch) => void }) {
           <h2 className="text-sm font-semibold">What to export from Odoo</h2>
           <dl className="mt-2 divide-y divide-border">
             {WORKBOOKS.map(({ role, note }) => (
-              <div key={role} className="flex gap-3 py-2 text-[13px]">
-                <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-excel" aria-hidden />
-                <div><dt className="font-medium">{ROLE_LABEL[role]}</dt><dd className="text-xs text-muted">{note}</dd></div>
+              <div key={role} className="py-2 text-[13px]">
+                <dt className="flex items-center gap-2 font-medium"><FileSpreadsheet className="size-4 shrink-0 text-excel" aria-hidden />{ROLE_LABEL[role]}</dt>
+                <dd className="pl-6 text-xs text-muted">{note}</dd>
               </div>
             ))}
           </dl>
@@ -308,7 +314,7 @@ function StatusMessage({ batch: b }: { batch: BatchDetail }) {
     published: `Published as revision ${b.revision}.`,
   };
   const published = b.status === "published";
-  const live = published && active?.revision === b.revision;
+  const live = published && active?.batch?.id === b.id; // A restore gives it a new revision.
   const Icon = published ? CheckCircle2 : b.status === "failed" || b.status === "error" ? XCircle : Info;
   const tone = published ? "border-success/40 bg-success/10" : Icon === XCircle ? "border-danger/40 bg-danger/10" : "border-border bg-surface-2";
   return (

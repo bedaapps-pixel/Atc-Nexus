@@ -212,18 +212,21 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
           <thead className="sticky top-0 z-20">
             {grouped && (
               <tr>
-                {leadCells > 0 && <th colSpan={leadCells} className="sticky left-0 z-30 bg-surface" />}
-                {groups.map((g) => (
-                  <th
-                    key={g.id}
-                    colSpan={g.span}
-                    scope={g.label ? "colgroup" : undefined}
-                    className={cn("h-7 bg-surface px-2 text-left text-xs font-semibold", g.label && "border-b border-l border-border", g.pinned && "sticky z-30 border-r border-border")}
-                    style={g.pinned ? { left: lead } : undefined}
-                  >
-                    {g.label && <span className="sticky inline-block" style={{ left: left + 8 }}>{g.label}</span>}
-                  </th>
-                ))}
+                {leadCells > 0 && <td colSpan={leadCells} className="sticky left-0 z-30 bg-surface" />}
+                {groups.map((g) => {
+                  const Cell = g.label ? "th" : "td";
+                  return (
+                    <Cell
+                      key={g.id}
+                      colSpan={g.span}
+                      scope={g.label ? "colgroup" : undefined}
+                      className={cn("h-7 bg-surface px-2 text-left text-xs font-semibold", g.label && "border-b border-l border-border", g.pinned && "sticky z-30 border-r border-border")}
+                      style={g.pinned ? { left: lead } : undefined}
+                    >
+                      {g.label && <span className="sticky inline-block" style={{ left: left + 8 }}>{g.label}</span>}
+                    </Cell>
+                  );
+                })}
               </tr>
             )}
             <tr>
@@ -232,7 +235,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                   <input
                     type="checkbox"
                     aria-label="Select all rows on this page"
-                    className="size-3.5 align-middle"
+                    className="size-3.5 align-middle pointer-coarse:size-6"
                     disabled={rows.length === 0}
                     checked={rows.length > 0 && selected.length === rows.length}
                     ref={(el) => { if (el) el.indeterminate = selected.length > 0 && selected.length < rows.length; }}
@@ -305,7 +308,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                   <tr className="group/row" aria-current={key === current || undefined}>
                     {selectable && (
                       <td className={cn("sticky left-0 z-10 border-b border-border text-center", tint)}>
-                        <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle" checked={isChosen} onChange={() => toggle(key)} />
+                        <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle pointer-coarse:size-6" checked={isChosen} onChange={() => toggle(key)} />
                       </td>
                     )}
                     {expanded && (

@@ -16,7 +16,6 @@ import { ActionBadge, FilterBar, LinkButton, MaterialCell, periodColumns, PlanEr
 const MORE = ["category", "group", "sec", "supplier", "origin", "excluded"];
 const KEYS = ["search", "action", ...MORE];
 const NONE: PeriodHeader[] = [];
-const affectedUrl = (r: ShortageRow) => `/mo-readiness?${new URLSearchParams({ material: r.code, last: "11" })}`;
 
 export function ShortagesPage() {
   const filters = useFilters();
@@ -56,7 +55,7 @@ export function ShortagesPage() {
       act("expedite", "Expedite", "expedite", (r) => r.expedite, "expedite"),
       act("overdue", "Overdue", "late", (r) => r.overdue, "overdue"),
       n("shortage", "Shortage", (r) => r.shortage, undefined, "shortage"),
-      { id: "affected", header: "Affected orders", sort: "affected", width: 130, align: "right", copy: (r) => String(r.affected_count), cell: (r) => <Link className="hover:underline" to={affectedUrl(r)} aria-label={`Orders affected by ${r.code}: ${r.affected_count}`}>{r.affected_count}</Link> },
+      { id: "affected", header: "Affected orders", sort: "affected", width: 130, align: "right", copy: (r) => String(r.affected_count), cell: (r) => r.affected_count },
       { id: "need", header: "Earliest need", sort: "earliest_need", width: 124, copy: (r) => r.earliest_need, cell: (r) => <span className="num">{formatDate(r.earliest_need)}</span> },
       n("on_hand", "On hand", (r) => r.on_hand, "on_hand"),
       n("hold", "QC hold", (r) => r.hold, "hold"),
@@ -114,7 +113,7 @@ export function ShortagesPage() {
                 <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
                   <Item term={`Affected orders (${r.affected_count})`}>
                     <OrderLinks refs={r.affected_orders} onOpen={(ref) => open({ kind: "order", ref, range })} />
-                    {r.affected_count > r.affected_orders.length && <Link className="link" to={affectedUrl(r)}>See all in MO Readiness</Link>}
+                    <Link className="link inline-block leading-6" to={`/mo-readiness?${new URLSearchParams({ material: r.code, last: "11" })}`}>All orders that use it in 12 months</Link>
                   </Item>
                   <Item term="Purchase orders">
                     {r.pos.length ? <span className="flex flex-wrap gap-x-2">{r.pos.map((po) => <LinkButton key={po} onClick={() => open({ kind: "receipts", by: "po", value: po, range })}>{po}</LinkButton>)}</span> : "—"}

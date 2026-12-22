@@ -239,7 +239,7 @@ export function OrderLinks({ refs, onOpen }: { refs: (string | { ref: string; qt
   if (refs.length === 0) return <span className="text-muted">—</span>;
   const shown = all ? refs : refs.slice(0, 5);
   return (
-    <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+    <span className="flex flex-wrap gap-x-3 leading-6 [&_button]:min-h-6 pointer-coarse:leading-9 pointer-coarse:[&_button]:min-h-9">
       {shown.map((r, i) => {
         const { ref, qty } = typeof r === "string" ? { ref: r, qty: undefined } : r;
         return <span key={`${ref} ${i}`} className="whitespace-nowrap"><LinkButton onClick={() => onOpen(ref)}>{ref}</LinkButton>{qty !== undefined && <span className="num text-muted"> {formatQty(qty)}</span>}</span>;

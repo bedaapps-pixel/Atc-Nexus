@@ -5,6 +5,8 @@ import { MiniTable } from "@/features/planning/parts";
 import { listUrl, type Overview } from "./api";
 import { STATUS_COLOR } from "./colors";
 
+const segmentUrl = (m: Overview["months"][number], status: string) => listUrl("/mo-readiness", { first: m.offset, last: m.offset }, { status });
+
 /** Orders per Start month, stacked by readiness, as tall as its card. Every segment opens the orders it counts. */
 export function ReadinessChart({ months }: { months: Overview["months"] }) {
   const totals = months.map((m) => Object.values(m.counts).reduce((a, b) => a + b, 0));
@@ -24,7 +26,7 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
                   return (
                     <Tooltip key={s.key} content={label} side="right">
                       <Link
-                        to={listUrl("/mo-readiness", { first: m.offset, last: m.offset }, { status: s.key })}
+                        to={segmentUrl(m, s.key)}
                         aria-label={label}
                         className="block min-h-1 rounded-[3px] hover:opacity-80"
                         style={{ flex: `${count} 0 0px`, background: STATUS_COLOR[s.key] }}
@@ -47,7 +49,7 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
             rowKey={(m) => m.month}
             columns={[
               { header: "Month", cell: (m) => <span className="whitespace-nowrap">{m.label}</span> },
-              ...READINESS.map((s) => ({ header: s.label, right: true, cell: (m: Overview["months"][number]) => formatCount(m.counts[s.key] ?? 0) })),
+              ...READINESS.map((s) => ({ header: s.label, right: true, cell: (m: Overview["months"][number]) => <Link className="link" to={segmentUrl(m, s.key)}>{formatCount(m.counts[s.key] ?? 0)}</Link> })),
             ]}
           />
         </div>
