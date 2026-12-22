@@ -48,7 +48,7 @@
 - Tests: 172 backend, 49 frontend unit, 75-check browser e2e. Not yet run on the real Odoo export.
 
 - Redesign done (phases A to G): shell and Overview, then the planning screens with details beside the table, procurement, the seven-step import, and the review for light, dark, phone and keyboard. No calculation, database or API change; the figures of the real 16 December export are the same on the new screens.
-- Tests: 247 backend, 59 frontend unit, 108-check browser e2e.
+- Tests: 285 backend, 59 frontend unit, 108-check browser e2e.
 
 ## Open items
 - Opening a report in Microsoft Excel.
