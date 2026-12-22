@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/data-grid";
 import { Spinner } from "@/components/ui/states";
 import { formatDate, formatQty } from "@/lib/format";
-import { type DemandRow, type Lot, type MaterialDetail, type Paged, type PeriodCell, type Qty, type RangeValue, type Source, usePlan } from "./api";
-import type { MaterialSection, PanelEntry } from "./panel";
-import { LinkButton, MiniTable, OrderLinks, PlanError, QtyButton, QtyText, ReceiptsLink, Section, SECTION_ROOM, Stats, StatusBadge, SupplyBadge, UsableDate } from "./parts";
+import { type DemandRow, type Lot, type MaterialDetail, type Paged, type PlanPeriod, type Qty, type RangeValue, receiptName, type Source, usePlan } from "./api";
+import { materialSum } from "./materialSums";
+import type { MaterialFigure, MaterialSection, PanelEntry, PeriodMeasure } from "./panel";
+import { BalanceButton, LinkButton, MiniTable, OrderLinks, PlanError, QtyButton, QtyText, ReceiptsLink, Section, SECTION_ROOM, Stats, StatusBadge, SupplyBadge, UsableDate } from "./parts";
 import { ProjectionChart } from "./ProjectionChart";
+import { Sum } from "./Sum";
 
 export function sourceText(s: Source): string {
   if (s.kind === "stock") return `${formatQty(s.qty)} from opening stock`;
-  const where = [s.receipt?.po, s.receipt?.transfer].filter(Boolean).join(" / ") || "a receipt";
+  const where = receiptName(s.receipt);
   return s.kind === "overdue" ? `${formatQty(s.qty)} from ${where}, overdue and unconfirmed` : `${formatQty(s.qty)} from ${where}, usable ${formatDate(s.usable)}`;
 }
 
@@ -48,30 +50,40 @@ interface MaterialProps {
   code: string;
   uom: string;
   range: RangeValue;
-  /** Starts at this section, for example the one that explains the quantity that was selected. */
-  section?: MaterialSection;
-  /** Changes each time the panel is asked for a section, also the same one again. */
+  /** Opens with the sum of this total. */
+  figure?: MaterialFigure;
+  /** Changes each time the panel is asked for a total, also the same one again. */
   visit?: number;
   go: (entry: PanelEntry) => void;
 }
 
 /** Everything known about one material and unit: stock, projection, demand in FIFO order, receipts, and which supply goes to which order. */
-export function MaterialView({ code, uom, range, section, visit, go }: MaterialProps) {
+export function MaterialView({ code, uom, range, figure: asked, visit, go }: MaterialProps) {
+  const [figure, setFigure] = useState(asked);
+  const [seen, setSeen] = useState(visit);
+  if (seen !== visit) {
+    setSeen(visit);
+    setFigure(asked);
+  }
   const [page, setPage] = useState(1);
   const root = useRef<HTMLDivElement>(null);
   const key = { code, uom };
   const detail = usePlan<MaterialDetail>("material", { ...key, ...range });
   const demand = usePlan<Paged<DemandRow>>("material/demand", { ...key, page, page_size: DEMAND_PAGE });
   const show = (id: string) => root.current?.querySelector(`[data-section=${id}]`)?.scrollIntoView?.({ block: "start" });
-  const ready = !detail.isPending && !demand.isPending;
-  useEffect(() => {
-    if (ready && section && section !== "summary") show(section);
-  }, [ready, section, visit]);
   if (detail.isPending) return <Spinner />;
   if (detail.isError) return <PlanError error={detail.error} onRetry={() => detail.refetch()} />;
   const m = detail.data;
   const known = m.status === "ok";
-  const explain = (start: string) => go({ kind: "period", code, uom, start, range });
+  const explain = (start: string, measure?: PeriodMeasure) => go({ kind: "period", code, uom, start, range, measure });
+  const total = (key: MaterialFigure, label: string, value: Qty, tone?: "shortage") => ({
+    label,
+    value: <QtyButton quiet value={value} tone={tone} label={label} expanded={figure === key} onClick={() => setFigure(figure === key ? undefined : key)} />,
+  });
+  const sum = figure && materialSum(m, figure);
+  const measured = (header: string, measure: PeriodMeasure & keyof PlanPeriod, tone?: "shortage") => ({
+    header, right: true, cell: (p: PlanPeriod) => <QtyButton quiet value={p[measure]} tone={tone} label={`${header} ${p.start}`} onClick={() => explain(p.start, measure)} />,
+  });
   const openOrder = (ref: string) => go({ kind: "order", ref, range });
   // The orders served from stock are known here only when the whole demand list is on one page.
   const fromStock = demand.data && demand.data.count <= DEMAND_PAGE
@@ -98,14 +110,20 @@ export function MaterialView({ code, uom, range, section, visit, go }: MaterialP
           items={[
             { label: "On hand", value: formatQty(m.on_hand) },
             { label: "QC hold", value: formatQty(m.hold) },
-            { label: "Available opening", value: formatQty(m.opening) },
-            { label: "Allocated stock", value: formatQty(m.allocated_stock) },
-            { label: "Total demand", value: formatQty(m.demand_total) },
-            { label: "Incoming", value: formatQty(m.incoming) },
-            { label: "Of which conditional", value: formatQty(m.incoming_conditional) },
-            { label: "Uncovered", value: known ? <QtyText value={m.uncovered} tone="shortage" /> : formatQty(null) },
+            total("opening", "Available opening", m.opening),
+            total("allocated", "Allocated stock", m.allocated_stock),
+            total("demand", "Total demand", m.demand_total),
+            total("incoming", "Incoming", m.incoming),
+            total("conditional", "Overdue, not confirmed", m.incoming_conditional),
+            total("uncovered", "Uncovered", known ? m.uncovered : null, "shortage"),
           ]}
         />
+        {sum && (
+          <div className="mt-2 rounded-lg bg-surface-2 px-3 py-1">
+            <Sum caption={`${sum.steps.at(-1)!.label} calculation`} steps={sum.steps} uom={uom} />
+            {sum.rows && <LinkButton className="mb-1.5 text-[13px]" onClick={() => show(sum.rows!)}>See the rows behind it</LinkButton>}
+          </div>
+        )}
         {m.stock_rows.length > 0 && (
           <p className="num mt-2 text-xs text-muted">Available opening is on hand less QC hold. From the workbooks: {m.stock_rows.map((r) => `${r.kind === "stock" ? "stock" : "HM01 hold"} row ${r.row}, ${formatQty(r.on_hand)}`).join("; ")}.</p>
         )}
@@ -118,18 +136,18 @@ export function MaterialView({ code, uom, range, section, visit, go }: MaterialP
       <Section id="projection" title="Projection" note="Balances carry forward and include earlier commitments. Select a balance to see how it was made.">
         <div className="grid items-start gap-3 *:min-w-0 @5xl:grid-cols-2">
           <ProjectionChart headers={m.period_headers} periods={m.periods} uom={uom} />
-          <MiniTable<PeriodCell>
+          <MiniTable<PlanPeriod>
             caption="Projection by period"
             rows={m.periods}
             rowKey={(p) => p.start}
             columns={[
               { header: "Period", cell: (p) => <LinkButton onClick={() => explain(p.start)}>{m.period_headers.find((h) => h.start === p.start)?.label}</LinkButton> },
-              { header: "Opening", right: true, cell: (p) => <QtyText value={p.opening} /> },
-              { header: "Demand", right: true, cell: (p) => <QtyText value={p.demand} /> },
-              { header: "Confirmed", right: true, cell: (p) => <QtyText value={p.incoming_dated} /> },
-              { header: "Conditional", right: true, cell: (p) => <QtyText value={p.incoming_conditional} /> },
-              { header: "Shortage", right: true, cell: (p) => <QtyText value={p.shortage} tone="shortage" /> },
-              { header: "Balance", right: true, cell: (p) => <QtyButton value={p.closing} label={`Balance ${p.start}`} onClick={() => explain(p.start)} /> },
+              measured("Opening", "opening"),
+              measured("Demand", "demand"),
+              measured("Confirmed", "incoming_dated"),
+              measured("Not confirmed", "incoming_conditional"),
+              measured("Shortage", "shortage", "shortage"),
+              { header: "Balance", right: true, cell: (p) => <BalanceButton quiet value={p.closing} state={p.state} previous={m.periods[m.periods.indexOf(p) - 1]?.state} label={`Balance ${p.start}`} onClick={() => explain(p.start)} /> },
             ]}
           />
         </div>

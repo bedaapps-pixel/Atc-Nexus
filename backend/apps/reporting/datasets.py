@@ -131,6 +131,7 @@ STOCK = (
 MATERIAL = (Column("code", "Material Code", text("code")), Column("name", "Material Description", text("name")),
             Column("uom", "UoM", text("uom")), Column("category", "Category", text("category")))
 MATERIAL_FILTERS = (Filter("search", "Search", single=True), Filter("category", "Category"))
+ACTIONS = Column("actions", "Recommended Action", lambda x: [ACTION_LABEL[a] for a in x["actions"]], "list")
 UOM_FILTER = Filter("uom", "Unit")
 SUPPLY_FILTERS = (Filter("supplier", "Supplier"), Filter("origin", "Origin"))
 ORDER_SCOPE = (Filter("group", "Product group", {"__none__": NO_VALUE}), Filter("sec", "SEC Item", {"__none__": NO_VALUE}))
@@ -138,9 +139,15 @@ BY_CATEGORY = Group("category", "Category", "category", named("category"))
 BY_UOM = Group("uom", "Unit", "uom", named("uom"))
 
 
+def _first_short(x: dict) -> str | None:
+    if x["first_short"]:
+        return f"{x['first_short']:%b %Y}"
+    return "Earlier" if x["most_short"] is not None else None
+
+
 def _materials(batch: ImportBatch, params, rng: Range, excluded, user, limit) -> Found:
     qs = queries.material_rows(batch, params, rng, excluded)
-    return Found(qs.count(), queries.with_periods(batch, list(qs[:limit]), rng, excluded),
+    return Found(qs.count(), queries.plan_rows(batch, list(qs[:limit]), rng, excluded),
                  queries.period_headers(batch.snapshot_date, rng))
 
 
@@ -155,13 +162,17 @@ materials = Dataset(
      Column("order_count", "Demand Lines", text("order_count"), "int"),
      Column("earliest_start", "First Need", text("earliest_start"), "date"),
      *PERIOD_MEASURES,
+     Column("first_short", "First Short Month", _first_short),
+     qty("most_short", "Most Short"),
+     ACTIONS,
      Column("excluded", "Globally Excluded", yes("excluded")),
      Column("notes", "Data Notes", _notes, "list")),
     (*MATERIAL_FILTERS, UOM_FILTER, Filter("flag", "Condition", FLAG_LABEL)),
     (BY_CATEGORY, BY_UOM), _materials,
     ("Totals (Total Demand, Total Incoming, Uncovered, First Need) cover all open orders and receipts, not only the "
-     "selected period.", INCOMING_NOTE, "A balance carries over from one period to the next.", UNKNOWN_NOTE,
-     UNITS_NOTE),
+     "selected period.", INCOMING_NOTE, "A balance carries over from one period to the next.",
+     "First Short Month and Most Short (the lowest balance below zero) are month-end figures of the selected period. "
+     "\"Earlier\" means short since before it.", UNKNOWN_NOTE, UNITS_NOTE, EXCLUDED_NOTE),
     by_period=True)
 
 
@@ -174,7 +185,7 @@ def _shortages(batch: ImportBatch, params, rng: Range, excluded, user, limit) ->
 shortages = Dataset(
     "shortages", "materials",
     (*MATERIAL, *STOCK,
-     Column("actions", "Recommended Action", lambda x: [ACTION_LABEL[a] for a in x["actions"]], "list"),
+     ACTIONS,
      qty("shortage", "Shortage in Period", "uom", unknown=True),
      Column("purchase", "Purchase Qty", _ok("purchase"), "qty", True, ("uom",)),
      qty("expedite", "Expedite Qty", "uom"),

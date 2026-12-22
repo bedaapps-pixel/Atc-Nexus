@@ -11,7 +11,9 @@ from decimal import Decimal
 
 from django.core.cache import cache
 from django.db.models import (
+    Case,
     Count,
+    DateField,
     DecimalField,
     Exists,
     F,
@@ -20,7 +22,10 @@ from django.db.models import (
     Q,
     Subquery,
     Sum,
+    Value,
+    When,
 )
+from django.db.models.functions import Coalesce
 from django.http import QueryDict
 
 from apps.core.pagination import Pagination
@@ -145,7 +150,12 @@ def search_materials(batch: ImportBatch, qs, term: str):
 
 MATERIAL_SORTS = {"code", "name", "category", "uom", "on_hand", "hold", "opening", "demand_total", "transfer_total",
                   "overdue_total", "uncovered_total", "order_count", "earliest_start", "range_demand",
-                  "range_incoming", "range_shortage", "lowest_closing"}
+                  "range_incoming", "range_shortage", "lowest_closing", "short_since"}
+# States of a balance, for the lowest month-end balance of a material in the range; `balance_state` is the same rule for
+# one balance.
+SHORT = Q(range_shortage__gt=0) | Q(lowest_closing__lt=0)
+NOT_CONFIRMED = (Q(lowest_closing__gte=0, lowest_closing__lt=F("overdue_total"))
+                 & (Q(range_shortage__isnull=True) | Q(range_shortage__lte=0)))
 MATERIAL_FLAGS = {
     "negative": Q(lowest_closing__lt=0),
     "uncovered": Q(uncovered_total__gt=0),
@@ -155,6 +165,19 @@ MATERIAL_FLAGS = {
     "verify": ~Q(supply_flags=[]),
 }
 DUE_DAYS = 7
+
+
+def balance_state(closing: Decimal | None, shortage: Decimal | None, overdue_total: Decimal) -> str | None:
+    """Overdue supply is credited to the first period, so every balance includes all of it."""
+    if (shortage is not None and shortage > 0) or (closing is not None and closing < 0):
+        return "short"
+    if closing is not None and closing < overdue_total:
+        return "not_confirmed"
+    return None
+
+
+def with_states(periods: list[dict], overdue_total: Decimal) -> list[dict]:
+    return [{**x, "state": balance_state(x["closing"], x["shortage"], overdue_total)} for x in periods]
 
 
 def _due_this_week(batch: ImportBatch) -> Exists:
@@ -170,15 +193,22 @@ def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[st
     months = PoolPeriod.objects.filter(batch=batch, code=OuterRef("code"), uom=OuterRef("uom"), month__gte=first,
                                        month__lte=last).order_by().values("code")
 
-    def over(expr):
-        return Subquery(months.annotate(v=expr).values("v"), output_field=QTY)
+    def over(expr, output=QTY):
+        return Subquery(months.annotate(v=expr).values("v"), output_field=output)
 
     qs = MaterialPool.objects.filter(batch=batch).annotate(
         range_demand=over(Sum("demand")),
         range_incoming=over(Sum(F("incoming_dated") + F("incoming_conditional"))),
         range_shortage=over(Sum("shortage")),
         lowest_closing=over(Min("closing")),
+        # Without a known shortage (an order has no Start date), the month in which the balance turns negative.
+        first_short=Coalesce(over(Min("month", filter=Q(shortage__gt=0)), DateField()),
+                             over(Min("month", filter=Q(closing__lt=0, opening__gte=0)), DateField())),
+        lowest_month=Subquery(months.order_by("closing", "month").values("month")[:1], output_field=DateField()),
     )
+    # Short in the range without a first month: the shortage is older, so it sorts before the first month.
+    qs = qs.annotate(short_since=Coalesce("first_short", Case(When(SHORT, then=Value(add_months(first, -1))),
+                                                              output_field=DateField())))
     qs = search_materials(batch, qs, params.get("search", ""))
     qs = category_and_unit(qs, params)
     for flag in _multi(params, "flag"):
@@ -188,7 +218,18 @@ def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[st
             qs = qs.filter(_due_this_week(batch))
         elif flag in MATERIAL_FLAGS:
             qs = qs.filter(MATERIAL_FLAGS[flag])
+    if params.get("sort") == "attention":
+        return by_attention(qs, excluded)
     return ordered(qs, params.get("sort"), MATERIAL_SORTS, ["code", "uom"])
+
+
+def by_attention(qs, excluded: frozenset[str]):
+    """Short materials by first short month, then not confirmed, unknown and the rest. Quantities never rank materials,
+    because units differ. Excluded materials raise no alert, so they go with the rest."""
+    rank = Case(When(code__in=excluded, then=Value(3)), When(SHORT, then=Value(0)), When(NOT_CONFIRMED, then=Value(1)),
+                When(~Q(status="ok"), then=Value(2)), default=Value(3))
+    since = Case(When(code__in=excluded, then=None), default=F("short_since"), output_field=DateField())
+    return qs.annotate(rank=rank).order_by("rank", since, "-order_count", "code", "uom")
 
 
 def ordered(qs, sort: str | None, allowed: set[str], tie: list[str]):
@@ -232,6 +273,21 @@ def with_periods(batch: ImportBatch, page: list[MaterialPool], rng: Range, exclu
         p, excluded, demand_total=p.demand_total, incoming=p.transfer_total,
         incoming_conditional=p.overdue_total, uncovered=p.uncovered_total, order_count=p.order_count,
         earliest_start=p.earliest_start, periods=balances[p.pk]) for p in page]
+
+
+def plan_rows(batch: ImportBatch, page: list[MaterialPool], rng: Range, excluded: frozenset[str]) -> list[dict]:
+    """Rows of `material_rows` with what is short, when, and what to do about it. First and lowest are month-end figures."""
+    actions = actions_for(batch, rng.first, rng.last, [(p.code, p.uom) for p in page])
+    out = []
+    for p, row in zip(page, with_periods(batch, page, rng, excluded), strict=True):
+        found = None if p.code in excluded else actions.get((p.code, p.uom))
+        negative = p.lowest_closing is not None and p.lowest_closing < 0
+        out.append({
+            **row, "first_short": p.first_short, "most_short": p.lowest_closing if negative else None,
+            "most_short_month": p.lowest_month if negative else None,
+            "actions": found["actions"] if found else [],
+            "periods": with_states(row["periods"], p.overdue_total)})
+    return out
 
 
 def stock_only_rows(batch: ImportBatch, params):
@@ -311,7 +367,8 @@ def material_detail(batch: ImportBatch, key: MaterialKey, rng: Range, excluded: 
         "incoming_control": pool.incoming_control,
         "zero_lines": stored.zero_line_count if stored else 0,
         "period_headers": period_headers(batch.snapshot_date, rng),
-        "periods": period_payload(project(pool, periods), add_months(batch.snapshot_date, rng.first)),
+        "periods": with_states(period_payload(project(pool, periods), add_months(batch.snapshot_date, rng.first)),
+                               pool.overdue_total),
         "receipts": lots,
         "other_receipts": other,
         "stock_rows": [{"kind": r.kind, "row": r.row, "on_hand": r.on_hand} for r in stock_rows],
@@ -372,7 +429,9 @@ def explain_period(batch: ImportBatch, key: MaterialKey, rng: Range, start: date
     return {
         "code": pool.code, "uom": pool.uom, "name": pool.name or "", "label": period.label, "start": period.start,
         "end": period.end, "first_period": index == 0, "on_hand": pool.on_hand, "hold": pool.hold,
-        **period_payload([rows[index]], period.month)[0],
+        **with_states(period_payload([rows[index]], period.month), pool.overdue_total)[0],
+        "overdue_total": pool.overdue_total,
+        "closing_confirmed": None if rows[index].closing is None else rows[index].closing - pool.overdue_total,
         "demand_count": len(demand),
         # What each row received in the whole plan, whatever period the supply belongs to.
         "demand_lines": [{"order_ref": d.order.ref, "row": d.line.row, "start": d.start, "required": d.required,
@@ -627,11 +686,14 @@ def prepare_quietly(batch: ImportBatch, plan: AllocationPlan) -> None:
         log.warning("Could not prepare batch %s for readers", batch.pk, exc_info=True)
 
 
-def actions_for(batch: ImportBatch, first: int, last: int) -> dict[MaterialKey, dict]:
+def actions_for(batch: ImportBatch, first: int, last: int, page: list[MaterialKey] | None = None) -> dict[MaterialKey, dict]:
     """Engine procurement actions for a month range, compacted. Published data never changes, so it is cached;
-    Global exclusions only hide whole materials and are applied by the caller."""
+    Global exclusions only hide whole materials and are applied by the caller. With `page`, a range that nobody has
+    opened yet is worked out for these materials only: each material's actions depend on its own supply alone."""
     key = _actions_key(batch, first, last)
     result = cache.get(key)
+    if result is None and page is not None and len(page) <= Pagination.max_page_size:
+        return _compact_actions(as_plan(batch, load_pools(batch, page)), first, last)
     if result is None:
         result = _compact_actions(as_plan(batch, load_pools(batch)), first, last)
         cache.set(key, result, CACHE_SECONDS)

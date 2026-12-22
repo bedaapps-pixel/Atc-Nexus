@@ -24,12 +24,22 @@ Colours follow the company website: white, near-black and green. A screen is lig
 Tokens live in `frontend/src/styles.css` as CSS variables mapped to Tailwind colours; components never use raw hex values. Text keeps at least 4.5:1 contrast on every surface it is used on.
 
 ## Typography
-Inter, served by the application itself, with tabular numerals for every quantity and date. 14 px base, 13 px in tables, 12 px for notes. Table rows are 32 px high, or 40 px with the Comfortable setting.
+Inter, served by the application itself, with tabular numerals for every quantity and date. 14 px base, 13 px in tables, 12 px for notes. Table rows are 32 px high, or 40 px with the Comfortable setting; rows with a second line (`tall`) are 44 or 52 px.
 
 ## Meaning
 - A state (readiness of an order) is a coloured sign with its name. A thing to do (purchase, expedite) is a filled badge.
 - Unknown is `—`, never `0`. A zero is muted. Overdue supply without a confirmed date carries an orange dot and is named conditional.
 - Negative balances are red text, not filled cells.
+- A balance per period has three looks (`BalanceButton`). **Short**: red. **Not confirmed**: warning colour, when it is enough only if overdue supply without a delivery date arrives. Otherwise a plain number. The word "short" or "not confirmed" stands once, in the first period of a run. A balance that is not confirmed never looks like a plain number. The server decides the state (`balance_state`), so no screen has a rule of its own.
+- What is not certain is said in words. A small orange dot alone is not enough where the words fit.
+
+## What a screen says first
+- One question per screen. Material Plan answers what is short, when, and what to do: those columns stand first, everything else is one press away in the Columns menu.
+- What needs a person comes first. Quantities in different units (KG, M, PC) are never ranked against each other; ties go to the material with more demand lines.
+- Every calculated number opens its sum (`Sum`), and the last line of the sum is the number that was selected.
+- A number that opens something has a quiet underline (`QUIET`) in the panel and in summaries. In a large table the underline shows on hover and focus only.
+- Details open in the panel, a decision or a short form in a dialog, and a record with an address of its own on a page.
+- Plain sentences. A button names its result. An empty table says why it is empty and what to do next.
 
 ## Layout
 - Sidebar: grouped entries, or a rail of named icons when collapsed. Entries that share a rail name open from the same icon (`frontend/src/layout/nav.ts`).
@@ -41,7 +51,7 @@ Inter, served by the application itself, with tabular numerals for every quantit
 - The first and last column of a table line up with the toolbar, 20 px from the edge. A heading of numbers ends where its numbers end. Lines of one row share a baseline.
 - An empty screen says what will appear there and offers the next step to those who may take it.
 - Details of a record stand in a panel beside the table from 1360 px, and the table stays usable. On narrower screens, on the Overview, or when made wider, the panel covers the page and keeps the focus. There is one panel, in `AppShell`; any screen opens it with `usePanel`.
-- A quantity opens the panel at the section that explains it (`MaterialSection`).
+- A total opens the panel with its sum, and the rows behind it are one press away (`materialSums`).
 - When a toolbar is narrow, `FilterBar` folds the filters given as `more` behind one Filters button that shows how many are in use.
 - Only menus, dialogs and a panel that covers the page cast a shadow.
 
@@ -52,4 +62,4 @@ The Data Center shows an import as seven steps: snapshot date, upload, identify 
 Every screen fits 390 px without sideways page scrolling. Tables scroll inside their own region (`ScrollRegion`, `DataGrid`) with the first column in place. Checkboxes grow to 24 px for a finger; controls are at least 24 px high.
 
 ## Shared parts
-`components/ui`: `DataGrid` (frozen, resizable and hideable columns, selection, copy), `StatFilter` (counts that filter), `Toolbar`, `ScrollRegion`, `SideListItem`, `Figures`, `MultiSelect`. `features/planning/parts.tsx`: `StatusBadge`, `ActionBadge`, `QtyText`, `QtyButton` (a quantity that opens its explanation), `MiniTable`, `Section`, `Stats`, `RangePicker`, `FilterBar`, `OrderLinks`, `ReceiptsLink`, `SupplyBadge`, `UsableDate`.
+`components/ui`: `DataGrid` (frozen, resizable and hideable columns, selection, copy), `StatFilter` (counts that filter), `Toolbar`, `ScrollRegion`, `SideListItem`, `Figures`, `MultiSelect`. `features/planning/parts.tsx`: `StatusBadge`, `ActionBadge`, `QtyText`, `QtyButton` (a quantity that opens its explanation), `BalanceButton`, `MiniTable`, `Section`, `Stats`, `RangePicker`, `FilterBar`, `OrderLinks`, `ReceiptsLink`, `SupplyBadge`, `UsableDate`.

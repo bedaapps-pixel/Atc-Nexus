@@ -32,6 +32,13 @@ export interface PeriodCell {
   deferred_out: string;
 }
 
+/** Short, or above zero only because of overdue supply that has no confirmed date. */
+export type BalanceState = "short" | "not_confirmed";
+
+export interface PlanPeriod extends PeriodCell {
+  state: BalanceState | null;
+}
+
 export interface MaterialBase {
   code: string;
   uom: string;
@@ -58,6 +65,17 @@ export interface MaterialRow extends MaterialBase {
   periods: PeriodCell[];
 }
 
+/** A material with what is short, when, and what to do about it in the selected period. */
+export interface PlanRow extends MaterialRow {
+  /** Month in the period with the first shortage. Without it, a `most_short` means short since before the period. */
+  first_short: string | null;
+  /** Lowest month-end balance below zero, and its month. */
+  most_short: Qty;
+  most_short_month: string | null;
+  actions: Action[];
+  periods: PlanPeriod[];
+}
+
 export interface ReceiptRef {
   id: string;
   po: string | null;
@@ -68,6 +86,8 @@ export interface ReceiptRef {
   status: string | null;
   row: number;
 }
+
+export const receiptName = (r: Pick<ReceiptRef, "po" | "transfer"> | null) => [r?.po, r?.transfer].filter(Boolean).join(" / ") || "a receipt";
 
 export interface Lot extends ReceiptRef {
   overdue: boolean;
@@ -85,7 +105,7 @@ export interface MaterialDetail extends MaterialBase {
   stock_only: boolean;
   zero_lines: number;
   period_headers: PeriodHeader[];
-  periods: PeriodCell[];
+  periods: PlanPeriod[];
   receipts: Lot[];
   other_receipts: (ReceiptRef & { open_qty: Qty })[];
   stock_rows: { kind: "stock" | "hold"; row: number; on_hand: string }[];
@@ -121,7 +141,10 @@ export interface DemandRow {
   sources: Source[];
 }
 
-export interface PeriodExplanation extends PeriodCell {
+export interface PeriodExplanation extends PlanPeriod {
+  /** All overdue supply of the material, and the balance without it. */
+  overdue_total: string;
+  closing_confirmed: Qty;
   code: string;
   uom: string;
   name: string;

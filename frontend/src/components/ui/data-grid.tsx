@@ -23,6 +23,8 @@ export interface GridColumn<T> {
   /** Columns that are shown, hidden and sized together, for example one measure across all months. */
   family?: { id: string; label: string };
   hiddenByDefault?: boolean;
+  /** Heading while every group shows only one column, so the group needs no heading of its own. */
+  solo?: string;
   /** Plain value for Ctrl+C. */
   copy?: (row: T) => string | null | undefined;
 }
@@ -53,6 +55,8 @@ interface Props<T> {
   selectable?: string;
   expanded?: (row: T) => React.ReactNode;
   busy?: boolean;
+  /** Rows have room for a second line. */
+  tall?: boolean;
   /** Hook that tells whether a row's details are open beside the table. Each row asks for itself, so opening one leaves the rest alone. */
   useCurrent?: (rowKey: string) => boolean;
 }
@@ -60,6 +64,7 @@ interface Props<T> {
 const never = () => false;
 const VIRTUAL_FROM = 60;
 const ROW_HEIGHT = { compact: 32, comfortable: 40 };
+const TALL_ROW_HEIGHT = { compact: 44, comfortable: 52 };
 const BOX = 32;
 /** Extra room at both ends, so the first and last column line up with the toolbar above. */
 const EDGE = 12;
@@ -96,8 +101,8 @@ function nextSort(sort: string, key: string, additive: boolean): string {
 }
 
 /** Dense planning table: sticky headings, frozen and resizable columns, saved layout, arrow keys and copy. */
-export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, note, footer, selectable, expanded, busy, useCurrent = never }: Props<T>) {
-  const rowHeight = ROW_HEIGHT[useUi((s) => s.density)];
+export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, note, footer, selectable, expanded, busy, tall, useCurrent = never }: Props<T>) {
+  const rowHeight = (tall ? TALL_ROW_HEIGHT : ROW_HEIGHT)[useUi((s) => s.density)];
   const slot = useToolbarSlot();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [saved, save] = useSaved(storageKey);
@@ -114,7 +119,10 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
     ...columns.filter((c) => !c.pinned && !c.group).sort((a, b) => position(a) - position(b)),
     ...columns.filter((c) => !c.pinned && c.group),
   ];
-  const visible = arranged.filter((c) => !isHidden(c));
+  const shown = arranged.filter((c) => !isHidden(c));
+  const grouped = shown.filter((c) => c.group);
+  const solo = grouped.every((c) => c.solo) && new Set(grouped.map((c) => c.group)).size === grouped.length;
+  const visible = solo ? shown.map((c) => (c.group ? { ...c, group: undefined, header: c.solo! } : c)) : shown;
   const leadCells = (selectable ? 1 : 0) + (expanded ? 1 : 0);
   const lead = leadCells ? leadCells * BOX + EDGE : 0;
   const expandAt = selectable ? lead - BOX : 0;
@@ -329,7 +337,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                         data-col={col}
                         data-copy={c.copy?.(row) ?? undefined}
                         style={{ ...style, height: rowHeight }}
-                        className={cn("truncate border-b border-border", className, tint, c.align === "right" && "num text-right", c.pinned && "z-10")}
+                        className={cn("truncate border-b border-border", tall && "py-1 align-top", className, tint, c.align === "right" && "num text-right", c.pinned && "z-10")}
                       >
                         {c.cell(row)}
                       </td>

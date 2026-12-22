@@ -54,6 +54,9 @@
 - The real 16 December export is published on the live site as revision 1 (22 Dec 2026, at the owner's request); the figures equal the private test.
 - Tests: 305 backend, 68 frontend unit, 119-check browser e2e.
 
+- Material Plan redesign, GitHub issue 20, phase 1 done: what is short, when and what to do come first; a balance is short, not confirmed or plain. For the 16 December export every figure and Excel column from before is unchanged; three report columns were added at the end.
+- Tests: 315 backend, 76 frontend unit, 119-check browser e2e.
+
 ## Open items
 - Opening a report in Microsoft Excel.
 - What `RELEASE_NOTES.md` lists under known limitations.

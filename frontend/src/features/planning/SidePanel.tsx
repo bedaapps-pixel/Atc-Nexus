@@ -14,7 +14,7 @@ import { MaterialView } from "./MaterialView";
 import { OrderView } from "./OrderView";
 import { type PanelEntry, usePanel } from "./panel";
 import { CopyButton } from "./parts";
-import { PeriodView } from "./PeriodView";
+import { MEASURE_NAME, PeriodView } from "./PeriodView";
 import { ReceiptsView } from "./ReceiptsView";
 
 function titleOf(e: PanelEntry): { kind: string; title: string; copy: string } {
@@ -22,7 +22,7 @@ function titleOf(e: PanelEntry): { kind: string; title: string; copy: string } {
   if (e.kind === "order") return { kind: "Manufacturing order", title: e.ref, copy: e.ref };
   if (e.kind === "receipts") return { kind: e.by === "po" ? "Purchase order" : "Supplier", title: e.value, copy: e.value };
   if (e.kind === "material") return { kind: `Material, ${e.uom}`, title: e.code, copy: e.code };
-  return { kind: `Balance explained, period from ${formatDate(e.start)}`, title: e.code, copy: e.code };
+  return { kind: `${MEASURE_NAME[e.measure ?? "closing"]} explained, period from ${formatDate(e.start)}`, title: e.code, copy: e.code };
 }
 
 export function materialUrl(e: { code: string; uom: string }): string {
@@ -43,8 +43,8 @@ export function SidePanel() {
   const { pathname } = useLocation();
   const entry = stack.at(-1);
   const visit = entry?.visit;
-  // Another quantity of the same material moves within what is already shown.
-  const record = `${stack.length} ${JSON.stringify({ ...entry, scroll: 0, visit: 0, section: null })}`;
+  // Another total of the same material opens within what is already shown.
+  const record = `${stack.length} ${JSON.stringify({ ...entry, scroll: 0, visit: 0, figure: null })}`;
   // The Overview is made of blocks that need the full width, so there it covers the page.
   const covering = !!entry && (!roomy || wide || pathname === "/");
 
@@ -111,7 +111,7 @@ export function SidePanel() {
             <Button variant="ghost" size="icon" aria-label="Close" onClick={close}><X /></Button>
           </div>
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [--sticky-top:-1rem]" key={record}>
-            {entry.kind === "material" && <MaterialView code={entry.code} uom={entry.uom} range={entry.range} section={entry.scroll ? undefined : entry.section} visit={visit} go={go} />}
+            {entry.kind === "material" && <MaterialView code={entry.code} uom={entry.uom} range={entry.range} figure={entry.figure} visit={visit} go={go} />}
             {entry.kind === "order" && <OrderView orderRef={entry.ref} range={entry.range} go={go} />}
             {entry.kind === "receipts" && <ReceiptsView by={entry.by} value={entry.value} range={entry.range} go={go} />}
             {entry.kind === "task" && <TaskView id={entry.id} go={go} />}

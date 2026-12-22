@@ -3,12 +3,17 @@ import { materialKey, type RangeValue } from "./api";
 
 export type MaterialSection = "summary" | "projection" | "demand" | "incoming" | "allocation";
 
+/** A worked-out quantity of a material that can show its sum. */
+export type MaterialFigure = "opening" | "allocated" | "demand" | "incoming" | "conditional" | "uncovered";
+/** A worked-out quantity of one period. */
+export type PeriodMeasure = "opening" | "demand" | "incoming" | "incoming_dated" | "incoming_conditional" | "shortage" | "closing";
+
 export type PanelEntry =
-  | { kind: "material"; code: string; uom: string; range: RangeValue; section?: MaterialSection }
+  | { kind: "material"; code: string; uom: string; range: RangeValue; figure?: MaterialFigure }
   | { kind: "order"; ref: string; range: RangeValue }
   | { kind: "receipts"; by: "po" | "supplier"; value: string; range: RangeValue }
   | { kind: "task"; id: number; title: string }
-  | { kind: "period"; code: string; uom: string; start: string; range: RangeValue };
+  | { kind: "period"; code: string; uom: string; start: string; range: RangeValue; measure?: PeriodMeasure };
 
 /** `visit` tells two openings of the same record apart. */
 type Placed = PanelEntry & { scroll: number; visit: number };

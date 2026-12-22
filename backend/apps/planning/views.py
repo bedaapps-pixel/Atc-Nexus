@@ -84,7 +84,7 @@ class Materials(PlanView):
             return self.paged(queries.stock_only_rows(batch, request.query_params),
                               lambda page: queries.stock_only_payload(batch, page, excluded))
         return self.paged(queries.material_rows(batch, request.query_params, rng, excluded),
-                          lambda page: queries.with_periods(batch, page, rng, excluded),
+                          lambda page: queries.plan_rows(batch, page, rng, excluded),
                           periods=queries.period_headers(batch.snapshot_date, rng))
 
 
