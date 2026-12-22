@@ -1,6 +1,6 @@
 # Acceptance Tests
 
-Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 19 Dec 2026: **90 backend + 14 frontend passed; e2e 15 checks passed**.
+Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 20 Dec 2026: **104 backend + 20 frontend passed; e2e 32 checks passed**.
 
 | Scenario | Test | Status |
 |---|---|---|
@@ -36,4 +36,8 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | Role × capability matrix (handover p.21) | `tests/api/test_capabilities.py` | Pass |
 | Sign-in, CSRF, lockout, forced password change, logout | `tests/api/test_auth.py`, e2e | Pass |
 | Last administrator protection, stale edit refusal | `tests/api/test_users.py` | Pass |
-| I01–I07, I09 (UI part), I10 | Need Data Center, screens and tasks | Pending |
+| I02 stale preview and stale reads refused | `test_i02_stale_preview_and_stale_reads_are_refused`, Vitest refresh banner, e2e | Pass |
+| I03 ten retained, restore without a new slot, atomic failure | `test_i03_retention_restore_and_atomic_failure`, e2e restore | Pass |
+| I04 missing code → data issue, valid lines allocate, correction clears | `test_i04_missing_code_then_correction`, e2e Data Quality | Pass |
+| Upload rejections, failed validation keeps active data, permissions, expiry, classification reuse, processing error, discard | `tests/api/test_data_center.py` | Pass |
+| I01, I05–I07, I09 (UI part), I10 | Need planning screens and tasks | Pending |

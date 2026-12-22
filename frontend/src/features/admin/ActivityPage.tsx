@@ -21,6 +21,10 @@ export const ACTION_LABEL: Record<string, string> = {
   "user.deactivate": "Account deactivated",
   "user.reactivate": "Account reactivated",
   "user.reset_password": "Password reset",
+  "data.upload": "Data uploaded",
+  "data.publish": "Data published",
+  "data.restore": "Snapshot restored",
+  "data.discard": "Preview discarded",
 };
 
 const RESULT_TONE = { success: "success", failure: "danger", denied: "warning" } as const;
@@ -92,6 +96,7 @@ export function ActivityPage() {
             <option value="">All actions</option>
             <option value="auth.">Sign-in and passwords</option>
             <option value="user.">Accounts</option>
+            <option value="data.">Data</option>
             {Object.entries(ACTION_LABEL).map(([k, v]) => (
               <option key={k} value={k}>— {v}</option>
             ))}

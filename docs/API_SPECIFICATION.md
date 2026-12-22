@@ -10,11 +10,16 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `GET rules` | Fixed planning rules and rule version, read-only | signed in |
 | `GET/POST users/`, `GET/PATCH users/{id}`, `POST users/{id}/reset-password` | Accounts and grants. Create and reset return `temporary_password` once. PATCH accepts `expected_updated_at` (409 `stale_record`). 422 `last_admin`, `self_change`, `grant_not_allowed`, `username_taken` | Super Admin |
 | `GET audit/` (`action` prefix, `actor`, `result`, `target_type`, `from`, `to`, `page`) | Activity log | Super Admin |
-| `GET snapshots`, `GET snapshots/active` | History and freshness | any |
-| `POST imports` (multipart: files[], snapshot_date) | Start validation + proposed calculation (Celery) | publish_data |
-| `GET imports/{id}` | Progress, roles, row counts, issues, proposed summary | publish_data |
-| `POST imports/{id}/publish` (`expected_revision`) | Atomic publish | publish_data |
-| `POST snapshots/{id}/restore` (`expected_revision`) | Restore pointer | Super Admin |
+| `GET snapshots/active` | Active revision, snapshot date, publisher, files, summary. Polled every minute and on focus; a different revision shows the refresh banner | view_plan |
+| `GET snapshots/` | Publications (active, retained, archived) with `restorable`, plus the last 50 activations | view_plan |
+| `POST imports/` (multipart: `files` ×4–5 `.xlsx` ≤32 MiB, `snapshot_date`) | Stores files privately (renamed), returns 202 and queues validation + isolated calculation. 422 `file_count`, `file_type`, `file_too_large`, `duplicate_file`, `future_snapshot`, `older_snapshot`, `duplicate_submission` | publish_data |
+| `GET imports/` | Open (unpublished) batches, newest first | publish_data |
+| `GET imports/{id}` | Status, stage, detected roles, row counts, summary, changes vs active, `issue_summary`, `can_publish`, `active_revision`. Previews expire after one hour | publish_data |
+| `GET imports/{id}/issues` (`severity`, `stage`, `role`, `code`, `search`, `page`) | Validation report | publish_data |
+| `POST imports/{id}/publish` (`expected_revision`) | Atomic publish by the uploader. 409 `stale_revision` when newer data was published (the preview becomes stale) or the client shows an older revision; 422 `not_owner`, `invalid_state` | publish_data |
+| `POST imports/{id}/discard` | Discard own preview or failed batch; its rows are purged | publish_data |
+| `POST snapshots/{id}/restore` (`expected_revision`) | Make a retained publication active again as a new revision; uses no history slot. 422 `not_restorable`, `already_active` | Super Admin |
+| `GET quality/summary`, `GET quality/` (`revision` required; filters as issues) | Data Quality for the active snapshot. 409 `stale_revision`, `no_data` | view_plan |
 | `GET plan/overview` | KPIs, readiness chart, critical materials, suppliers | any |
 | `GET plan/materials`, `GET plan/materials/{code}/{uom}` | Material Plan / Explorer, periods, ledger, lots | any |
 | `GET plan/orders`, `GET plan/orders/{ref}` | MO Readiness and detail | any |

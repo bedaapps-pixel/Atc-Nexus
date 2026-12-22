@@ -1,7 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
-import { Bell, DatabaseZap, Menu, Search } from "lucide-react";
+import { Bell, Menu, Search } from "lucide-react";
 import { useLocation } from "react-router";
-import { Tooltip } from "@/components/ui/tooltip";
+import { SnapshotChip } from "@/features/datacenter/Freshness";
 import { useUi } from "@/theme/theme";
 import { findNav } from "./nav";
 import { UserMenu } from "./UserMenu";
@@ -43,11 +43,7 @@ export function TopBar() {
         <Search className="size-5" />
       </button>
 
-      <Tooltip content="No planning data has been published yet">
-        <span className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted sm:inline-flex" tabIndex={0}>
-          <DatabaseZap className="size-3.5" aria-hidden /> No published data
-        </span>
-      </Tooltip>
+      <SnapshotChip />
 
       <Popover.Root>
         <Popover.Trigger className="relative rounded-md p-2 hover:bg-surface-2" aria-label="Notifications">

@@ -18,17 +18,18 @@ Planning data is per snapshot and immutable once published. Users, permissions, 
 | `notification` | user, kind, target, read_at |
 | `app_setting` | key, value JSONB, updated_by |
 
-## Snapshot
+## Snapshot (implemented in Phase 2)
 | Table | Key columns |
 |---|---|
-| `snapshot` | id, revision (monotonic), snapshot_date, status (draft/preview/published/failed/archived), uploaded_by, published_at, rule_version, exclusion_revision, classification_snapshot, durations |
-| `snapshot_pointer` | single row: active snapshot, revision (row-locked on publish/restore) |
-| `snapshot_file` | snapshot, role, filename, sha256, size, row_count, storage path (private volume) |
-| `validation_issue` | snapshot, severity, role, row, column, code, message |
-| `mo_order`, `mo_component` | snapshot + source row; all source fields as text/decimal/date |
-| `inventory_row`, `hold_row` | snapshot + source row |
-| `incoming_operation` | snapshot + source row, header fields denormalized |
-| `classification_row` | snapshot, code, fields |
+| `snapshots_importbatch` | snapshot_date, status (processing → preview / failed / error → stale / expired / discarded / published → archived), stage, uploaded_by, digest of the file set, rule_version, base_revision, base_batch, classification_source, preview_expires_at (1 h), revision (publication number, unique), published_at/by, summary / changes / durations JSONB, error, data_purged |
+| `snapshots_snapshotpointer` | single row (id 1): active batch, revision (monotonic, row-locked on publish/restore), changed_at |
+| `snapshots_activation` | revision (unique), batch, kind (publish/restore), actor, at |
+| `snapshots_importfile` | batch, role, original filename, sha256, size, row_count, storage name (`<uuid>/<n>.xlsx` on the private volume) |
+| `snapshots_dataissue` | batch, stage (validation/engine), severity (critical/warning), role, row, column, code, message, material code/UoM, order ref |
+| `planning_moorder`, `planning_mocomponent` | batch + source row; all source fields as text/decimal/date |
+| `planning_inventoryrow` (kind stock/hold), `planning_receiptrow`, `planning_classificationrow` | batch + source row |
+
+Every per-batch row table is written with PostgreSQL COPY and deleted with one `DELETE … WHERE batch_id` when a preview is discarded, expires, goes stale or a publication is archived. Retention keeps the ten latest publications; the active one is never archived.
 
 ## Results (per snapshot + rule version)
 | Table | Grain |
