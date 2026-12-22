@@ -19,7 +19,9 @@
 | SEC Item and product group | MASTER §18 | `readiness._classify` | ingest e2e | Done |
 | MO/PCON overlap review, adjustments | C7, A13, A14 | `readiness.assess`, `allocation._adjustments` | — | Engine done, tests pending |
 | C43 verify supply | C43, Q5 | `allocation`, `DemandResult.supply_affected` | Test 7, undercount test | Done |
-| Procurement actions | MASTER §19 | `procurement.material_actions` | Annex D, cable, bushing | Done (engine) |
+| Procurement actions | MASTER §19 | `procurement.material_actions` | Annex D, cable, bushing | Done |
+| Procurement follow-up workspace | MASTER §25 | `apps/planning/procurement.py`, `ProcurementPage` | `test_procurement.py`, Vitest, e2e | Done; Excel meeting list in Phase 6 |
+| Team tasks, clocks, handover history | MASTER §28 | `apps/tasks`, `TasksPage`, `TaskView` | `test_tasks.py`, Vitest, e2e | Done; notifications in Phase 7 |
 | Global exclusions | C40–C42 | `readiness.assess`, `procurement` | A49, `test_exclusion_changes_readiness_and_actions_only`, e2e | Done |
 | Workbook validation | MASTER §9 | `ingest.workbooks` | ingest tests | Done (engine) |
 | Snapshot publish/restore, revisions | MASTER §10 | `apps/snapshots`, `apps/planning`, Data Center screens | I02, I03, I04 | Done |
@@ -30,5 +32,5 @@
 | Material Explorer, stock-only materials, traceability | MASTER §22 | `queries.material_detail`, `MaterialView` | `test_material_detail_traces_supply_to_orders`, `test_stock_only_materials_are_separate` | Done |
 | MO Readiness workspace and side panel | MASTER §23 | `queries.order_rows`, `ReadinessPage`, `OrderView` | `test_order_list_filters_and_counts`, `test_order_detail_shows_blocking_first_with_child_orders`, e2e | Done |
 | Shortage Analysis | MASTER §24 | `queries.shortage_rows`, `ShortagesPage` | `test_shortages_keep_plant_wide_quantities_under_filters` | Done |
-| Dashboard, reports, Excel, tasks | MASTER §20, §25–28 | frontend + apps | — | Pending |
+| Dashboard, reports, Excel, notifications | MASTER §20, §27 | frontend + apps | — | Pending |
 | Docker, Nginx, backups | MASTER §36, Q9 | `docker-compose.yml`, `frontend/nginx.conf`, `docs/DEPLOYMENT.md` | `scripts/docker-smoke.sh` in CI | Done (not deployed) |

@@ -1,0 +1,73 @@
+import { Plus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
+import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { useFreshness } from "@/features/datacenter/Freshness";
+import { useFilters } from "@/features/planning/api";
+import { usePanel } from "@/features/planning/panel";
+import { LinkButton, SearchBox, Segments } from "@/features/planning/parts";
+import { SidePanel } from "@/features/planning/SidePanel";
+import { PageHeader } from "@/layout/AppShell";
+import { formatDateTime } from "@/lib/format";
+import { type Task, type TaskViewName, useTasks } from "./api";
+import { NewTaskDialog } from "./NewTaskDialog";
+import { dayCount } from "./TaskView";
+
+const SIZE = 50;
+
+export function TasksPage() {
+  useFreshness();
+  const filters = useFilters();
+  const open = usePanel((s) => s.open);
+  const [creating, setCreating] = useState(false);
+  const raw = filters.get("view");
+  const view: TaskViewName = raw === "team" || raw === "completed" ? raw : "mine";
+  const tasks = useTasks({ view, search: filters.get("search"), page: filters.page, page_size: SIZE });
+  const counts = tasks.data?.counts;
+
+  const columns = useMemo<GridColumn<Task>[]>(() => {
+    const done = view === "completed";
+    return [
+      { id: "title", header: "Task", width: 300, pinned: true, copy: (t) => t.title, cell: (t) => <LinkButton title={t.title} onClick={() => open({ kind: "task", id: t.id, title: t.title })}>{t.title}</LinkButton> },
+      done
+        ? { id: "completed_by", header: "Completed by", width: 160, cell: (t) => t.completed_by?.full_name }
+        : { id: "assignee", header: "Pending with", width: 160, cell: (t) => t.assignee.full_name },
+      { id: "pending", header: "Pending", width: 100, align: "right", cell: (t) => dayCount(t.pending_days) },
+      { id: "age", header: "Total age", width: 100, align: "right", cell: (t) => dayCount(t.total_age) },
+      { id: "material", header: "Material", width: 160, copy: (t) => t.material_code, cell: (t) => t.material_code || "—" },
+      { id: "order", header: "Order", width: 150, copy: (t) => t.order_ref, cell: (t) => t.order_ref || "—" },
+      { id: "po", header: "Purchase order", width: 140, copy: (t) => t.po, cell: (t) => t.po || "—" },
+      { id: "by", header: "Created by", width: 150, cell: (t) => t.created_by.full_name },
+      { id: "created", header: "Created", width: 150, cell: (t) => <span className="num">{formatDateTime(t.created_at)}</span> },
+      done
+        ? { id: "completed", header: "Completed", width: 150, cell: (t) => <span className="num">{formatDateTime(t.completed_at)}</span> }
+        : { id: "updated", header: "Last update", width: 150, cell: (t) => <span className="num">{formatDateTime(t.updated_at)}</span> },
+    ];
+  }, [view, open]);
+
+  return (
+    <>
+      <PageHeader title="Team Tasks" description="Follow-ups between colleagues. Tasks never change planning quantities." actions={<Button onClick={() => setCreating(true)}><Plus /> New task</Button>} />
+      <Card>
+        <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
+          <Segments
+            label="Which tasks"
+            value={view}
+            onChange={(v) => filters.set({ view: v })}
+            options={[{ value: "mine", label: `My tasks${counts ? ` (${counts.mine})` : ""}` }, { value: "team", label: `Team tasks${counts ? ` (${counts.team})` : ""}` }, { value: "completed", label: "Completed" }]}
+          />
+          <div className="w-full sm:w-80"><SearchBox label="Search tasks" placeholder="Title, person, material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} /></div>
+        </div>
+        {tasks.isPending ? <Spinner /> : tasks.isError ? <ErrorState message={(tasks.error as Error).message} onRetry={() => tasks.refetch()} /> : (
+          <>
+            <DataGrid caption="Tasks" storageKey={view === "completed" ? "tasks-completed" : "tasks"} columns={columns} rows={tasks.data.results} rowKey={(t) => String(t.id)} busy={tasks.isPlaceholderData} toolbar={view === "completed" ? undefined : "Longest pending first"} empty={<EmptyState title={view === "mine" ? "Nothing is pending with you" : "No tasks here"} />} />
+            <Pager page={filters.page} count={tasks.data.count} pageSize={SIZE} noun="tasks" onPage={(p) => filters.set({ page: String(p) })} />
+          </>
+        )}
+      </Card>
+      {creating && <NewTaskDialog onClose={() => setCreating(false)} />}
+      <SidePanel />
+    </>
+  );
+}

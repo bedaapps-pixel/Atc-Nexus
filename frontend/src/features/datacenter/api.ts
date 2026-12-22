@@ -169,7 +169,7 @@ export const READINESS: { key: string; label: string; tone: "success" | "primary
 export const ACTION_LABEL: Record<string, string> = {
   purchase: "Purchase",
   expedite: "Expedite",
-  late: "Late receipt",
+  late: "Late delivery",
   qc_review: "QC review",
   verify: "Verify",
   data_issue: "Data issue",

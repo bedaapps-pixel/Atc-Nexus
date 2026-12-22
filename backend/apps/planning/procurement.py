@@ -46,7 +46,8 @@ def day(value: date | None) -> str:
 
 def explain(x: dict) -> tuple[str, str]:
     """What happened, and the recommended next step."""
-    uom, supplier = x["uom"], x["supplier"] if x["supplier"] != "Unassigned" else "the supplier"
+    uom = x["uom"]
+    supplier = x["supplier"].rstrip(". ") if x["supplier"] != "Unassigned" else "the supplier"
     ref = x["po"] or x["transfer"] or "a receipt without a PO"
     if x["action"] == "purchase":
         late = " That date has passed, so order at once." if x["target_passed"] else ""

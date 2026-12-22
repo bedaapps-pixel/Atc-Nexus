@@ -1,8 +1,11 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { ArrowLeft, ExternalLink, Maximize2, Minimize2, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { ArrowLeft, ExternalLink, ListPlus, Maximize2, Minimize2, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
+import type { TaskDefaults } from "@/features/tasks/api";
+import { NewTaskDialog } from "@/features/tasks/NewTaskDialog";
+import { TaskView } from "@/features/tasks/TaskView";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MaterialView } from "./MaterialView";
@@ -12,6 +15,7 @@ import { CopyButton } from "./parts";
 import { PeriodView } from "./PeriodView";
 
 function titleOf(e: PanelEntry): { kind: string; title: string; copy: string } {
+  if (e.kind === "task") return { kind: "Task", title: e.title, copy: e.title };
   if (e.kind === "order") return { kind: "Manufacturing order", title: e.ref, copy: e.ref };
   if (e.kind === "material") return { kind: `Material, ${e.uom}`, title: e.code, copy: e.code };
   return { kind: `Balance explained, period from ${formatDate(e.start)}`, title: e.code, copy: e.code };
@@ -24,6 +28,7 @@ export function materialUrl(e: { code: string; uom: string }): string {
 export function SidePanel() {
   const { stack, wide, push, back, close, toggleWide } = usePanel();
   const scroller = useRef<HTMLDivElement>(null);
+  const [task, setTask] = useState<TaskDefaults | null>(null);
   const { pathname } = useLocation();
   const entry = stack.at(-1);
   const key = entry ? JSON.stringify({ ...entry, scroll: 0 }) + stack.length : "";
@@ -57,7 +62,10 @@ export function SidePanel() {
               <DialogPrimitive.Title className="truncate text-base font-semibold">{t.title}</DialogPrimitive.Title>
             </div>
             <CopyButton value={t.copy} />
-            {entry.kind !== "order" && (
+            {entry.kind !== "task" && (
+              <Button variant="ghost" size="icon" aria-label="Create task" onClick={() => setTask(entry.kind === "order" ? { title: `Follow up ${entry.ref}`, order_ref: entry.ref } : { title: `Follow up ${entry.code}`, material_code: entry.code, material_uom: entry.uom })}><ListPlus /></Button>
+            )}
+            {(entry.kind === "material" || entry.kind === "period") && (
               <Button asChild variant="ghost" size="icon"><Link to={materialUrl(entry)} aria-label="Open in Material Explorer"><ExternalLink /></Link></Button>
             )}
             <Button variant="ghost" size="icon" className="hidden sm:inline-flex" onClick={toggleWide} aria-label={wide ? "Make narrower" : "Make wider"}>{wide ? <Minimize2 /> : <Maximize2 />}</Button>
@@ -66,8 +74,10 @@ export function SidePanel() {
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto p-4" key={key}>
             {entry.kind === "material" && <MaterialView code={entry.code} uom={entry.uom} range={entry.range} go={go} />}
             {entry.kind === "order" && <OrderView orderRef={entry.ref} range={entry.range} go={go} />}
+            {entry.kind === "task" && <TaskView id={entry.id} go={go} />}
             {entry.kind === "period" && <PeriodView {...entry} go={go} />}
           </div>
+          {task && <NewTaskDialog defaults={task} onClose={() => setTask(null)} />}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

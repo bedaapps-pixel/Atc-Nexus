@@ -56,7 +56,7 @@ export function QtyButton({ value, label, onClick, tone, note }: { value: Qty; l
   );
 }
 
-export function CopyButton({ value }: { value: string }) {
+export function CopyButton({ value, small }: { value: string; small?: boolean }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
@@ -64,7 +64,7 @@ export function CopyButton({ value }: { value: string }) {
     return () => clearTimeout(t);
   }, [done]);
   return (
-    <Button variant="ghost" size="icon" aria-label={done ? "Copied" : `Copy ${value}`} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
+    <Button variant="ghost" size="icon" className={cn(small && "size-6 text-muted [&_svg]:size-3.5")} aria-label={done ? "Copied" : `Copy ${value}`} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
       {done ? <Check /> : <Copy />}
     </Button>
   );
@@ -261,6 +261,19 @@ export function FilterBar({ children, active, onClear }: { children: React.React
     <div className="grid grid-cols-2 gap-2 border-b border-border p-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] [&>input]:col-span-2 sm:[&>input]:col-span-1">
       {children}
       {active && <Button variant="ghost" onClick={onClear}>Clear filters</Button>}
+    </div>
+  );
+}
+
+/** One choice out of a few, always visible. */
+export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex w-fit rounded-md border border-border p-0.5">
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cn("h-8 whitespace-nowrap rounded px-3 text-sm", value === o.value ? "bg-primary text-primary-fg" : "text-muted hover:text-text")}>
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }

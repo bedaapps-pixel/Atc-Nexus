@@ -34,6 +34,8 @@ interface Props<T> {
   columns: GridColumn<T>[];
   rows: T[];
   rowKey: (row: T) => string;
+  /** Spoken name of a row, when the key is not readable. */
+  rowLabel?: (row: T) => string;
   caption: string;
   /** Personal layout (widths, visibility, order) is kept in this browser under this name. */
   storageKey: string;
@@ -80,7 +82,7 @@ function nextSort(sort: string, key: string, additive: boolean): string {
 }
 
 /** Dense planning table: sticky headings, frozen and resizable columns, saved layout, arrow keys and copy. */
-export function DataGrid<T>({ columns, rows, rowKey, caption, storageKey, sort = "", onSort, empty, toolbar, expanded, busy }: Props<T>) {
+export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, toolbar, expanded, busy }: Props<T>) {
   const [saved, save] = useSaved(storageKey);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const scroller = useRef<HTMLDivElement>(null);
@@ -265,7 +267,7 @@ export function DataGrid<T>({ columns, rows, rowKey, caption, storageKey, sort =
                         <button
                           type="button"
                           aria-expanded={isOpen}
-                          aria-label={`Details for ${key}`}
+                          aria-label={`Details for ${rowLabel(row)}`}
                           onClick={() => {
                             const next = new Set(open);
                             if (!next.delete(key)) next.add(key);
@@ -374,7 +376,7 @@ export function Pager({ page, count, pageSize, noun, onPage }: { page: number; c
   const pages = Math.max(1, Math.ceil(count / pageSize));
   return (
     <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted">
-      <span className="num">{count.toLocaleString("en-US")} {noun}</span>
+      <span className="num">{count.toLocaleString("en-US")} {count === 1 ? noun.replace(/s$/, "") : noun}</span>
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft /></Button>
         <span className="num">Page {page} of {pages}</span>

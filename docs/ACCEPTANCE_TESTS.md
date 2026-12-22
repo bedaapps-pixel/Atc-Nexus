@@ -43,4 +43,6 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | I09 month-end balances agree in month, half-month and week views | `test_material_plan_periods_and_carry_forward` | Pass |
 | Stored ledger gives the same projections and actions as the engine | `test_rehydrated_ledger_gives_the_engine_answers` (random plans) | Pass |
 | Planning screens: filters, unknown stock, plant-wide quantities, exclusions, permissions | `tests/api/test_planning.py`, `planning.test.tsx`, e2e | Pass |
-| I01, I05–I07, I10 | Need the dashboard, reports and tasks | Pending |
+| Follow-up lines equal the engine's action lines; wording, grouping, linked tasks | `tests/api/test_procurement.py`, e2e | Pass |
+| Task permissions, Riyadh calendar clocks, freeze on completion, same-person handover | `tests/api/test_tasks.py`, `tasks.test.tsx`, e2e | Pass |
+| I01, I05–I07, I10 | Need the dashboard and reports | Pending |

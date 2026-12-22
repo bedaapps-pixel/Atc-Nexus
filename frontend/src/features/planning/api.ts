@@ -201,6 +201,42 @@ export interface ShortageRow extends MaterialRow {
   affected_orders: string[];
 }
 
+export interface FollowUp {
+  id: string;
+  action: Action;
+  code: string;
+  uom: string;
+  name: string;
+  category: string;
+  quantity: string;
+  open_qty: Qty;
+  supplier: string;
+  origin: string;
+  po: string | null;
+  transfer: string | null;
+  scheduled: string | null;
+  usable: string | null;
+  target_date: string | null;
+  target_passed: boolean;
+  days: number | null;
+  earliest_need: string | null;
+  affected_count: number;
+  affected_orders: string[];
+  what: string;
+  next_step: string;
+  /** Same follow-up in every publication; links it to its open task. */
+  source_key: string;
+  task: { id: number; assignee: string } | null;
+}
+
+export interface FollowUpGroup {
+  key: string;
+  label: string;
+  note: string;
+  lines: number;
+  earliest_need: string | null;
+}
+
 export interface Facets {
   categories: string[];
   uoms: string[];
@@ -247,13 +283,13 @@ export interface Candidate {
 
 export const PAGE_SIZE = 100;
 
-/** Read published planning data for the revision this tab shows; exclusion changes re-read it. */
+/** Read published planning data for the revision this tab shows; exclusion changes re-read it. Paths without a section are under `/plan`. */
 export function usePlan<T>(path: string, query: Query, enabled = true) {
   const revision = useViewedRevision((s) => s.viewing);
   const applied = useActiveSnapshot().data?.exclusions?.applied ?? null;
   return useQuery({
     queryKey: ["data", revision, applied, path, query],
-    queryFn: ({ signal }) => api<T>(`/plan/${path}`, { query: { ...query, revision }, signal }),
+    queryFn: ({ signal }) => api<T>(path.startsWith("procurement/") ? `/${path}` : `/plan/${path}`, { query: { ...query, revision }, signal }),
     enabled: enabled && revision !== null && revision > 0,
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
