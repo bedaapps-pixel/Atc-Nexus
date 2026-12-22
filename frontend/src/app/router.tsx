@@ -13,9 +13,11 @@ import { ExclusionsPage } from "@/features/planning/ExclusionsPage";
 import { ExplorerPage, MaterialPage } from "@/features/planning/ExplorerPage";
 import { MaterialPlanPage } from "@/features/planning/MaterialPlanPage";
 import { PlanningLayout } from "@/features/planning/PlanningLayout";
+import { ProcurementPage } from "@/features/planning/ProcurementPage";
 import { ReadinessPage } from "@/features/planning/ReadinessPage";
 import { ShortagesPage } from "@/features/planning/ShortagesPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { TasksPage } from "@/features/tasks/TasksPage";
 import { AppShell } from "@/layout/AppShell";
 import { NAV } from "@/layout/nav";
 import { ModulePage, NotFoundPage } from "@/pages/ModulePage";
@@ -46,8 +48,10 @@ export const routes = [
               { path: "/explorer/material", element: <MaterialPage /> },
               { path: "/mo-readiness", element: <ReadinessPage /> },
               { path: "/shortages", element: <ShortagesPage /> },
+              { path: "/procurement", element: <ProcurementPage /> },
             ],
           },
+          { path: "/tasks", element: <RequireCapability capability="participate_tasks"><TasksPage /></RequireCapability> },
           { path: "/exclusions", element: <RequireCapability capability="view_plan"><ExclusionsPage /></RequireCapability> },
           {
             path: "/data-center",

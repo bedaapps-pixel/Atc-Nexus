@@ -35,7 +35,7 @@ from nexus_engine.model import (
     Readiness,
     StockRow,
 )
-from nexus_engine.procurement import material_actions
+from nexus_engine.procurement import ActionLine, material_actions
 from nexus_engine.projection import PeriodRow, project
 
 from .models import (
@@ -454,6 +454,19 @@ def order_detail(batch: ImportBatch, ref: str) -> dict | None:
 # ------------------------------------------------------------------ shortages
 
 
+def _action_line(line: ActionLine) -> dict:
+    receipt = line.receipt
+    need = line.earliest_need or min((d.start for d in line.affected), default=None)
+    return {
+        "action": line.action, "quantity": line.quantity, "open_qty": line.open_qty, "supplier": line.supplier,
+        "origin": line.origin, "po": line.po, "transfer": receipt.transfer_ref if receipt else None,
+        "receipt": receipt.id if receipt else None, "scheduled": receipt.scheduled if receipt else None,
+        "usable": line.usable, "target_date": line.target_date, "days": line.days,
+        "target_passed": line.target_passed, "earliest_need": need, "affected": line.affected_orders,
+        "note": line.note if line.action in ("verify", "data_issue") else "",  # the rest is worded from the fields
+    }
+
+
 def _compact_actions(plan: AllocationPlan, first: int, last: int) -> dict[MaterialKey, dict]:
     return {mkey: {
         "actions": [a for a in ACTION_PRIORITY if a in m.actions], "purchase": m.purchase, "expedite": m.expedite,
@@ -462,11 +475,12 @@ def _compact_actions(plan: AllocationPlan, first: int, last: int) -> dict[Materi
         "suppliers": sorted({line.supplier for line in m.lines if line.receipt}),
         "origins": sorted({line.origin for line in m.lines if line.receipt}),
         "pos": sorted({line.po for line in m.lines if line.po}),
+        "lines": [_action_line(line) for line in m.lines],
     } for mkey, m in material_actions(plan, first, last).items()}
 
 
 def _actions_key(batch: ImportBatch, first: int, last: int) -> str:
-    return f"actions:{batch.pk}:{RULE_VERSION}:{first}:{last}"
+    return f"action-lines:{batch.pk}:{RULE_VERSION}:{first}:{last}"
 
 
 def warm_actions(batch: ImportBatch, plan: AllocationPlan) -> None:

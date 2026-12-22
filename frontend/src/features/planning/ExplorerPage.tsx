@@ -6,11 +6,10 @@ import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { PageHeader } from "@/layout/AppShell";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { type MaterialRow, PAGE_SIZE, type Paged, rangeOf, useFilters, usePlan } from "./api";
 import { MaterialView } from "./MaterialView";
 import { usePanel } from "./panel";
-import { CopyButton, MaterialCell, PlanError, QtyText, RangePicker, SearchBox } from "./parts";
+import { CopyButton, MaterialCell, PlanError, QtyText, RangePicker, SearchBox, Segments } from "./parts";
 import { materialUrl } from "./SidePanel";
 
 export function ExplorerPage() {
@@ -47,19 +46,7 @@ export function ExplorerPage() {
       <PageHeader title="Material Explorer" description="Find a material and follow its supply to the orders that use it." />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
-          <div role="group" aria-label="Which materials" className="flex rounded-md border border-border p-0.5">
-            {[{ id: "", label: "Planned" }, { id: "stock_only", label: "Stock only" }].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={stockOnly === !!t.id}
-                onClick={() => filters.set({ scope: t.id, sort: null })}
-                className={cn("h-8 rounded px-3 text-sm", stockOnly === !!t.id ? "bg-primary text-primary-fg" : "text-muted hover:text-text")}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Segments label="Which materials" value={stockOnly ? "stock_only" : ""} onChange={(scope) => filters.set({ scope, sort: null })} options={[{ value: "", label: "Planned" }, { value: "stock_only", label: "Stock only" }]} />
           <div className="w-full sm:w-96">
             <SearchBox label="Search materials" placeholder="Code, description, category, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           </div>

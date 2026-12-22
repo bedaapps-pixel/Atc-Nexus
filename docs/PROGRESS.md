@@ -29,9 +29,13 @@
 - Synthetic plant-size batch (9,299 orders, ~121k demand lines, 1,669 materials): lists open in under 0.3 s, shortages in 0.5 s for the common periods and 5–7 s the first time a custom period is chosen; an exclusion change re-assesses all orders in ~9 s in the worker.
 - Tests: 121 backend, 30 frontend unit, 46-check browser e2e. Not yet run on the real Odoo export.
 
+- Phase 5 procurement follow-up done: every action line with its reason, next step, dates and affected orders, by supplier or by material. Team Tasks (planned for Phase 7) came with it, because follow-up tasks need a place to live.
+- Quantities now leave the API as exact decimal strings; they were sent as floating-point numbers before.
+- Tests: 131 backend, 35 frontend unit, 51-check browser e2e. Not yet run on the real Odoo export.
+
 ## Open items
 - Pending scenarios listed in `ACCEPTANCE_TESTS.md`.
-- QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm in Phase 5 with the owner.
-- Phase 5 (procurement follow-up) next. Excel export of these screens is Phase 6; favorites, quick filters and record search in Ctrl+K are Phase 8.
+- QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm with the owner when the real export is run again.
+- Phase 6 (report center and Excel) next. Excel export of these screens is Phase 6; favorites, quick filters and record search in Ctrl+K are Phase 8.
 - Abandoned previews are expired and purged when the Data Center is next opened or used; a scheduled clean-up can be added in Phase 9.
 - Photo profile field (proposed in the handover) is not implemented yet.

@@ -173,6 +173,27 @@ try {
   await eng.locator("tbody tr").first().waitFor();
   await eng.screenshot({ path: `${SHOTS}/shortages-dark.png` });
 
+  console.log("Procurement follow-up and tasks");
+  await owner.getByRole("link", { name: "Procurement Follow-up" }).click();
+  await owner.getByRole("button", { name: /^Details for/ }).first().click();
+  await see(owner.getByText("Next step"), "a follow-up line says what to do next");
+  await owner.getByRole("button", { name: /^Create task for/ }).first().click();
+  await owner.getByLabel("Assign to").selectOption({ label: "Engineer One" });
+  const taskTitle = await owner.getByLabel("Title").inputValue();
+  await owner.getByRole("button", { name: "Create task", exact: true }).click();
+  await see(owner.getByRole("button", { name: "With Engineer One" }), "the line shows who has its task");
+  await owner.screenshot({ path: `${SHOTS}/procurement-light.png` });
+  await eng.goto(`${BASE}/tasks`);
+  await eng.getByRole("button", { name: taskTitle }).click();
+  await eng.getByRole("textbox", { name: "Comment" }).fill("Called the supplier");
+  await eng.getByRole("button", { name: "Add comment" }).click();
+  await see(eng.getByText("Called the supplier").last(), "the engineer sees and comments on the task");
+  await eng.screenshot({ path: `${SHOTS}/task-dark.png` });
+  await eng.getByRole("button", { name: "Complete task" }).click();
+  await see(eng.getByText("Engineer One completed the task."), "the person holding it completes it");
+  await owner.goto(`${BASE}/tasks?view=completed`);
+  await see(owner.getByRole("button", { name: taskTitle }), "completed tasks are kept");
+
   console.log("Global exclusions");
   await owner.getByRole("link", { name: "MO Readiness" }).click();
   await owner.getByRole("group", { name: "Filter by readiness" }).getByRole("button", { name: /Data issue/ }).click();

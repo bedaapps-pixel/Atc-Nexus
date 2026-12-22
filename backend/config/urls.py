@@ -12,5 +12,7 @@ urlpatterns = [
     path("api/v1/snapshots/", include(snapshot_urls.snapshots)),
     path("api/v1/quality/", include(snapshot_urls.quality)),
     path("api/v1/plan/", include(planning_urls.plan)),
+    path("api/v1/procurement/", include(planning_urls.procurement)),
+    path("api/v1/tasks/", include("apps.tasks.urls")),
     path("api/v1/exclusions/", include(planning_urls.exclusions)),
 ]

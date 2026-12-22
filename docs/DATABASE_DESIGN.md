@@ -14,7 +14,7 @@ Planning data is per snapshot and immutable once published. Users, permissions, 
 | `demand_adjustment` | snapshot, keep_line, reduce_line, qty, evidence, approved_by |
 | `saved_report` | user, report_id, name, columns JSONB, filters JSONB, grouping |
 | `favorite` | user, kind, key |
-| `task`, `task_assignment`, `task_comment`, `task_event` | assignment intervals drive Pending Days; comments never reset clocks |
+| `tasks_task`, `tasks_taskassignment`, `tasks_taskcomment` | holder, created/assigned/completed times, material, order and PO as text (readable after a snapshot is purged), `source_key` of the follow-up line with one open task per key; the assignment trail drives Pending Days; history is read from these rows |
 | `notification` | user, kind, target, read_at |
 | `app_setting` | key, value JSONB, updated_by |
 

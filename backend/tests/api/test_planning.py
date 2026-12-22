@@ -131,6 +131,7 @@ def test_material_plan_periods_and_carry_forward(owner, viewer):
     body = get(viewer, "plan/materials", search="CAB")
     assert [p["label"] for p in body["periods"]][:2] == ["Dec 2026", "Jan 2027"] and len(body["periods"]) == 6
     row = body["results"][0]
+    assert row["on_hand"] == "100" and row["periods"][1]["closing"] == "0"  # exact strings, never floats
     assert (q(row["on_hand"]), q(row["hold"]), q(row["opening"]), q(row["allocated_stock"])) == (100, 20, 80, 80)
     assert [q(p["closing"]) for p in row["periods"]][:3] == [20, 0, 40]
     # A later first month keeps earlier commitments and the inherited balance

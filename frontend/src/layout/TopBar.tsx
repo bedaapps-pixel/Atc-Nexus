@@ -13,7 +13,7 @@ export function TopBar() {
   const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface/95 px-3 backdrop-blur md:px-5">
+    <header className="shrink-0 sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface/95 px-3 backdrop-blur md:px-5">
       <button
         type="button"
         className="rounded-md p-2 hover:bg-surface-2 lg:hidden"

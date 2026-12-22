@@ -26,12 +26,14 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `GET plan/orders` (`search`, `group`, `sec`, `state`, `status`, `material`, `awaiting`, `one_blocker`, `overlap`), `GET plan/order?ref` | MO Readiness with `status_counts`, and order detail | view_plan |
 | `GET plan/shortages` (`search`, `category`, `group`, `sec`, `action`, `supplier`, `origin`, `excluded`) | Shortage Analysis with `action_counts`. Quantities stay plant-wide under every filter | view_plan |
 | `GET plan/facets` | Filter values | view_plan |
-| `GET procurement/actions` | Follow-up by supplier or material, action tabs | any |
+| `GET procurement/actions` (`mode` supplier/material, `group`, `action`, `category`, `uom`, `supplier`, `origin`, `search`) | One row per follow-up line with reason, next step, dates, affected orders and its open task; `action_counts` and `groups` | view_plan |
 | `GET exclusions/` | Active exclusions, history, materials to review, wanted and applied revision | view_plan |
 | `GET exclusions/candidates` (`method` code/prefix/category, `value`), `POST exclusions/` (`codes`, `method`, `value`, `reason`), `POST exclusions/{id}/remove` (`reason`) | Preview exact codes, exclude, include again. Readiness is re-assessed by the worker. 422 `unknown_code`, `already_excluded`, `already_removed` | manage_exclusions |
 | `POST reports/{id}/preview`, `POST reports/{id}/export` | Report center, background Excel | export_reports |
 | `GET/POST saved-reports`, `GET/POST favorites` | Personal | own |
-| `GET/POST tasks`, `POST tasks/{id}/comment|assign|complete` | Team tasks | members / owner / task_manager |
+| `GET tasks/` (`view` mine/team/completed, `search`), `POST tasks/`, `GET tasks/people`, `GET tasks/{id}` | Team tasks with pending days and total age. 409 `task_exists` when the same follow-up already has an open task | participate_tasks |
+| `POST tasks/{id}/comment` (`body`) | Comment; never resets a clock | participate_tasks |
+| `POST tasks/{id}/assign` (`holder`, `assignee`, `note`), `POST tasks/{id}/complete` (`holder`, `note`) | Hand over or complete. `holder` is who held it on the user's screen: 409 `stale_record`, `already_completed`; 422 `not_holder` | the holder or task_manager |
 | `GET notifications`, `POST notifications/read` | In-app notifications | own |
 | `GET search?q=` | Command palette, grouped by record type | any |
 | `GET health` | Liveness and dependencies | public |

@@ -4,6 +4,7 @@ import type { RangeValue } from "./api";
 export type PanelEntry =
   | { kind: "material"; code: string; uom: string; range: RangeValue }
   | { kind: "order"; ref: string; range: RangeValue }
+  | { kind: "task"; id: number; title: string }
   | { kind: "period"; code: string; uom: string; start: string; range: RangeValue };
 
 type Placed = PanelEntry & { scroll: number };
