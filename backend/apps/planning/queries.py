@@ -39,6 +39,7 @@ from nexus_engine.model import (
 from nexus_engine.procurement import ActionLine, material_actions
 from nexus_engine.projection import PeriodRow, project
 
+from . import persist
 from .models import (
     DemandLine,
     InventoryRow,
@@ -584,11 +585,13 @@ def warm_actions(batch: ImportBatch, plan: AllocationPlan) -> None:
         cache.set(_actions_key(batch, 0, last), _compact_actions(plan, 0, last), CACHE_SECONDS)
 
 
-def warm_quietly(batch: ImportBatch, plan: AllocationPlan) -> None:
+def prepare_quietly(batch: ImportBatch, plan: AllocationPlan) -> None:
+    """After new results are committed. Only a speed-up: without it the first readers wait longer."""
     try:
+        persist.analyze()
         warm_actions(batch, plan)
-    except Exception:  # only a speed-up: the first reader calculates instead
-        log.warning("Could not warm action cache for batch %s", batch.pk, exc_info=True)
+    except Exception:
+        log.warning("Could not prepare batch %s for readers", batch.pk, exc_info=True)
 
 
 def actions_for(batch: ImportBatch, first: int, last: int) -> dict[MaterialKey, dict]:

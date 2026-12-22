@@ -88,6 +88,13 @@ def purge_batch_rows(batch_id: int, models=(*RESULT_MODELS, *SOURCE_MODELS)) -> 
                         [batch_id])
 
 
+def analyze(models=(*RESULT_MODELS, *SOURCE_MODELS)) -> None:
+    """Tell PostgreSQL about the new rows now. Until its own next round it would read whole tables for one material."""
+    tables = ", ".join(connection.ops.quote_name(m._meta.db_table) for m in models)
+    with connection.cursor() as cur:
+        cur.execute(f"ANALYZE {tables}")
+
+
 # ------------------------------------------------------------------ sources
 
 

@@ -118,7 +118,7 @@ def process_batch(batch_id: int) -> None:
                                                        durations=timings)
         intake.delete_files(batch)
         return
-    queries.warm_quietly(batch, plan)
+    queries.prepare_quietly(batch, plan)
 
 
 def compare(batch: ImportBatch, summary: dict, active: ImportBatch | None) -> dict:

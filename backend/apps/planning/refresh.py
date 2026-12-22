@@ -71,7 +71,7 @@ def run(batch_id: int) -> None:
                 batch.summary = {**batch.summary, **persist.readiness_summary(assessment, actions)}
             batch.save(update_fields=["exclusion_revision", "overlap_applied", "rule_version", "summary"])
         if full:
-            queries.warm_quietly(batch, plan)
+            queries.prepare_quietly(batch, plan)
         return
 
 
