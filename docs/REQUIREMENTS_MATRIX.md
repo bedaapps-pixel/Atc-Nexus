@@ -34,4 +34,5 @@
 | Shortage Analysis | MASTER §24 | `queries.shortage_rows`, `ShortagesPage` | `test_shortages_keep_plant_wide_quantities_under_filters` | Done |
 | Report center, Excel layouts, saved reports, Excel button on every planning screen | MASTER §27 | `apps/reporting`, `ReportsPage`, `ExportButton` | `test_reports.py`, `reports.test.tsx`, e2e | Done |
 | Dashboard, notifications | MASTER §20 | `planning/overview.py`, `apps/notifications`, `OverviewPage`, `NotificationsMenu` | `test_overview.py`, Vitest, e2e | Done |
+| Search, favorites, explained numbers, last missing material, quick filters, freshness | MASTER §33 | `planning/search.py`, `apps/favorites`, `CommandPalette`, `PeriodView`, `ReadinessPage`, `quickFilters.ts` | `test_search.py`, Vitest, e2e | Done |
 | Docker, Nginx, backups | MASTER §36, Q9 | `docker-compose.yml`, `frontend/nginx.conf`, `docs/DEPLOYMENT.md` | `scripts/docker-smoke.sh` in CI | Done (not deployed) |

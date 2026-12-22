@@ -66,7 +66,7 @@ export function ProcurementPage() {
       { id: "action", header: "Action", sort: "action", width: 136, copy: (x) => x.action, cell: (x) => <ActionBadge action={x.action} /> },
       { id: "quantity", header: "Quantity", sort: "quantity", width: 120, align: "right", copy: (x) => x.quantity, cell: (x) => x.action === "verify" ? <span className="text-muted">See reason</span> : <><QtyText value={x.quantity} /> <span className="text-xs text-muted">{x.uom}</span></> },
       { id: "supplier", header: "Supplier", sort: "supplier", width: 190, copy: (x) => x.supplier, cell: (x) => <span title={x.supplier}>{x.supplier === "Unassigned" ? <span className="text-muted">Unassigned</span> : x.supplier}</span> },
-      { id: "po", header: "Purchase order", sort: "po", width: 150, copy: (x) => x.po, cell: (x) => (x.po ? <span className="flex items-center justify-between"><span className="truncate">{x.po}</span><CopyButton small value={x.po} /></span> : "—") },
+      { id: "po", header: "Purchase order", sort: "po", width: 150, copy: (x) => x.po, cell: (x) => (x.po ? <span className="flex items-center justify-between"><LinkButton onClick={() => open({ kind: "receipts", by: "po", value: x.po!, range: at })}>{x.po}</LinkButton><CopyButton small value={x.po} /></span> : "—") },
       when("earliest_need", "First needed", (x) => x.earliest_need),
       when("target_date", "Receive by", (x) => x.target_date, (x) => x.target_passed && <Badge tone="danger" className="ml-1">Passed</Badge>),
       { id: "affected", header: "Orders", sort: "affected_count", width: 84, align: "right", copy: (x) => String(x.affected_count), cell: (x) => x.affected_count },

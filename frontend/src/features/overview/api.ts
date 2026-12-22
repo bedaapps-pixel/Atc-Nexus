@@ -15,6 +15,11 @@ export interface Overview {
   supplier_count: number;
   exposure: { origin: string; late: number; expedite: number }[];
   awaiting: number;
+  one_blocker: number;
+  overdue_receipts: number;
+  /** These two describe the material itself and do not depend on the period. */
+  due_week: number;
+  held: number;
 }
 
 export function useOverview({ first, last }: RangeValue) {

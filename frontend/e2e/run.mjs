@@ -95,7 +95,7 @@ try {
   await eng.getByText("Eligible MO states").waitFor();
   await eng.screenshot({ path: `${SHOTS}/settings-dark.png` });
   await eng.keyboard.press("Control+k");
-  await eng.getByRole("combobox", { name: "Search pages" }).fill("shortage");
+  await eng.getByRole("combobox", { name: "Search" }).fill("shortage");
   await eng.keyboard.press("Enter");
   ok(eng.url().endsWith("/shortages"), "Ctrl+K jumps to Shortage Analysis");
   await eng.reload();
@@ -187,6 +187,39 @@ try {
   await eng.goto(`${BASE}/`);
   await see(eng.getByRole("list", { name: "Key figures" }), "every user has the Overview");
   await eng.screenshot({ path: `${SHOTS}/overview-dark.png`, fullPage: true });
+
+  console.log("Search, favorites and quick filters");
+  const find = async (text, group) => {
+    await owner.keyboard.press("Control+k");
+    await owner.getByRole("combobox", { name: "Search" }).fill(text);
+    const options = owner.getByRole("listbox", { name: "Results" }).getByRole("group", { name: group }).getByRole("option");
+    await options.first().waitFor({ timeout: 10_000 });
+    return options.first();
+  };
+  await (await find("P/MO/00002", "Manufacturing orders")).click();
+  await see(owner.getByRole("dialog", { name: "P/MO/00002" }), "Ctrl+K opens an order with its details");
+  const star = owner.getByRole("button", { name: "Favorite P/MO/00002" });
+  await star.click();
+  await owner.waitForFunction(() => document.querySelector('[aria-label="Favorite P/MO/00002"]')?.getAttribute("aria-pressed") === "true");
+  await owner.keyboard.press("Escape");
+  await (await find("Test Vendor", "Suppliers")).click();
+  await see(owner.getByRole("dialog", { name: "Test Vendor" }).getByRole("button", { name: "RM-01" }), "a supplier shows its open receipts");
+  await owner.keyboard.press("Escape");
+  await (await find("RM-01", "Materials")).click();
+  await see(owner.getByRole("heading", { name: "RM-01" }), "a material opens in the Explorer");
+  await owner.keyboard.press("Control+k");
+  await see(owner.getByRole("group", { name: "Favorites" }).getByRole("option", { name: /P\/MO\/00002/ }), "favorites are one step away");
+  await owner.screenshot({ path: `${SHOTS}/palette-light.png` });
+  await owner.keyboard.press("Escape");
+  await owner.goto(`${BASE}/`);
+  await see(owner.getByRole("heading", { name: "My favorites" }), "and listed on the Overview");
+  const quick = owner.getByRole("region", { name: "Quick filters" }).getByRole("link", { name: /^One blocking material/ });
+  const waiting = Number((await quick.innerText()).match(/\d+/)[0]);
+  await quick.click();
+  await owner.waitForURL(/one_blocker=1/);
+  await owner.getByRole("columnheader", { name: /Remaining material/ }).waitFor();
+  ok(waiting === (await owner.locator("tbody tr").getByRole("button", { name: /^Details for/ }).count()), `last missing material lists the ${waiting} orders counted`);
+  await owner.screenshot({ path: `${SHOTS}/last-missing-light.png` });
 
   console.log("Procurement follow-up and tasks");
   await owner.getByRole("link", { name: "Procurement Follow-up" }).click();

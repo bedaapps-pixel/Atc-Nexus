@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/data-grid";
 import { Spinner } from "@/components/ui/states";
@@ -115,7 +114,7 @@ export function MaterialView({ code, uom, range, go }: { code: string; uom: stri
           rowKey={(r) => r.id}
           empty="No open receipts for this material."
           columns={[
-            { header: "Purchase order", cell: (r) => (r.po ? <Link className="text-primary hover:underline" to={`/explorer?search=${encodeURIComponent(r.po)}`}>{r.po}</Link> : "—") },
+            { header: "Purchase order", cell: (r) => (r.po ? <LinkButton onClick={() => go({ kind: "receipts", by: "po", value: r.po!, range })}>{r.po}</LinkButton> : "—") },
             { header: "Supplier", cell: (r) => r.supplier ?? "—" },
             { header: "Transfer", cell: (r) => r.transfer },
             { header: "Scheduled", cell: (r) => <span className="num whitespace-nowrap">{formatDate(r.scheduled)}</span> },

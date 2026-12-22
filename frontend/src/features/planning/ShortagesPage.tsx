@@ -6,7 +6,7 @@ import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { ACTION_LABEL } from "@/features/datacenter/api";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type Action, ORIGINS, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, type ShortageRow, useFacets, useFilters, usePlan, withNone } from "./api";
 import { OrderLinks } from "./MaterialView";
@@ -35,20 +35,30 @@ export function ShortagesPage() {
     const n = (id: string, header: string, get: (r: ShortageRow) => string | null, key?: string, tone?: "shortage"): GridColumn<ShortageRow> => ({
       id, header, sort: key, width: 112, align: "right", copy: get, cell: (r) => <QtyText value={get(r)} tone={tone} />,
     });
+    /** An action quantity opens its follow-up lines, which give the reason, dates and orders. */
+    const act = (id: string, header: string, action: Action, get: (r: ShortageRow) => string | null, key?: string, tone?: "shortage"): GridColumn<ShortageRow> => ({
+      ...n(id, header, get, key, tone),
+      cell: (r) => {
+        const value = get(r);
+        if (!r.actions.includes(action)) return <QtyText value={value} tone={tone} />;
+        const to = `/procurement?${new URLSearchParams({ first: String(first), last: String(last), mode: "material", group: `${r.code}|${r.uom}`, action })}`;
+        return <Link to={to} className="hover:underline" aria-label={`Explain ${header.toLowerCase()} of ${r.code}: ${formatQty(value)}`}><QtyText value={value} tone={tone} /></Link>;
+      },
+    });
     return [
       { id: "code", header: "Material code", sort: "code", width: 190, pinned: true, copy: (r) => r.code, cell: (r) => <MaterialCell row={r} onOpen={() => open({ kind: "material", code: r.code, uom: r.uom, range: at })} /> },
       { id: "action", header: "Recommended action", sort: "action", width: 230, copy: (r) => r.actions.map((a) => ACTION_LABEL[a]).join(", "), cell: (r) => <span className="flex gap-1" title={r.actions.map((a) => ACTION_LABEL[a]).join(", ")}>{r.actions.map((a) => <ActionBadge key={a} action={a} />)}</span> },
       { id: "name", header: "Description", sort: "name", width: 240, copy: (r) => r.name, cell: (r) => <span title={r.name}>{r.name || "—"}</span> },
       { id: "uom", header: "UoM", width: 72, copy: (r) => r.uom, cell: (r) => r.uom },
-      n("purchase", "Purchase", (r) => (r.status === "ok" ? r.purchase : null), "purchase", "shortage"),
-      n("expedite", "Expedite", (r) => r.expedite, "expedite"),
-      n("overdue", "Overdue", (r) => r.overdue, "overdue"),
+      act("purchase", "Purchase", "purchase", (r) => (r.status === "ok" ? r.purchase : null), "purchase", "shortage"),
+      act("expedite", "Expedite", "expedite", (r) => r.expedite, "expedite"),
+      act("overdue", "Overdue", "late", (r) => r.overdue, "overdue"),
       n("shortage", "Shortage", (r) => r.shortage, undefined, "shortage"),
       { id: "affected", header: "Affected orders", sort: "affected", width: 130, align: "right", copy: (r) => String(r.affected_count), cell: (r) => r.affected_count },
       { id: "need", header: "Earliest need", sort: "earliest_need", width: 124, copy: (r) => r.earliest_need, cell: (r) => <span className="num">{formatDate(r.earliest_need)}</span> },
       n("on_hand", "On hand", (r) => r.on_hand, "on_hand"),
       n("hold", "QC hold", (r) => r.hold, "hold"),
-      n("qc_relief", "QC relief", (r) => r.qc_relief),
+      act("qc_relief", "QC relief", "qc_review", (r) => r.qc_relief),
       { id: "category", header: "Category", sort: "category", width: 170, copy: (r) => r.category, cell: (r) => r.category || "—" },
       ...periodColumns<ShortageRow>(headers, (r, start) => open({ kind: "period", code: r.code, uom: r.uom, start, range: at })),
     ];

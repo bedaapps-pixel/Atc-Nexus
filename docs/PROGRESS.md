@@ -42,9 +42,14 @@
 - Synthetic plant-size timing: Overview 0.15 s for the common periods, 4–5 s the first time a custom period is chosen.
 - Tests: 158 backend, 45 frontend unit, 69-check browser e2e. Not yet run on the real Odoo export.
 
+- Phase 8 enhancements done: Ctrl+K finds materials, orders, purchase orders, SEC Items, suppliers and sales order lines; personal favorites; eight quick filters with counts; the last missing material of each order that waits for only one, on screen and as a report; purchase order and supplier receipts in the side panel; balances explained with formula, allocation, workbook and rules.
+- Interpretations to confirm with the owner: "Critical shortages" lists materials to buy; "Delivery due this week" is the seven days from the snapshot date; "Missing" is what no supply covers by the Start date.
+- Synthetic plant-size timing: search 0.05 s, last missing material 0.05 s.
+- Tests: 171 backend, 49 frontend unit, 75-check browser e2e. Not yet run on the real Odoo export.
+
 ## Open items
 - Pending scenarios listed in `ACCEPTANCE_TESTS.md`.
 - QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm with the owner when the real export is run again.
-- Phase 8 next: record search in Ctrl+K, favorites, quick filters, Explain This Number, last missing material.
+- Phase 9 next: regression, performance and security review, deployment and backup guides.
 - Abandoned previews are expired and purged when the Data Center is next opened or used; a scheduled clean-up can be added in Phase 9.
 - Photo profile field (proposed in the handover) is not implemented yet.

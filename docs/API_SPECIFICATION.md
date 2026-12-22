@@ -34,12 +34,13 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `POST reports/{id}/export` (same body, optional `title`) | 202; the worker writes the workbook. 409 `stale_revision` | export_reports |
 | `GET reports/exports`, `GET reports/exports/{id}`, `GET reports/exports/{id}/download` | Own workbooks of the last 24 hours, their status, and the file. Others' files answer 404 | export_reports, own |
 | `GET/POST reports/saved`, `PATCH/DELETE reports/saved/{id}` | Personal saved settings. 422 `name_taken`, `too_many` (100) | export_reports, own |
-| `GET/POST favorites` | Personal | own |
+| `GET favorites/`, `PUT favorites/` with `kind`, `key`, `uom`, `on` | Personal bookmarks: material, order, report, saved_report. Repeating a request changes nothing | own |
 | `GET tasks/` (`view` mine/team/completed, `search`), `POST tasks/`, `GET tasks/people`, `GET tasks/{id}` | Team tasks with pending days and total age. 409 `task_exists` when the same follow-up already has an open task | participate_tasks |
 | `POST tasks/{id}/comment` (`body`) | Comment; never resets a clock | participate_tasks |
 | `POST tasks/{id}/assign` (`holder`, `assignee`, `note`), `POST tasks/{id}/complete` (`holder`, `note`) | Hand over or complete. `holder` is who held it on the user's screen: 409 `stale_record`, `already_completed`; 422 `not_holder` | the holder or task_manager |
 | `GET notifications/`, `POST notifications/read` with `id` or `up_to` | Latest 30 in-app notifications and the unread count | own |
-| `GET search?q=` | Command palette, grouped by record type | any |
+| `GET plan/search?revision&q=` | Command palette: up to 5 materials, orders, POs, SEC Items, suppliers and sales order lines each | any |
+| `GET plan/receipts?revision&po=` or `supplier=` | Open receipt lines of one purchase order or supplier | any |
 | `GET health` | Liveness and dependencies | public |
 
 Common query parameters: `revision`, `first`, `last` (month offsets 0–11 from the snapshot month, default 0–5), `granularity` (month/half/week), `page`, `page_size`, `sort` (`-a,b`; unknown values last), filters per screen (repeat a parameter for several values; `__none__` = unassigned). Quantities are decimal strings; `null` means unknown. Errors: `{ "code": "...", "message": "...", "detail": {...} }`.

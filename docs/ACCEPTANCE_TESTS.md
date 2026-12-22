@@ -50,4 +50,5 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | Export permission, private files, stale revision, 24-hour removal | `test_permission_ownership_and_stale_data`, `test_files_are_removed_after_a_day` | Pass |
 | Workbook opens in LibreOffice and openpyxl | manual check 22 Dec 2026 | Pass; Microsoft Excel itself not tried |
 | Overview figures equal the lists they open; no quantity where the action has none; notifications only to the holder and creator, never the actor | `tests/api/test_overview.py`, `overview.test.tsx`, e2e | Pass |
+| Search, favorites, receipts of a PO, last missing material, quick filter counts | `tests/api/test_search.py`, `palette.test.tsx`, e2e | Pass |
 | I01, I05–I07, I10 | Re-check against the handover list in Phase 9 | Pending |
