@@ -95,6 +95,11 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_TIME_LIMIT = 60 * 30
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TIMEZONE = "Asia/Riyadh"
+# The worker container also runs the clock (celery worker --beat), so there must be only one of it.
+CELERY_BEAT_SCHEDULE = {
+    "heartbeat": {"task": "core.heartbeat", "schedule": 60},
+    "housekeeping": {"task": "core.housekeeping", "schedule": 60 * 30},
+}
 
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["apps.accounts.backends.UsernameBackend"]

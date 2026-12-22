@@ -73,7 +73,7 @@ export function ShortagesPage() {
           const on = actions.includes(a);
           return (
             <button key={a} type="button" aria-pressed={on} onClick={() => filters.set({ action: on ? actions.filter((x) => x !== a) : [...actions, a] })} className={cn("flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-2", on ? "border-primary ring-1 ring-primary" : "border-border")}>
-              <span className="num font-semibold">{(counts[a] ?? 0).toLocaleString("en-US")}</span>
+              <span className="num font-semibold">{(counts[a] ?? 0).toLocaleString("en-US")}</span>{" "}
               <span className="text-muted">{ACTION_LABEL[a]}</span>
             </button>
           );

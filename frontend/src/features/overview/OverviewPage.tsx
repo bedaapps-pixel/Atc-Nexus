@@ -71,7 +71,7 @@ function Kpis({ data, range }: { data: Overview; range: RangeValue }) {
           <li key={c.label}>
             <Link to={c.to} className="block h-full rounded-lg border border-border bg-surface p-4 hover:border-primary">
               <span className="flex items-center gap-2 text-sm text-muted"><span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />{c.label}</span>
-              <span className="mt-1 block text-2xl font-semibold">{n(c.value)}</span>
+              <span className="mt-1 block text-2xl font-semibold">{n(c.value)}</span>{" "}
               <span className="text-xs text-muted">{c.value === 1 ? c.unit : `${c.unit}s`}</span>
             </Link>
           </li>
@@ -88,7 +88,7 @@ function QuickFilters({ data, range }: { data: Overview; range: RangeValue }) {
   return (
     <section aria-label="Quick filters" className="flex flex-wrap items-center gap-2">
       {QUICK_FILTERS.map((f) => (
-        <Link key={f.label} to={f.to(range)} title={f.hint} className={chip}>{f.label}<span className="num font-semibold">{n(f.count(data))}</span></Link>
+        <Link key={f.label} to={f.to(range)} title={f.hint} className={chip}>{f.label} <span className="num font-semibold">{n(f.count(data))}</span></Link>
       ))}
     </section>
   );
@@ -123,8 +123,8 @@ function Distribution({ data, range }: { data: Overview; range: RangeValue }) {
             <Link to={listUrl("/mo-readiness", range, { status: s.key })} className="block rounded px-2 py-1.5 hover:bg-surface-2">
               <span className="flex items-center gap-2 text-sm">
                 <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: STATUS_COLOR[s.key as Status] }} />
-                <span className="flex-1">{s.label}</span>
-                <span className="num font-medium">{n(count)}</span>
+                <span className="flex-1">{s.label}</span>{" "}
+                <span className="num font-medium">{n(count)}</span>{" "}
                 <span className="num w-12 text-right text-xs text-muted">{shareText(share)}</span>
               </span>
               <span aria-hidden className="mt-1 block h-1.5 rounded-full bg-surface-2"><span className="block h-full rounded-full" style={{ width: `${share}%`, background: STATUS_COLOR[s.key as Status] }} /></span>
@@ -226,8 +226,8 @@ function Suppliers({ data, range }: { data: Overview; range: RangeValue }) {
         {data.suppliers.map((s) => (
           <li key={s.supplier}>
             <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier })} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
-              <span className="truncate" title={s.supplier}>{s.supplier}</span>
-              <span className="num font-medium">{plural(s.receipts, "receipt")}</span>
+              <span className="truncate" title={s.supplier}>{s.supplier}</span>{" "}
+              <span className="num font-medium">{plural(s.receipts, "receipt")}</span>{" "}
               <span aria-hidden className="mt-1.5 h-1.5 self-start rounded-full bg-surface-2"><span className="block h-full rounded-full bg-warning" style={{ width: `${(s.receipts / max) * 100}%` }} /></span>
               <span className="num text-xs text-muted">up to {plural(s.max_days, "day")} late, {plural(s.orders, "order")}</span>
             </Link>

@@ -69,7 +69,7 @@ export function NotificationsMenu() {
                   <button type="button" onClick={() => go(n)} className={cn("flex w-full gap-3 px-4 py-3 text-left hover:bg-surface-2", !n.read && "bg-primary/5")}>
                     <Icon className={cn("mt-0.5 size-4 shrink-0", n.read ? "text-muted" : "text-primary")} aria-hidden />
                     <span className="min-w-0">
-                      <span className={cn("block break-words", !n.read && "font-medium")}>{!n.read && <span className="sr-only">Unread: </span>}{n.title}</span>
+                      <span className={cn("block break-words", !n.read && "font-medium")}>{!n.read && <><span className="sr-only">Unread:</span> </>}{n.title}</span>
                       {n.body && <span className="mt-0.5 line-clamp-2 break-words text-muted">{n.body}</span>}
                       <span className="num mt-0.5 block text-xs text-muted">{formatDateTime(n.created_at)}</span>
                     </span>

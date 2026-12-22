@@ -116,7 +116,11 @@ def process_batch(batch_id: int) -> None:
         batch.status = S.PREVIEW
         batch.stage = ImportBatch.Stage.DONE
         batch.preview_expires_at = timezone.now() + PREVIEW_TTL
-        batch.save()
+        with transaction.atomic():
+            # Housekeeping may have given this batch up while it waited in the queue; its rows go with it then.
+            if not ImportBatch.objects.select_for_update().filter(pk=batch_id, status=S.PROCESSING).exists():
+                raise RuntimeError("The batch was stopped before its calculation finished.")
+            batch.save()
     except Exception as exc:  # unexpected failure: keep the active data, report on the batch
         log.exception("Processing batch %s failed", batch_id)
         persist.purge_batch_rows(batch_id)
@@ -174,9 +178,12 @@ def compare(batch: ImportBatch, summary: dict, active: ImportBatch | None) -> di
 def refresh_state(batch: ImportBatch) -> ImportBatch:
     """Expire an old preview lazily, on read."""
     if batch.status == S.PREVIEW and batch.preview_expires_at and batch.preview_expires_at <= timezone.now():
-        batch.status = S.EXPIRED
-        batch.save(update_fields=["status"])
-        transaction.on_commit(lambda: _schedule_purge(batch.pk))
+        # Conditional: a publication that finishes at the same moment must win.
+        if ImportBatch.objects.filter(pk=batch.pk, status=S.PREVIEW).update(status=S.EXPIRED):
+            batch.status = S.EXPIRED
+            transaction.on_commit(lambda: _schedule_purge(batch.pk))
+        else:
+            batch.refresh_from_db(fields=["status"])
     return batch
 
 

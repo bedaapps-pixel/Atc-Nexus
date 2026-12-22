@@ -92,7 +92,7 @@ export function ProcurementPage() {
       <div role="group" aria-label="Filter by action" className="mb-3 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button key={t.value} type="button" aria-pressed={action === t.value} onClick={() => filters.set({ action: t.value, group: null })} className={cn("flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-2", action === t.value ? "border-primary ring-1 ring-primary" : "border-border")}>
-            <span className="num font-semibold">{(t.value ? counts[t.value] ?? 0 : all).toLocaleString("en-US")}</span>
+            <span className="num font-semibold">{(t.value ? counts[t.value] ?? 0 : all).toLocaleString("en-US")}</span>{" "}
             <span className="text-muted">{t.label}</span>
           </button>
         ))}
@@ -112,7 +112,7 @@ export function ProcurementPage() {
                 {[{ key: "", label: mode === "supplier" ? "All suppliers" : "All materials", note: "", lines: list.data.groups.reduce((n, g) => n + g.lines, 0) }, ...list.data.groups].map((g) => (
                   <li key={g.key} style={{ contentVisibility: "auto", containIntrinsicSize: "auto 34px" }}>
                     <button type="button" aria-pressed={group === g.key} title={g.note || g.label} onClick={() => filters.set({ group: g.key })} className={cn("flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface-2", group === g.key && "bg-surface-2 font-medium text-primary")}>
-                      <span className="truncate">{g.label}</span>
+                      <span className="truncate">{g.label}</span>{" "}
                       <span className="num shrink-0 text-xs text-muted">{g.lines.toLocaleString("en-US")}</span>
                     </button>
                   </li>

@@ -19,7 +19,7 @@ Nginx ──► static frontend
 | Engine | `backend/nexus_engine/` | Pure Python. Ingest/validate workbooks → `SnapshotInput`; `allocate()` → ledger; `project()`, `assess()`, `material_actions()` |
 | Domain apps | `backend/apps/*` | `core` (health, rules, errors), `accounts` (users, grants, sessions, capability matrix), `audit` (append-only events). Snapshots, planning, tasks follow in later phases |
 | API | DRF | Thin views; every request is bound to an explicit snapshot revision |
-| Workers | Celery | Import → validate → calculate proposed snapshot → preview; export generation |
+| Workers | Celery | Import → validate → calculate proposed snapshot → preview; export generation; clean-up every 30 minutes (`apps/core/housekeeping.py`) and a heartbeat every minute, scheduled by the worker itself, so exactly one worker container runs |
 | Frontend | `frontend/` | React + Vite SPA: `app/` providers and routes, `auth/` session and guards, `layout/` shell, `components/ui/` shadcn-style primitives on Radix, `features/*` screens. TanStack Query for server state, Zustand for UI state, RHF + Zod forms. No business formulas |
 
 ## Engine pipeline

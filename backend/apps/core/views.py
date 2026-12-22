@@ -7,6 +7,8 @@ from rest_framework.views import APIView
 
 from nexus_engine import rules
 
+from .tasks import HEARTBEAT_KEY
+
 
 class Health(APIView):
     """Liveness for Docker and Nginx. Reports dependency state only, no configuration."""
@@ -17,7 +19,10 @@ class Health(APIView):
     def get(self, request):
         checks = {"database": _check_db(), "cache": _check_cache()}
         ok = all(v == "ok" for v in checks.values())
-        return Response({"status": "ok" if ok else "degraded", "version": settings.NEXUS_VERSION, **checks},
+        # The worker is reported but does not fail the check: the screens keep working without it.
+        worker = _check_worker() if checks["cache"] == "ok" else "unknown"
+        return Response({"status": "ok" if ok else "degraded", "version": settings.NEXUS_VERSION, **checks,
+                         "worker": worker},
                         status=200 if ok else 503)
 
 
@@ -36,6 +41,12 @@ def _check_cache():
         return "ok" if cache.get("health:ping") == "1" else "unavailable"
     except Exception:
         return "unavailable"
+
+
+def _check_worker():
+    if settings.CELERY_TASK_ALWAYS_EAGER:
+        return "ok"
+    return "ok" if cache.get(HEARTBEAT_KEY) else "unavailable"
 
 
 class Rules(APIView):

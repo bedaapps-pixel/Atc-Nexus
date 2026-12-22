@@ -50,6 +50,14 @@
 ## Open items
 - Pending scenarios listed in `ACCEPTANCE_TESTS.md`.
 - QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm with the owner when the real export is run again.
-- Phase 9 next: regression, performance and security review, deployment and backup guides.
-- Abandoned previews are expired and purged when the Data Center is next opened or used; a scheduled clean-up can be added in Phase 9.
+
+- Phase 9 review done:
+  - Security: whole-application access and CSRF checks, simultaneous-change checks, dependency audit in CI (no known vulnerabilities in what production runs).
+  - Fixed on the way: an expiring preview could overwrite a publication finishing at the same moment, and a batch whose worker was killed stayed "processing" for ever.
+  - The worker cleans up every 30 minutes and reports its health; container logs are limited in size.
+  - Encrypted backup and one-command restore, tested in CI; the guide covers restore practice, going back to an earlier version and monitoring.
+  - Labels and counts read as separate words to screen readers; keyboard and phone checks for every screen.
+- Plant-size synthetic data with 15 people at once: no errors, median under 0.35 s, slowest 0.83 s.
+- Tests: 201 backend, 49 frontend unit, 92-check browser e2e.
+- Open: a run on the real Odoo export (QC review 29 against the pilot's 30, action rows 824 against 793), opening a report in Microsoft Excel, the handover texts of the unconfirmed scenarios, and approval of the hosting.
 - Photo profile field (proposed in the handover) is not implemented yet.

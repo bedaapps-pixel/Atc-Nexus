@@ -56,7 +56,7 @@ describe("Overview", () => {
     renderApp("/?last=2");
     const figures = await screen.findByRole("list", { name: "Key figures" });
     const cards = within(figures).getAllByRole("link");
-    expect(cards.map((c) => c.textContent)).toEqual(["Ready now1,790orders", "Uncovered shortage1order", "Purchase required350materials", "Expedite delivery67materials", "Late delivery271materials", "QC hold review1material"]);
+    expect(cards.map((c) => c.textContent)).toEqual(["Ready now1,790 orders", "Uncovered shortage1 order", "Purchase required350 materials", "Expedite delivery67 materials", "Late delivery271 materials", "QC hold review1 material"]);
     expect(query(cards[0]!)).toEqual({ first: "0", last: "2", status: "ready_now" });
     expect(cards[2]).toHaveAttribute("href", "/shortages?first=0&last=2&action=purchase");
     expect(query(screen.getByRole("link", { name: "Jan 2027, ready now: 790 of 790 orders" }))).toEqual({ first: "1", last: "1", status: "ready_now" });

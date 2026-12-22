@@ -17,7 +17,7 @@
 | C11 / No Material Lines | C11, MASTER §17 | `readiness.assess` | A18 | Done |
 | Linked Semi-FG children | C30, MASTER §18 | `readiness._links` | A38 | Done |
 | SEC Item and product group | MASTER §18 | `readiness._classify` | ingest e2e | Done |
-| MO/PCON overlap review, adjustments | C7, A13, A14 | `readiness.assess`, `allocation._adjustments` | — | Engine done, tests pending |
+| MO/PCON overlap review, adjustments | C7, A13, A14 | `readiness.assess`, `allocation._adjustments` | `tests/engine/test_overlap.py` | Done |
 | C43 verify supply | C43, Q5 | `allocation`, `DemandResult.supply_affected` | Test 7, undercount test | Done |
 | Procurement actions | MASTER §19 | `procurement.material_actions` | Annex D, cable, bushing | Done |
 | Procurement follow-up workspace | MASTER §25 | `apps/planning/procurement.py`, `ProcurementPage` | `test_procurement.py`, Vitest, e2e | Done |
