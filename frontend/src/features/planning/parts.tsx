@@ -123,7 +123,7 @@ interface QtyButtonProps {
 /** A quantity that opens its explanation. */
 export function QtyButton({ value, label, onClick, tone, note, word, quiet, expanded }: QtyButtonProps) {
   return (
-    <button type="button" onClick={onClick} aria-expanded={expanded} aria-label={`${label}: ${value === null ? "unknown" : formatQty(value)}${note ? `, ${note}` : ""}`} title={note} className="group/qty -mx-1 max-w-[calc(100%+0.5rem)] rounded px-1 text-right align-bottom">
+    <button type="button" onClick={onClick} aria-expanded={expanded} aria-label={`${label}: ${value === null ? "unknown" : formatQty(value)}${note ? `, ${note}` : ""}`} title={note} className={cn("group/qty -mx-1 max-w-[calc(100%+0.5rem)] rounded px-1 text-right", word ? "align-top" : "align-bottom")}>
       <span className={cn("block truncate", quiet ? QUIET : "group-hover/qty:underline group-focus-visible/qty:underline")}>
         <QtyText value={value} tone={tone} />
         {note && word === undefined && <span aria-hidden className="ml-1 inline-block size-1.5 rounded-full bg-warning align-middle" />}
@@ -249,7 +249,7 @@ export function SearchBox({ value, onChange, label, placeholder, wide }: { value
     return () => clearTimeout(t);
   }, [text, value, onChange]);
   return (
-    <span className={cn("relative block w-full", wide ? "sm:w-96" : "sm:w-60")}>
+    <span className={cn("relative block w-full", wide ? "sm:w-72" : "sm:w-60")}>
       <ListFilter className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden />
       <Input type="search" className="pl-7" aria-label={label} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onChange(text.trim())} />
     </span>
@@ -391,16 +391,18 @@ export function MaterialCell({ row, onOpen }: { row: MaterialBase; onOpen: () =>
  * Search, period and filters above a table. Where the bar is narrow, on a phone or beside open details, `more` waits
  * behind a button so the table keeps its height; `used` says how many of those filters are on.
  */
-export function FilterBar({ children, more, used, active, onClear }: { children: React.ReactNode; more: React.ReactNode; used: number; active: boolean; onClear: () => void }) {
+export function FilterBar({ children, more, used, active, onClear, full }: { children: React.ReactNode; more: React.ReactNode; used: number; active: boolean; onClear: () => void; /** The row has many controls, so the filters unfold on wide screens only. */ full?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <Toolbar>
       {children}
-      <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)} className="@4xl:hidden">
-        <SlidersHorizontal /> Filters{used > 0 && <span className="num rounded bg-action px-1.5 text-xs leading-[18px] text-action-fg">{used}</span>}
-      </Button>
-      <div className={cn("w-full flex-wrap items-center gap-2 @4xl:contents", open ? "flex" : "hidden")}>{more}</div>
-      {active && <Button variant="ghost" onClick={onClear}><X /> Clear filters</Button>}
+      {more && (
+        <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)} className={full ? "@7xl:hidden" : "@4xl:hidden"}>
+          <SlidersHorizontal /> Filters{used > 0 && <span className="num rounded bg-action px-1.5 text-xs leading-[18px] text-action-fg">{used}</span>}
+        </Button>
+      )}
+      <div className={cn("w-full flex-wrap items-center gap-2", full ? "@7xl:contents" : "@4xl:contents", open ? "flex" : "hidden")}>{more}</div>
+      {active && <Button variant="ghost" onClick={onClear} aria-label="Clear filters" title="Clear filters"><X /> <span className={cn(full && "@max-7xl:hidden")}>Clear filters</span></Button>}
     </Toolbar>
   );
 }
@@ -410,7 +412,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
   return (
     <div role="group" aria-label={label} className="flex w-fit rounded-md bg-neutral/12 p-0.5">
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cn("h-7 whitespace-nowrap rounded px-2.5 text-[13px] pointer-coarse:h-9", value === o.value ? "bg-surface font-medium text-text shadow-[0_1px_2px_rgb(14_20_17/0.18)]" : "text-muted hover:text-text")}>
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => value !== o.value && onChange(o.value)} className={cn("h-7 whitespace-nowrap rounded px-2.5 text-[13px] pointer-coarse:h-9", value === o.value ? "bg-surface font-medium text-text shadow-[0_1px_2px_rgb(14_20_17/0.18)]" : "text-muted hover:text-text")}>
           {o.label}
         </button>
       ))}

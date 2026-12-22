@@ -6,6 +6,7 @@
 - Totals of a material open their sum, and the last line of the sum is the number you selected.
 - Counts above the table filter it: Short, Not confirmed, Due this week, QC hold and Unknown. They follow the period and the other filters.
 - The condition "Uncovered in the period" (earlier "Uncovered quantity") now follows the selected months, also in saved reports that use it. While it is on, the matching quantity has a column.
+- **Material Explorer is now part of Material Plan**: "Stock only", its search and both of its workbooks are there. Old links and favorites keep working, and the menu has one entry less.
 - The other quantities are in the Columns menu. Earlier column choices for this table are not carried over.
 - The Material Plan report has four more columns at the end: First Short Month, Most Short, Recommended Action and Uncovered in Period.
 - No calculation change.

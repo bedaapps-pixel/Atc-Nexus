@@ -37,7 +37,7 @@
 | Read-only rules, personal appearance | Handover p.22 | `GET rules`, Settings screen, `auth/me/preferences` | API + e2e | Done |
 | App shell: sidebar, Ctrl+K, themes, narrow screens | MASTER §30, handover p.18 | `frontend/src/layout` | Vitest + e2e | Done |
 | Material Plan | MASTER §21 | `apps/planning`, `MaterialPlanPage` | `test_planning.py`, Vitest, e2e | Done |
-| Material Explorer, stock-only materials, traceability | MASTER §22 | `queries.material_detail`, `MaterialView` | `test_material_detail_traces_supply_to_orders`, `test_stock_only_materials_are_separate` | Done |
+| Material Explorer, stock-only materials, traceability (in the Material Plan) | MASTER §22 | `queries.material_detail`, `MaterialView`, `StockOnlyTable` | `test_material_detail_traces_supply_to_orders`, `test_stock_only_materials_are_separate` | Done |
 | MO Readiness workspace and side panel | MASTER §23 | `queries.order_rows`, `ReadinessPage`, `OrderView` | `test_order_list_filters_and_counts`, `test_order_detail_shows_blocking_first_with_child_orders`, e2e | Done |
 | Shortage Analysis | MASTER §24 | `queries.shortage_rows`, `ShortagesPage` | `test_shortages_keep_plant_wide_quantities_under_filters` | Done |
 | Report center, Excel layouts, saved reports, Excel button on every planning screen | MASTER §27 | `apps/reporting`, `ReportsPage`, `ExportButton` | `test_reports.py`, `reports.test.tsx`, e2e | Done |

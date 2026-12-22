@@ -176,9 +176,11 @@ try {
   await owner.screenshot({ path: `${SHOTS}/material-plan-light.png` });
   await owner.getByRole("checkbox", { name: /^Select (?!all)/ }).first().check();
   await see(owner.getByRole("status").filter({ hasText: "1 selected" }).getByRole("button", { name: "Copy codes" }), "a chosen row offers to copy its code");
-  await owner.getByRole("link", { name: "Material Explorer" }).click();
   await owner.getByRole("button", { name: "Stock only" }).click();
   await see(owner.getByText("Not part of any planning total", { exact: false }), "stock-only materials are separate");
+  await owner.goto(`${BASE}/explorer?search=RM-01&sort=-on_hand`);
+  await owner.waitForURL(`${BASE}/material-plan?search=RM-01&sort=-on_hand`);
+  ok((await owner.getByRole("searchbox", { name: "Search materials" }).inputValue()) === "RM-01", "the address of the former Material Explorer leads here with its search");
   await eng.goto(`${BASE}/shortages`);
   await eng.locator("tbody tr").first().waitFor();
   await eng.screenshot({ path: `${SHOTS}/shortages-dark.png` });
@@ -217,7 +219,7 @@ try {
   await see(owner.getByRole("dialog", { name: "Test Vendor" }).getByRole("button", { name: "RM-01" }), "a supplier shows its open receipts");
   await owner.keyboard.press("Escape");
   await (await find("RM-01", "Materials")).click();
-  await see(owner.getByRole("heading", { name: "RM-01" }), "a material opens in the Explorer");
+  await see(owner.getByRole("heading", { name: "RM-01" }), "a material opens on a page of its own");
   await owner.keyboard.press("Control+k");
   await see(owner.getByRole("group", { name: "Favorites" }).getByRole("option", { name: /P\/MO\/00002/ }), "favorites are one step away");
   await owner.screenshot({ path: `${SHOTS}/palette-light.png` });
@@ -452,7 +454,7 @@ try {
   await see(mobile.getByRole("list", { name: "Key figures" }), "the Overview works on a phone");
   ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and fits its width");
   await mobile.screenshot({ path: `${SHOTS}/overview-mobile.png`, fullPage: true });
-  for (const path of ["material-plan", "overlap-review", "shortages", "procurement", "tasks", "reports", "explorer", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings", "settings/errors"]) {
+  for (const path of ["material-plan", "overlap-review", "shortages", "procurement", "tasks", "reports", "material-plan?scope=stock_only", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings", "settings/errors"]) {
     await mobile.goto(`${BASE}/${path}`);
     await mobile.getByRole("heading", { level: 1 }).waitFor();
     await mobile.waitForLoadState("networkidle");

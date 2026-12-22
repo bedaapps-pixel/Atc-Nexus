@@ -105,7 +105,7 @@ export function SidePanel() {
               <Button variant="ghost" size="icon" aria-label="Create task" onClick={() => setTask(entry.kind === "order" ? { title: `Follow up ${entry.ref}`, order_ref: entry.ref } : entry.kind === "receipts" ? { title: `Follow up ${entry.value}`, po: entry.by === "po" ? entry.value : "" } : { title: `Follow up ${entry.code}`, material_code: entry.code, material_uom: entry.uom })}><ListPlus /></Button>
             )}
             {(entry.kind === "material" || entry.kind === "period") && (
-              <Button asChild variant="ghost" size="icon"><Link to={materialUrl(entry)} aria-label="Open in Material Explorer"><ExternalLink /></Link></Button>
+              <Button asChild variant="ghost" size="icon"><Link to={materialUrl(entry)} aria-label="Open on its own page"><ExternalLink /></Link></Button>
             )}
             <Button variant="ghost" size="icon" className="hidden sm:inline-flex" onClick={toggleWide} aria-label={wide ? "Make narrower" : "Make wider"}>{wide ? <Minimize2 /> : <Maximize2 />}</Button>
             <Button variant="ghost" size="icon" aria-label="Close" onClick={close}><X /></Button>

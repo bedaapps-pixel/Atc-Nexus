@@ -10,7 +10,6 @@ import {
   LayoutList,
   ListChecks,
   type LucideIcon,
-  PackageSearch,
   Settings,
   ShieldCheck,
   Star,
@@ -30,13 +29,14 @@ export interface NavItem {
   rail: string;
   capability?: Capability;
   keywords?: string;
+  /** Other paths that belong to this entry. */
+  also?: string[];
 }
 
 export const NAV: NavItem[] = [
   { to: "/", label: "Overview", icon: Gauge, section: "Workspace", rail: "Overview", capability: "view_plan", keywords: "dashboard kpi" },
   { to: "/tasks", label: "My Tasks", icon: ListChecks, section: "Workspace", rail: "Tasks", capability: "participate_tasks", keywords: "to do" },
-  { to: "/material-plan", label: "Material Plan", icon: LayoutList, section: "Material planning", rail: "Plan", capability: "view_plan" },
-  { to: "/explorer", label: "Material Explorer", icon: PackageSearch, section: "Material planning", rail: "Explorer", capability: "view_plan", keywords: "ledger fifo" },
+  { to: "/material-plan", label: "Material Plan", icon: LayoutList, section: "Material planning", rail: "Plan", capability: "view_plan", keywords: "material explorer stock only ledger fifo", also: ["/explorer"] },
   { to: "/mo-readiness", label: "MO Readiness", icon: ClipboardCheck, section: "Material planning", rail: "Orders", capability: "view_plan", keywords: "orders manufacturing" },
   { to: "/overlap-review", label: "Overlap Review", icon: CopyCheck, section: "Material planning", rail: "Orders", capability: "view_plan", keywords: "mo pcon duplicate demand approve" },
   { to: "/shortages", label: "Shortage Analysis", icon: TrendingDown, section: "Material planning", rail: "Shortages", capability: "view_plan" },
@@ -67,7 +67,7 @@ export function findNav(pathname: string, search = ""): NavItem | undefined {
   const query = new URLSearchParams(search);
   return NAV.filter((item) => {
     const [path, wanted] = item.to.split("?") as [string, string?];
-    const within = pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
+    const within = [path, ...(item.also ?? [])].some((p) => pathname === p || (p !== "/" && pathname.startsWith(`${p}/`)));
     return within && [...new URLSearchParams(wanted)].every(([k, v]) => query.get(k) === v);
   }).sort((a, b) => b.to.length - a.to.length)[0];
 }

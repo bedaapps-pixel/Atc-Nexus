@@ -6,17 +6,23 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { StatFilter } from "@/components/ui/stat-filter";
 import { EmptyState, Spinner } from "@/components/ui/states";
 import { ACTION_LABEL } from "@/features/datacenter/api";
-import { ExportButton } from "@/features/reports/ExportButton";
+import { ExportButton, ExportMenu } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
-import { formatMonth, UNKNOWN } from "@/lib/format";
+import { formatDate, formatMonth, UNKNOWN } from "@/lib/format";
 import { useMediaQuery } from "@/lib/media";
 import { COUNTED, type Counted, MATERIAL_FLAGS, materialKey, PAGE_SIZE, type Paged, type PeriodHeader, type PlanRow, rangeOf, useFacets, useFilters, usePlan } from "./api";
 import { type MaterialFigure, type PeriodMeasure, useIsOpen, usePanel } from "./panel";
-import { ActionBadge, balanceColumns, FilterBar, LinkButton, MaterialCell, PlanError, QtyButton, RangePicker, SearchBox } from "./parts";
+import { ActionBadge, balanceColumns, FilterBar, LinkButton, MaterialCell, PlanError, QtyButton, RangePicker, SearchBox, Segments } from "./parts";
+import { StockOnlyTable } from "./StockOnlyTable";
 
 const MORE = ["category", "uom", "flag"];
 const KEYS = ["search", ...MORE];
 const NONE: PeriodHeader[] = [];
+const SCOPES = [{ value: "", label: "Planned" }, { value: "stock_only", label: "Stock only" }];
+const WORKBOOKS = [
+  { report: "requirements-forecast", title: "Material Plan", hint: "First short month, action and balances" },
+  { report: "material-requirements", title: "Material Requirements", hint: "What open orders need of each material" },
+];
 const isCounted = (flag: string) => COUNTED.some((c) => c.key === flag);
 const CONDITIONS = MATERIAL_FLAGS.filter((f) => !isCounted(f.value));
 
@@ -29,17 +35,18 @@ export function MaterialPlanPage() {
   const open = usePanel((s) => s.open);
   const range = rangeOf(filters);
   const { first, last, granularity } = range;
+  const stockOnly = filters.get("scope") === "stock_only";
   const flags = filters.all("flag");
   const conditions = flags.filter((f) => !isCounted(f));
   const uncovered = flags.includes("uncovered");
   // Its column is there only with the filter, so an order by it ends with the filter too.
   const sort = filters.get("sort").split(",").filter((key) => uncovered || !key.endsWith("range_uncovered")).join(",");
-  const bar = filters.bar(KEYS, MORE);
-  // The counts above are in view already, so the Filters button does not mention them.
+  const bar = filters.bar(stockOnly ? ["search"] : KEYS, MORE);
+  // The counts above are in view already and are switched off there, so the toolbar does not mention them.
   if (flags.length > 0 && conditions.length === 0) bar.used -= 1;
   const plan = usePlan<Paged<PlanRow, { periods: PeriodHeader[]; counts: Record<Counted, number> }>>("materials", {
     first, last, granularity, sort: sort || "attention", search: filters.get("search"), category: filters.all("category"), uom: filters.all("uom"), flag: flags, page: filters.page, page_size: PAGE_SIZE,
-  });
+  }, !stockOnly);
   const headers = plan.data?.periods ?? NONE;
   /** On a phone what is short comes right after the material, before its unit and stock. */
   const roomy = useMediaQuery("(min-width: 640px)");
@@ -103,34 +110,45 @@ export function MaterialPlanPage() {
       qty("incoming_total", "Total incoming", (r) => r.incoming, "incoming", { sort: "transfer_total", width: 120 }),
       qty("conditional_total", "Total conditional", (r) => r.incoming_conditional, "conditional", { sort: "overdue_total", width: 136 }),
       qty("uncovered", "Uncovered", (r) => (r.status === "ok" ? r.uncovered : null), "uncovered", { sort: "uncovered_total", tone: "shortage" }),
+      { id: "orders", header: "Demand lines", sort: "order_count", width: 116, align: "right", hiddenByDefault: true, copy: (r) => String(r.order_count), cell: (r) => <span className="num">{r.order_count}</span> },
+      { id: "earliest", header: "First need", sort: "earliest_start", width: 116, hiddenByDefault: true, copy: (r) => r.earliest_start, cell: (r) => <span className="num">{formatDate(r.earliest_start)}</span> },
       ...balanceColumns<PlanRow>(headers, balance),
     ];
   }, [headers, open, first, last, granularity, roomy, uncovered]);
 
   return (
     <>
-      <PageHeader description="What is short, when, and what to do about it. Short materials come first, by the first short month, then those with the most demand lines. Select a quantity to see its sum. The Columns menu has every other quantity." actions={<ExportButton report="requirements-forecast" title="Material Plan" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
-      <StatFilter
-        label="Filter by condition"
-        options={COUNTED.map((c) => ({ ...c, count: plan.data?.counts[c.key] }))}
-        isOn={(key) => flags.includes(key)}
-        onToggle={(key) => filters.set({ flag: flags.includes(key) ? conditions : [...conditions, key] })}
+      <PageHeader
+        description={stockOnly ? "Materials in stock that no open order needs." : "What is short, when, and what to do about it. Short materials come first, by the first short month, then those with the most demand lines. Select a quantity to see its sum. The Columns menu has every other quantity."}
+        actions={stockOnly
+          ? <ExportButton report="stock-only" title="Stock without demand" sort={sort} filters={filters.pick(["search"])} />
+          : <ExportMenu options={WORKBOOKS} period={range} sort={sort} filters={filters.pick(KEYS)} />}
       />
+      {!stockOnly && (
+        <StatFilter
+          label="Filter by condition"
+          options={COUNTED.map((c) => ({ ...c, count: plan.data?.counts[c.key] }))}
+          isOn={(key) => flags.includes(key)}
+          onToggle={(key) => filters.set({ flag: flags.includes(key) ? conditions : [...conditions, key] })}
+        />
+      )}
       <Workspace>
         <FilterBar
           {...bar}
-          more={
+          full
+          more={!stockOnly && (
             <>
               <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
               <MultiSelect label="Unit" options={facets.data?.uoms ?? []} value={filters.all("uom")} onChange={(uom) => filters.set({ uom })} />
               <MultiSelect label="Condition" options={CONDITIONS} value={conditions} onChange={(chosen) => filters.set({ flag: [...flags.filter(isCounted), ...chosen] })} />
             </>
-          }
+          )}
         >
-          <SearchBox label="Search materials" placeholder="Material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
-          <RangePicker range={range} filters={filters} />
+          <Segments label="Which materials" value={stockOnly ? "stock_only" : ""} options={SCOPES} onChange={(scope) => filters.set({ scope, sort: null, category: null, uom: null, flag: null })} />
+          <SearchBox wide label="Search materials" placeholder="Code, description, category, order, PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
+          {!stockOnly && <RangePicker range={range} filters={filters} />}
         </FilterBar>
-        {plan.isPending ? <Spinner label="Calculating this period" /> : plan.isError ? <PlanError error={plan.error} onRetry={() => plan.refetch()} /> : (
+        {stockOnly ? <StockOnlyTable filters={filters} range={range} /> : plan.isPending ? <Spinner label="Calculating this period" /> : plan.isError ? <PlanError error={plan.error} onRetry={() => plan.refetch()} /> : (
           <DataGrid
             caption="Material plan"
             // Not "material-plan": layouts saved under that name would bring the earlier columns back.
