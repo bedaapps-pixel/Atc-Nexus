@@ -73,8 +73,20 @@ export interface PlanRow extends MaterialRow {
   most_short: Qty;
   most_short_month: string | null;
   actions: Action[];
+  /** Demand of the period that no stock or receipt covers. */
+  uncovered_in_range: string;
   periods: PlanPeriod[];
 }
+
+/** The conditions that are counted above the Material Plan. */
+export const COUNTED = [
+  { key: "short", label: "Short" },
+  { key: "not_confirmed", label: "Not confirmed" },
+  { key: "due_week", label: "Due this week" },
+  { key: "held", label: "QC hold" },
+  { key: "unknown", label: "Unknown" },
+] as const;
+export type Counted = (typeof COUNTED)[number]["key"];
 
 export interface ReceiptRef {
   id: string;
@@ -102,6 +114,7 @@ export interface MaterialDetail extends MaterialBase {
   incoming: string;
   incoming_conditional: string;
   incoming_control: Qty;
+  uncovered_in_range: string;
   stock_only: boolean;
   zero_lines: number;
   period_headers: PeriodHeader[];
@@ -343,8 +356,10 @@ export interface Candidate {
 export const PAGE_SIZE = 100;
 
 export const MATERIAL_FLAGS = [
+  { value: "short", label: "Short" },
+  { value: "not_confirmed", label: "Not confirmed" },
   { value: "negative", label: "Negative balance" },
-  { value: "uncovered", label: "Uncovered quantity" },
+  { value: "uncovered", label: "Uncovered in the period" },
   { value: "overdue", label: "Overdue supply" },
   { value: "due_week", label: "Delivery due this week" },
   { value: "held", label: "QC hold" },

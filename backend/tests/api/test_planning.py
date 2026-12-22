@@ -228,6 +228,32 @@ def test_order_and_cells_follow_one_rule(owner, viewer, seed_value, rng):
     assert short == sorted(short)
 
 
+def test_uncovered_filter_follows_the_range(owner, viewer):
+    f = Fixture(DEC1)
+    f.on_hand("LATER", 0)
+    f.on_hand("BOTH", 0)
+    f.order("P/MO/1", date(2026, 12, 9), ("BOTH", 4))
+    f.order("P/MO/2", date(2027, 4, 12), ("LATER", 7), ("BOTH", 2))
+    seed(owner, f)
+    listed = lambda **kw: {r["code"]: q(r["uncovered_in_range"]) for r in get(viewer, "plan/materials", flag="uncovered", **kw)["results"]}  # noqa: E731
+    assert listed(last=2) == {"BOTH": 4}  # the whole plan also misses LATER, but not in these months
+    assert listed(first=3, last=5) == {"LATER": 7, "BOTH": 2}
+    assert listed(last=11) == {"LATER": 7, "BOTH": 6}
+    detail = get(viewer, "plan/material", code="BOTH", uom="KG", first=3, last=5)
+    assert (q(detail["uncovered"]), q(detail["uncovered_in_range"])) == (6, 2)
+
+
+@pytest.mark.parametrize("params", [{}, {"first": 1, "last": 1}, {"search": "S"}, {"flag": "overdue"}, {"flag": "short"}])
+def test_each_count_is_what_its_filter_lists(owner, viewer, params):
+    batch, _, _ = seed(owner, attention_scenario())
+    exclusions.add(owner, batch, ["SKIP"], "code", "SKIP", "Bulk")
+    counts = get(viewer, "plan/materials", **params)["counts"]
+    flags = [params["flag"]] if params.get("flag") == "overdue" else []  # choosing a count leaves the others as they are
+    assert counts == {name: get(viewer, "plan/materials", **{**params, "flag": [*flags, name]})["count"] for name in counts}
+    if params in ({}, {"flag": "short"}):  # SKIP is excluded, so it raises no alert
+        assert counts == {"short": 3, "not_confirmed": 1, "due_week": 0, "held": 0, "unknown": 1}
+
+
 def test_first_short_month_when_an_order_has_no_start_date(owner, viewer):
     """Nobody can say who runs short then, so shortages are unknown, but the balance still turns negative in March."""
     f = Fixture(DEC1)

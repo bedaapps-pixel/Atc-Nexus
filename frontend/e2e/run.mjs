@@ -162,6 +162,13 @@ try {
   await panel.waitFor({ state: "detached" });
   await owner.waitForFunction(() => / balance: /.test(document.activeElement?.getAttribute("aria-label") ?? ""));
   ok(true, "closing the panel returns focus to the quantity");
+  const short = owner.getByRole("group", { name: "Filter by condition" }).getByRole("button", { name: /^\d+ Short$/ });
+  const shortCount = Number((await short.innerText()).match(/\d+/)[0]);
+  await short.click();
+  await owner.waitForURL(/flag=short/);
+  await owner.waitForFunction((n) => document.querySelectorAll("tbody tr").length === n, shortCount);
+  ok(shortCount > 0, `the Short count lists exactly its ${shortCount} materials`);
+  await short.click();
   await owner.getByLabel("View by").selectOption("week");
   await see(owner.getByRole("columnheader", { name: /W1/ }), "weekly view");
   await owner.reload();

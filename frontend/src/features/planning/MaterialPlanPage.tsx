@@ -3,19 +3,22 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { StatFilter } from "@/components/ui/stat-filter";
 import { EmptyState, Spinner } from "@/components/ui/states";
 import { ACTION_LABEL } from "@/features/datacenter/api";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatMonth, UNKNOWN } from "@/lib/format";
 import { useMediaQuery } from "@/lib/media";
-import { MATERIAL_FLAGS, materialKey, PAGE_SIZE, type Paged, type PeriodHeader, type PlanRow, rangeOf, useFacets, useFilters, usePlan } from "./api";
+import { COUNTED, type Counted, MATERIAL_FLAGS, materialKey, PAGE_SIZE, type Paged, type PeriodHeader, type PlanRow, rangeOf, useFacets, useFilters, usePlan } from "./api";
 import { type MaterialFigure, type PeriodMeasure, useIsOpen, usePanel } from "./panel";
 import { ActionBadge, balanceColumns, FilterBar, LinkButton, MaterialCell, PlanError, QtyButton, RangePicker, SearchBox } from "./parts";
 
 const MORE = ["category", "uom", "flag"];
 const KEYS = ["search", ...MORE];
 const NONE: PeriodHeader[] = [];
+const isCounted = (flag: string) => COUNTED.some((c) => c.key === flag);
+const CONDITIONS = MATERIAL_FLAGS.filter((f) => !isCounted(f.value));
 
 /** Nothing to say about a known material. A dash would mean that it is unknown. */
 const Nothing = ({ row }: { row: PlanRow }) => (row.status === "ok" ? <span className="sr-only">None</span> : <>{UNKNOWN}</>);
@@ -26,10 +29,16 @@ export function MaterialPlanPage() {
   const open = usePanel((s) => s.open);
   const range = rangeOf(filters);
   const { first, last, granularity } = range;
-  const sort = filters.get("sort");
+  const flags = filters.all("flag");
+  const conditions = flags.filter((f) => !isCounted(f));
+  const uncovered = flags.includes("uncovered");
+  // Its column is there only with the filter, so an order by it ends with the filter too.
+  const sort = filters.get("sort").split(",").filter((key) => uncovered || !key.endsWith("range_uncovered")).join(",");
   const bar = filters.bar(KEYS, MORE);
-  const plan = usePlan<Paged<PlanRow, { periods: PeriodHeader[] }>>("materials", {
-    first, last, granularity, sort: sort || "attention", search: filters.get("search"), category: filters.all("category"), uom: filters.all("uom"), flag: filters.all("flag"), page: filters.page, page_size: PAGE_SIZE,
+  // The counts above are in view already, so the Filters button does not mention them.
+  if (flags.length > 0 && conditions.length === 0) bar.used -= 1;
+  const plan = usePlan<Paged<PlanRow, { periods: PeriodHeader[]; counts: Record<Counted, number> }>>("materials", {
+    first, last, granularity, sort: sort || "attention", search: filters.get("search"), category: filters.all("category"), uom: filters.all("uom"), flag: flags, page: filters.page, page_size: PAGE_SIZE,
   });
   const headers = plan.data?.periods ?? NONE;
   /** On a phone what is short comes right after the material, before its unit and stock. */
@@ -78,6 +87,7 @@ export function MaterialPlanPage() {
         },
       },
     ];
+    if (uncovered) facts.splice(2, 0, qty("uncovered_in_range", "Uncovered in period", (r) => (r.status === "ok" ? r.uncovered_in_range : null), "uncovered_in_range", { sort: "range_uncovered", tone: "shortage", hiddenByDefault: false, width: 168 }));
     return [
       {
         id: "code", header: "Material", sort: "code", width: roomy ? 248 : 168, pinned: true, copy: (r) => r.code,
@@ -95,11 +105,17 @@ export function MaterialPlanPage() {
       qty("uncovered", "Uncovered", (r) => (r.status === "ok" ? r.uncovered : null), "uncovered", { sort: "uncovered_total", tone: "shortage" }),
       ...balanceColumns<PlanRow>(headers, balance),
     ];
-  }, [headers, open, first, last, granularity, roomy]);
+  }, [headers, open, first, last, granularity, roomy, uncovered]);
 
   return (
     <>
       <PageHeader description="What is short, when, and what to do about it. Short materials come first, by the first short month, then those with the most demand lines. Select a quantity to see its sum. The Columns menu has every other quantity." actions={<ExportButton report="requirements-forecast" title="Material Plan" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
+      <StatFilter
+        label="Filter by condition"
+        options={COUNTED.map((c) => ({ ...c, count: plan.data?.counts[c.key] }))}
+        isOn={(key) => flags.includes(key)}
+        onToggle={(key) => filters.set({ flag: flags.includes(key) ? conditions : [...conditions, key] })}
+      />
       <Workspace>
         <FilterBar
           {...bar}
@@ -107,7 +123,7 @@ export function MaterialPlanPage() {
             <>
               <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
               <MultiSelect label="Unit" options={facets.data?.uoms ?? []} value={filters.all("uom")} onChange={(uom) => filters.set({ uom })} />
-              <MultiSelect label="Condition" options={MATERIAL_FLAGS} value={filters.all("flag")} onChange={(flag) => filters.set({ flag })} />
+              <MultiSelect label="Condition" options={CONDITIONS} value={conditions} onChange={(chosen) => filters.set({ flag: [...flags.filter(isCounted), ...chosen] })} />
             </>
           }
         >
@@ -128,7 +144,7 @@ export function MaterialPlanPage() {
             onSort={(s) => filters.set({ sort: s })}
             busy={plan.isPlaceholderData}
             selectable="codes"
-            note={<>Not confirmed: enough only if overdue supply without a delivery date arrives.{granularity !== "month" && " First short and most short are month-end figures."}</>}
+            note={<>Not confirmed: enough only if overdue supply without a delivery date arrives. A material can be in several counts, so they overlap.{granularity !== "month" && " The counts, First short and Most short are month-end figures."}</>}
             empty={bar.active
               ? <EmptyState title="No material matches these filters">Remove a filter to see more materials.<div className="mt-3"><Button variant="secondary" onClick={bar.onClear}>Clear filters</Button></div></EmptyState>
               : <EmptyState title="No material is planned">None of the open orders needs a raw material or consumable.</EmptyState>}

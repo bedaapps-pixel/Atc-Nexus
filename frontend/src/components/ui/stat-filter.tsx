@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 export interface StatOption {
   key: string;
   label: string;
-  count: number;
+  /** Undefined while it is not known yet. */
+  count: number | undefined;
   icon?: React.ReactNode;
 }
 
@@ -22,7 +23,7 @@ export function StatFilter({ label, options, isOn, onToggle }: { label: string; 
             className={cn("flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2 text-[13px] -outline-offset-2 transition-colors", on ? "border-action bg-surface-2 text-text" : "border-transparent text-muted hover:bg-surface-2 hover:text-text")}
           >
             {o.icon}
-            <span className="num font-semibold text-text">{o.count.toLocaleString("en-US")}</span>{" "}
+            <span className="num font-semibold text-text">{o.count?.toLocaleString("en-US") ?? "—"}</span>{" "}
             <span className="whitespace-nowrap">{o.label}</span>
           </button>
         );

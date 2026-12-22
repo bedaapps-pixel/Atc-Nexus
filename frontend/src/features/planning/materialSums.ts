@@ -38,5 +38,7 @@ export function materialSum(m: MaterialDetail, figure: MaterialFigure): Material
       return { rows: "incoming", steps: [...m.receipts.filter((r) => r.overdue).map((r) => ({ label: receiptName(r), value: r.open_qty, sign: "+" as const })), { label: "Overdue, not confirmed", value: m.incoming_conditional }] };
     case "uncovered":
       return { rows: "demand", steps: [{ label: "Total demand", value: m.demand_total }, { label: "From stock", value: m.allocated_stock, sign: "−" }, { label: "From overdue supply, not confirmed", value: taken(true), sign: "−" }, { label: "From confirmed receipts", value: taken(false), sign: "−" }, { label: "Uncovered", value: m.status === "ok" ? m.uncovered : null }] };
+    case "uncovered_in_range":
+      return { rows: "demand", steps: [{ label: "Uncovered in the whole plan", value: m.uncovered }, { label: "In other months", value: minus(m.uncovered, m.uncovered_in_range), sign: "−" }, { label: "Uncovered in the selected period", value: m.uncovered_in_range }] };
   }
 }
