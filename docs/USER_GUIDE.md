@@ -23,7 +23,7 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 | Data Center | Upload exports, check data quality and see earlier snapshots |
 | Settings | Your profile, light or dark appearance, and the planning rules |
 
-`Ctrl+K` finds materials, orders, purchase orders, SEC Items, suppliers and sales lines. Click any balance to see how it was calculated and from which Excel rows.
+`Ctrl+K` finds materials, orders, purchase orders, SEC Items, suppliers and sales lines. Click any balance to see how it was calculated and from which Excel rows. On a wide screen the details stay beside the table; select another row to go on, or press Escape to close them.
 
 ## Order readiness
 | Status | Meaning |
@@ -50,7 +50,8 @@ Readiness is about materials only. It says nothing about machines or people.
 You need the "Review and publish data" permission.
 1. Export the four Odoo reports together: Manufacturing Orders, Product Variant (all stock), Product Variant (HM01), Transfers. Keep the column titles as exported.
 2. Open **Data Center → Import**, choose the Snapshot Date and drop the files. The classification file is needed only when it changes. File names do not matter.
+   The seven steps at the top show how far the import is.
 3. Wait for the check. Critical errors stop the upload and name the row. Correct Odoo and export again.
-4. Review the summary and the changes against the current data, then select **Publish**. A preview expires after one hour.
+4. Review the summary and the changes against the current data, then select **Publish**. A preview expires after one hour. The message under the steps always says whether this import is published and which snapshot everyone sees.
 
 If an upload fails, everyone keeps working on the previous data.

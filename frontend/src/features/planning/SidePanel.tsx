@@ -49,7 +49,10 @@ export function SidePanel() {
   const covering = !!entry && (!roomy || wide || pathname === "/");
 
   // Following a link out of the panel leaves the page it was opened from.
-  useEffect(() => close, [pathname, close]);
+  useEffect(() => () => {
+    close();
+    setTask(null); // A half-written task must not wait for the next record.
+  }, [pathname, close]);
   useLayoutEffect(() => {
     if (scroller.current && entry) scroller.current.scrollTop = entry.scroll;
     if (content.current && !content.current.contains(document.activeElement)) content.current.focus({ preventScroll: true });

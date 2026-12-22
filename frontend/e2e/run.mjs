@@ -370,6 +370,21 @@ try {
   for (let i = 0; i < 20 && (await focused()).text !== opener.text; i++) await owner.waitForTimeout(50); // Focus moves just after the panel is gone.
   ok((await focused()).text === opener.text, "Escape closes it and returns to the same order");
 
+  // From the Overview into the orders, so that Back leaves the page with a task half written.
+  await owner.goto(`${BASE}/`);
+  await owner.getByRole("link", { name: "MO Readiness" }).first().click();
+  await owner.locator("tbody button").first().click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Create task" }).click();
+  await owner.getByRole("dialog", { name: "New task" }).waitFor();
+  await owner.goBack();
+  await owner.getByRole("list", { name: "Key figures" }).waitFor();
+  await owner.goForward();
+  await owner.locator("tbody button").first().click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Create task" }).waitFor();
+  ok(await owner.getByRole("dialog", { name: "New task" }).count() === 0, "a task left with Back does not return on the next record");
+  await owner.keyboard.press("Escape");
+  await owner.getByRole("dialog").waitFor({ state: "hidden" });
+
   console.log("Narrow screen");
   const phone = await browser.newContext({ ...devices["Pixel 7"] });
   const mobile = await phone.newPage();

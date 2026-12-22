@@ -1,10 +1,17 @@
 # Release Notes
 
-## Redesign (in progress)
+## Redesign — 22 December 2026
 - New look in the company's colours, light or dark throughout, with the Inter typeface.
 - Menu grouped by kind of work; collapsed, it keeps the names under the icons.
 - The top bar always says which data is on screen: snapshot date and age, revision, and who published it.
 - Overview: six key figures, an Action center with the next step for each open issue, critical materials, readiness by month, overdue suppliers, local and import exposure. Every number opens its list.
+- Details open beside the table on a wide screen, so you can go through a list without losing your place. The open row stays marked.
+- Material Plan: every total opens the rows it is made of. Allocated stock and conditional incoming are shown from the start.
+- Material Explorer: jump to Summary, Projection, Demand, Incoming or Allocation. Allocation shows which orders take each supply and how much.
+- MO Readiness: the blocking materials stand next to the status. The order details list them first, with the reason.
+- Shortage Analysis and Procurement Follow-up: purchase orders, orders and suppliers open from the line.
+- Data Center: the import is shown in seven steps, and always says whether it is published and which snapshot everyone sees.
+- Phones: filters fold into one button, tables keep their first column, and touch targets are larger.
 - Settings: Compact or Comfortable table rows.
 - No calculation, database or API change.
 
