@@ -13,11 +13,16 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
   const max = Math.max(1, ...totals);
   return (
     <>
+      <ul aria-hidden className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        {READINESS.filter((s) => months.some((m) => m.counts[s.key])).map((s) => (
+          <li key={s.key} className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: STATUS_COLOR[s.key] }} />{s.label}</li>
+        ))}
+      </ul>
       <div className="flex min-h-56 flex-1 overflow-x-auto xl:min-h-48">
-        <ol className="flex min-w-fit flex-1 gap-1.5 sm:gap-4" aria-label="Orders by Start month and readiness">
+        <ol className="flex min-w-fit flex-1" aria-label="Orders by Start month and readiness">
           {months.map((m, i) => (
             <li key={m.month} className="flex min-w-10 flex-1 flex-col items-center">
-              <div className="flex w-full max-w-24 flex-1 flex-col gap-0.5">
+              <div className="flex w-full max-w-28 flex-1 flex-col gap-0.5 px-1 sm:px-2">
                 <span className="num flex items-end justify-center pt-1 text-xs font-semibold" style={{ flex: `${max - totals[i]!} 0 auto` }}>{formatCount(totals[i]!)}</span>
                 {[...READINESS].reverse().map((s) => {
                   const count = m.counts[s.key] ?? 0;

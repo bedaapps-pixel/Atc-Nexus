@@ -46,10 +46,10 @@ export function ShortagesPage() {
       },
     });
     return [
-      { id: "code", header: "Material code", sort: "code", width: 190, pinned: true, copy: (r) => r.code, cell: (r) => <MaterialCell row={r} onOpen={() => open({ kind: "material", code: r.code, uom: r.uom, range: at })} /> },
+      { id: "code", header: "Material code", sort: "code", width: 210, pinned: true, copy: (r) => r.code, cell: (r) => <MaterialCell row={r} onOpen={() => open({ kind: "material", code: r.code, uom: r.uom, range: at })} /> },
       { id: "action", header: "Recommended action", sort: "action", width: 230, copy: (r) => r.actions.map((a) => ACTION_LABEL[a]).join(", "), cell: (r) => <span className="flex gap-1" title={r.actions.map((a) => ACTION_LABEL[a]).join(", ")}>{r.actions.map((a) => <ActionBadge key={a} action={a} />)}</span> },
-      { id: "name", header: "Description", sort: "name", width: 240, copy: (r) => r.name, cell: (r) => <span title={r.name}>{r.name || "—"}</span> },
-      { id: "uom", header: "UoM", width: 72, copy: (r) => r.uom, cell: (r) => r.uom },
+      { id: "name", header: "Description", sort: "name", width: 280, copy: (r) => r.name, cell: (r) => <span title={r.name}>{r.name || "—"}</span> },
+      { id: "uom", header: "UoM", width: 88, copy: (r) => r.uom, cell: (r) => r.uom },
       act("purchase", "Purchase", "purchase", (r) => (r.status === "ok" ? r.purchase : null), "purchase", "shortage"),
       act("expedite", "Expedite", "expedite", (r) => r.expedite, "expedite"),
       act("overdue", "Overdue", "late", (r) => r.overdue, "overdue"),
@@ -59,7 +59,7 @@ export function ShortagesPage() {
       n("on_hand", "On hand", (r) => r.on_hand, "on_hand"),
       n("hold", "QC hold", (r) => r.hold, "hold"),
       act("qc_relief", "QC relief", "qc_review", (r) => r.qc_relief),
-      { id: "category", header: "Category", sort: "category", width: 170, copy: (r) => r.category, cell: (r) => r.category || "—" },
+      { id: "category", header: "Category", sort: "category", width: 190, copy: (r) => r.category, cell: (r) => <span title={r.category}>{r.category || "—"}</span> },
       ...periodColumns<ShortageRow>(headers, (r, start) => open({ kind: "period", code: r.code, uom: r.uom, start, range: at })),
     ];
   }, [headers, open, first, last, granularity]);
@@ -67,7 +67,7 @@ export function ShortagesPage() {
   const counts = list.data?.action_counts ?? {};
   return (
     <>
-      <PageHeader title="Shortage Analysis" description="Materials that need action in the selected period. Quantities are plant-wide even when you filter by order." actions={<ExportButton report="shortages" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
+      <PageHeader description="Materials that need action in the selected period. Quantities are plant-wide even when you filter by order." actions={<ExportButton report="shortages" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
       <StatFilter
         label="Filter by action"
         options={(Object.keys(ACTION_LABEL) as Action[]).map((a) => ({ key: a, label: ACTION_LABEL[a]!, count: counts[a] ?? 0 }))}

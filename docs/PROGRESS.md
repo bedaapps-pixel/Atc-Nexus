@@ -10,7 +10,7 @@
 - Phase 1 foundation done:
   - Django project (`config/`), apps `core`, `accounts`, `audit`; PostgreSQL; Redis cache/broker; Celery worker.
   - Named accounts, role × capability matrix, individual grants per role, last-admin and self-change protection, forced temporary-password change, eight-hour digest sessions revoked on logout/reset/deactivation, sign-in rate limit and username lockout, append-only audit.
-  - React shell: collapsible sidebar, top bar, Ctrl+K page search, light/dark/system theme saved per user, narrow-screen drawer; Users, Activity Log and Settings (read-only rules) screens.
+  - React shell: collapsible sidebar, Ctrl+K page search, light/dark/system theme saved per user, narrow-screen drawer; Users, Activity Log and Settings (read-only rules) screens.
   - Docker Compose (db, redis, backend, worker, web/Nginx with security headers), Ubuntu guide with backup/restore, CI with Docker smoke test.
 - Tests: 90 backend, 14 frontend unit, 15-check browser e2e against Gunicorn + built SPA. Docker images could not be built in the development container (Docker Hub rate limit); the CI smoke test covers them.
 
@@ -38,7 +38,7 @@
 - Tests: 149 backend, 41 frontend unit, 61-check browser e2e. Not yet run on the real Odoo export.
 
 - Phase 7 Overview and notifications done: six linked key figures, orders by Start month and readiness (with a table view), critical materials, overdue suppliers, local and import receipts, orders awaiting confirmation, and the age of the snapshot. Every number opens the records behind it for the same period. No trends are shown, because the data has none.
-- Notifications in the top bar: new planning data, a task assigned to me, a comment on a task I hold or created. The list refreshes every minute.
+- Notifications in the menu: new planning data, a task assigned to me, a comment on a task I hold or created. The list refreshes every minute.
 - Synthetic plant-size timing: Overview 0.15 s for the common periods, 4–5 s the first time a custom period is chosen.
 - Tests: 158 backend, 45 frontend unit, 69-check browser e2e. Not yet run on the real Odoo export.
 
@@ -48,11 +48,11 @@
 - Tests: 172 backend, 49 frontend unit, 75-check browser e2e. Not yet run on the real Odoo export.
 
 - Redesign done (phases A to G): shell and Overview, then the planning screens with details beside the table, procurement, the seven-step import, and the review for light, dark, phone and keyboard. No calculation, database or API change; the figures of the real 16 December export are the same on the new screens.
-- Tests: 285 backend, 59 frontend unit, 108-check browser e2e.
+- Tests: 285 backend, 60 frontend unit, 108-check browser e2e.
 
 - Profile photos, error monitoring and lazy loading done, GitHub issue 15. Choices: photos are kept in the database as small JPEGs; errors are collected from the log at error level and never leave the server; the page is under Settings, so the menu is unchanged.
 - The real 16 December export is published on the live site as revision 1 (22 Dec 2026, at the owner's request); the figures equal the private test.
-- Tests: 305 backend, 67 frontend unit, 119-check browser e2e.
+- Tests: 305 backend, 68 frontend unit, 119-check browser e2e.
 
 ## Open items
 - Opening a report in Microsoft Excel.

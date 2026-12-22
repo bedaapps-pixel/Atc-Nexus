@@ -3,7 +3,7 @@ import { Lock, type LucideIcon, Monitor, Moon, Rows2, Rows4, Sun } from "lucide-
 import { useMe } from "@/auth/session";
 import type { Theme } from "@/auth/types";
 import { Card, ErrorState, Spinner } from "@/components/ui/states";
-import { PageBody, PageHeader } from "@/layout/Page";
+import { PageBody } from "@/layout/Page";
 import { useSaveTheme } from "@/layout/UserMenu";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -59,51 +59,48 @@ export function SettingsPage() {
   const rules = useQuery({ queryKey: ["rules"], queryFn: () => api<Rules>("/rules"), staleTime: Infinity });
 
   return (
-    <>
-      <PageHeader title="Settings" description="Appearance is personal. Planning rules are fixed and shown for reference." />
-      <PageBody className="grid gap-4 xl:grid-cols-[22rem_1fr]">
-        <div className="space-y-4">
-          <Card className="p-4">
-            <h2 className="font-medium">Appearance</h2>
-            <p className="mb-3 text-sm text-muted">Saved to your account.</p>
-            <Choice label="Theme" options={THEMES} value={theme} onChange={saveTheme} />
-            <h3 className="mb-0.5 mt-5 text-sm font-medium">Table rows</h3>
-            <p className="mb-3 text-sm text-muted">Kept in this browser.</p>
-            <Choice label="Table rows" options={DENSITIES} value={density} onChange={setDensity} />
-          </Card>
-          <ProfileCard />
-          {administrator && <SystemCard />}
-        </div>
-
-        <Card className="h-fit">
-          <div className="flex items-center justify-between border-b border-border p-4">
-            <div>
-              <h2 className="font-medium">Planning rules</h2>
-              <p className="text-sm text-muted">Read-only. Changes need an owner decision and a new rule version.</p>
-            </div>
-            {rules.data && (
-              <span className="num inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted">
-                <Lock className="size-3" aria-hidden /> v{rules.data.rule_version}
-              </span>
-            )}
-          </div>
-          {rules.isPending ? (
-            <Spinner />
-          ) : rules.isError ? (
-            <ErrorState message={(rules.error as Error).message} onRetry={() => rules.refetch()} />
-          ) : (
-            <dl className="divide-y divide-border">
-              {rules.data.rules.map((r) => (
-                <div key={r.name} className="grid gap-1 px-4 py-3 sm:grid-cols-[16rem_1fr_6rem]">
-                  <dt className="text-sm font-medium">{r.name}</dt>
-                  <dd className="text-sm">{r.value}</dd>
-                  <dd className="text-xs text-muted sm:text-right">{r.reference}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+    <PageBody className="grid gap-4 xl:grid-cols-[22rem_1fr]">
+      <div className="space-y-4">
+        <Card className="p-4">
+          <h2 className="font-medium">Appearance</h2>
+          <p className="mb-3 text-sm text-muted">Saved to your account.</p>
+          <Choice label="Theme" options={THEMES} value={theme} onChange={saveTheme} />
+          <h3 className="mb-0.5 mt-5 text-sm font-medium">Table rows</h3>
+          <p className="mb-3 text-sm text-muted">Kept in this browser.</p>
+          <Choice label="Table rows" options={DENSITIES} value={density} onChange={setDensity} />
         </Card>
-      </PageBody>
-    </>
+        <ProfileCard />
+        {administrator && <SystemCard />}
+      </div>
+
+      <Card className="h-fit">
+        <div className="flex items-center justify-between border-b border-border p-4">
+          <div>
+            <h2 className="font-medium">Planning rules</h2>
+            <p className="text-sm text-muted">Read-only. Changes need an owner decision and a new rule version.</p>
+          </div>
+          {rules.data && (
+            <span className="num inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted">
+              <Lock className="size-3" aria-hidden /> v{rules.data.rule_version}
+            </span>
+          )}
+        </div>
+        {rules.isPending ? (
+          <Spinner />
+        ) : rules.isError ? (
+          <ErrorState message={(rules.error as Error).message} onRetry={() => rules.refetch()} />
+        ) : (
+          <dl className="divide-y divide-border">
+            {rules.data.rules.map((r) => (
+              <div key={r.name} className="grid gap-1 px-4 py-3 sm:grid-cols-[16rem_1fr_6rem]">
+                <dt className="text-sm font-medium">{r.name}</dt>
+                <dd className="text-sm">{r.value}</dd>
+                <dd className="text-xs text-muted sm:text-right">{r.reference}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </Card>
+    </PageBody>
   );
 }

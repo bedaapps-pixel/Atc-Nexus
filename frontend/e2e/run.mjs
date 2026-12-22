@@ -117,7 +117,7 @@ try {
   await eng.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
   await see(eng.getByText("Published as revision 1."), "first publication is revision 1");
   await see(eng.getByText("This is the active data for everyone since", { exact: false }), "and says that everyone sees it");
-  await see(eng.getByTestId("freshness"), "top bar shows the active snapshot");
+  await see(eng.getByTestId("freshness"), "the menu shows the active snapshot");
 
   console.log("Data quality bound to the revision");
   await owner.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
@@ -463,7 +463,7 @@ try {
 
   console.log("Profile photo");
   await owner.goto(`${BASE}/settings`);
-  const onScreen = () => owner.locator('header img[src*="/photos/"]').first();
+  const onScreen = () => owner.locator('aside img[src*="/photos/"]').first();
   const picture = await owner.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 900; c.height = 600;
@@ -475,7 +475,7 @@ try {
   await owner.getByLabel("Photo of Plant Owner").setInputFiles({ name: "me.svg", mimeType: "image/png", buffer: Buffer.from("<svg/>") });
   await see(owner.getByText("Choose a JPEG, PNG or WebP picture."), "a file that is not a picture is refused");
   await owner.getByLabel("Photo of Plant Owner").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(picture, "base64") });
-  await see(onScreen(), "a photo appears in the top bar");
+  await see(onScreen(), "a photo appears in the menu");
   ok(await onScreen().evaluate(async (img) => { await img.decode(); return img.naturalWidth === 256 && img.naturalHeight === 256; }), "as a small square");
   await owner.screenshot({ path: `${SHOTS}/settings-photo.png` });
   await owner.goto(`${BASE}/admin/users`);

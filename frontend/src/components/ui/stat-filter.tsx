@@ -10,7 +10,7 @@ export interface StatOption {
 /** Counts that filter the list below them. */
 export function StatFilter({ label, options, isOn, onToggle }: { label: string; options: StatOption[]; isOn: (key: string) => boolean; onToggle: (key: string) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex shrink-0 overflow-x-auto border-b border-border bg-surface px-2 md:px-4">
+    <div role="group" aria-label={label} className="flex shrink-0 overflow-x-auto border-b border-border bg-surface px-2 md:px-3">
       {options.map((o) => {
         const on = isOn(o.key);
         return (

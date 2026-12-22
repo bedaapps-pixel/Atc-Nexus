@@ -61,13 +61,13 @@ export function ProcurementPage() {
     });
     return [
       {
-        id: "code", header: "Material", sort: "code", width: 180, pinned: true, copy: (x) => x.code,
-        cell: (x) => <span className="flex items-center justify-between"><LinkButton title={x.name} onClick={() => open({ kind: "material", code: x.code, uom: x.uom, range: at })}>{x.code}</LinkButton><CopyButton small value={x.code} /></span>,
+        id: "code", header: "Material", sort: "code", width: 230, pinned: true, copy: (x) => x.code,
+        cell: (x) => <span className="flex items-center justify-between *:min-h-6"><LinkButton title={x.name} onClick={() => open({ kind: "material", code: x.code, uom: x.uom, range: at })}>{x.code}</LinkButton><CopyButton small value={x.code} /></span>,
       },
       { id: "action", header: "Action", sort: "action", width: 136, copy: (x) => x.action, cell: (x) => <ActionBadge action={x.action} /> },
       { id: "quantity", header: "Quantity", sort: "quantity", width: 120, align: "right", copy: (x) => x.quantity, cell: (x) => x.action === "verify" ? <span className="text-muted">See reason</span> : <><QtyText value={x.quantity} /> <span className="text-xs text-muted">{x.uom}</span></> },
-      { id: "supplier", header: "Supplier", sort: "supplier", width: 190, copy: (x) => x.supplier, cell: (x) => <span title={x.supplier}>{x.supplier === "Unassigned" ? <span className="text-muted">Unassigned</span> : x.supplier}</span> },
-      { id: "po", header: "Purchase order", sort: "po", width: 150, copy: (x) => x.po, cell: (x) => (x.po ? <span className="flex items-center justify-between"><ReceiptsLink by="po" value={x.po} range={at} go={open} /><CopyButton small value={x.po} /></span> : "—") },
+      { id: "supplier", header: "Supplier", sort: "supplier", width: 220, copy: (x) => x.supplier, cell: (x) => <span title={x.supplier}>{x.supplier === "Unassigned" ? <span className="text-muted">Unassigned</span> : x.supplier}</span> },
+      { id: "po", header: "Purchase order", sort: "po", width: 150, copy: (x) => x.po, cell: (x) => (x.po ? <span className="flex items-center justify-between *:min-h-6"><ReceiptsLink by="po" value={x.po} range={at} go={open} /><CopyButton small value={x.po} /></span> : "—") },
       when("earliest_need", "First needed", (x) => x.earliest_need),
       when("target_date", "Receive by", (x) => x.target_date, (x) => x.target_passed && <Badge tone="danger" className="ml-1">Passed</Badge>),
       { id: "affected", header: "Orders", sort: "affected_count", width: 84, align: "right", copy: (x) => String(x.affected_count), cell: (x) => x.affected_count },
@@ -89,7 +89,7 @@ export function ProcurementPage() {
 
   return (
     <>
-      <PageHeader title="Procurement Follow-up" description="What to chase, buy or check for the selected period, with the reason and the next step." actions={<ExportButton report="procurement" period={range} sort={sort} filters={{ ...filters.pick(["search", "category", "origin", "action"]), ...(group && (mode === "supplier" ? { supplier: [group] } : { group: [group] })) }} />} />
+      <PageHeader description="What to chase, buy or check for the selected period, with the reason and the next step." actions={<ExportButton report="procurement" period={range} sort={sort} filters={{ ...filters.pick(["search", "category", "origin", "action"]), ...(group && (mode === "supplier" ? { supplier: [group] } : { group: [group] })) }} />} />
       <StatFilter
         label="Filter by action"
         options={TABS.map((t) => ({ key: t.value, label: t.label, count: t.value ? counts[t.value] ?? 0 : all }))}
@@ -111,7 +111,7 @@ export function ProcurementPage() {
         </FilterBar>
         {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-            <div className="flex shrink-0 flex-col border-b border-border px-4 py-2 lg:w-60 lg:border-b-0 lg:border-r lg:pr-2">
+            <div className="flex shrink-0 flex-col border-b border-border px-4 py-2 md:px-5 lg:w-64 lg:border-b-0 lg:border-r lg:pr-4">
               <Segments label="Group by" value={mode} onChange={(m) => filters.set({ mode: m, group: null })} options={[{ value: "supplier", label: "By supplier" }, { value: "material", label: "By material" }]} />
               <ul aria-label={mode === "supplier" ? "Suppliers" : "Materials"} className="-mx-2 mt-2 max-h-44 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
                 {[{ key: "", label: mode === "supplier" ? "All suppliers" : "All materials", note: "", lines: list.data.groups.reduce((n, g) => n + g.lines, 0) }, ...list.data.groups].map((g) => (

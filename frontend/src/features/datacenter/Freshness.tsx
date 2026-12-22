@@ -24,7 +24,7 @@ export function useFreshness() {
   return { active: active.data, viewing, stale };
 }
 
-/** The last snapshot this tab showed. Kept outside the top bar, which pages such as Change password remove. */
+/** The last snapshot this tab showed. Kept outside the menu, which pages such as Change password remove. */
 const useShown = create<{ snapshot: ActiveSnapshot | null }>(() => ({ snapshot: null }));
 
 type ActiveBatch = NonNullable<ActiveSnapshot["batch"]>;
@@ -32,7 +32,7 @@ const publishedText = (batch: ActiveBatch) => `published ${formatDateTime(batch.
 const byText = (batch: ActiveBatch) => (batch.published_by ? ` by ${batch.published_by}` : "");
 
 /** The data on screen: when it was taken, which revision it is, and who published it when. */
-export function Freshness({ className }: { className?: string }) {
+export function Freshness({ narrow, className }: { narrow?: boolean; className?: string }) {
   const { active, viewing } = useFreshness();
   const last = useShown((s) => s.snapshot);
   const current = active && (viewing === null || active.revision === viewing) ? active : null;
@@ -43,7 +43,7 @@ export function Freshness({ className }: { className?: string }) {
   const shown = current ?? (last?.revision === viewing ? last : null);
   if (!shown) return null;
   const batch = shown.batch;
-  if (!batch) return <p className={cn("text-xs text-muted", className)}>No published data</p>;
+  if (!batch) return <p className={cn("text-xs text-muted", narrow && "text-center", className)}>No published data</p>;
   const age = daysOld(batch.snapshot_date);
   const by = byText(batch);
   return (
@@ -51,10 +51,9 @@ export function Freshness({ className }: { className?: string }) {
       <Popover.Trigger
         data-testid="freshness"
         aria-description="Open the details of the data on screen"
-        className={cn("block whitespace-nowrap rounded text-left text-xs leading-4 text-muted max-lg:min-h-6 hover:text-text sm:text-right", className)}
+        className={cn("block rounded text-left text-xs leading-4 text-muted hover:text-text max-lg:min-h-6", "whitespace-nowrap", narrow && "text-center text-[11px]", className)}
       >
-        <span className="block"><span className="max-sm:sr-only">Snapshot </span><span className="num font-semibold text-text">{formatDate(batch.snapshot_date)}</span>, {age === 0 ? "taken today" : `${age} day${age === 1 ? "" : "s"} old`}</span>
-        <span className="num hidden lg:block">Revision {shown.revision}, {publishedText(batch)}<span className="hidden xl:inline">{by}</span></span>
+        <span className="sr-only">Snapshot </span><span className={cn("num font-semibold text-text", narrow && "block")}>{formatDate(batch.snapshot_date)}</span>{!narrow && ", "}{age === 0 ? "taken today" : `${age} day${age === 1 ? "" : "s"} old`}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content sideOffset={6} collisionPadding={8} aria-label="Data on screen" className="z-50 max-w-80 space-y-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-[13px] shadow-pop">
@@ -84,14 +83,14 @@ export function StaleBanner() {
   const overlap = overlapsPending(active);
   if (!stale && (overlap || exclusionsPending(active))) {
     return (
-      <p role="status" className="shrink-0 border-b border-border bg-surface-2 px-4 py-2 text-[13px] text-muted md:px-6">
+      <p role="status" className="shrink-0 border-b border-border bg-surface-2 px-4 py-2 text-[13px] text-muted md:px-5">
         {overlap ? "An MO and PCON overlap approval changed. The planning numbers are being updated." : "Global exclusions changed. Order readiness is being updated and will refresh here by itself."}
       </p>
     );
   }
   if (!stale || !active) return null;
   return (
-    <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-warning/40 bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-4 py-2 text-[13px] md:px-6">
+    <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-warning/40 bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-4 py-2 text-[13px] md:px-5">
       <p>
         <span className="font-medium">Newer planning data is available</span>
         {active.batch ? (

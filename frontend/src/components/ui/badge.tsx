@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-const badge = cva("inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium leading-4 [&_svg]:size-3", {
+const badge = cva("inline-flex items-baseline gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium leading-4 [&_svg]:size-3 [&_svg]:self-center", {
   variants: {
     tone: {
       neutral: "bg-neutral/12 text-muted",

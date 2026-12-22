@@ -88,6 +88,7 @@ export function UsersPage() {
       { accessorKey: "last_login", header: "Last sign-in", cell: ({ getValue }) => <span className="num whitespace-nowrap">{formatDateTime(getValue() as string | null)}</span> },
       {
         id: "actions",
+        meta: { align: "right" },
         header: () => <span className="sr-only">Actions</span>,
         enableSorting: false,
         cell: ({ row }) => {
@@ -138,7 +139,6 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
-        title="Users & Permissions"
         description="Named local accounts, roles and individual permissions."
         actions={
           <Button onClick={() => { setEditing(undefined); setFormOpen(true); }}>

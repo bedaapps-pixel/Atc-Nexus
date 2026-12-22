@@ -40,9 +40,11 @@ export function ReportsPage() {
   const current = saved.data.find((s) => String(s.id) === url.get("saved")) ?? (savedOnly ? saved.data[0] : undefined);
   if (savedOnly && !current) {
     return (
-      <EmptyState icon={<Star />} title="No saved reports yet">
-        Open <Link to="/reports" className="link">Reports</Link>, choose the columns, filters and period, and select Save. It is listed here, and only you see it.
-      </EmptyState>
+      <Workspace>
+        <EmptyState icon={<Star />} title="No saved reports yet">
+          Open <Link to="/reports" className="link">Reports</Link>, choose the columns, filters and period, and select Save. It is listed here, and only you see it.
+        </EmptyState>
+      </Workspace>
     );
   }
   const report = reports.data.find((r) => r.id === (current?.report ?? url.get("report"))) ?? reports.data[0]!;
@@ -121,9 +123,9 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
         }
       />
       <Workspace className="lg:flex-row">
-        <div className="shrink-0 border-b border-border px-2 py-3 max-lg:max-h-56 max-lg:overflow-y-auto md:px-4 lg:w-60 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:pr-2">{menu}</div>
+        <div className="shrink-0 border-b border-border px-2 py-3 max-lg:max-h-56 max-lg:overflow-y-auto md:px-3 lg:w-60 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:pr-2">{menu}</div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-4 pt-3 md:px-6">
+          <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-4 pt-3 md:px-5">
             <div className="min-w-0">
               <h2 className="flex h-6 items-center gap-1 text-[15px] font-semibold">{title}<FavoriteButton key={title} item={saved ? { kind: "saved_report", key: String(saved.id) } : { kind: "report", key: report.id }} label={title} /></h2>
               <p className="text-[13px] text-muted">{saved ? `Saved from ${report.title}. ` : ""}{report.description}</p>

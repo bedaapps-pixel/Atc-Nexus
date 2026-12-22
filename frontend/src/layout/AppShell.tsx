@@ -7,12 +7,14 @@ import { ToolbarScope } from "@/components/ui/toolbar";
 import { StaleBanner } from "@/features/datacenter/Freshness";
 import { SidePanel } from "@/features/planning/SidePanel";
 import { api } from "@/lib/api";
+import { useDesktop } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/theme/theme";
 import { CommandPalette } from "./CommandPalette";
+import { MobileBar } from "./MobileBar";
 import { visibleNav } from "./nav";
+import { useCurrentPage } from "./page-info";
 import { Sidebar } from "./Sidebar";
-import { TopBar } from "./TopBar";
 
 /** The page scrolls inside main, so the browser's own restoration does not apply: Back returns to where the reader was, a new page starts at its top. */
 function usePageScroll() {
@@ -31,6 +33,12 @@ function usePageScroll() {
   return { ref, onScroll: () => ref.current && kept.current.set(place.current.key, ref.current.scrollTop) };
 }
 
+/** The marked menu entry tells where one is; a screen reader hears it as the heading. A record shows its own. */
+function PageName() {
+  const { title, shown } = useCurrentPage();
+  return shown ? null : <h1 className="sr-only">{title}</h1>;
+}
+
 export function AppShell() {
   const { data: me } = useMe();
   const collapsed = useUi((s) => s.sidebarCollapsed);
@@ -38,6 +46,7 @@ export function AppShell() {
   const mobileOpen = useUi((s) => s.mobileNavOpen);
   const setMobileOpen = useUi((s) => s.setMobileNavOpen);
   const { pathname } = useLocation();
+  const desktop = useDesktop();
   const scroll = usePageScroll();
   const items = visibleNav(me?.capabilities ?? []);
 
@@ -54,9 +63,11 @@ export function AppShell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2">
         Skip to content
       </a>
-      <aside className={cn("hidden shrink-0 transition-[width] duration-200 lg:block", collapsed ? "w-20" : "w-56")}>
-        <Sidebar items={items} collapsed={collapsed} onToggle={toggle} />
-      </aside>
+      {desktop && (
+        <aside className={cn("shrink-0 transition-[width] duration-200", collapsed ? "w-20" : "w-56")}>
+          <Sidebar items={items} collapsed={collapsed} onToggle={toggle} />
+        </aside>
+      )}
 
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <DialogPrimitive.Portal>
@@ -70,9 +81,10 @@ export function AppShell() {
       </DialogPrimitive.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        {!desktop && <MobileBar />}
         <div className="flex flex-1 lg:min-h-0">
           <main id="main" {...scroll} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
+            {desktop && <PageName />}
             <StaleBanner />
             <ToolbarScope><Suspense fallback={<Spinner />}><Outlet /></Suspense></ToolbarScope>
           </main>

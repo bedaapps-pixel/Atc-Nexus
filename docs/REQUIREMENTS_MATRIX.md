@@ -35,7 +35,7 @@
 | Snapshot publish/restore, revisions | MASTER §10 | `apps/snapshots`, `apps/planning`, Data Center screens | I02, I03, I04 | Done |
 | Auth, roles, grants, audit | MASTER §29, handover p.21 | `apps/accounts`, `apps/audit`, Users and Activity Log screens | I08, `tests/api`, e2e | Done |
 | Read-only rules, personal appearance | Handover p.22 | `GET rules`, Settings screen, `auth/me/preferences` | API + e2e | Done |
-| App shell: sidebar, top bar, Ctrl+K, themes, narrow screens | MASTER §30, handover p.18 | `frontend/src/layout` | Vitest + e2e | Done |
+| App shell: sidebar, Ctrl+K, themes, narrow screens | MASTER §30, handover p.18 | `frontend/src/layout` | Vitest + e2e | Done |
 | Material Plan | MASTER §21 | `apps/planning`, `MaterialPlanPage` | `test_planning.py`, Vitest, e2e | Done |
 | Material Explorer, stock-only materials, traceability | MASTER §22 | `queries.material_detail`, `MaterialView` | `test_material_detail_traces_supply_to_orders`, `test_stock_only_materials_are_separate` | Done |
 | MO Readiness workspace and side panel | MASTER §23 | `queries.order_rows`, `ReadinessPage`, `OrderView` | `test_order_list_filters_and_counts`, `test_order_detail_shows_blocking_first_with_child_orders`, e2e | Done |

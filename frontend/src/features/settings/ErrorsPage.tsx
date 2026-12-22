@@ -75,7 +75,7 @@ export function ErrorsPage() {
             label="Which errors"
             value={status}
             onChange={(v) => filters.set({ status: v === "open" ? null : v })}
-            options={[{ value: "open", label: `Open${list.data ? ` (${list.data.open})` : ""}` }, { value: "resolved", label: "Resolved" }]}
+            options={[{ value: "open", label: `Open errors${list.data ? ` (${list.data.open})` : ""}` }, { value: "resolved", label: "Resolved errors" }]}
           />
         </Toolbar>
         {list.isPending || gone ? <Spinner /> : list.isError ? <ErrorState message={list.error.message} onRetry={() => list.refetch()} /> : (

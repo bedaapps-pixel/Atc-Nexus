@@ -43,7 +43,7 @@ export function OverlapPage() {
 
   return (
     <>
-      <PageHeader title="Overlap Review" description="MO and PCON orders for the same sale line and product can repeat one demand. Nothing is removed until someone approves the shared quantity." />
+      <PageHeader description="MO and PCON orders for the same sale line and product can repeat one demand. Nothing is removed until someone approves the shared quantity." />
       <PageBody className="space-y-4">
         {approvals.length > 0 && (
           <Card>
@@ -62,38 +62,45 @@ export function OverlapPage() {
           <Card><EmptyState title="No MO and PCON overlap">No sale line has both an MO and a PCON for the same product in this data.</EmptyState></Card>
         )}
         {groups.map((g) => (
-          <Card key={`${g.so_line} ${g.product_code}`} className="p-4">
+          <Card key={`${g.so_line} ${g.product_code}`} className="@container p-4">
             <h2 className="text-sm font-semibold">{g.product}</h2>
             <p className="mb-3 mt-0.5 text-xs text-muted">Sale line {g.so_line}: {g.orders.filter((o) => !o.pcon).length} MO, {g.orders.filter((o) => o.pcon).length} PCON</p>
-            <MiniTable caption={`Orders of sale line ${g.so_line}`} rows={g.orders} rowKey={(o) => o.ref} columns={[
-              { header: "Order", cell: (o) => order(o.ref) },
-              { header: "Start", cell: (o) => <span className="whitespace-nowrap">{formatDate(o.start)}</span> },
-              { header: "Quantity", right: true, cell: (o) => `${formatQty(o.order_qty)} ${o.product_uom ?? ""}` },
-              { header: "State", cell: (o) => o.state },
-              { header: "Readiness", cell: (o) => <StatusBadge status={o.status} /> },
-            ]} />
-            {g.materials.length === 0 && <p className="mt-4 text-sm text-muted">These orders share no material, so nothing is counted twice.</p>}
-            {g.materials.map((m) => (
-              <section key={`${m.code} ${m.uom}`} className="mt-5" aria-label={`Shared material ${m.code}`}>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold">{m.code} <span className="font-normal text-muted">{m.name}, {lineCount(m.lines.length)}</span></h3>
-                  {canApprove && possible(m) && <Button size="sm" variant="secondary" onClick={() => setApproving({ material: m })} aria-label={`Approve overlap of ${m.code}`}><Check /> Approve overlap</Button>}
-                </div>
-                {canApprove && m.suggestions.map((s) => (
-                  <p key={`${s.keep}${s.reduce}`} className="mb-2 flex flex-wrap items-center gap-2 text-[13px]">
-                    <span>Approved on earlier data by {s.approved_by}: {formatQty(s.quantity)} {m.uom} of {refOf(m, s.reduce)} repeats {refOf(m, s.keep)}.</span>
-                    <Button size="sm" variant="secondary" onClick={() => setApproving({ material: m, suggestion: s })}>Confirm for this data</Button>
-                  </p>
+            <div className="grid items-start gap-x-8 gap-y-6 *:min-w-0 @5xl:grid-cols-[minmax(0,1fr)_minmax(24rem,32rem)]">
+              <div className="grid items-start gap-x-6 gap-y-5 @min-[95rem]:grid-cols-2">
+                {g.materials.length === 0 && <p className="text-sm text-muted">These orders share no material, so nothing is counted twice.</p>}
+                {g.materials.map((m) => (
+                  <section key={`${m.code} ${m.uom}`} className="min-w-0" aria-label={`Shared material ${m.code}`}>
+                    <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
+                      <h3 className="min-w-0 truncate text-sm font-semibold" title={m.name}>{m.code} <span className="font-normal text-muted">{m.name}, {lineCount(m.lines.length)}</span></h3>
+                      {canApprove && possible(m) && <Button size="sm" variant="secondary" onClick={() => setApproving({ material: m })} aria-label={`Approve overlap of ${m.code}`}><Check /> Approve overlap</Button>}
+                    </div>
+                    {canApprove && m.suggestions.map((s) => (
+                      <p key={`${s.keep}${s.reduce}`} className="mb-2 flex flex-wrap items-center gap-2 text-[13px]">
+                        <span>Approved on earlier data by {s.approved_by}: {formatQty(s.quantity)} {m.uom} of {refOf(m, s.reduce)} repeats {refOf(m, s.keep)}.</span>
+                        <Button size="sm" variant="secondary" onClick={() => setApproving({ material: m, suggestion: s })}>Confirm for this data</Button>
+                      </p>
+                    ))}
+                    <MiniTable caption={`Lines of ${m.code}`} rows={m.lines} rowKey={(l) => l.line} columns={[
+                      { header: "Order", cell: (l) => order(l.ref) },
+                      { header: "Row", right: true, cell: (l) => l.row },
+                      { header: "Start", cell: (l) => <span className="whitespace-nowrap">{formatDate(l.start)}</span> },
+                      { header: `Need (${m.uom})`, right: true, cell: (l) => <QtyText value={l.quantity} /> },
+                      { header: "Not in an approval", right: true, cell: (l) => <QtyText value={l.available} /> },
+                    ]} />
+                  </section>
                 ))}
-                <MiniTable caption={`Lines of ${m.code}`} rows={m.lines} rowKey={(l) => l.line} columns={[
-                  { header: "Order", cell: (l) => order(l.ref) },
-                  { header: "Row", right: true, cell: (l) => l.row },
-                  { header: "Start", cell: (l) => <span className="whitespace-nowrap">{formatDate(l.start)}</span> },
-                  { header: `Need (${m.uom})`, right: true, cell: (l) => <QtyText value={l.quantity} /> },
-                  { header: "Not in an approval", right: true, cell: (l) => <QtyText value={l.available} /> },
+              </div>
+              <section aria-label="Orders of this sale line">
+                <h3 className="mb-2 flex min-h-7 items-center gap-1.5 text-sm font-semibold">Orders <span className="font-normal text-muted">{g.orders.length}</span></h3>
+                <MiniTable caption={`Orders of sale line ${g.so_line}`} rows={g.orders} rowKey={(o) => o.ref} columns={[
+                  { header: "Order", cell: (o) => order(o.ref) },
+                  { header: "Start", cell: (o) => <span className="whitespace-nowrap">{formatDate(o.start)}</span> },
+                  { header: "Quantity", right: true, cell: (o) => `${formatQty(o.order_qty)} ${o.product_uom ?? ""}` },
+                  { header: "State", cell: (o) => o.state },
+                  { header: "Readiness", cell: (o) => <StatusBadge status={o.status} /> },
                 ]} />
               </section>
-            ))}
+            </div>
           </Card>
         ))}
         {removed.length > 0 && (

@@ -18,6 +18,12 @@ import { dayCount } from "./TaskView";
 
 const SIZE = 50;
 
+const EMPTY: Record<TaskViewName, { title: string; hint: string }> = {
+  mine: { title: "Nothing is pending with you", hint: "A task appears here when a colleague hands it to you, or when you create one for yourself." },
+  team: { title: "No open tasks in the team", hint: "Hand a follow-up to a colleague, for example a material to buy or a late delivery to chase, and see here who has it and for how long." },
+  completed: { title: "No completed tasks yet", hint: "A task moves here with its whole history when someone completes it." },
+};
+
 export function TasksPage() {
   useFreshness();
   const filters = useFilters();
@@ -59,7 +65,7 @@ export function TasksPage() {
 
   return (
     <>
-      <PageHeader title={view === "mine" ? "My Tasks" : view === "team" ? "Team Tasks" : "Completed Tasks"} description="Follow-ups between colleagues. Tasks never change planning quantities." actions={<><Button onClick={() => setCreating(true)}><Plus /> New task</Button><ExportButton report="tasks" filters={{ ...filters.pick(["search"]), view: [view] }} /></>} />
+      <PageHeader title={view === "completed" ? "Completed Tasks" : undefined} description="Follow-ups between colleagues. Tasks never change planning quantities." actions={<><Button onClick={() => setCreating(true)}><Plus /> New task</Button><ExportButton report="tasks" filters={{ ...filters.pick(["search"]), view: [view] }} /></>} />
       <Workspace>
         <Toolbar>
           <Segments
@@ -81,7 +87,14 @@ export function TasksPage() {
             busy={tasks.isPlaceholderData}
             note={view === "completed" ? undefined : "Longest pending first"}
             footer={<Pager page={filters.page} count={tasks.data.count} pageSize={SIZE} noun="tasks" onPage={(p) => filters.set({ page: String(p) })} />}
-            empty={<EmptyState title={view === "mine" ? "Nothing is pending with you" : "No tasks here"} />}
+            empty={
+              filters.get("search") ? <EmptyState title="No matching tasks" /> : (
+                <EmptyState title={EMPTY[view].title}>
+                  {EMPTY[view].hint}
+                  {view !== "completed" && <p className="mt-4"><Button variant="secondary" onClick={() => setCreating(true)}><Plus /> Create a task</Button></p>}
+                </EmptyState>
+              )
+            }
           />
         )}
       </Workspace>

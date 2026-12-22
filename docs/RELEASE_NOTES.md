@@ -1,7 +1,7 @@
 # Release Notes
 
 ## Profile photos and error monitoring
-- **Profile photo**: add, change or remove your own in Settings. It shows in the top bar, the list of users and the tasks. Super Admins can change any photo. Pictures are made small and square, and hidden details such as the place they were taken are removed.
+- **Profile photo**: add, change or remove your own in Settings. It shows in the menu, the list of users and the tasks. Super Admins can change any photo. Pictures are made small and square, and hidden details such as the place they were taken are removed.
 - **Errors** (Settings → System → View errors, Super Admins): every unexpected failure of the server, the background work and the browsers, once each, with a count, the technical trace and Open or Resolved. Super Admins get a notification for a new error or one that came back. Nothing leaves the server.
 - A screen that fails says so and leaves the menu usable.
 - Screens load when they are first opened, so the first page has about a quarter less to load. After an update of the site, an open page renews itself when needed.
@@ -10,7 +10,11 @@
 ## Redesign — 22 December 2026
 - New look in the company's colours, light or dark throughout, with the Inter typeface.
 - Menu grouped by kind of work; collapsed, it keeps the names under the icons.
-- The top bar always says which data is on screen: snapshot date and age, revision, and who published it.
+- No top bar: every screen starts at the top edge, with three more table rows in view. Search, notifications, the account and the date of the data are in the menu.
+- Search opens in the middle of the screen with Ctrl+K, also while the keyboard is set to Arabic.
+- Tables line up with the filters above them, numbers with their headings, and the readiness chart has a legend.
+- Overlap Review puts the shared materials first, with the orders beside them.
+- Empty screens say what will appear there and how to start.
 - Overview: six key figures, an Action center with the next step for each open issue, critical materials, readiness by month, overdue suppliers, local and import exposure. Every number opens its list.
 - Details open beside the table on a wide screen, so you can go through a list without losing your place. The open row stays marked.
 - Material Plan: every total opens the rows it is made of. Allocated stock and conditional incoming are shown from the start.

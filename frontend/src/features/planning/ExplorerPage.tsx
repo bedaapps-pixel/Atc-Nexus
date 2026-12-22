@@ -24,11 +24,11 @@ export function ExplorerPage() {
 
   const columns = useMemo<GridColumn<MaterialRow>[]>(() => {
     const n = (id: string, header: string, get: (r: MaterialRow) => string | null, key: string, tone?: "shortage"): GridColumn<MaterialRow> => ({
-      id, header, sort: stockOnly && key !== "on_hand" ? undefined : key, width: 116, align: "right", copy: get, cell: (r) => <QtyText value={get(r)} tone={tone} />,
+      id, header, sort: stockOnly && key !== "on_hand" ? undefined : key, width: 110, align: "right", copy: get, cell: (r) => <QtyText value={get(r)} tone={tone} />,
     });
     return [
       { id: "code", header: "Material code", sort: "code", width: 200, pinned: true, copy: (r) => r.code, cell: (r) => <MaterialCell row={r} onOpen={() => navigate(materialUrl(r))} /> },
-      { id: "name", header: "Description", sort: "name", width: 320, copy: (r) => r.name, cell: (r) => <span title={r.name}>{r.name || "—"}</span> },
+      { id: "name", header: "Description", sort: "name", width: 300, copy: (r) => r.name, cell: (r) => <span title={r.name}>{r.name || "—"}</span> },
       { id: "category", header: "Category", sort: "category", width: 200, cell: (r) => r.category || "—" },
       { id: "uom", header: "UoM", width: 72, cell: (r) => r.uom },
       n("on_hand", "On hand", (r) => r.on_hand, "on_hand"),
@@ -46,7 +46,7 @@ export function ExplorerPage() {
 
   return (
     <>
-      <PageHeader title="Material Explorer" description="Find a material and follow its supply to the orders that use it." actions={<ExportButton report={stockOnly ? "stock-only" : "material-requirements"} sort={sort} filters={filters.pick(["search"])} />} />
+      <PageHeader description="Find a material and follow its supply to the orders that use it." actions={<ExportButton report={stockOnly ? "stock-only" : "material-requirements"} sort={sort} filters={filters.pick(["search"])} />} />
       <Workspace>
         <Toolbar>
           <Segments label="Which materials" value={stockOnly ? "stock_only" : ""} onChange={(scope) => filters.set({ scope, sort: null })} options={[{ value: "", label: "Planned" }, { value: "stock_only", label: "Stock only" }]} />
@@ -82,7 +82,7 @@ export function MaterialPage() {
   if (!code || !uom) return <EmptyState title="Choose a material"><Link to="/explorer" className="link">Open Material Explorer</Link></EmptyState>;
   return (
     <>
-      <PageHeader title={code} description={`Unit: ${uom}`} actions={<><RangePicker range={range} filters={filters} /><Button asChild variant="ghost"><Link to="/explorer"><ArrowLeft /> All materials</Link></Button><FavoriteButton item={{ kind: "material", key: code, uom }} label={code} /><CopyButton value={code} /></>} />
+      <PageHeader title={code} record description={`Unit: ${uom}`} actions={<><RangePicker range={range} filters={filters} /><Button asChild variant="ghost"><Link to="/explorer"><ArrowLeft /> All materials</Link></Button><FavoriteButton item={{ kind: "material", key: code, uom }} label={code} /><CopyButton value={code} /></>} />
       <PageBody className="flex-1 bg-surface px-5 [--sticky-top:3.5rem] lg:[--sticky-top:0rem] pb-8 pt-4 md:p-5 md:pt-4">
         <h2 className="sr-only">Supply and demand</h2>
         <MaterialView key={materialKey({ code, uom })} code={code} uom={uom} range={range} go={open} />

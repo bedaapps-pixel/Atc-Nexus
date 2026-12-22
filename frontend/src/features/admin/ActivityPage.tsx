@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/data-grid";
+import { Pager, TableFooter } from "@/components/ui/data-grid";
 import { DataTable } from "@/components/ui/data-table";
 import { Toolbar } from "@/components/ui/toolbar";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -43,6 +43,15 @@ export const ACTION_LABEL: Record<string, string> = {
 };
 
 const RESULT_TONE = { success: "success", failure: "danger", denied: "warning" } as const;
+
+function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-[13px] text-muted">
+      <span className="max-sm:w-10">{label}</span>
+      <Input type="date" aria-label={`${label} date`} className="text-text sm:w-auto" value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
 
 export function ActivityPage() {
   const [params, setParams] = useSearchParams();
@@ -86,11 +95,12 @@ export function ActivityPage() {
       { accessorKey: "ip_address", header: "Address", cell: ({ getValue }) => <span className="num text-muted">{(getValue() as string) || "—"}</span> },
       {
         id: "detail",
+        meta: { align: "right" },
         header: () => <span className="sr-only">Detail</span>,
         enableSorting: false,
         cell: ({ row }) =>
           Object.keys(row.original.detail ?? {}).length ? (
-            <Button variant="ghost" size="sm" onClick={() => setDetail(row.original)} aria-label="Show detail">
+            <Button variant="ghost" size="sm" className="-my-1" onClick={() => setDetail(row.original)} aria-label="Show detail">
               <Eye /> Detail
             </Button>
           ) : null,
@@ -103,7 +113,7 @@ export function ActivityPage() {
 
   return (
     <>
-      <PageHeader title="Activity Log" description="Sign-ins and changes to accounts, permissions, data and settings. Kept across data restores." />
+      <PageHeader description="Sign-ins and changes to accounts, permissions, data and settings. Kept across data restores." />
       <Workspace className="lg:basis-auto">
         <Toolbar className="[&>*]:w-full sm:[&>*]:w-auto">
           <Select aria-label="Action" value={filters.action} onChange={(e) => set("action", e.target.value)}>
@@ -125,8 +135,8 @@ export function ActivityPage() {
             <option value="failure">Failure</option>
             <option value="denied">Denied</option>
           </Select>
-          <Input type="date" aria-label="From date" value={filters.from} onChange={(e) => set("from", e.target.value)} />
-          <Input type="date" aria-label="To date" value={filters.to} onChange={(e) => set("to", e.target.value)} />
+          <DateField label="From" value={filters.from} onChange={(from) => set("from", from)} />
+          <DateField label="To" value={filters.to} onChange={(to) => set("to", to)} />
         </Toolbar>
         {audit.isPending ? (
           <Spinner />
@@ -135,9 +145,9 @@ export function ActivityPage() {
         ) : (
           <>
             <DataTable caption="Activity" data={audit.data.results} columns={columns} empty={<EmptyState title="No matching activity" />} />
-            <div className="sticky bottom-0 flex min-h-10 items-center border-t border-border bg-surface px-4 md:px-6">
+            <TableFooter className="sticky bottom-0 bg-surface">
               <Pager page={filters.page} count={total} pageSize={50} noun="events" onPage={(p) => set("page", String(p))} />
-            </div>
+            </TableFooter>
           </>
         )}
       </Workspace>
