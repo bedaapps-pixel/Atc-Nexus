@@ -341,7 +341,7 @@ def test_refresh_restarts_when_exclusions_change_while_calculating(owner, monkey
     def load_and_change(*args):
         calls.append(1)
         if len(calls) == 2:  # a second user changes the list during the first refresh
-            monkeypatch.setattr("apps.planning.exclusions.refresh_if_outdated", lambda b: None)
+            monkeypatch.setattr("apps.planning.refresh.queue_if_outdated", lambda b: None)
             exclusions.add(user, batch, ["OIL"], "code", "OIL", "second")
         return real(*args)
 

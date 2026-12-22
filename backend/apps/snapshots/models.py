@@ -52,6 +52,10 @@ class ImportBatch(models.Model):
     error = models.TextField(blank=True)
     data_purged = models.BooleanField(default=False)
     exclusion_revision = models.PositiveIntegerField(default=0, help_text="Exclusion revision of the readiness rows")
+    # Approved overlap reductions belong to one batch: every change raises `wanted`; the worker recalculates and
+    # stores which one the results stand for.
+    overlap_wanted = models.PositiveIntegerField(default=0)
+    overlap_applied = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -114,13 +118,22 @@ class SnapshotPointer(models.Model):
         qs = cls.objects.select_related("active")
         return (qs.select_for_update(of=("self",)) if lock else qs).get(pk=1)
 
+    def activate(self, batch: ImportBatch, actor, kind: str) -> None:
+        """Move the locked pointer to this batch as a new data revision."""
+        self.revision += 1
+        self.active = batch
+        self.changed_at = timezone.now()
+        self.save()
+        Activation.objects.create(revision=self.revision, batch=batch, kind=kind, actor=actor)
+
 
 class Activation(models.Model):
-    """History of the pointer: every publish and restore gets a new data revision."""
+    """History of the pointer: everything that changes the active numbers gets a new data revision."""
 
     class Kind(models.TextChoices):
         PUBLISH = "publish", "Published"
         RESTORE = "restore", "Restored"
+        OVERLAP = "overlap", "Overlap approval changed"
 
     revision = models.PositiveIntegerField(unique=True)
     batch = models.ForeignKey(ImportBatch, on_delete=models.PROTECT, related_name="activations")

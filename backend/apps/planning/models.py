@@ -306,5 +306,42 @@ class MaterialExclusion(models.Model):
                                                name="exclusion_one_active_per_code")]
 
 
+# ------------------------------------------------------------------ approved MO and PCON overlap (C7, one snapshot only)
+
+
+class OverlapApproval(models.Model):
+    """Documented quantity that two lines of the active data ask for twice. Removal closes the row; history stays.
+
+    `since` and `until` are values of `ImportBatch.overlap_wanted`, so it is known which results include the row.
+    """
+
+    batch = models.ForeignKey(ImportBatch, on_delete=models.PROTECT, related_name="overlap_approvals")
+    keep_line_id = models.TextField()
+    reduce_line_id = models.TextField()
+    # Text copies: they stay readable after the snapshot's rows are purged.
+    keep_ref = models.TextField()
+    reduce_ref = models.TextField()
+    keep_row = models.PositiveIntegerField()
+    reduce_row = models.PositiveIntegerField()
+    code = models.TextField()
+    uom = models.TextField()
+    qty = _qty()
+    evidence = models.TextField()
+    since = models.PositiveIntegerField()
+    until = models.PositiveIntegerField(null=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(default=timezone.now)
+    removed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+")
+    removed_at = models.DateTimeField(null=True)
+    removed_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["batch", "keep_line_id", "reduce_line_id"],
+                                    condition=models.Q(removed_at__isnull=True), name="overlap_one_active_per_link"),
+            models.CheckConstraint(condition=models.Q(qty__gt=0), name="overlap_qty_positive")]
+
+
 SOURCE_MODELS = [MoOrder, MoComponent, InventoryRow, ReceiptRow, ClassificationRow]
 RESULT_MODELS = [MaterialPool, DemandLine, SupplyLot, LedgerEntry, PoolPeriod, OrderReadiness]

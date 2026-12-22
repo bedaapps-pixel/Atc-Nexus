@@ -15,6 +15,7 @@ class Role(models.TextChoices):
 class Grant(models.TextChoices):
     PUBLISH_DATA = "publish_data", "Review and publish data"
     MANAGE_EXCLUSIONS = "manage_exclusions", "Manage Global exclusions"
+    APPROVE_OVERLAP = "approve_overlap", "Approve demand overlap"
     EXPORT_REPORTS = "export_reports", "Export Excel"
     TASK_MANAGER = "task_manager", "Task Manager"
 
@@ -25,6 +26,7 @@ class Capability:
     EXPORT_REPORTS = "export_reports"
     PUBLISH_DATA = "publish_data"
     MANAGE_EXCLUSIONS = "manage_exclusions"
+    APPROVE_OVERLAP = "approve_overlap"
     RESTORE_SNAPSHOTS = "restore_snapshots"
     MANAGE_USERS = "manage_users"
     MANAGE_SETTINGS = "manage_settings"
@@ -45,13 +47,14 @@ ROLE_BASE: dict[str, set[str]] = {
 # can never be reached through grants or task ownership.
 GRANTABLE: dict[str, set[str]] = {
     Role.SUPER_ADMIN: set(),
-    Role.ENGINEER: {Grant.PUBLISH_DATA, Grant.MANAGE_EXCLUSIONS, Grant.TASK_MANAGER},
+    Role.ENGINEER: {Grant.PUBLISH_DATA, Grant.MANAGE_EXCLUSIONS, Grant.APPROVE_OVERLAP, Grant.TASK_MANAGER},
     Role.VIEWER: {Grant.EXPORT_REPORTS, Grant.TASK_MANAGER},
 }
 
 GRANT_TO_CAPABILITY = {
     Grant.PUBLISH_DATA: Capability.PUBLISH_DATA,
     Grant.MANAGE_EXCLUSIONS: Capability.MANAGE_EXCLUSIONS,
+    Grant.APPROVE_OVERLAP: Capability.APPROVE_OVERLAP,
     Grant.EXPORT_REPORTS: Capability.EXPORT_REPORTS,
     Grant.TASK_MANAGER: Capability.TASK_MANAGER,
 }

@@ -3,6 +3,7 @@ except period views and action lines, which come from the engine applied to the 
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -46,12 +47,14 @@ from .models import (
     MoComponent,
     MoOrder,
     OrderReadiness,
+    OverlapApproval,
     PoolPeriod,
     ReceiptRow,
     SupplyLot,
 )
 from .rehydrate import as_plan, load_pools, source_row
 
+log = logging.getLogger(__name__)
 CACHE_SECONDS = 7 * 24 * 3600
 ACTION_PRIORITY = ("data_issue", "verify", "purchase", "late", "expedite", "qc_review")
 QTY = DecimalField(max_digits=38, decimal_places=10)
@@ -374,13 +377,8 @@ def readiness_rows(batch: ImportBatch):
 
 def _orders_using(batch: ImportBatch, code: str) -> set[str]:
     """Orders whose readiness evaluates this material, directly or through linked child orders."""
-    refs = set(DemandLine.objects.filter(batch=batch, code=code).values_list("order_ref", flat=True))
-    parents = dict(readiness_rows(batch).exclude(parent__isnull=True).values_list("order_ref", "parent"))
-    frontier = set(refs)
-    while frontier:
-        frontier = {parents[r] for r in frontier if r in parents} - refs
-        refs |= frontier
-    return refs
+    return with_parents(batch, set(DemandLine.objects.filter(batch=batch, code=code)
+                                   .values_list("order_ref", flat=True)))
 
 
 def order_rows(batch: ImportBatch, params, rng: Range | None, *, with_status: bool = True):
@@ -442,10 +440,9 @@ def order_list(batch: ImportBatch, page: list[OrderReadiness], params) -> list[d
 MISSING_KIND = {"uncovered_shortage": "shortage", "late_material": "timing", "data_issue": "uncertain"}
 
 
-def _last_missing(batch: ImportBatch, page: list[OrderReadiness]) -> dict[str, dict]:
-    """The only blocking material of each order, over the order itself and its linked child orders."""
-    children = {o["order_ref"]: o["children"] for o in
-                readiness_rows(batch).exclude(children=[]).values("order_ref", "children")}
+def order_families(batch: ImportBatch, refs: set[str]) -> dict[str, set[str]]:
+    """Each order with its linked child orders at every level."""
+    children = dict(readiness_rows(batch).exclude(children=[]).values_list("order_ref", "children"))
 
     def family(ref: str) -> set[str]:
         seen, frontier = set(), {ref}
@@ -454,7 +451,22 @@ def _last_missing(batch: ImportBatch, page: list[OrderReadiness]) -> dict[str, d
             frontier = {c for r in frontier for c in children.get(r, ())} - seen
         return seen
 
-    families = {o.order_ref: family(o.order_ref) for o in page}
+    return {ref: family(ref) for ref in refs}
+
+
+def with_parents(batch: ImportBatch, refs: set[str]) -> set[str]:
+    """These orders and every order they are linked to as a child."""
+    parents = dict(readiness_rows(batch).exclude(parent__isnull=True).values_list("order_ref", "parent"))
+    found, frontier = set(refs), set(refs)
+    while frontier:
+        frontier = {parents[r] for r in frontier if r in parents} - found
+        found |= frontier
+    return found
+
+
+def _last_missing(batch: ImportBatch, page: list[OrderReadiness]) -> dict[str, dict]:
+    """The only blocking material of each order, over the order itself and its linked child orders."""
+    families = order_families(batch, {o.order_ref for o in page})
     lines: dict[tuple, list[DemandLine]] = defaultdict(list)
     for d in DemandLine.objects.filter(batch=batch, code__in={o.blockers[0]["code"] for o in page},
                                        order_ref__in=set().union(*families.values())).order_by("fifo_rank"):
@@ -475,6 +487,12 @@ def _last_missing(batch: ImportBatch, page: list[OrderReadiness]) -> dict[str, d
             "expected": None if None in dates or not dates else max(dates), "reasons": list(dict.fromkeys(reasons)),
         }
     return out
+
+
+def applied_overlaps(batch: ImportBatch) -> list[OverlapApproval]:
+    """The approvals that the stored results include. A change the worker has not finished yet is left out."""
+    return [a for a in OverlapApproval.objects.filter(batch=batch, since__lte=batch.overlap_applied).order_by("id")
+            if a.until is None or a.until > batch.overlap_applied]
 
 
 def order_detail(batch: ImportBatch, ref: str) -> dict | None:
@@ -522,6 +540,9 @@ def order_detail(batch: ImportBatch, ref: str) -> dict | None:
         "linked": [{"ref": o.order_ref, "product": o.product, "status": o.status, "start": o.start}
                    for r, o in family.items() if r != ref],
         "overlap_with": overlap,
+        "overlap_reductions": [{
+            "code": a.code, "uom": a.uom, "quantity": a.qty, "keep_ref": a.keep_ref, "reduce_ref": a.reduce_ref,
+            "evidence": a.evidence} for a in applied_overlaps(batch) if ref in (a.keep_ref, a.reduce_ref)],
     }
 
 
@@ -554,13 +575,20 @@ def _compact_actions(plan: AllocationPlan, first: int, last: int) -> dict[Materi
 
 
 def _actions_key(batch: ImportBatch, first: int, last: int) -> str:
-    return f"action-lines:{batch.pk}:{RULE_VERSION}:{first}:{last}"
+    return f"action-lines:{batch.pk}:{batch.overlap_applied}:{RULE_VERSION}:{first}:{last}"
 
 
 def warm_actions(batch: ImportBatch, plan: AllocationPlan) -> None:
     """Called by the worker while it still holds the plan, so the usual ranges open at once."""
     for last in (0, 2, 5, 11):
         cache.set(_actions_key(batch, 0, last), _compact_actions(plan, 0, last), CACHE_SECONDS)
+
+
+def warm_quietly(batch: ImportBatch, plan: AllocationPlan) -> None:
+    try:
+        warm_actions(batch, plan)
+    except Exception:  # only a speed-up: the first reader calculates instead
+        log.warning("Could not warm action cache for batch %s", batch.pk, exc_info=True)
 
 
 def actions_for(batch: ImportBatch, first: int, last: int) -> dict[MaterialKey, dict]:
@@ -645,7 +673,7 @@ def shortage_payload(batch: ImportBatch, page: list, rng: Range, excluded: froze
 
 
 def facets(batch: ImportBatch) -> dict:
-    key = f"facets:{batch.pk}:{batch.exclusion_revision}"
+    key = f"facets:{batch.pk}:{batch.overlap_applied}:{batch.exclusion_revision}"
     cached = cache.get(key)
     if cached is not None:
         return cached

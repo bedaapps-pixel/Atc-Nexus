@@ -13,6 +13,10 @@ plan = [
     path("order", v.OrderDetail.as_view(), name="plan-order"),
     path("shortages", v.Shortages.as_view(), name="plan-shortages"),
     path("receipts", v.Receipts.as_view(), name="plan-receipts"),
+    path("overlaps", v.Overlaps.as_view(), name="plan-overlaps"),
+    path("overlaps/<int:pk>/remove", v.OverlapRemove.as_view(), name="plan-overlap-remove"),
+    path("transfer/options", v.TransferOptions.as_view(), name="plan-transfer-options"),
+    path("transfer/compare", v.TransferCompare.as_view(), name="plan-transfer-compare"),
     path("search", v.Search.as_view(), name="plan-search"),
     path("facets", v.Facets.as_view(), name="plan-facets"),
 ]

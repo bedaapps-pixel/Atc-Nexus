@@ -12,15 +12,12 @@ from django.utils import timezone
 from apps.audit.services import record
 from apps.core.exceptions import BusinessRuleError, Conflict
 from apps.notifications import services as notify
-from apps.planning import exclusions, persist, queries
+from apps.planning import exclusions, persist, queries, refresh
 from nexus_engine import RULE_VERSION
-from nexus_engine.allocation import allocate
 from nexus_engine.ingest.workbooks import parse_batch
-from nexus_engine.procurement import material_actions
-from nexus_engine.readiness import assess
 
 from . import intake
-from .models import Activation, DataIssue, ImportBatch, SnapshotPointer
+from .models import Activation, ImportBatch, SnapshotPointer
 
 log = logging.getLogger(__name__)
 
@@ -30,15 +27,6 @@ S = ImportBatch.Status
 
 
 # ------------------------------------------------------------------ processing (Celery)
-
-
-def _save_issues(batch: ImportBatch, stage: str, issues: list[dict]):
-    DataIssue.objects.bulk_create(
-        [DataIssue(batch=batch, stage=stage, severity=i["severity"], role=i.get("role") or "",
-                   row=i.get("row"), column=i.get("column") or "", code=i["code"], message=i["message"],
-                   material_code=(i.get("material_code") or "")[:120], material_uom=(i.get("material_uom") or "")[:60],
-                   order_ref=(i.get("order_ref") or "")[:80])
-         for i in issues], batch_size=2000)
 
 
 def _stage(batch: ImportBatch, stage: str):
@@ -69,7 +57,7 @@ def process_batch(batch_id: int) -> None:
             f.role = role
             f.row_count = result.row_counts.get(role)
             f.save(update_fields=["role", "row_count"])
-        _save_issues(batch, "validation", [i.__dict__ for i in result.issues])
+        persist.save_issues(batch.pk, "validation", [i.__dict__ for i in result.issues])
         has_classification = any(f.role == "classification" for f in files)
         if not result.ok:
             batch.status = S.FAILED
@@ -83,10 +71,8 @@ def process_batch(batch_id: int) -> None:
         _stage(batch, ImportBatch.Stage.CALCULATING)
         t0 = time.perf_counter()
         snap = result.snapshot
-        plan = allocate(snap)
         excl_revision, excluded = exclusions.current()
-        assessment = assess(plan, exclusions=excluded, classification=snap.classification)
-        actions = material_actions(plan, 0, persist.ACTION_MONTHS - 1, excluded)
+        plan, assessment, actions = refresh.calculate(snap, excluded)
         timings["calculate"] = round(time.perf_counter() - t0, 2)
 
         _stage(batch, ImportBatch.Stage.SAVING)
@@ -94,7 +80,7 @@ def process_batch(batch_id: int) -> None:
         with transaction.atomic():
             rows = persist.save_sources(batch.pk, snap)
             rows.update(persist.save_results(batch.pk, plan, assessment, excl_revision))
-            _save_issues(batch, "engine", persist.engine_issues(plan))
+            persist.save_issues(batch.pk, "engine", persist.engine_issues(plan))
         timings["save"] = round(time.perf_counter() - t0, 2)
 
         summary = persist.build_summary(plan, assessment, actions)
@@ -102,8 +88,9 @@ def process_batch(batch_id: int) -> None:
         summary["warnings"] = len(result.issues)
         summary["classification"] = "submitted" if has_classification else ("reused" if previous else "none")
 
-        if has_classification:
-            pointer = SnapshotPointer.get()
+        latest = SnapshotPointer.get()
+        if has_classification or latest.active_id == pointer.active_id:
+            pointer = latest
         # Otherwise the reference came from the data that was active at the start. If someone published since,
         # this preview must be refused as stale instead of bringing the older reference back.
         batch.base_revision = pointer.revision
@@ -131,10 +118,7 @@ def process_batch(batch_id: int) -> None:
                                                        durations=timings)
         intake.delete_files(batch)
         return
-    try:
-        queries.warm_actions(batch, plan)
-    except Exception:  # only a speed-up: the first reader calculates instead
-        log.warning("Could not warm action cache for batch %s", batch_id, exc_info=True)
+    queries.warm_quietly(batch, plan)
 
 
 def compare(batch: ImportBatch, summary: dict, active: ImportBatch | None) -> dict:
@@ -233,15 +217,6 @@ def discard(batch_id: int, user, request=None) -> ImportBatch:
 # ------------------------------------------------------------------ publish and restore
 
 
-def _activate(pointer: SnapshotPointer, batch: ImportBatch, user, kind: str) -> None:
-    """Move the locked pointer to this batch as a new data revision."""
-    pointer.revision += 1
-    pointer.active = batch
-    pointer.changed_at = timezone.now()
-    pointer.save()
-    Activation.objects.create(revision=pointer.revision, batch=batch, kind=kind, actor=user)
-
-
 def publish(batch_id: int, user, expected_revision: int, request=None) -> ImportBatch:
     """Atomic activation: lock the pointer, re-verify, move it, bump the revision, audit, apply retention.
 
@@ -276,7 +251,7 @@ def publish(batch_id: int, user, expected_revision: int, request=None) -> Import
                              code="stale_revision")
         if error is None:
             intake.check_against_active(batch.snapshot_date, batch.digest, pointer)
-            _activate(pointer, batch, user, Activation.Kind.PUBLISH)
+            pointer.activate(batch, user, Activation.Kind.PUBLISH)
             batch.status = S.PUBLISHED
             batch.revision = pointer.revision
             batch.published_at = pointer.changed_at
@@ -292,7 +267,7 @@ def publish(batch_id: int, user, expected_revision: int, request=None) -> Import
                                 f"New planning data was published: snapshot {batch.snapshot_date:%d %b %Y}")
             archived = apply_retention(pointer)
             _supersede_open_previews(pointer.revision)
-            exclusions.refresh_if_outdated(batch)
+            refresh.queue_if_outdated(batch)
             for batch_pk in archived:
                 transaction.on_commit(lambda pk=batch_pk: _schedule_purge(pk))
     if error is not None:
@@ -334,7 +309,7 @@ def restore(batch_id: int, user, expected_revision: int, request=None) -> Import
         if pointer.active_id == batch.pk:
             raise BusinessRuleError("This publication is already active.", code="already_active")
         previous = pointer.active
-        _activate(pointer, batch, user, Activation.Kind.RESTORE)
+        pointer.activate(batch, user, Activation.Kind.RESTORE)
         record("data.restore", request=request, actor=user, target=batch,
                target_label=f"Revision {batch.revision} — {batch.snapshot_date:%d %b %Y}",
                detail={"new_revision": pointer.revision, "restored_publication": batch.revision,
@@ -342,5 +317,5 @@ def restore(batch_id: int, user, expected_revision: int, request=None) -> Import
         notify.new_revision(user, pointer.revision,
                             f"Earlier planning data was restored: snapshot {batch.snapshot_date:%d %b %Y}")
         _supersede_open_previews(pointer.revision)
-        exclusions.refresh_if_outdated(batch)
+        refresh.queue_if_outdated(batch)
     return batch

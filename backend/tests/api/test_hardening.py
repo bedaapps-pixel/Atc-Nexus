@@ -20,6 +20,7 @@ from apps.accounts.models import User, UserSession
 from apps.core import housekeeping
 from apps.core.exceptions import BusinessRuleError
 from apps.core.tasks import heartbeat
+from apps.planning import refresh
 from apps.planning.models import DemandLine, ExclusionState
 from apps.reporting.models import ReportExport
 from apps.snapshots import intake, services
@@ -225,13 +226,13 @@ def test_housekeeping_removes_only_what_nobody_can_reach(tmp_path):
 def test_a_batch_given_up_during_its_calculation_never_becomes_a_preview(tmp_path, monkeypatch):
     make_user("pub1", Role.ENGINEER, grants=(Grant.PUBLISH_DATA,))
     client = signed_in("pub1")
-    allocate = services.allocate
+    allocate = refresh.allocate
 
     def slow(snapshot):
         ImportBatch.objects.update(created_at=timezone.now() - timedelta(hours=2))
         assert housekeeping.stop_lost_batches() == 1
         return allocate(snapshot)
-    monkeypatch.setattr(services, "allocate", slow)
+    monkeypatch.setattr(refresh, "allocate", slow)
     pk = upload(client, tmp_path).json()["id"]
     assert client.get(f"/api/v1/imports/{pk}").json()["status"] == "error"
     assert not DemandLine.objects.filter(batch_id=pk).exists()

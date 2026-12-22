@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.audit.services import record
-from apps.snapshots.models import ImportBatch
+from apps.snapshots.models import ImportBatch, SnapshotPointer
 
 from . import excel
 from .catalog import REPORTS, Report
@@ -56,9 +56,13 @@ def run(export_id: str) -> None:
         report = REPORTS[export.report]
         config = read_config(report, export.config)
         batch = _usable(export)
+        pointer = SnapshotPointer.get()
+        if batch and pointer.active_id == batch.pk:
+            export.revision = pointer.revision  # an overlap approval may have moved it since the request
         table = build(report, config, batch, export.user) if batch else None
         # Checked again after reading: rows of an archived snapshot may be deleted meanwhile.
-        if table is None or _usable(export) is None:
+        after = _usable(export)
+        if table is None or after is None or after.overlap_applied != batch.overlap_applied:
             return _fail(export, "This data is no longer available. Refresh and export again.")
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_suffix(".part")
@@ -71,7 +75,7 @@ def run(export_id: str) -> None:
     name = "".join(ch for ch in export.title if ch.isalnum() or ch in " -&_()").strip() or report.title
     export.filename = f"{name} {batch.snapshot_date:%Y-%m-%d} R{export.revision}.xlsx"
     export.record_count, export.status, export.finished_at = len(table.rows), S.DONE, timezone.now()
-    export.save(update_fields=["filename", "record_count", "status", "finished_at"])
+    export.save(update_fields=["filename", "revision", "record_count", "status", "finished_at"])
 
 
 def _fail(export: ReportExport, message: str) -> None:

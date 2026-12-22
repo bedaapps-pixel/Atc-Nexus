@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import UserSession
-from apps.planning import exclusions
+from apps.planning import refresh
 from apps.reporting import services as reports
 from apps.snapshots import intake
 from apps.snapshots import services as snapshots
@@ -56,9 +56,9 @@ def remove_expired_sessions() -> int:
 
 
 def finish_readiness_refresh() -> int:
-    """Redis keeps no queue on disk: a refresh after an exclusion change can be lost, or can have failed."""
+    """Redis keeps no queue on disk: a refresh after an exclusion or overlap change can be lost, or can have failed."""
     batch = SnapshotPointer.get().active
-    return int(batch is not None and exclusions.refresh_if_outdated(batch))
+    return int(batch is not None and refresh.queue_if_outdated(batch))
 
 
 STEPS = {

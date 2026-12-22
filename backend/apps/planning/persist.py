@@ -13,6 +13,7 @@ from datetime import date
 
 from django.db import connection
 
+from apps.snapshots.models import DataIssue
 from nexus_engine.allocation import AllocationPlan
 from nexus_engine.bom import bom_exceptions
 from nexus_engine.dates import build_periods, month_start
@@ -20,6 +21,7 @@ from nexus_engine.model import (
     ZERO,
     Classification,
     ComponentLine,
+    DemandAdjustment,
     Order,
     Readiness,
     ReceiptLine,
@@ -40,6 +42,7 @@ from .models import (
     MoComponent,
     MoOrder,
     OrderReadiness,
+    OverlapApproval,
     PoolPeriod,
     ReceiptRow,
     SupplyLot,
@@ -68,10 +71,19 @@ def copy_rows(model, fields: Sequence[str], rows: Iterable[Sequence]) -> int:
     return count
 
 
-def purge_batch_rows(batch_id: int) -> None:
+def save_issues(batch_id: int, stage: str, issues: list[dict]) -> None:
+    DataIssue.objects.bulk_create(
+        [DataIssue(batch_id=batch_id, stage=stage, severity=i["severity"], role=i.get("role") or "",
+                   row=i.get("row"), column=i.get("column") or "", code=i["code"], message=i["message"],
+                   material_code=(i.get("material_code") or "")[:120], material_uom=(i.get("material_uom") or "")[:60],
+                   order_ref=(i.get("order_ref") or "")[:80])
+         for i in issues], batch_size=2000)
+
+
+def purge_batch_rows(batch_id: int, models=(*RESULT_MODELS, *SOURCE_MODELS)) -> None:
     """Delete every source and result row of a batch (raw SQL: no per-row ORM work)."""
     with connection.cursor() as cur:
-        for model in RESULT_MODELS + SOURCE_MODELS:
+        for model in models:
             cur.execute(f"DELETE FROM {connection.ops.quote_name(model._meta.db_table)} WHERE batch_id = %s",
                         [batch_id])
 
@@ -137,7 +149,10 @@ def load_input(batch_id: int, snapshot_date: date) -> SnapshotInput:
                 .order_by("row").values("line_id", "row", "transfer_ref", "po", "scheduled", "status",
                                         "source_location", "dest_location", "supplier", "country", "city",
                                         "category", "code", "name", "uom", "qty")]
-    return SnapshotInput(snapshot_date, orders, comps, stock, holds, receipts, load_classification(batch_id))
+    adjustments = [DemandAdjustment(a.keep_line_id, a.reduce_line_id, a.qty, a.evidence)
+                   for a in OverlapApproval.objects.filter(batch_id=batch_id, removed_at__isnull=True).order_by("id")]
+    return SnapshotInput(snapshot_date, orders, comps, stock, holds, receipts, load_classification(batch_id),
+                         adjustments)
 
 
 # ------------------------------------------------------------------ results

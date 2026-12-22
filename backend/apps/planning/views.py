@@ -1,5 +1,7 @@
 """Planning screens. Every read is bound to the revision the client shows (409 once newer data is active)."""
 
+from decimal import Decimal
+
 from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -13,13 +15,14 @@ from apps.snapshots.models import SnapshotPointer
 from apps.snapshots.views import active_batch_for
 from nexus_engine.rules import DEFAULT_HORIZON_MONTHS, MAX_HORIZON_MONTHS
 
-from . import exclusions, procurement, queries
+from . import exclusions, overlaps, procurement, queries, transfers
 from . import search as record_search
 from .models import ExclusionState, MaterialExclusion
 from .overview import overview
 
 ViewPlan = capability_required(Capability.VIEW_PLAN)
 ManageExclusions = capability_required(Capability.MANAGE_EXCLUSIONS)
+ApproveOverlap = capability_required(Capability.APPROVE_OVERLAP)
 
 
 class RangeSerializer(serializers.Serializer):
@@ -165,6 +168,77 @@ class ProcurementActions(PlanView):
         return self.paged(found.rows, procurement.payload, action_counts=found.action_counts, groups=found.groups)
 
 
+# ------------------------------------------------------------------ MO and PCON overlap, transfer comparison
+
+
+def quantity_field() -> serializers.DecimalField:
+    return serializers.DecimalField(max_digits=28, decimal_places=10, min_value=Decimal("0.0000000001"))
+
+
+class ApproveSerializer(serializers.Serializer):
+    keep = serializers.CharField(max_length=40)
+    reduce = serializers.CharField(max_length=40)
+    quantity = quantity_field()
+    evidence = serializers.CharField(max_length=1000)
+
+
+class ReasonSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500)
+
+
+class Overlaps(APIView):
+    def get_permissions(self):
+        return [(ApproveOverlap if self.request.method == "POST" else ViewPlan)()]
+
+    def get(self, request):
+        _, batch = active_batch_for(request)
+        return Response({"groups": overlaps.groups(batch), "approvals": overlaps.history(batch)})
+
+    def post(self, request):
+        _, batch = active_batch_for(request)
+        data = ApproveSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        row = overlaps.approve(request.user, batch.pk, v["keep"], v["reduce"], v["quantity"], v["evidence"],
+                               request=request)
+        return Response({"id": row.pk}, status=status.HTTP_201_CREATED)
+
+
+class OverlapRemove(APIView):
+    permission_classes = [ApproveOverlap]
+
+    def post(self, request, pk):
+        _, batch = active_batch_for(request)
+        data = ReasonSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        overlaps.remove(request.user, batch.pk, pk, data.validated_data["reason"], request=request)
+        return Response({"id": pk})
+
+
+class TransferOptions(PlanView):
+    def get(self, request):
+        _, batch = active_batch_for(request)
+        body = transfers.options(batch, request.query_params.get("ref", ""), request.query_params)
+        if body is None:
+            raise NotFound("This order is not an open order in the active data.")
+        return Response(body)
+
+
+class CompareSerializer(serializers.Serializer):
+    donor = serializers.CharField(max_length=40)
+    recipient = serializers.CharField(max_length=40)
+    quantity = quantity_field()
+
+
+class TransferCompare(PlanView):
+    def get(self, request):
+        _, batch = active_batch_for(request)
+        data = CompareSerializer(data=request.query_params)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        return Response(transfers.compare(batch, v["donor"], v["recipient"], v["quantity"], exclusions.active_codes()))
+
+
 # ------------------------------------------------------------------ Global exclusions
 
 
@@ -186,10 +260,6 @@ class SearchSerializer(serializers.Serializer):
 
 class AddSerializer(SearchSerializer):
     codes = serializers.ListField(child=serializers.CharField(trim_whitespace=False), min_length=1, max_length=2000)
-    reason = serializers.CharField(max_length=500)
-
-
-class RemoveSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
 
 
@@ -241,7 +311,7 @@ class ExclusionRemove(APIView):
     permission_classes = [ManageExclusions]
 
     def post(self, request, pk):
-        data = RemoveSerializer(data=request.data)
+        data = ReasonSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         return Response({"revision": exclusions.remove(request.user, pk, data.validated_data["reason"],
                                                        request=request)})
