@@ -33,6 +33,9 @@ curl -fsS "$BASE/" | grep -q 'id="root"'
 echo "spa ok"
 curl -fsS -o /dev/null -w '%{http_code}\n' "$BASE/admin/users" | grep -q 200
 echo "spa fallback ok"
+SCRIPT=$(curl -fsS "$BASE/" | grep -o '/assets/index-[^"]*\.js')
+test "$(curl -fsS -o /dev/null -w '%header{content-encoding}' -H 'Accept-Encoding: gzip' "$BASE$SCRIPT")" = gzip
+echo "compression ok"
 
 echo 'Smoke-Owner-Pass-1' | docker compose exec -T backend python manage.py create_owner \
   --username owner --full-name "Smoke Owner" --password-stdin
