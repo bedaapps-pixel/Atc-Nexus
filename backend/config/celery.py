@@ -1,7 +1,7 @@
 import os
 
 from celery import Celery
-from celery.signals import worker_ready
+from celery.signals import after_setup_logger, worker_ready
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
@@ -16,3 +16,11 @@ def _announce(**_):
     from apps.core.tasks import heartbeat
 
     heartbeat()
+
+
+@after_setup_logger.connect
+def _collect_errors(logger, **_):
+    """Celery replaces the log handlers of Django with its own."""
+    from apps.core.monitoring import ErrorCollector
+
+    logger.addHandler(ErrorCollector(source="worker"))

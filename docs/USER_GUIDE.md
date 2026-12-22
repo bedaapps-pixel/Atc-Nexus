@@ -21,7 +21,7 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 | Team Tasks | Give a follow-up to a colleague and track who holds it and for how long |
 | Reports | Choose columns, filters and grouping, preview, save your settings and export to Excel |
 | Data Center | Upload exports, check data quality and see earlier snapshots |
-| Settings | Your profile, light or dark appearance, and the planning rules |
+| Settings | Your profile and photo, light or dark appearance, and the planning rules |
 
 `Ctrl+K` finds materials, orders, purchase orders, SEC Items, suppliers and sales lines. Click any balance to see how it was calculated and from which Excel rows. On a wide screen the details stay beside the table; select another row to go on, or press Escape to close them.
 

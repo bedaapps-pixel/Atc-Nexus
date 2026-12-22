@@ -10,6 +10,7 @@ from apps.accounts.permissions import capability_required
 from apps.audit.models import AuditEvent
 from nexus_engine import rules
 
+from .models import ErrorReport
 from .tasks import HEARTBEAT_KEY
 
 BACKUP_ACTION = "system.backup"
@@ -68,6 +69,7 @@ class System(APIView):
             "database": _check_db(),
             "cache": cache_state,
             "worker": _check_worker() if cache_state == "ok" else "unknown",
+            "open_errors": ErrorReport.objects.filter(status=ErrorReport.Status.OPEN).count(),
             "last_backup": {"at": backup.at, "name": backup.target_label, "bytes": backup.detail.get("bytes")}
             if backup else None,
         })

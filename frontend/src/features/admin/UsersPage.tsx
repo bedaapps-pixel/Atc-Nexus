@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useMe } from "@/auth/session";
 import { GRANT_LABEL, type User } from "@/auth/types";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -46,9 +47,12 @@ export function UsersPage() {
         accessorKey: "full_name",
         header: "Name",
         cell: ({ row }) => (
-          <div className="min-w-36">
-            <div className="font-medium">{row.original.full_name}</div>
-            <div className="text-xs text-muted">@{row.original.username}</div>
+          <div className="flex min-w-36 items-center gap-2.5">
+            <Avatar name={row.original.full_name} photo={row.original.photo} />
+            <div>
+              <div className="font-medium">{row.original.full_name}</div>
+              <div className="text-xs text-muted">@{row.original.username}</div>
+            </div>
           </div>
         ),
       },

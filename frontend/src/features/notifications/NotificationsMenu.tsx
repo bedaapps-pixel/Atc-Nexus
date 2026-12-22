@@ -1,6 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, DatabaseZap, ListChecks, MessageSquare } from "lucide-react";
+import { Bell, DatabaseZap, ListChecks, MessageSquare, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 interface Notification {
   id: number;
-  kind: "revision" | "task_assigned" | "task_comment";
+  kind: "revision" | "task_assigned" | "task_comment" | "error";
   title: string;
   body: string;
   task_id: number | null;
@@ -24,7 +24,7 @@ interface Inbox {
   results: Notification[];
 }
 
-const ICON = { revision: DatabaseZap, task_assigned: ListChecks, task_comment: MessageSquare };
+const ICON = { revision: DatabaseZap, task_assigned: ListChecks, task_comment: MessageSquare, error: TriangleAlert };
 const KEY = ["notifications"];
 
 export function NotificationsMenu() {
@@ -42,6 +42,7 @@ export function NotificationsMenu() {
   const go = (n: Notification) => {
     setOpen(false);
     if (!n.read) read.mutate({ id: n.id });
+    if (n.kind === "error") return void navigate("/settings/errors");
     if (n.task_id === null) return void navigate("/data-center/history");
     void client.invalidateQueries({ queryKey: ["tasks"] });
     void navigate(`/tasks?task=${n.task_id}`);

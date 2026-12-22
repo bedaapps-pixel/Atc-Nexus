@@ -1,73 +1,98 @@
+import { type ComponentType, lazy, type ReactNode, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 import { useMe } from "@/auth/session";
-import { ChangePasswordPage } from "@/auth/ChangePasswordPage";
 import { GuestOnly, RequireAuth, RequireCapability } from "@/auth/guards";
-import { LoginPage } from "@/auth/LoginPage";
-import { ActivityPage } from "@/features/admin/ActivityPage";
-import { UsersPage } from "@/features/admin/UsersPage";
+import { Spinner } from "@/components/ui/states";
 import { DataCenterLayout } from "@/features/datacenter/DataCenterLayout";
-import { HistoryPage } from "@/features/datacenter/HistoryPage";
-import { ImportPage } from "@/features/datacenter/ImportPage";
-import { QualityPage } from "@/features/datacenter/QualityPage";
-import { OverviewPage } from "@/features/overview/OverviewPage";
-import { ExclusionsPage } from "@/features/planning/ExclusionsPage";
-import { ExplorerPage, MaterialPage } from "@/features/planning/ExplorerPage";
-import { MaterialPlanPage } from "@/features/planning/MaterialPlanPage";
-import { OverlapPage } from "@/features/planning/OverlapPage";
 import { PlanningLayout } from "@/features/planning/PlanningLayout";
-import { ProcurementPage } from "@/features/planning/ProcurementPage";
-import { ReadinessPage } from "@/features/planning/ReadinessPage";
-import { ShortagesPage } from "@/features/planning/ShortagesPage";
-import { ReportsPage } from "@/features/reports/ReportsPage";
-import { SettingsPage } from "@/features/settings/SettingsPage";
-import { TasksPage } from "@/features/tasks/TasksPage";
 import { AppShell } from "@/layout/AppShell";
+import { loadFile } from "@/lib/monitor";
+import { ErrorPage } from "@/pages/ErrorPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+
+/** Each screen is a file of its own, read when it is first opened. */
+function screen<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K): ReactNode {
+  const Screen = lazy(() => loadFile(load).then((file) => ({ default: file[name] as ComponentType })));
+  return <Screen />;
+}
+
+const changePasswordPage = <Suspense fallback={<Spinner className="h-full" />}>{screen(() => import("@/auth/ChangePasswordPage"), "ChangePasswordPage")}</Suspense>;
+const loginPage = <Suspense fallback={<Spinner className="h-full" />}>{screen(() => import("@/auth/LoginPage"), "LoginPage")}</Suspense>;
+const activityPage = screen(() => import("@/features/admin/ActivityPage"), "ActivityPage");
+const usersPage = screen(() => import("@/features/admin/UsersPage"), "UsersPage");
+const historyPage = screen(() => import("@/features/datacenter/HistoryPage"), "HistoryPage");
+const importPage = screen(() => import("@/features/datacenter/ImportPage"), "ImportPage");
+const qualityPage = screen(() => import("@/features/datacenter/QualityPage"), "QualityPage");
+const overviewPage = screen(() => import("@/features/overview/OverviewPage"), "OverviewPage");
+const exclusionsPage = screen(() => import("@/features/planning/ExclusionsPage"), "ExclusionsPage");
+const explorerPage = screen(() => import("@/features/planning/ExplorerPage"), "ExplorerPage");
+const materialPage = screen(() => import("@/features/planning/ExplorerPage"), "MaterialPage");
+const materialPlanPage = screen(() => import("@/features/planning/MaterialPlanPage"), "MaterialPlanPage");
+const overlapPage = screen(() => import("@/features/planning/OverlapPage"), "OverlapPage");
+const procurementPage = screen(() => import("@/features/planning/ProcurementPage"), "ProcurementPage");
+const readinessPage = screen(() => import("@/features/planning/ReadinessPage"), "ReadinessPage");
+const shortagesPage = screen(() => import("@/features/planning/ShortagesPage"), "ShortagesPage");
+const reportsPage = screen(() => import("@/features/reports/ReportsPage"), "ReportsPage");
+const settingsPage = screen(() => import("@/features/settings/SettingsPage"), "SettingsPage");
+const tasksPage = screen(() => import("@/features/tasks/TasksPage"), "TasksPage");
+const errorsPage = screen(() => import("@/features/settings/ErrorsPage"), "ErrorsPage");
 
 /** Uploading needs the publish permission; everyone else starts on Data Quality. */
 function DataCenterHome() {
   const { data: me } = useMe();
-  return me?.capabilities.includes("publish_data") ? <ImportPage /> : <Navigate to="/data-center/quality" replace />;
+  return me?.capabilities.includes("publish_data") ? importPage : <Navigate to="/data-center/quality" replace />;
 }
 
 export const routes = [
-  { path: "/login", element: <GuestOnly><LoginPage /></GuestOnly> },
   {
-    element: <RequireAuth />,
+    errorElement: <ErrorPage />,
     children: [
-      { path: "/account/password", element: <ChangePasswordPage /> },
+      { path: "/login", element: <GuestOnly>{loginPage}</GuestOnly> },
       {
-        element: <AppShell />,
+        element: <RequireAuth />,
         children: [
+          { path: "/account/password", element: changePasswordPage },
           {
-            element: <RequireCapability capability="view_plan"><PlanningLayout /></RequireCapability>,
+            element: <AppShell />,
             children: [
-              { path: "/", element: <OverviewPage /> },
-              { path: "/material-plan", element: <MaterialPlanPage /> },
-              { path: "/explorer", element: <ExplorerPage /> },
-              { path: "/explorer/material", element: <MaterialPage /> },
-              { path: "/mo-readiness", element: <ReadinessPage /> },
-              { path: "/overlap-review", element: <OverlapPage /> },
-              { path: "/shortages", element: <ShortagesPage /> },
-              { path: "/procurement", element: <ProcurementPage /> },
-              { path: "/reports", element: <RequireCapability capability="export_reports"><ReportsPage /></RequireCapability> },
+              {
+                // Only the screen is replaced when one fails; the menu stays.
+                errorElement: <ErrorPage />,
+                children: [
+                  {
+                    element: <RequireCapability capability="view_plan"><PlanningLayout /></RequireCapability>,
+                    children: [
+                      { path: "/", element: overviewPage },
+                      { path: "/material-plan", element: materialPlanPage },
+                      { path: "/explorer", element: explorerPage },
+                      { path: "/explorer/material", element: materialPage },
+                      { path: "/mo-readiness", element: readinessPage },
+                      { path: "/overlap-review", element: overlapPage },
+                      { path: "/shortages", element: shortagesPage },
+                      { path: "/procurement", element: procurementPage },
+                      { path: "/reports", element: <RequireCapability capability="export_reports">{reportsPage}</RequireCapability> },
+                    ],
+                  },
+                  { path: "/tasks", element: <RequireCapability capability="participate_tasks">{tasksPage}</RequireCapability> },
+                  { path: "/exclusions", element: <RequireCapability capability="view_plan">{exclusionsPage}</RequireCapability> },
+                  {
+                    path: "/data-center",
+                    element: <RequireCapability capability="view_plan"><DataCenterLayout /></RequireCapability>,
+                    children: [
+                      { index: true, element: <DataCenterHome /> },
+                      { path: "quality", element: qualityPage },
+                      { path: "history", element: historyPage },
+                    ],
+                  },
+                  { path: "/admin/users", element: <RequireCapability capability="manage_users">{usersPage}</RequireCapability> },
+                  { path: "/admin/activity", element: <RequireCapability capability="view_audit">{activityPage}</RequireCapability> },
+                  { path: "/settings", element: settingsPage },
+                  { path: "/settings/errors", element: <RequireCapability capability="manage_settings">{errorsPage}</RequireCapability> },
+                  { path: "*", element: <NotFoundPage /> },
+                ],
+              },
             ],
           },
-          { path: "/tasks", element: <RequireCapability capability="participate_tasks"><TasksPage /></RequireCapability> },
-          { path: "/exclusions", element: <RequireCapability capability="view_plan"><ExclusionsPage /></RequireCapability> },
-          {
-            path: "/data-center",
-            element: <RequireCapability capability="view_plan"><DataCenterLayout /></RequireCapability>,
-            children: [
-              { index: true, element: <DataCenterHome /> },
-              { path: "quality", element: <QualityPage /> },
-              { path: "history", element: <HistoryPage /> },
-            ],
-          },
-          { path: "/admin/users", element: <RequireCapability capability="manage_users"><UsersPage /></RequireCapability> },
-          { path: "/admin/activity", element: <RequireCapability capability="view_audit"><ActivityPage /></RequireCapability> },
-          { path: "/settings", element: <SettingsPage /> },
-          { path: "*", element: <NotFoundPage /> },
         ],
       },
     ],

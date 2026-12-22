@@ -6,6 +6,7 @@ Planning data is per snapshot and immutable once published; only an approved ove
 | Table | Key columns |
 |---|---|
 | `accounts_user` | username (lower-case, unique), full_name, role (super_admin/engineer/viewer), is_active, must_change_password, password (hash only), password_changed_at, last_login, position, department, email, preferences JSONB (theme, sidebar), date_joined, updated_at (edit version) |
+| `accounts_profilephoto` | user (primary key), image: a 256-pixel JPEG made by the server. `accounts_user.photo_key` is part of its address and changes with the picture; empty without a photo |
 | `accounts_usersession` | session_key = SHA-256 digest of the cookie, session_data, expire_date, user — rows are deleted on logout, reset and deactivation |
 | `accounts_grant` | user, permission (`publish_data`, `manage_exclusions`, `approve_overlap`, `export_reports`, `task_manager`), granted_by, granted_at — unique (user, permission); allowed grants per role in `capabilities.GRANTABLE` |
 | `audit_auditevent` | at, actor (nullable for failed sign-in and console), actor_name, action, result (success/failure/denied), target_type, target_id, target_label, ip_address, detail JSONB without secrets — append-only |
@@ -16,8 +17,10 @@ Planning data is per snapshot and immutable once published; only an approved ove
 | `reporting_reportexport` | user, report, config JSONB, batch, revision, status, row count; the workbook is on the private volume and both are removed after 24 hours |
 | `favorite` | user, kind, key, unit (materials). Kept by code or number, so it survives new publications |
 | `tasks_task`, `tasks_taskassignment`, `tasks_taskcomment` | holder, created/assigned/completed times, material, order and PO as text (readable after a snapshot is purged), `source_key` of the follow-up line with one open task per key; the assignment trail drives Pending Days; history is read from these rows |
-| `notification` | user, kind (revision, task_assigned, task_comment), title, body, task or revision, created_at, read_at. Revision notices older than 90 days are removed on publish |
+| `notification` | user, kind (revision, task_assigned, task_comment, error), title, body, task or revision, created_at, read_at. Revision notices older than 90 days are removed on publish |
 | `app_setting` | key, value JSONB, updated_by |
+
+| `core_errorreport` | One row per kind of failure: fingerprint (unique), source (server, worker, browser), kind, location, count, first_seen, last_seen, status (open, resolved), resolved_by, resolved_at; message, trace, context and version of the latest occurrence. Resolved rows go 30 days after last_seen, all others after 90 |
 
 ## Snapshot (implemented in Phase 2)
 | Table | Key columns |

@@ -53,7 +53,8 @@ def addresses() -> list[tuple[str, str, list[str]]]:
             if isinstance(p, URLResolver):
                 walk(p.url_patterns, route)
             elif isinstance(p, URLPattern):
-                for kind, value in (("<int:pk>", "1"), ("<uuid:pk>", str(uuid4())), ("<slug:report_id>", "shortages")):
+                for kind, value in (("<int:pk>", "1"), ("<uuid:pk>", str(uuid4())), ("<slug:report_id>", "shortages"),
+                                    ("<slug:key>", "abc")):
                     route = route.replace(kind, value)
                 assert "<" not in route
                 out.append((p.name, "/" + route, [m for m in METHODS if hasattr(p.callback.view_class, m)]))
@@ -82,7 +83,7 @@ def test_every_address_refuses_strangers_and_temporary_passwords():
 def test_a_viewer_can_change_nothing_shared():
     make_user("view1", Role.VIEWER)
     client = signed_in("view1")
-    own = {"auth-", "notifications", "favorites", "saved-report", "task"}  # personal records and task participation
+    own = {"auth-", "notifications", "favorites", "saved-report", "task", "error-browser"}  # personal records, task participation
     refused = 0
     for name, url, methods in addresses():
         if name in PUBLIC or any(name.startswith(x) for x in own):

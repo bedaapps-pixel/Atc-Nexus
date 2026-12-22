@@ -108,7 +108,7 @@ export function QtyButton({ value, label, onClick, tone, note }: { value: Qty; l
   );
 }
 
-export function CopyButton({ value, small }: { value: string; small?: boolean }) {
+export function CopyButton({ value, label = `Copy ${value}`, small }: { value: string; label?: string; small?: boolean }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
@@ -116,7 +116,7 @@ export function CopyButton({ value, small }: { value: string; small?: boolean })
     return () => clearTimeout(t);
   }, [done]);
   return (
-    <Button variant="ghost" size="icon" className={cn(small && "size-6 shrink-0 text-muted [&_svg]:size-3.5")} aria-label={done ? "Copied" : `Copy ${value}`} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
+    <Button variant="ghost" size="icon" className={cn(small && "size-6 shrink-0 text-muted [&_svg]:size-3.5")} aria-label={done ? "Copied" : label} onClick={() => void navigator.clipboard?.writeText(value).then(() => setDone(true))}>
       {done ? <Check /> : <Copy />}
     </Button>
   );

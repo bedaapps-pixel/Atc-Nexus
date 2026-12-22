@@ -36,3 +36,13 @@ def task_comment(actor, task, body: str) -> None:
         Notification(user_id=pk, kind=K.TASK_COMMENT, task_id=task.pk, body=body[:300],
                      title=f"{actor.full_name} commented on: {task.title}"[:300])
         for pk in {task.assignee_id, task.created_by_id} - {actor.pk})
+
+
+def system_error(error, *, returned: bool) -> None:
+    """The people who run the application. One unread notice is enough: the page it opens lists every error."""
+    waiting = set(Notification.objects.filter(kind=K.ERROR, read_at__isnull=True).values_list("user_id", flat=True))
+    users = User.objects.filter(is_active=True).exclude(pk__in=waiting).prefetch_related("grants")
+    title = "An error came back" if returned else "A new error was recorded"
+    Notification.objects.bulk_create(
+        Notification(user=u, kind=K.ERROR, title=title, body=f"{error.kind}: {error.message}"[:300])
+        for u in users if u.has_capability(Capability.MANAGE_SETTINGS))

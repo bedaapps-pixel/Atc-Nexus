@@ -5,6 +5,7 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts import photos
 from apps.accounts.capabilities import Capability
 from apps.accounts.permissions import capability_required
 from apps.core.pagination import Pagination
@@ -41,7 +42,7 @@ class AssignSerializer(ChangeSerializer):
 
 
 def person(user) -> dict | None:
-    return {"id": user.pk, "full_name": user.full_name} if user else None
+    return {"id": user.pk, "full_name": user.full_name, "photo": photos.url(user)} if user else None
 
 
 def days(since, until) -> int:

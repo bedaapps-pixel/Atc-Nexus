@@ -10,6 +10,7 @@ class Notification(models.Model):
         REVISION = "revision", "New data revision"
         TASK_ASSIGNED = "task_assigned", "Task assigned to me"
         TASK_COMMENT = "task_comment", "Comment on my task"
+        ERROR = "error", "New or returned error"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     kind = models.CharField(max_length=20, choices=Kind.choices)

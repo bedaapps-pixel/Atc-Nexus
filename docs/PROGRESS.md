@@ -50,12 +50,16 @@
 - Redesign done (phases A to G): shell and Overview, then the planning screens with details beside the table, procurement, the seven-step import, and the review for light, dark, phone and keyboard. No calculation, database or API change; the figures of the real 16 December export are the same on the new screens.
 - Tests: 285 backend, 59 frontend unit, 108-check browser e2e.
 
+- Profile photos, error monitoring and lazy loading done, GitHub issue 15. Choices: photos are kept in the database as small JPEGs; errors are collected from the log at error level and never leave the server; the page is under Settings, so the menu is unchanged.
+- The real 16 December export is published on the live site as revision 1 (22 Dec 2026, at the owner's request); the figures equal the private test.
+- Tests: 305 backend, 67 frontend unit, 119-check browser e2e.
+
 ## Open items
 - Opening a report in Microsoft Excel.
 - What `RELEASE_NOTES.md` lists under known limitations.
 
 - Phase 9 review done:
-  - Security: whole-application access and CSRF checks, simultaneous-change checks, dependency audit in CI (no known vulnerabilities in what production runs).
+  - Security: whole-application access and CSRF checks, simultaneous-change checks, dependency audit in CI (one accepted exception, in a part of Pillow that Nexus does not use; see DEPLOYMENT.md).
   - Fixed on the way: an expiring preview could overwrite a publication finishing at the same moment, and a batch whose worker was killed stayed "processing" for ever.
   - The worker cleans up every 30 minutes and reports its health; container logs are limited in size.
   - Encrypted backup and one-command restore, tested in CI; the guide covers restore practice, going back to an earlier version and monitoring.

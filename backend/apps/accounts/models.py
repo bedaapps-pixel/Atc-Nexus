@@ -44,6 +44,7 @@ class User(AbstractBaseUser):
     position = models.CharField(max_length=120, blank=True)
     department = models.CharField(max_length=120, blank=True)
     email = models.EmailField(blank=True)
+    photo_key = models.CharField(max_length=16, blank=True, editable=False)  # empty without a ProfilePhoto
     preferences = models.JSONField(default=dict, blank=True)
     date_joined = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
@@ -95,6 +96,13 @@ class Grant(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "permission"], name="grant_unique")]
         ordering = ["permission"]
+
+
+class ProfilePhoto(models.Model):
+    """Kept apart from the account, so that reading accounts never reads pictures. Written by photos.py only."""
+
+    user = models.OneToOneField(User, primary_key=True, on_delete=models.CASCADE, related_name="+")
+    image = models.BinaryField()
 
 
 class UserSession(AbstractBaseSession):
