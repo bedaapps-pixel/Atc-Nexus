@@ -16,6 +16,7 @@ import { PlanningLayout } from "@/features/planning/PlanningLayout";
 import { ProcurementPage } from "@/features/planning/ProcurementPage";
 import { ReadinessPage } from "@/features/planning/ReadinessPage";
 import { ShortagesPage } from "@/features/planning/ShortagesPage";
+import { ReportsPage } from "@/features/reports/ReportsPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { TasksPage } from "@/features/tasks/TasksPage";
 import { AppShell } from "@/layout/AppShell";
@@ -49,6 +50,7 @@ export const routes = [
               { path: "/mo-readiness", element: <ReadinessPage /> },
               { path: "/shortages", element: <ShortagesPage /> },
               { path: "/procurement", element: <ProcurementPage /> },
+              { path: "/reports", element: <RequireCapability capability="export_reports"><ReportsPage /></RequireCapability> },
             ],
           },
           { path: "/tasks", element: <RequireCapability capability="participate_tasks"><TasksPage /></RequireCapability> },

@@ -3,7 +3,7 @@
 Material planning and decision-support platform built on Odoo Excel exports for transformer, substation and meter-box manufacturing.
 
 ## Status
-Phase 0 (documents), the calculation engine, Phase 1 (foundation: accounts, permissions, audit, app shell, Docker) Phase 2 (Data Center), Phase 4 (planning screens) and Phase 5 (procurement follow-up and team tasks) are complete. See `docs/PROGRESS.md` and `docs/IMPLEMENTATION_PLAN.md`.
+Phase 0 (documents), the calculation engine, Phase 1 (foundation: accounts, permissions, audit, app shell, Docker) Phase 2 (Data Center), Phase 4 (planning screens), Phase 5 (procurement follow-up and team tasks) and Phase 6 (report center and Excel) are complete. See `docs/PROGRESS.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Repository
 ```

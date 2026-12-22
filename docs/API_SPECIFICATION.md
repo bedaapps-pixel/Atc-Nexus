@@ -29,8 +29,12 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `GET procurement/actions` (`mode` supplier/material, `group`, `action`, `category`, `uom`, `supplier`, `origin`, `search`) | One row per follow-up line with reason, next step, dates, affected orders and its open task; `action_counts` and `groups` | view_plan |
 | `GET exclusions/` | Active exclusions, history, materials to review, wanted and applied revision | view_plan |
 | `GET exclusions/candidates` (`method` code/prefix/category, `value`), `POST exclusions/` (`codes`, `method`, `value`, `reason`), `POST exclusions/{id}/remove` (`reason`) | Preview exact codes, exclude, include again. Readiness is re-assessed by the worker. 422 `unknown_code`, `already_excluded`, `already_removed` | manage_exclusions |
-| `POST reports/{id}/preview`, `POST reports/{id}/export` | Report center, background Excel | export_reports |
-| `GET/POST saved-reports`, `GET/POST favorites` | Personal | own |
+| `GET reports/` | Report catalogue: columns, filters, groupings and defaults of each report | export_reports |
+| `POST reports/{id}/preview` (`columns`, `filters`, `group`, `sort`, `period`; what is left out keeps the default) | First 50 rows as they will be exported, with the full `count` | export_reports |
+| `POST reports/{id}/export` (same body, optional `title`) | 202; the worker writes the workbook. 409 `stale_revision` | export_reports |
+| `GET reports/exports`, `GET reports/exports/{id}`, `GET reports/exports/{id}/download` | Own workbooks of the last 24 hours, their status, and the file. Others' files answer 404 | export_reports, own |
+| `GET/POST reports/saved`, `PATCH/DELETE reports/saved/{id}` | Personal saved settings. 422 `name_taken`, `too_many` (100) | export_reports, own |
+| `GET/POST favorites` | Personal | own |
 | `GET tasks/` (`view` mine/team/completed, `search`), `POST tasks/`, `GET tasks/people`, `GET tasks/{id}` | Team tasks with pending days and total age. 409 `task_exists` when the same follow-up already has an open task | participate_tasks |
 | `POST tasks/{id}/comment` (`body`) | Comment; never resets a clock | participate_tasks |
 | `POST tasks/{id}/assign` (`holder`, `assignee`, `note`), `POST tasks/{id}/complete` (`holder`, `note`) | Hand over or complete. `holder` is who held it on the user's screen: 409 `stale_record`, `already_completed`; 422 `not_holder` | the holder or task_manager |

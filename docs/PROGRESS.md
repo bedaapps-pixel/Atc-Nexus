@@ -33,9 +33,13 @@
 - Quantities now leave the API as exact decimal strings; they were sent as floating-point numbers before.
 - Tests: 131 backend, 35 frontend unit, 51-check browser e2e. Not yet run on the real Odoo export.
 
+- Phase 6 reports done: thirteen reports over the same data as the screens, column choice and order, filters, grouping with Excel outline, preview, personal saved reports, and a green Excel button on every planning screen and Team Tasks. The worker writes the file; it stays private and is removed after 24 hours.
+- Synthetic plant-size timing: Shortage Analysis 4 s, MO Readiness (9,299 orders) 2 s, twelve months by week 9 s.
+- Tests: 149 backend, 41 frontend unit, 61-check browser e2e. Not yet run on the real Odoo export.
+
 ## Open items
 - Pending scenarios listed in `ACCEPTANCE_TESTS.md`.
 - QC review count 29 vs pilot 30 and action-row count 824 vs 793 are definitional differences; confirm with the owner when the real export is run again.
-- Phase 6 (report center and Excel) next. Excel export of these screens is Phase 6; favorites, quick filters and record search in Ctrl+K are Phase 8.
+- Phase 7 (Overview dashboard and notifications) next. Favorites, quick filters and record search in Ctrl+K are Phase 8.
 - Abandoned previews are expired and purged when the Data Center is next opened or used; a scheduled clean-up can be added in Phase 9.
 - Photo profile field (proposed in the handover) is not implemented yet.

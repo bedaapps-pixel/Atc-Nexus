@@ -30,6 +30,7 @@ export const ACTION_LABEL: Record<string, string> = {
   "task.create": "Task created",
   "task.assign": "Task handed over",
   "task.complete": "Task completed",
+  "report.export": "Report exported",
 };
 
 const RESULT_TONE = { success: "success", failure: "danger", denied: "warning" } as const;

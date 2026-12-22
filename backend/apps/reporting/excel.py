@@ -30,7 +30,8 @@ from .table import (
 
 CELL_LIMIT = 32_000  # Excel holds 32,767 characters in a cell
 UNKNOWN = "Unknown"
-WIDTHS = {"qty": (11, 16), "int": (9, 14), "date": (12, 14), "text": (8, 42), "list": (12, 46), "long": (56, 56)}
+READABLE_PRINT_WIDTH = 320  # wider sheets print over several pages instead of shrinking
+WIDTHS = {"qty": (11, 16), "int": (9, 14), "date": (12, 14), "text": (8, 42), "list": (12, 46), "long": (62, 62)}
 FONT = {"font_name": "Calibri", "font_size": 10, "valign": "top"}
 HEADER = {**FONT, "bold": True, "font_color": "#FFFFFF", "text_wrap": True, "valign": "vcenter", "border": 1,
           "border_color": "#D0D5DD"}
@@ -115,19 +116,21 @@ def _data_sheet(book, fmt: Formats, table: Table) -> None:
                     longest[c] = max(longest[c], len(f"{v:,.2f}"))
             r += 1
     last = max(r - 1, 1)
-    for c, h in enumerate(heads):
-        sheet.set_column(c, c, _width(h, longest[c]))
+    widths = [_width(h, n) for h, n in zip(heads, longest, strict=True)]
+    for c, width in enumerate(widths):
+        sheet.set_column(c, c, width)
     pinned = 2 if len(heads) > 1 and heads[1].id == "name" else 1
     sheet.set_row(0, 32)
     sheet.freeze_panes(1, pinned)
     sheet.autofilter(0, 0, last, len(heads) - 1)
     sheet.ignore_errors({"number_stored_as_text": f"A1:{xl_col_to_name(len(heads) - 1)}{last + 1}"})
     sheet.outline_settings(True, False, False, False)  # group headings sit above their rows
-    sheet.hide_gridlines(0)
     sheet.set_landscape()
     sheet.set_paper(9)
-    sheet.fit_to_pages(1, 0)
+    if sum(widths) < READABLE_PRINT_WIDTH:
+        sheet.fit_to_pages(1, 0)
     sheet.repeat_rows(0)
+    sheet.repeat_columns(0, pinned - 1)
 
 
 def _group_row(sheet, fmt: Formats, r: int, table: Table, label: str, rows: list[dict]) -> None:

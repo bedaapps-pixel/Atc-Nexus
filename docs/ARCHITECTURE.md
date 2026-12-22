@@ -43,6 +43,7 @@ Nginx ──► static frontend
 - Results are cached by `(snapshot revision, RULE_VERSION, exclusion revision)`.
 - Publication is atomic: the new snapshot is calculated in isolation, then the active pointer and revision change in one transaction.
 - Every read and export carries the revision; stale requests are refused.
+- Reports read through the same query functions as the screens (`apps/reporting/datasets.py`); a report in `catalog.py` is only a preset of columns, filters and grouping. Quantities are therefore never calculated twice.
 
 ## Performance (measured on the 16 Dec export, single process)
 Workbook parsing 19 s (121,729 MO rows), allocation + readiness 3.5 s. Both run in Celery, never on page requests.

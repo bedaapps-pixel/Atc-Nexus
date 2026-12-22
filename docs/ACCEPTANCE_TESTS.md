@@ -45,4 +45,8 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | Planning screens: filters, unknown stock, plant-wide quantities, exclusions, permissions | `tests/api/test_planning.py`, `planning.test.tsx`, e2e | Pass |
 | Follow-up lines equal the engine's action lines; wording, grouping, linked tasks | `tests/api/test_procurement.py`, e2e | Pass |
 | Task permissions, Riyadh calendar clocks, freeze on completion, same-person handover | `tests/api/test_tasks.py`, `tasks.test.tsx`, e2e | Pass |
-| I01, I05–I07, I10 | Need the dashboard and reports | Pending |
+| Excel equals the filtered screen (materials, periods, orders, actions) | `test_material_workbooks_equal_the_screens`, `test_order_and_action_workbooks_equal_the_screens` | Pass |
+| Shortage layout, real numbers and dates, literal codes, leading zeros, unknown never zero, no mixed units | `test_shortage_layout_begins_as_specified`, `test_source_text_stays_literal`, `test_unknown_stock_is_never_zero`, `test_groups_outline_and_never_mix_units` | Pass |
+| Export permission, private files, stale revision, 24-hour removal | `test_permission_ownership_and_stale_data`, `test_files_are_removed_after_a_day` | Pass |
+| Workbook opens in LibreOffice and openpyxl | manual check 22 Dec 2026 | Pass; Microsoft Excel itself not tried |
+| I01, I05–I07, I10 | Re-check against the handover list once the dashboard exists | Pending |

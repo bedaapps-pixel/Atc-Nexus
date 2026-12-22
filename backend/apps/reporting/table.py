@@ -16,7 +16,7 @@ from apps.planning.queries import Range
 from apps.planning.views import RangeSerializer
 from apps.snapshots.models import ImportBatch
 
-from .catalog import Report
+from .catalog import Report, payload
 from .datasets import Column, Group, query_params
 
 PERIOD = "period."
@@ -47,7 +47,8 @@ class Config:
 
 
 def read_config(report: Report, raw: dict) -> Config:
-    """Validated settings. The record's own column always comes first."""
+    """Validated settings; what is not sent keeps the report's default. The record's own column always comes first."""
+    raw = {**payload(report)["defaults"], **raw}
     data = ConfigSerializer(data=raw)
     data.is_valid(raise_exception=True)
     v = data.validated_data

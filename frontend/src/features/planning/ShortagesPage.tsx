@@ -4,17 +4,17 @@ import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { ACTION_LABEL } from "@/features/datacenter/api";
+import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { type Action, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, type ShortageRow, useFacets, useFilters, usePlan } from "./api";
+import { type Action, ORIGINS, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, type ShortageRow, useFacets, useFilters, usePlan, withNone } from "./api";
 import { OrderLinks } from "./MaterialView";
 import { usePanel } from "./panel";
 import { ActionBadge, FilterBar, MaterialCell, periodColumns, PlanError, QtyText, RangePicker, SearchBox, Toggle } from "./parts";
 
 const KEYS = ["search", "category", "group", "sec", "action", "supplier", "origin", "excluded"];
 const NONE: PeriodHeader[] = [];
-const withNone = (values: string[] | undefined) => [{ value: "__none__", label: "Unassigned" }, ...(values ?? []).map((v) => ({ value: v, label: v }))];
 
 export function ShortagesPage() {
   const filters = useFilters();
@@ -57,7 +57,7 @@ export function ShortagesPage() {
   const counts = list.data?.action_counts ?? {};
   return (
     <>
-      <PageHeader title="Shortage Analysis" description="Materials that need action in the selected period. Quantities are plant-wide even when you filter by order." />
+      <PageHeader title="Shortage Analysis" description="Materials that need action in the selected period. Quantities are plant-wide even when you filter by order." actions={<ExportButton report="shortages" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
       <div role="group" aria-label="Filter by action" className="mb-3 flex flex-wrap gap-2">
         {(Object.keys(ACTION_LABEL) as Action[]).map((a) => {
           const on = actions.includes(a);
@@ -77,7 +77,7 @@ export function ShortagesPage() {
           <MultiSelect label="Product group" options={withNone(facets.data?.groups)} value={filters.all("group")} onChange={(group) => filters.set({ group })} />
           <MultiSelect label="SEC Item" options={withNone(facets.data?.sec_items)} value={filters.all("sec")} onChange={(sec) => filters.set({ sec })} />
           <MultiSelect label="Supplier" options={facets.data?.suppliers ?? []} value={filters.all("supplier")} onChange={(supplier) => filters.set({ supplier })} />
-          <MultiSelect label="Origin" options={["Local", "Import", "Unknown"]} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
+          <MultiSelect label="Origin" options={ORIGINS} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
           <Toggle label="Show excluded" on={filters.get("excluded") === "1"} onChange={(on) => filters.set({ excluded: on ? "1" : null })} />
         </FilterBar>
         {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (

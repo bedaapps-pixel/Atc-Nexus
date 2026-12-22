@@ -8,6 +8,7 @@ import { useFilters } from "@/features/planning/api";
 import { usePanel } from "@/features/planning/panel";
 import { LinkButton, SearchBox, Segments } from "@/features/planning/parts";
 import { SidePanel } from "@/features/planning/SidePanel";
+import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
 import { formatDateTime } from "@/lib/format";
 import { type Task, type TaskViewName, useTasks } from "./api";
@@ -48,7 +49,7 @@ export function TasksPage() {
 
   return (
     <>
-      <PageHeader title="Team Tasks" description="Follow-ups between colleagues. Tasks never change planning quantities." actions={<Button onClick={() => setCreating(true)}><Plus /> New task</Button>} />
+      <PageHeader title="Team Tasks" description="Follow-ups between colleagues. Tasks never change planning quantities." actions={<><Button onClick={() => setCreating(true)}><Plus /> New task</Button><ExportButton report="tasks" filters={{ ...filters.pick(["search"]), view: [view] }} /></>} />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
           <Segments

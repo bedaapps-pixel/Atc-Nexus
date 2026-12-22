@@ -5,15 +5,15 @@ import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { READINESS } from "@/features/datacenter/api";
+import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
 import { formatDate, formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { type OrderRow, PAGE_SIZE, type Paged, rangeOf, type Status, useFacets, useFilters, usePlan } from "./api";
+import { type OrderRow, PAGE_SIZE, type Paged, rangeOf, type Status, useFacets, useFilters, usePlan, withNone } from "./api";
 import { usePanel } from "./panel";
 import { FilterBar, LinkButton, PlanError, RangePicker, SearchBox, StatusBadge, Toggle } from "./parts";
 
 const KEYS = ["search", "group", "sec", "state", "status", "material", "awaiting", "one_blocker", "overlap"];
-const withNone = (values: string[] | undefined) => [{ value: "__none__", label: "Unassigned" }, ...(values ?? []).map((v) => ({ value: v, label: v }))];
 
 export function ReadinessPage() {
   const filters = useFilters();
@@ -69,7 +69,7 @@ export function ReadinessPage() {
   const counts = orders.data?.status_counts ?? {};
   return (
     <>
-      <PageHeader title="MO Readiness" description="Which open orders have their materials. Machine, labour and capacity are not evaluated." />
+      <PageHeader title="MO Readiness" description="Which open orders have their materials. Machine, labour and capacity are not evaluated." actions={<ExportButton report="mo-readiness" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
       <div role="group" aria-label="Filter by readiness" className="mb-3 flex flex-wrap gap-2">
         {READINESS.map((s) => {
           const on = statuses.includes(s.key);
