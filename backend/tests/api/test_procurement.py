@@ -1,5 +1,6 @@
 """Procurement follow-up: engine action lines, grouped and worded, with their follow-up tasks."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
@@ -9,6 +10,8 @@ import pytest
 from apps.accounts.capabilities import Role
 from apps.planning.queries import prepare_quietly
 from nexus_engine.procurement import material_actions
+
+from tests.engine.builders import Fixture
 
 from .conftest import make_user, signed_in
 from .test_planning import DEC1, get, random_fixture, seed
@@ -33,8 +36,6 @@ def lines(client, **params):
 
 
 def scenario():
-    from tests.engine.builders import Fixture
-
     f = Fixture(DEC1)
     f.on_hand("CU", 0, incoming=0).on_hand("OIL", 5, "L", incoming=12).on_hand("TAPE", 0, incoming=50)
     f.on_hand("HELD", 10, incoming=0).hold("HELD", 10).on_hand("ODD", 0, incoming=99)
@@ -87,6 +88,20 @@ def test_modes_filters_and_groups(owner, viewer):
     assert codes(origin="Import") == ["TAPE"] and codes(uom="L") == ["OIL"] and codes(supplier="Test Vendor", action="late") == ["OIL"]
     assert codes(sort="-quantity")[0] == "TAPE"
     assert codes(first=2, last=3) == []  # overdue supply is listed in full only from the snapshot month
+
+
+def test_most_waiting_orders_first_ranks_lines_and_suppliers(owner, viewer):
+    """The supplier to call first is the one most orders wait for, not the one with most late receipts."""
+    f = Fixture(DEC1)
+    for i, code in enumerate(("A", "B", "C")):
+        f.on_hand(code, 0, incoming=10).receipt(code, 10, date(2026, 11, 20), po=f"PO-{i}", ref=f"IN/{i}")
+    f.receipts[2] = replace(f.receipts[2], supplier="Few")
+    f.order("P/MO/1", date(2026, 12, 10), ("A", 1), ("B", 1), ("C", 1)).order("P/MO/2", date(2026, 12, 11), ("C", 1))
+    seed(owner, f)
+    usual, by_orders = lines(viewer, action="late"), lines(viewer, action="late", sort="-affected_count,code")
+    assert [(g["label"], g["lines"], g["orders"]) for g in usual["groups"]] == [("Test Vendor", 2, 1), ("Few", 1, 2)]
+    assert [g["label"] for g in by_orders["groups"]] == ["Few", "Test Vendor"] and by_orders["results"][0]["code"] == "C"
+    assert [s["supplier"] for s in get(viewer, "plan/overview")["suppliers"]] == ["Few", "Test Vendor"]
 
 
 def test_lines_reconcile_with_the_engine(owner, viewer):

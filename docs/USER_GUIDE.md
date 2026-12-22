@@ -16,7 +16,7 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 | Material Plan | See which materials are short, from which month, and what to do about them. Study one material: stock, hold, receipts, and which order took what |
 | MO Readiness | See which orders can start and what blocks the others |
 | Shortage Analysis | List materials that need action, with quantities per month |
-| Procurement Follow-up | Work by supplier or by material: late, expedite, purchase, QC hold, verify |
+| Procurement Follow-up | Work by supplier or by material: late, expedite, purchase, QC hold, verify. **Most waiting orders first** shows which supplier to call first |
 | Team Tasks | Give a follow-up to a colleague and track who holds it and for how long |
 | Reports | Choose columns, filters and grouping, preview, save your settings and export to Excel |
 | Data Center | Upload exports, check data quality and see earlier snapshots |
@@ -61,8 +61,20 @@ The **Excel** button offers two workbooks: Material Plan (first short month, act
 | Covered by incoming | Stock and confirmed receipts arrive in time |
 | Late material | Everything is covered, but something arrives after the Start date |
 | Uncovered shortage | Some quantity has no supply at all |
-| Data issue | Something is unknown or unconfirmed, for example an overdue delivery without a new date |
+| Data issue | Something is unknown or not confirmed. The cause says what, see below |
 | No material lines | The order has components, but none is a raw material or consumable |
+
+"Data issue" seldom means a mistake in Odoo. Overview and MO Readiness split these orders by cause, and each order has one cause:
+
+| Cause | What to do |
+|---|---|
+| Delivery date not confirmed | The order counts on an overdue delivery. Get a confirmed date from the supplier |
+| Delivery date and another cause | Get the date, then clear the other reason shown in the order |
+| Incoming quantity does not match | The incoming quantity of a material differs from its open receipts. Compare them in Odoo |
+| No component lines | The order, or an order linked to it, has no components. Add them in Odoo |
+| Incomplete or conflicting record | Stock, unit, date, code or quantity is missing or contradicts another record. Correct it in Odoo |
+
+An order can also wait for material that is short or late. Select a cause in MO Readiness to see how many do: a confirmed date alone does not make those ready.
 
 Readiness is about materials only. It says nothing about machines or people.
 

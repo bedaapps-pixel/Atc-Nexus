@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { PageBody, PageHeader } from "@/layout/Page";
-import { formatDate, formatDateTime, formatQty } from "@/lib/format";
+import { formatDate, formatDateTime, formatQty, plural } from "@/lib/format";
 import { DEFAULT_RANGE, usePlan } from "./api";
 import { type Approval, type OverlapChanges, type OverlapLine, type OverlapMaterial, type OverlapReview, type Suggestion, useOverlapChanges } from "./overlaps";
 import { usePanel } from "./panel";
@@ -20,7 +20,6 @@ interface Start {
   suggestion?: Suggestion;
 }
 
-const lineCount = (n: number) => `${n} line${n === 1 ? "" : "s"}`;
 
 /** MO and PCON orders for the same sale line and product may repeat one demand. Someone decides; nothing is removed by itself. */
 export function OverlapPage() {
@@ -71,7 +70,7 @@ export function OverlapPage() {
                 {g.materials.map((m) => (
                   <section key={`${m.code} ${m.uom}`} className="min-w-0" aria-label={`Shared material ${m.code}`}>
                     <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
-                      <h3 className="min-w-0 truncate text-sm font-semibold" title={m.name}>{m.code} <span className="font-normal text-muted">{m.name}, {lineCount(m.lines.length)}</span></h3>
+                      <h3 className="min-w-0 truncate text-sm font-semibold" title={m.name}>{m.code} <span className="font-normal text-muted">{m.name}, {plural(m.lines.length, "line")}</span></h3>
                       {canApprove && possible(m) && <Button size="sm" variant="secondary" onClick={() => setApproving({ material: m })} aria-label={`Approve overlap of ${m.code}`}><Check /> Approve overlap</Button>}
                     </div>
                     {canApprove && m.suggestions.map((s) => (

@@ -11,7 +11,13 @@ from apps.snapshots.models import ImportBatch
 from nexus_engine.dates import add_months
 
 from .procurement import action_lines
-from .queries import Range, material_rows, order_rows, shortage_rows, status_counts
+from .queries import (
+    Range,
+    material_rows,
+    order_counts,
+    order_rows,
+    shortage_rows,
+)
 
 TOP_MATERIALS = 10
 TOP_SUPPLIERS = 8
@@ -31,27 +37,37 @@ def _months(batch: ImportBatch, rng: Range) -> list[dict]:
     return [{"month": m, "label": f"{m:%b %Y}", "offset": i, "counts": counts[i]} for m, i in months.items()]
 
 
-def _critical(rows: list) -> list[dict]:
+def _figure(action: str, rng: Range) -> str | None:
+    """The total of the material that equals the quantity of this action, so that the number can open its sum."""
+    if action == "purchase":
+        return "uncovered_in_range"
+    # A later period counts only the overdue receipts that its orders use, which is no total of the material.
+    return "conditional" if action == "late" and rng.first == 0 else None
+
+
+def _critical(rows: list, rng: Range) -> list[dict]:
     """Already ranked by distinct affected orders, then by earliest need."""
     out = []
     for p, a, affected in rows[:TOP_MATERIALS]:
         action = a["actions"][0]
         field = ACTION_QUANTITY.get(action)
         out.append({"code": p.code, "uom": p.uom, "name": p.name or "", "action": action, "actions": a["actions"],
-                    "quantity": a[field] if field else None, "affected_count": affected,
+                    "quantity": a[field] if field else None, "figure": _figure(action, rng), "affected_count": affected,
                     "earliest_need": a["earliest_need"]})
     return out
 
 
 def _suppliers(lines: list[dict]) -> tuple[list[dict], int]:
-    """Suppliers by number of overdue receipts. Quantities are not added: their units differ."""
+    """Who to call first: the suppliers whose overdue receipts most orders count on. Quantities are not added:
+    their units differ."""
     out: dict[str, dict] = {}
     for x in lines:
         s = out.setdefault(x["supplier"], {"supplier": x["supplier"], "receipts": 0, "max_days": 0, "orders": set()})
         s["receipts"] += 1
         s["max_days"] = max(s["max_days"], x["days"] or 0)
         s["orders"].update(x["affected"])
-    ranked = sorted(out.values(), key=lambda s: (-s["receipts"], -s["max_days"], s["supplier"]))
+    ranked = sorted(out.values(), key=lambda s: (s["supplier"] == "Unassigned", -len(s["orders"]), -s["receipts"],
+                                               s["supplier"]))
     return [{**s, "orders": len(s["orders"])} for s in ranked[:TOP_SUPPLIERS]], len(ranked)
 
 
@@ -65,17 +81,18 @@ def _exposure(lines: list[dict]) -> list[dict]:
 
 def overview(batch: ImportBatch, rng: Range, excluded: frozenset[str]) -> dict:
     none = QueryDict()
-    statuses = status_counts(batch, none, rng)
+    statuses, causes = order_counts(batch, none, rng)
     materials, actions = shortage_rows(batch, none, rng, excluded)
     chase = action_lines(batch, QueryDict("action=late&action=expedite"), rng, excluded).rows
     suppliers, supplier_count = _suppliers([x for x in chase if x["action"] == "late"])
     return {
         "status_counts": statuses,
         "orders_total": sum(statuses.values()),
+        "causes": causes,
         "material_counts": {name: actions.get(name, 0) for name in MATERIAL_KPIS},
         "materials_total": len(materials),
         "months": _months(batch, rng),
-        "critical": _critical(materials),
+        "critical": _critical(materials, rng),
         "suppliers": suppliers,
         "supplier_count": supplier_count,
         "exposure": _exposure(chase),

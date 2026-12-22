@@ -18,6 +18,7 @@ from nexus_engine.rules import DEFAULT_HORIZON_MONTHS, MAX_HORIZON_MONTHS
 
 from . import exclusions, overlaps, procurement, queries, transfers
 from . import search as record_search
+from .causes import LABEL as CAUSE_LABEL
 from .models import ExclusionState, MaterialExclusion
 from .overview import overview
 
@@ -120,9 +121,10 @@ class Orders(PlanView):
     def read(self, request):
         _, batch = active_batch_for(request)
         rng = self.range()
+        statuses, causes = queries.order_counts(batch, request.query_params, rng)
         return self.paged(queries.order_rows(batch, request.query_params, rng),
                           lambda page: queries.order_list(batch, page, request.query_params),
-                          status_counts=queries.status_counts(batch, request.query_params, rng))
+                          status_counts=statuses, causes=causes)
 
 
 class OrderDetail(PlanView):
@@ -166,7 +168,7 @@ class Search(PlanView):
 class Facets(PlanView):
     def read(self, request):
         _, batch = active_batch_for(request)
-        return Response(queries.facets(batch))
+        return Response({**queries.facets(batch), "causes": [{"value": k, "label": v} for k, v in CAUSE_LABEL.items()]})
 
 
 class ProcurementActions(PlanView):

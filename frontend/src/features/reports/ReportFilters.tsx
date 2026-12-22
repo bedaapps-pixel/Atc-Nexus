@@ -19,6 +19,7 @@ function choices(key: string, report: Report, f: Facets | undefined): { label: s
     case "sec": return { label: "SEC Item", options: withNone(f?.sec_items) };
     case "state": return { label: "State", options: f?.states ?? [] };
     case "status": return { label: "Readiness", options: READINESS.map((r) => ({ value: r.key, label: r.label })) };
+    case "cause": return { label: "Data issue cause", options: f?.causes ?? [] };
     case "action": return { label: "Action", options: Object.entries(ACTION_LABEL).map(([value, label]) => ({ value, label })) };
     case "supplier": return { label: "Supplier", options: ["Unassigned", ...(f?.suppliers ?? [])] };
     case "origin": return { label: "Origin", options: ORIGINS };

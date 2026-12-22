@@ -1,5 +1,13 @@
 # Release Notes
 
+## Data issue orders by cause, and which supplier to call first
+- Overview and MO Readiness split the "Data issue" orders by cause: delivery date not confirmed, incoming quantity that does not match, no component lines, incomplete record. Each cause has its own next step. Before, the Overview said to correct the data in Odoo, also when the only thing missing was a date from the supplier.
+- The status and its count are unchanged. The causes add up to it.
+- The MO Readiness report has two more columns at the end, Data Issue Cause and Data Issue Next Step, and can be filtered and grouped by cause.
+- Procurement Follow-up: **Most waiting orders first** ranks the receipts and the suppliers by the orders that count on them. "Overdue suppliers" on the Overview has the same order.
+- Critical materials on the Overview: select a quantity to buy or a late quantity to see how it was calculated.
+- No calculation change.
+
 ## Material Plan: what is short, when, and what to do
 - The table opens with the first short month, the most short balance, the action and one balance per month. Short materials come first.
 - Each balance is short, not confirmed or a plain number. "Not confirmed" means that it is enough only if overdue supply without a delivery date arrives.

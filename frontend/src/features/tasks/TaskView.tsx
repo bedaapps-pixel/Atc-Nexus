@@ -9,12 +9,8 @@ import { useActiveSnapshot } from "@/features/datacenter/api";
 import { DEFAULT_RANGE } from "@/features/planning/api";
 import type { PanelEntry } from "@/features/planning/panel";
 import { ActionBadge, LinkButton, Section, Stats } from "@/features/planning/parts";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, plural } from "@/lib/format";
 import { type HistoryItem, type TaskDetail, useAssign, useComment, useComplete, usePeople, useTask } from "./api";
-
-export function dayCount(n: number): string {
-  return `${n} day${n === 1 ? "" : "s"}`;
-}
 
 export function TaskView({ id, go }: { id: number; go: (entry: PanelEntry) => void }) {
   const task = useTask(id);
@@ -33,8 +29,8 @@ export function TaskView({ id, go }: { id: number; go: (entry: PanelEntry) => vo
       <Stats
         items={[
           { label: t.status === "open" ? "Pending with" : "Completed by", value: <PersonName person={t.completed_by ?? t.assignee} /> },
-          { label: "Pending days", value: dayCount(t.pending_days) },
-          { label: "Total age", value: dayCount(t.total_age) },
+          { label: "Pending days", value: plural(t.pending_days, "day") },
+          { label: "Total age", value: plural(t.total_age, "day") },
           { label: "Created by", value: <PersonName person={t.created_by} /> },
           { label: "Last update", value: formatDateTime(t.updated_at) },
           ...(t.material_code ? [{ label: "Material", value: t.material_uom ? link(t.material_code, { kind: "material", code: t.material_code, uom: t.material_uom, range: DEFAULT_RANGE }) : t.material_code }] : []),

@@ -35,6 +35,7 @@ Inter, served by the application itself, with tabular numerals for every quantit
 
 ## What a screen says first
 - One question per screen. Material Plan answers what is short, when, and what to do: those columns stand first, everything else is one press away in the Columns menu.
+- One status can have several causes. Then the screen splits the count by cause, in numbers that add up, and gives each cause the next step of the person who can clear it (`causes`). Advice that fits only some of the records is wrong advice.
 - What needs a person comes first. Quantities in different units (KG, M, PC) are never ranked against each other; ties go to the material with more demand lines.
 - Every calculated number opens its sum (`Sum`), and the last line of the sum is the number that was selected.
 - A number that opens something has a quiet underline (`QUIET`) in the panel and in summaries. In a large table the underline shows on hover and focus only.
@@ -63,4 +64,4 @@ The Data Center shows an import as seven steps: snapshot date, upload, identify 
 Every screen fits 390 px without sideways page scrolling. Tables scroll inside their own region (`ScrollRegion`, `DataGrid`) with the first column in place. Checkboxes grow to 24 px for a finger; controls are at least 24 px high.
 
 ## Shared parts
-`components/ui`: `DataGrid` (frozen, resizable and hideable columns, selection, copy), `StatFilter` (counts that filter), `Toolbar`, `ScrollRegion`, `SideListItem`, `Figures`, `MultiSelect`. `features/planning/parts.tsx`: `StatusBadge`, `ActionBadge`, `QtyText`, `QtyButton` (a quantity that opens its explanation), `BalanceButton`, `MiniTable`, `Section`, `Stats`, `RangePicker`, `FilterBar`, `OrderLinks`, `ReceiptsLink`, `SupplyBadge`, `UsableDate`.
+`components/ui`: `DataGrid` (frozen, resizable and hideable columns, selection, copy), `StatFilter` (counts that filter; with `lead`, a second row that splits one of them), `Toolbar`, `ScrollRegion`, `SideListItem`, `Figures`, `MultiSelect`. `features/planning/parts.tsx`: `StatusBadge`, `ActionBadge`, `QtyText`, `QtyButton` (a quantity that opens its explanation), `BalanceButton`, `MiniTable`, `Section`, `Stats`, `RangePicker`, `FilterBar`, `OrderLinks`, `ReceiptsLink`, `SupplyBadge`, `UsableDate`.

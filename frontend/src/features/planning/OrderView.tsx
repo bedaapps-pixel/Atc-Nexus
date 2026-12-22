@@ -47,7 +47,7 @@ export function OrderView({ orderRef, range, go }: { orderRef: string; range: Ra
           { label: "Source", value: o.source ?? "—" },
         ]}
       />
-      <Notes title="Why" items={why} />
+      <Notes title={o.cause_label ?? "Why"} items={why} step={o.next_step} />
       <section className="mt-6">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold">{all ? `All materials (${o.lines.length})` : `Blocking materials (${blocking.length})`}</h3>

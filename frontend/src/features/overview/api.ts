@@ -1,4 +1,5 @@
-import { type Action, type Qty, type RangeValue, type Status, usePlan } from "@/features/planning/api";
+import type { MaterialFigure } from "@/features/planning/panel";
+import { type Action, type Cause, type Qty, type RangeValue, type Status, usePlan } from "@/features/planning/api";
 
 export type StatusCounts = Partial<Record<Status, number>>;
 export type KpiAction = "purchase" | "expedite" | "late" | "qc_review";
@@ -6,11 +7,12 @@ export type KpiAction = "purchase" | "expedite" | "late" | "qc_review";
 export interface Overview {
   status_counts: StatusCounts;
   orders_total: number;
+  causes: Cause[];
   /** Distinct material and unit pairs. One material can need several actions, so these overlap. */
   material_counts: Record<KpiAction, number>;
   materials_total: number;
   months: { month: string; label: string; offset: number; counts: StatusCounts }[];
-  critical: { code: string; uom: string; name: string; action: Action; actions: Action[]; quantity: Qty; affected_count: number; earliest_need: string | null }[];
+  critical: { code: string; uom: string; name: string; action: Action; actions: Action[]; quantity: Qty; figure: MaterialFigure | null; affected_count: number; earliest_need: string | null }[];
   suppliers: { supplier: string; receipts: number; max_days: number; orders: number }[];
   supplier_count: number;
   exposure: { origin: string; late: number; expedite: number }[];

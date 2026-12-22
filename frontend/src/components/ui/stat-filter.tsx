@@ -8,10 +8,20 @@ export interface StatOption {
   icon?: React.ReactNode;
 }
 
+interface StatFilterProps {
+  label: string;
+  /** Shows the label in front, for a second row that splits one count of the first. */
+  lead?: boolean;
+  options: StatOption[];
+  isOn: (key: string) => boolean;
+  onToggle: (key: string) => void;
+}
+
 /** Counts that filter the list below them. */
-export function StatFilter({ label, options, isOn, onToggle }: { label: string; options: StatOption[]; isOn: (key: string) => boolean; onToggle: (key: string) => void }) {
+export function StatFilter({ label, lead, options, isOn, onToggle }: StatFilterProps) {
   return (
     <div role="group" aria-label={label} className="flex shrink-0 overflow-x-auto border-b border-border bg-surface px-2 md:px-3">
+      {lead && <span aria-hidden className="flex h-10 shrink-0 items-center px-2 text-[13px] font-medium">{label}</span>}
       {options.map((o) => {
         const on = isOn(o.key);
         return (

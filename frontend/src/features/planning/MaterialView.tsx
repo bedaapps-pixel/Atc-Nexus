@@ -16,12 +16,13 @@ export function sourceText(s: Source): string {
   return s.kind === "overdue" ? `${formatQty(s.qty)} from ${where}, overdue and unconfirmed` : `${formatQty(s.qty)} from ${where}, usable ${formatDate(s.usable)}`;
 }
 
-export function Notes({ items, title }: { items: string[]; title: string }) {
-  if (items.length === 0) return null;
+export function Notes({ items, title, step }: { items: string[]; title: string; step?: string | null }) {
+  if (items.length === 0 && !step) return null;
   return (
     <div className="mt-3 rounded-lg border border-data-issue/30 bg-data-issue/10 px-3 py-2 text-sm">
       <p className="font-medium">{title}</p>
-      <ul className="mt-1 list-disc pl-5">{items.map((i) => <li key={i}>{i}</li>)}</ul>
+      {items.length > 0 && <ul className="mt-1 list-disc pl-5">{items.map((i) => <li key={i}>{i}</li>)}</ul>}
+      {step && <p className="mt-1">Next step: {step}.</p>}
     </div>
   );
 }

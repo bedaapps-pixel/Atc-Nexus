@@ -30,7 +30,7 @@ const material = (code: string, over: Partial<PlanRow> = {}): PlanRow => ({
 const order: OrderRow = {
   ref: "PF01/MO/1", product: "[TX-1] Transformer", product_group: null, sec_item: "7019/7023", sec_source: "Via FG", so_line: "S-1", order_qty: "1", product_uom: "PC", start: "2026-12-10", state: "Confirmed",
   status: "uncovered_shortage", reasons: [], blockers: [{ code: "CU", uom: "KG", name: "Copper", status: "uncovered_shortage" }], blocker_count: 1, issue_count: 0, ready_date: null, days_late: null,
-  awaiting_confirmation: false, overlap_review: false, excluded_codes: [], children: [], parent: null,
+  awaiting_confirmation: false, overlap_review: false, excluded_codes: [], children: [], parent: null, cause: null, cause_label: null, next_step: null,
 };
 const explanation = {
   ...cell("2027-01-01", "-5880.4133"), code: "CAB", uom: "M", name: "Cable", label: "Jan 2027", end: "2027-01-31", first_period: false, on_hand: "100", hold: "0", demand_count: 1,
@@ -57,7 +57,7 @@ function serve(me = engineer, extra: (url: string, init?: RequestInit) => { stat
       "/plan/facets": { categories: ["Raw Material / Wire"], uoms: ["M", "KG"], groups: ["Power"], sec_items: [], states: ["Confirmed"], suppliers: [] },
       "/plan/materials": { count: 2, results: [material("CAB"), material("GHOST", { on_hand: null, opening: null, status: "unknown_stock", reasons: ["No inventory row"], first_short: null, most_short: null, most_short_month: null, actions: ["data_issue"], periods: [cell("2026-12-01", null), cell("2027-01-01", null)] })], periods, counts },
       "/plan/material/period": explanation,
-      "/plan/orders": { count: 1, results: [order], status_counts: { uncovered_shortage: 1 } },
+      "/plan/orders": { count: 1, results: [order], status_counts: { uncovered_shortage: 1 }, causes: [{ key: "delivery", label: "Delivery date not confirmed", next_step: "Get a confirmed date from the supplier", action: "late", count: 2631, also_blocked: 1754 }] },
       "/plan/order": orderDetail,
       "/exclusions/": { revision: 2, applied_revision: 2, active: [], history: [], to_review: [{ method: "prefix", value: "FL", count: 2 }] },
       "/exclusions/candidates": { results: [{ code: "FL1", name: "Flux", category: "", uoms: ["KG"], order_count: 3, excluded: false }, { code: "FL2", name: "", category: "", uoms: ["KG"], order_count: 0, excluded: false }] },
@@ -286,6 +286,35 @@ describe("MO Readiness", () => {
     await user.click(screen.getByRole("button", { name: "1 Uncovered shortage" }));
     await waitFor(() => expect(calls.some((c) => c.url.includes("status=uncovered_shortage"))).toBe(true));
     expect(screen.getByRole("button", { name: "1 Uncovered shortage" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("splits data issues by cause and says what clears the chosen one", async () => {
+    serve();
+    const { router } = renderApp("/mo-readiness");
+    const user = userEvent.setup();
+    const split = await screen.findByRole("group", { name: "Data issue by cause" });
+    await user.click(within(split).getByRole("button", { name: "2,631 Delivery date not confirmed" }));
+    expect(router.state.location.search).toBe("?cause=delivery&status=data_issue");
+    expect(screen.getByText(/Get a confirmed date from the supplier\. 1,754 of these 2,631 orders also wait/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See the overdue receipts" })).toHaveAttribute("href", "/procurement?first=0&last=5&action=late&sort=-affected_count");
+    // Another status has no cause, so its orders would be missing from the list.
+    await user.click(screen.getByRole("button", { name: "1 Uncovered shortage" }));
+    expect(router.state.location.search).toBe("?status=data_issue&status=uncovered_shortage");
+    await user.click(screen.getByRole("button", { name: /Data issue$/ }));
+    expect(router.state.location.search).toBe("?status=uncovered_shortage");
+    expect(screen.queryByRole("group", { name: "Data issue by cause" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Procurement Follow-up", () => {
+  it("ranks the suppliers and their lines by the orders that count on them", async () => {
+    const calls = serve(engineer, (url) => url.includes("/procurement/actions") ? { status: 200, body: { count: 0, results: [], action_counts: { late: 3 }, groups: [{ key: "Few", label: "Few", note: "", lines: 1, orders: 531 }] } } : undefined);
+    renderApp("/procurement?action=late");
+    const user = userEvent.setup();
+    expect(await screen.findByRole("button", { name: "Few 1" })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Most waiting orders first" }));
+    expect(await screen.findByRole("button", { name: "Few 531" })).toHaveAttribute("title", "Few\n1 line, 531 orders");
+    await waitFor(() => expect(calls.some((c) => c.url.includes("sort=-affected_count"))).toBe(true));
   });
 });
 

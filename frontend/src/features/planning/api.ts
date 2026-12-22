@@ -207,6 +207,18 @@ export interface ReceiptLine {
   opens: boolean;
 }
 
+/** Why orders are "Data issue", with what clears it. Each order has one cause, so the counts add up to the status. */
+export interface Cause {
+  key: string;
+  label: string;
+  next_step: string;
+  /** The follow-up lines to work on, when the next step is taken there. */
+  action: Action | null;
+  count: number;
+  /** Of these, the orders that also wait for material that is short or late. */
+  also_blocked: number;
+}
+
 export interface OrderRow {
   ref: string;
   product: string;
@@ -232,6 +244,10 @@ export interface OrderRow {
   excluded_codes: string[];
   children: string[];
   parent: string | null;
+  /** Only for the status "Data issue". */
+  cause: string | null;
+  cause_label: string | null;
+  next_step: string | null;
 }
 
 export interface OrderLine extends DemandRow {
@@ -306,7 +322,8 @@ export interface FollowUpGroup {
   label: string;
   note: string;
   lines: number;
-  earliest_need: string | null;
+  /** Different orders that count on these lines. */
+  orders: number;
 }
 
 export interface Facets {
@@ -316,6 +333,7 @@ export interface Facets {
   sec_items: string[];
   states: string[];
   suppliers: string[];
+  causes: { value: string; label: string }[];
 }
 
 export interface Exclusion {
@@ -437,6 +455,10 @@ export function useFilters() {
   );
 }
 export type Filters = ReturnType<typeof useFilters>;
+
+/** Follow-up lines and their suppliers, the ones most orders count on first. */
+export const MOST_ORDERS = "-affected_count";
+export const byMostOrders = (sort: string) => sort.split(",")[0] === MOST_ORDERS;
 
 export interface RangeValue {
   first: number;
