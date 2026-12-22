@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, CircleArrowDown, CircleCheck, CircleHelp, CircleMinus, CircleX, Clock, Copy, type LucideIcon, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, CircleArrowDown, CircleCheck, CircleHelp, CircleMinus, CircleX, Clock, Copy, ListFilter, type LucideIcon, SlidersHorizontal, X } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,13 +26,13 @@ const STATUS_ICON: Record<Status, { icon: LucideIcon; color: string }> = {
 
 export function StatusIcon({ status }: { status: Status }) {
   const { icon: Icon, color } = STATUS_ICON[status];
-  return <Icon className={cn("size-3.5 shrink-0", color)} strokeWidth={2.25} aria-hidden />;
+  return <Icon className={cn("size-3.5 shrink-0 self-center", color)} strokeWidth={2.25} aria-hidden />;
 }
 
 /** The state of an order or line: a coloured sign with its name. Things to do are filled badges instead. */
 export function StatusBadge({ status }: { status: Status }) {
   return (
-    <span className="inline-flex items-center align-middle gap-1.5 whitespace-nowrap">
+    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
       {status in STATUS_ICON && <StatusIcon status={status} />}
       {READINESS.find((r) => r.key === status)?.label ?? status}
     </span>
@@ -101,7 +101,7 @@ export function OrderLinks({ orders, onOpen }: { orders: { ref: string; qty?: st
 /** A quantity that opens its explanation. */
 export function QtyButton({ value, label, onClick, tone, note }: { value: Qty; label: string; onClick: () => void; tone?: "shortage"; note?: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={`${label}: ${value === null ? "unknown" : formatQty(value)}${note ? `, ${note}` : ""}`} title={note} className="max-w-full truncate rounded px-1 hover:underline">
+    <button type="button" onClick={onClick} aria-label={`${label}: ${value === null ? "unknown" : formatQty(value)}${note ? `, ${note}` : ""}`} title={note} className="-mx-1 max-w-[calc(100%+0.5rem)] truncate rounded px-1 hover:underline">
       <QtyText value={value} tone={tone} />
       {note && <span aria-hidden className="ml-1 inline-block size-1.5 rounded-full bg-warning align-middle" />}
     </button>
@@ -132,7 +132,7 @@ export function PlanError({ error, onRetry }: { error: unknown; onRetry: () => v
   return <ErrorState message={stale ? "Newer planning data is available. Refresh to continue." : (error as Error).message} onRetry={stale ? undefined : onRetry} />;
 }
 
-/** Room for the section links, and on a phone the top bar, above a section that was jumped to. */
+/** Room for the section links, and on a phone the bar at the top, above a section that was jumped to. */
 export const SECTION_ROOM = "scroll-mt-[calc(max(var(--sticky-top,0rem),0rem)+3rem)]";
 
 export function Section({ title, note, children, id }: { title: string; note?: React.ReactNode; children: React.ReactNode; id?: string }) {
@@ -188,7 +188,7 @@ export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", b
               <Fragment key={rowKey(row, i)}>
                 <tr className={cn("group/row last:border-0", !more && "border-b border-border")}>
                   {columns.map((c) => (
-                    <td key={c.header} className={cn("bg-surface px-2.5 py-1 align-top leading-5 first:sticky first:left-0 first:z-[1] group-hover/row:bg-surface-2", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
+                    <td key={c.header} className={cn("bg-surface px-2.5 py-1 align-baseline leading-5 first:sticky first:left-0 first:z-[1] group-hover/row:bg-surface-2", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
                   ))}
                 </tr>
                 {more && <tr className="border-b border-border last:border-0"><td colSpan={columns.length} className="px-2.5 pb-2 text-xs text-muted"><div className="sticky left-2.5 w-fit max-w-[calc(100cqw-1.25rem)]">{more}</div></td></tr>}
@@ -216,7 +216,7 @@ export function SearchBox({ value, onChange, label, placeholder, wide }: { value
   }, [text, value, onChange]);
   return (
     <span className={cn("relative block w-full", wide ? "sm:w-96" : "sm:w-60")}>
-      <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden />
+      <ListFilter className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden />
       <Input type="search" className="pl-7" aria-label={label} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onChange(text.trim())} />
     </span>
   );

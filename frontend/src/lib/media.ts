@@ -11,3 +11,6 @@ export function useMediaQuery(query: string): boolean {
     () => window.matchMedia(query).matches,
   );
 }
+
+/** From this width the menu stands beside the page. */
+export const useDesktop = () => !useMediaQuery("(max-width: 1023.98px)");

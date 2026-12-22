@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePanel } from "@/features/planning/panel";
@@ -64,6 +64,19 @@ describe("Ctrl+K", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/mo-readiness"));
     expect(await screen.findByRole("dialog", { name: "P/MO/1" })).toBeInTheDocument();
     expect(router.state.location.search).toBe("?last=11&search=P%2FMO%2F1");
+  });
+
+  it("opens with the same key on an Arabic layout and from the menu", async () => {
+    serve();
+    renderApp("/settings");
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Settings" });
+    fireEvent.keyDown(document.body, { key: "ن", code: "KeyK", ctrlKey: true });
+    expect(await screen.findByRole("combobox", { name: "Search" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Search" })).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByRole("combobox", { name: "Search" })).toBeInTheDocument();
   });
 
   it("says when nothing matches", async () => {

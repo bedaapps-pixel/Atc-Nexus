@@ -61,6 +61,8 @@ const never = () => false;
 const VIRTUAL_FROM = 60;
 const ROW_HEIGHT = { compact: 32, comfortable: 40 };
 const BOX = 32;
+/** Extra room at both ends, so the first and last column line up with the toolbar above. */
+const EDGE = 12;
 const MIN_WIDTH = 64;
 const familyOf = <T,>(c: GridColumn<T>) => c.family?.id ?? c.id;
 
@@ -113,24 +115,29 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
     ...columns.filter((c) => !c.pinned && c.group),
   ];
   const visible = arranged.filter((c) => !isHidden(c));
-  const lead = (selectable ? BOX : 0) + (expanded ? BOX : 0);
   const leadCells = (selectable ? 1 : 0) + (expanded ? 1 : 0);
-  const lefts = new Map<string, number>();
+  const lead = leadCells ? leadCells * BOX + EDGE : 0;
+  const expandAt = selectable ? lead - BOX : 0;
   let left = lead;
-  for (const c of visible) {
-    if (!c.pinned) break;
-    lefts.set(c.id, left);
-    left += widthOf(c);
-  }
-  const lastPinned = [...lefts.keys()].at(-1);
-  const total = lead + visible.reduce((n, c) => n + widthOf(c), 0);
-  const groups = visible.reduce<{ label: string; span: number; pinned: boolean; id: string }[]>((acc, c) => {
+  // Where and how each column stands, worked out once for its heading and all its cells.
+  const placed = visible.map((c, i) => {
+    const first = i === 0 && leadCells === 0;
+    const last = i === visible.length - 1;
+    const width = widthOf(c) + (first ? EDGE : 0) + (last ? EDGE : 0);
+    const at = left;
+    if (c.pinned) left += width;
+    const className = cn("px-2", first && "pl-4 md:pl-5", last && "pr-4 md:pr-5", c.group && visible[i - 1]?.group !== c.group && "border-l", c.pinned && "sticky", c.pinned && !visible[i + 1]?.pinned && "border-r");
+    return { c, width, className, style: c.pinned ? { left: at } : undefined };
+  });
+  const total = lead + placed.reduce((n, p) => n + p.width, 0);
+  const groups = visible.reduce<{ label: string; span: number }[]>((acc, c) => {
     const last = acc.at(-1);
-    if (last && last.label === (c.group ?? "") && last.pinned === !!c.pinned) last.span += 1;
-    else acc.push({ label: c.group ?? "", span: 1, pinned: !!c.pinned, id: c.id });
+    if (c.group && last?.label === c.group) last.span += 1;
+    else if (c.group) acc.push({ label: c.group, span: 1 });
     return acc;
   }, []);
-  const grouped = visible.some((c) => c.group);
+  // Under month headings, every other column spans both header rows.
+  const rowSpan = groups.length > 0 ? 2 : undefined;
 
   const virtual = rows.length > VIRTUAL_FROM && open.size === 0;
   const virtualizer = useVirtualizer({ count: rows.length, getScrollElement: () => scroller.current, estimateSize: () => rowHeight, overscan: 12, enabled: virtual });
@@ -185,8 +192,45 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
     target?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   };
 
-  const pin = (c: GridColumn<T>, z: string) =>
-    c.pinned ? { className: cn("sticky", z, c.id === lastPinned && "border-r"), style: { left: lefts.get(c.id) } } : { className: "", style: {} };
+  const heading = ({ c, className, style }: (typeof placed)[number]) => {
+    const terms = sort.split(",");
+    const at = c.sort ? terms.findIndex((t) => t.replace("-", "") === c.sort) : -1;
+    const desc = at >= 0 && terms[at]!.startsWith("-");
+    return (
+      <th
+        key={c.id}
+        scope="col"
+        rowSpan={c.group ? undefined : rowSpan}
+        style={style}
+        aria-sort={at < 0 ? undefined : desc ? "descending" : "ascending"}
+        className={cn("group relative h-8 border-b border-border-strong bg-surface text-xs font-medium text-muted", c.align === "right" ? "text-right" : "text-left", className, c.pinned && "z-30")}
+      >
+        {c.sort && onSort ? (
+          <button
+            type="button"
+            title="Click to sort. Shift+click adds a second sort column."
+            onClick={(e) => onSort(nextSort(sort, c.sort!, e.shiftKey))}
+            className={cn("inline-flex min-h-6 max-w-full items-center gap-1 hover:text-text", c.align === "right" && "flex-row-reverse", at >= 0 && "text-text")}
+          >
+            <span className="truncate">{c.header}</span>
+            {at < 0 ? <ArrowUpDown className="size-3 shrink-0 opacity-0 group-hover:opacity-70 group-focus-within:opacity-70" /> : desc ? <ArrowDown className="size-3 shrink-0" /> : <ArrowUp className="size-3 shrink-0" />}
+            {at >= 0 && terms.length > 1 && <span className="num">{at + 1}</span>}
+          </button>
+        ) : (
+          <span className="block truncate">{c.header}</span>
+        )}
+        <span
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={`Resize ${c.header}`}
+          aria-valuenow={widthOf(c)}
+          tabIndex={-1}
+          onPointerDown={(e) => startResize(c, e)}
+          className="absolute inset-y-1 right-0 w-1.5 cursor-col-resize touch-none rounded hover:bg-primary/40"
+        />
+      </th>
+    );
+  };
 
   const menu = <ColumnMenu columns={arranged} isHidden={isHidden} saved={saved} save={save} />;
 
@@ -204,35 +248,16 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
         <table className="border-separate border-spacing-0 text-[13px]" style={{ width: total, minWidth: "100%", tableLayout: "fixed" }} onKeyDown={onKeyDown}>
           <caption className="sr-only">{caption}</caption>
           <colgroup>
-            {selectable && <col style={{ width: BOX }} />}
-            {expanded && <col style={{ width: BOX }} />}
-            {visible.map((c) => (
-              <col key={c.id} style={{ width: widthOf(c) }} />
+            {selectable && <col style={{ width: BOX + EDGE }} />}
+            {expanded && <col style={{ width: lead - expandAt }} />}
+            {placed.map((p) => (
+              <col key={p.c.id} style={{ width: p.width }} />
             ))}
           </colgroup>
           <thead className="sticky top-0 z-20">
-            {grouped && (
-              <tr>
-                {leadCells > 0 && <td colSpan={leadCells} className="sticky left-0 z-30 bg-surface" />}
-                {groups.map((g) => {
-                  const Cell = g.label ? "th" : "td";
-                  return (
-                    <Cell
-                      key={g.id}
-                      colSpan={g.span}
-                      scope={g.label ? "colgroup" : undefined}
-                      className={cn("h-7 bg-surface px-2 text-left text-xs font-semibold", g.label && "border-b border-l border-border", g.pinned && "sticky z-30 border-r border-border")}
-                      style={g.pinned ? { left: lead } : undefined}
-                    >
-                      {g.label && <span className="sticky inline-block" style={{ left: left + 8 }}>{g.label}</span>}
-                    </Cell>
-                  );
-                })}
-              </tr>
-            )}
             <tr>
               {selectable && (
-                <th className="sticky left-0 z-30 border-b border-border-strong bg-surface text-center">
+                <th rowSpan={rowSpan} className="sticky left-0 z-30 border-b border-border-strong bg-surface pl-4 text-left md:pl-5">
                   <input
                     type="checkbox"
                     aria-label="Select all rows on this page"
@@ -245,56 +270,23 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                 </th>
               )}
               {expanded && (
-                <th className="sticky z-30 border-b border-border-strong bg-surface" style={{ left: lead - BOX }}>
+                <th rowSpan={rowSpan} className="sticky z-30 border-b border-border-strong bg-surface" style={{ left: expandAt }}>
                   <span className="sr-only">Details</span>
                 </th>
               )}
-              {visible.map((c, i) => {
-                const p = pin(c, "z-30");
-                const terms = sort.split(",");
-                const at = c.sort ? terms.findIndex((t) => t.replace("-", "") === c.sort) : -1;
-                const desc = at >= 0 && terms[at]!.startsWith("-");
-                const starts = c.group && visible[i - 1]?.group !== c.group;
-                return (
-                  <th
-                    key={c.id}
-                    scope="col"
-                    style={p.style}
-                    aria-sort={at < 0 ? undefined : desc ? "descending" : "ascending"}
-                    className={cn("group relative h-8 border-b border-border-strong bg-surface px-2 text-xs font-medium text-muted", c.align === "right" ? "text-right" : "text-left", starts && "border-l", p.className)}
-                  >
-                    {c.sort && onSort ? (
-                      <button
-                        type="button"
-                        title="Click to sort. Shift+click adds a second sort column."
-                        onClick={(e) => onSort(nextSort(sort, c.sort!, e.shiftKey))}
-                        className={cn("inline-flex min-h-6 max-w-full items-center gap-1 hover:text-text", at >= 0 && "text-text")}
-                      >
-                        <span className="truncate">{c.header}</span>
-                        {at < 0 ? <ArrowUpDown className="size-3 shrink-0 opacity-0 group-hover:opacity-70 group-focus-within:opacity-70" /> : desc ? <ArrowDown className="size-3 shrink-0" /> : <ArrowUp className="size-3 shrink-0" />}
-                        {at >= 0 && terms.length > 1 && <span className="num">{at + 1}</span>}
-                      </button>
-                    ) : (
-                      <span className="block truncate">{c.header}</span>
-                    )}
-                    <span
-                      role="separator"
-                      aria-orientation="vertical"
-                      aria-label={`Resize ${c.header}`}
-                      aria-valuenow={widthOf(c)}
-                      tabIndex={-1}
-                      onPointerDown={(e) => startResize(c, e)}
-                      className="absolute inset-y-1 right-0 w-1.5 cursor-col-resize touch-none rounded hover:bg-primary/40"
-                    />
-                  </th>
-                );
-              })}
+              {placed.filter((p) => !p.c.group).map(heading)}
+              {groups.map((g) => (
+                <th key={g.label} colSpan={g.span} scope="colgroup" className="h-7 border-b border-l border-border bg-surface px-2 text-left text-xs font-semibold">
+                  <span className="sticky inline-block" style={{ left: left + 8 }}>{g.label}</span>
+                </th>
+              ))}
             </tr>
+            {groups.length > 0 && <tr>{placed.filter((p) => p.c.group).map(heading)}</tr>}
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={span}>{empty}</td>
+                <td colSpan={span}><div className="sticky left-0 w-[100cqw]">{empty}</div></td>
               </tr>
             )}
             {before > 0 && <tr aria-hidden><td colSpan={span} style={{ height: before, padding: 0 }} /></tr>}
@@ -308,12 +300,12 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                 <Fragment key={key}>
                   <Row id={key} useCurrent={useCurrent}>
                     {selectable && (
-                      <td className={cn("sticky left-0 z-10 border-b border-border text-center", tint)}>
+                      <td className={cn("sticky left-0 z-10 border-b border-border pl-4 md:pl-5", tint)}>
                         <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle" checked={isChosen} onChange={() => toggle(key)} />
                       </td>
                     )}
                     {expanded && (
-                      <td className={cn("sticky z-10 border-b border-border text-center", tint)} style={{ left: lead - BOX }}>
+                      <td className={cn("sticky z-10 border-b border-border", selectable ? "pl-1" : "pl-4", tint)} style={{ left: expandAt }}>
                         <button
                           type="button"
                           aria-expanded={isOpen}
@@ -329,28 +321,24 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                         </button>
                       </td>
                     )}
-                    {visible.map((c, col) => {
-                      const p = pin(c, "z-10");
-                      const starts = c.group && visible[col - 1]?.group !== c.group;
-                      return (
-                        <td
-                          key={c.id}
-                          tabIndex={-1}
-                          data-row={index}
-                          data-col={col}
-                          data-copy={c.copy?.(row) ?? undefined}
-                          style={{ ...p.style, height: rowHeight }}
-                          className={cn("truncate border-b border-border px-2", tint, c.align === "right" && "num text-right", starts && "border-l", p.className)}
-                        >
-                          {c.cell(row)}
-                        </td>
-                      );
-                    })}
+                    {placed.map(({ c, className, style }, col) => (
+                      <td
+                        key={c.id}
+                        tabIndex={-1}
+                        data-row={index}
+                        data-col={col}
+                        data-copy={c.copy?.(row) ?? undefined}
+                        style={{ ...style, height: rowHeight }}
+                        className={cn("truncate border-b border-border", className, tint, c.align === "right" && "num text-right", c.pinned && "z-10")}
+                      >
+                        {c.cell(row)}
+                      </td>
+                    ))}
                   </Row>
                   {isOpen && expanded && (
                     <tr>
                       <td colSpan={span} className="border-b border-border bg-surface-2 p-0">
-                        <div className="sticky left-0 w-fit max-w-[min(100cqw,72rem)] px-6 py-4">{expanded(row)}</div>
+                        <div className="sticky left-0 w-fit max-w-[min(100cqw,72rem)] px-5 py-4">{expanded(row)}</div>
                       </td>
                     </tr>
                   )}
@@ -361,18 +349,16 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
           </tbody>
         </table>
       </div>
-      {(note || footer || selected.length > 0) && (
-        <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-border px-4 py-1 text-xs text-muted md:px-6">
-          {selected.length > 0 ? (
-            <div role="status" className="flex items-center gap-2">
-              <span className="num font-medium text-text">{selected.length} selected</span>
-              <CopyCodes text={codes} what={selectable!} />
-              <Button variant="ghost" size="sm" onClick={() => setChosen(new Set())}>Clear</Button>
-            </div>
-          ) : <div className="min-w-0">{note}</div>}
-          {footer}
-        </div>
-      )}
+      <TableFooter className="flex-wrap justify-between gap-x-6 gap-y-1 py-1 text-xs text-muted">
+        {selected.length > 0 ? (
+          <div role="status" className="flex items-center gap-2">
+            <span className="num font-medium text-text">{selected.length} selected</span>
+            <CopyCodes text={codes} what={selectable!} />
+            <Button variant="ghost" size="sm" onClick={() => setChosen(new Set())}>Clear</Button>
+          </div>
+        ) : note && rows.length > 0 && <div className="min-w-0">{note}</div>}
+        {footer}
+      </TableFooter>
     </div>
   );
 }
@@ -448,8 +434,14 @@ function ColumnMenu<T>({ columns, isHidden, saved, save }: { columns: GridColumn
   );
 }
 
+/** The line under a table. It is not there while it has nothing to say, for example when no row matches. */
+export function TableFooter({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn("flex min-h-10 shrink-0 items-center border-t border-border px-4 empty:hidden md:px-5", className)}>{children}</div>;
+}
+
 export function Pager({ page, count, pageSize, noun, onPage }: { page: number; count: number; pageSize: number; noun: string; onPage: (page: number) => void }) {
-  const pages = Math.max(1, Math.ceil(count / pageSize));
+  if (count === 0) return null;
+  const pages = Math.ceil(count / pageSize);
   return (
     <div className="num ml-auto flex items-center gap-1 text-xs text-muted">
       <span className="mr-3">{count.toLocaleString("en-US")} {count === 1 ? noun.replace(/s$/, "") : noun}</span>

@@ -117,7 +117,7 @@ try {
   await eng.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
   await see(eng.getByText("Published as revision 1."), "first publication is revision 1");
   await see(eng.getByText("This is the active data for everyone since", { exact: false }), "and says that everyone sees it");
-  await see(eng.getByTestId("freshness"), "top bar shows the active snapshot");
+  await see(eng.getByTestId("freshness"), "the menu shows the active snapshot");
 
   console.log("Data quality bound to the revision");
   await owner.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));

@@ -25,6 +25,9 @@ const RECORDS: Record<RecordKind, { title: string; icon: LucideIcon; to: (r: Fou
 };
 const RANGE = { first: 0, last: 5 };
 
+/** The K key, also while an Arabic layout is on and the key types another letter. */
+const isK = (e: KeyboardEvent) => e.key.toLowerCase() === "k" || (e.code === "KeyK" && !/^[a-z]$/i.test(e.key));
+
 /** Ctrl+K: pages, quick filters, favorites and every record of the active snapshot. */
 export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
@@ -32,7 +35,7 @@ export function CommandPalette() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && isK(e)) {
         e.preventDefault();
         setOpen(!useUi.getState().paletteOpen);
       }
@@ -45,7 +48,7 @@ export function CommandPalette() {
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-pop sm:top-[12vh]">
+        <DialogPrimitive.Content className="fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-pop sm:top-[22vh]">
           <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">Find a page, material, order, purchase order, SEC Item, supplier or sales order line</DialogPrimitive.Description>
           <Palette onClose={() => setOpen(false)} />
@@ -107,7 +110,7 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-border px-3">
+      <div className="flex items-center gap-2 border-b border-border px-4">
         {waiting ? <Loader2 className="size-4 animate-spin text-muted" aria-hidden /> : <Search className="size-4 text-muted" aria-hidden />}
         <input
           autoFocus
@@ -124,10 +127,10 @@ function Palette({ onClose }: { onClose: () => void }) {
           aria-expanded
           aria-controls="palette-results"
           aria-activedescendant={flat[current] ? `palette-${current}` : undefined}
-          className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
+          className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
         />
       </div>
-      <div id="palette-results" ref={list} role="listbox" aria-label="Results" aria-busy={waiting} className="max-h-[min(26rem,60vh)] overflow-y-auto p-1">
+      <div id="palette-results" ref={list} role="listbox" aria-label="Results" aria-busy={waiting} className="max-h-[min(26rem,52vh)] overflow-y-auto p-1">
         {groups.map((g) => (
           <div key={g.title} role="group" aria-label={g.title}>
             <p aria-hidden className="flex justify-between px-3 pb-1 pt-2 text-xs font-medium text-muted">{g.title}{g.more && <span className="font-normal">More match. Type more to narrow.</span>}</p>

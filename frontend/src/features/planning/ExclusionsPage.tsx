@@ -28,7 +28,6 @@ export function ExclusionsPage() {
   return (
     <>
       <PageHeader
-        title="Global Exclusions"
         description="Materials that do not affect order readiness, alerts or actions for anyone. Demand, allocation and balances stay as they are."
         actions={canManage && <Button onClick={() => setAdding({ method: "code", value: "" })}><Plus /> Exclude materials</Button>}
       />

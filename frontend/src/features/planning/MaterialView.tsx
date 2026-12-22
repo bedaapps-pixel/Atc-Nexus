@@ -84,7 +84,7 @@ export function MaterialView({ code, uom, range, section, visit, go }: MaterialP
 
   return (
     <div ref={root} className="@container">
-      <nav aria-label="Sections" className="sticky top-[var(--sticky-top)] z-[2] -mx-5 -mt-4 mb-4 flex gap-1 overflow-x-auto border-b border-border bg-surface px-4">
+      <nav aria-label="Sections" className="sticky top-[var(--sticky-top)] z-[2] -mx-5 -mt-4 mb-4 flex gap-1 overflow-x-auto border-b border-border bg-surface px-3">
         {SECTIONS.map((s) => <button key={s.id} type="button" onClick={() => show(s.id)} className="h-9 shrink-0 rounded px-2 text-[13px] text-muted -outline-offset-2 hover:bg-surface-2 hover:text-text pointer-coarse:h-10">{s.label}</button>)}
       </nav>
       <section data-section="summary" className={SECTION_ROOM}>

@@ -85,7 +85,7 @@ export function ReadinessPage() {
   const counts = orders.data?.status_counts ?? {};
   return (
     <>
-      <PageHeader title="MO Readiness" description="Which open orders have their materials. Machine, labour and capacity are not evaluated." actions={<ExportButton report={oneBlocker ? "last-missing" : "mo-readiness"} period={range} sort={sort} filters={filters.pick(oneBlocker ? KEYS.filter((k) => k !== "one_blocker") : KEYS)} />} />
+      <PageHeader description="Which open orders have their materials. Machine, labour and capacity are not evaluated." actions={<ExportButton report={oneBlocker ? "last-missing" : "mo-readiness"} period={range} sort={sort} filters={filters.pick(oneBlocker ? KEYS.filter((k) => k !== "one_blocker") : KEYS)} />} />
       <StatFilter
         label="Filter by readiness"
         options={READINESS.map((r) => ({ key: r.key, label: r.label, count: counts[r.key] ?? 0, icon: <StatusIcon status={r.key} /> }))}

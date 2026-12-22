@@ -34,9 +34,9 @@ export function MaterialPlanPage() {
     });
     return [
       { id: "code", header: "Material code", sort: "code", width: 190, pinned: true, copy: (r) => r.code, cell: (r) => <MaterialCell row={r} onOpen={() => open({ kind: "material", code: r.code, uom: r.uom, range: at })} /> },
-      { id: "name", header: "Description", sort: "name", width: 210, copy: (r) => r.name, cell: (r) => <span title={r.name}>{r.name || "—"}</span> },
-      { id: "category", header: "Category", sort: "category", width: 150, copy: (r) => r.category, cell: (r) => <span title={r.category}>{r.category || "—"}</span> },
-      { id: "uom", header: "UoM", sort: "uom", width: 72, copy: (r) => r.uom, cell: (r) => r.uom },
+      { id: "name", header: "Description", sort: "name", width: 260, copy: (r) => r.name, cell: (r) => <span title={r.name}>{r.name || "—"}</span> },
+      { id: "category", header: "Category", sort: "category", width: 190, copy: (r) => r.category, cell: (r) => <span title={r.category}>{r.category || "—"}</span> },
+      { id: "uom", header: "UoM", sort: "uom", width: 80, copy: (r) => r.uom, cell: (r) => r.uom },
       qty("on_hand", "On hand", (r) => r.on_hand, "summary", "on_hand"),
       qty("hold", "QC hold", (r) => r.hold, "summary", "hold"),
       qty("opening", "Available", (r) => r.opening, "summary", "opening"),
@@ -51,7 +51,7 @@ export function MaterialPlanPage() {
 
   return (
     <>
-      <PageHeader title="Material Plan" description="Demand, incoming and balance for every planned material. Select a quantity to see how it was calculated." actions={<ExportButton report="requirements-forecast" title="Material Plan" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
+      <PageHeader description="Demand, incoming and balance for every planned material. Select a quantity to see how it was calculated." actions={<ExportButton report="requirements-forecast" title="Material Plan" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
       <Workspace>
         <FilterBar
           {...filters.bar(KEYS, MORE)}

@@ -1,10 +1,10 @@
-import { ShieldCheck } from "lucide-react";
 import { useSearchParams } from "react-router";
-import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { Card, Spinner } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { Figures } from "@/components/ui/figures";
 import { countIssues, useActiveSnapshot, useQualityIssues, useQualitySummary, useViewedRevision } from "./api";
 import { IssueChips, IssuesTable, useIssueParams } from "./IssuesTable";
+import { NoData } from "./NoData";
 
 export function QualityPage() {
   const viewing = useViewedRevision((s) => s.viewing);
@@ -15,13 +15,7 @@ export function QualityPage() {
   const issues = useQualityIssues(viewing, filters);
 
   if (active.isPending || viewing === null) return <Card><Spinner /></Card>;
-  if (viewing === 0 || !active.data?.batch) {
-    return (
-      <Card>
-        <EmptyState icon={<ShieldCheck />} title="No published data">Data quality checks appear here once a snapshot is published.</EmptyState>
-      </Card>
-    );
-  }
+  if (viewing === 0 || !active.data?.batch) return <NoData title="No published data" />;
   const counts = summary.data?.summary ?? [];
 
   return (

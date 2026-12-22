@@ -2,12 +2,13 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Pager } from "@/components/ui/data-grid";
+import { Pager, TableFooter } from "@/components/ui/data-grid";
 import { DataTable } from "@/components/ui/data-table";
-import { Input, Select } from "@/components/ui/input";
+import { Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/features/admin/api";
+import { SearchBox } from "@/features/planning/parts";
 import { type Issue, type IssueCount, type IssueFilters, ROLE_LABEL, type Role } from "./api";
 
 export const SEVERITY_TONE = { critical: "danger", warning: "warning" } as const;
@@ -101,7 +102,7 @@ export function IssuesTable({ query, filters, onChange, codes, caption }: Props)
 
   return (
     <>
-      <div className="flex flex-wrap gap-2 border-b border-border px-4 py-2 md:px-6 [&>*]:w-auto [&>input]:w-60">
+      <div className="flex flex-wrap gap-2 border-b border-border px-4 py-2 md:px-5 [&>select]:w-auto">
         <Select aria-label="Severity" value={filters.severity ?? ""} onChange={(e) => onChange("severity", e.target.value)}>
           <option value="">All severities</option>
           <option value="critical">Critical</option>
@@ -124,13 +125,7 @@ export function IssuesTable({ query, filters, onChange, codes, caption }: Props)
             <option key={c} value={c}>{issueCodeLabel(c)}</option>
           ))}
         </Select>
-        <Input
-          aria-label="Search issues"
-          placeholder="Material, order or text"
-          defaultValue={filters.search ?? ""}
-          onBlur={(e) => onChange("search", e.target.value.trim())}
-          onKeyDown={(e) => e.key === "Enter" && onChange("search", e.currentTarget.value.trim())}
-        />
+        <SearchBox label="Search issues" placeholder="Material, order or text" value={filters.search ?? ""} onChange={(search) => onChange("search", search)} />
       </div>
       {query.isPending ? (
         <Spinner />
@@ -139,9 +134,9 @@ export function IssuesTable({ query, filters, onChange, codes, caption }: Props)
       ) : (
         <>
           <DataTable caption={caption} data={query.data.results} columns={columns} empty={<EmptyState title="No matching issues" />} />
-          <div className="flex min-h-10 items-center border-t border-border px-4 md:px-6">
+          <TableFooter>
             <Pager page={filters.page} count={total} pageSize={50} noun="issues" onPage={(p) => onChange("page", String(p))} />
-          </div>
+          </TableFooter>
         </>
       )}
     </>

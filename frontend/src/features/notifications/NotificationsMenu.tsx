@@ -49,9 +49,11 @@ export function NotificationsMenu() {
 
   return (
     <Popover.Root open={open} onOpenChange={(next) => { setOpen(next); if (next) void inbox.refetch(); }}>
-      <Popover.Trigger className="relative rounded-md p-2 text-muted hover:bg-surface-2 hover:text-text" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
-        <Bell className="size-[18px]" />
-        {unread > 0 && <span aria-hidden className="num absolute right-0.5 top-0.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-4 text-white dark:text-action-fg">{unread > 99 ? "99+" : unread}</span>}
+      <Popover.Trigger asChild>
+        <Button variant="ghost" size="icon" className="relative text-muted" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+          <Bell />
+          {unread > 0 && <span aria-hidden className="num absolute right-0.5 top-0.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-4 text-white dark:text-action-fg">{unread > 99 ? "99+" : unread}</span>}
+        </Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={6} collisionPadding={8} aria-label="Notifications" className="z-50 w-[min(24rem,calc(100vw-1rem))] rounded-lg border border-border bg-surface text-sm shadow-pop">

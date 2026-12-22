@@ -25,7 +25,7 @@ export function PreviewTable({ preview, noun, busy }: { preview: Preview; noun: 
           <thead>
             <tr>
               {preview.columns.map((h, i) => (
-                <th key={h.id} scope="col" className={cn("sticky top-0 z-10 whitespace-nowrap border-b border-border-strong bg-surface px-2 py-1.5 align-bottom text-xs font-medium text-muted", right(h) ? "text-right" : "text-left", i === 0 && "left-0 z-20 border-r border-r-border md:pl-6")}>
+                <th key={h.id} scope="col" className={cn("sticky top-0 z-10 whitespace-nowrap border-b border-border-strong bg-surface px-2 py-1.5 align-bottom text-xs font-medium text-muted", right(h) ? "text-right" : "text-left", i === 0 && "left-0 z-20 border-r border-r-border md:pl-5")}>
                   {h.band && <span className="block font-semibold text-text">{h.band}</span>}
                   {h.label}
                 </th>
@@ -37,7 +37,7 @@ export function PreviewTable({ preview, noun, busy }: { preview: Preview; noun: 
               <Fragment key={`${n} ${g.label}`}>
                 {g.label && (
                   <tr>
-                    <th scope="rowgroup" colSpan={preview.columns.length} className="border-b border-border bg-surface-2 px-2 py-1.5 text-left font-semibold md:pl-6"><span className="sticky left-2 md:left-6">{g.label}</span></th>
+                    <th scope="rowgroup" colSpan={preview.columns.length} className="border-b border-border bg-surface-2 px-2 py-1.5 text-left font-semibold md:pl-5"><span className="sticky left-2 md:left-5">{g.label}</span></th>
                   </tr>
                 )}
                 {g.rows.map((row, r) => (
@@ -46,7 +46,7 @@ export function PreviewTable({ preview, noun, busy }: { preview: Preview; noun: 
                       const text = show(h, row[i] ?? null);
                       const bad = h.kind === "qty" && Number(row[i]) < 0;
                       return (
-                        <td key={h.id} title={text.length > 30 ? text : undefined} className={cn("max-w-72 truncate border-b border-border bg-surface px-2 py-1.5", right(h) && "num text-right", bad && "text-danger", text === "Unknown" && "italic text-muted", i === 0 && "code sticky left-0 z-[1] border-r font-medium md:pl-6")}>
+                        <td key={h.id} title={text.length > 30 ? text : undefined} className={cn("max-w-72 truncate border-b border-border bg-surface px-2 py-1.5", right(h) && "num text-right", bad && "text-danger", text === "Unknown" && "italic text-muted", i === 0 && "code sticky left-0 z-[1] border-r font-medium md:pl-5")}>
                           {text}
                         </td>
                       );
@@ -58,7 +58,7 @@ export function PreviewTable({ preview, noun, busy }: { preview: Preview; noun: 
           </tbody>
         </table>
       </div>
-      <p className="shrink-0 border-t border-border px-4 py-2.5 text-xs text-muted md:px-6">
+      <p className="shrink-0 border-t border-border px-4 py-2.5 text-xs text-muted md:px-5">
         {shown < preview.count ? `First ${shown} of ${preview.count.toLocaleString("en-US")} ${noun}. The Excel file has all of them.` : `All ${shown} matching ${noun}.`}
       </p>
     </>

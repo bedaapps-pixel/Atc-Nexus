@@ -7,7 +7,7 @@ import { rangeOf, type RangeValue, type Status, useFilters } from "@/features/pl
 import { usePanel } from "@/features/planning/panel";
 import { ActionBadge, LinkButton, MiniTable, PlanError, QtyText, RangePicker, StatusBadge, StatusIcon } from "@/features/planning/parts";
 import { ExportButton } from "@/features/reports/ExportButton";
-import { PageHeader } from "@/layout/Page";
+import { About, PageBody } from "@/layout/Page";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { listUrl, type Overview, useOverview } from "./api";
@@ -53,7 +53,7 @@ function Kpis({ data, range }: Props) {
     { label: "QC hold review", icon: ShieldQuestion, color: "text-neutral", ...material("qc_review") },
   ];
   return (
-    <ul aria-label="Key figures" className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3 xl:grid-cols-6">
+    <ul aria-label="Key figures" className="grid h-full grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3 xl:grid-cols-6">
       {items.map(({ icon: Icon, ...k }) => (
         <li key={k.label}>
           <Link to={k.to} className="block h-full bg-surface px-4 py-2.5 -outline-offset-2 hover:bg-surface-2">
@@ -109,7 +109,7 @@ function CriticalMaterials({ data, range }: Props) {
           rowKey={(c) => `${c.code} ${c.uom}`}
           empty="No material needs action in this period."
           columns={[
-            { header: "Material", cell: (c) => <><LinkButton onClick={() => open({ kind: "material", code: c.code, uom: c.uom, range })}>{c.code}</LinkButton>{c.name && c.name !== c.code && <p className="max-w-52 truncate text-xs leading-4 text-muted 2xl:max-w-96" title={c.name}>{c.name}</p>}</> },
+            { header: "Material", cell: (c) => <><LinkButton onClick={() => open({ kind: "material", code: c.code, uom: c.uom, range })}>{c.code}</LinkButton>{c.name && c.name !== c.code && <p className="max-w-44 truncate text-xs leading-4 text-muted 2xl:max-w-96" title={c.name}>{c.name}</p>}</> },
             {
               header: "Required action",
               cell: (c) => (
@@ -160,10 +160,10 @@ function Suppliers({ data, range }: Props) {
   return (
     <Panel title="Overdue suppliers" note="By late receipts" className="xl:flex-1">
       {top.length === 0 ? <p className="text-[13px] text-muted">{none}</p> : (
-        <ol className="-mx-2">
+        <ol className="-mx-2 flex flex-1 flex-col">
           {top.map((s) => (
-            <li key={s.supplier}>
-              <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier })} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded px-2 py-0.5 text-[13px] hover:bg-surface-2">
+            <li key={s.supplier} className="flex max-h-16 flex-1">
+              <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier })} className="grid w-full content-center grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded px-2 py-0.5 text-[13px] hover:bg-surface-2">
                 <span className="truncate" title={s.supplier}>{s.supplier}</span>{" "}
                 <span className="num font-semibold" title={plural(s.receipts, "late receipt")}>{formatCount(s.receipts)}</span>{" "}
                 <span className="num col-span-2 text-xs text-muted">Up to {plural(s.max_days, "day")} late, {plural(s.orders, "order")}</span>
@@ -221,18 +221,25 @@ export function OverviewPage() {
   const chosen = rangeOf(filters);
   const range: RangeValue = { first: chosen.first, last: chosen.last, granularity: "month" };
   const query = useOverview(range);
-  const data = query.data;
+  // After a failed refetch the old figures would stand above the error as if they were current.
+  const data = query.isError ? undefined : query.data;
+  const busy = query.isPlaceholderData ? { "aria-busy": true, className: "opacity-60" } : { className: undefined };
 
   return (
-    <>
-      <PageHeader
-        description={data && `${plural(data.materials_total, "material")} need${data.materials_total === 1 ? "s" : ""} action in this period. One material can need several actions, so the counts overlap.`}
-        actions={<><RangePicker range={chosen} filters={filters} granularity={false} /><ExportButton report="shortages" title="Materials needing action" period={range} /></>}
-      />
-      {query.isPending ? <Spinner label="Calculating this period" /> : query.isError || !data ? <PlanError error={query.error} onRetry={() => query.refetch()} /> : (
-        <div aria-busy={query.isPlaceholderData || undefined} className={cn("flex flex-1 flex-col gap-3 p-3", query.isPlaceholderData && "opacity-60")}>
-          <Kpis data={data} range={range} />
-          <div className="grid gap-3 lg:grid-cols-2 xl:flex-1 xl:grid-cols-[17rem_minmax(0,1fr)_18rem]">
+    <PageBody className="flex flex-1 flex-col gap-3">
+      <div className="flex shrink-0 gap-3 max-xl:flex-col">
+        <div {...busy} className={cn("min-w-0 flex-1 max-xl:order-last", busy.className)}>{data && <Kpis data={data} range={range} />}</div>
+        <div className="flex flex-wrap items-center justify-center gap-2 xl:w-36 xl:flex-col xl:flex-nowrap xl:items-stretch xl:*:w-full max-xl:justify-start">
+          <RangePicker range={chosen} filters={filters} granularity={false} />
+          <div className="flex items-center gap-1 *:first:flex-1">
+            <ExportButton report="shortages" title="Materials needing action" period={range} />
+            {data && <About text={`${plural(data.materials_total, "material")} need${data.materials_total === 1 ? "s" : ""} action in this period. One material can need several actions, so the counts overlap.`} />}
+          </div>
+        </div>
+      </div>
+      {query.isPending ? <Spinner label="Calculating this period" /> : !data ? <PlanError error={query.error} onRetry={() => query.refetch()} /> : (
+        <div {...busy} className={cn("flex flex-1 flex-col gap-3", busy.className)}>
+          <div className="grid gap-3 lg:grid-cols-2 xl:flex-1 xl:grid-cols-[17rem_minmax(0,1fr)] min-[93rem]:grid-cols-[17rem_minmax(0,1fr)_18rem] min-[112.5rem]:grid-cols-[21rem_minmax(0,1fr)_22rem]">
             <div className="flex min-w-0 flex-col gap-3">
               <ActionCenter data={data} range={range} />
               <Exposure data={data} range={range} />
@@ -243,7 +250,7 @@ export function OverviewPage() {
                 <ReadinessChart months={data.months} />
               </Panel>
             </div>
-            <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-3 xl:max-[93rem]:col-span-2 xl:max-[93rem]:grid xl:max-[93rem]:grid-cols-2">
               <Distribution data={data} range={range} />
               <Suppliers data={data} range={range} />
             </div>
@@ -251,6 +258,6 @@ export function OverviewPage() {
           <MyFavorites />
         </div>
       )}
-    </>
+    </PageBody>
   );
 }

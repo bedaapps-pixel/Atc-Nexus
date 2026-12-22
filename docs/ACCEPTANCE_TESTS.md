@@ -1,6 +1,6 @@
 # Acceptance Tests
 
-Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 22 Dec 2026: **285 backend + 59 frontend passed; e2e 108 checks passed**.
+Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 22 Dec 2026: **285 backend + 60 frontend passed; e2e 108 checks passed**.
 
 | Scenario | Test | Status |
 |---|---|---|

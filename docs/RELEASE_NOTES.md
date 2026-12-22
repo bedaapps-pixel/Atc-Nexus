@@ -3,7 +3,11 @@
 ## Redesign — 22 December 2026
 - New look in the company's colours, light or dark throughout, with the Inter typeface.
 - Menu grouped by kind of work; collapsed, it keeps the names under the icons.
-- The top bar always says which data is on screen: snapshot date and age, revision, and who published it.
+- No top bar: every screen starts at the top edge, with three more table rows in view. Search, notifications, the account and the date of the data are in the menu.
+- Search opens in the middle of the screen with Ctrl+K, also while the keyboard is set to Arabic.
+- Tables line up with the filters above them, numbers with their headings, and the readiness chart has a legend.
+- Overlap Review puts the shared materials first, with the orders beside them.
+- Empty screens say what will appear there and how to start.
 - Overview: six key figures, an Action center with the next step for each open issue, critical materials, readiness by month, overdue suppliers, local and import exposure. Every number opens its list.
 - Details open beside the table on a wide screen, so you can go through a list without losing your place. The open row stays marked.
 - Material Plan: every total opens the rows it is made of. Allocated stock and conditional incoming are shown from the start.

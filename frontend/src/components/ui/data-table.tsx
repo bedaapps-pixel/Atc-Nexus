@@ -11,6 +11,13 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { ScrollRegion } from "./scroll-region";
 
+declare module "@tanstack/react-table" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the names must match the library's
+  interface ColumnMeta<TData, TValue> {
+    align?: "right";
+  }
+}
+
 interface Props<T> {
   data: T[];
   columns: ColumnDef<T, unknown>[];
@@ -45,7 +52,7 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
                     key={header.id}
                     scope="col"
                     aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                    className="whitespace-nowrap border-b border-border-strong px-3 py-2 text-left text-xs font-medium text-muted first:pl-4 last:pr-4 md:first:pl-6 md:last:pr-6"
+                    className={cn("whitespace-nowrap border-b border-border-strong px-3 py-2 text-xs font-medium text-muted first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5", header.column.columnDef.meta?.align === "right" ? "text-right" : "text-left")}
                   >
                     {sortable ? (
                       <button type="button" onClick={header.column.getToggleSortingHandler()} className="group/sort inline-flex items-center gap-1 hover:text-text">
@@ -64,13 +71,13 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
         <tbody>
           {table.getRowModel().rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length}>{empty}</td>
+              <td colSpan={columns.length}><div className="sticky left-0 w-[100cqw]">{empty}</div></td>
             </tr>
           ) : (
             table.getRowModel().rows.map((row) => (
               <tr key={row.id} className={cn("border-b border-border last:border-0 hover:bg-surface-2", rowClassName?.(row.original))}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-1.5 align-middle first:pl-4 last:pr-4 md:first:pl-6 md:last:pr-6">
+                  <td key={cell.id} className={cn("px-3 py-1.5 align-middle first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5", cell.column.columnDef.meta?.align === "right" && "text-right")}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
