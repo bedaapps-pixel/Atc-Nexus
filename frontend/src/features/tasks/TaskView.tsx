@@ -5,12 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Field, Select, Textarea } from "@/components/ui/input";
 import { ErrorState, Spinner } from "@/components/ui/states";
 import { useActiveSnapshot } from "@/features/datacenter/api";
+import { DEFAULT_RANGE } from "@/features/planning/api";
 import type { PanelEntry } from "@/features/planning/panel";
 import { ActionBadge, LinkButton, Section, Stats } from "@/features/planning/parts";
 import { formatDateTime } from "@/lib/format";
 import { type HistoryItem, type TaskDetail, useAssign, useComment, useComplete, usePeople, useTask } from "./api";
-
-const RANGE = { first: 0, last: 5, granularity: "month" as const };
 
 export function dayCount(n: number): string {
   return `${n} day${n === 1 ? "" : "s"}`;
@@ -37,8 +36,8 @@ export function TaskView({ id, go }: { id: number; go: (entry: PanelEntry) => vo
           { label: "Total age", value: dayCount(t.total_age) },
           { label: "Created by", value: t.created_by.full_name },
           { label: "Last update", value: formatDateTime(t.updated_at) },
-          ...(t.material_code ? [{ label: "Material", value: t.material_uom ? link(t.material_code, { kind: "material", code: t.material_code, uom: t.material_uom, range: RANGE }) : t.material_code }] : []),
-          ...(t.order_ref ? [{ label: "Order", value: link(t.order_ref, { kind: "order", ref: t.order_ref, range: RANGE }) }] : []),
+          ...(t.material_code ? [{ label: "Material", value: t.material_uom ? link(t.material_code, { kind: "material", code: t.material_code, uom: t.material_uom, range: DEFAULT_RANGE }) : t.material_code }] : []),
+          ...(t.order_ref ? [{ label: "Order", value: link(t.order_ref, { kind: "order", ref: t.order_ref, range: DEFAULT_RANGE }) }] : []),
           ...(t.po ? [{ label: "Purchase order", value: t.po }] : []),
         ]}
       />

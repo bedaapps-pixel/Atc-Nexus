@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
 from decimal import Decimal
 
 from apps.core.exceptions import BusinessRuleError
@@ -111,7 +112,7 @@ def compare(batch: ImportBatch, donor: str, recipient: str, qty: Decimal, exclud
     roles = {ends[donor]: "donor", ends[recipient]: "recipient"}
     for x in impacts:
         x["role"] = roles.get(x["ref"], "other")
-    impacts.sort(key=lambda x: (("recipient", "donor", "other").index(x["role"]), x["start"], x["ref"]))
+    impacts.sort(key=lambda x: (("recipient", "donor", "other").index(x["role"]), x["start"] or date.max, x["ref"]))
     # Both orders always show; the others only when their status or dates move.
     shown = [x for x in impacts if x["role"] != "other" or x["before"] != x["after"]]
     return {"code": key[0], "uom": key[1], "name": before.name or "", "quantity": qty,

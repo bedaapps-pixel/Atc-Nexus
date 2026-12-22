@@ -8,6 +8,7 @@ import { READINESS } from "@/features/datacenter/api";
 import type { TaskDefaults } from "@/features/tasks/api";
 import { NewTaskDialog } from "@/features/tasks/NewTaskDialog";
 import { formatDate, formatQty } from "@/lib/format";
+import { useViewedRevision } from "@/lib/revision";
 import { type OrderDetail, type Qty, type Status, usePlan } from "./api";
 import { LinkButton, MiniTable, PlanError, QtyText, SearchBox, Section, StatusBadge, Toggle } from "./parts";
 
@@ -66,7 +67,7 @@ export interface Impact {
   ref: string;
   role: "recipient" | "donor" | "other";
   product: string;
-  start: string;
+  start: string | null;
   before: Reading;
   after: Reading;
   lines: { line: string; row: number; required: string; before: LineReading; after: LineReading }[];
@@ -88,11 +89,13 @@ const ROLE = { recipient: "Receives", donor: "Gives", other: "Also affected" };
 /** Asks what would happen if an earlier order gave stock to this one. Advice only: nothing is stored or moved. */
 export function TransferCompare({ order, open }: { order: OrderDetail; open: (ref: string) => void }) {
   const [asked, setAsked] = useState(false);
+  // Lines are named by their row, so a choice does not outlive the data it was made on.
+  const revision = useViewedRevision((s) => s.viewing);
   const lacks = order.lines.some((l) => !l.excluded && l.status !== "ready_now" && l.stock !== null && Number(l.stock) < Number(l.required));
   if (!lacks) return null;
   return (
     <Section title="Stock from an earlier order" note="Compares what would change if an earlier order gave some of its stock to this one. It is advice only: nothing is moved here or in Odoo.">
-      {asked ? <Donors key={order.ref} orderRef={order.ref} open={open} /> : <Button variant="secondary" size="sm" onClick={() => setAsked(true)}><ArrowLeftRight /> Compare a transfer</Button>}
+      {asked ? <Donors key={`${revision} ${order.ref}`} orderRef={order.ref} open={open} /> : <Button variant="secondary" size="sm" onClick={() => setAsked(true)}><ArrowLeftRight /> Compare a transfer</Button>}
     </Section>
   );
 }
@@ -116,7 +119,7 @@ function Donors({ orderRef, open }: { orderRef: string; open: (ref: string) => v
         </Select>
       </Field>
       <div className="flex flex-wrap items-center gap-2">
-        <SearchBox value={search} onChange={setSearch} label="Find an earlier order" placeholder="Order number" />
+        <SearchBox value={search} onChange={(v) => { setSearch(v); setPicked(need.line); setDonor(null); }} label="Find an earlier order" placeholder="Order number" />
         <Toggle label="Also orders that wait for nothing else" on={all} onChange={(v) => { setAll(v); setDonor(null); }} />
       </div>
       <MiniTable<Donor>

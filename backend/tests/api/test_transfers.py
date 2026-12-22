@@ -113,3 +113,20 @@ def test_an_exclusion_that_is_still_being_applied_is_no_effect_of_the_transfer(a
     body = compare(viewer, line["P/MO/1", "CU"], line["P/MO/2", "CU"], 1).json()
     recipient = body["impacts"][0]
     assert recipient["before"]["status"] == recipient["after"]["status"] == "late_material"
+
+
+def test_a_parent_without_a_start_is_listed_last(admin, viewer):
+    f = Fixture(SNAPSHOT)
+    f.order("P/MO/1", date(2026, 12, 3), ("CU", 5), ("NONE", 1))
+    f.order("P/MO/2", None, ("CORE", 1, "PC", "Semi-FG / Core"), so_line="S1")
+    f.order("P/MO/3", date(2026, 12, 6), ("CU", 5), so_line="S1", source="P/MO/2", product="[CORE] Core",
+            category="Semi-FG / Core")
+    f.order("P/MO/4", date(2026, 12, 8), ("CORE", 1, "PC", "Semi-FG / Core"), so_line="S2")
+    f.order("P/MO/5", date(2026, 12, 2), ("CU", 5), so_line="S2", source="P/MO/4", product="[CORE] Core",
+            category="Semi-FG / Core")
+    f.on_hand("CU", 10, incoming=0).on_hand("NONE", 0, incoming=0)
+    publish_fixture(admin, f.build())
+    line = ids()
+    r = compare(viewer, line["P/MO/5", "CU"], line["P/MO/3", "CU"], 5)
+    assert r.status_code == 200, r.content
+    assert [x["ref"] for x in r.json()["impacts"]] == ["P/MO/3", "P/MO/5", "P/MO/4", "P/MO/2"]

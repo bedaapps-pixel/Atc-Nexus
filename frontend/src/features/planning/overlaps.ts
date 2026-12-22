@@ -75,21 +75,24 @@ export function useOverlapChanges() {
   const revision = useViewedRevision((s) => s.viewing);
   const active = useActiveSnapshot().data;
   const adopt = useAdoptRevision();
-  const waiting = useRef(false);
+  const waiting = useRef<number | null>(null);  // the publication that is being recalculated
+  const batch = active?.batch?.id ?? null;
   const ready = !!active && !overlapsPending(active) && active.revision !== revision;
   useEffect(() => {
-    if (!waiting.current || !ready) return;
-    waiting.current = false;
+    if (waiting.current === null || !ready) return;
+    const same = waiting.current === batch;
+    waiting.current = null;
+    if (!same) return; // other workbooks were published meanwhile: the refresh banner says so
     adopt(active.revision);
     toast.success("The planning numbers are up to date.");
-  }, [ready, active, adopt]);
+  }, [ready, active, batch, adopt]);
   const send = <V,>(request: (v: V) => { path: string; body: unknown }) => ({
     mutationFn: (v: V) => {
       const { path, body } = request(v);
       return api(`/plan/overlaps${path}`, { method: "POST", body, query: { revision } });
     },
     onSuccess: () => {
-      waiting.current = true;
+      waiting.current = batch;
       return Promise.all([client.invalidateQueries({ queryKey: ["data"] }), client.invalidateQueries({ queryKey: ["snapshot"] })]);
     },
   });

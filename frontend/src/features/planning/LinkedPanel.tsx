@@ -1,15 +1,14 @@
 import { useEffect } from "react";
 import { useSearchParams } from "react-router";
+import { DEFAULT_RANGE } from "./api";
 import { type PanelEntry, usePanel } from "./panel";
-
-const RANGE = { first: 0, last: 5, granularity: "month" as const };
 
 function entryOf(link: string): PanelEntry | null {
   const at = link.indexOf(":");
   const [kind, ref] = [link.slice(0, at), link.slice(at + 1)];
   if (!ref) return null;
-  if (kind === "order") return { kind, ref, range: RANGE };
-  if (kind === "po" || kind === "supplier") return { kind: "receipts", by: kind, value: ref, range: RANGE };
+  if (kind === "order") return { kind, ref, range: DEFAULT_RANGE };
+  if (kind === "po" || kind === "supplier") return { kind: "receipts", by: kind, value: ref, range: DEFAULT_RANGE };
   return null;
 }
 

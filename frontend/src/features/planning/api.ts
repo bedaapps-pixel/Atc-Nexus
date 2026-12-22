@@ -398,6 +398,9 @@ export interface RangeValue {
   granularity: Granularity;
 }
 
+/** The range that details open with when no screen has chosen one. */
+export const DEFAULT_RANGE: RangeValue = { first: 0, last: 5, granularity: "month" };
+
 const month = (raw: string, fallback: number) => {
   const n = raw === "" ? fallback : Number(raw);
   return Number.isInteger(n) && n >= 0 && n <= 11 ? n : fallback;

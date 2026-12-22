@@ -9,10 +9,11 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { PageBody, PageHeader } from "@/layout/Page";
 import { formatDate, formatDateTime, formatQty } from "@/lib/format";
-import { usePlan } from "./api";
+import { DEFAULT_RANGE, usePlan } from "./api";
 import { type Approval, type OverlapChanges, type OverlapLine, type OverlapMaterial, type OverlapReview, type Suggestion, useOverlapChanges } from "./overlaps";
 import { usePanel } from "./panel";
 import { LinkButton, MiniTable, PlanError, QtyText, Segments, StatusBadge } from "./parts";
+import { ReasonDialog } from "./ReasonDialog";
 
 interface Start {
   material: OverlapMaterial;
@@ -35,7 +36,7 @@ export function OverlapPage() {
   const { groups, approvals } = review.data;
   const current = approvals.filter((a) => !a.removed_at);
   const removed = approvals.filter((a) => a.removed_at);
-  const order = (ref: string) => <LinkButton onClick={() => open({ kind: "order", ref, range: { first: 0, last: 5, granularity: "month" } })}>{ref}</LinkButton>;
+  const order = (ref: string) => <LinkButton onClick={() => open({ kind: "order", ref, range: DEFAULT_RANGE })}>{ref}</LinkButton>;
   const material = (a: Approval) => <>{a.code}<p className="text-xs text-muted">{formatQty(a.quantity)} {a.uom}</p></>;
   const orders = (a: Approval) => <div className="whitespace-nowrap"><p>Keeps the need: {order(a.keep_ref)} <span className="text-xs text-muted">row {a.keep_row}</span></p><p>Reduced: {order(a.reduce_ref)} <span className="text-xs text-muted">row {a.reduce_row}</span></p></div>;
   const who = (name: string | null, at: string | null) => <>{name}<p className="whitespace-nowrap text-xs text-muted">{formatDateTime(at)}</p></>;
@@ -180,29 +181,15 @@ function ApproveDialog({ material: m, suggestion: s, approve, onClose }: Start &
 }
 
 function RemoveDialog({ item, remove, onClose }: { item: Approval; remove: OverlapChanges["remove"]; onClose: () => void }) {
-  const [reason, setReason] = useState("");
   return (
-    <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent title="Remove this approval" description={`${item.reduce_ref} will need its full quantity of ${item.code} again. Everyone's numbers are recalculated.`}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            remove.mutate({ id: item.id, reason: reason.trim() }, {
-              onSuccess: () => {
-                toast.success("Approval removed. The planning numbers are being updated.");
-                onClose();
-              },
-            });
-          }}
-        >
-          <Field label="Reason" htmlFor="ov-reason"><Input id="ov-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} autoFocus /></Field>
-          {remove.isError && <p role="alert" className="mt-3 text-sm text-danger">{remove.error.message}</p>}
-          <DialogFooter>
-            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit" loading={remove.isPending} disabled={!reason.trim()}>Remove approval</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <ReasonDialog
+      title="Remove this approval"
+      description={`${item.reduce_ref} will need its full quantity of ${item.code} again. Everyone's numbers are recalculated.`}
+      action="Remove approval"
+      pending={remove.isPending}
+      error={remove.error}
+      onClose={onClose}
+      onSubmit={(reason) => remove.mutate({ id: item.id, reason }, { onSuccess: () => { toast.success("Approval removed. The planning numbers are being updated."); onClose(); } })}
+    />
   );
 }

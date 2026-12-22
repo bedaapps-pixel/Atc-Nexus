@@ -6,8 +6,6 @@ data gets a new revision.
 
 from __future__ import annotations
 
-import logging
-
 from django.db import transaction
 
 from apps.notifications import services as notify
@@ -20,8 +18,6 @@ from nexus_engine.readiness import Assessment, assess
 
 from . import exclusions, persist, queries
 from .models import RESULT_MODELS, ExclusionState, OrderReadiness, OverlapApproval
-
-log = logging.getLogger(__name__)
 
 
 def calculate(snap: SnapshotInput, excluded: frozenset[str]
