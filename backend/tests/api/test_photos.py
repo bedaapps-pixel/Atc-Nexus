@@ -1,6 +1,7 @@
 """Profile photos: what is accepted, what is kept of it, who may change and see it."""
 
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -110,3 +111,10 @@ def test_only_signed_in_people_see_photos_and_only_administrators_change_others(
     assert saved.status_code == 200 and saved.json()["photo"] == body["photo"]
     people = eng.get("/api/v1/tasks/people").json()["results"]
     assert {p["full_name"]: p["photo"] for p in people}["Eng2"] == body["photo"]
+
+
+def test_the_vulnerable_part_of_pillow_is_not_used():
+    """CI accepts CVE-2026-137940 (ImageMath) only because of this; see the audit step in ci.yml."""
+    backend = Path(photos.__file__).parents[2]
+    code = [f for folder in ("apps", "config", "nexus_engine") for f in (backend / folder).rglob("*.py")]
+    assert code and not [f for f in code if "ImageMath" in f.read_text(encoding="utf-8")]

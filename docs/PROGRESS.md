@@ -59,7 +59,7 @@
 - What `RELEASE_NOTES.md` lists under known limitations.
 
 - Phase 9 review done:
-  - Security: whole-application access and CSRF checks, simultaneous-change checks, dependency audit in CI (no known vulnerabilities in what production runs).
+  - Security: whole-application access and CSRF checks, simultaneous-change checks, dependency audit in CI (one accepted exception, in a part of Pillow that Nexus does not use; see DEPLOYMENT.md).
   - Fixed on the way: an expiring preview could overwrite a publication finishing at the same moment, and a batch whose worker was killed stayed "processing" for ever.
   - The worker cleans up every 30 minutes and reports its health; container logs are limited in size.
   - Encrypted backup and one-command restore, tested in CI; the guide covers restore practice, going back to an earlier version and monitoring.
