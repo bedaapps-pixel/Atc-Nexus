@@ -420,9 +420,9 @@ function PreviewBody({ batch: b }: { batch: BatchDetail }) {
           </ul>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancel</Button>
+              <Button variant="secondary" autoFocus>Cancel</Button>
             </DialogClose>
-            <Button onClick={doPublish} loading={publish.isPending}>Publish</Button>
+            <Button onClick={doPublish} loading={publish.isPending}>Publish to everyone</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,12 +1,16 @@
 import * as Popover from "@radix-ui/react-popover";
 import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
+import { Link } from "react-router";
 import { create } from "zustand";
 import { useMe } from "@/auth/session";
 import { Button } from "@/components/ui/button";
-import { daysOld, formatDate, formatDateTime } from "@/lib/format";
+import { daysOld, formatDate, formatDateTime, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type ActiveSnapshot, exclusionsPending, overlapsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
+
+/** Data older than this many days stands out, with a link to import for those who may. */
+const OLD_AFTER_DAYS = 3;
 
 /** Active snapshot for this tab; the first answer becomes the revision the tab shows. */
 export function useFreshness() {
@@ -34,6 +38,7 @@ const byText = (batch: ActiveBatch) => (batch.published_by ? ` by ${batch.publis
 /** The data on screen: when it was taken, which revision it is, and who published it when. */
 export function Freshness({ narrow, className }: { narrow?: boolean; className?: string }) {
   const { active, viewing } = useFreshness();
+  const mayImport = useMe().data?.capabilities.includes("publish_data");
   const last = useShown((s) => s.snapshot);
   const current = active && (viewing === null || active.revision === viewing) ? active : null;
   useEffect(() => {
@@ -45,23 +50,27 @@ export function Freshness({ narrow, className }: { narrow?: boolean; className?:
   const batch = shown.batch;
   if (!batch) return <p className={cn("text-xs text-muted", narrow && "text-center", className)}>No published data</p>;
   const age = daysOld(batch.snapshot_date);
+  const old = age > OLD_AFTER_DAYS;
   const by = byText(batch);
   return (
-    <Popover.Root>
-      <Popover.Trigger
-        data-testid="freshness"
-        aria-description="Open the details of the data on screen"
-        className={cn("block rounded text-left text-xs leading-4 text-muted hover:text-text max-lg:min-h-6", "whitespace-nowrap", narrow && "text-center text-[11px]", className)}
-      >
-        <span className="sr-only">Snapshot </span><span className={cn("num font-semibold text-text", narrow && "block")}>{formatDate(batch.snapshot_date)}</span>{!narrow && ", "}{age === 0 ? "taken today" : `${age} day${age === 1 ? "" : "s"} old`}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content sideOffset={6} collisionPadding={8} aria-label="Data on screen" className="z-50 max-w-80 space-y-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-[13px] shadow-pop">
-          <p>Stock, orders and receipts as they were on <span className="num font-semibold">{formatDate(batch.snapshot_date)}</span>.</p>
-          <p className="num text-muted">Revision {shown.revision}, {publishedText(batch)}{by}.</p>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+    <div className={cn("flex gap-x-2 text-xs leading-4", narrow && "flex-col items-center gap-y-0.5 text-[11px]", className)}>
+      <Popover.Root>
+        <Popover.Trigger
+          data-testid="freshness"
+          aria-description="Open the details of the data on screen"
+          className={cn("block whitespace-nowrap rounded text-left text-muted hover:text-text max-lg:min-h-6", narrow && "text-center")}
+        >
+          <span className="sr-only">Snapshot </span><span className={cn("num font-semibold text-text", narrow && "block")}>{formatDate(batch.snapshot_date)}</span>{!narrow && ", "}<span className={cn(old && "font-medium text-warning")}>{age === 0 ? "taken today" : `${plural(age, "day")} old`}</span>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content sideOffset={6} collisionPadding={8} aria-label="Data on screen" className="z-50 max-w-80 space-y-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-[13px] shadow-pop">
+            <p>Stock, orders and receipts as they were on <span className="num font-semibold">{formatDate(batch.snapshot_date)}</span>.</p>
+            <p className="num text-muted">Revision {shown.revision}, {publishedText(batch)}{by}.</p>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      {old && mayImport && <Link to="/data-center" aria-label="Import newer data" className="link relative self-center after:absolute after:-inset-x-1 after:-inset-y-1.5">Import</Link>}
+    </div>
   );
 }
 

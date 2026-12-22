@@ -133,10 +133,10 @@ export function HistoryPage() {
             </ul>
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="secondary">Cancel</Button>
+                <Button variant="secondary" autoFocus>Cancel</Button>
               </DialogClose>
               <Button onClick={doRestore} loading={restore.isPending}>
-                <RotateCcw /> Restore
+                <RotateCcw /> Restore for everyone
               </Button>
             </DialogFooter>
           </DialogContent>

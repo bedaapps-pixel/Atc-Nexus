@@ -122,7 +122,7 @@ describe("Reports", () => {
     await waitFor(() => expect(sent(calls, "/preview").at(-1)).toEqual({ ...defaults, columns: ["code", "period.demand", "on_hand"], group: "category" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     await user.type(screen.getByLabelText("Name"), "Weekly review");
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save report" }));
     expect(await screen.findByRole("heading", { name: "Weekly review" })).toBeInTheDocument();
     expect(router.state.location.search).toBe("?saved=7&report=shortages");
     expect(screen.getByLabelText("Group rows by")).toHaveValue("category");

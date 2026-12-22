@@ -79,3 +79,6 @@
 - Overlap approval (C7, A14) and transfer comparison (C35, A43) done, GitHub issue 11. Choices where the prompt is silent: approval by Super Admin, or by an Engineer with the permission; earlier approvals are offered again on newer data; a task can be created from a comparison.
 - Real 16 December export: one sale line overlaps (22 orders, 4 materials). An approval recalculates everything in about 12 s, and removing it restores every result exactly. Comparisons take up to 1.4 s.
 - Tests: 285 backend, 59 frontend unit, 103-check browser e2e.
+- Material Plan redesign done in four phases (GitHub issue 20): what is short, when and what to do; counts that filter; Material Explorer merged in; "Data issue" orders split by cause. Then the age of the data and clearer dialogs. No engine or readiness change: totals and workbooks for the 16 December export equal those from before, apart from added columns.
+- On that export, for six months, 3,682 orders are "Data issue". An unconfirmed delivery is the only cause of 2,631, of which 877 have nothing else blocking them. It is one of the causes of 454 more. 578 have an incoming quantity that does not match, and 19 have no component lines.
+- Tests: 323 backend, 86 frontend unit, 123-check browser e2e.

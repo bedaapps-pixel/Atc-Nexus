@@ -3,7 +3,7 @@
 Nexus reads Odoo Excel exports and answers four questions: what is in stock, what is missing, which orders can start, and what to buy or chase. It never changes anything in Odoo.
 
 ## Read this first
-- **Snapshot Date** is the day the exports were taken. Every date and overdue calculation uses it, not today's date.
+- **Snapshot Date** is the day the exports were taken. Every date and overdue calculation uses it, not today's date. It stands in the menu with its age; the age turns orange after 3 days, because deliveries and stock have moved on since.
 - **Revision** goes up each time data is published or restored. When someone publishes, a banner asks you to refresh.
 - **—** means unknown. It never means zero.
 - A filter hides rows. It never moves stock from one order to another.
