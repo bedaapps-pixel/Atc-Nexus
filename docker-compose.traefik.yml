@@ -1,0 +1,37 @@
+# Added to docker-compose.yml on a server whose Traefik (for example Coolify's) already serves ports 80 and 443.
+# Switched on by COMPOSE_FILE in .env; see docs/DEPLOYMENT.md, section 3.
+# Limits: a plant-size import peaks near 350 MB in the worker.
+services:
+  db:
+    mem_limit: 768m
+  redis:
+    mem_limit: 256m
+  backend:
+    mem_limit: 1g
+    cpus: 1.5
+  worker:
+    mem_limit: 1536m
+    cpus: 1
+  nexus-web:
+    mem_limit: 128m
+    ports: !reset []
+    networks: [default, proxy]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-coolify}
+      traefik.http.middlewares.atc-nexus-https.redirectscheme.scheme: https
+      traefik.http.routers.atc-nexus-http.entrypoints: http
+      traefik.http.routers.atc-nexus-http.rule: Host(`${NEXUS_DOMAIN:?set NEXUS_DOMAIN in .env}`)
+      traefik.http.routers.atc-nexus-http.middlewares: atc-nexus-https
+      traefik.http.routers.atc-nexus-http.service: atc-nexus
+      traefik.http.routers.atc-nexus.entrypoints: https
+      traefik.http.routers.atc-nexus.rule: Host(`${NEXUS_DOMAIN}`)
+      traefik.http.routers.atc-nexus.tls: "true"
+      traefik.http.routers.atc-nexus.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.atc-nexus.service: atc-nexus
+      traefik.http.services.atc-nexus.loadbalancer.server.port: "80"
+
+networks:
+  proxy:
+    external: true
+    name: ${TRAEFIK_NETWORK:-coolify}

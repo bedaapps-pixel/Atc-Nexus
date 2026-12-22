@@ -25,7 +25,7 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # paste as DJANG
 Edit `.env`: `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS=nexus.plant.local`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://nexus.plant.local`, a strong `POSTGRES_PASSWORD`. Keep `DJANGO_DEBUG=0`, `DJANGO_SECURE_COOKIES=1`, `DJANGO_BEHIND_TLS_PROXY=1`.
 
 ## 3. HTTPS in front of the stack
-The `web` container is published on `127.0.0.1:8080` (`NEXUS_HTTP_BIND`, `NEXUS_HTTP_PORT`). Terminate TLS with the host's Nginx (or the plant's reverse proxy) and forward to it:
+The `nexus-web` container is published on `127.0.0.1:8080` (`NEXUS_HTTP_BIND`, `NEXUS_HTTP_PORT`). Terminate TLS with the host's Nginx (or the plant's reverse proxy) and forward to it:
 
 ```nginx
 server {
@@ -45,6 +45,15 @@ server {
 server { listen 80; server_name nexus.plant.local; return 301 https://$host$request_uri; }
 ```
 Keep `NEXUS_PROXY_COUNT=2` (this proxy plus the web container) so audit addresses and sign-in limits use the real client address. After a week without problems, set `DJANGO_HSTS_SECONDS=31536000`.
+
+### Behind an existing Traefik (Coolify server)
+On a server where Coolify's Traefik already owns ports 80 and 443, skip the Nginx above and the firewall change, and add to `.env`:
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.traefik.yml
+NEXUS_DOMAIN=nexus.example.com
+TRAEFIK_NETWORK=coolify
+```
+`docker-compose.traefik.yml` publishes no port, attaches only the web container to Traefik's network, asks for a Let's Encrypt certificate and limits the memory of every container so the other applications keep theirs. The DNS record must exist before the first start. Every command in this guide works unchanged, because Compose reads `COMPOSE_FILE` from `.env`.
 
 ## 4. Start
 ```bash

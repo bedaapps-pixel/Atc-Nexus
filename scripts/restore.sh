@@ -20,7 +20,7 @@ decrypt "$FROM/files.tgz.gpg" | tar tzf - >/dev/null
 echo "Backup is complete and the key opens it (application version $(cat "$FROM/version.txt"))."
 
 trap 'echo "The restore did not finish. The application is stopped; fix the cause and run the restore again." >&2' ERR
-docker compose stop web worker backend
+docker compose stop nexus-web worker backend
 docker compose up -d --wait db redis
 # One transaction: a restore that fails leaves the current database as it was. Starting from an empty schema also
 # removes tables that a newer version added, so this works for going back to an earlier version.
