@@ -1,4 +1,4 @@
-# ATC Nexus — Material Intelligence
+# Nexus — Material Intelligence
 
 Material planning and decision-support platform built on Odoo Excel exports for transformer, substation and meter-box manufacturing.
 

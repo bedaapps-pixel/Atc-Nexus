@@ -1,6 +1,6 @@
 # Project Understanding
 
-ATC Nexus turns Odoo Excel exports into a material plan for the planning department of a manufacturer of transformers, substations and meter boxes. Odoo records transactions. Nexus only reads exports and never reserves, issues, purchases or reschedules anything in Odoo.
+Nexus turns Odoo Excel exports into a material plan for the planning department of a manufacturer of transformers, substations and meter boxes. Odoo records transactions. Nexus only reads exports and never reserves, issues, purchases or reschedules anything in Odoo.
 
 ## Questions the platform answers
 | Decision | What the user must be able to see |

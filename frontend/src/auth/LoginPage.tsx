@@ -41,7 +41,7 @@ export function LoginPage() {
   });
 
   return (
-    <AuthLayout title="Sign in" subtitle="Material planning for ATC production">
+    <AuthLayout title="Sign in" subtitle="Material planning for production">
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {error && (
           <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
@@ -69,7 +69,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2.5">
           <img src="/favicon.svg" alt="" className="size-9" />
-          <span className="text-xl font-semibold tracking-tight">ATC Nexus</span>
+          <span className="text-xl font-semibold tracking-tight">Nexus</span>
         </div>
         <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
           <h1 className="text-lg font-semibold">{title}</h1>

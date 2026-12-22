@@ -26,7 +26,7 @@ export function TopBar() {
         <ol className="flex items-center gap-1.5 truncate text-sm">
           {current && <li className="hidden text-muted sm:block">{current.section}</li>}
           {current && <li className="hidden text-muted sm:block" aria-hidden>/</li>}
-          <li className="truncate font-medium" aria-current="page">{current?.label ?? "ATC Nexus"}</li>
+          <li className="truncate font-medium" aria-current="page">{current?.label ?? "Nexus"}</li>
         </ol>
       </nav>
 

@@ -17,7 +17,7 @@ export function Sidebar({ items, collapsed, onToggle, onNavigate }: Props) {
     <nav aria-label="Main" className="flex h-full flex-col bg-sidebar text-sidebar-fg">
       <div className={cn("flex h-14 items-center gap-2.5 border-b border-white/10 px-4", collapsed && "justify-center px-0")}>
         <img src="/favicon.svg" alt="" className="size-7" />
-        {!collapsed && <span className="text-[15px] font-semibold tracking-tight text-white">ATC Nexus</span>}
+        {!collapsed && <span className="text-[15px] font-semibold tracking-tight text-white">Nexus</span>}
       </div>
       <div className="flex-1 overflow-y-auto py-3">
         {sections.map((section) => (
