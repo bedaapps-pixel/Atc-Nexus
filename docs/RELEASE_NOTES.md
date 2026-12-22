@@ -4,7 +4,7 @@
 - **Profile photo**: add, change or remove your own in Settings. It shows in the menu, the list of users and the tasks. Super Admins can change any photo. Pictures are made small and square, and hidden details such as the place they were taken are removed.
 - **Errors** (Settings → System → View errors, Super Admins): every unexpected failure of the server, the background work and the browsers, once each, with a count, the technical trace and Open or Resolved. Super Admins get a notification for a new error or one that came back. Nothing leaves the server.
 - A screen that fails says so and leaves the menu usable.
-- Screens load when they are first opened, so the first page has about a quarter less to load. After an update of the site, an open page renews itself when needed.
+- Screens load when they are first opened, so the first page has about a quarter less to load. Files and data are sent compressed, at about a third of their size, and "Loading Nexus" shows until the first screen is ready. After an update of the site, an open page renews itself when needed.
 - No calculation change.
 
 ## Redesign — 22 December 2026
