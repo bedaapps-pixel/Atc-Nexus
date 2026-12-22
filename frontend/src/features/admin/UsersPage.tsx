@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckCircle2, KeyRound, MoreHorizontal, Pencil, Plus, Search, UserCheck, UserX, XCircle } from "lucide-react";
+import { CheckCircle2, KeyRound, MoreHorizontal, Pencil, Plus, UserCheck, UserX, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useMe } from "@/auth/session";
@@ -10,8 +10,8 @@ import { DataTable } from "@/components/ui/data-table";
 import { Toolbar } from "@/components/ui/toolbar";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { SearchBox, Toggle } from "@/features/planning/parts";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -134,7 +134,7 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
-        title="Users"
+        title="Users & Permissions"
         description="Named local accounts, roles and individual permissions."
         actions={
           <Button onClick={() => { setEditing(undefined); setFormOpen(true); }}>
@@ -144,14 +144,8 @@ export function UsersPage() {
       />
       <Workspace className="lg:basis-auto">
         <Toolbar>
-          <div className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name or department" aria-label="Filter users" className="pl-7" />
-          </div>
-          <label className="flex items-center gap-1.5 text-[13px]">
-            <input type="checkbox" className="size-3.5 accent-action" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-            Show inactive
-          </label>
+          <SearchBox label="Filter users" placeholder="Name or department" value={query} onChange={setQuery} />
+          <Toggle label="Show inactive" on={showInactive} onChange={setShowInactive} />
           <span className="num ml-auto text-xs text-muted">{rows.length} of {users.data?.length ?? 0}</span>
         </Toolbar>
         {users.isPending ? (

@@ -23,7 +23,7 @@ describe("Menu", () => {
   });
 
   it("shows only what the user may open", () => {
-    expect(visibleNav(["participate_tasks"]).map((i) => i.label)).toEqual(["My Tasks", "Team Tasks", "Data Center", "Settings"]);
+    expect(visibleNav(["participate_tasks"]).map((i) => i.label)).toEqual(["My Tasks", "Data Center", "Team Tasks", "Settings"]);
   });
 });
 

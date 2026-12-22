@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Status } from "@/features/planning/api";
 import type { Page } from "@/features/admin/api";
 import { api, ApiError } from "@/lib/api";
 import { useViewedRevision } from "@/lib/revision";
@@ -157,7 +158,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   classification: "Classification reference",
 };
 
-export const READINESS: { key: string; label: string; tone: "success" | "info" | "warning" | "danger" | "issue" | "neutral" }[] = [
+export const READINESS: { key: Status; label: string; tone: "success" | "info" | "warning" | "danger" | "issue" | "neutral" }[] = [
   { key: "ready_now", label: "Ready now", tone: "success" },
   { key: "covered_by_incoming", label: "Covered by incoming", tone: "info" },
   { key: "late_material", label: "Late material", tone: "warning" },

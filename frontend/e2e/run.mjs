@@ -61,7 +61,7 @@ try {
   await owner.screenshot({ path: `${SHOTS}/overview-light.png` });
 
   console.log("Create an engineer");
-  await owner.getByRole("link", { name: "Users" }).click();
+  await owner.getByRole("link", { name: "Users & Permissions" }).click();
   await owner.getByRole("button", { name: "New user" }).click();
   const dialog = owner.getByRole("dialog");
   await dialog.getByLabel("Username").fill("eng.one");
@@ -82,7 +82,7 @@ try {
   await signIn(eng, "eng.one", temp);
   await setPassword(eng, temp, "Engineer-Pass-2026");
   await eng.getByRole("navigation", { name: "Main" }).waitFor();
-  ok((await eng.getByRole("link", { name: "Users" }).count()) === 0, "engineer does not see administration");
+  ok((await eng.getByRole("link", { name: "Users & Permissions" }).count()) === 0, "engineer does not see administration");
   await eng.goto(`${BASE}/admin/users`);
   await see(eng.getByText("You do not have access to this page"), "direct admin URL shows no access");
   const status = await eng.evaluate(async () => (await fetch("/api/v1/users/")).status);
@@ -116,7 +116,7 @@ try {
   await eng.getByRole("button", { name: /^Publish$/ }).click();
   await eng.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
   await see(eng.getByText("Published as revision 1."), "first publication is revision 1");
-  await see(eng.getByTestId("snapshot-chip"), "top bar shows the active snapshot");
+  await see(eng.getByTestId("freshness"), "top bar shows the active snapshot");
 
   console.log("Data quality bound to the revision");
   await owner.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
@@ -177,8 +177,8 @@ try {
 
   console.log("Overview");
   await owner.getByRole("link", { name: "Overview" }).click();
-  const figures = owner.getByRole("list", { name: "Orders by readiness" });
-  await see(figures, "the orders are counted by readiness");
+  const figures = owner.getByRole("list", { name: "Key figures" });
+  await see(figures, "the key figures are listed");
   await owner.screenshot({ path: `${SHOTS}/overview-light.png`, fullPage: true });
   const figure = figures.getByRole("link", { name: /Ready now/ });
   const readyOrders = Number((await figure.innerText()).match(/\d+/)[0]);
@@ -187,7 +187,7 @@ try {
   await owner.locator("tbody tr").first().waitFor();
   ok(readyOrders > 0 && (await owner.locator("tbody tr").count()) === readyOrders, `the figure opens exactly its ${readyOrders} orders`);
   await eng.goto(`${BASE}/`);
-  await see(eng.getByRole("list", { name: "Orders by readiness" }), "every user has the Overview");
+  await see(eng.getByRole("list", { name: "Key figures" }), "every user has the Overview");
   await eng.screenshot({ path: `${SHOTS}/overview-dark.png`, fullPage: true });
 
   console.log("Search, favorites and quick filters");
@@ -215,7 +215,7 @@ try {
   await owner.keyboard.press("Escape");
   await owner.goto(`${BASE}/`);
   await see(owner.getByRole("heading", { name: "My favorites" }), "and listed on the Overview");
-  const quick = owner.getByRole("region", { name: "Quick filters" }).getByRole("link", { name: /^One blocking material/ });
+  const quick = owner.getByRole("list", { name: "Action center" }).getByRole("link", { name: /^One blocking material/ });
   const waiting = Number((await quick.innerText()).match(/\d+/)[0]);
   await quick.click();
   await owner.waitForURL(/one_blocker=1/);
@@ -260,7 +260,7 @@ try {
   await owner.goto(`${BASE}/shortages?last=2`);
   await owner.locator("tbody tr").first().waitFor();
   await excel(owner, "Shortage Analysis");
-  await owner.getByRole("link", { name: "Reports" }).click();
+  await owner.getByRole("link", { name: "Reports", exact: true }).click();
   await owner.getByRole("button", { name: "Procurement Meeting" }).click();
   await see(owner.getByRole("rowheader").first(), "the meeting list has a section per supplier");
   await owner.getByLabel("Group rows by").selectOption({ label: "Group by action" });
@@ -357,8 +357,8 @@ try {
   const mobile = await phone.newPage();
   await signIn(mobile, "owner", "Owner-Final-Pass-2026");
   await mobile.getByRole("button", { name: "Open navigation" }).click();
-  await mobile.getByRole("dialog").getByRole("link", { name: "Users" }).click();
-  await mobile.getByRole("heading", { name: "Users" }).waitFor();
+  await mobile.getByRole("dialog").getByRole("link", { name: "Users & Permissions" }).click();
+  await mobile.getByRole("heading", { name: "Users & Permissions" }).waitFor();
   await mobile.getByLabel("Show inactive").check();
   await mobile.getByText("Engineer One").waitFor();
   ok(true, "mobile drawer navigation works");
@@ -368,7 +368,7 @@ try {
   await mobile.screenshot({ path: `${SHOTS}/data-center-mobile.png`, fullPage: true });
 
   await mobile.goto(`${BASE}/`);
-  await see(mobile.getByRole("list", { name: "Orders by readiness" }), "the Overview works on a phone");
+  await see(mobile.getByRole("list", { name: "Key figures" }), "the Overview works on a phone");
   ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and fits its width");
   await mobile.screenshot({ path: `${SHOTS}/overview-mobile.png`, fullPage: true });
   for (const path of ["material-plan", "shortages", "procurement", "tasks", "reports", "explorer", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings"]) {

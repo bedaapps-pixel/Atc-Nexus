@@ -62,7 +62,7 @@ export function SidePanel() {
             {stack.length > 1 && <Button variant="ghost" size="icon" onClick={back} aria-label="Back"><ArrowLeft /></Button>}
             <div className="min-w-0 flex-1 px-1">
               <p className="truncate text-xs text-muted">{t.kind}</p>
-              <DialogPrimitive.Title className="code truncate text-base font-semibold leading-6">{t.title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="truncate text-base font-semibold leading-6">{t.title}</DialogPrimitive.Title>
             </div>
             <CopyButton value={t.copy} />
             {entry.kind === "order" && <FavoriteButton item={{ kind: "order", key: entry.ref }} label={entry.ref} />}

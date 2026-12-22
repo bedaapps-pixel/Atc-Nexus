@@ -1,6 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/ibm-plex-sans/wdth.css";
-@import "@fontsource/poppins/latin-600.css";
+@import "@fontsource-variable/inter/wght.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -36,10 +35,6 @@
   --fill-uncovered: #c81e1e;
   --fill-issue: #7c3aed;
   --excel: #107c41;
-  --frame: #f5f7f6;
-  --frame-fg: #4f5a56;
-  --frame-hover: #e7ece9;
-  --frame-active: #ffffff;
   --scrim: rgb(14 20 17 / 0.45);
   --shadow-popover: 0 1px 2px rgb(14 20 17 / 0.08), 0 8px 24px -4px rgb(14 20 17 / 0.18);
 }
@@ -50,8 +45,6 @@
   --action-hover: #ffffff;
   --action-fg: #121614;
   --primary: #5cc78f;
-  --brand: #1a8150;
-  --brand-fg: #ffffff;
   --bg: #0e1110;
   --surface: #151918;
   --surface-2: #1d2220;
@@ -75,10 +68,6 @@
   --fill-uncovered: #d94141;
   --fill-issue: #9b7bf5;
   --excel: #1a8048;
-  --frame: #0e1110;
-  --frame-fg: #a3aea9;
-  --frame-hover: #1b201e;
-  --frame-active: #1d2220;
   --scrim: rgb(0 0 0 / 0.6);
   --shadow-popover: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -4px rgb(0 0 0 / 0.6);
 }
@@ -105,14 +94,9 @@
   --color-data-issue: var(--data-issue);
   --color-neutral: var(--neutral);
   --color-excel: var(--excel);
-  --color-frame: var(--frame);
-  --color-frame-fg: var(--frame-fg);
-  --color-frame-hover: var(--frame-hover);
-  --color-frame-active: var(--frame-active);
   --color-scrim: var(--scrim);
   --shadow-pop: var(--shadow-popover);
-  --font-display: "Poppins", "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 @layer base {
@@ -146,6 +130,9 @@
   .num {
     font-variant-numeric: tabular-nums;
   }
+  input[type="checkbox"] {
+    accent-color: var(--action);
+  }
 }
 
 /* A name, code or number that opens its record: ink with a quiet rule, green when pointed at. */
@@ -160,16 +147,10 @@
   }
 }
 
-/* Material, order and PO codes: narrower letters so long codes fit, and a marked zero to tell 0 from O. */
-@utility code {
-  font-stretch: 88%;
-  font-feature-settings: "zero";
-}
-
 /* Native select with the same chevron on every system. */
 @utility select-chevron {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b8aa0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7671' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.5rem center;
 }

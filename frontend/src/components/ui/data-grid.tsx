@@ -230,7 +230,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                   <input
                     type="checkbox"
                     aria-label="Select all rows on this page"
-                    className="size-3.5 align-middle accent-action"
+                    className="size-3.5 align-middle"
                     disabled={rows.length === 0}
                     checked={rows.length > 0 && selected.length === rows.length}
                     ref={(el) => { if (el) el.indeterminate = selected.length > 0 && selected.length < rows.length; }}
@@ -303,7 +303,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                   <tr className="group/row">
                     {selectable && (
                       <td className={cn("sticky left-0 z-10 border-b border-border text-center", tint)}>
-                        <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle accent-action" checked={isChosen} onChange={() => toggle(key)} />
+                        <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle" checked={isChosen} onChange={() => toggle(key)} />
                       </td>
                     )}
                     {expanded && (
@@ -409,7 +409,7 @@ function ColumnMenu<T>({ columns, isHidden, saved, save }: { columns: GridColumn
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
-                    className="size-4 accent-action"
+                    className="size-4"
                     checked={!isHidden(c)}
                     disabled={c.pinned}
                     onChange={(e) => save({ ...saved, hidden: { ...saved.hidden, [familyOf(c)]: !e.target.checked } })}

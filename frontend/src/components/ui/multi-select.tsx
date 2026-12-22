@@ -43,7 +43,7 @@ export function MultiSelect({ label, options, value, onChange }: Props) {
               <label key={o.value} className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
                 <input
                   type="checkbox"
-                  className="mt-0.5 size-4 shrink-0 accent-action"
+                  className="mt-0.5 size-4 shrink-0"
                   checked={value.includes(o.value)}
                   onChange={(e) => onChange(e.target.checked ? [...value, o.value] : value.filter((v) => v !== o.value))}
                 />

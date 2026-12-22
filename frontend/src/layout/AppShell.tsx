@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import { useMe } from "@/auth/session";
+import { ToolbarScope } from "@/components/ui/toolbar";
 import { StaleBanner } from "@/features/datacenter/Freshness";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -29,11 +30,11 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex min-h-full bg-frame lg:h-dvh lg:overflow-hidden">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2 focus:text-text">
+    <div className="flex min-h-full bg-bg lg:h-dvh lg:overflow-hidden">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2">
         Skip to content
       </a>
-      <aside className={cn("hidden shrink-0 transition-[width] duration-200 lg:block", collapsed ? "w-14" : "w-56")}>
+      <aside className={cn("hidden shrink-0 transition-[width] duration-200 lg:block", collapsed ? "w-20" : "w-56")}>
         <Sidebar items={items} collapsed={collapsed} onToggle={toggle} />
       </aside>
 
@@ -50,9 +51,9 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" tabIndex={-1} className="flex flex-1 flex-col border-t border-border bg-surface outline-none lg:min-h-0 lg:overflow-y-auto lg:rounded-tl-xl lg:border-l">
+        <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
           <StaleBanner />
-          <Outlet />
+          <ToolbarScope><Outlet /></ToolbarScope>
         </main>
       </div>
       <CommandPalette />

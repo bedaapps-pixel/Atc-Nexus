@@ -141,7 +141,7 @@ function AddDialog({ initial, onClose }: { initial: Search; onClose: () => void 
               {found.data.map((c) => (
                 <li key={c.code} className="border-b border-border last:border-0">
                   <label className="flex items-start gap-2 px-3 py-2 text-sm">
-                    <input type="checkbox" className="mt-0.5 size-4 accent-action" checked={c.excluded || !off.has(c.code)} disabled={c.excluded} onChange={() => toggle(c.code)} />
+                    <input type="checkbox" className="mt-0.5 size-4" checked={c.excluded || !off.has(c.code)} disabled={c.excluded} onChange={() => toggle(c.code)} />
                     <span className="min-w-0 flex-1"><span className="font-medium">{c.code}</span> <span className="text-muted">{c.name}</span></span>
                     {c.excluded ? <Badge>Excluded</Badge> : <span className="num shrink-0 text-xs text-muted">{c.order_count} order lines</span>}
                   </label>

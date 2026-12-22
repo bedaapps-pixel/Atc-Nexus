@@ -1,9 +1,8 @@
-import { DatabaseZap, RefreshCw } from "lucide-react";
-import { useEffect } from "react";
+import { RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useMe } from "@/auth/session";
 import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { daysOld, formatDate, formatDateTime } from "@/lib/format";
 import { exclusionsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
 
 /** Active snapshot for this tab; the first answer becomes the revision the tab shows. */
@@ -22,33 +21,21 @@ export function useFreshness() {
   return { active: active.data, viewing, stale };
 }
 
-export function SnapshotChip() {
+/** The data on screen: when it was taken, which revision it is, and who published it when. */
+export function Freshness() {
   const { active, viewing } = useFreshness();
-  const batch = active?.batch;
-  if (!active) return null;
-  if (!batch) {
-    return (
-      <Tooltip content="No planning data has been published yet">
-        <span className="hidden items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] sm:inline-flex" tabIndex={0}>
-          <DatabaseZap className="size-3.5" aria-hidden /> No published data
-        </span>
-      </Tooltip>
-    );
-  }
+  const [shown, setShown] = useState(active);
+  // While newer data waits behind the refresh banner, this keeps describing the data still on screen.
+  if (active && active !== shown && (!shown || active.revision === viewing)) setShown(active);
+  if (!shown) return null;
+  const batch = shown.batch;
+  if (!batch) return <p className="hidden pr-2 text-xs text-muted sm:block">No published data</p>;
+  const age = daysOld(batch.snapshot_date);
   return (
-    <Tooltip
-      content={`Publication ${batch.publication}, revision ${viewing ?? active.revision}. Published ${formatDateTime(batch.published_at)}${batch.published_by ? ` by ${batch.published_by}` : ""}.`}
-    >
-      <span
-        className="hidden items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] sm:inline-flex"
-        tabIndex={0}
-        data-testid="snapshot-chip"
-      >
-        <DatabaseZap className="size-3.5 text-brand" aria-hidden />
-        <span className="max-xl:sr-only">Snapshot</span>
-        <span className="num font-medium text-text">{formatDate(batch.snapshot_date)}</span>
-      </span>
-    </Tooltip>
+    <div data-testid="freshness" className="hidden whitespace-nowrap pr-2 text-right text-xs leading-4 text-muted sm:block md:border-r md:border-border md:pr-4">
+      <p>Snapshot <span className="num font-semibold text-text">{formatDate(batch.snapshot_date)}</span>, {age === 0 ? "taken today" : `${age} day${age === 1 ? "" : "s"} old`}</p>
+      <p className="num hidden lg:block">Revision {shown.revision}, published {formatDateTime(batch.published_at)}{batch.published_by && <span className="hidden xl:inline"> by {batch.published_by}</span>}</p>
+    </div>
   );
 }
 

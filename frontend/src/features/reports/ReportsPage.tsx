@@ -1,10 +1,11 @@
-import { Download, FileSpreadsheet, RotateCcw, Save, Trash2 } from "lucide-react";
+import { Download, FileSpreadsheet, RotateCcw, Save, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
-import { ErrorState, Spinner } from "@/components/ui/states";
+import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { useFacets, useFilters } from "@/features/planning/api";
 import { PlanError } from "@/features/planning/parts";
@@ -35,7 +36,15 @@ export function ReportsPage() {
   if (reports.isPending || saved.isPending) return <Spinner />;
   if (reports.isError || saved.isError) return <ErrorState message={((reports.error ?? saved.error) as Error).message} onRetry={() => { void reports.refetch(); void saved.refetch(); }} />;
 
-  const current = saved.data.find((s) => String(s.id) === url.get("saved"));
+  const savedOnly = url.get("view") === "saved";
+  const current = saved.data.find((s) => String(s.id) === url.get("saved")) ?? (savedOnly ? saved.data[0] : undefined);
+  if (savedOnly && !current) {
+    return (
+      <EmptyState icon={<Star />} title="No saved reports yet">
+        Open <Link to="/reports" className="link">Reports</Link>, choose the columns, filters and period, and select Save. It is listed here, and only you see it.
+      </EmptyState>
+    );
+  }
   const report = reports.data.find((r) => r.id === (current?.report ?? url.get("report"))) ?? reports.data[0]!;
   const sections = [...new Set(reports.data.map((r) => r.section))];
   const item = (key: string | number, label: string, title: string, on: boolean, go: () => void) => (
@@ -57,7 +66,7 @@ export function ReportsPage() {
             {saved.data.length === 0 && <p className="mt-1 px-2 text-[13px] text-muted">Adjust a report and select Save to keep it here.</p>}
             <ul className="mt-1">{saved.data.map((s) => item(s.id, s.name, reports.data.find((r) => r.id === s.report)?.title ?? s.name, s.id === current?.id, () => url.set({ saved: String(s.id), report: null })))}</ul>
           </div>
-          {sections.map((section) => (
+          {!savedOnly && sections.map((section) => (
             <div key={section}>
               <h2 className="px-2 text-xs font-medium text-muted">{section}</h2>
               <ul className="mt-1">{reports.data.filter((r) => r.section === section).map((r) => item(r.id, r.title, r.description, !current && r.id === report.id, () => url.set({ report: r.id, saved: null })))}</ul>
@@ -104,7 +113,6 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
   return (
     <>
       <PageHeader
-        title="Reports"
         description="Choose a report, adjust it, and download every matching record."
         actions={
           <Button variant="excel" loading={excel.busy} disabled={!excel.ready} onClick={() => void excel.start(report.id, config, title)}>

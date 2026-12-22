@@ -15,7 +15,6 @@ export function DataCenterLayout() {
   return (
     <>
       <PageHeader
-        title="Data Center"
         description="Upload the Odoo exports, review the calculated preview, publish it, and track data quality."
         tabs={
           <nav aria-label="Data Center sections" className="flex gap-5 overflow-x-auto">

@@ -87,7 +87,7 @@ export function ReadinessPage() {
       <PageHeader title="MO Readiness" description="Which open orders have their materials. Machine, labour and capacity are not evaluated." actions={<ExportButton report={oneBlocker ? "last-missing" : "mo-readiness"} period={range} sort={sort} filters={filters.pick(oneBlocker ? KEYS.filter((k) => k !== "one_blocker") : KEYS)} />} />
       <StatFilter
         label="Filter by readiness"
-        options={READINESS.map((r) => ({ key: r.key, label: r.label, count: counts[r.key as Status] ?? 0, icon: <StatusIcon status={r.key as Status} /> }))}
+        options={READINESS.map((r) => ({ key: r.key, label: r.label, count: counts[r.key] ?? 0, icon: <StatusIcon status={r.key} /> }))}
         isOn={(key) => statuses.includes(key)}
         onToggle={(key) => filters.set({ status: statuses.includes(key) ? statuses.filter((x) => x !== key) : [...statuses, key] })}
       />

@@ -1,82 +1,199 @@
+import { CircleCheck, CircleX, Clock, type LucideIcon, ShieldQuestion, ShoppingCart, Zap } from "lucide-react";
 import { Link } from "react-router";
-import { Spinner } from "@/components/ui/states";
-import { useActiveSnapshot } from "@/features/datacenter/api";
+import { Card, Spinner } from "@/components/ui/states";
+import { ACTION_LABEL, formatCount, READINESS } from "@/features/datacenter/api";
 import { favoriteUrl, useFavorites } from "@/features/favorites/api";
-import { rangeOf, type RangeValue, useFilters } from "@/features/planning/api";
+import { rangeOf, type RangeValue, type Status, useFilters } from "@/features/planning/api";
 import { usePanel } from "@/features/planning/panel";
-import { ActionBadge, LinkButton, MiniTable, PlanError, QtyText, RangePicker, StatusBadge } from "@/features/planning/parts";
+import { ActionBadge, LinkButton, MiniTable, PlanError, QtyText, RangePicker, StatusBadge, StatusIcon } from "@/features/planning/parts";
 import { ExportButton } from "@/features/reports/ExportButton";
-import { PageBody, PageHeader } from "@/layout/Page";
-import { formatDate, formatDateTime, PLANT_TIME_ZONE } from "@/lib/format";
+import { PageHeader } from "@/layout/Page";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { type KpiAction, listUrl, type Overview, useOverview } from "./api";
+import { listUrl, type Overview, useOverview } from "./api";
+import { STATUS_COLOR } from "./colors";
 import { QUICK_FILTERS } from "./quickFilters";
-import { ReadinessBand } from "./ReadinessBand";
 import { ReadinessChart } from "./ReadinessChart";
 
-const n = (v: number) => v.toLocaleString("en-US");
-const plural = (count: number, one: string) => `${n(count)} ${one}${count === 1 ? "" : "s"}`;
+const plural = (count: number, one: string) => `${formatCount(count)} ${one}${count === 1 ? "" : "s"}`;
 
-function snapshotAge(date: string): string {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: PLANT_TIME_ZONE }).format(new Date());
-  const days = Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000);
-  return days <= 0 ? "taken today" : `${plural(days, "day")} old`;
+/** Never rounds a few orders to 0% or almost all of them to 100%. */
+function shareText(share: number): string {
+  if (share > 0 && share < 1) return "<1%";
+  if (share > 99 && share < 100) return ">99%";
+  return `${Math.round(share)}%`;
 }
 
-function Freshness() {
-  const active = useActiveSnapshot().data;
-  if (!active?.batch) return null;
-  const b = active.batch;
+function Panel({ title, note, children, className }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
   return (
-    <>
-      Snapshot of <span className="font-medium text-text">{formatDate(b.snapshot_date)}</span>, {snapshotAge(b.snapshot_date)}. Revision {active.revision}{b.published_at ? `, published ${formatDateTime(b.published_at)}` : ""}{b.published_by ? ` by ${b.published_by}` : ""}.
-    </>
+    <Card className={cn("flex min-w-0 flex-col px-4 py-3", className)}>
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {note && <p className="text-xs text-muted">{note}</p>}
+      </div>
+      {children}
+    </Card>
   );
 }
 
-function Block({ title, note, children, className }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={cn("min-w-0", className)}>
-      <h2 className="text-[15px] font-semibold">{title}</h2>
-      {note && <p className="text-xs leading-5 text-muted">{note}</p>}
-      <div className="mt-2">{children}</div>
-    </section>
-  );
+interface Props {
+  data: Overview;
+  range: RangeValue;
 }
 
-const row = "-mx-2 flex items-baseline gap-3 rounded-md px-2 py-1.5 text-[13px] hover:bg-surface-2";
-
-/** What to buy, chase and check. The counts of both lists open the records behind them. */
-function Attention({ data, range }: { data: Overview; range: RangeValue }) {
-  const actions: { label: string; action: KpiAction }[] = [
-    { label: "Purchase required", action: "purchase" },
-    { label: "Late delivery", action: "late" },
-    { label: "Expedite delivery", action: "expedite" },
-    { label: "QC hold review", action: "qc_review" },
+function Kpis({ data, range }: Props) {
+  const order = (status: Status) => ({ value: data.status_counts[status] ?? 0, unit: "order", to: listUrl("/mo-readiness", range, { status }) });
+  const material = (action: keyof Overview["material_counts"]) => ({ value: data.material_counts[action], unit: "material", to: listUrl("/shortages", range, { action }) });
+  const items: { label: string; icon: LucideIcon; color: string; value: number; unit: string; to: string }[] = [
+    { label: "Ready now", icon: CircleCheck, color: "text-success", ...order("ready_now") },
+    { label: "Uncovered shortage", icon: CircleX, color: "text-danger", ...order("uncovered_shortage") },
+    { label: "Purchase required", icon: ShoppingCart, color: "text-danger", ...material("purchase") },
+    { label: "Expedite delivery", icon: Zap, color: "text-covered", ...material("expedite") },
+    { label: "Late delivery", icon: Clock, color: "text-warning", ...material("late") },
+    { label: "QC hold review", icon: ShieldQuestion, color: "text-neutral", ...material("qc_review") },
   ];
   return (
-    <Block title="Needs attention" note="A material can need several actions, so these figures overlap.">
-      <ul aria-label="Materials needing action">
-        {actions.map((a) => (
-          <li key={a.action}>
-            <Link to={listUrl("/shortages", range, { action: a.action })} className={row}>
-              <span className="flex-1 font-medium">{a.label}</span>{" "}
-              <span className="num text-lg font-semibold leading-5">{n(data.material_counts[a.action])}</span>{" "}
-              <span className="w-16 text-xs text-muted">{data.material_counts[a.action] === 1 ? "material" : "materials"}</span>
+    <ul aria-label="Key figures" className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3 xl:grid-cols-6">
+      {items.map(({ icon: Icon, ...k }) => (
+        <li key={k.label}>
+          <Link to={k.to} className="block h-full bg-surface px-4 py-2.5 -outline-offset-2 hover:bg-surface-2">
+            <span className="flex items-center gap-1.5 text-[13px] text-muted"><Icon className={cn("size-3.5 shrink-0", k.color)} strokeWidth={2.25} aria-hidden />{k.label}</span>
+            <span className="num text-[26px] font-semibold leading-8 tracking-[-0.03em]">{formatCount(k.value)}</span>{" "}
+            <span className="text-xs text-muted">{k.value === 1 ? k.unit : `${k.unit}s`}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The open issues someone can act on today, each with the next step and the list behind its number. */
+function ActionCenter({ data, range }: Props) {
+  return (
+    <Panel title="Action center" className="pb-0 xl:flex-1">
+      <ul aria-label="Action center" className="-mx-4 flex flex-1 flex-col divide-y divide-border border-t border-border">
+        {QUICK_FILTERS.map((f) => {
+          if (!f.todo) return null;
+          const count = f.count(data);
+          return (
+            <li key={f.label} className="flex flex-1">
+              <Link to={f.to(range)} title={f.hint} className="flex min-h-16 flex-1 items-center gap-3 px-4 py-2 -outline-offset-2 hover:bg-surface-2">
+                <span aria-hidden className="h-9 w-1 shrink-0 rounded-full" style={{ background: count ? f.todo.color : "var(--border)" }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium leading-[18px]">{f.label}</span>{" "}
+                  <span className="block text-xs leading-4 text-muted">{count ? f.todo.step : "Nothing to do now"}</span>
+                </span>{" "}
+                <span className={cn("num text-[17px] font-semibold", !count && "text-muted")}>{formatCount(count)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+const CRITICAL = 7;
+
+function CriticalMaterials({ data, range }: Props) {
+  const open = usePanel((s) => s.open);
+  const top = data.critical.slice(0, CRITICAL);
+  return (
+    <Panel title="Critical materials" note="Most affected orders first, then the earliest requirement">
+      <div className="-mx-2.5">
+        <MiniTable
+          bare
+          caption="Critical materials"
+          rows={top}
+          rowKey={(c) => `${c.code} ${c.uom}`}
+          empty="No material needs action in this period."
+          columns={[
+            { header: "Material", cell: (c) => <><LinkButton onClick={() => open({ kind: "material", code: c.code, uom: c.uom, range })}>{c.code}</LinkButton>{c.name && c.name !== c.code && <p className="max-w-52 truncate text-xs leading-4 text-muted 2xl:max-w-96" title={c.name}>{c.name}</p>}</> },
+            {
+              header: "Required action",
+              cell: (c) => (
+                <Link to={listUrl("/shortages", range, { search: c.code })} aria-label={`Shortage details for ${c.code}`} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded hover:underline">
+                  <ActionBadge action={c.action} />{c.actions.length > 1 && <span className="text-xs text-muted" title={c.actions.slice(1).map((a) => ACTION_LABEL[a]).join(", ")}>+{c.actions.length - 1}</span>}
+                </Link>
+              ),
+            },
+            { header: "Quantity", right: true, cell: (c) => (c.quantity === null ? "—" : <><QtyText value={c.quantity} /> <span className="inline-block max-w-14 truncate align-bottom text-xs leading-5 text-muted 2xl:max-w-none" title={c.uom}>{c.uom}</span></>) },
+            { header: "Orders", right: true, cell: (c) => <Link className="link" to={listUrl("/mo-readiness", range, { material: c.code })} aria-label={`${plural(c.affected_count, "order")} affected by ${c.code}`}>{formatCount(c.affected_count)}</Link> },
+            { header: "First needed", cell: (c) => <span className="num whitespace-nowrap">{formatDate(c.earliest_need)}</span> },
+          ]}
+        />
+      </div>
+      {data.materials_total > top.length && <Link className="link mt-2 w-fit text-[13px]" to={listUrl("/shortages", range, {})}>See all {formatCount(data.materials_total)} materials</Link>}
+    </Panel>
+  );
+}
+
+function Distribution({ data, range }: Props) {
+  const rows = READINESS.map((s) => ({ ...s, count: data.status_counts[s.key] ?? 0 }));
+  return (
+    <Panel title="Readiness distribution" note={plural(data.orders_total, "order")}>
+      <div aria-hidden className="mb-2 flex h-4 gap-0.5 overflow-hidden rounded">
+        {rows.map((s) => s.count > 0 && <span key={s.key} className="min-w-1" style={{ flex: `${s.count} 0 0px`, background: STATUS_COLOR[s.key] }} />)}
+      </div>
+      <ul className="-mx-2">
+        {rows.map((s) => (
+          <li key={s.key}>
+            <Link to={listUrl("/mo-readiness", range, { status: s.key })} className="flex items-center gap-2 rounded px-2 py-1 text-[13px] hover:bg-surface-2 pointer-coarse:py-2">
+              <StatusIcon status={s.key} />
+              <span className="flex-1">{s.label}</span>{" "}
+              <span className="num font-semibold">{formatCount(s.count)}</span>{" "}
+              <span className="num w-10 text-right text-xs text-muted">{shareText(data.orders_total ? (s.count / data.orders_total) * 100 : 0)}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <section aria-label="Quick filters" className="mt-2 border-t border-border pt-2">
-        {QUICK_FILTERS.filter((f) => !f.repeats).map((f) => (
-          <Link key={f.label} to={f.to(range)} title={f.hint} className={row}>
-            <span className="flex-1">{f.label}</span>{" "}
-            <span className="num font-semibold">{n(f.count(data))}</span>{" "}
-            <span className="w-16 text-xs text-muted">{f.count(data) === 1 ? f.unit : `${f.unit}s`}</span>
-          </Link>
-        ))}
-      </section>
-    </Block>
+    </Panel>
+  );
+}
+
+const SUPPLIERS = 8;
+
+function Suppliers({ data, range }: Props) {
+  const top = data.suppliers.slice(0, SUPPLIERS);
+  const none = range.first > 0 ? "Overdue deliveries are counted in the snapshot month, which is not in this period." : "No overdue deliveries in this period.";
+  return (
+    <Panel title="Overdue suppliers" note="By late receipts" className="xl:flex-1">
+      {top.length === 0 ? <p className="text-[13px] text-muted">{none}</p> : (
+        <ol className="-mx-2">
+          {top.map((s) => (
+            <li key={s.supplier}>
+              <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier })} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded px-2 py-0.5 text-[13px] hover:bg-surface-2">
+                <span className="truncate" title={s.supplier}>{s.supplier}</span>{" "}
+                <span className="num font-semibold" title={plural(s.receipts, "late receipt")}>{formatCount(s.receipts)}</span>{" "}
+                <span className="num col-span-2 text-xs text-muted">Up to {plural(s.max_days, "day")} late, {plural(s.orders, "order")}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      {data.supplier_count > top.length && <Link className="link mt-1.5 w-fit text-[13px]" to={listUrl("/procurement", range, { action: "late" })}>See all {formatCount(data.supplier_count)} suppliers</Link>}
+    </Panel>
+  );
+}
+
+function Exposure({ data, range }: Props) {
+  const cell = (origin: string, action: "late" | "expedite", count: number) => <Link className="link" to={listUrl("/procurement", range, { origin, action })} aria-label={`${origin}, ${action}: ${count}`}>{formatCount(count)}</Link>;
+  return (
+    <Panel title="Local and import exposure" note="Receipts to chase">
+      <div className="-mx-2.5">
+        <MiniTable
+          bare
+          caption="Receipts to chase by origin"
+          rows={data.exposure}
+          rowKey={(x) => x.origin}
+          columns={[
+            { header: "Origin", cell: (x) => <Link className="link" to={listUrl("/procurement", range, { origin: x.origin })}>{x.origin}</Link> },
+            { header: "Late", right: true, cell: (x) => cell(x.origin, "late", x.late) },
+            { header: "Expedite", right: true, cell: (x) => cell(x.origin, "expedite", x.expedite) },
+          ]}
+        />
+      </div>
+    </Panel>
   );
 }
 
@@ -84,110 +201,55 @@ function MyFavorites() {
   const favorites = useFavorites().data ?? [];
   if (favorites.length === 0) return null;
   return (
-    <Block title="My favorites" note="Only you see these. Select the star of a material, order or report to add or remove it.">
-      <ul className="grid max-h-60 gap-1 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+    <Panel title="My favorites" note="Only you see these">
+      <ul className="-mx-2 grid max-h-60 gap-x-4 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
         {favorites.map((f) => (
-          <li key={f.id} className="flex min-w-0 items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
+          <li key={f.id} className="flex min-w-0 items-center gap-2 rounded px-2 py-1 text-[13px] hover:bg-surface-2">
             {f.available ? <Link to={favoriteUrl(f)} className="link shrink-0">{f.label}</Link> : <span className="shrink-0">{f.label}</span>}
             <span className="min-w-0 flex-1 truncate text-xs text-muted" title={f.note}>{f.available ? f.note : "Not in the active data"}</span>
             {f.status && <StatusBadge status={f.status} />}
           </li>
         ))}
       </ul>
-    </Block>
+    </Panel>
   );
 }
 
 export function OverviewPage() {
   const filters = useFilters();
-  const range = rangeOf(filters);
-  const at = { first: range.first, last: range.last, granularity: "month" as const };
-  const open = usePanel((s) => s.open);
+  const chosen = rangeOf(filters);
+  const range: RangeValue = { first: chosen.first, last: chosen.last, granularity: "month" };
   const query = useOverview(range);
   const data = query.data;
 
   return (
     <>
       <PageHeader
-        title="Overview"
-        description={<Freshness />}
-        actions={
-          <>
-            <RangePicker range={range} filters={filters} granularity={false} />
-            <ExportButton report="shortages" title="Materials needing action" period={at} />
-          </>
-        }
+        description={data && `${plural(data.materials_total, "material")} need${data.materials_total === 1 ? "s" : ""} action in this period. One material can need several actions, so the counts overlap.`}
+        actions={<><RangePicker range={chosen} filters={filters} granularity={false} /><ExportButton report="shortages" title="Materials needing action" period={range} /></>}
       />
       {query.isPending ? <Spinner label="Calculating this period" /> : query.isError || !data ? <PlanError error={query.error} onRetry={() => query.refetch()} /> : (
-        <PageBody className={cn("space-y-7", query.isPlaceholderData && "opacity-60")}>
-          <ReadinessBand data={data} range={at} />
-          <div className="grid gap-x-10 gap-y-7 border-t border-border pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            <Attention data={data} range={at} />
-            <Block title="Orders by Start month" note="Past or missing Start dates count in the snapshot month. Select a segment to see its orders.">
-              <ReadinessChart months={data.months} />
-            </Block>
+        <div aria-busy={query.isPlaceholderData || undefined} className={cn("flex flex-1 flex-col gap-3 p-3", query.isPlaceholderData && "opacity-60")}>
+          <Kpis data={data} range={range} />
+          <div className="grid gap-3 lg:grid-cols-2 xl:flex-1 xl:grid-cols-[17rem_minmax(0,1fr)_18rem]">
+            <div className="flex min-w-0 flex-col gap-3">
+              <ActionCenter data={data} range={range} />
+              <Exposure data={data} range={range} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-3 lg:max-xl:order-first lg:max-xl:col-span-2">
+              <CriticalMaterials data={data} range={range} />
+              <Panel title="Monthly material readiness" note="Orders by Start month. Past or missing dates count in the snapshot month." className="xl:flex-1">
+                <ReadinessChart months={data.months} />
+              </Panel>
+            </div>
+            <div className="flex min-w-0 flex-col gap-3">
+              <Distribution data={data} range={range} />
+              <Suppliers data={data} range={range} />
+            </div>
           </div>
           <MyFavorites />
-          <Block title="Critical materials" note="Ranked by the number of affected orders, then by the earliest requirement.">
-            <MiniTable
-              caption="Critical materials"
-              rows={data.critical}
-              rowKey={(c) => `${c.code} ${c.uom}`}
-              empty="No material needs action in this period."
-              columns={[
-                { header: "Material code", cell: (c) => <LinkButton onClick={() => open({ kind: "material", code: c.code, uom: c.uom, range: at })}>{c.code}</LinkButton> },
-                { header: "Description", cell: (c) => <span className="block max-w-72 truncate" title={c.name}>{c.name || "—"}</span> },
-                { header: "Required action", cell: (c) => <span className="flex items-center gap-1.5 whitespace-nowrap"><ActionBadge action={c.action} />{c.actions.length > 1 && <span className="text-xs text-muted">and {c.actions.length - 1} more</span>}</span> },
-                { header: "Action quantity", right: true, cell: (c) => (c.quantity === null ? "—" : <QtyText value={c.quantity} />) },
-                { header: "Unit", cell: (c) => c.uom },
-                { header: "Affected orders", right: true, cell: (c) => <Link className="link" to={listUrl("/mo-readiness", at, { material: c.code })}>{n(c.affected_count)}</Link> },
-                { header: "Earliest requirement", cell: (c) => <span className="num whitespace-nowrap">{formatDate(c.earliest_need)}</span> },
-                { header: "Details", cell: (c) => <Link className="link whitespace-nowrap" to={listUrl("/shortages", at, { search: c.code })} aria-label={`Shortage details for ${c.code}`}>View</Link> },
-              ]}
-            />
-            {data.materials_total > data.critical.length && <Link className="link mt-3 inline-block text-[13px]" to={listUrl("/shortages", at, {})}>See all {n(data.materials_total)} materials</Link>}
-          </Block>
-          <div className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <Block title="Suppliers with overdue deliveries" note={at.first > 0 ? "Overdue deliveries are counted in the snapshot month, which is not in this period." : "By number of overdue receipts. Quantities are not added because units differ."}>
-              <Suppliers data={data} range={at} />
-            </Block>
-            <Block title="Local and import deliveries" note="Receipts to chase, by supplier country.">
-              <MiniTable
-                caption="Receipts to chase by origin"
-                rows={data.exposure}
-                rowKey={(x) => x.origin}
-                columns={[
-                  { header: "Origin", cell: (x) => <Link className="link" to={listUrl("/procurement", at, { origin: x.origin })}>{x.origin}</Link> },
-                  { header: "Late", right: true, cell: (x) => <Link className="link" to={listUrl("/procurement", at, { origin: x.origin, action: "late" })} aria-label={`${x.origin}, late: ${x.late}`}>{n(x.late)}</Link> },
-                  { header: "Expedite", right: true, cell: (x) => <Link className="link" to={listUrl("/procurement", at, { origin: x.origin, action: "expedite" })} aria-label={`${x.origin}, expedite: ${x.expedite}`}>{n(x.expedite)}</Link> },
-                ]}
-              />
-            </Block>
-          </div>
-        </PageBody>
+        </div>
       )}
-    </>
-  );
-}
-
-function Suppliers({ data, range }: { data: Overview; range: RangeValue }) {
-  if (data.suppliers.length === 0) return <p className="text-sm text-muted">No overdue deliveries in this period.</p>;
-  const max = data.suppliers[0]!.receipts;
-  return (
-    <>
-      <ol className="-mx-2">
-        {data.suppliers.map((s) => (
-          <li key={s.supplier}>
-            <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier })} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded-md px-2 py-1.5 text-[13px] hover:bg-surface-2">
-              <span className="truncate" title={s.supplier}>{s.supplier}</span>{" "}
-              <span className="num font-medium">{plural(s.receipts, "receipt")}</span>{" "}
-              <span aria-hidden className="mt-1.5 h-1.5 self-start rounded-full bg-surface-2"><span className="block h-full rounded-full bg-warning" style={{ width: `${(s.receipts / max) * 100}%` }} /></span>
-              <span className="num text-xs text-muted">up to {plural(s.max_days, "day")} late, {plural(s.orders, "order")}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
-      {data.supplier_count > data.suppliers.length && <Link className="link mt-2 inline-block text-[13px]" to={listUrl("/procurement", range, { action: "late" })}>See all {n(data.supplier_count)} suppliers</Link>}
     </>
   );
 }

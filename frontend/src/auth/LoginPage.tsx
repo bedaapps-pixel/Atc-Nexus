@@ -69,10 +69,10 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
     <div className="flex min-h-full flex-col bg-surface">
       <header className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-6 sm:px-10">
         <LogoMark className="h-6 text-text" />
-        <span className="font-display text-xl font-semibold tracking-[-0.02em]">Nexus</span>
+        <span className="text-xl font-semibold tracking-[-0.02em]">Nexus</span>
       </header>
       <main className="mx-auto w-full max-w-[24rem] px-6 pb-16 pt-[clamp(2.5rem,14vh,9rem)]">
-        <h1 className="font-display text-[28px] font-semibold leading-9 tracking-[-0.02em]">{title}</h1>
+        <h1 className="text-[28px] font-semibold leading-9 tracking-[-0.02em]">{title}</h1>
         {subtitle && <p className="mt-1 text-[15px] text-muted">{subtitle}</p>}
         <div className="mt-8">{children}</div>
       </main>

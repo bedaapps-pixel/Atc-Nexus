@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
-import type { Status } from "@/features/planning/api";
 import { StatusIcon } from "@/features/planning/parts";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { type HistoryBatch, READINESS, formatCount, useHistory, useRestore } from "./api";
@@ -75,7 +74,7 @@ export function HistoryPage() {
                     <span className="flex flex-wrap gap-x-3 gap-y-1">
                       {READINESS.filter((r) => b.summary.readiness?.[r.key]).map((r) => (
                         <span key={r.key} title={r.label} className="inline-flex items-center gap-1">
-                          <StatusIcon status={r.key as Status} />
+                          <StatusIcon status={r.key} />
                           <span className="sr-only">{r.label}</span>
                           <span className="num">{formatCount(b.summary.readiness?.[r.key])}</span>
                         </span>

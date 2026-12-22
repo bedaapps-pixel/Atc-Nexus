@@ -147,7 +147,7 @@ export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", b
           {rows.map((row, i) => (
             <tr key={rowKey(row, i)} className="border-b border-border last:border-0 hover:bg-surface-2">
               {columns.map((c) => (
-                <td key={c.header} className={cn("px-2.5 py-1.5 align-top", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
+                <td key={c.header} className={cn("px-2.5 py-1 align-top leading-5", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
               ))}
             </tr>
           ))}
@@ -295,7 +295,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
   return (
     <div role="group" aria-label={label} className="flex w-fit rounded-md bg-neutral/12 p-0.5">
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cn("h-7 whitespace-nowrap rounded px-2.5 text-[13px] pointer-coarse:h-9", value === o.value ? "bg-surface font-medium text-text shadow-[0_1px_2px_rgb(16_36_62/0.18)]" : "text-muted hover:text-text")}>
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cn("h-7 whitespace-nowrap rounded px-2.5 text-[13px] pointer-coarse:h-9", value === o.value ? "bg-surface font-medium text-text shadow-[0_1px_2px_rgb(14_20_17/0.18)]" : "text-muted hover:text-text")}>
           {o.label}
         </button>
       ))}
@@ -306,7 +306,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
 export function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap px-1 text-[13px] pointer-coarse:h-10">
-      <input type="checkbox" className="size-3.5 accent-action" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="size-3.5" checked={on} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );
