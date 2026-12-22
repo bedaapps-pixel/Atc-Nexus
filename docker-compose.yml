@@ -50,6 +50,10 @@ services:
       POSTGRES_HOST: db
       REDIS_URL: redis://redis:6379/0
       RUN_MIGRATIONS: "1"
+    networks:
+      default:
+        # A name of its own: the web container can also be on a shared proxy network with other applications.
+        aliases: [nexus-backend]
     healthcheck:
       test: ["CMD", "python", "docker/healthcheck.py"]
       interval: 10s
@@ -70,7 +74,7 @@ services:
       start_period: 30s
       retries: 3
 
-  web:
+  nexus-web:
     build: ./frontend
     ports:
       # Loopback by default: HTTPS is terminated by a proxy on the host (docs/DEPLOYMENT.md).
