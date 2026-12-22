@@ -32,6 +32,11 @@ export function formatDate(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? UNKNOWN : dateOnly.format(d);
 }
 
+const monthOnly = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** The month of a date without a time, for example "Dec 2026". */
+export const formatMonth = (value: string) => monthOnly.format(new Date(`${value}T12:00:00Z`));
+
 /** Whole days from a snapshot date to today, both in plant time. */
 export function daysOld(date: string): number {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: PLANT_TIME_ZONE }).format(new Date());

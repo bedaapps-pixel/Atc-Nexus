@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formatQty } from "@/lib/format";
 import { forgetViewedRevision } from "@/lib/revision";
 import { admin, engineer, mockFetch, renderApp } from "@/test/utils";
-import type { MaterialRow, OrderRow, PeriodCell } from "./api";
+import type { OrderRow, PlanPeriod, PlanRow } from "./api";
 import { usePanel } from "./panel";
 
 const active = {
@@ -17,12 +17,14 @@ const periods = [
   { start: "2026-12-01", end: "2026-12-31", label: "Dec 2026", month: "2026-12-01" },
   { start: "2027-01-01", end: "2027-01-31", label: "Jan 2027", month: "2027-01-01" },
 ];
-const cell = (start: string, closing: string | null, over: Partial<PeriodCell> = {}): PeriodCell => ({
-  start, opening: "0", demand: "10", backlog: "0", incoming: "0", incoming_dated: "0", incoming_conditional: "0", closing, shortage: closing === null ? null : "0", deferred_out: "0", ...over,
+const cell = (start: string, closing: string | null, over: Partial<PlanPeriod> = {}): PlanPeriod => ({
+  start, opening: "0", demand: "10", backlog: "0", incoming: "0", incoming_dated: "0", incoming_conditional: "0", closing, shortage: closing === null ? null : "0", deferred_out: "0",
+  state: closing !== null && Number(closing) < 0 ? "short" : null, ...over,
 });
-const material = (code: string, over: Partial<MaterialRow> = {}): MaterialRow => ({
+const material = (code: string, over: Partial<PlanRow> = {}): PlanRow => ({
   code, uom: "M", name: `${code} name`, category: "Raw Material / Wire", on_hand: "100.0000", hold: "0", opening: "100", allocated_stock: "80", stock_left: "20", status: "ok", reasons: [], supply_flags: [],
   excluded: false, demand_total: "20", uncovered: "0", order_count: 1, incoming: "5", incoming_conditional: "5", earliest_start: "2026-12-10",
+  first_short: "2026-12-01", most_short: "-5880.4133", most_short_month: "2027-01-01", actions: ["purchase", "late"],
   periods: [cell("2026-12-01", "-0.0004", { incoming: "5", incoming_conditional: "5" }), cell("2027-01-01", "-5880.4133")], ...over,
 });
 const order: OrderRow = {
@@ -32,6 +34,7 @@ const order: OrderRow = {
 };
 const explanation = {
   ...cell("2027-01-01", "-5880.4133"), code: "CAB", uom: "M", name: "Cable", label: "Jan 2027", end: "2027-01-31", first_period: false, on_hand: "100", hold: "0", demand_count: 1,
+  overdue_total: "5", closing_confirmed: "-5885.4133",
   demand_lines: [{ order_ref: "PF01/MO/1", row: 7, start: "2027-01-04", required: "10", backlog: false }], receipt_lines: [], stock_rows: [], files: { mo: "mo.xlsx" }, rule_version: "1",
 };
 const line = (code: string, status: string) => ({
@@ -51,7 +54,7 @@ function serve(me = engineer, extra: (url: string, init?: RequestInit) => { stat
       "/auth/me": me,
       "/snapshots/active": active,
       "/plan/facets": { categories: ["Raw Material / Wire"], uoms: ["M", "KG"], groups: ["Power"], sec_items: [], states: ["Confirmed"], suppliers: [] },
-      "/plan/materials": { count: 2, results: [material("CAB"), material("GHOST", { on_hand: null, opening: null, status: "unknown_stock", reasons: ["No inventory row"], periods: [cell("2026-12-01", null), cell("2027-01-01", null)] })], periods },
+      "/plan/materials": { count: 2, results: [material("CAB"), material("GHOST", { on_hand: null, opening: null, status: "unknown_stock", reasons: ["No inventory row"], first_short: null, most_short: null, most_short_month: null, actions: ["data_issue"], periods: [cell("2026-12-01", null), cell("2027-01-01", null)] })], periods },
       "/plan/material/period": explanation,
       "/plan/orders": { count: 1, results: [order], status_counts: { uncovered_shortage: 1 } },
       "/plan/order": orderDetail,
@@ -76,38 +79,90 @@ describe("quantities", () => {
 });
 
 describe("Material Plan", () => {
-  it("groups periods, marks unknown stock and overdue supply", async () => {
+  it("opens on what is short, when, and what to do, with one balance per period", async () => {
+    const calls = serve();
+    renderApp("/material-plan");
+    expect(await screen.findByRole("columnheader", { name: /^Jan 2027/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).filter(Boolean)).toEqual(["Material", "Unit", "Available", "First short", "Most short", "Action", "Dec 2026", "Jan 2027"]);
+    expect(screen.getByRole("button", { name: "CAB first short month: Dec 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CAB most short, Jan 2027: -5,880.41" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Follow-up of CAB: Purchase, Late delivery" })).toHaveAttribute("href", expect.stringContaining("group=CAB%7CM"));
+    expect(screen.getByRole("button", { name: "GHOST Dec 2026 balance: unknown" })).toHaveTextContent("—");
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+    // The page asks for its own order; without that, the list keeps the order every other reader gets.
+    expect(new URL(calls.find((c) => c.url.includes("/plan/materials"))!.url, "http://x").searchParams.get("sort")).toBe("attention");
+  });
+
+  it("says short or not confirmed once per run, and never shows an unconfirmed balance as a plain number", async () => {
+    const run = (code: string, states: PlanPeriod["state"][]) => material(code, { periods: states.map((state, i) => cell(months[i]!.start, state === "short" ? "-4" : "7", { state })) });
+    const months = [...periods, { start: "2027-02-01", end: "2027-02-28", label: "Feb 2027", month: "2027-02-01" }];
+    serve(engineer, (url) => (url.includes("/plan/materials") ? { status: 200, body: { count: 3, periods: months, results: [run("A", ["short", "short", null]), run("B", ["not_confirmed", "not_confirmed", "short"]), run("C", [null, null, null])] } } : undefined));
+    renderApp("/material-plan");
+    const balance = (name: string) => screen.getByRole("button", { name });
+    expect(await screen.findByRole("button", { name: "A Dec 2026 balance: -4, short" })).toHaveTextContent("-4short");
+    expect(balance("A Jan 2027 balance: -4, short")).toHaveTextContent(/^-4$/);
+    expect(balance("A Jan 2027 balance: -4, short").querySelector(".rounded-full")).toBeNull(); // no dot either
+    expect(balance("A Feb 2027 balance: 7").querySelector(".text-warning, .text-danger")).toBeNull();
+    expect(balance("B Dec 2026 balance: 7, not confirmed")).toHaveTextContent("7not confirmed");
+    expect(balance("B Jan 2027 balance: 7, not confirmed")).toHaveTextContent(/^7$/);
+    expect(balance("B Jan 2027 balance: 7, not confirmed").querySelector(".text-warning")).not.toBeNull();
+    expect(balance("B Feb 2027 balance: -4, short")).toHaveTextContent("-4short");
+    expect(balance("C Dec 2026 balance: 7")).toHaveTextContent(/^7$/);
+  });
+
+  it("names the month as earlier when the shortage began before the period", async () => {
+    serve(engineer, (url) => (url.includes("/plan/materials") ? { status: 200, body: { count: 1, periods, results: [material("CAB", { first_short: null })] } } : undefined));
+    renderApp("/material-plan?first=1");
+    expect(await screen.findByRole("button", { name: "CAB first short month: Earlier" })).toBeInTheDocument();
+  });
+
+  it("keeps every other quantity in the Columns menu, with overdue supply in words", async () => {
     serve();
     renderApp("/material-plan");
-    expect(await screen.findByRole("columnheader", { name: "Jan 2027" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "CAB Dec 2026 balance: -<0.01" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "GHOST Dec 2026 balance: unknown" })).toHaveTextContent("—");
-    expect(screen.getByRole("button", { name: /CAB Dec 2026 incoming: 5, includes overdue supply/ })).toBeInTheDocument();
-    expect(screen.getByText("Unknown")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await screen.findByRole("columnheader", { name: /^Jan 2027/ });
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    for (const name of ["Description", "Category", "On hand", "QC hold", "Allocated stock", "Total demand", "Total incoming", "Total conditional", "Uncovered", "Opening by period", "Demand by period", "Conditional by period", "Shortage by period"]) {
+      expect(screen.getByRole("checkbox", { name })).not.toBeChecked();
+    }
+    await user.click(screen.getByRole("checkbox", { name: "Incoming by period" }));
+    expect(screen.getByRole("button", { name: /CAB Dec 2026 incoming: 5, includes overdue supply/ })).toHaveTextContent("5not confirmed");
+    expect(screen.getAllByRole("columnheader", { name: /^Balance/ })).toHaveLength(2); // each month now groups two columns
+  });
+
+  it("offers a way out when nothing matches", async () => {
+    serve(engineer, (url) => (url.includes("/plan/materials") ? { status: 200, body: { count: 0, periods, results: [] } } : undefined));
+    const { router } = renderApp("/material-plan?search=zzz&uom=KG");
+    const user = userEvent.setup();
+    const empty = (await screen.findByText("No material matches these filters")).parentElement!;
+    await user.click(within(empty).getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(router.state.location.search).toBe(""));
   });
 
   it("sends filters and multi-column sort bound to the viewed revision", async () => {
     const calls = serve();
     const { router } = renderApp("/material-plan?uom=M&uom=KG&first=1&last=3");
     const user = userEvent.setup();
-    await screen.findByRole("columnheader", { name: "Jan 2027" });
-    await user.click(screen.getByRole("button", { name: "On hand" }));
+    await screen.findByRole("columnheader", { name: /^Jan 2027/ });
+    await user.click(screen.getByRole("button", { name: "Available" }));
     await user.keyboard("{Shift>}");
-    await user.click(screen.getByRole("button", { name: "Category", description: /adds a second sort/ }));
+    await user.click(screen.getByRole("button", { name: "Unit", description: /adds a second sort/ }));
     await user.keyboard("{/Shift}");
-    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("sort")).toBe("on_hand,category"));
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("sort")).toBe("opening,uom"));
     const last = new URL(calls.filter((c) => c.url.includes("/plan/materials")).at(-1)!.url, "http://x").searchParams;
     expect(last.getAll("uom")).toEqual(["M", "KG"]);
-    expect([last.get("revision"), last.get("first"), last.get("last"), last.get("sort")]).toEqual(["4", "1", "3", "on_hand,category"]);
+    expect([last.get("revision"), last.get("first"), last.get("last"), last.get("sort")]).toEqual(["4", "1", "3", "opening,uom"]);
   });
 
   it("explains a quantity, drills to the order and comes back", async () => {
     serve();
     renderApp("/material-plan");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "CAB Jan 2027 balance: -5,880.41" }));
+    await user.click(await screen.findByRole("button", { name: "CAB Jan 2027 balance: -5,880.41, short" }));
     const panel = await screen.findByRole("dialog");
     expect(await within(panel).findByText("Balance carried in")).toBeInTheDocument();
+    // The last line of the sum is the number that was selected.
+    expect(within(within(panel).getByRole("table", { name: "Balance calculation" })).getAllByRole("row").at(-1)).toHaveTextContent("Closing balance -5,880.41 M");
     await user.click(within(panel).getByRole("button", { name: "PF01/MO/1" }));
     expect(await within(panel).findByText("Blocking materials (1)")).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: "CAB" })).not.toBeInTheDocument();
@@ -116,22 +171,22 @@ describe("Material Plan", () => {
     await user.click(within(panel).getByRole("button", { name: "Back" }));
     expect(await within(panel).findByText("Balance carried in")).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.getByRole("button", { name: "CAB Jan 2027 balance: -5,880.41" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "CAB Jan 2027 balance: -5,880.41, short" })).toHaveFocus());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("remembers hidden columns", async () => {
+  it("remembers chosen columns", async () => {
     serve();
     const first = renderApp("/material-plan");
     const user = userEvent.setup();
-    await screen.findByRole("columnheader", { name: "Jan 2027" });
+    await screen.findByRole("columnheader", { name: /^Jan 2027/ });
     await user.click(screen.getByRole("button", { name: "Columns" }));
     await user.click(screen.getByRole("checkbox", { name: "Demand by period" }));
-    expect(screen.queryByRole("button", { name: "CAB Jan 2027 demand: 10" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CAB Jan 2027 demand: 10" })).toBeInTheDocument();
     first.unmount();
     renderApp("/material-plan");
-    await screen.findByRole("columnheader", { name: "Jan 2027" });
-    expect(screen.queryByRole("button", { name: "CAB Jan 2027 demand: 10" })).not.toBeInTheDocument();
+    await screen.findByRole("columnheader", { name: /^Jan 2027/ });
+    expect(screen.getByRole("button", { name: "CAB Jan 2027 demand: 10" })).toBeInTheDocument();
   });
 
   it("copies the codes of the chosen rows", async () => {

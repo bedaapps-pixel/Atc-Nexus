@@ -1,46 +1,55 @@
 import { Spinner } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, formatQty } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { type PeriodExplanation, type Qty, type RangeValue, usePlan } from "./api";
-import type { PanelEntry } from "./panel";
-import { LinkButton, MiniTable, PlanError, QtyText, Section, UsableDate } from "./parts";
+import { type PeriodExplanation, type RangeValue, receiptName, usePlan } from "./api";
+import type { PanelEntry, PeriodMeasure } from "./panel";
+import { LinkButton, MiniTable, PlanError, QtyButton, QtyText, Section, UsableDate } from "./parts";
+import { openingSteps } from "./materialSums";
+import { minus, Sum, type SumStep } from "./Sum";
 
-/** How one period's balance was made, with the source rows behind it. */
-export function PeriodView({ code, uom, start, range, go }: { code: string; uom: string; start: string; range: RangeValue; go: (entry: PanelEntry) => void }) {
+export const MEASURE_NAME: Record<PeriodMeasure, string> = { opening: "Opening balance", demand: "Demand", incoming: "Incoming", incoming_dated: "Confirmed incoming", incoming_conditional: "Conditional incoming", shortage: "Shortage", closing: "Balance" };
+
+function stepsFor(e: PeriodExplanation, measure: PeriodMeasure): SumStep[] {
+  const opening: SumStep[] = e.first_period ? openingSteps(e) : [{ label: "Balance carried in", value: e.opening, strong: true }];
+  const confirmed: SumStep = { label: "Confirmed incoming", value: e.incoming_dated, sign: "+" };
+  const conditional: SumStep = { label: "Conditional incoming (overdue, not confirmed)", value: e.incoming_conditional, sign: "+" };
+  const receipts = (overdue: boolean): SumStep[] => e.receipt_lines.filter((r) => r.overdue === overdue).map((r) => ({ label: receiptName(r), value: r.qty, sign: "+" }));
+  switch (measure) {
+    case "opening": return opening;
+    case "demand": return [{ label: "Orders that start in this period", value: minus(e.demand, e.backlog) }, { label: "Orders whose Start date has passed", value: e.backlog, sign: "+" }, { label: "Demand", value: e.demand }];
+    case "incoming": return [{ ...confirmed, sign: undefined }, conditional, { label: "Incoming", value: e.incoming }];
+    case "incoming_dated": return [...receipts(false), { ...confirmed, sign: undefined }];
+    case "incoming_conditional": return [...receipts(true), { ...conditional, sign: undefined }];
+    case "shortage": return [{ label: "Demand", value: e.demand }, { label: "Covered by the end of the period", value: minus(e.demand, e.shortage), sign: "−" }, { label: "Shortage", value: e.shortage }];
+    case "closing": return [...opening, confirmed, conditional, { label: "Demand", value: e.demand, sign: "−" }, { label: "Closing balance", value: e.closing }];
+  }
+}
+
+/** How one quantity of a period was made, with the source rows behind it. */
+export function PeriodView({ code, uom, start, range, measure = "closing", go }: { code: string; uom: string; start: string; range: RangeValue; measure?: PeriodMeasure; go: (entry: PanelEntry) => void }) {
   const q = usePlan<PeriodExplanation>("material/period", { code, uom, start, ...range });
   if (q.isPending) return <Spinner />;
   if (q.isError) return <PlanError error={q.error} onRetry={() => q.refetch()} />;
   const e = q.data;
-  const steps: { label: string; value: Qty; sign?: string; strong?: boolean }[] = [
-    ...(e.first_period ? [{ label: "On hand", value: e.on_hand }, { label: "QC hold", value: e.hold, sign: "−" }] : []),
-    { label: e.first_period ? "Available opening" : "Balance carried in", value: e.opening, strong: true },
-    { label: "Confirmed incoming", value: e.incoming_dated, sign: "+" },
-    { label: "Conditional incoming (overdue)", value: e.incoming_conditional, sign: "+" },
-    { label: "Demand", value: e.demand, sign: "−" },
-    { label: "Closing balance", value: e.closing, strong: true },
-  ];
+  const steps = stepsFor(e, measure);
+  const state = measure === "closing" ? e.state : null;
   const file = (role: string) => (e.files[role] ? `Workbook: ${e.files[role]}.` : "");
   return (
     <div>
       <p className="text-sm">{e.name}</p>
       <LinkButton className="text-sm" onClick={() => go({ kind: "material", code, uom, range })}>Open material {code}</LinkButton>
-      <table className="mt-4 w-full max-w-md text-sm">
-        <caption className="sr-only">Balance calculation</caption>
-        <tbody>
-          {steps.map((s) => (
-            <tr key={s.label} className={cn(s.strong && "border-t border-border font-semibold")}>
-              <th scope="row" className={cn("py-1.5 text-left", !s.strong && "font-normal text-muted")}>{s.label}</th>
-              <td className="num py-1.5 text-right">{s.sign} <QtyText value={s.value} /> <span className="text-xs font-normal text-muted">{uom}</span></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {e.closing !== null && <p className="num mt-2 text-xs text-muted">{formatQty(e.opening)} + {formatQty(e.incoming_dated)} + {formatQty(e.incoming_conditional)} − {formatQty(e.demand)} = {formatQty(e.closing)} {uom}</p>}
-      <p className="mt-3 text-sm">
-        Shortage in this period: <QtyText value={e.shortage} tone="shortage" />
-        <span className="block text-xs text-muted">Demand of this period not covered by allocated stock, overdue supply, or receipts usable by the end of the month.</span>
-      </p>
+      <Sum className="mt-4" caption={`${MEASURE_NAME[measure]} calculation`} steps={steps} uom={uom} />
+      {state === "not_confirmed" && (
+        <p className="mt-3 text-sm">
+          <span className="font-medium text-warning">Not confirmed.</span> This balance counts on {formatQty(e.overdue_total)} {uom} of overdue supply without a confirmed delivery date. Without it the balance is <QtyText value={e.closing_confirmed} /> {uom}.
+        </p>
+      )}
+      {measure === "closing" && (
+        <p className="mt-3 text-sm">
+          Shortage in this period: <QtyButton quiet value={e.shortage} tone="shortage" label={`Shortage of ${code}`} onClick={() => go({ kind: "period", code, uom, start, range, measure: "shortage" })} />
+        </p>
+      )}
+      {(measure === "closing" || measure === "shortage") && <p className="text-xs text-muted">A shortage is demand of this period not covered by allocated stock, overdue supply, or receipts usable by the end of the period.</p>}
       {Number(e.backlog) > 0 && <p className="mt-2 text-sm text-muted">Demand includes {formatQty(e.backlog)} from orders whose Start date has passed.</p>}
       {Number(e.deferred_out) > 0 && <p className="mt-2 text-sm text-muted">{formatQty(e.deferred_out)} is scheduled in this period but only usable in a later month.</p>}
       <Section title="Demand rows and their allocation" note={[e.demand_count > e.demand_lines.length && `First ${e.demand_lines.length} of ${e.demand_count} rows.`, "Allocation is for the whole plan, so supply can come from another period.", file("mo")].filter(Boolean).join(" ")}>

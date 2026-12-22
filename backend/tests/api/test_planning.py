@@ -162,6 +162,85 @@ def test_material_plan_filters_sorting_and_unknown_stock(owner, viewer):
     assert viewer.get("/api/v1/plan/materials", {"revision": 1, "last": 12}).status_code == 400
 
 
+def attention_scenario() -> Fixture:
+    """One material for each place in the order the page opens with."""
+    f = Fixture(DEC1)
+    for code, stock in (("REST", 50), ("HUGE", 0), ("SOON", 0), ("BUSY", 0), ("WAIT", 0), ("EDGE", 9), ("SKIP", 0)):
+        f.on_hand(code, stock, incoming={"WAIT": 12, "EDGE": 5}.get(code, 0))
+    f.order("P/MO/1", date(2026, 12, 9), ("REST", 5), ("SOON", 1), ("WAIT", 9), ("EDGE", 9), ("GHOST", 3), ("SKIP", 4))
+    f.order("P/MO/2", date(2027, 1, 11), ("HUGE", 9000), ("BUSY", 1))
+    f.order("P/MO/3", date(2027, 1, 12), ("BUSY", 1))
+    f.receipt("WAIT", 12, date(2026, 11, 20), po="PO-1", ref="IN/1")
+    f.receipt("EDGE", 5, date(2026, 11, 20), po="PO-2", ref="IN/2")
+    return f
+
+
+def test_balances_state_whether_they_are_short_or_not_confirmed(owner, viewer):
+    batch, _, _ = seed(owner, attention_scenario())
+    exclusions.add(owner, batch, ["SKIP"], "code", "SKIP", "Bulk")
+    rows = {r["code"]: r for r in get(viewer, "plan/materials", last=2)["results"]}
+    states = {code: [p["state"] for p in r["periods"]] for code, r in rows.items()}
+    assert states["HUGE"] == [None, "short", "short"] and states["SOON"] == ["short"] * 3
+    assert states["WAIT"] == ["not_confirmed"] * 3 and q(rows["WAIT"]["periods"][0]["closing"]) == 3
+    assert states["EDGE"] == states["REST"] == [None] * 3  # exactly covered without the overdue receipt
+    assert states["GHOST"] == [None] * 3 and rows["GHOST"]["periods"][0]["closing"] is None
+    assert (rows["HUGE"]["first_short"], q(rows["HUGE"]["most_short"])) == ("2027-01-01", -9000)
+    assert (rows["WAIT"]["first_short"], rows["WAIT"]["most_short"]) == (None, None)
+    assert rows["SOON"]["actions"] == ["purchase"] and rows["WAIT"]["actions"] == ["late"]
+    assert rows["SKIP"]["actions"] == [] and states["SKIP"] == ["short"] * 3  # excluded: no action, same balance
+    # Short since before the range: there is no first month to name in it.
+    later = {r["code"]: r for r in get(viewer, "plan/materials", first=1, last=2)["results"]}
+    assert (later["SOON"]["first_short"], q(later["SOON"]["most_short"])) == (None, -1)
+    assert [r["code"] for r in get(viewer, "plan/materials", first=1, last=2, sort="short_since")["results"]][:4] == [
+        "SKIP", "SOON", "BUSY", "HUGE"]  # the oldest shortage first
+    cell = get(viewer, "plan/material/period", code="WAIT", uom="KG", start="2027-01-01")
+    assert cell["state"] == "not_confirmed" and q(cell["overdue_total"]) == 12
+
+
+def test_the_page_asks_for_what_needs_attention_first(owner, viewer):
+    batch, _, _ = seed(owner, attention_scenario())
+    exclusions.add(owner, batch, ["SKIP"], "code", "SKIP", "Bulk")
+    codes = lambda **kw: [r["code"] for r in get(viewer, "plan/materials", **kw)["results"]]  # noqa: E731
+    # HUGE needs far more than BUSY, but quantities of different units never rank materials.
+    assert codes(sort="attention") == ["SOON", "BUSY", "HUGE", "WAIT", "GHOST", "EDGE", "REST", "SKIP"]
+    assert codes(sort="attention", first=1) == ["SOON", "BUSY", "HUGE", "WAIT", "GHOST", "EDGE", "REST", "SKIP"]
+    assert codes() == sorted(codes())  # only the page that asks for it gets this order
+
+
+@pytest.mark.parametrize("seed_value", [2, 5, 8])
+@pytest.mark.parametrize("rng", [{"first": 0, "last": 5}, {"first": 2, "last": 6}])
+def test_order_and_cells_follow_one_rule(owner, viewer, seed_value, rng):
+    seed(owner, random_fixture(seed_value))
+    rows = get(viewer, "plan/materials", sort="attention", **rng)["results"]
+    expected = []
+    for r in rows:
+        states = [p["state"] for p in r["periods"]]
+        expected.append(0 if "short" in states else 1 if "not_confirmed" in states else 2 if r["status"] != "ok" else 3)
+        firsts = [p["start"] for p in r["periods"] if q(p["shortage"] or 0) > 0] or [
+            p["start"] for p in r["periods"] if p["closing"] is not None and q(p["closing"]) < 0 <= q(p["opening"])]
+        assert r["first_short"] == (firsts[0] if firsts else None)
+        lowest = min((q(p["closing"]) for p in r["periods"] if p["closing"] is not None), default=D(0))
+        assert q(r["most_short"]) == (lowest if lowest < 0 else None)
+        listed = get(viewer, "plan/shortages", search=r["code"], **rng)["results"]
+        assert r["actions"] == next((x["actions"] for x in listed if x["code"] == r["code"]), [])
+    assert expected == sorted(expected)
+    short = [r["first_short"] or "" for r, rank in zip(rows, expected, strict=True) if rank == 0]
+    assert short == sorted(short)
+
+
+def test_first_short_month_when_an_order_has_no_start_date(owner, viewer):
+    """Nobody can say who runs short then, so shortages are unknown, but the balance still turns negative in March."""
+    f = Fixture(DEC1)
+    f.on_hand("RM", 10)
+    f.order("P/MO/1", None, ("RM", 5))
+    f.order("P/MO/2", date(2027, 3, 8), ("RM", 50))
+    seed(owner, f)
+    row = get(viewer, "plan/materials", last=5)["results"][0]
+    assert (row["status"], row["first_short"]) == ("unresolved_priority", "2027-03-01")
+    assert [p["state"] for p in row["periods"]] == [None] * 3 + ["short"] * 3
+    assert get(viewer, "plan/materials", first=4, last=5)["results"][0]["first_short"] is None
+
+
 # ------------------------------------------------------------------ Material Explorer
 
 
@@ -291,7 +370,7 @@ def test_exclusion_changes_readiness_and_actions_only(owner, viewer):
     assert before == (list(DemandLine.objects.order_by("id").values()),
                       list(LedgerEntry.objects.order_by("id").values()),
                       list(PoolPeriod.objects.order_by("id").values()))
-    assert {**plan_before, "excluded": True} == get(viewer, "plan/materials", search="CU")["results"][0]
+    assert {**plan_before, "excluded": True, "actions": []} == get(viewer, "plan/materials", search="CU")["results"][0]
 
     listed = viewer.get("/api/v1/exclusions/").json()
     assert listed["applied_revision"] == listed["revision"] == 2

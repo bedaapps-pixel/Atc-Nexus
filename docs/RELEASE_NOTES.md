@@ -1,5 +1,13 @@
 # Release Notes
 
+## Material Plan: what is short, when, and what to do
+- The table opens with the first short month, the most short balance, the action and one balance per month. Short materials come first.
+- Each balance is short, not confirmed or a plain number. "Not confirmed" means that it is enough only if overdue supply without a delivery date arrives.
+- Totals of a material open their sum, and the last line of the sum is the number you selected.
+- The other quantities are in the Columns menu. Earlier column choices for this table are not carried over.
+- The Material Plan report has three more columns at the end: First Short Month, Most Short and Recommended Action.
+- No calculation change.
+
 ## Profile photos and error monitoring
 - **Profile photo**: add, change or remove your own in Settings. It shows in the menu, the list of users and the tasks. Super Admins can change any photo. Pictures are made small and square, and hidden details such as the place they were taken are removed.
 - **Errors** (Settings → System → View errors, Super Admins): every unexpected failure of the server, the background work and the browsers, once each, with a count, the technical trace and Open or Resolved. Super Admins get a notification for a new error or one that came back. Nothing leaves the server.

@@ -114,6 +114,9 @@ def test_material_workbooks_equal_the_screens(owner, client_, seed_value, granul
             for h, p in zip(screen["periods"], x["periods"], strict=True):
                 for label, key in (("Demand", "demand"), ("Incoming", "incoming"), ("Balance", "closing")):
                     assert same(cells[f"{h['label']} {label}"], p[key]), (x["code"], h["label"], label)
+            if report == "requirements-forecast":
+                assert same(cells["Most Short"], x["most_short"])
+                assert len((cells["Recommended Action"] or "").split(", ")) == max(1, len(x["actions"]))
             if report == "shortages":
                 assert same(cells["Purchase Qty"], x["purchase"] if x["status"] == "ok" else None)
                 assert cells["Affected Orders"] == x["affected_count"]

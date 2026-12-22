@@ -13,7 +13,7 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 | Screen | Use it to |
 |---|---|
 | Overview | See what needs attention. Every number opens its list |
-| Material Plan | Follow demand, incoming and balance of each material by month, half month or week |
+| Material Plan | See which materials are short, from which month, and what to do about them |
 | Material Explorer | Study one material: stock, hold, receipts, and which order took what |
 | MO Readiness | See which orders can start and what blocks the others |
 | Shortage Analysis | List materials that need action, with quantities per month |
@@ -24,6 +24,18 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 | Settings | Your profile and photo, light or dark appearance, and the planning rules |
 
 `Ctrl+K` finds materials, orders, purchase orders, SEC Items, suppliers and sales lines. Click any balance to see how it was calculated and from which Excel rows. On a wide screen the details stay beside the table; select another row to go on, or press Escape to close them.
+
+## Material Plan
+Short materials come first, by the first short month, then the ones that are not confirmed, then the unknown ones. Materials with more demand lines come before the others.
+
+| Column | Meaning |
+|---|---|
+| First short | First month in the selected period with a shortage. "Earlier" means that it was already short before the period and nothing new runs short in it |
+| Most short | The lowest balance below zero at the end of a month in the period |
+| Action | The most urgent step for the period; +1 means there is one more. Select it to open the follow-up |
+| Months | The balance at the end of each month |
+
+A **red** balance is short. An **orange** balance is **not confirmed**: it is enough only if overdue supply without a delivery date arrives. The word is written in the first month and holds for the months after it in the same colour. Select any number to see its sum. The **Columns** menu adds stock, hold, demand, incoming and every other quantity.
 
 ## Order readiness
 | Status | Meaning |

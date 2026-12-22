@@ -10,10 +10,10 @@ import { ErrorState } from "@/components/ui/states";
 import { Toolbar } from "@/components/ui/toolbar";
 import { ACTION_LABEL, READINESS, useActiveSnapshot } from "@/features/datacenter/api";
 import { ApiError } from "@/lib/api";
-import { formatDate, formatQty, UNKNOWN } from "@/lib/format";
+import { formatDate, formatMonth, formatQty, UNKNOWN } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Action, Filters, MaterialBase, PeriodCell, PeriodHeader, Qty, RangeValue, Status } from "./api";
-import type { PanelEntry } from "./panel";
+import type { Action, BalanceState, Filters, MaterialBase, PeriodCell, PeriodHeader, PlanPeriod, Qty, RangeValue, Status } from "./api";
+import type { PanelEntry, PeriodMeasure } from "./panel";
 
 const STATUS_ICON: Record<Status, { icon: LucideIcon; color: string }> = {
   ready_now: { icon: CircleCheck, color: "text-success" },
@@ -52,11 +52,14 @@ export function ActionBadge({ action }: { action: Action }) {
   return <Badge tone={ACTION_TONE[action]}>{ACTION_LABEL[action] ?? action}</Badge>;
 }
 
-export function QtyText({ value, tone }: { value: Qty; tone?: "auto" | "shortage" }) {
+type QtyTone = "auto" | "shortage" | BalanceState;
+
+export function QtyText({ value, tone }: { value: Qty; tone?: QtyTone }) {
   const n = value === null ? null : Number(value);
-  const bad = n !== null && (tone === "shortage" ? n > 0 : n < 0);
+  const bad = n !== null && (tone === "short" || (tone === "shortage" ? n > 0 : n < 0));
+  const unsure = tone === "not_confirmed";
   return (
-    <span className={cn("num", bad && "font-medium text-danger", n === 0 && "text-muted")} title={value ?? "Unknown"}>
+    <span className={cn("num", n === 0 && "text-muted", bad && "font-medium text-danger", unsure && "font-medium text-warning")} title={value ?? "Unknown"}>
       {formatQty(value)}
     </span>
   );
@@ -98,14 +101,45 @@ export function OrderLinks({ orders, onOpen }: { orders: { ref: string; qty?: st
   );
 }
 
+const BALANCE_WORD: Record<BalanceState, string> = { short: "short", not_confirmed: "not confirmed" };
+
+/** Marks a number that opens its sum. For panels and summaries; in a large table the underline waits for hover and focus. */
+const QUIET = "underline decoration-border-strong underline-offset-[3px] hover:decoration-current focus-visible:decoration-current";
+
+interface QtyButtonProps {
+  value: Qty;
+  label: string;
+  onClick: () => void;
+  tone?: React.ComponentProps<typeof QtyText>["tone"];
+  /** What to know about the quantity, on hover. Shows as a dot unless `word` is given. */
+  note?: string;
+  /** Said under the quantity; null where the colour alone carries on what was said before. */
+  word?: string | null;
+  quiet?: boolean;
+  /** For a quantity that opens its sum in place. */
+  expanded?: boolean;
+}
+
 /** A quantity that opens its explanation. */
-export function QtyButton({ value, label, onClick, tone, note }: { value: Qty; label: string; onClick: () => void; tone?: "shortage"; note?: string }) {
+export function QtyButton({ value, label, onClick, tone, note, word, quiet, expanded }: QtyButtonProps) {
   return (
-    <button type="button" onClick={onClick} aria-label={`${label}: ${value === null ? "unknown" : formatQty(value)}${note ? `, ${note}` : ""}`} title={note} className="-mx-1 max-w-[calc(100%+0.5rem)] truncate rounded px-1 hover:underline">
-      <QtyText value={value} tone={tone} />
-      {note && <span aria-hidden className="ml-1 inline-block size-1.5 rounded-full bg-warning align-middle" />}
+    <button type="button" onClick={onClick} aria-expanded={expanded} aria-label={`${label}: ${value === null ? "unknown" : formatQty(value)}${note ? `, ${note}` : ""}`} title={note} className="group/qty -mx-1 max-w-[calc(100%+0.5rem)] rounded px-1 text-right align-bottom">
+      <span className={cn("block truncate", quiet ? QUIET : "group-hover/qty:underline group-focus-visible/qty:underline")}>
+        <QtyText value={value} tone={tone} />
+        {note && word === undefined && <span aria-hidden className="ml-1 inline-block size-1.5 rounded-full bg-warning align-middle" />}
+      </span>
+      {word && <span className={cn("block whitespace-nowrap text-[11px] leading-[14px]", tone === "short" ? "text-danger" : "text-warning")}>{word}</span>}
     </button>
   );
+}
+
+/**
+ * A balance that says in words whether it is short or counts on supply nobody confirmed. In a row of periods, `previous`
+ * is the state before it: the word stands once, at the start of a run, and the periods after it keep the colour.
+ */
+export function BalanceButton({ state, previous, ...props }: Omit<QtyButtonProps, "tone" | "note" | "word"> & { state: BalanceState | null; previous?: BalanceState | null }) {
+  const word = state ? BALANCE_WORD[state] : undefined;
+  return <QtyButton {...props} tone={state ?? undefined} note={word} word={!word || state === previous ? null : word} />;
 }
 
 export function CopyButton({ value, label = `Copy ${value}`, small }: { value: string; label?: string; small?: boolean }) {
@@ -225,8 +259,7 @@ export function SearchBox({ value, onChange, label, placeholder, wide }: { value
 function monthLabels(snapshot: string | undefined): string[] {
   if (!snapshot) return [];
   const [y, m] = snapshot.split("-").map(Number) as [number, number];
-  const fmt = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
-  return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(Date.UTC(y, m - 1 + i, 1))));
+  return Array.from({ length: 12 }, (_, i) => formatMonth(new Date(Date.UTC(y, m - 1 + i, 1)).toISOString().slice(0, 10)));
 }
 
 const PRESETS = [
@@ -276,8 +309,12 @@ export function RangePicker({ range, filters, granularity = true }: { range: Ran
   );
 }
 
-const MEASURES: { key: "opening" | "demand" | "incoming" | "incoming_conditional" | "shortage" | "closing"; label: string; hidden?: boolean }[] = [
-  { key: "opening", label: "Opening", hidden: true },
+interface Measure {
+  key: "opening" | "demand" | "incoming" | "incoming_conditional" | "shortage" | "closing";
+  label: string;
+}
+const MEASURES: Measure[] = [
+  { key: "opening", label: "Opening" },
   { key: "demand", label: "Demand" },
   { key: "incoming", label: "Incoming" },
   { key: "incoming_conditional", label: "Conditional" },
@@ -285,8 +322,12 @@ const MEASURES: { key: "opening" | "demand" | "incoming" | "incoming_conditional
   { key: "closing", label: "Balance" },
 ];
 
-/** Demand, incoming, shortage and balance per period. Every quantity opens its explanation. */
-export function periodColumns<T extends MaterialBase & { periods: PeriodCell[] }>(headers: PeriodHeader[], explain: (row: T, start: string) => void): GridColumn<T>[] {
+/** One column per measure and period, each with what the caller shows in its cell. */
+function measureColumns<P extends PeriodCell, T extends MaterialBase & { periods: P[] }>(
+  headers: PeriodHeader[],
+  cell: (at: { row: T; period: P; previous?: P; measure: Measure["key"]; start: string; label: string }) => React.ReactNode,
+  extra: (measure: Measure, header: PeriodHeader) => Partial<GridColumn<T>>,
+): GridColumn<T>[] {
   return headers.flatMap((h, index) =>
     MEASURES.map((m): GridColumn<T> => ({
       id: `${h.start}.${m.key}`,
@@ -295,23 +336,44 @@ export function periodColumns<T extends MaterialBase & { periods: PeriodCell[] }
       family: { id: `period.${m.key}`, label: `${m.label} by period` },
       width: 108,
       align: "right",
-      hiddenByDefault: m.hidden,
       copy: (row) => row.periods[index]?.[m.key],
       cell: (row) => {
-        const p = row.periods[index];
-        if (!p) return UNKNOWN;
-        const conditional = m.key === "incoming" && Number(p.incoming_conditional) > 0;
-        return (
-          <QtyButton
-            value={p[m.key]}
-            tone={m.key === "shortage" ? "shortage" : undefined}
-            label={`${row.code} ${h.label} ${m.label.toLowerCase()}`}
-            note={conditional ? "includes overdue supply without a confirmed date" : undefined}
-            onClick={() => explain(row, h.start)}
-          />
-        );
+        const period = row.periods[index];
+        return period ? cell({ row, period, previous: row.periods[index - 1], measure: m.key, start: h.start, label: `${row.code} ${h.label} ${m.label.toLowerCase()}` }) : UNKNOWN;
       },
+      ...extra(m, h),
     })),
+  );
+}
+
+const OVERDUE_NOTE = "includes overdue supply without a confirmed date";
+const shortageTone = (measure: Measure["key"]) => (measure === "shortage" ? "shortage" : undefined);
+
+/** Demand, incoming, shortage and balance per period. Every quantity opens its explanation. */
+export function periodColumns<T extends MaterialBase & { periods: PeriodCell[] }>(headers: PeriodHeader[], explain: (row: T, start: string) => void): GridColumn<T>[] {
+  return measureColumns<PeriodCell, T>(
+    headers,
+    ({ row, period, measure, start, label }) => {
+      const conditional = measure === "incoming" && Number(period.incoming_conditional) > 0;
+      return <QtyButton value={period[measure]} tone={shortageTone(measure)} label={label} note={conditional ? OVERDUE_NOTE : undefined} onClick={() => explain(row, start)} />;
+    },
+    (m) => ({ hiddenByDefault: m.key === "opening" }),
+  );
+}
+
+/** One balance per period that states whether it is safe. The other measures wait in the Columns menu. */
+export function balanceColumns<T extends MaterialBase & { periods: PlanPeriod[] }>(headers: PeriodHeader[], explain: (row: T, start: string, measure: PeriodMeasure) => void): GridColumn<T>[] {
+  return measureColumns<PlanPeriod, T>(
+    headers,
+    ({ row, period, previous, measure, start, label }) => {
+      const onClick = () => explain(row, start, measure);
+      if (measure === "closing") return <BalanceButton value={period.closing} state={period.state} previous={previous?.state} label={label} onClick={onClick} />;
+      const overdue = measure === "incoming" && Number(period.incoming_conditional) > 0
+        ? { note: OVERDUE_NOTE, word: Number(period.incoming_dated) > 0 ? "part not confirmed" : "not confirmed" }
+        : undefined;
+      return <QtyButton value={period[measure]} tone={shortageTone(measure)} label={label} onClick={onClick} {...overdue} />;
+    },
+    (m, h) => (m.key === "closing" ? { solo: h.label } : { hiddenByDefault: true }),
   );
 }
 
