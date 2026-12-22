@@ -1,4 +1,4 @@
-"""ATC Nexus deterministic planning engine.
+"""Nexus deterministic planning engine.
 
 Framework-free: receives normalized inputs, returns structured results.
 Django, Celery and the UI only call into this package.

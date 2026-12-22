@@ -192,7 +192,7 @@ def _notes_sheet(book, fmt: Formats, report: Report, config: Config, table: Tabl
 
 def write(path: Path, report: Report, config: Config, table: Table, batch: ImportBatch, revision: int, user) -> None:
     with xlsxwriter.Workbook(str(path)) as book:
-        book.set_properties({"title": report.title, "author": "ATC Nexus"})
+        book.set_properties({"title": report.title, "author": "Nexus"})
         fmt = Formats(book)
         _data_sheet(book, fmt, table)
         _notes_sheet(book, fmt, report, config, table, batch, revision, user)
