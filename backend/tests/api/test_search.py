@@ -120,6 +120,17 @@ def test_last_missing_agrees_with_the_order_detail(owner, viewer, seed_value):
         lines = [x for x in get(viewer, "plan/order", ref=r["ref"])["lines"] if (x["code"], x["uom"]) == (m["code"], m["uom"])]
         assert D(m["required"]) == sum(D(x["required"]) for x in lines)
         assert m["status"] in {x["status"] for x in lines}
+        assert m["kind"] != "uncertain" or m["missing"] is None
+
+
+def test_last_missing_is_unknown_when_supply_does_not_agree(owner, viewer):
+    f = Fixture(DEC1)
+    f.on_hand("ODD", 0, incoming=99)
+    f.order("P/MO/1", date(2026, 12, 10), ("ODD", 4))
+    f.receipt("ODD", 5, date(2026, 12, 20), po="PO-1", ref="IN/1")
+    seed(owner, f)
+    m = get(viewer, "plan/orders", one_blocker=1)["results"][0]["last_missing"]
+    assert m["kind"] == "uncertain" and m["missing"] is None and D(m["required"]) == 4 and m["reasons"]
 
 
 # ------------------------------------------------------------------ quick filters

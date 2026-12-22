@@ -45,7 +45,7 @@
 - Phase 8 enhancements done: Ctrl+K finds materials, orders, purchase orders, SEC Items, suppliers and sales order lines; personal favorites; eight quick filters with counts; the last missing material of each order that waits for only one, on screen and as a report; purchase order and supplier receipts in the side panel; balances explained with formula, allocation, workbook and rules.
 - Interpretations to confirm with the owner: "Critical shortages" lists materials to buy; "Delivery due this week" is the seven days from the snapshot date; "Missing" is what no supply covers by the Start date.
 - Synthetic plant-size timing: search 0.05 s, last missing material 0.05 s.
-- Tests: 171 backend, 49 frontend unit, 75-check browser e2e. Not yet run on the real Odoo export.
+- Tests: 172 backend, 49 frontend unit, 75-check browser e2e. Not yet run on the real Odoo export.
 
 ## Open items
 - Pending scenarios listed in `ACCEPTANCE_TESTS.md`.

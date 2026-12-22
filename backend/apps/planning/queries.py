@@ -460,7 +460,8 @@ def _last_missing(batch: ImportBatch, page: list[OrderReadiness]) -> dict[str, d
         reasons = [r for d in mine if d.status == b["status"] for r in d.reasons]
         out[o.order_ref] = {
             **b, "kind": MISSING_KIND[b["status"]], "required": sum((d.required for d in mine), ZERO),
-            "missing": None if None in gaps else sum(gaps, ZERO),
+            # Supply that cannot be trusted gives no firm quantity, even where the plan allocated some of it.
+            "missing": None if b["status"] == "data_issue" or None in gaps else sum(gaps, ZERO),
             "expected": None if None in dates or not dates else max(dates), "reasons": list(dict.fromkeys(reasons)),
         }
     return out
