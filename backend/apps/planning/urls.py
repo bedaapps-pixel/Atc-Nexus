@@ -4,6 +4,7 @@ from . import views as v
 
 # Codes and units are free text (slashes, spaces), so records are addressed by query parameters.
 plan = [
+    path("overview", v.Overview.as_view(), name="plan-overview"),
     path("materials", v.Materials.as_view(), name="plan-materials"),
     path("material", v.Material.as_view(), name="plan-material"),
     path("material/demand", v.MaterialDemand.as_view(), name="plan-material-demand"),

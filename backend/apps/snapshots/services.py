@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.audit.services import record
 from apps.core.exceptions import BusinessRuleError, Conflict
+from apps.notifications import services as notify
 from apps.planning import exclusions, persist, queries
 from nexus_engine import RULE_VERSION
 from nexus_engine.allocation import allocate
@@ -272,6 +273,8 @@ def publish(batch_id: int, user, expected_revision: int, request=None) -> Import
                    detail={"revision": pointer.revision, "snapshot_date": batch.snapshot_date.isoformat(),
                            "files": [{"role": f.role, "name": f.filename, "rows": f.row_count, "sha256": f.sha256}
                                      for f in batch.files.all()]})
+            notify.new_revision(user, pointer.revision,
+                                f"New planning data was published: snapshot {batch.snapshot_date:%d %b %Y}")
             archived = apply_retention(pointer)
             _supersede_open_previews(pointer.revision)
             exclusions.refresh_if_outdated(batch)
@@ -325,6 +328,8 @@ def restore(batch_id: int, user, expected_revision: int, request=None) -> Import
                target_label=f"Revision {batch.revision} — {batch.snapshot_date:%d %b %Y}",
                detail={"new_revision": pointer.revision, "restored_publication": batch.revision,
                        "replaced_publication": previous.revision if previous else None})
+        notify.new_revision(user, pointer.revision,
+                            f"Earlier planning data was restored: snapshot {batch.snapshot_date:%d %b %Y}")
         _supersede_open_previews(pointer.revision)
         exclusions.refresh_if_outdated(batch)
     return batch

@@ -16,7 +16,7 @@ Planning data is per snapshot and immutable once published. Users, permissions, 
 | `reporting_reportexport` | user, report, config JSONB, batch, revision, status, row count; the workbook is on the private volume and both are removed after 24 hours |
 | `favorite` | user, kind, key |
 | `tasks_task`, `tasks_taskassignment`, `tasks_taskcomment` | holder, created/assigned/completed times, material, order and PO as text (readable after a snapshot is purged), `source_key` of the follow-up line with one open task per key; the assignment trail drives Pending Days; history is read from these rows |
-| `notification` | user, kind, target, read_at |
+| `notification` | user, kind (revision, task_assigned, task_comment), title, body, task or revision, created_at, read_at. Revision notices older than 90 days are removed on publish |
 | `app_setting` | key, value JSONB, updated_by |
 
 ## Snapshot (implemented in Phase 2)

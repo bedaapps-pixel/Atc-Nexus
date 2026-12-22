@@ -1,0 +1,100 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { usePanel } from "@/features/planning/panel";
+import { forgetViewedRevision } from "@/lib/revision";
+import { engineer, mockFetch, renderApp } from "@/test/utils";
+import type { Overview } from "./api";
+
+const active = {
+  revision: 4, changed_at: "2026-12-16T08:00:00Z", exclusions: { applied: 2, wanted: 2 },
+  batch: { id: 9, publication: 3, snapshot_date: "2026-12-16", published_at: "2026-12-16T08:00:00Z", published_by: "Eng One", rule_version: "1", files: [], summary: {} },
+};
+const overview: Overview = {
+  status_counts: { ready_now: 1790, uncovered_shortage: 1 }, orders_total: 1791,
+  material_counts: { purchase: 350, expedite: 67, late: 271, qc_review: 1 }, materials_total: 512,
+  months: [{ month: "2026-12-01", label: "Dec 2026", offset: 0, counts: { ready_now: 1000, uncovered_shortage: 1 } }, { month: "2027-01-01", label: "Jan 2027", offset: 1, counts: { ready_now: 790 } }],
+  critical: [
+    { code: "CU/1", uom: "KG", name: "Copper", action: "purchase", actions: ["purchase", "late"], quantity: "1234.5", affected_count: 40, earliest_need: "2026-12-10" },
+    { code: "ODD", uom: "KG", name: "", action: "verify", actions: ["verify"], quantity: null, affected_count: 2, earliest_need: null },
+  ],
+  suppliers: [{ supplier: "Vendor A", receipts: 9, max_days: 31, orders: 12 }], supplier_count: 1,
+  exposure: [{ origin: "Local", late: 5, expedite: 2 }, { origin: "Import", late: 4, expedite: 0 }, { origin: "Unknown", late: 0, expedite: 0 }],
+  awaiting: 6,
+};
+const note = (id: number, over = {}) => ({ id, kind: "task_assigned", title: `Bo assigned you a task: Call ${id}`, body: "", task_id: 5, revision: null, created_at: "2026-12-16T08:00:00Z", read: false, ...over });
+
+function serve(over: Record<string, unknown> = {}) {
+  let inbox = { unread: 2, results: [note(8), note(7, { kind: "revision", title: "New planning data was published", task_id: null }), note(6, { read: true })] };
+  return mockFetch((url, init) => {
+    const path = url.split("?")[0]!.replace("/api/v1", "");
+    if (path === "/notifications/read") {
+      const body = JSON.parse(init!.body as string);
+      const results = inbox.results.map((n) => ({ ...n, read: n.read || n.id === body.id || n.id <= (body.up_to ?? 0) }));
+      inbox = { unread: results.filter((n) => !n.read).length, results };
+      return { status: 200, body: inbox };
+    }
+    const bodies: Record<string, unknown> = {
+      "/auth/me": engineer, "/snapshots/active": active, "/plan/overview": overview, "/notifications/": inbox,
+      "/tasks/": { count: 0, results: [], counts: { mine: 0, team: 0 } }, ...over,
+    };
+    return path in bodies ? { status: 200, body: bodies[path] } : undefined;
+  });
+}
+const query = (el: HTMLElement) => Object.fromEntries(new URL(el.getAttribute("href")!, "http://x").searchParams);
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  forgetViewedRevision();
+  localStorage.clear();
+  usePanel.setState({ stack: [], wide: false });
+});
+
+describe("Overview", () => {
+  it("labels what each figure counts and links it to the same records", async () => {
+    serve();
+    renderApp("/?last=2");
+    const figures = await screen.findByRole("list", { name: "Key figures" });
+    const cards = within(figures).getAllByRole("link");
+    expect(cards.map((c) => c.textContent)).toEqual(["Ready now1,790orders", "Uncovered shortage1order", "Purchase required350materials", "Expedite delivery67materials", "Late delivery271materials", "QC hold review1material"]);
+    expect(query(cards[0]!)).toEqual({ first: "0", last: "2", status: "ready_now" });
+    expect(cards[2]).toHaveAttribute("href", "/shortages?first=0&last=2&action=purchase");
+    expect(query(screen.getByRole("link", { name: "Jan 2027, ready now: 790 of 790 orders" }))).toEqual({ first: "1", last: "1", status: "ready_now" });
+    expect(query(screen.getByRole("link", { name: /^Vendor A/ }))).toMatchObject({ action: "late", group: "Vendor A" });
+    expect(query(screen.getByRole("link", { name: "Import, late: 4" }))).toMatchObject({ origin: "Import", action: "late" });
+    expect(query(screen.getByRole("link", { name: "6 orders" }))).toMatchObject({ awaiting: "1" });
+    expect(screen.getByRole("button", { name: "Excel" })).toBeInTheDocument();
+  });
+
+  it("never shows a quantity for an action that has none", async () => {
+    serve();
+    renderApp("/");
+    const row = (await screen.findByRole("button", { name: "ODD" })).closest("tr")!;
+    expect(within(row).getAllByRole("cell")[3]).toHaveTextContent("—");
+    expect(screen.getByRole("link", { name: "Shortage details for CU/1" })).toHaveAttribute("href", "/shortages?first=0&last=5&search=CU%2F1");
+  });
+
+  it("asks for a publication when there is no data", async () => {
+    serve({ "/snapshots/active": { revision: 0, changed_at: null, batch: null, exclusions: { applied: null, wanted: 1 } } });
+    renderApp("/");
+    expect(await screen.findByText("No planning data yet")).toBeInTheDocument();
+  });
+});
+
+describe("Notifications", () => {
+  it("opens the task, marks only that one read, then all", async () => {
+    const calls = serve({ "/tasks/5": { id: 5, title: "Call vendor", history: [], assignee: { id: 2, full_name: "Eng One" }, created_by: { id: 3, full_name: "Bo" }, status: "open", description: "", material_code: "", order_ref: "", po: "", can_manage: false, pending_days: 0, total_age: 0 } });
+    const { router } = renderApp("/");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Notifications, 2 unread" }));
+    await user.click(await screen.findByRole("button", { name: /Unread: Bo assigned you a task: Call 8/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Task 5");
+    expect(router.state.location.search).toBe("");
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: "Notifications, 1 unread" }));
+    await user.click(await screen.findByRole("button", { name: "Mark all as read" }));
+    expect(await screen.findByRole("button", { name: "Notifications" })).toBeInTheDocument();
+    expect(calls.filter((c) => c.url.endsWith("/read")).map((c) => JSON.parse(c.init!.body as string))).toEqual([{ id: 8 }, { up_to: 8 }]);
+  });
+});

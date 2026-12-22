@@ -1,7 +1,7 @@
-import * as Popover from "@radix-ui/react-popover";
-import { Bell, Menu, Search } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { useLocation } from "react-router";
 import { SnapshotChip } from "@/features/datacenter/Freshness";
+import { NotificationsMenu } from "@/features/notifications/NotificationsMenu";
 import { useUi } from "@/theme/theme";
 import { findNav } from "./nav";
 import { UserMenu } from "./UserMenu";
@@ -45,17 +45,7 @@ export function TopBar() {
 
       <SnapshotChip />
 
-      <Popover.Root>
-        <Popover.Trigger className="relative rounded-md p-2 hover:bg-surface-2" aria-label="Notifications">
-          <Bell className="size-5" />
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content align="end" sideOffset={6} className="z-50 w-72 rounded-md border border-border bg-surface p-4 text-sm shadow-lg">
-            <p className="font-medium">Notifications</p>
-            <p className="mt-1 text-muted">You have no notifications.</p>
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
+      <NotificationsMenu />
 
       <UserMenu />
     </header>

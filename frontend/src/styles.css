@@ -24,6 +24,11 @@
   --chart-incoming: #2563eb;
   --chart-conditional: #b45309;
   --chart-demand: #0d9488;
+  --fill-ready: #059669;
+  --fill-covered: #2563eb;
+  --fill-late: #d98a00;
+  --fill-uncovered: #c81e1e;
+  --fill-issue: #7c3aed;
   --excel: #107c41;
   --sidebar: #10243e;
   --sidebar-fg: #cbd5e1;
@@ -51,6 +56,11 @@
   --chart-incoming: #3b82f6;
   --chart-conditional: #d97706;
   --chart-demand: #0d9488;
+  --fill-ready: #10a070;
+  --fill-covered: #3b82f6;
+  --fill-late: #cf9010;
+  --fill-uncovered: #d94141;
+  --fill-issue: #9b7bf5;
   --excel: #34d399;
   --sidebar: #0a1120;
   --sidebar-fg: #94a3b8;

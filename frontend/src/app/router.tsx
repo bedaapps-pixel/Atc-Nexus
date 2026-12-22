@@ -9,6 +9,7 @@ import { DataCenterLayout } from "@/features/datacenter/DataCenterLayout";
 import { HistoryPage } from "@/features/datacenter/HistoryPage";
 import { ImportPage } from "@/features/datacenter/ImportPage";
 import { QualityPage } from "@/features/datacenter/QualityPage";
+import { OverviewPage } from "@/features/overview/OverviewPage";
 import { ExclusionsPage } from "@/features/planning/ExclusionsPage";
 import { ExplorerPage, MaterialPage } from "@/features/planning/ExplorerPage";
 import { MaterialPlanPage } from "@/features/planning/MaterialPlanPage";
@@ -20,10 +21,7 @@ import { ReportsPage } from "@/features/reports/ReportsPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { TasksPage } from "@/features/tasks/TasksPage";
 import { AppShell } from "@/layout/AppShell";
-import { NAV } from "@/layout/nav";
-import { ModulePage, NotFoundPage } from "@/pages/ModulePage";
-
-const pending = NAV.filter((n) => n.phase !== undefined);
+import { NotFoundPage } from "@/pages/NotFoundPage";
 
 /** Uploading needs the publish permission; everyone else starts on Data Quality. */
 function DataCenterHome() {
@@ -40,10 +38,10 @@ export const routes = [
       {
         element: <AppShell />,
         children: [
-          ...pending.map((n) => ({ path: n.to, element: <ModulePage /> })),
           {
             element: <RequireCapability capability="view_plan"><PlanningLayout /></RequireCapability>,
             children: [
+              { path: "/", element: <OverviewPage /> },
               { path: "/material-plan", element: <MaterialPlanPage /> },
               { path: "/explorer", element: <ExplorerPage /> },
               { path: "/explorer/material", element: <MaterialPage /> },
