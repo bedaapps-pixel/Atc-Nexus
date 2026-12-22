@@ -4,7 +4,7 @@ import { materialKey, type RangeValue } from "./api";
 export type MaterialSection = "summary" | "projection" | "demand" | "incoming" | "allocation";
 
 /** A worked-out quantity of a material that can show its sum. */
-export type MaterialFigure = "opening" | "allocated" | "demand" | "incoming" | "conditional" | "uncovered";
+export type MaterialFigure = "opening" | "allocated" | "demand" | "incoming" | "conditional" | "uncovered" | "uncovered_in_range";
 /** A worked-out quantity of one period. */
 export type PeriodMeasure = "opening" | "demand" | "incoming" | "incoming_dated" | "incoming_conditional" | "shortage" | "closing";
 

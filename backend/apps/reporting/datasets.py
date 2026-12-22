@@ -24,7 +24,8 @@ ACTION_LABEL = {
     "verify": "Verify", "data_issue": "Data issue",
 }
 FLAG_LABEL = {
-    "negative": "Negative balance", "uncovered": "Uncovered quantity", "overdue": "Overdue supply", "held": "QC hold",
+    "short": "Short", "not_confirmed": "Not confirmed",
+    "negative": "Negative balance", "uncovered": "Uncovered in the period", "overdue": "Overdue supply", "held": "QC hold",
     "unknown": "Unknown stock", "verify": "Verify supply", "due_week": "Delivery due this week",
     "excluded": "Globally excluded",
 }
@@ -165,6 +166,7 @@ materials = Dataset(
      Column("first_short", "First Short Month", _first_short),
      qty("most_short", "Most Short"),
      ACTIONS,
+     Column("uncovered_in_range", "Uncovered in Period", _ok("uncovered_in_range"), "qty", True, ("uom",)),
      Column("excluded", "Globally Excluded", yes("excluded")),
      Column("notes", "Data Notes", _notes, "list")),
     (*MATERIAL_FILTERS, UOM_FILTER, Filter("flag", "Condition", FLAG_LABEL)),

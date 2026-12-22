@@ -150,7 +150,7 @@ def search_materials(batch: ImportBatch, qs, term: str):
 
 MATERIAL_SORTS = {"code", "name", "category", "uom", "on_hand", "hold", "opening", "demand_total", "transfer_total",
                   "overdue_total", "uncovered_total", "order_count", "earliest_start", "range_demand",
-                  "range_incoming", "range_shortage", "lowest_closing", "short_since"}
+                  "range_incoming", "range_shortage", "range_uncovered", "lowest_closing", "short_since"}
 # States of a balance, for the lowest month-end balance of a material in the range; `balance_state` is the same rule for
 # one balance.
 SHORT = Q(range_shortage__gt=0) | Q(lowest_closing__lt=0)
@@ -158,12 +158,15 @@ NOT_CONFIRMED = (Q(lowest_closing__gte=0, lowest_closing__lt=F("overdue_total"))
                  & (Q(range_shortage__isnull=True) | Q(range_shortage__lte=0)))
 MATERIAL_FLAGS = {
     "negative": Q(lowest_closing__lt=0),
-    "uncovered": Q(uncovered_total__gt=0),
+    "uncovered": Q(range_uncovered__gt=0),
     "held": Q(hold__gt=0),
     "overdue": Q(overdue_total__gt=0),
     "unknown": ~Q(status="ok"),
     "verify": ~Q(supply_flags=[]),
+    "due_week": Q(due_week=True),
 }
+# The conditions that the Material Plan counts above its table.
+COUNTED_FLAGS = ("short", "not_confirmed", "due_week", "held", "unknown")
 DUE_DAYS = 7
 
 
@@ -188,47 +191,71 @@ def _due_this_week(batch: ImportBatch) -> Exists:
         scheduled__gte=batch.snapshot_date, scheduled__lt=batch.snapshot_date + timedelta(days=DUE_DAYS)))
 
 
-def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[str]):
+def _material_flags(excluded: frozenset[str]) -> dict[str, Q]:
+    """What each condition selects. Excluded materials raise no alert, so none of them is short or not confirmed here."""
+    is_excluded = Q(code__in=excluded)
+    return {**MATERIAL_FLAGS, "short": SHORT & ~is_excluded, "not_confirmed": NOT_CONFIRMED & ~is_excluded,
+            "excluded": is_excluded}
+
+
+def _materials(batch: ImportBatch, params, rng: Range, excluded: frozenset[str], ignore: tuple[str, ...] = ()):
+    """Materials that match the filters, with their month-end figures for the range."""
     first, last = rng.months(batch.snapshot_date)
     months = PoolPeriod.objects.filter(batch=batch, code=OuterRef("code"), uom=OuterRef("uom"), month__gte=first,
                                        month__lte=last).order_by().values("code")
 
-    def over(expr, output=QTY):
-        return Subquery(months.annotate(v=expr).values("v"), output_field=output)
+    def over(expr, output=QTY, rows=months):
+        return Subquery(rows.annotate(v=expr).values("v"), output_field=output)
 
+    lines = DemandLine.objects.filter(batch=batch, code=OuterRef("code"), uom=OuterRef("uom"), bucket_month__gte=first,
+                                      bucket_month__lte=last).order_by().values("code")
     qs = MaterialPool.objects.filter(batch=batch).annotate(
         range_demand=over(Sum("demand")),
         range_incoming=over(Sum(F("incoming_dated") + F("incoming_conditional"))),
         range_shortage=over(Sum("shortage")),
+        range_uncovered=over(Sum("uncovered"), rows=lines),
         lowest_closing=over(Min("closing")),
         # Without a known shortage (an order has no Start date), the month in which the balance turns negative.
         first_short=Coalesce(over(Min("month", filter=Q(shortage__gt=0)), DateField()),
                              over(Min("month", filter=Q(closing__lt=0, opening__gte=0)), DateField())),
         lowest_month=Subquery(months.order_by("closing", "month").values("month")[:1], output_field=DateField()),
+        due_week=_due_this_week(batch),
     )
     # Short in the range without a first month: the shortage is older, so it sorts before the first month.
     qs = qs.annotate(short_since=Coalesce("first_short", Case(When(SHORT, then=Value(add_months(first, -1))),
                                                               output_field=DateField())))
     qs = search_materials(batch, qs, params.get("search", ""))
     qs = category_and_unit(qs, params)
+    flags = _material_flags(excluded)
     for flag in _multi(params, "flag"):
-        if flag == "excluded":
-            qs = qs.filter(code__in=excluded)
-        elif flag == "due_week":
-            qs = qs.filter(_due_this_week(batch))
-        elif flag in MATERIAL_FLAGS:
-            qs = qs.filter(MATERIAL_FLAGS[flag])
+        if flag in flags and flag not in ignore:
+            qs = qs.filter(flags[flag])
+    return qs
+
+
+def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[str]):
+    qs = _materials(batch, params, rng, excluded)
     if params.get("sort") == "attention":
         return by_attention(qs, excluded)
     return ordered(qs, params.get("sort"), MATERIAL_SORTS, ["code", "uom"])
 
 
+def material_counts(batch: ImportBatch, params, rng: Range, excluded: frozenset[str]) -> dict[str, int]:
+    """How many materials meet each counted condition, under every other filter. A material can meet several, so the
+    counts overlap, and choosing one leaves them as they are."""
+    flags = _material_flags(excluded)
+    rows = list(_materials(batch, params, rng, excluded, ignore=COUNTED_FLAGS).values_list(
+        *(Case(When(flags[name], then=Value(1)), default=Value(0)) for name in COUNTED_FLAGS)))
+    return {name: sum(row[i] for row in rows) for i, name in enumerate(COUNTED_FLAGS)}
+
+
 def by_attention(qs, excluded: frozenset[str]):
-    """Short materials by first short month, then not confirmed, unknown and the rest. Quantities never rank materials,
-    because units differ. Excluded materials raise no alert, so they go with the rest."""
-    rank = Case(When(code__in=excluded, then=Value(3)), When(SHORT, then=Value(0)), When(NOT_CONFIRMED, then=Value(1)),
-                When(~Q(status="ok"), then=Value(2)), default=Value(3))
-    since = Case(When(code__in=excluded, then=None), default=F("short_since"), output_field=DateField())
+    """Short materials by first short month, then not confirmed, unknown and the rest, with the excluded ones.
+    Quantities never rank materials, because units differ."""
+    flags = _material_flags(excluded)
+    rank = Case(When(flags["short"], then=Value(0)), When(flags["not_confirmed"], then=Value(1)),
+                When(flags["excluded"], then=Value(3)), When(flags["unknown"], then=Value(2)), default=Value(3))
+    since = Case(When(flags["excluded"], then=None), default=F("short_since"), output_field=DateField())
     return qs.annotate(rank=rank).order_by("rank", since, "-order_count", "code", "uom")
 
 
@@ -285,6 +312,7 @@ def plan_rows(batch: ImportBatch, page: list[MaterialPool], rng: Range, excluded
         out.append({
             **row, "first_short": p.first_short, "most_short": p.lowest_closing if negative else None,
             "most_short_month": p.lowest_month if negative else None,
+            "uncovered_in_range": p.range_uncovered or ZERO,
             "actions": found["actions"] if found else [],
             "periods": with_states(row["periods"], p.overdue_total)})
     return out
@@ -361,7 +389,9 @@ def material_detail(batch: ImportBatch, key: MaterialKey, rng: Range, excluded: 
     other = [{**_receipt_payload(r), "open_qty": r.qty} for r in sorted(receipts.values(), key=lambda r: r.row)]
     periods = periods_for(batch.snapshot_date, rng)
     stock_rows = InventoryRow.objects.filter(batch=batch, code=key[0], uom=key[1]).order_by("kind", "row")
+    first, last = rng.months(batch.snapshot_date)
     body.update({
+        "uncovered_in_range": sum((d.uncovered for d in pool.demand if first <= d.bucket_month <= last), ZERO),
         "incoming": pool.transfer_total,
         "incoming_conditional": pool.overdue_total,
         "incoming_control": pool.incoming_control,

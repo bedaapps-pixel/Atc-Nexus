@@ -4,8 +4,10 @@
 - The table opens with the first short month, the most short balance, the action and one balance per month. Short materials come first.
 - Each balance is short, not confirmed or a plain number. "Not confirmed" means that it is enough only if overdue supply without a delivery date arrives.
 - Totals of a material open their sum, and the last line of the sum is the number you selected.
+- Counts above the table filter it: Short, Not confirmed, Due this week, QC hold and Unknown. They follow the period and the other filters.
+- The condition "Uncovered in the period" (earlier "Uncovered quantity") now follows the selected months, also in saved reports that use it. While it is on, the matching quantity has a column.
 - The other quantities are in the Columns menu. Earlier column choices for this table are not carried over.
-- The Material Plan report has three more columns at the end: First Short Month, Most Short and Recommended Action.
+- The Material Plan report has four more columns at the end: First Short Month, Most Short, Recommended Action and Uncovered in Period.
 - No calculation change.
 
 ## Profile photos and error monitoring

@@ -28,6 +28,18 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 ## Material Plan
 Short materials come first, by the first short month, then the ones that are not confirmed, then the unknown ones. Materials with more demand lines come before the others.
 
+The counts above the table filter it, one at a time. They follow the period and the other filters, and one material can be in several counts:
+
+| Count | Lists |
+|---|---|
+| Short | Short in at least one month of the period |
+| Not confirmed | Enough, but only if overdue supply arrives |
+| Due this week | A delivery is scheduled within seven days from the Snapshot Date |
+| QC hold | Some stock is on hold |
+| Unknown | The stock or the order of allocation cannot be worked out |
+
+The counts, First short and Most short look at the end of each month, also when the table shows weeks. Globally excluded materials raise no alert, so they are not in Short or Not confirmed. Under Condition, **Uncovered in the period** lists the materials that no stock or receipt covers in the selected months, with the quantity in a column.
+
 | Column | Meaning |
 |---|---|
 | First short | First month in the selected period with a shortage. "Earlier" means that it was already short before the period and nothing new runs short in it |
