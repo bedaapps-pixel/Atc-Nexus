@@ -9,6 +9,7 @@ from apps.accounts.capabilities import Capability
 from apps.accounts.models import User
 from apps.audit.services import record
 from apps.core.exceptions import BusinessRuleError, Conflict
+from apps.notifications import services as notify
 
 from .models import Task, TaskAssignment, TaskComment
 
@@ -51,6 +52,7 @@ def create(user, *, assignee_id: int, request=None, **fields) -> Task:
                                        updated_at=now)
             TaskAssignment.objects.create(task=task, assignee=holder, assigned_by=user, at=now)
             record("task.create", request=request, actor=user, target=task, detail={"assignee": holder.username})
+            notify.task_assigned(user, task)
     except IntegrityError as exc:
         if "task_one_open_per_action" not in str(exc):
             raise
@@ -62,6 +64,7 @@ def comment(user, task: Task, body: str) -> None:
     with transaction.atomic():
         TaskComment.objects.create(task=task, author=user, body=body)
         Task.objects.filter(pk=task.pk).update(updated_at=timezone.now())
+        notify.task_comment(user, task, body)
 
 
 def assign(user, task_id: int, *, holder_id: int, assignee_id: int, note: str = "", request=None) -> None:
@@ -76,6 +79,7 @@ def assign(user, task_id: int, *, holder_id: int, assignee_id: int, note: str = 
         TaskAssignment.objects.create(task=task, assignee=holder, assigned_by=user, at=now, note=note)
         record("task.assign", request=request, actor=user, target=task,
                detail={"from": previous, "to": holder.username, "note": note})
+        notify.task_assigned(user, task, note)
 
 
 def complete(user, task_id: int, *, holder_id: int, note: str = "", request=None) -> None:
@@ -84,6 +88,7 @@ def complete(user, task_id: int, *, holder_id: int, note: str = "", request=None
         now = timezone.now()
         if note:
             TaskComment.objects.create(task=task, author=user, body=note, at=now)
+            notify.task_comment(user, task, note)
         task.completed_by, task.completed_at, task.updated_at = user, now, now
         task.save(update_fields=["completed_by", "completed_at", "updated_at"])
         record("task.complete", request=request, actor=user, target=task)

@@ -86,7 +86,7 @@ def test_upload_validates_calculates_in_isolation_and_previews(publisher, tmp_pa
     assert MaterialPool.objects.filter(batch_id=detail["id"]).count() == 1  # pools exist only for demanded materials
 
 
-def test_publish_activates_atomically_and_is_audited(publisher, tmp_path):
+def test_publish_activates_atomically_and_is_audited(publisher, owner_client, tmp_path):
     detail = preview(publisher, tmp_path)
     r = publish(publisher, detail["id"], 0)
     assert r.status_code == 200 and r.json()["revision"] == 1
@@ -96,6 +96,9 @@ def test_publish_activates_atomically_and_is_audited(publisher, tmp_path):
     event = AuditEvent.objects.get(action="data.publish")
     assert event.detail["revision"] == 1 and len(event.detail["files"]) == 5
     assert Activation.objects.get().kind == "publish"
+    told = owner_client.get("/api/v1/notifications/").json()["results"]
+    assert [(n["kind"], n["revision"]) for n in told] == [("revision", 1)]
+    assert publisher.get("/api/v1/notifications/").json()["results"] == []  # published it themselves
 
 
 def test_rejected_submissions(publisher, tmp_path):

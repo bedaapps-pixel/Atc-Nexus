@@ -15,6 +15,7 @@ from nexus_engine.rules import DEFAULT_HORIZON_MONTHS, MAX_HORIZON_MONTHS
 
 from . import exclusions, procurement, queries
 from .models import ExclusionState, MaterialExclusion
+from .overview import overview
 
 ViewPlan = capability_required(Capability.VIEW_PLAN)
 ManageExclusions = capability_required(Capability.MANAGE_EXCLUSIONS)
@@ -56,6 +57,12 @@ class PlanView(APIView):
         response = paginator.get_paginated_response(build(page))
         response.data.update(extra)
         return response
+
+
+class Overview(PlanView):
+    def get(self, request):
+        _, batch = active_batch_for(request)
+        return Response(overview(batch, self.range(), exclusions.active_codes()))
 
 
 class Materials(PlanView):

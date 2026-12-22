@@ -1,5 +1,4 @@
 import {
-  Boxes,
   CircleSlash,
   ClipboardCheck,
   Database,
@@ -23,13 +22,11 @@ export interface NavItem {
   icon: LucideIcon;
   section: string;
   capability?: Capability;
-  /** Phase in docs/IMPLEMENTATION_PLAN.md that delivers the screen; absent when live. */
-  phase?: number;
   keywords?: string;
 }
 
 export const NAV: NavItem[] = [
-  { to: "/", label: "Overview", icon: Gauge, section: "Planning", phase: 7, keywords: "dashboard kpi" },
+  { to: "/", label: "Overview", icon: Gauge, section: "Planning", capability: "view_plan", keywords: "dashboard kpi" },
   { to: "/material-plan", label: "Material Plan", icon: LayoutList, section: "Planning", capability: "view_plan" },
   { to: "/explorer", label: "Material Explorer", icon: PackageSearch, section: "Planning", capability: "view_plan", keywords: "ledger fifo" },
   { to: "/mo-readiness", label: "MO Readiness", icon: ClipboardCheck, section: "Planning", capability: "view_plan", keywords: "orders manufacturing" },
@@ -43,8 +40,6 @@ export const NAV: NavItem[] = [
   { to: "/admin/activity", label: "Activity Log", icon: History, section: "Administration", capability: "view_audit", keywords: "audit history" },
   { to: "/settings", label: "Settings", icon: Settings, section: "Administration", keywords: "theme appearance rules" },
 ];
-
-export const PLACEHOLDER_ICON = Boxes;
 
 export function visibleNav(capabilities: readonly string[]): NavItem[] {
   return NAV.filter((item) => !item.capability || capabilities.includes(item.capability));

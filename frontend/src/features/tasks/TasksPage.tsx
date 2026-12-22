@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
@@ -26,6 +26,15 @@ export function TasksPage() {
   const view: TaskViewName = raw === "team" || raw === "completed" ? raw : "mine";
   const tasks = useTasks({ view, search: filters.get("search"), page: filters.page, page_size: SIZE });
   const counts = tasks.data?.counts;
+  const linked = Number(filters.get("task"));
+  const { set } = filters;
+
+  // A notification links to its task: open it once, then leave a clean address.
+  useEffect(() => {
+    if (!linked) return;
+    open({ kind: "task", id: linked, title: `Task ${linked}` });
+    set({ task: null });
+  }, [linked, open, set]);
 
   const columns = useMemo<GridColumn<Task>[]>(() => {
     const done = view === "completed";
