@@ -32,6 +32,12 @@ export function formatDate(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? UNKNOWN : dateOnly.format(d);
 }
 
+/** Whole days from a snapshot date to today, both in plant time. */
+export function daysOld(date: string): number {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: PLANT_TIME_ZONE }).format(new Date());
+  return Math.max(0, Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000));
+}
+
 export function initials(name: string): string {
   return name
     .split(/\s+/)

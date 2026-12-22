@@ -1,36 +1,33 @@
 import { Link } from "react-router";
 import { Tooltip } from "@/components/ui/tooltip";
-import { READINESS } from "@/features/datacenter/api";
-import type { Status } from "@/features/planning/api";
+import { formatCount, READINESS } from "@/features/datacenter/api";
 import { MiniTable } from "@/features/planning/parts";
 import { listUrl, type Overview } from "./api";
 import { STATUS_COLOR } from "./colors";
 
-const n = (v: number) => v.toLocaleString("en-US");
-
-/** Orders per Start month, stacked by readiness. Every segment opens the orders it counts. */
+/** Orders per Start month, stacked by readiness, as tall as its card. Every segment opens the orders it counts. */
 export function ReadinessChart({ months }: { months: Overview["months"] }) {
   const totals = months.map((m) => Object.values(m.counts).reduce((a, b) => a + b, 0));
   const max = Math.max(1, ...totals);
   return (
     <>
-      <div className="overflow-x-auto">
-        <ol className="flex min-w-fit items-end gap-1.5 sm:gap-4" aria-label="Orders by Start month and readiness">
+      <div className="flex min-h-56 flex-1 overflow-x-auto xl:min-h-48">
+        <ol className="flex min-w-fit flex-1 gap-1.5 sm:gap-4" aria-label="Orders by Start month and readiness">
           {months.map((m, i) => (
             <li key={m.month} className="flex min-w-10 flex-1 flex-col items-center">
-              <span className="num text-xs font-medium">{n(totals[i]!)}</span>
-              <div className="mt-1 flex h-52 w-full max-w-14 flex-col justify-end gap-0.5">
+              <div className="flex w-full max-w-24 flex-1 flex-col gap-0.5">
+                <span className="num flex items-end justify-center pt-1 text-xs font-semibold" style={{ flex: `${max - totals[i]!} 0 auto` }}>{formatCount(totals[i]!)}</span>
                 {[...READINESS].reverse().map((s) => {
-                  const count = m.counts[s.key as Status] ?? 0;
+                  const count = m.counts[s.key] ?? 0;
                   if (count === 0) return null;
-                  const label = `${m.label}, ${s.label.toLowerCase()}: ${n(count)} of ${n(totals[i]!)} orders`;
+                  const label = `${m.label}, ${s.label.toLowerCase()}: ${formatCount(count)} of ${formatCount(totals[i]!)} orders`;
                   return (
                     <Tooltip key={s.key} content={label} side="right">
                       <Link
                         to={listUrl("/mo-readiness", { first: m.offset, last: m.offset }, { status: s.key })}
                         aria-label={label}
-                        className="block min-h-1 shrink-0 rounded-[3px] hover:opacity-80"
-                        style={{ height: `${(count / max) * 92}%`, background: STATUS_COLOR[s.key as Status] }}
+                        className="block min-h-1 rounded-[3px] hover:opacity-80"
+                        style={{ flex: `${count} 0 0px`, background: STATUS_COLOR[s.key] }}
                       />
                     </Tooltip>
                   );
@@ -41,8 +38,8 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
           ))}
         </ol>
       </div>
-      <details className="mt-3 text-sm">
-        <summary className="w-fit cursor-pointer text-primary">Show as table</summary>
+      <details className="mt-1">
+        <summary className="w-fit text-xs text-muted hover:text-text">Show as table</summary>
         <div className="mt-2">
           <MiniTable
             caption="Orders by Start month and readiness"
@@ -50,7 +47,7 @@ export function ReadinessChart({ months }: { months: Overview["months"] }) {
             rowKey={(m) => m.month}
             columns={[
               { header: "Month", cell: (m) => <span className="whitespace-nowrap">{m.label}</span> },
-              ...READINESS.map((s) => ({ header: s.label, right: true, cell: (m: Overview["months"][number]) => n(m.counts[s.key as Status] ?? 0) })),
+              ...READINESS.map((s) => ({ header: s.label, right: true, cell: (m: Overview["months"][number]) => formatCount(m.counts[s.key] ?? 0) })),
             ]}
           />
         </div>

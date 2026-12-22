@@ -1,16 +1,17 @@
-import { Download, FileSpreadsheet, RotateCcw, Save, Trash2 } from "lucide-react";
+import { Download, FileSpreadsheet, RotateCcw, Save, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
-import { Card, ErrorState, Spinner } from "@/components/ui/states";
+import { SideListItem } from "@/components/ui/side-list";
+import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { useFacets, useFilters } from "@/features/planning/api";
 import { PlanError } from "@/features/planning/parts";
-import { PageHeader } from "@/layout/AppShell";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { fileUrl, type Report, type ReportConfig, type SavedReport, useDeleteSaved, useExport, usePreview, useReportFiles, useReports, useSavedReports, useSaveReport } from "./api";
 import { ColumnPicker } from "./ColumnPicker";
 import { PreviewTable } from "./PreviewTable";
@@ -33,14 +34,22 @@ export function ReportsPage() {
   const reports = useReports();
   const saved = useSavedReports();
   if (reports.isPending || saved.isPending) return <Spinner />;
-  if (reports.isError || saved.isError) return <Card><ErrorState message={((reports.error ?? saved.error) as Error).message} onRetry={() => { void reports.refetch(); void saved.refetch(); }} /></Card>;
+  if (reports.isError || saved.isError) return <ErrorState message={((reports.error ?? saved.error) as Error).message} onRetry={() => { void reports.refetch(); void saved.refetch(); }} />;
 
-  const current = saved.data.find((s) => String(s.id) === url.get("saved"));
+  const savedOnly = url.get("view") === "saved";
+  const current = saved.data.find((s) => String(s.id) === url.get("saved")) ?? (savedOnly ? saved.data[0] : undefined);
+  if (savedOnly && !current) {
+    return (
+      <EmptyState icon={<Star />} title="No saved reports yet">
+        Open <Link to="/reports" className="link">Reports</Link>, choose the columns, filters and period, and select Save. It is listed here, and only you see it.
+      </EmptyState>
+    );
+  }
   const report = reports.data.find((r) => r.id === (current?.report ?? url.get("report"))) ?? reports.data[0]!;
   const sections = [...new Set(reports.data.map((r) => r.section))];
   const item = (key: string | number, label: string, title: string, on: boolean, go: () => void) => (
     <li key={key}>
-      <button type="button" aria-current={on || undefined} title={title} onClick={go} className={cn("w-full truncate rounded px-2 py-1.5 text-left text-sm hover:bg-surface-2", on && "bg-surface-2 font-medium text-primary")}>{label}</button>
+      <SideListItem on={on} title={title} onClick={go}>{label}</SideListItem>
     </li>
   );
 
@@ -52,13 +61,12 @@ export function ReportsPage() {
       onSaved={(id) => url.set({ saved: id ? String(id) : null, report: report.id })}
       menu={
         <nav aria-label="Reports" className="space-y-4">
-          {saved.data.length > 0 && (
-            <div>
-              <h2 className="px-2 text-xs font-medium text-muted">My saved reports</h2>
-              <ul className="mt-1">{saved.data.map((s) => item(s.id, s.name, reports.data.find((r) => r.id === s.report)?.title ?? s.name, s.id === current?.id, () => url.set({ saved: String(s.id), report: null })))}</ul>
-            </div>
-          )}
-          {sections.map((section) => (
+          <div>
+            <h2 className="px-2 text-xs font-medium text-muted">My saved reports</h2>
+            {saved.data.length === 0 && <p className="mt-1 px-2 text-[13px] text-muted">Adjust a report and select Save to keep it here.</p>}
+            <ul className="mt-1">{saved.data.map((s) => item(s.id, s.name, reports.data.find((r) => r.id === s.report)?.title ?? s.name, s.id === current?.id, () => url.set({ saved: String(s.id), report: null })))}</ul>
+          </div>
+          {!savedOnly && sections.map((section) => (
             <div key={section}>
               <h2 className="px-2 text-xs font-medium text-muted">{section}</h2>
               <ul className="mt-1">{reports.data.filter((r) => r.section === section).map((r) => item(r.id, r.title, r.description, !current && r.id === report.id, () => url.set({ report: r.id, saved: null })))}</ul>
@@ -80,7 +88,7 @@ function RecentFiles() {
       <ul className="mt-1">
         {files.map((f) => (
           <li key={f.id}>
-            <a href={fileUrl(f.id)} download={f.filename} title={f.filename} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
+            <a href={fileUrl(f.id)} download={f.filename} title={f.filename} className="flex items-center gap-2 rounded px-2 py-1 text-[13px] hover:bg-surface-2">
               <Download className="size-4 shrink-0 text-muted" aria-hidden />
               <span className="min-w-0"><span className="block truncate">{f.title}</span><span className="num block text-xs text-muted">{formatDateTime(f.created_at)}</span></span>
             </a>
@@ -105,7 +113,6 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
   return (
     <>
       <PageHeader
-        title="Reports"
         description="Choose a report, adjust it, and download every matching record."
         actions={
           <Button variant="excel" loading={excel.busy} disabled={!excel.ready} onClick={() => void excel.start(report.id, config, title)}>
@@ -113,13 +120,13 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
           </Button>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <Card className="h-fit p-2 max-lg:max-h-64 max-lg:overflow-y-auto">{menu}</Card>
-        <Card className="min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-3">
+      <Workspace className="lg:flex-row">
+        <div className="shrink-0 border-b border-border px-2 py-3 max-lg:max-h-56 max-lg:overflow-y-auto md:px-4 lg:w-60 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:pr-2">{menu}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-4 pt-3 md:px-6">
             <div className="min-w-0">
-              <h2 className="flex items-center gap-1 font-semibold">{title}<FavoriteButton key={title} item={saved ? { kind: "saved_report", key: String(saved.id) } : { kind: "report", key: report.id }} label={title} /></h2>
-              <p className="text-sm text-muted">{saved ? `Saved from ${report.title}. ` : ""}{report.description}</p>
+              <h2 className="flex h-6 items-center gap-1 text-[15px] font-semibold">{title}<FavoriteButton key={title} item={saved ? { kind: "saved_report", key: String(saved.id) } : { kind: "report", key: report.id }} label={title} /></h2>
+              <p className="text-[13px] text-muted">{saved ? `Saved from ${report.title}. ` : ""}{report.description}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Select aria-label="Group rows by" className="w-auto" value={config.group} onChange={(e) => change({ group: e.target.value })}>
@@ -134,8 +141,8 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
           </div>
           <ReportFilters report={report} config={config} facets={facets.data} onChange={change} />
           {preview.isPending ? <Spinner label="Preparing the preview" /> : preview.isError ? <PlanError error={preview.error} onRetry={() => preview.refetch()} /> : <PreviewTable preview={preview.data} noun={report.noun} busy={preview.isPlaceholderData} />}
-        </Card>
-      </div>
+        </div>
+      </Workspace>
       {dialog === "save" && <SaveDialog report={report} saved={saved} config={config} onClose={() => setDialog(null)} onSaved={onSaved} />}
       {dialog === "delete" && saved && (
         <Dialog open onOpenChange={() => setDialog(null)}>

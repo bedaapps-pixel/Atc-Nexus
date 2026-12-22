@@ -1,10 +1,12 @@
-import { DatabaseZap, RefreshCw } from "lucide-react";
+import * as Popover from "@radix-ui/react-popover";
+import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
+import { create } from "zustand";
 import { useMe } from "@/auth/session";
 import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
-import { formatDate, formatDateTime } from "@/lib/format";
-import { exclusionsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
+import { daysOld, formatDate, formatDateTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { type ActiveSnapshot, exclusionsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
 
 /** Active snapshot for this tab; the first answer becomes the revision the tab shows. */
 export function useFreshness() {
@@ -22,33 +24,43 @@ export function useFreshness() {
   return { active: active.data, viewing, stale };
 }
 
-export function SnapshotChip() {
+/** The last snapshot this tab showed. Kept outside the top bar, which pages such as Change password remove. */
+const useShown = create<{ snapshot: ActiveSnapshot | null }>(() => ({ snapshot: null }));
+
+const publishedText = (batch: NonNullable<ActiveSnapshot["batch"]>) => `published ${formatDateTime(batch.published_at)}`;
+
+/** The data on screen: when it was taken, which revision it is, and who published it when. */
+export function Freshness({ className }: { className?: string }) {
   const { active, viewing } = useFreshness();
-  const batch = active?.batch;
-  if (!active) return null;
-  if (!batch) {
-    return (
-      <Tooltip content="No planning data has been published yet">
-        <span className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted sm:inline-flex" tabIndex={0}>
-          <DatabaseZap className="size-3.5" aria-hidden /> No published data
-        </span>
-      </Tooltip>
-    );
-  }
+  const last = useShown((s) => s.snapshot);
+  const current = active && (viewing === null || active.revision === viewing) ? active : null;
+  useEffect(() => {
+    if (current) useShown.setState({ snapshot: current });
+  }, [current]);
+  // While newer data waits behind the refresh banner, this keeps describing the data still on screen.
+  const shown = current ?? (last?.revision === viewing ? last : null);
+  if (!shown) return null;
+  const batch = shown.batch;
+  if (!batch) return <p className={cn("text-xs text-muted", className)}>No published data</p>;
+  const age = daysOld(batch.snapshot_date);
+  const by = batch.published_by ? ` by ${batch.published_by}` : "";
   return (
-    <Tooltip
-      content={`Publication ${batch.publication}, revision ${viewing ?? active.revision}. Published ${formatDateTime(batch.published_at)}${batch.published_by ? ` by ${batch.published_by}` : ""}.`}
-    >
-      <span
-        className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs sm:inline-flex"
-        tabIndex={0}
-        data-testid="snapshot-chip"
+    <Popover.Root>
+      <Popover.Trigger
+        data-testid="freshness"
+        aria-description="Open the details of the data on screen"
+        className={cn("block whitespace-nowrap rounded text-left text-xs leading-4 text-muted hover:text-text sm:text-right", className)}
       >
-        <DatabaseZap className="size-3.5 text-success" aria-hidden />
-        <span className="text-muted">Snapshot</span>
-        <span className="num font-medium">{formatDate(batch.snapshot_date)}</span>
-      </span>
-    </Tooltip>
+        <span className="block"><span className="max-sm:sr-only">Snapshot </span><span className="num font-semibold text-text">{formatDate(batch.snapshot_date)}</span>, {age === 0 ? "taken today" : `${age} day${age === 1 ? "" : "s"} old`}</span>
+        <span className="num hidden lg:block">Revision {shown.revision}, {publishedText(batch)}<span className="hidden xl:inline">{by}</span></span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content sideOffset={6} collisionPadding={8} aria-label="Data on screen" className="z-50 max-w-80 space-y-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-[13px] shadow-pop">
+          <p>Stock, orders and receipts as they were on <span className="num font-semibold">{formatDate(batch.snapshot_date)}</span>.</p>
+          <p className="num text-muted">Revision {shown.revision}, {publishedText(batch)}{by}.</p>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
@@ -57,18 +69,18 @@ export function StaleBanner() {
   const adopt = useAdoptRevision();
   if (!stale && exclusionsPending(active)) {
     return (
-      <p role="status" className="mb-4 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted">
+      <p role="status" className="shrink-0 border-b border-border bg-surface-2 px-4 py-2 text-[13px] text-muted md:px-6">
         Global exclusions changed. Order readiness is being updated and will refresh here by itself.
       </p>
     );
   }
   if (!stale || !active) return null;
   return (
-    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+    <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-warning/40 bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-4 py-2 text-[13px] md:px-6">
       <p>
         <span className="font-medium">Newer planning data was published</span>
         {active.batch ? (
-          <span className="text-muted"> — snapshot {formatDate(active.batch.snapshot_date)}{active.batch.published_by ? `, by ${active.batch.published_by}` : ""}.</span>
+          <span className="text-muted">, snapshot {formatDate(active.batch.snapshot_date)}{active.batch.published_by ? `, by ${active.batch.published_by}` : ""}.</span>
         ) : null}{" "}
         <span className="text-muted">This screen still shows the earlier data.</span>
       </p>

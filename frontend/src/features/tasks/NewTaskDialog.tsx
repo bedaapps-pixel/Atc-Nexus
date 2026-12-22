@@ -3,8 +3,7 @@ import { toast } from "sonner";
 import { useMe } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
-import { Field, Input, inputClass, Select } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { type TaskDefaults, useCreateTask, usePeople } from "./api";
 
 /** Create a task, optionally about a material, order, PO or follow-up action. */
@@ -33,7 +32,7 @@ export function NewTaskDialog({ defaults = {}, onClose }: { defaults?: TaskDefau
         >
           <Field label="Title" htmlFor="task-title"><Input id="task-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} autoFocus /></Field>
           <Field label="Description" htmlFor="task-description">
-            <textarea id="task-description" rows={5} maxLength={4000} value={description} onChange={(e) => setDescription(e.target.value)} className={cn(inputClass, "h-auto py-2")} />
+            <Textarea id="task-description" rows={5} maxLength={4000} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
           <Field label="Assign to" htmlFor="task-assignee">
             <Select id="task-assignee" value={assignee || me?.id} onChange={(e) => setAssignee(e.target.value)}>

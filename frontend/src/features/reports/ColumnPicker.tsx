@@ -19,13 +19,13 @@ export function ColumnPicker({ columns, chosen, onChange }: { columns: ReportCol
         <Button variant="secondary"><Columns3 /> Columns ({picked.length})</Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={4} aria-label="Report columns" className="z-50 max-h-[70vh] w-80 overflow-y-auto rounded-md border border-border bg-surface p-2 shadow-lg">
+        <Popover.Content align="end" sideOffset={4} aria-label="Report columns" className="z-50 max-h-[70vh] w-80 overflow-y-auto rounded-lg border border-border bg-surface p-2 shadow-pop">
           {[...picked, ...others].map((c) => {
             const at = chosen.indexOf(c.id);
             return (
               <div key={c.id} className="flex items-center gap-1 rounded px-2 py-1 text-sm hover:bg-surface-2">
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-                  <input type="checkbox" className="size-4 accent-primary" checked={at >= 0} disabled={c.required} onChange={(e) => onChange(e.target.checked ? [...chosen, c.id] : chosen.filter((id) => id !== c.id))} />
+                  <input type="checkbox" className="size-4" checked={at >= 0} disabled={c.required} onChange={(e) => onChange(e.target.checked ? [...chosen, c.id] : chosen.filter((id) => id !== c.id))} />
                   <span className="truncate">{c.label}{c.by_period && <> <span className="text-muted">(each period)</span></>}</span>
                 </label>
                 {at > 0 && (

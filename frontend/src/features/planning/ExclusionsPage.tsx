@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
-import { PageHeader } from "@/layout/AppShell";
+import { PageBody, PageHeader } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
 import { type Exclusion, type Method, useAddExclusions, useCandidates, useExclusions, useFacets, useRemoveExclusion } from "./api";
 import { MiniTable } from "./parts";
@@ -27,12 +27,13 @@ export function ExclusionsPage() {
   return (
     <>
       <PageHeader
-        title="Global exclusions"
+        title="Global Exclusions"
         description="Materials that do not affect order readiness, alerts or actions for anyone. Demand, allocation and balances stay as they are."
         actions={canManage && <Button onClick={() => setAdding({ method: "code", value: "" })}><Plus /> Exclude materials</Button>}
       />
+      <PageBody className="space-y-4">
       {canManage && to_review.length > 0 && (
-        <Card className="mb-4 p-4">
+        <Card className="p-4">
           <h2 className="text-sm font-semibold">Not reviewed yet</h2>
           <p className="mt-0.5 text-xs text-muted">These materials match an earlier prefix or category but are not excluded. New materials are never excluded by themselves.</p>
           <ul className="mt-2 space-y-1 text-sm">
@@ -45,10 +46,10 @@ export function ExclusionsPage() {
           </ul>
         </Card>
       )}
-      <Card className="p-4">
-        <h2 className="mb-2 text-sm font-semibold">Excluded now ({active.length})</h2>
+      <Card>
+        <h2 className="px-4 pb-2 pt-3 text-sm font-semibold">Excluded now ({active.length})</h2>
         {active.length === 0 ? <EmptyState title="Nothing is excluded">Every planned material counts towards readiness.</EmptyState> : (
-          <MiniTable<Exclusion> caption="Excluded now" rows={active} rowKey={(e) => String(e.id)} columns={[
+          <MiniTable<Exclusion> bare caption="Excluded now" rows={active} rowKey={(e) => String(e.id)} columns={[
             { header: "Material", cell: (e) => <>{e.code}<p className="text-xs text-muted">{e.name}</p></> },
             { header: "Category", cell: (e) => e.category || "—" },
             { header: "Chosen by", cell: (e) => `${METHOD[e.method]}${e.method === "code" ? "" : `: ${e.method_value}`}` },
@@ -59,15 +60,16 @@ export function ExclusionsPage() {
         )}
       </Card>
       {history.length > 0 && (
-        <Card className="mt-4 p-4">
-          <h2 className="mb-2 text-sm font-semibold">Included again</h2>
-          <MiniTable<Exclusion> caption="Included again" rows={history} rowKey={(e) => String(e.id)} columns={[
+        <Card>
+          <h2 className="px-4 pb-2 pt-3 text-sm font-semibold">Included again</h2>
+          <MiniTable<Exclusion> bare caption="Included again" rows={history} rowKey={(e) => String(e.id)} columns={[
             { header: "Material", cell: (e) => e.code },
             { header: "Excluded", cell: (e) => <>{e.created_by}, {formatDateTime(e.created_at)}<p className="text-xs text-muted">{e.reason}</p></> },
             { header: "Included again", cell: (e) => <>{e.removed_by}, {formatDateTime(e.removed_at)}<p className="text-xs text-muted">{e.removed_reason}</p></> },
           ]} />
         </Card>
       )}
+      </PageBody>
       {adding && <AddDialog initial={adding} onClose={() => setAdding(null)} />}
       {removing && <RemoveDialog item={removing} onClose={() => setRemoving(null)} />}
     </>
@@ -139,7 +141,7 @@ function AddDialog({ initial, onClose }: { initial: Search; onClose: () => void 
               {found.data.map((c) => (
                 <li key={c.code} className="border-b border-border last:border-0">
                   <label className="flex items-start gap-2 px-3 py-2 text-sm">
-                    <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={c.excluded || !off.has(c.code)} disabled={c.excluded} onChange={() => toggle(c.code)} />
+                    <input type="checkbox" className="mt-0.5 size-4" checked={c.excluded || !off.has(c.code)} disabled={c.excluded} onChange={() => toggle(c.code)} />
                     <span className="min-w-0 flex-1"><span className="font-medium">{c.code}</span> <span className="text-muted">{c.name}</span></span>
                     {c.excluded ? <Badge>Excluded</Badge> : <span className="num shrink-0 text-xs text-muted">{c.order_count} order lines</span>}
                   </label>

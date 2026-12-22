@@ -48,7 +48,7 @@ export function SidePanel() {
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => !open && close()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/25" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onCloseAutoFocus={(e) => {
@@ -56,13 +56,13 @@ export function SidePanel() {
             const { opener } = usePanel.getState();
             if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
           }}
-          className={cn("fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-border bg-surface shadow-2xl outline-none", wide ? "sm:max-w-[min(96vw,90rem)]" : "sm:max-w-3xl xl:max-w-4xl")}
+          className={cn("fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-surface shadow-pop outline-none", wide ? "sm:max-w-[min(96vw,90rem)]" : "sm:max-w-3xl xl:max-w-4xl")}
         >
-          <header className="flex items-center gap-1 border-b border-border px-3 py-2">
+          <header className="flex items-center gap-1 border-b border-border px-4 py-2.5">
             {stack.length > 1 && <Button variant="ghost" size="icon" onClick={back} aria-label="Back"><ArrowLeft /></Button>}
             <div className="min-w-0 flex-1 px-1">
               <p className="truncate text-xs text-muted">{t.kind}</p>
-              <DialogPrimitive.Title className="truncate text-base font-semibold">{t.title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="truncate text-base font-semibold leading-6">{t.title}</DialogPrimitive.Title>
             </div>
             <CopyButton value={t.copy} />
             {entry.kind === "order" && <FavoriteButton item={{ kind: "order", key: entry.ref }} label={entry.ref} />}
@@ -76,7 +76,7 @@ export function SidePanel() {
             <Button variant="ghost" size="icon" className="hidden sm:inline-flex" onClick={toggleWide} aria-label={wide ? "Make narrower" : "Make wider"}>{wide ? <Minimize2 /> : <Maximize2 />}</Button>
             <DialogPrimitive.Close asChild><Button variant="ghost" size="icon" aria-label="Close"><X /></Button></DialogPrimitive.Close>
           </header>
-          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto p-4" key={key}>
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4" key={key}>
             {entry.kind === "material" && <MaterialView code={entry.code} uom={entry.uom} range={entry.range} go={go} />}
             {entry.kind === "order" && <OrderView orderRef={entry.ref} range={entry.range} go={go} />}
             {entry.kind === "receipts" && <ReceiptsView by={entry.by} value={entry.value} range={entry.range} go={go} />}

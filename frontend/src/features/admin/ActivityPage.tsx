@@ -1,14 +1,16 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { ChevronLeft, ChevronRight, Eye } from "lucide-react";
+import { Eye } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/data-grid";
 import { DataTable } from "@/components/ui/data-table";
+import { Toolbar } from "@/components/ui/toolbar";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
-import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
-import { PageHeader } from "@/layout/AppShell";
+import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
 import { type AuditEvent, useAudit } from "./api";
 
@@ -92,13 +94,12 @@ export function ActivityPage() {
   );
 
   const total = audit.data?.count ?? 0;
-  const pages = Math.max(1, Math.ceil(total / 50));
 
   return (
     <>
       <PageHeader title="Activity Log" description="Sign-ins and changes to accounts, permissions, data and settings. Kept across data restores." />
-      <Card>
-        <div className="grid gap-3 border-b border-border p-3 sm:grid-cols-2 lg:grid-cols-5">
+      <Workspace className="lg:basis-auto">
+        <Toolbar className="[&>*]:w-full sm:[&>*]:w-auto">
           <Select aria-label="Action" value={filters.action} onChange={(e) => set("action", e.target.value)}>
             <option value="">All actions</option>
             <option value="auth.">Sign-in and passwords</option>
@@ -119,7 +120,7 @@ export function ActivityPage() {
           </Select>
           <Input type="date" aria-label="From date" value={filters.from} onChange={(e) => set("from", e.target.value)} />
           <Input type="date" aria-label="To date" value={filters.to} onChange={(e) => set("to", e.target.value)} />
-        </div>
+        </Toolbar>
         {audit.isPending ? (
           <Spinner />
         ) : audit.isError ? (
@@ -127,21 +128,12 @@ export function ActivityPage() {
         ) : (
           <>
             <DataTable caption="Activity" data={audit.data.results} columns={columns} empty={<EmptyState title="No matching activity" />} />
-            <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted">
-              <span className="num">{total.toLocaleString("en-US")} events</span>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" disabled={filters.page <= 1} onClick={() => set("page", String(filters.page - 1))} aria-label="Previous page">
-                  <ChevronLeft />
-                </Button>
-                <span className="num">Page {filters.page} of {pages}</span>
-                <Button variant="ghost" size="sm" disabled={filters.page >= pages} onClick={() => set("page", String(filters.page + 1))} aria-label="Next page">
-                  <ChevronRight />
-                </Button>
-              </div>
+            <div className="sticky bottom-0 flex min-h-10 items-center border-t border-border bg-surface px-4 md:px-6">
+              <Pager page={filters.page} count={total} pageSize={50} noun="events" onPage={(p) => set("page", String(p))} />
             </div>
           </>
         )}
-      </Card>
+      </Workspace>
       <Dialog open={!!detail} onOpenChange={(v) => !v && setDetail(null)}>
         {detail && (
           <DialogContent title={ACTION_LABEL[detail.action] ?? detail.action} description={formatDateTime(detail.at)}>

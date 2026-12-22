@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckCircle2, KeyRound, MoreHorizontal, Pencil, Plus, Search, UserCheck, UserX, XCircle } from "lucide-react";
+import { CheckCircle2, KeyRound, MoreHorizontal, Pencil, Plus, UserCheck, UserX, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useMe } from "@/auth/session";
@@ -7,11 +7,12 @@ import { GRANT_LABEL, type User } from "@/auth/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { Toolbar } from "@/components/ui/toolbar";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
-import { PageHeader } from "@/layout/AppShell";
+import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { SearchBox, Toggle } from "@/features/planning/parts";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useResetPassword, useUpdateUser, useUsers } from "./api";
@@ -62,7 +63,7 @@ export function UsersPage() {
           ) : row.original.grants.length ? (
             <div className="flex flex-wrap gap-1">
               {row.original.grants.map((g) => (
-                <Badge key={g} tone="primary">{GRANT_LABEL[g]}</Badge>
+                <Badge key={g} tone="info">{GRANT_LABEL[g]}</Badge>
               ))}
             </div>
           ) : (
@@ -133,7 +134,7 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
-        title="Users"
+        title="Users & Permissions"
         description="Named local accounts, roles and individual permissions."
         actions={
           <Button onClick={() => { setEditing(undefined); setFormOpen(true); }}>
@@ -141,18 +142,12 @@ export function UsersPage() {
           </Button>
         }
       />
-      <Card>
-        <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
-          <div className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted" aria-hidden />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name or department" aria-label="Filter users" className="pl-8" />
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-            Show inactive
-          </label>
+      <Workspace className="lg:basis-auto">
+        <Toolbar>
+          <SearchBox label="Filter users" placeholder="Name or department" value={query} onChange={setQuery} />
+          <Toggle label="Show inactive" on={showInactive} onChange={setShowInactive} />
           <span className="num ml-auto text-xs text-muted">{rows.length} of {users.data?.length ?? 0}</span>
-        </div>
+        </Toolbar>
         {users.isPending ? (
           <Spinner />
         ) : users.isError ? (
@@ -166,7 +161,7 @@ export function UsersPage() {
             empty={<EmptyState title="No matching users" />}
           />
         )}
-      </Card>
+      </Workspace>
 
       <UserFormDialog
         open={formOpen}

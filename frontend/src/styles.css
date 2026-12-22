@@ -1,26 +1,31 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Design tokens (docs/DESIGN_SYSTEM.md). Components use only these names. */
 :root {
-  --navy: #10243e;
-  --primary: #2563eb;
-  --primary-fg: #ffffff;
-  --accent: #0d9488;
-  --bg: #f6f8fb;
+  color-scheme: light;
+  --action: #151a18;
+  --action-hover: #343b38;
+  --action-fg: #ffffff;
+  --primary: #167347;
+  --brand: #1a8150;
+  --brand-fg: #ffffff;
+  --bg: #f5f7f6;
   --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #172033;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --ring: #2563eb;
+  --surface-2: #f5f7f6;
+  --text: #161b19;
+  --muted: #5b6662;
+  --border: #e2e7e4;
+  --border-strong: #c3cbc7;
+  --ring: #1a8150;
   --success: #047857;
-  --covered: #2563eb;
-  --warning: #b45309;
-  --danger: #dc2626;
-  --data-issue: #7c3aed;
-  --neutral: #64748b;
+  --covered: #1f5bdd;
+  --warning: #a84d08;
+  --danger: #cb2020;
+  --data-issue: #6d32d6;
+  --neutral: #64706b;
   --chart-incoming: #2563eb;
   --chart-conditional: #b45309;
   --chart-demand: #0d9488;
@@ -30,29 +35,30 @@
   --fill-uncovered: #c81e1e;
   --fill-issue: #7c3aed;
   --excel: #107c41;
-  --sidebar: #10243e;
-  --sidebar-fg: #cbd5e1;
-  --sidebar-active: #1e3a5f;
+  --scrim: rgb(14 20 17 / 0.45);
+  --shadow-popover: 0 1px 2px rgb(14 20 17 / 0.08), 0 8px 24px -4px rgb(14 20 17 / 0.18);
 }
 
 .dark {
-  --navy: #e6edf7;
-  --primary: #60a5fa;
-  --primary-fg: #0b1220;
-  --accent: #2dd4bf;
-  --bg: #0b1220;
-  --surface: #111a2b;
-  --surface-2: #17223a;
-  --text: #e5e9f0;
-  --muted: #94a3b8;
-  --border: #1f2a3d;
-  --ring: #60a5fa;
+  color-scheme: dark;
+  --action: #e8ecea;
+  --action-hover: #ffffff;
+  --action-fg: #121614;
+  --primary: #5cc78f;
+  --bg: #0e1110;
+  --surface: #151918;
+  --surface-2: #1d2220;
+  --text: #e8ecea;
+  --muted: #9ba6a1;
+  --border: #29302d;
+  --border-strong: #46504b;
+  --ring: #5cc78f;
   --success: #34d399;
   --covered: #60a5fa;
   --warning: #fbbf24;
-  --danger: #f87171;
-  --data-issue: #a78bfa;
-  --neutral: #94a3b8;
+  --danger: #f98080;
+  --data-issue: #b197fc;
+  --neutral: #94a09b;
   --chart-incoming: #3b82f6;
   --chart-conditional: #d97706;
   --chart-demand: #0d9488;
@@ -61,23 +67,25 @@
   --fill-late: #cf9010;
   --fill-uncovered: #d94141;
   --fill-issue: #9b7bf5;
-  --excel: #34d399;
-  --sidebar: #0a1120;
-  --sidebar-fg: #94a3b8;
-  --sidebar-active: #17223a;
+  --excel: #1a8048;
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow-popover: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -4px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
-  --color-navy: var(--navy);
   --color-primary: var(--primary);
-  --color-primary-fg: var(--primary-fg);
-  --color-accent: var(--accent);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-fg: var(--action-fg);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-covered: var(--covered);
@@ -86,10 +94,9 @@
   --color-data-issue: var(--data-issue);
   --color-neutral: var(--neutral);
   --color-excel: var(--excel);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-fg: var(--sidebar-fg);
-  --color-sidebar-active: var(--sidebar-active);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-scrim: var(--scrim);
+  --shadow-pop: var(--shadow-popover);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 @layer base {
@@ -112,9 +119,40 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  /* Rings inside scrolling tables would be cut off by the cell. */
+  td :focus-visible {
+    outline-offset: -1px;
+  }
   .num {
     font-variant-numeric: tabular-nums;
   }
+  input[type="checkbox"] {
+    accent-color: var(--action);
+  }
+}
+
+/* A name, code or number that opens its record: ink with a quiet rule, green when pointed at. */
+@utility link {
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  &:hover {
+    color: var(--primary);
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Native select with the same chevron on every system. */
+@utility select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7671' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
 }
 
 @media (prefers-reduced-motion: reduce) {

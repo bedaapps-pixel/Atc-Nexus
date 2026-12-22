@@ -3,15 +3,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { StatFilter } from "@/components/ui/stat-filter";
+import { EmptyState, Spinner } from "@/components/ui/states";
 import { READINESS } from "@/features/datacenter/api";
 import { ExportButton } from "@/features/reports/ExportButton";
-import { PageHeader } from "@/layout/AppShell";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type LastMissing, type OrderRow, PAGE_SIZE, type Paged, rangeOf, type Status, useFacets, useFilters, usePlan, withNone } from "./api";
 import { usePanel } from "./panel";
-import { FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, StatusBadge, Toggle } from "./parts";
+import { FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, StatusBadge, StatusIcon, Toggle } from "./parts";
 
 const MISSING_KIND = { shortage: { label: "Shortage", tone: "danger" }, timing: { label: "Late supply", tone: "warning" }, uncertain: { label: "Uncertain data", tone: "issue" } } as const;
 const KEYS = ["search", "group", "sec", "state", "status", "material", "awaiting", "one_blocker", "overlap"];
@@ -84,24 +85,13 @@ export function ReadinessPage() {
   return (
     <>
       <PageHeader title="MO Readiness" description="Which open orders have their materials. Machine, labour and capacity are not evaluated." actions={<ExportButton report={oneBlocker ? "last-missing" : "mo-readiness"} period={range} sort={sort} filters={filters.pick(oneBlocker ? KEYS.filter((k) => k !== "one_blocker") : KEYS)} />} />
-      <div role="group" aria-label="Filter by readiness" className="mb-3 flex flex-wrap gap-2">
-        {READINESS.map((s) => {
-          const on = statuses.includes(s.key);
-          return (
-            <button
-              key={s.key}
-              type="button"
-              aria-pressed={on}
-              onClick={() => filters.set({ status: on ? statuses.filter((x) => x !== s.key) : [...statuses, s.key] })}
-              className={cn("flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-2", on ? "border-primary ring-1 ring-primary" : "border-border")}
-            >
-              <span className="num font-semibold">{(counts[s.key as Status] ?? 0).toLocaleString("en-US")}</span>{" "}
-              <span className="text-muted">{s.label}</span>
-            </button>
-          );
-        })}
-      </div>
-      <Card>
+      <StatFilter
+        label="Filter by readiness"
+        options={READINESS.map((r) => ({ key: r.key, label: r.label, count: counts[r.key] ?? 0, icon: <StatusIcon status={r.key} /> }))}
+        isOn={(key) => statuses.includes(key)}
+        onToggle={(key) => filters.set({ status: statuses.includes(key) ? statuses.filter((x) => x !== key) : [...statuses, key] })}
+      />
+      <Workspace>
         <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
           <SearchBox label="Search orders" placeholder="Order or product" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <SearchBox label="Material code" placeholder="Exact material code" value={filters.get("material")} onChange={(material) => filters.set({ material })} />
@@ -114,12 +104,23 @@ export function ReadinessPage() {
           <Toggle label="Overlap to review" on={filters.get("overlap") === "1"} onChange={(on) => filters.set({ overlap: on ? "1" : null })} />
         </FilterBar>
         {orders.isPending ? <Spinner /> : orders.isError ? <PlanError error={orders.error} onRetry={() => orders.refetch()} /> : (
-          <>
-            <DataGrid caption="Manufacturing orders" key={oneBlocker ? "one" : "all"} storageKey={oneBlocker ? "readiness-one" : "readiness"} columns={columns} rows={orders.data.results} rowKey={(r) => r.ref} sort={sort} onSort={(s) => filters.set({ sort: s })} busy={orders.isPlaceholderData} toolbar={oneBlocker ? "Missing is what no supply covers by the Start date, or what is not in stock when that date has passed." : "Orders whose Start date has passed are listed in the snapshot month."} empty={<EmptyState title="No matching orders" />} />
-            <Pager page={filters.page} count={orders.data.count} pageSize={PAGE_SIZE} noun="orders" onPage={(p) => filters.set({ page: String(p) })} />
-          </>
+          <DataGrid
+            caption="Manufacturing orders"
+            key={oneBlocker ? "one" : "all"}
+            storageKey={oneBlocker ? "readiness-one" : "readiness"}
+            columns={columns}
+            rows={orders.data.results}
+            rowKey={(r) => r.ref}
+            sort={sort}
+            onSort={(s) => filters.set({ sort: s })}
+            busy={orders.isPlaceholderData}
+            selectable="order numbers"
+            note={oneBlocker ? "Missing is what no supply covers by the Start date, or what is not in stock when that date has passed." : "Orders whose Start date has passed are listed in the snapshot month."}
+            footer={<Pager page={filters.page} count={orders.data.count} pageSize={PAGE_SIZE} noun="orders" onPage={(p) => filters.set({ page: String(p) })} />}
+            empty={<EmptyState title="No matching orders" />}
+          />
         )}
-      </Card>
+      </Workspace>
     </>
   );
 }

@@ -62,7 +62,7 @@ describe("Overview", () => {
     expect(query(screen.getByRole("link", { name: "Jan 2027, ready now: 790 of 790 orders" }))).toEqual({ first: "1", last: "1", status: "ready_now" });
     expect(query(screen.getByRole("link", { name: /^Vendor A/ }))).toMatchObject({ action: "late", group: "Vendor A" });
     expect(query(screen.getByRole("link", { name: "Import, late: 4" }))).toMatchObject({ origin: "Import", action: "late" });
-    expect(query(screen.getByRole("link", { name: "6 orders" }))).toMatchObject({ awaiting: "1" });
+    expect(query(screen.getByRole("link", { name: /^Awaiting delivery confirmation.* 6$/ }))).toMatchObject({ awaiting: "1" });
     expect(screen.getByRole("button", { name: "Excel" })).toBeInTheDocument();
   });
 
@@ -70,7 +70,7 @@ describe("Overview", () => {
     serve();
     renderApp("/");
     const row = (await screen.findByRole("button", { name: "ODD" })).closest("tr")!;
-    expect(within(row).getAllByRole("cell")[3]).toHaveTextContent("—");
+    expect(within(row).getAllByRole("cell")[2]).toHaveTextContent("—");
     expect(screen.getByRole("link", { name: "Shortage details for CU/1" })).toHaveAttribute("href", "/shortages?first=0&last=5&search=CU%2F1");
   });
 

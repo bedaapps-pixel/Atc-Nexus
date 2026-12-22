@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from "react-router";
 import { useMe } from "@/auth/session";
-import { PageHeader } from "@/layout/AppShell";
-import { cn } from "@/lib/utils";
+import { tabClass } from "@/components/ui/tabs";
+import { PageBody, PageHeader } from "@/layout/Page";
 
 const TABS = [
   { to: "/data-center", label: "Import", end: true, capability: "publish_data" },
@@ -14,25 +14,15 @@ export function DataCenterLayout() {
   const tabs = TABS.filter((t) => !("capability" in t) || me?.capabilities.includes(t.capability));
   return (
     <>
-      <PageHeader title="Data Center" description="Upload the Odoo exports, review the calculated preview, publish it, and track data quality." />
-      <nav aria-label="Data Center sections" className="mb-4 flex gap-1 overflow-x-auto border-b border-border">
-        {tabs.map((t) => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            end={t.end}
-            className={({ isActive }) =>
-              cn(
-                "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-                isActive ? "border-primary text-primary" : "border-transparent text-muted hover:text-text",
-              )
-            }
-          >
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
-      <Outlet />
+      <PageHeader
+        description="Upload the Odoo exports, review the calculated preview, publish it, and track data quality."
+        tabs={
+          <nav aria-label="Data Center sections" className="flex gap-5 overflow-x-auto">
+            {tabs.map((t) => <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => tabClass(isActive)}>{t.label}</NavLink>)}
+          </nav>
+        }
+      />
+      <PageBody><Outlet /></PageBody>
     </>
   );
 }

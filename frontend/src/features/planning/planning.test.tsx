@@ -134,6 +134,20 @@ describe("Material Plan", () => {
     expect(screen.queryByRole("button", { name: "CAB Jan 2027 demand: 10" })).not.toBeInTheDocument();
   });
 
+  it("copies the codes of the chosen rows", async () => {
+    serve();
+    renderApp("/material-plan");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("checkbox", { name: "Select all rows on this page" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select CAB M" }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 selected");
+    await user.click(screen.getByRole("checkbox", { name: "Select CAB M" }));
+    await user.click(screen.getByRole("button", { name: "Copy codes" }));
+    expect((await navigator.clipboard.readText()).split("\n").sort()).toEqual(["CAB", "GHOST"]);
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByRole("button", { name: "Copy codes" })).not.toBeInTheDocument();
+  });
+
   it("says so when newer data was published", async () => {
     serve(engineer, (url) => (url.includes("/plan/materials") ? { status: 409, body: { code: "stale_revision", message: "Stale" } } : undefined));
     renderApp("/material-plan");

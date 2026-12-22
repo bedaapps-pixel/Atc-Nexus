@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
+import { LogoMark } from "@/layout/Logo";
 import { ApiError, api } from "@/lib/api";
 import { useSetMe } from "./session";
 import type { Me } from "./types";
@@ -57,7 +58,7 @@ export function LoginPage() {
         <Button type="submit" className="w-full" loading={isSubmitting}>
           Sign in
         </Button>
-        <p className="text-center text-xs text-muted">Accounts are created by a Super Admin. Ask them to reset a forgotten password.</p>
+        <p className="text-[13px] text-muted">Accounts are created by a Super Admin. Ask them to reset a forgotten password.</p>
       </form>
     </AuthLayout>
   );
@@ -65,18 +66,16 @@ export function LoginPage() {
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-full items-center justify-center bg-bg p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center justify-center gap-2.5">
-          <img src="/favicon.svg" alt="" className="size-9" />
-          <span className="text-xl font-semibold tracking-tight">Nexus</span>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-          <h1 className="text-lg font-semibold">{title}</h1>
-          {subtitle && <p className="mb-5 mt-1 text-sm text-muted">{subtitle}</p>}
-          {children}
-        </div>
-      </div>
+    <div className="flex min-h-full flex-col bg-surface">
+      <header className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-6 sm:px-10">
+        <LogoMark className="h-6 text-text" />
+        <span className="text-xl font-semibold tracking-[-0.02em]">Nexus</span>
+      </header>
+      <main className="mx-auto w-full max-w-[24rem] px-6 pb-16 pt-[clamp(2.5rem,14vh,9rem)]">
+        <h1 className="text-[28px] font-semibold leading-9 tracking-[-0.02em]">{title}</h1>
+        {subtitle && <p className="mt-1 text-[15px] text-muted">{subtitle}</p>}
+        <div className="mt-8">{children}</div>
+      </main>
     </div>
   );
 }

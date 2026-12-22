@@ -62,10 +62,10 @@ describe("sign-in flow", () => {
 describe("navigation by permission", () => {
   it("hides administration from engineers and shows it to Super Admins", () => {
     const eng = visibleNav(engineer.capabilities).map((n) => n.label);
-    expect(eng).not.toContain("Users");
+    expect(eng).not.toContain("Users & Permissions");
     expect(eng).not.toContain("Activity Log");
     expect(eng).toContain("Settings");
-    expect(visibleNav(admin.capabilities).map((n) => n.label)).toEqual(expect.arrayContaining(["Users", "Activity Log"]));
+    expect(visibleNav(admin.capabilities).map((n) => n.label)).toEqual(expect.arrayContaining(["Users & Permissions", "Activity Log"]));
   });
 
   it("shows a no-access page when an engineer opens an admin URL", async () => {

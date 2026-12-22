@@ -11,6 +11,7 @@ import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, PLANT_TIME_ZONE } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Figures } from "@/components/ui/figures";
 import {
   ACTION_LABEL,
   type Batch,
@@ -28,11 +29,11 @@ import {
   usePublish,
   useUpload,
 } from "./api";
-import { IssuesTable, issueCodeLabel, SEVERITY_TONE, useIssueParams } from "./IssuesTable";
+import { IssueChips, IssuesTable, SEVERITY_TONE, useIssueParams } from "./IssuesTable";
 
-export const STATUS_TONE: Record<BatchStatus, "neutral" | "primary" | "success" | "warning" | "danger" | "issue"> = {
-  processing: "primary",
-  preview: "primary",
+export const STATUS_TONE: Record<BatchStatus, "neutral" | "info" | "success" | "warning" | "danger" | "issue"> = {
+  processing: "info",
+  preview: "info",
   failed: "danger",
   error: "danger",
   stale: "warning",
@@ -77,13 +78,13 @@ export function ImportPage() {
                     type="button"
                     onClick={() => select(b.id)}
                     aria-current={selected === b.id || undefined}
-                    className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface-2", selected === b.id && "bg-surface-2")}
+                    className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface-2", selected === b.id && "bg-neutral/12")}
                   >
                     <FileSpreadsheet className="size-4 shrink-0 text-muted" aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">Snapshot {formatDate(b.snapshot_date)}</span>
                       <span className="block truncate text-xs text-muted">
-                        {b.uploaded_by?.full_name} · {formatDateTime(b.created_at)}
+                        {b.uploaded_by?.full_name}, {formatDateTime(b.created_at)}
                       </span>
                     </span>
                     <Badge tone={STATUS_TONE[b.status]}>{b.status_label}</Badge>
@@ -148,7 +149,7 @@ function UploadCard({ onUploaded }: { onUploaded: (b: Batch) => void }) {
       {
         onSuccess: (batch) => {
           setFiles([]);
-          toast.success("Upload received — validating and calculating");
+          toast.success("Upload received. Validating and calculating.");
           onUploaded(batch);
         },
         onError: (err) => setError(err instanceof ApiError ? err.message : "Upload failed."),
@@ -175,11 +176,11 @@ function UploadCard({ onUploaded }: { onUploaded: (b: Batch) => void }) {
             add(e.dataTransfer.files);
           }}
           className={cn(
-            "flex flex-col items-center gap-2 rounded-md border-2 border-dashed px-4 py-6 text-center text-sm transition-colors",
-            dragging ? "border-primary bg-primary/5" : "border-border",
+            "flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center text-sm transition-colors",
+            dragging ? "border-primary bg-primary/5" : "border-border-strong bg-surface-2",
           )}
         >
-          <Upload className="size-6 text-muted" aria-hidden />
+          <Upload className="size-5 text-muted" aria-hidden />
           <p>Drop the workbooks here</p>
           <Button type="button" variant="secondary" size="sm" onClick={() => inputRef.current?.click()}>
             Choose files
@@ -257,7 +258,7 @@ function BatchPanel({ id, onClose }: { id: number; onClose: () => void }) {
               <Badge tone={STATUS_TONE[b.status]}>{b.status_label}</Badge>
             </div>
             <p className="mt-1 text-xs text-muted">
-              Uploaded by {b.uploaded_by?.full_name ?? "—"} · {formatDateTime(b.created_at)} · Batch {b.id}
+              Uploaded by {b.uploaded_by?.full_name ?? "—"}, {formatDateTime(b.created_at)}. Batch {b.id}
             </p>
           </div>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close batch">
@@ -316,15 +317,6 @@ function Progress({ batch }: { batch: BatchDetail }) {
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
-  return (
-    <div className="rounded-md border border-border p-3">
-      <p className="text-xs text-muted">{label}</p>
-      <p className={cn("num mt-1 text-lg font-semibold", tone)}>{value}</p>
-    </div>
-  );
-}
-
 function PreviewBody({ batch: b }: { batch: BatchDetail }) {
   const s = b.summary;
   const publish = usePublish();
@@ -338,7 +330,7 @@ function PreviewBody({ batch: b }: { batch: BatchDetail }) {
       {
         onSuccess: () => {
           setConfirm(false);
-          toast.success("Published — everyone now sees this snapshot");
+          toast.success("Published. Everyone now sees this snapshot.");
         },
         onError: (err) => {
           setConfirm(false);
@@ -371,13 +363,16 @@ function PreviewBody({ batch: b }: { batch: BatchDetail }) {
         {!b.can_publish && (
           <p className="mt-3 text-xs text-muted">Only {b.uploaded_by?.full_name ?? "the uploader"} can publish or discard this preview.</p>
         )}
-        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Metric label="Active orders" value={formatCount(s.orders_active)} />
-          <Metric label="Materials planned" value={formatCount(s.pools)} />
-          <Metric label="Uncovered materials" value={formatCount(s.uncovered_materials)} tone={s.uncovered_materials ? "text-danger" : undefined} />
-          <Metric label="Line data issues" value={formatCount(s.line_issues)} tone={s.line_issues ? "text-data-issue" : undefined} />
-        </div>
-        <h4 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-muted">MO readiness</h4>
+        <Figures
+          className="mt-4"
+          items={[
+            { label: "Active orders", value: s.orders_active },
+            { label: "Materials planned", value: s.pools },
+            { label: "Uncovered materials", value: s.uncovered_materials, tone: "text-danger" },
+            { label: "Line data issues", value: s.line_issues, tone: "text-data-issue" },
+          ]}
+        />
+        <h4 className="mb-2 mt-5 text-[13px] font-semibold">MO readiness</h4>
         <div className="flex flex-wrap gap-2">
           {READINESS.map((r) => (
             <Badge key={r.key} tone={r.tone} className="px-2.5 py-1 text-xs">
@@ -387,7 +382,7 @@ function PreviewBody({ batch: b }: { batch: BatchDetail }) {
         </div>
         {s.actions_6m && Object.keys(s.actions_6m).length > 0 && (
           <>
-            <h4 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-muted">Procurement actions, next 6 months</h4>
+            <h4 className="mb-2 mt-5 text-[13px] font-semibold">Procurement actions, next 6 months</h4>
             <div className="flex flex-wrap gap-2">
               {Object.entries(s.actions_6m).map(([k, v]) => (
                 <Badge key={k} className="px-2.5 py-1 text-xs">
@@ -456,14 +451,14 @@ function ChangesCard({ batch: b }: { batch: BatchDetail }) {
       <div className="border-b border-border px-4 py-3">
         <h3 className="text-sm font-semibold">Changes compared with the active snapshot ({formatDate(c.active_snapshot_date)})</h3>
         <p className="mt-1 text-xs text-muted">
-          <span className="num">{formatCount(c.orders_status_changed)}</span> orders change readiness ·{" "}
-          <span className="num">{formatCount(c.orders_added)}</span> new · <span className="num">{formatCount(c.orders_removed)}</span> no longer active
+          <span className="num">{formatCount(c.orders_status_changed)}</span> orders change readiness,{" "}
+          <span className="num">{formatCount(c.orders_added)}</span> new, <span className="num">{formatCount(c.orders_removed)}</span> no longer active
         </p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
           <caption className="sr-only">Active compared with proposed</caption>
-          <thead className="bg-surface-2 text-left text-xs text-muted">
+          <thead className="border-b border-border-strong text-left text-xs text-muted">
             <tr>
               <th className="px-4 py-2 font-medium">Measure</th>
               <th className="px-4 py-2 text-right font-medium">Active</th>
@@ -533,19 +528,7 @@ function BatchIssues({ batch: b }: { batch: BatchDetail }) {
           )}
         </span>
       </div>
-      <ul className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
-        {b.issue_summary.map((i) => (
-          <li key={`${i.stage}-${i.severity}-${i.code}`}>
-            <button
-              type="button"
-              onClick={() => onChange("code", filters.code === i.code ? "" : i.code)}
-              className={cn("rounded-full border px-2.5 py-0.5 text-xs hover:bg-surface-2", filters.code === i.code ? "border-primary text-primary" : "border-border")}
-            >
-              {issueCodeLabel(i.code)} <span className="num text-muted">{i.count.toLocaleString("en-US")}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <IssueChips counts={b.issue_summary} code={filters.code} onChange={onChange} className="border-b border-border px-4 py-3" />
       <IssuesTable query={issues} filters={filters} onChange={onChange} codes={b.issue_summary} caption="Validation report" />
     </Card>
   );

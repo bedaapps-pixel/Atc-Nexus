@@ -2,12 +2,12 @@ import { useMemo } from "react";
 import { Link } from "react-router";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { StatFilter } from "@/components/ui/stat-filter";
+import { EmptyState, Spinner } from "@/components/ui/states";
 import { ACTION_LABEL } from "@/features/datacenter/api";
 import { ExportButton } from "@/features/reports/ExportButton";
-import { PageHeader } from "@/layout/AppShell";
+import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatQty } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { type Action, ORIGINS, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, type ShortageRow, useFacets, useFilters, usePlan, withNone } from "./api";
 import { OrderLinks } from "./MaterialView";
 import { usePanel } from "./panel";
@@ -68,18 +68,13 @@ export function ShortagesPage() {
   return (
     <>
       <PageHeader title="Shortage Analysis" description="Materials that need action in the selected period. Quantities are plant-wide even when you filter by order." actions={<ExportButton report="shortages" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
-      <div role="group" aria-label="Filter by action" className="mb-3 flex flex-wrap gap-2">
-        {(Object.keys(ACTION_LABEL) as Action[]).map((a) => {
-          const on = actions.includes(a);
-          return (
-            <button key={a} type="button" aria-pressed={on} onClick={() => filters.set({ action: on ? actions.filter((x) => x !== a) : [...actions, a] })} className={cn("flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-2", on ? "border-primary ring-1 ring-primary" : "border-border")}>
-              <span className="num font-semibold">{(counts[a] ?? 0).toLocaleString("en-US")}</span>{" "}
-              <span className="text-muted">{ACTION_LABEL[a]}</span>
-            </button>
-          );
-        })}
-      </div>
-      <Card>
+      <StatFilter
+        label="Filter by action"
+        options={(Object.keys(ACTION_LABEL) as Action[]).map((a) => ({ key: a, label: ACTION_LABEL[a]!, count: counts[a] ?? 0 }))}
+        isOn={(a) => actions.includes(a)}
+        onToggle={(a) => filters.set({ action: actions.includes(a) ? actions.filter((x) => x !== a) : [...actions, a] })}
+      />
+      <Workspace>
         <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
           <SearchBox label="Search materials" placeholder="Material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} />
@@ -91,8 +86,7 @@ export function ShortagesPage() {
           <Toggle label="Show excluded" on={filters.get("excluded") === "1"} onChange={(on) => filters.set({ excluded: on ? "1" : null })} />
         </FilterBar>
         {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
-          <>
-            <DataGrid
+          <DataGrid
               caption="Shortages"
               storageKey="shortages"
               columns={columns}
@@ -101,27 +95,27 @@ export function ShortagesPage() {
               sort={sort}
               onSort={(s) => filters.set({ sort: s })}
               busy={list.isPlaceholderData}
-              toolbar="A material can need more than one action, so the counts overlap."
+              selectable="codes"
+              note="A material can need more than one action, so the counts overlap."
               empty={<EmptyState title="No action needed for this selection" />}
               expanded={(r) => (
                 <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
                   <Item term={`Affected orders (${r.affected_count})`}>
                     <OrderLinks refs={r.affected_orders} onOpen={(ref) => open({ kind: "order", ref, range })} />
-                    {r.affected_count > r.affected_orders.length && <Link className="text-primary underline" to={`/mo-readiness?${new URLSearchParams({ material: r.code, last: "11" })}`}>See all in MO Readiness</Link>}
+                    {r.affected_count > r.affected_orders.length && <Link className="link" to={`/mo-readiness?${new URLSearchParams({ material: r.code, last: "11" })}`}>See all in MO Readiness</Link>}
                   </Item>
                   <Item term="Purchase orders">
-                    {r.pos.length ? <span className="flex flex-wrap gap-x-2">{r.pos.map((po) => <Link key={po} className="text-primary hover:underline" to={`/explorer?search=${encodeURIComponent(po)}`}>{po}</Link>)}</span> : "—"}
+                    {r.pos.length ? <span className="flex flex-wrap gap-x-2">{r.pos.map((po) => <Link key={po} className="link" to={`/explorer?search=${encodeURIComponent(po)}`}>{po}</Link>)}</span> : "—"}
                   </Item>
                   <Item term="Suppliers">{r.suppliers.join(", ") || "—"}{r.origins.length > 0 && ` (${r.origins.join(", ")})`}</Item>
                   <Item term="Overdue supply already counted on"><QtyText value={r.overdue_credit} /> {r.uom}</Item>
                   {[...r.reasons, ...r.supply_flags].length > 0 && <Item term="Data notes">{[...r.reasons, ...r.supply_flags].join("; ")}</Item>}
                 </dl>
               )}
+              footer={<Pager page={filters.page} count={list.data.count} pageSize={PAGE_SIZE} noun="materials" onPage={(p) => filters.set({ page: String(p) })} />}
             />
-            <Pager page={filters.page} count={list.data.count} pageSize={PAGE_SIZE} noun="materials" onPage={(p) => filters.set({ page: String(p) })} />
-          </>
         )}
-      </Card>
+      </Workspace>
     </>
   );
 }

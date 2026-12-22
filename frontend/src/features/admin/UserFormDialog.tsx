@@ -136,7 +136,7 @@ export function UserFormDialog({ open, onOpenChange, user, onCreated }: Props) {
                 {role &&
                   GRANTABLE[role].map((g) => (
                     <label key={g} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-2">
-                      <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={grants.includes(g)} onChange={() => toggleGrant(g)} />
+                      <input type="checkbox" className="size-4" checked={grants.includes(g)} onChange={() => toggleGrant(g)} />
                       {GRANT_LABEL[g]}
                     </label>
                   ))}

@@ -50,13 +50,13 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex items-center gap-2 rounded-md p-1 pr-2 hover:bg-surface-2"
+        className="flex items-center gap-2 rounded-md p-1 hover:bg-surface-2 md:pr-2"
         aria-label={`Account menu for ${me.full_name}`}
       >
-        <span className="grid size-8 place-items-center rounded-full bg-navy text-xs font-semibold text-bg">{initials(me.full_name)}</span>
-        <span className="hidden text-left leading-tight md:block">
+        <span className="grid size-7 place-items-center rounded-md bg-brand text-xs font-semibold text-brand-fg">{initials(me.full_name)}</span>
+        <span className="hidden text-left leading-tight xl:block">
           <span className="block text-[13px] font-medium">{me.full_name}</span>
-          <span className="block text-[11px] text-muted">{me.role_label}</span>
+          <span className="block text-xs text-muted">{me.role_label}</span>
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { StatusIcon } from "@/features/planning/parts";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { type HistoryBatch, READINESS, formatCount, useHistory, useRestore } from "./api";
 
@@ -50,7 +51,7 @@ export function HistoryPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <caption className="sr-only">Publications</caption>
-            <thead className="bg-surface-2 text-left text-xs text-muted">
+            <thead className="border-b border-border-strong text-left text-xs text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">#</th>
                 <th className="px-4 py-2 font-medium">Snapshot</th>
@@ -70,12 +71,13 @@ export function HistoryPage() {
                     <span className="block text-xs text-muted">{b.published_by?.full_name ?? "—"}</span>
                   </td>
                   <td className="px-4 py-2">
-                    <span className="flex flex-wrap gap-1">
+                    <span className="flex flex-wrap gap-x-3 gap-y-1">
                       {READINESS.filter((r) => b.summary.readiness?.[r.key]).map((r) => (
-                        <Badge key={r.key} tone={r.tone} title={r.label}>
+                        <span key={r.key} title={r.label} className="inline-flex items-center gap-1">
+                          <StatusIcon status={r.key} />
                           <span className="sr-only">{r.label}</span>
                           <span className="num">{formatCount(b.summary.readiness?.[r.key])}</span>
-                        </Badge>
+                        </span>
                       ))}
                     </span>
                   </td>
@@ -85,7 +87,7 @@ export function HistoryPage() {
                     ) : b.status === "archived" ? (
                       <Badge>Archived</Badge>
                     ) : (
-                      <Badge tone="primary">Retained</Badge>
+                      <Badge tone="info">Retained</Badge>
                     )}
                   </td>
                   <td className="px-4 py-2 text-right">
@@ -112,7 +114,7 @@ export function HistoryPage() {
                 {a.kind === "restore" ? <span className="text-muted"> (publication {a.publication})</span> : null}
               </p>
               <p className="text-xs text-muted">
-                Revision <span className="num">{a.revision}</span> · {a.actor?.full_name ?? "—"} · {formatDateTime(a.at)}
+                Revision <span className="num">{a.revision}</span>, {a.actor?.full_name ?? "—"}, {formatDateTime(a.at)}
               </p>
             </li>
           ))}

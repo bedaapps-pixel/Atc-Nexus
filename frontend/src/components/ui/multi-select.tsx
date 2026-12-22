@@ -21,20 +21,20 @@ export function MultiSelect({ label, options, value, onChange }: Props) {
   return (
     <Popover.Root onOpenChange={(open) => !open && setSearch("")}>
       <Popover.Trigger asChild>
-        <button type="button" className={cn(inputClass, "flex items-center justify-between gap-2 text-left", value.length > 0 && "border-primary")}>
+        <button type="button" className={cn(inputClass, "flex w-auto max-w-60 items-center justify-between gap-1.5 pr-2 text-left hover:bg-surface-2", value.length > 0 && "border-action bg-surface-2 font-medium")}>
           <span className="truncate">{value.length === 0 ? label : only ? `${label}: ${only}` : `${label} (${value.length})`}</span>
           <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={4} aria-label={label} className="z-50 w-72 rounded-md border border-border bg-surface p-2 shadow-lg">
+        <Popover.Content align="start" sideOffset={4} aria-label={label} className="z-50 w-72 rounded-lg border border-border bg-surface p-2 shadow-pop">
           {items.length > 8 && (
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label={`Search ${label.toLowerCase()}`}
               placeholder="Search"
-              className={cn(inputClass, "mb-2 h-8")}
+              className={cn(inputClass, "mb-2")}
             />
           )}
           <div className="max-h-64 overflow-y-auto">
@@ -43,7 +43,7 @@ export function MultiSelect({ label, options, value, onChange }: Props) {
               <label key={o.value} className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
                 <input
                   type="checkbox"
-                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                  className="mt-0.5 size-4 shrink-0"
                   checked={value.includes(o.value)}
                   onChange={(e) => onChange(e.target.checked ? [...value, o.value] : value.filter((v) => v !== o.value))}
                 />
