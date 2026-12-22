@@ -167,7 +167,7 @@ const PRESETS = [
   { last: 11, label: "12 months" },
 ];
 
-export function RangePicker({ range, filters, granularity = true }: { range: RangeValue; filters: Filters; granularity?: boolean }) {
+export function RangePicker({ range, filters, granularity = true }: { range: RangeValue; filters: Pick<Filters, "set">; granularity?: boolean }) {
   const months = monthLabels(useActiveSnapshot().data?.batch?.snapshot_date);
   const preset = range.first === 0 ? PRESETS.find((p) => p.last === range.last) : undefined;
   const [custom, setCustom] = useState(false);

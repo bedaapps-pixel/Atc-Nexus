@@ -2,20 +2,12 @@ import { useMemo } from "react";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
-import { type MaterialRow, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, useFacets, useFilters, usePlan } from "./api";
+import { MATERIAL_FLAGS, type MaterialRow, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, useFacets, useFilters, usePlan } from "./api";
 import { usePanel } from "./panel";
 import { FilterBar, MaterialCell, periodColumns, PlanError, QtyText, RangePicker, SearchBox } from "./parts";
 
-const FLAGS = [
-  { value: "negative", label: "Negative balance" },
-  { value: "uncovered", label: "Uncovered quantity" },
-  { value: "overdue", label: "Overdue supply" },
-  { value: "held", label: "QC hold" },
-  { value: "unknown", label: "Unknown stock" },
-  { value: "verify", label: "Verify supply" },
-  { value: "excluded", label: "Globally excluded" },
-];
 const KEYS = ["search", "category", "uom", "flag"];
 const NONE: PeriodHeader[] = [];
 
@@ -56,14 +48,14 @@ export function MaterialPlanPage() {
 
   return (
     <>
-      <PageHeader title="Material Plan" description="Demand, incoming and balance for every planned material. Select a quantity to see how it was calculated." />
+      <PageHeader title="Material Plan" description="Demand, incoming and balance for every planned material. Select a quantity to see how it was calculated." actions={<ExportButton report="requirements-forecast" title="Material Plan" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
       <Card>
         <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
           <SearchBox label="Search materials" placeholder="Material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} />
           <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
           <MultiSelect label="Unit" options={facets.data?.uoms ?? []} value={filters.all("uom")} onChange={(uom) => filters.set({ uom })} />
-          <MultiSelect label="Condition" options={FLAGS} value={filters.all("flag")} onChange={(flag) => filters.set({ flag })} />
+          <MultiSelect label="Condition" options={MATERIAL_FLAGS} value={filters.all("flag")} onChange={(flag) => filters.set({ flag })} />
         </FilterBar>
         {plan.isPending ? <Spinner /> : plan.isError ? <PlanError error={plan.error} onRetry={() => plan.refetch()} /> : (
           <>

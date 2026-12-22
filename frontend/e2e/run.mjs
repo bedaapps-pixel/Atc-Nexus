@@ -3,7 +3,7 @@
 // Expects a Super Admin "owner" created with --temporary and the given password, a running worker,
 // and NEXUS_E2E_WORKBOOKS pointing at the output of scripts/make-sample-workbooks.py.
 import { createRequire } from "node:module";
-import { mkdirSync, readdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
@@ -194,6 +194,37 @@ try {
   await owner.goto(`${BASE}/tasks?view=completed`);
   await see(owner.getByRole("button", { name: taskTitle }), "completed tasks are kept");
 
+  console.log("Reports and Excel");
+  const excel = async (page, name) => {
+    const [file] = await Promise.all([page.waitForEvent("download", { timeout: 20_000 }), page.getByRole("button", { name: "Excel" }).click()]);
+    const head = readFileSync(await file.path()).subarray(0, 2).toString();
+    ok(head === "PK" && file.suggestedFilename().startsWith(name), `${file.suggestedFilename()} downloads`);
+  };
+  await owner.goto(`${BASE}/shortages?last=2`);
+  await owner.locator("tbody tr").first().waitFor();
+  await excel(owner, "Shortage Analysis");
+  await owner.getByRole("link", { name: "Reports" }).click();
+  await owner.getByRole("button", { name: "Procurement Meeting" }).click();
+  await see(owner.getByRole("rowheader").first(), "the meeting list has a section per supplier");
+  await owner.getByLabel("Group rows by").selectOption({ label: "Group by action" });
+  await owner.getByRole("button", { name: /^Columns/ }).click();
+  await owner.getByRole("checkbox", { name: "Order List" }).click();
+  await owner.keyboard.press("Escape");
+  await see(owner.getByRole("columnheader", { name: "Order List" }), "a chosen column appears in the preview");
+  await owner.getByRole("button", { name: "Save", exact: true }).click();
+  await owner.getByLabel("Name").fill("Monday meeting");
+  await owner.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await see(owner.getByRole("heading", { name: "Monday meeting" }), "a personal report is saved");
+  await owner.reload();
+  await see(owner.getByRole("columnheader", { name: "Order List" }), "it opens again with its own columns");
+  await excel(owner, "Monday meeting");
+  await see(owner.getByRole("link", { name: /Monday meeting/ }), "the file stays available for a day");
+  await owner.screenshot({ path: `${SHOTS}/reports-light.png` });
+  await eng.goto(`${BASE}/reports`);
+  await eng.getByRole("region", { name: "Report preview" }).waitFor();
+  ok((await eng.getByText("Monday meeting").count()) === 0, "other users do not see it");
+  await eng.screenshot({ path: `${SHOTS}/reports-dark.png` });
+
   console.log("Global exclusions");
   await owner.getByRole("link", { name: "MO Readiness" }).click();
   await owner.getByRole("group", { name: "Filter by readiness" }).getByRole("button", { name: /Data issue/ }).click();
@@ -257,6 +288,11 @@ try {
   await mobile.locator("tbody button").first().click();
   await see(mobile.getByRole("dialog").getByText("Expected ready"), "order details open on a phone");
   await mobile.screenshot({ path: `${SHOTS}/order-mobile.png` });
+
+  await mobile.goto(`${BASE}/reports?report=projected-inventory`);
+  await see(mobile.getByRole("region", { name: "Report preview" }), "reports open on a phone");
+  ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "without sideways page scrolling");
+  await mobile.screenshot({ path: `${SHOTS}/reports-mobile.png` });
 
   console.log("Sign out");
   await owner.getByRole("button", { name: /Account menu/ }).click();

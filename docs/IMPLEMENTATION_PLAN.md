@@ -8,8 +8,8 @@
 | 2 | Data Center: upload, role detection UI, validation report, background calculation, preview, atomic publish, restore, Data Quality, Snapshot History | I02–I04 pass | Done |
 | 4 | Material Plan, Explorer, MO Readiness, Shortage Analysis, side panel drill-down, Global Exclusions | Screens read only persisted results | Done |
 | 5 | Procurement follow-up and tabs, follow-up tasks from actions | Counts reconcile with engine | Done (Team Tasks brought forward from Phase 7) |
-| 6 | Report center, Excel layouts, saved reports | I05, I10; Excel opens without repair | Next |
-| 7 | Overview dashboard, notifications | Task clock test (Asia/Riyadh; passes since Phase 5) | |
+| 6 | Report center, Excel layouts, saved reports | I05, I10; Excel opens without repair | Done (opened in LibreOffice; Microsoft Excel to be confirmed) |
+| 7 | Overview dashboard, notifications | Task clock test (Asia/Riyadh; passes since Phase 5) | Next |
 | 8 | Ctrl+K search, favorites, Explain This Number, last missing material, quick filters, freshness | | |
 | 9 | Regression, performance, security review, deployment and backup guides | Definition of Done | |
 

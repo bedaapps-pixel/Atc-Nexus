@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
 import { formatDate } from "@/lib/format";
 import { type MaterialRow, PAGE_SIZE, type Paged, rangeOf, useFilters, usePlan } from "./api";
@@ -43,7 +44,7 @@ export function ExplorerPage() {
 
   return (
     <>
-      <PageHeader title="Material Explorer" description="Find a material and follow its supply to the orders that use it." />
+      <PageHeader title="Material Explorer" description="Find a material and follow its supply to the orders that use it." actions={<ExportButton report={stockOnly ? "stock-only" : "material-requirements"} sort={sort} filters={filters.pick(["search"])} />} />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
           <Segments label="Which materials" value={stockOnly ? "stock_only" : ""} onChange={(scope) => filters.set({ scope, sort: null })} options={[{ value: "", label: "Planned" }, { value: "stock_only", label: "Stock only" }]} />

@@ -283,6 +283,21 @@ export interface Candidate {
 
 export const PAGE_SIZE = 100;
 
+export const MATERIAL_FLAGS = [
+  { value: "negative", label: "Negative balance" },
+  { value: "uncovered", label: "Uncovered quantity" },
+  { value: "overdue", label: "Overdue supply" },
+  { value: "held", label: "QC hold" },
+  { value: "unknown", label: "Unknown stock" },
+  { value: "verify", label: "Verify supply" },
+  { value: "excluded", label: "Globally excluded" },
+];
+
+export const ORIGINS = ["Local", "Import", "Unknown"];
+
+/** Options for a value that can be missing on an order. */
+export const withNone = (values: string[] | undefined) => [{ value: "__none__", label: "Unassigned" }, ...(values ?? []).map((v) => ({ value: v, label: v }))];
+
 /** Read published planning data for the revision this tab shows; exclusion changes re-read it. Paths without a section are under `/plan`. */
 export function usePlan<T>(path: string, query: Query, enabled = true) {
   const revision = useViewedRevision((s) => s.viewing);
@@ -330,6 +345,8 @@ export function useFilters() {
       get: (key: string) => params.get(key) ?? "",
       all: (key: string) => params.getAll(key),
       page: Math.max(1, Number(params.get("page")) || 1),
+      /** The given filters that are in use, as a report takes them. */
+      pick: (keys: string[]) => Object.fromEntries(keys.map((k) => [k, params.getAll(k).filter(Boolean)] as const).filter(([, v]) => v.length > 0)),
       set,
       clear: (keys: string[]) => set(Object.fromEntries(keys.map((k) => [k, null]))),
     }),

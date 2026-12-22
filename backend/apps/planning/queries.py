@@ -501,7 +501,7 @@ def actions_for(batch: ImportBatch, first: int, last: int) -> dict[MaterialKey, 
 
 
 SHORTAGE_SORTS = {
-    "code": lambda p, a, n: p.code, "name": lambda p, a, n: p.name or "", "category": lambda p, a, n: p.category or "",
+    "code": lambda p, a, n: p.code, "uom": lambda p, a, n: p.uom, "name": lambda p, a, n: p.name or "", "category": lambda p, a, n: p.category or "",
     "on_hand": lambda p, a, n: p.on_hand, "hold": lambda p, a, n: p.hold, "purchase": lambda p, a, n: a["purchase"],
     "expedite": lambda p, a, n: a["expedite"], "overdue": lambda p, a, n: a["overdue"],
     "affected": lambda p, a, n: n, "earliest_need": lambda p, a, n: a["earliest_need"],
@@ -555,13 +555,14 @@ def shortage_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[st
     return rows, dict(counts)
 
 
-def shortage_payload(batch: ImportBatch, page: list, rng: Range, excluded: frozenset[str]) -> list[dict]:
+def shortage_payload(batch: ImportBatch, page: list, rng: Range, excluded: frozenset[str], *,
+                     orders_shown: int | None = 100) -> list[dict]:
     out = []
     for row, (_, a, n) in zip(with_periods(batch, [p for p, _, _ in page], rng, excluded), page, strict=True):
         shortages = [x["shortage"] for x in row["periods"]]
         out.append({**row, **{k: a[k] for k in ("actions", "purchase", "expedite", "overdue", "overdue_credit",
                                                 "qc_relief", "earliest_need", "suppliers", "origins", "pos")},
-                    "affected_count": n, "affected_orders": a["affected"][:100],
+                    "affected_count": n, "affected_orders": a["affected"][:orders_shown],
                     "shortage": None if any(s is None for s in shortages) else sum(shortages, ZERO)})
     return out
 

@@ -21,7 +21,7 @@ from .queries import ACTION_PRIORITY, Range, _multi, actions_for
 
 ORDERS_SHOWN = 100
 SORTS = {"code", "name", "quantity", "open_qty", "supplier", "po", "scheduled", "usable", "target_date", "days",
-         "earliest_need", "affected_count"}
+         "earliest_need", "affected_count", "category", "uom", "origin"}
 
 
 @dataclass
@@ -164,7 +164,7 @@ def _ordered(rows: list[dict], sort: str | None) -> list[dict]:
     return rows
 
 
-def payload(page: list[dict]) -> list[dict]:
+def payload(page: list[dict], orders_shown: int | None = ORDERS_SHOWN) -> list[dict]:
     keys = [source_key(x) for x in page]
     tasks = {t["source_key"]: t for t in Task.objects.filter(source_key__in=keys, completed_at__isnull=True)
              .values("source_key", "id", owner=F("assignee__full_name"))}
@@ -172,7 +172,7 @@ def payload(page: list[dict]) -> list[dict]:
     for x, key in zip(page, keys, strict=True):
         what, next_step = explain(x)
         task = tasks.get(key)
-        out.append({**{k: v for k, v in x.items() if k != "affected"}, "affected_orders": x["affected"][:ORDERS_SHOWN],
+        out.append({**{k: v for k, v in x.items() if k != "affected"}, "affected_orders": x["affected"][:orders_shown],
                     "what": what, "next_step": next_step, "source_key": key,
                     "task": {"id": task["id"], "assignee": task["owner"]} if task else None})
     return out

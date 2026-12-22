@@ -12,7 +12,8 @@ Planning data is per snapshot and immutable once published. Users, permissions, 
 | `planning_exclusionstate` | single row: revision, raised by every exclusion change |
 | `planning_materialexclusion` | code, name, category, method (code/prefix/category) and value, reason, created_by/at, removed_by/at, removed_reason — one active row per code, history kept |
 | `demand_adjustment` | snapshot, keep_line, reduce_line, qty, evidence, approved_by |
-| `saved_report` | user, report_id, name, columns JSONB, filters JSONB, grouping |
+| `reporting_savedreport` | user, report, name (unique together), config JSONB (columns, filters, group, sort, period) |
+| `reporting_reportexport` | user, report, config JSONB, batch, revision, status, row count; the workbook is on the private volume and both are removed after 24 hours |
 | `favorite` | user, kind, key |
 | `tasks_task`, `tasks_taskassignment`, `tasks_taskcomment` | holder, created/assigned/completed times, material, order and PO as text (readable after a snapshot is purged), `source_key` of the follow-up line with one open task per key; the assignment trail drives Pending Days; history is read from these rows |
 | `notification` | user, kind, target, read_at |

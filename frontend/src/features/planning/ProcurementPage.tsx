@@ -7,10 +7,11 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import type { TaskDefaults } from "@/features/tasks/api";
 import { NewTaskDialog } from "@/features/tasks/NewTaskDialog";
+import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { type Action, type FollowUp, type FollowUpGroup, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan } from "./api";
+import { type Action, type FollowUp, type FollowUpGroup, ORIGINS, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan } from "./api";
 import { OrderLinks } from "./MaterialView";
 import { usePanel } from "./panel";
 import { ActionBadge, CopyButton, FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, Segments } from "./parts";
@@ -87,7 +88,7 @@ export function ProcurementPage() {
 
   return (
     <>
-      <PageHeader title="Procurement Follow-up" description="What to chase, buy or check for the selected period, with the reason and the next step." />
+      <PageHeader title="Procurement Follow-up" description="What to chase, buy or check for the selected period, with the reason and the next step." actions={<ExportButton report="procurement" period={range} sort={sort} filters={{ ...filters.pick(["search", "category", "origin", "action"]), ...(group && (mode === "supplier" ? { supplier: [group] } : { group: [group] })) }} />} />
       <div role="group" aria-label="Filter by action" className="mb-3 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button key={t.value} type="button" aria-pressed={action === t.value} onClick={() => filters.set({ action: t.value, group: null })} className={cn("flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-2", action === t.value ? "border-primary ring-1 ring-primary" : "border-border")}>
@@ -101,7 +102,7 @@ export function ProcurementPage() {
           <SearchBox label="Search follow-up" placeholder="Material, supplier, PO or order" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} granularity={false} />
           <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
-          <MultiSelect label="Origin" options={["Local", "Import", "Unknown"]} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
+          <MultiSelect label="Origin" options={ORIGINS} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
         </FilterBar>
         {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
           <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">

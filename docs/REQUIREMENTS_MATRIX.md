@@ -20,7 +20,7 @@
 | MO/PCON overlap review, adjustments | C7, A13, A14 | `readiness.assess`, `allocation._adjustments` | — | Engine done, tests pending |
 | C43 verify supply | C43, Q5 | `allocation`, `DemandResult.supply_affected` | Test 7, undercount test | Done |
 | Procurement actions | MASTER §19 | `procurement.material_actions` | Annex D, cable, bushing | Done |
-| Procurement follow-up workspace | MASTER §25 | `apps/planning/procurement.py`, `ProcurementPage` | `test_procurement.py`, Vitest, e2e | Done; Excel meeting list in Phase 6 |
+| Procurement follow-up workspace | MASTER §25 | `apps/planning/procurement.py`, `ProcurementPage` | `test_procurement.py`, Vitest, e2e | Done |
 | Team tasks, clocks, handover history | MASTER §28 | `apps/tasks`, `TasksPage`, `TaskView` | `test_tasks.py`, Vitest, e2e | Done; notifications in Phase 7 |
 | Global exclusions | C40–C42 | `readiness.assess`, `procurement` | A49, `test_exclusion_changes_readiness_and_actions_only`, e2e | Done |
 | Workbook validation | MASTER §9 | `ingest.workbooks` | ingest tests | Done (engine) |
@@ -28,9 +28,10 @@
 | Auth, roles, grants, audit | MASTER §29, handover p.21 | `apps/accounts`, `apps/audit`, Users and Activity Log screens | I08, `tests/api`, e2e | Done |
 | Read-only rules, personal appearance | Handover p.22 | `GET rules`, Settings screen, `auth/me/preferences` | API + e2e | Done |
 | App shell: sidebar, top bar, Ctrl+K, themes, narrow screens | MASTER §30, handover p.18 | `frontend/src/layout` | Vitest + e2e | Done |
-| Material Plan | MASTER §21 | `apps/planning`, `MaterialPlanPage` | `test_planning.py`, Vitest, e2e | Done; Excel export in Phase 6 |
+| Material Plan | MASTER §21 | `apps/planning`, `MaterialPlanPage` | `test_planning.py`, Vitest, e2e | Done |
 | Material Explorer, stock-only materials, traceability | MASTER §22 | `queries.material_detail`, `MaterialView` | `test_material_detail_traces_supply_to_orders`, `test_stock_only_materials_are_separate` | Done |
 | MO Readiness workspace and side panel | MASTER §23 | `queries.order_rows`, `ReadinessPage`, `OrderView` | `test_order_list_filters_and_counts`, `test_order_detail_shows_blocking_first_with_child_orders`, e2e | Done |
 | Shortage Analysis | MASTER §24 | `queries.shortage_rows`, `ShortagesPage` | `test_shortages_keep_plant_wide_quantities_under_filters` | Done |
-| Dashboard, reports, Excel, notifications | MASTER §20, §27 | frontend + apps | — | Pending |
+| Report center, Excel layouts, saved reports, Excel button on every planning screen | MASTER §27 | `apps/reporting`, `ReportsPage`, `ExportButton` | `test_reports.py`, `reports.test.tsx`, e2e | Done |
+| Dashboard, notifications | MASTER §20 | frontend + apps | — | Pending |
 | Docker, Nginx, backups | MASTER §36, Q9 | `docker-compose.yml`, `frontend/nginx.conf`, `docs/DEPLOYMENT.md` | `scripts/docker-smoke.sh` in CI | Done (not deployed) |
