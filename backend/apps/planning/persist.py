@@ -46,6 +46,7 @@ from .models import (
 )
 
 PROJECTION_MONTHS = 12
+ACTION_MONTHS = 6  # horizon of the action counts in the summary (`actions_6m`)
 
 
 def _cell(value):

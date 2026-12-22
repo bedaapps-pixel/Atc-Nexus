@@ -19,8 +19,6 @@ from nexus_engine.readiness import assess
 from . import persist
 from .models import ExclusionState, MaterialExclusion, MaterialPool, OrderReadiness
 
-SUMMARY_MONTHS = 6
-
 
 def active_codes() -> frozenset[str]:
     return frozenset(MaterialExclusion.objects.filter(removed_at__isnull=True).values_list("code", flat=True))
@@ -128,7 +126,7 @@ def refresh(batch_id: int) -> None:
         snap = persist.load_input(batch_id, batch.snapshot_date)
         plan = allocate(snap)
         assessment = assess(plan, exclusions=codes, classification=snap.classification)
-        actions = material_actions(plan, 0, SUMMARY_MONTHS - 1, codes)
+        actions = material_actions(plan, 0, persist.ACTION_MONTHS - 1, codes)
         with transaction.atomic():
             state = ExclusionState.get(lock=True)
             batch = ImportBatch.objects.select_for_update().get(pk=batch_id)

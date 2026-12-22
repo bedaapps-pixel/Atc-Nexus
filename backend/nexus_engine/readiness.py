@@ -5,7 +5,6 @@ Runs after allocation with the current Global exclusion set. Never re-allocates.
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
@@ -21,15 +20,6 @@ from .model import (
     Readiness,
 )
 from .rules import FINISHED_GOOD_ROOT, PCON_TOKEN, SEMI_FG_ROOT
-
-_PRODUCT_CODE = re.compile(r"^\s*\[([^\]]+)\]")
-
-
-def product_code(product: str | None) -> str | None:
-    if not product:
-        return None
-    m = _PRODUCT_CODE.match(product)
-    return m.group(1) if m else None
 
 
 @dataclass
@@ -258,4 +248,4 @@ def assess(
     return Assessment(results, line_results, dict(children), parent_of)
 
 
-__all__ = ["Assessment", "LineAssessment", "OrderAssessment", "assess", "assess_line", "product_code"]
+__all__ = ["Assessment", "LineAssessment", "OrderAssessment", "assess", "assess_line"]

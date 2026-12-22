@@ -3,6 +3,7 @@ import { useMe } from "@/auth/session";
 import { GRANT_LABEL } from "@/auth/types";
 import { Card } from "@/components/ui/states";
 import { formatDateTime, UNKNOWN } from "@/lib/format";
+import { DetailRow } from "./DetailRow";
 
 /** What the application knows about the signed-in person. Changes are made by an administrator. */
 export function ProfileCard() {
@@ -24,10 +25,7 @@ export function ProfileCard() {
       <p className="mb-3 text-sm text-muted">An administrator can change these details.</p>
       <dl className="space-y-2 text-sm">
         {rows.map(([label, value]) => (
-          <div key={label} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2">
-            <dt className="text-muted">{label}</dt>
-            <dd className="break-words">{value}</dd>
-          </div>
+          <DetailRow key={label} label={label}>{value}</DetailRow>
         ))}
       </dl>
       <Link to="/account/password" className="mt-3 inline-block text-sm text-primary underline-offset-4 hover:underline">Change password</Link>

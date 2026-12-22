@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, ErrorState, Spinner } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { DetailRow } from "./DetailRow";
 
 type State = "ok" | "unavailable" | "unknown";
 
@@ -44,12 +45,12 @@ export function SystemCard() {
         <ErrorState message={(system.error as Error).message} onRetry={() => system.refetch()} />
       ) : (
         <dl className="space-y-2 text-sm">
-          <Row label="Version">{s.version}</Row>
-          <Row label="Calculation rules">{s.rule_version}</Row>
+          <DetailRow label="Version">{s.version}</DetailRow>
+          <DetailRow label="Calculation rules">{s.rule_version}</DetailRow>
           {([["Database", s.database], ["Cache", s.cache], ["Background work", s.worker]] as const).map(([label, state]) => (
-            <Row key={label} label={label}><Badge tone={STATE[state].tone}>{STATE[state].label}</Badge></Row>
+            <DetailRow key={label} label={label}><Badge tone={STATE[state].tone}>{STATE[state].label}</Badge></DetailRow>
           ))}
-          <Row label="Last backup">
+          <DetailRow label="Last backup">
             {backup ? (
               <>
                 {formatDateTime(backup.at)}
@@ -59,18 +60,9 @@ export function SystemCard() {
             ) : (
               <Badge tone="warning">None recorded</Badge>
             )}
-          </Row>
+          </DetailRow>
         </dl>
       )}
     </Card>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2">
-      <dt className="text-muted">{label}</dt>
-      <dd>{children}</dd>
-    </div>
   );
 }

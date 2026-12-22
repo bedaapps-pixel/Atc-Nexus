@@ -7,7 +7,7 @@ only the parent identity and header fields; component fields are never filled do
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -15,7 +15,15 @@ from typing import Any, BinaryIO
 
 from openpyxl import load_workbook
 
-from ..model import Classification, ComponentLine, Order, ReceiptLine, SnapshotInput, StockRow
+from ..model import (
+    Classification,
+    ComponentLine,
+    Order,
+    ReceiptLine,
+    SnapshotInput,
+    StockRow,
+    product_code,
+)
 
 MO_HEADER = [
     "Reference", "Product Category", "Product", "Bill of Material", "Start", "End",
@@ -36,11 +44,6 @@ TRANSFER_DETAIL = [
     "Operations/Product Category", "Operations/Product/Internal Reference", "Operations/Product/Name",
     "Operations/Product", "Operations/Quantity", "Operations/Unit of Measure",
 ]
-CLASSIFICATION_COLUMNS = [
-    "Odoo_Category", "Code", "Odoo_Desc.", "Main Product", "Porduct Type", "Product Category",
-    "kVA", "SEC item", "Single/Dual", "kV",
-]
-
 ROLE_MO, ROLE_STOCK, ROLE_HOLD, ROLE_TRANSFER, ROLE_CLASSIFICATION = "mo", "stock", "hm01", "transfer", "classification"
 ROLE_LABELS = {
     ROLE_MO: "Manufacturing Orders",
@@ -49,8 +52,6 @@ ROLE_LABELS = {
     ROLE_TRANSFER: "Incoming Transfers",
     ROLE_CLASSIFICATION: "Classification Reference",
 }
-
-MAX_FILE_BYTES = 32 * 1024 * 1024
 
 
 @dataclass
@@ -68,18 +69,13 @@ class Sheet:
     name: str  # file name for display
     headers: list[str]
     rows: list[tuple[int, list[Any]]]  # (excel row number, values)
-    sheet_title: str
+    _index: dict[str, int] = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._index = {h: i for i, h in reversed(list(enumerate(self.headers)))}  # the first of two equal headings
 
     def col(self, header: str) -> int:
-        return self.headers.index(header)
-
-
-@dataclass
-class ParsedWorkbook:
-    filename: str
-    role: str | None
-    sheet: Sheet | None
-    issues: list[Issue] = field(default_factory=list)
+        return self._index[header]
 
 
 def _norm_header(v: Any) -> str:
@@ -100,7 +96,7 @@ def read_sheet(source: str | Path | BinaryIO, filename: str) -> Sheet:
             if all(v is None or (isinstance(v, str) and not v.strip()) for v in vals):
                 continue
             rows.append((i, vals))
-        return Sheet(filename, headers, rows, ws.title)
+        return Sheet(filename, headers, rows)
     finally:
         wb.close()
 
@@ -224,6 +220,19 @@ def _get(sheet: Sheet, vals: list[Any], header: str) -> Any:
     return vals[sheet.col(header)]
 
 
+def _check_formulas(sheet: Sheet, row: int, vals: list[Any], mapped: list[str], c: _Collector) -> None:
+    for h in mapped:
+        if _is_formula(_get(sheet, vals, h)):
+            c.critical(row, h, "formula", "Formula found in a mapped input")
+
+
+def _check_continuation(sheet: Sheet, row: int, vals: list[Any], header: list[str], c: _Collector) -> None:
+    """A row without a Reference belongs to the parent above it and must not carry parent fields of its own."""
+    partial = next((h for h in header if h != "Reference" and text(_get(sheet, vals, h))), None)
+    if partial:
+        c.critical(row, partial, "partial_header", "Continuation row carries header fields without a Reference")
+
+
 def parse_mo(sheet: Sheet) -> tuple[list[Order], list[ComponentLine], list[Issue]]:
     c = _Collector(ROLE_MO)
     if not _check_headers(sheet, MO_HEADER + MO_DETAIL, c):
@@ -231,13 +240,11 @@ def parse_mo(sheet: Sheet) -> tuple[list[Order], list[ComponentLine], list[Issue
     orders: list[Order] = []
     comps: list[ComponentLine] = []
     seen: set[str] = set()
-    current: dict[str, Any] | None = None
+    current: str | None = None
     counts: dict[str, int] = {}
     mapped = MO_HEADER + MO_DETAIL
     for row, vals in sheet.rows:
-        for h in mapped:
-            if _is_formula(_get(sheet, vals, h)):
-                c.critical(row, h, "formula", "Formula found in a mapped input")
+        _check_formulas(sheet, row, vals, mapped, c)
         ref = text(_get(sheet, vals, "Reference"))
         if ref:
             if ref in seen:
@@ -257,12 +264,13 @@ def parse_mo(sheet: Sheet) -> tuple[list[Order], list[ComponentLine], list[Issue
                 c.critical(row, "Quantity To Produce", "number", str(e))
                 qtp = None
             product = text(_get(sheet, vals, "Product")) or ""
-            m = re.match(r"^\s*\[([^\]]+)\]", product)
-            current = dict(
+            current = ref
+            counts[ref] = 0
+            orders.append(Order(
                 ref=ref,
                 row=row,
                 product=product,
-                product_code=m.group(1) if m else None,
+                product_code=product_code(product),
                 product_category=text(_get(sheet, vals, "Product Category")) or "",
                 start=start,
                 end=end,
@@ -274,13 +282,9 @@ def parse_mo(sheet: Sheet) -> tuple[list[Order], list[ComponentLine], list[Issue
                 source=text(_get(sheet, vals, "Source")),
                 bom=text(_get(sheet, vals, "Bill of Material")),
                 lot=text(_get(sheet, vals, "Lot/Serial Number")),
-            )
-            counts[ref] = 0
-            orders.append(Order(**current))
+            ))
         else:
-            partial = [h for h in MO_HEADER if h != "Reference" and text(_get(sheet, vals, h))]
-            if partial:
-                c.critical(row, partial[0], "partial_header", "Continuation row carries header fields without a Reference")
+            _check_continuation(sheet, row, vals, MO_HEADER, c)
         detail = {h: _get(sheet, vals, h) for h in MO_DETAIL}
         if all(text(v) is None for v in detail.values()):
             continue
@@ -300,11 +304,11 @@ def parse_mo(sheet: Sheet) -> tuple[list[Order], list[ComponentLine], list[Issue
             c.critical(row, "Components/UoM", "unit", "Missing component unit")
         if code is None:
             c.warning(row, "Components/Product/Internal Reference", "missing_code", "Component without Internal Reference (D54)")
-        counts[current["ref"]] += 1
+        counts[current] += 1
         comps.append(
             ComponentLine(
                 id=f"mo:{row}",
-                order_ref=current["ref"],
+                order_ref=current,
                 row=row,
                 category=text(detail["Components/Product/Product Category"]),
                 code=code,
@@ -315,9 +319,7 @@ def parse_mo(sheet: Sheet) -> tuple[list[Order], list[ComponentLine], list[Issue
                 bom_component=text(detail["Components/BoM Line/Component"]),
             )
         )
-    orders = [
-        Order(**{**o.__dict__, "component_rows": counts.get(o.ref, 0)}) for o in orders
-    ]
+    orders = [replace(o, component_rows=counts[o.ref]) for o in orders]
     return orders, comps, c.issues
 
 
@@ -328,9 +330,7 @@ def parse_stock(sheet: Sheet, role: str) -> tuple[list[StockRow], list[Issue]]:
     out: list[StockRow] = []
     keys: dict[tuple[str, str], int] = {}
     for row, vals in sheet.rows:
-        for h in STOCK_COLUMNS:
-            if _is_formula(_get(sheet, vals, h)):
-                c.critical(row, h, "formula", "Formula found in a mapped input")
+        _check_formulas(sheet, row, vals, STOCK_COLUMNS, c)
         code = text(_get(sheet, vals, "Internal Reference"))
         uom = text(_get(sheet, vals, "Unit of Measure"))
         try:
@@ -369,10 +369,9 @@ def parse_transfers(sheet: Sheet) -> tuple[list[ReceiptLine], list[Issue]]:
     out: list[ReceiptLine] = []
     seen: set[str] = set()
     hdr: dict[str, Any] | None = None
+    mapped = TRANSFER_HEADER + TRANSFER_DETAIL
     for row, vals in sheet.rows:
-        for h in TRANSFER_HEADER + TRANSFER_DETAIL:
-            if _is_formula(_get(sheet, vals, h)):
-                c.critical(row, h, "formula", "Formula found in a mapped input")
+        _check_formulas(sheet, row, vals, mapped, c)
         ref = text(_get(sheet, vals, "Reference"))
         if ref:
             if ref in seen:
@@ -397,9 +396,7 @@ def parse_transfers(sheet: Sheet) -> tuple[list[ReceiptLine], list[Issue]]:
             if not hdr["status"]:
                 c.warning(row, "Status", "status", f"Transfer {ref} has no status")
         else:
-            partial = [h for h in TRANSFER_HEADER if h != "Reference" and text(_get(sheet, vals, h))]
-            if partial:
-                c.critical(row, partial[0], "partial_header", "Continuation row carries header fields without a Reference")
+            _check_continuation(sheet, row, vals, TRANSFER_HEADER, c)
         detail = {h: _get(sheet, vals, h) for h in TRANSFER_DETAIL}
         if all(text(v) is None for v in detail.values()):
             continue
@@ -527,7 +524,7 @@ def parse_batch(
             roles[ROLE_HOLD], roles[ROLE_STOCK] = (fb, sb), (fa, sa)
         else:
             issues.append(Issue("critical", ROLE_STOCK, None, None, "ambiguous_stock", "Cannot tell inventory from QC hold: neither code list is a strict subset of the other"))
-    elif len(stock_like) != 2:
+    else:
         issues.append(Issue("critical", ROLE_STOCK, None, None, "stock_pair", f"Expected two inventory workbooks (On Hand and HM01), received {len(stock_like)}"))
 
     for r in (ROLE_MO, ROLE_STOCK, ROLE_HOLD, ROLE_TRANSFER):
@@ -559,13 +556,6 @@ def parse_batch(
         elif h.uom not in units:
             issues.append(Issue("critical", ROLE_HOLD, h.row, "Unit of Measure", "hold_unit", f"QC hold unit {h.uom} differs from inventory unit {', '.join(sorted(units))}"))
 
-    counts = {
-        ROLE_MO: len(roles[ROLE_MO][1].rows),
-        ROLE_STOCK: len(roles[ROLE_STOCK][1].rows),
-        ROLE_HOLD: len(roles[ROLE_HOLD][1].rows),
-        ROLE_TRANSFER: len(roles[ROLE_TRANSFER][1].rows),
-    }
-    if ROLE_CLASSIFICATION in roles:
-        counts[ROLE_CLASSIFICATION] = len(roles[ROLE_CLASSIFICATION][1].rows)
+    counts = {r: len(sheet.rows) for r, (_, sheet) in roles.items()}
     snap = SnapshotInput(snapshot_date, orders, comps, stock, holds, receipts, classification)
     return BatchResult(snap, {r: f for r, (f, _) in roles.items()}, counts, issues)

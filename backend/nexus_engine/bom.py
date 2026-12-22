@@ -8,8 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .allocation import AllocationPlan, is_material
-from .model import ComponentLine
-from .readiness import product_code
+from .model import ComponentLine, product_code
 
 
 @dataclass(frozen=True)

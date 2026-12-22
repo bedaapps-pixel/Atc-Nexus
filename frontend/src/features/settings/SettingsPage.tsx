@@ -33,30 +33,30 @@ export function SettingsPage() {
       <PageHeader title="Settings" description="Appearance is personal. Planning rules are fixed and shown for reference." />
       <div className="grid gap-4 xl:grid-cols-[22rem_1fr]">
         <div className="space-y-4">
-        <Card className="p-4">
-          <h2 className="font-medium">Appearance</h2>
-          <p className="mb-3 text-sm text-muted">Saved to your account.</p>
-          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
-            {THEMES.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                role="radio"
-                aria-checked={theme === t.value}
-                onClick={() => saveTheme(t.value)}
-                className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-md border border-border p-3 text-sm hover:bg-surface-2",
-                  theme === t.value && "border-primary bg-primary/10 text-primary",
-                )}
-              >
-                <t.icon className="size-5" aria-hidden />
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </Card>
-        <ProfileCard />
-        {administrator && <SystemCard />}
+          <Card className="p-4">
+            <h2 className="font-medium">Appearance</h2>
+            <p className="mb-3 text-sm text-muted">Saved to your account.</p>
+            <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
+              {THEMES.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={theme === t.value}
+                  onClick={() => saveTheme(t.value)}
+                  className={cn(
+                    "flex flex-col items-center gap-1.5 rounded-md border border-border p-3 text-sm hover:bg-surface-2",
+                    theme === t.value && "border-primary bg-primary/10 text-primary",
+                  )}
+                >
+                  <t.icon className="size-5" aria-hidden />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </Card>
+          <ProfileCard />
+          {administrator && <SystemCard />}
         </div>
 
         <Card className="h-fit">
