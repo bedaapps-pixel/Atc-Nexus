@@ -41,6 +41,6 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `GET notifications/`, `POST notifications/read` with `id` or `up_to` | Latest 30 in-app notifications and the unread count | own |
 | `GET plan/search?revision&q=` | Command palette: up to 5 materials, orders, POs, SEC Items, suppliers and sales order lines each | any |
 | `GET plan/receipts?revision&po=` or `supplier=` | Open receipt lines of one purchase order or supplier | any |
-| `GET health` | Liveness and dependencies | public |
+| `GET health` | Liveness, database, cache and `worker` (`ok`, `unavailable`, `unknown`). A missing worker is reported but does not turn the status | public |
 
 Common query parameters: `revision`, `first`, `last` (month offsets 0–11 from the snapshot month, default 0–5), `granularity` (month/half/week), `page`, `page_size`, `sort` (`-a,b`; unknown values last), filters per screen (repeat a parameter for several values; `__none__` = unassigned). Quantities are decimal strings; `null` means unknown. Errors: `{ "code": "...", "message": "...", "detail": {...} }`.

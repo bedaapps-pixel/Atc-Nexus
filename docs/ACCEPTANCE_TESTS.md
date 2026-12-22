@@ -1,6 +1,6 @@
 # Acceptance Tests
 
-Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 20 Dec 2026: **104 backend + 20 frontend passed; e2e 32 checks passed**.
+Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 22 Dec 2026: **201 backend + 49 frontend passed; e2e 92 checks passed**.
 
 | Scenario | Test | Status |
 |---|---|---|
@@ -31,7 +31,8 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | D54 / I04 (engine part) | `test_d54_missing_code_flags_order_and_allocates_rest` | Pass |
 | Missing vs zero stock, unit mismatch | `test_missing_stock_is_unknown_not_zero`, `test_unit_mismatch_is_unknown` | Pass |
 | Ingest: role detection, missing HM01, formulas | `tests/ingest/test_workbooks.py` | Pass |
-| A2–A4, A6–A10, A13–A16, A21–A22, A24, A31–A33, A39, A43–A45, A47–A48, A51 | Covered implicitly or need Data Center / UI layers | Pending |
+| A13, A14 / C7 MO and PCON for the same sale: flagged, reduced only by approved evidence | `tests/engine/test_overlap.py` | Pass |
+| A2–A4, A6–A10, A15–A16, A21–A22, A24, A31–A33, A39, A43–A45, A47–A48, A51 | — | **Not confirmed**: the handover text of these scenarios is needed to match them to tests |
 | I08 server-side denial, session revocation on deactivation | `tests/api/test_users.py`, `frontend/e2e/run.mjs` | Pass |
 | Role × capability matrix (handover p.21) | `tests/api/test_capabilities.py` | Pass |
 | Sign-in, CSRF, lockout, forced password change, logout | `tests/api/test_auth.py`, e2e | Pass |
@@ -51,4 +52,13 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | Workbook opens in LibreOffice and openpyxl | manual check 22 Dec 2026 | Pass; Microsoft Excel itself not tried |
 | Overview figures equal the lists they open; no quantity where the action has none; notifications only to the holder and creator, never the actor | `tests/api/test_overview.py`, `overview.test.tsx`, e2e | Pass |
 | Search, favorites, receipts of a PO, last missing material, quick filter counts | `tests/api/test_search.py`, `palette.test.tsx`, e2e | Pass |
-| I01, I05–I07, I10 | Re-check against the handover list in Phase 9 | Pending |
+| I01, I05–I07, I10 | — | **Not confirmed**: the handover text is needed |
+| Every address refuses anonymous visitors and temporary passwords; viewers change nothing shared; CSRF on every change | `tests/api/test_hardening.py` | Pass |
+| Simultaneous publications activate one; double publish; a task is completed once | `tests/api/test_hardening.py` | Pass |
+| Number of queries does not grow with the rows | `test_queries_do_not_grow_with_the_number_of_rows` | Pass |
+| Clean-up removes only unreachable data; a given-up batch never becomes a preview | `tests/api/test_hardening.py` | Pass |
+| Encrypted backup, refused wrong key, damaged data restored | `scripts/docker-smoke.sh` | Runs in CI |
+| Keyboard only: skip link, visible focus, focus kept in and returned from the panel | e2e | Pass |
+| Every screen fits a phone without sideways scrolling | e2e | Pass |
+| 15 people at once on plant-size data | manual run 22 Dec 2026 | No errors; slowest answer 0.83 s |
+| Real Odoo export through the final version | — | **Not run**: the files are needed |

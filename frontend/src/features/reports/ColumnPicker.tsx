@@ -26,7 +26,7 @@ export function ColumnPicker({ columns, chosen, onChange }: { columns: ReportCol
               <div key={c.id} className="flex items-center gap-1 rounded px-2 py-1 text-sm hover:bg-surface-2">
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                   <input type="checkbox" className="size-4 accent-primary" checked={at >= 0} disabled={c.required} onChange={(e) => onChange(e.target.checked ? [...chosen, c.id] : chosen.filter((id) => id !== c.id))} />
-                  <span className="truncate">{c.label}{c.by_period && <span className="text-muted"> (each period)</span>}</span>
+                  <span className="truncate">{c.label}{c.by_period && <> <span className="text-muted">(each period)</span></>}</span>
                 </label>
                 {at > 0 && (
                   <>

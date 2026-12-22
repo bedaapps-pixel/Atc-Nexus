@@ -11,6 +11,6 @@
 | 6 | Report center, Excel layouts, saved reports | I05, I10; Excel opens without repair | Done (opened in LibreOffice; Microsoft Excel to be confirmed) |
 | 7 | Overview dashboard, notifications | Task clock test (Asia/Riyadh; passes since Phase 5) | Done |
 | 8 | Ctrl+K search, favorites, Explain This Number, last missing material, quick filters, freshness | Search and filter results equal the lists they open | Done |
-| 9 | Regression, performance, security review, deployment and backup guides | Definition of Done | Next |
+| 9 | Regression, performance, security review, deployment and backup guides | Definition of Done | Done, except the checks that need the real Odoo export and the approved server |
 
 One end-to-end material (Annex D fixture) is carried through every phase before widening to the full dataset.

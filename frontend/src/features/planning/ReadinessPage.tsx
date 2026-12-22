@@ -95,7 +95,7 @@ export function ReadinessPage() {
               onClick={() => filters.set({ status: on ? statuses.filter((x) => x !== s.key) : [...statuses, s.key] })}
               className={cn("flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-2", on ? "border-primary ring-1 ring-primary" : "border-border")}
             >
-              <span className="num font-semibold">{(counts[s.key as Status] ?? 0).toLocaleString("en-US")}</span>
+              <span className="num font-semibold">{(counts[s.key as Status] ?? 0).toLocaleString("en-US")}</span>{" "}
               <span className="text-muted">{s.label}</span>
             </button>
           );

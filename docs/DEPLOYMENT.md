@@ -54,37 +54,79 @@ docker compose exec backend python manage.py create_owner --username owner --ful
 ```
 `create_owner` asks for the password on the console; it is never passed on the command line. Sign in at `https://nexus.plant.local` and create the other accounts from **Administration → Users**. New accounts get a temporary password that must be changed at first sign-in.
 
-## 5. Update
-```bash
-cd /opt/atc-nexus && git pull
-docker compose up -d --build --wait     # the backend applies migrations on start
-```
+## 5. Backup
+PostgreSQL and the uploaded workbooks hold everything that matters; Redis holds nothing permanent. `scripts/backup.sh` writes both, encrypted (AES-256), and never puts unencrypted data on the disk. Exports are left out: they are removed after a day anyway.
 
-## 6. Backup and restore
-PostgreSQL holds everything that matters; Redis holds nothing permanent. Uploaded workbooks live in the `private_storage` volume.
-
+Create the key once, and **keep a copy of it outside the server** (a password manager or a safe). Without it no backup can be opened.
 ```bash
-# nightly (cron): database + uploaded files, 14 days kept
-mkdir -p /var/backups/atc-nexus && cd /opt/atc-nexus
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /var/backups/atc-nexus/db-$(date +%F).dump
-docker run --rm -v atc-nexus_private_storage:/data -v /var/backups/atc-nexus:/out alpine tar czf /out/files-$(date +%F).tgz -C /data .
-find /var/backups/atc-nexus -type f -mtime +14 -delete
+sudo mkdir -p /etc/atc-nexus /var/backups/atc-nexus && sudo chown $USER /etc/atc-nexus /var/backups/atc-nexus
+(umask 077; openssl rand -base64 32 > /etc/atc-nexus/backup.key)
+scripts/backup.sh                       # prints the folder it wrote
 ```
-Restore on a stopped stack:
-```bash
-docker compose stop backend worker web
-docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < db-YYYY-MM-DD.dump
-docker run --rm -v atc-nexus_private_storage:/data -v $PWD:/in alpine sh -c 'tar xzf /in/files-YYYY-MM-DD.tgz -C /data'
-docker compose up -d --wait
+Nightly at 01:30, 14 days kept (`NEXUS_BACKUP_DAYS`), with `crontab -e`:
+```cron
+30 1 * * * /opt/atc-nexus/scripts/backup.sh >> /var/backups/atc-nexus/backup.log 2>&1 || logger -t atc-nexus -p user.err "Nightly backup failed"
 ```
-Copy backups off the server. Test a restore on a spare machine once a quarter.
+Copy the finished `nexus-*` folders to another machine every day; they are encrypted, so any storage inside the company will do. A folder appears under its final name only when it is complete. `.env` is not in the backup: keep its values with the key.
 
-## 7. Checks
-- `curl -fsS https://nexus.plant.local/api/v1/health` → `{"status":"ok",...}`
-- `scripts/docker-smoke.sh` (CI runs it on every push) builds the stack with throwaway settings and proves sign-in through Nginx. Never run it on a server that has a real `.env`; it refuses if `.env` exists.
+## 6. Restore
+```bash
+scripts/restore.sh /var/backups/atc-nexus/nexus-YYYYMMDD-HHMMSS --yes
+```
+It replaces **all** current data. The files and the key are checked before anything changes, and the database is replaced in one transaction. The application is stopped meanwhile. Everything entered after the backup is lost, so take a new backup first when the current data still opens.
+
+Practise it on a spare machine every three months: install (steps 1–4), copy the key and one backup, restore, sign in, and compare the snapshot date and a few orders. CI runs the same backup and restore on every change.
+
+## 7. Update and go back
+```bash
+cd /opt/atc-nexus
+scripts/backup.sh                       # always first; note the folder it prints
+git rev-parse HEAD                      # note the version that works
+git pull
+docker compose up -d --build --wait     # the backend applies database changes on start
+```
+If the new version misbehaves:
+```bash
+git checkout VERSION_THAT_WORKED
+docker compose build
+scripts/restore.sh BACKUP_FROM_BEFORE_THE_UPDATE --yes
+```
+The backup is needed because the older version may not know the newer database layout. Return to `git checkout main` before the next update.
+
+Wrong data published, but the application is fine? Do not restore a backup: a Super Admin restores the earlier snapshot in **Data Center → Snapshot History**; tasks and accounts are kept.
+
+## 8. Watch it
+| What | How | Act when |
+|---|---|---|
+| Application | `curl -fsS https://nexus.plant.local/api/v1/health` every 5 minutes from the plant's monitoring | no answer, or not `"status":"ok"` |
+| Worker (imports, exports, clean-up) | `"worker"` in the same answer. The screens keep working without it | `"unavailable"` for 5 minutes: `docker compose restart worker` |
+| Errors | `docker compose logs --since 24h backend worker \| grep -E "ERROR\|Traceback"` | anything appears; the lines before it name the request |
+| Disk | `df -h /var/lib/docker /var/backups` | above 80 % |
+| Backup | newest folder in `/var/backups/atc-nexus` | older than a day |
+
+Without a monitoring system, cron can write failures to the system log:
+```cron
+*/5 * * * * curl -fsS --max-time 10 https://nexus.plant.local/api/v1/health | grep -q '"worker":"ok"' || logger -t atc-nexus -p user.err "Health check failed"
+```
+Logs stay on the server, at most 100 MB per container. No planning data goes to outside monitoring services.
+
+Every 30 minutes the worker cleans up: unpublished previews after an hour, uploads whose calculation was lost, files nothing refers to, exports after a day, and ended sign-ins. Run only one worker container, because it also keeps this schedule.
+
+## 9. Before the first real use
+- [ ] Hosting approved by the owner; until then no customer data on the server.
+- [ ] `docker compose ps` shows every service healthy, and health shows `"worker":"ok"`.
+- [ ] The site opens only over `https://`, and port 8080 does not answer from another computer.
+- [ ] One backup made and restored on a spare machine; the key is stored outside the server.
+- [ ] A real Odoo export imported, and its Data Quality page and a few orders compared with Odoo.
+- [ ] An Excel report opened in Microsoft Excel.
+- [ ] Each person has their own account with only the permissions they need; at least two Super Admins.
+
+`scripts/docker-smoke.sh` (CI runs it on every change) builds the stack with throwaway settings and proves sign-in, import, publication, backup and restore. It refuses to run where `.env` exists, so it cannot touch a real installation.
 
 ## Security notes
 - No credentials in the repository, images or logs. `.env` is ignored by git and readable only by its owner.
 - Sessions are server-side, eight hours, stored as SHA-256 digests; logout, password reset and deactivation end them.
 - Sign-in is rate-limited per address and locked per username after repeated failures (`NEXUS_LOGIN_MAX_FAILURES`, `NEXUS_LOGIN_LOCK_SECONDS`).
 - Database, Redis and workers publish no ports.
+- Automated checks prove that every address refuses anonymous visitors and temporary passwords, that viewers cannot change shared data, and that every change needs the CSRF token (`backend/tests/api/test_hardening.py`).
+- CI stops when a library that production runs has a known vulnerability. Update the server's own packages monthly (`sudo apt upgrade`), and rebuild with `docker compose build --pull` to renew the base images.

@@ -324,6 +324,32 @@ try {
   await see(owner.getByRole("cell", { name: "Snapshot restored" }).first(), "restores are recorded");
   await owner.screenshot({ path: `${SHOTS}/activity-light.png` });
 
+  console.log("Keyboard only");
+  await owner.goto(`${BASE}/mo-readiness`);
+  await owner.locator("tbody button").first().waitFor();
+  const focused = () => owner.evaluate(() => {
+    const e = document.activeElement;
+    return { text: (e?.getAttribute("aria-label") ?? e?.textContent ?? "").trim(), inDialog: !!e?.closest("[role=dialog]"), ring: !!e?.matches(":focus-visible") };
+  });
+  await owner.keyboard.press("Tab");
+  ok((await focused()).text === "Skip to content", "the first Tab offers to skip the menu");
+  await owner.keyboard.press("Enter");
+  let inTable = false;
+  for (let i = 0; i < 60 && !inTable; i++) {
+    await owner.keyboard.press("Tab");
+    inTable = await owner.evaluate(() => !!document.activeElement?.closest("tbody") && document.activeElement.tagName === "BUTTON");
+  }
+  const opener = await focused();
+  ok(inTable && opener.ring, "Tab reaches the first order and shows where it is");
+  await owner.keyboard.press("Enter");
+  await owner.getByRole("dialog").waitFor();
+  await owner.waitForFunction(() => !!document.activeElement?.closest("[role=dialog]"));
+  for (let i = 0; i < 25; i++) await owner.keyboard.press("Tab");
+  ok((await focused()).inDialog, "Tab stays inside the open panel");
+  await owner.keyboard.press("Escape");
+  await owner.getByRole("dialog").waitFor({ state: "hidden" });
+  ok((await focused()).text === opener.text, "Escape closes it and returns to the same order");
+
   console.log("Narrow screen");
   const phone = await browser.newContext({ ...devices["Pixel 7"] });
   const mobile = await phone.newPage();
@@ -343,6 +369,12 @@ try {
   await see(mobile.getByRole("list", { name: "Key figures" }), "the Overview works on a phone");
   ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and fits its width");
   await mobile.screenshot({ path: `${SHOTS}/overview-mobile.png`, fullPage: true });
+  for (const path of ["material-plan", "shortages", "procurement", "tasks", "reports", "explorer", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings"]) {
+    await mobile.goto(`${BASE}/${path}`);
+    await mobile.getByRole("heading", { level: 1 }).waitFor();
+    await mobile.waitForLoadState("networkidle");
+    ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `/${path} fits a phone`);
+  }
   await mobile.goto(`${BASE}/mo-readiness`);
   await mobile.locator("tbody button").first().click();
   await see(mobile.getByRole("dialog").getByText("Expected ready"), "order details open on a phone");

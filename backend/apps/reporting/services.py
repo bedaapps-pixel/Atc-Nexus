@@ -86,7 +86,9 @@ def current(export: ReportExport) -> ReportExport:
     return export
 
 
-def purge_old() -> None:
-    for export in ReportExport.objects.filter(created_at__lt=timezone.now() - KEEP):
+def purge_old() -> int:
+    old = list(ReportExport.objects.filter(created_at__lt=timezone.now() - KEEP))
+    for export in old:
         file_path(export).unlink(missing_ok=True)
         export.delete()
+    return len(old)
