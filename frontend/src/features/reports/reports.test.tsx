@@ -71,6 +71,16 @@ describe("Excel button", () => {
     expect(await screen.findByText("Shortage Analysis is ready: 120 rows.")).toBeInTheDocument();
   });
 
+  it("offers both workbooks of the Material Plan, with its filters", async () => {
+    const calls = serve();
+    renderApp("/material-plan?search=CAB&flag=short&last=2");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Excel" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.firstChild?.textContent)).toEqual(["Material Plan", "Material Requirements"]);
+    await user.click(screen.getByRole("menuitem", { name: /^Material Requirements/ }));
+    await waitFor(() => expect(sent(calls, "/reports/material-requirements/export")).toEqual([{ title: "Material Requirements", period: { first: 0, last: 2, granularity: "month" }, sort: "", filters: { search: ["CAB"], flag: ["short"] } }]));
+  });
+
   it("explains a failure and downloads nothing", async () => {
     serve({ done: { status: "failed", error: "The workbook could not be created. Try again." } });
     renderApp("/shortages");

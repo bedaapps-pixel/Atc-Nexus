@@ -13,8 +13,7 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 | Screen | Use it to |
 |---|---|
 | Overview | See what needs attention. Every number opens its list |
-| Material Plan | See which materials are short, from which month, and what to do about them |
-| Material Explorer | Study one material: stock, hold, receipts, and which order took what |
+| Material Plan | See which materials are short, from which month, and what to do about them. Study one material: stock, hold, receipts, and which order took what |
 | MO Readiness | See which orders can start and what blocks the others |
 | Shortage Analysis | List materials that need action, with quantities per month |
 | Procurement Follow-up | Work by supplier or by material: late, expedite, purchase, QC hold, verify |
@@ -48,6 +47,12 @@ The counts, First short and Most short look at the end of each month, also when 
 | Months | The balance at the end of each month |
 
 A **red** balance is short. An **orange** balance is **not confirmed**: it is enough only if overdue supply without a delivery date arrives. The word is written in the first month and holds for the months after it in the same colour. Select any number to see its sum. The **Columns** menu adds stock, hold, demand, incoming and every other quantity.
+
+Select a material code for its details: stock, projection, demand in allocation order, receipts, and which order took what. The arrow at the top of the details opens them on a page of their own.
+
+**Stock only**, beside the search, lists materials in stock that no open order needs. They are not part of any planning total. The search finds a code, description, category, order or PO.
+
+The **Excel** button offers two workbooks: Material Plan (first short month, action and balances) and Material Requirements (what open orders need). Under Stock only it exports that list. Material Explorer used to be a separate screen; its old links open here.
 
 ## Order readiness
 | Status | Meaning |

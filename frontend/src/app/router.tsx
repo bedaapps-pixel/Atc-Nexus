@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject, useLocation } from "react-router";
 import { useMe } from "@/auth/session";
 import { GuestOnly, RequireAuth, RequireCapability } from "@/auth/guards";
 import { Spinner } from "@/components/ui/states";
@@ -19,8 +19,7 @@ const importPage = screen(() => import("@/features/datacenter/ImportPage"), "Imp
 const qualityPage = screen(() => import("@/features/datacenter/QualityPage"), "QualityPage");
 const overviewPage = screen(() => import("@/features/overview/OverviewPage"), "OverviewPage");
 const exclusionsPage = screen(() => import("@/features/planning/ExclusionsPage"), "ExclusionsPage");
-const explorerPage = screen(() => import("@/features/planning/ExplorerPage"), "ExplorerPage");
-const materialPage = screen(() => import("@/features/planning/ExplorerPage"), "MaterialPage");
+const materialPage = screen(() => import("@/features/planning/MaterialPage"), "MaterialPage");
 const materialPlanPage = screen(() => import("@/features/planning/MaterialPlanPage"), "MaterialPlanPage");
 const overlapPage = screen(() => import("@/features/planning/OverlapPage"), "OverlapPage");
 const procurementPage = screen(() => import("@/features/planning/ProcurementPage"), "ProcurementPage");
@@ -35,6 +34,13 @@ const errorsPage = screen(() => import("@/features/settings/ErrorsPage"), "Error
 function DataCenterHome() {
   const { data: me } = useMe();
   return me?.capabilities.includes("publish_data") ? importPage.element : <Navigate to="/data-center/quality" replace />;
+}
+
+/** The list of the former Material Explorer is part of the Material Plan. Its search, scope and order still apply there. */
+function ExplorerMoved() {
+  const query = new URLSearchParams(useLocation().search);
+  query.delete("page");
+  return <Navigate to={{ pathname: "/material-plan", search: query.toString() }} replace />;
 }
 
 /** `handle` reads the file of the screen ahead of time; see start.ts. */
@@ -59,7 +65,7 @@ export const routes: RouteObject[] = [
                     children: [
                       { path: "/", element: overviewPage.element, handle: overviewPage.prepare },
                       { path: "/material-plan", element: materialPlanPage.element, handle: materialPlanPage.prepare },
-                      { path: "/explorer", element: explorerPage.element, handle: explorerPage.prepare },
+                      { path: "/explorer", element: <ExplorerMoved />, handle: materialPlanPage.prepare },
                       { path: "/explorer/material", element: materialPage.element, handle: materialPage.prepare },
                       { path: "/mo-readiness", element: readinessPage.element, handle: readinessPage.prepare },
                       { path: "/overlap-review", element: overlapPage.element, handle: overlapPage.prepare },

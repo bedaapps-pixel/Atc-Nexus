@@ -56,7 +56,8 @@
 
 - Material Plan redesign, GitHub issue 20, phase 1 done: what is short, when and what to do come first; a balance is short, not confirmed or plain. For the 16 December export every figure and Excel column from before is unchanged; three report columns were added at the end.
 - Phase 2 done: counts that filter (Short, Not confirmed, Due this week, QC hold, Unknown), one at a time, and a filter for uncovered demand that follows the period.
-- Tests: 321 backend, 78 frontend unit, 120-check browser e2e.
+- Phase 3 done: Material Explorer merged into Material Plan; `/explorer` redirects with its search and scope, `/explorer/material` stays.
+- Tests: 321 backend, 80 frontend unit, 121-check browser e2e.
 
 ## Open items
 - Opening a report in Microsoft Excel.

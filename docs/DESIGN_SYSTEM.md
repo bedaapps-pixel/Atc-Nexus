@@ -46,12 +46,13 @@ Inter, served by the application itself, with tabular numerals for every quantit
 - There is no top bar on a desktop: the page starts at the top edge. The sidebar holds search, notifications, the data on screen (snapshot date and age; revision and publisher on click) and the account. Its marked entry is the page title, so no screen repeats it; only a record, such as one material, shows its own name (`PageHeader record`).
 - Search opens in the middle of the screen with Ctrl+K, on any keyboard layout, or from the sign in the sidebar.
 - Below 1024 px the sidebar is a drawer, and a slim bar (`MobileBar`) opens it, names the page and holds search, notifications and the account.
-- List screens (`Workspace`): counts that filter, one toolbar row, then a table that fills the remaining height. The page's Excel button ends the toolbar; what the screen is for stands behind the small information sign before it.
+- List screens (`Workspace`): counts that filter, one toolbar row, then a table that fills the remaining height. The page's Excel button ends the toolbar (`ExportMenu` where there is more than one workbook); what the screen is for stands behind the small information sign before it.
 - Other screens (`PageBody`): blocks on the grey background, with a thin border and no shadow.
 - The first and last column of a table line up with the toolbar, 20 px from the edge. A heading of numbers ends where its numbers end. Lines of one row share a baseline.
 - An empty screen says what will appear there and offers the next step to those who may take it.
 - Details of a record stand in a panel beside the table from 1360 px, and the table stays usable. On narrower screens, on the Overview, or when made wider, the panel covers the page and keeps the focus. There is one panel, in `AppShell`; any screen opens it with `usePanel`.
 - A total opens the panel with its sum, and the rows behind it are one press away (`materialSums`).
+- Two lists of the same kind share a screen, with a switch (`Segments`) at the start of the toolbar. A list hides the controls that mean nothing for it.
 - When a toolbar is narrow, `FilterBar` folds the filters given as `more` behind one Filters button that shows how many are in use.
 - Only menus, dialogs and a panel that covers the page cast a shadow.
 

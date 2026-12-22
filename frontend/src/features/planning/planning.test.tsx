@@ -170,6 +170,27 @@ describe("Material Plan", () => {
     expect(within(sum).getAllByRole("row").map((r) => r.textContent)).toEqual(["Uncovered in the whole plan 10 M", "In other months− 3 M", "Uncovered in the selected period 7 M"]);
   });
 
+  it("takes over the former Material Explorer: its address, search, scope and workbooks", async () => {
+    const calls = serve();
+    const { router } = renderApp("/explorer?scope=stock_only&search=CAB&sort=-on_hand&page=3");
+    const user = userEvent.setup();
+    expect(await screen.findByRole("table", { name: "Stock without demand" })).toBeInTheDocument();
+    expect(router.state.location.pathname + router.state.location.search).toBe("/material-plan?scope=stock_only&search=CAB&sort=-on_hand");
+    const sent = new URL(calls.find((c) => c.url.includes("/plan/materials"))!.url, "http://x").searchParams;
+    expect([sent.get("scope"), sent.get("search"), sent.get("sort"), sent.get("page")]).toEqual(["stock_only", "CAB", "-on_hand", "1"]);
+    // Nothing about a period applies to stock that no order needs.
+    expect(screen.queryByRole("group", { name: "Filter by condition" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Planning period")).not.toBeInTheDocument();
+    expect(screen.getByText(/Not part of any planning total/)).toBeInTheDocument();
+    const box = screen.getByRole("searchbox", { name: "Search materials" });
+    await user.click(screen.getByRole("button", { name: "Planned" }));
+    expect(await screen.findByRole("table", { name: "Material plan" })).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?search=CAB");
+    await user.click(screen.getByRole("button", { name: "Planned" })); // already chosen, so nothing is lost
+    expect(router.state.location.search).toBe("?search=CAB");
+    expect(box).toBeInTheDocument(); // the search stays where it was
+  });
+
   it("offers a way out when nothing matches", async () => {
     serve(engineer, (url) => (url.includes("/plan/materials") ? { status: 200, body: { count: 0, counts, periods, results: [] } } : undefined));
     const { router } = renderApp("/material-plan?search=zzz&uom=KG");

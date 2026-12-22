@@ -20,6 +20,7 @@ describe("Menu", () => {
     expect(findNav("/tasks", "?view=completed")?.label).toBe("My Tasks");
     expect(findNav("/data-center/quality/9")?.label).toBe("Data Quality");
     expect(findNav("/data-centered")).toBeUndefined();
+    expect(findNav("/explorer/material")?.label).toBe("Material Plan"); // its list moved, its address did not
   });
 
   it("shows only what the user may open", () => {

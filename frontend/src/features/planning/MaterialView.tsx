@@ -134,7 +134,7 @@ export function MaterialView({ code, uom, range, figure: asked, visit, go }: Mat
       </section>
 
       <Section id="projection" title="Projection" note="Balances carry forward and include earlier commitments. Select a balance to see how it was made.">
-        <div className="grid items-start gap-3 *:min-w-0 @5xl:grid-cols-2">
+        <div className="grid items-start gap-3 *:min-w-0 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <ProjectionChart headers={m.period_headers} periods={m.periods} uom={uom} />
           <MiniTable<PlanPeriod>
             caption="Projection by period"
