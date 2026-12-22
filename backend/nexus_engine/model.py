@@ -6,6 +6,7 @@ Identifiers are stable across revisions: role + source row (never a transient in
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -14,6 +15,16 @@ from enum import Enum
 ZERO = Decimal("0")
 
 MaterialKey = tuple[str, str]  # (exact internal reference, exact unit)
+
+_PRODUCT_CODE = re.compile(r"^\s*\[([^\]]+)\]")
+
+
+def product_code(product: str | None) -> str | None:
+    """The code in brackets at the start of an Odoo product name."""
+    if not product:
+        return None
+    m = _PRODUCT_CODE.match(product)
+    return m.group(1) if m else None
 
 
 # ---------------------------------------------------------------- inputs
@@ -199,10 +210,6 @@ class DemandResult:
     def late_dated(self) -> Decimal:
         """Dated supply usable after the original Start (expedite quantity)."""
         return sum((a.qty for a in self.dated_takes if a.usable is not None and a.usable > self.start), ZERO)
-
-    @property
-    def needs_supply(self) -> bool:
-        return self.required - self.stock > 0
 
     def supply_affected(self, risk: set[str]) -> bool:
         """Does an unresolved supply discrepancy change this line's coverage? (C43, owner decision Q5)"""

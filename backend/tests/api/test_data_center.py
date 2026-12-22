@@ -121,6 +121,9 @@ def test_rejected_submissions(publisher, tmp_path):
     assert publish(publisher, detail["id"]).status_code == 200
     r = upload(publisher, tmp_path, files=files)
     assert r.status_code == 422 and r.json()["code"] == "duplicate_submission"
+    # the same workbooks with another date are a correction, not a repetition
+    corrected = preview(publisher, tmp_path, files=files, snapshot_date="2026-12-02")
+    publisher.post(f"/api/v1/imports/{corrected['id']}/discard")
     r = upload(publisher, tmp_path, snapshot_date="2026-11-30", variant=4)
     assert r.status_code == 422 and r.json()["code"] == "older_snapshot"
     # a different batch with the same date is allowed
@@ -268,6 +271,22 @@ def test_classification_is_reused_when_omitted(publisher, tmp_path):
     assert len(second["files"]) == 4
     order = OrderReadiness.objects.get(batch_id=second["id"], order_ref="P/MO/00002")
     assert order.sec_item == "TEST-01"
+
+
+def test_a_reused_classification_never_replaces_a_newer_one(publisher, tmp_path, monkeypatch):
+    publish(publisher, preview(publisher, tmp_path)["id"])
+    newer = preview(publisher, tmp_path, variant=8)["id"]
+    allocate = services.allocate
+
+    def meanwhile(snapshot):  # someone publishes while this batch is being calculated
+        monkeypatch.setattr(services, "allocate", allocate)
+        assert publish(publisher, newer).status_code == 200
+        return allocate(snapshot)
+    monkeypatch.setattr(services, "allocate", meanwhile)
+    late = preview(publisher, tmp_path, include_classification=False, variant=9)
+    r = publish(publisher, late["id"])
+    assert r.status_code == 409 and r.json()["code"] == "stale_revision"
+    assert SnapshotPointer.get().active_id == newer
 
 
 def test_processing_error_leaves_no_partial_rows(publisher, tmp_path, monkeypatch):

@@ -26,7 +26,6 @@ log = logging.getLogger(__name__)
 
 PREVIEW_TTL = timedelta(hours=1)
 RETAINED_PUBLICATIONS = 10
-ACTION_MONTHS = 6
 S = ImportBatch.Status
 
 
@@ -87,7 +86,7 @@ def process_batch(batch_id: int) -> None:
         plan = allocate(snap)
         excl_revision, excluded = exclusions.current()
         assessment = assess(plan, exclusions=excluded, classification=snap.classification)
-        actions = material_actions(plan, 0, ACTION_MONTHS - 1, excluded)
+        actions = material_actions(plan, 0, persist.ACTION_MONTHS - 1, excluded)
         timings["calculate"] = round(time.perf_counter() - t0, 2)
 
         _stage(batch, ImportBatch.Stage.SAVING)
@@ -103,7 +102,10 @@ def process_batch(batch_id: int) -> None:
         summary["warnings"] = len(result.issues)
         summary["classification"] = "submitted" if has_classification else ("reused" if previous else "none")
 
-        pointer = SnapshotPointer.get()
+        if has_classification:
+            pointer = SnapshotPointer.get()
+        # Otherwise the reference came from the data that was active at the start. If someone published since,
+        # this preview must be refused as stale instead of bringing the older reference back.
         batch.base_revision = pointer.revision
         batch.base_batch = pointer.active
         if not has_classification and previous:
@@ -214,7 +216,9 @@ def purge(batch_id: int):
     ImportBatch.objects.filter(pk=batch_id).update(data_purged=True)
 
 
-def discard(batch: ImportBatch, user, request=None) -> ImportBatch:
+@transaction.atomic
+def discard(batch_id: int, user, request=None) -> ImportBatch:
+    batch = ImportBatch.objects.select_for_update().get(pk=batch_id)  # a publication may be finishing
     if batch.uploaded_by_id != user.pk:
         raise BusinessRuleError("Only the person who uploaded this batch can discard it.", code="not_owner")
     if batch.status not in (S.PREVIEW, S.FAILED, S.ERROR, S.STALE, S.EXPIRED):
@@ -227,6 +231,15 @@ def discard(batch: ImportBatch, user, request=None) -> ImportBatch:
 
 
 # ------------------------------------------------------------------ publish and restore
+
+
+def _activate(pointer: SnapshotPointer, batch: ImportBatch, user, kind: str) -> None:
+    """Move the locked pointer to this batch as a new data revision."""
+    pointer.revision += 1
+    pointer.active = batch
+    pointer.changed_at = timezone.now()
+    pointer.save()
+    Activation.objects.create(revision=pointer.revision, batch=batch, kind=kind, actor=user)
 
 
 def publish(batch_id: int, user, expected_revision: int, request=None) -> ImportBatch:
@@ -263,18 +276,13 @@ def publish(batch_id: int, user, expected_revision: int, request=None) -> Import
                              code="stale_revision")
         if error is None:
             intake.check_against_active(batch.snapshot_date, batch.digest, pointer)
-            pointer.revision += 1
-            pointer.active = batch
-            pointer.changed_at = timezone.now()
-            pointer.save()
+            _activate(pointer, batch, user, Activation.Kind.PUBLISH)
             batch.status = S.PUBLISHED
             batch.revision = pointer.revision
             batch.published_at = pointer.changed_at
             batch.published_by = user
             batch.preview_expires_at = None
             batch.save()
-            Activation.objects.create(revision=pointer.revision, batch=batch, kind=Activation.Kind.PUBLISH,
-                                      actor=user)
             record("data.publish", request=request, actor=user, target=batch,
                    target_label=f"Revision {pointer.revision} — {batch.snapshot_date:%d %b %Y}",
                    detail={"revision": pointer.revision, "snapshot_date": batch.snapshot_date.isoformat(),
@@ -326,11 +334,7 @@ def restore(batch_id: int, user, expected_revision: int, request=None) -> Import
         if pointer.active_id == batch.pk:
             raise BusinessRuleError("This publication is already active.", code="already_active")
         previous = pointer.active
-        pointer.revision += 1
-        pointer.active = batch
-        pointer.changed_at = timezone.now()
-        pointer.save()
-        Activation.objects.create(revision=pointer.revision, batch=batch, kind=Activation.Kind.RESTORE, actor=user)
+        _activate(pointer, batch, user, Activation.Kind.RESTORE)
         record("data.restore", request=request, actor=user, target=batch,
                target_label=f"Revision {batch.revision} — {batch.snapshot_date:%d %b %Y}",
                detail={"new_revision": pointer.revision, "restored_publication": batch.revision,

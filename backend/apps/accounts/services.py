@@ -10,8 +10,9 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import Throttled
 
-from apps.audit.services import record
+from apps.audit.services import client_ip, record
 from apps.core.exceptions import BusinessRuleError, Conflict
 
 from .capabilities import Role, invalid_grants
@@ -45,9 +46,12 @@ def temporary_password() -> str:
             return value
 
 
-def _other_active_admins(user: User) -> int:
-    return (User.objects.select_for_update()
-            .filter(role=Role.SUPER_ADMIN, is_active=True).exclude(pk=user.pk).count())
+def _lock_active_admins() -> set[int]:
+    """Locks the rows, always in the same order, so that two administrators cannot remove each other at once.
+
+    The rows are read, not counted: the database takes no lock for a count.
+    """
+    return {u.pk for u in User.objects.select_for_update().filter(role=Role.SUPER_ADMIN, is_active=True).order_by("pk")}
 
 
 def _set_grants(user: User, wanted: set[str], actor: User) -> tuple[list[str], list[str]]:
@@ -97,6 +101,7 @@ def create_user(*, actor: User, request=None, username: str, full_name: str, rol
 @transaction.atomic
 def update_user(*, actor: User, request=None, user_id: int, changes: dict,
                 grants: set[str] | None, expected_updated_at=None) -> User:
+    admins = _lock_active_admins()
     user = User.objects.select_for_update().get(pk=user_id)
     if expected_updated_at is not None and user.updated_at != expected_updated_at:
         raise Conflict("Someone else changed this account. Refresh and try again.", code="stale_record")
@@ -109,7 +114,7 @@ def update_user(*, actor: User, request=None, user_id: int, changes: dict,
         raise BusinessRuleError("You cannot change your own role or deactivate yourself.", code="self_change")
     was_admin = user.role == Role.SUPER_ADMIN and user.is_active
     stays_admin = new_role == Role.SUPER_ADMIN and new_active
-    if was_admin and not stays_admin and _other_active_admins(user) == 0:
+    if was_admin and not stays_admin and not admins - {user.pk}:
         raise BusinessRuleError("At least one active Super Admin must remain.", code="last_admin")
 
     for field, value in changes.items():
@@ -151,42 +156,52 @@ def reset_password(*, actor: User, request=None, user_id: int) -> tuple[User, st
     return user, temp
 
 
-@transaction.atomic
 def change_own_password(*, request, current_password: str, new_password: str) -> User:
-    user = User.objects.select_for_update().get(pk=request.user.pk)
-    if not user.check_password(current_password):
+    username, address = request.user.username, client_ip(request)
+    if is_locked(username, address):
+        raise Throttled(detail="Too many failed attempts. Try again later.")
+    with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=request.user.pk)
+        correct = user.check_password(current_password)
+        if correct:
+            if current_password == new_password:
+                raise BusinessRuleError("Choose a password different from the current one.", code="same_password")
+            validate_password(new_password, user)
+            user.set_password(new_password)
+            user.must_change_password = False
+            user.password_changed_at = timezone.now()
+            user.save()
+    if not correct:  # outside the transaction, so that the failure stays in the activity log
+        note_failure(username, address)
         record("auth.password_change", request=request, result="failure", target=user,
                detail={"reason": "wrong_current_password"})
         raise BusinessRuleError("The current password is not correct.", code="wrong_password")
-    if current_password == new_password:
-        raise BusinessRuleError("Choose a password different from the current one.", code="same_password")
-    validate_password(new_password, user)
-    user.set_password(new_password)
-    user.must_change_password = False
-    user.password_changed_at = timezone.now()
-    user.save()
+    clear_failures(username, address)
     return user
 
 
-# ---- sign-in lockout (per username, independent of the per-IP throttle) ----
+# ---- wrong-password lockout, independent of the per-address throttle ----
+# A few failures lock the username for the address they came from, so a stranger cannot lock someone out of their
+# account. Many failures from several addresses lock the username for everyone: that is guessing, not a typing error.
 
-def _fail_key(username: str) -> str:
-    return f"login-fail:{normalize_username(username)}"
-
-
-def is_locked(username: str) -> bool:
-    return cache.get(_fail_key(username), 0) >= settings.NEXUS_LOGIN_MAX_FAILURES
-
-
-def note_failure(username: str) -> int:
-    key = _fail_key(username)
-    cache.add(key, 0, settings.NEXUS_LOGIN_LOCK_SECONDS)
-    try:
-        return cache.incr(key)
-    except ValueError:
-        cache.set(key, 1, settings.NEXUS_LOGIN_LOCK_SECONDS)
-        return 1
+def _fail_keys(username: str, address: str | None) -> dict[str, int]:
+    name = normalize_username(username)
+    return {f"login-fail:{name}:{address or ''}": settings.NEXUS_LOGIN_MAX_FAILURES,
+            f"login-fail:{name}": settings.NEXUS_LOGIN_MAX_FAILURES_ALL}
 
 
-def clear_failures(username: str):
-    cache.delete(_fail_key(username))
+def is_locked(username: str, address: str | None) -> bool:
+    return any(cache.get(key, 0) >= limit for key, limit in _fail_keys(username, address).items())
+
+
+def note_failure(username: str, address: str | None) -> None:
+    for key in _fail_keys(username, address):
+        cache.add(key, 0, settings.NEXUS_LOGIN_LOCK_SECONDS)
+        try:
+            cache.incr(key)
+        except ValueError:
+            cache.set(key, 1, settings.NEXUS_LOGIN_LOCK_SECONDS)
+
+
+def clear_failures(username: str, address: str | None) -> None:
+    cache.delete_many(_fail_keys(username, address))

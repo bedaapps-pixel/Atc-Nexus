@@ -3,7 +3,7 @@ and a RULE_VERSION bump (see docs/BUSINESS_RULES.md)."""
 
 from decimal import Decimal
 
-RULE_VERSION = "2026.12.1"
+RULE_VERSION = "2026.12.2"
 
 # C10 — MO states that create open demand (PCON uses identical gates, C2).
 ELIGIBLE_MO_STATES: frozenset[str] = frozenset({"Confirmed", "In Progress", "To Close"})

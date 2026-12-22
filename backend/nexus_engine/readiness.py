@@ -5,7 +5,6 @@ Runs after allocation with the current Global exclusion set. Never re-allocates.
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
@@ -21,15 +20,6 @@ from .model import (
     Readiness,
 )
 from .rules import FINISHED_GOOD_ROOT, PCON_TOKEN, SEMI_FG_ROOT
-
-_PRODUCT_CODE = re.compile(r"^\s*\[([^\]]+)\]")
-
-
-def product_code(product: str | None) -> str | None:
-    if not product:
-        return None
-    m = _PRODUCT_CODE.match(product)
-    return m.group(1) if m else None
 
 
 @dataclass
@@ -206,15 +196,21 @@ def assess(
         stack, seen = [order.ref], set()
         gathered: list[LineAssessment] = []
         gathered_issues: list[LineIssue] = []
+        excluded_issues: set[str] = set()
         while stack:
             ref = stack.pop()
             if ref in seen:
                 continue  # cycle guard
             seen.add(ref)
             gathered.extend(by_order.get(ref, []))
-            gathered_issues.extend(issues_by_order.get(ref, []))
+            for issue in issues_by_order.get(ref, []):
+                if issue.line.code in exclusions:
+                    excluded_issues.add(issue.line.code or "")
+                else:
+                    gathered_issues.append(issue)
             stack.extend(children.get(ref, []))
-        excluded = sorted({l.demand.key[0] for l in gathered if l.demand.key[0] in exclusions})
+        excluded = sorted({l.demand.key[0] for l in gathered if l.demand.key[0] in exclusions} | excluded_issues)
+        unknown_children = sorted(ref for ref in seen if ref != order.ref and plan.orders[ref].component_rows == 0)
         oa.excluded_codes = excluded
         oa.lines = sorted(
             (l for l in gathered if l.demand.key[0] not in exclusions),
@@ -226,22 +222,23 @@ def assess(
             oa.status = Readiness.DATA_ISSUE
             oa.reasons = ["Eligible order has no component lines: requirements unknown (C11)"]
             continue
-        if not oa.lines and not oa.issues:
+        if not oa.lines and not oa.issues and not unknown_children:
             if excluded:
                 oa.reasons = [f"All {len(excluded)} material codes are globally excluded"]
             else:
                 oa.reasons = ["No positive Raw Material or Consumables requirement"]
             continue
-        statuses = [l.status for l in oa.lines] + [Readiness.DATA_ISSUE] * len(oa.issues)
+        statuses = [l.status for l in oa.lines] + [Readiness.DATA_ISSUE] * (len(oa.issues) + len(unknown_children))
         oa.status = min(statuses, key=lambda s: SEVERITY[s])
         oa.reasons = sorted({r for l in oa.lines if l.status is oa.status for r in l.reasons})
         oa.reasons += [f"{i.reason} (row {i.line.row})" for i in oa.issues]
+        oa.reasons += [f"Linked order {ref} has no component lines: requirements unknown (C11)" for ref in unknown_children]
         oa.warnings = sorted({r for l in oa.lines if l.status is not oa.status for r in l.reasons})
         oa.awaiting_confirmation = any(l.demand.overdue > 0 for l in oa.lines)
         if excluded:
             oa.warnings.append("Excluded from assessment: " + ", ".join(excluded))
         dates = [l.ready_date for l in oa.lines]
-        if oa.lines and not oa.issues and all(d is not None for d in dates):
+        if oa.lines and not oa.issues and not unknown_children and all(d is not None for d in dates):
             oa.ready_date = max(dates)  # type: ignore[type-var]
             if order.start is not None:
                 if order.start < snap and oa.ready_date == snap:
@@ -251,4 +248,4 @@ def assess(
     return Assessment(results, line_results, dict(children), parent_of)
 
 
-__all__ = ["Assessment", "LineAssessment", "OrderAssessment", "assess", "assess_line", "product_code"]
+__all__ = ["Assessment", "LineAssessment", "OrderAssessment", "assess", "assess_line"]

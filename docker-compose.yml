@@ -62,6 +62,10 @@ services:
 
   worker:
     <<: *backend
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      backend: { condition: service_healthy } # it applies the database changes the worker needs
     environment:
       POSTGRES_HOST: db
       REDIS_URL: redis://redis:6379/0

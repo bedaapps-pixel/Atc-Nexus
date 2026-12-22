@@ -10,10 +10,11 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import UserSession
+from apps.planning import exclusions
 from apps.reporting import services as reports
 from apps.snapshots import intake
 from apps.snapshots import services as snapshots
-from apps.snapshots.models import ImportBatch, ImportFile
+from apps.snapshots.models import ImportBatch, ImportFile, SnapshotPointer
 
 log = logging.getLogger(__name__)
 S = ImportBatch.Status
@@ -54,12 +55,19 @@ def remove_expired_sessions() -> int:
     return UserSession.objects.filter(expire_date__lt=timezone.now()).delete()[0]
 
 
+def finish_readiness_refresh() -> int:
+    """Redis keeps no queue on disk: a refresh after an exclusion change can be lost, or can have failed."""
+    batch = SnapshotPointer.get().active
+    return int(batch is not None and exclusions.refresh_if_outdated(batch))
+
+
 STEPS = {
     "previews expired": snapshots.expire_due_previews,
     "lost batches stopped": stop_lost_batches,
     "batches purged": purge_leftovers,
     "folders removed": remove_orphan_folders,
     "exports removed": reports.purge_old,
+    "readiness refreshes queued": finish_readiness_refresh,
     "sessions removed": remove_expired_sessions,
 }
 

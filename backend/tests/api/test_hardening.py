@@ -9,16 +9,18 @@ from uuid import uuid4
 import pytest
 from django.core.cache import cache
 from django.db import connection, connections
+from django.db.models import F
 from django.test.utils import CaptureQueriesContext
 from django.urls import URLPattern, URLResolver, get_resolver
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.capabilities import Grant, Role
-from apps.accounts.models import UserSession
+from apps.accounts.models import User, UserSession
 from apps.core import housekeeping
+from apps.core.exceptions import BusinessRuleError
 from apps.core.tasks import heartbeat
-from apps.planning.models import DemandLine
+from apps.planning.models import DemandLine, ExclusionState
 from apps.reporting.models import ReportExport
 from apps.snapshots import intake, services
 from apps.snapshots.models import Activation, ImportBatch, SnapshotPointer
@@ -261,3 +263,50 @@ def test_health_reports_a_silent_worker(settings):
     assert health().status_code == 200 and health().json()["worker"] == "unavailable"
     heartbeat()
     assert health().json()["worker"] == "ok"
+
+
+def test_two_administrators_cannot_remove_each_other():
+    a, b = make_user("admin1", Role.SUPER_ADMIN), make_user("admin2", Role.SUPER_ADMIN)
+    for _ in range(3):
+        clients = {u.pk: signed_in(u.username) for u in (a, b)}
+
+        def demote(client, pk):
+            return lambda: client.patch(f"/api/v1/users/{pk}", {"role": "viewer"}, format="json").status_code
+        codes = together(demote(clients[a.pk], b.pk), demote(clients[b.pk], a.pk))
+        assert sorted(codes)[0] == 200 and sorted(codes)[1] in (403, 422)
+        assert User.objects.filter(role=Role.SUPER_ADMIN, is_active=True).count() == 1
+        User.objects.update(role=Role.SUPER_ADMIN)
+
+
+def test_discarding_never_overrides_a_publication(tmp_path, monkeypatch):
+    user = make_user("pub1", Role.ENGINEER, grants=(Grant.PUBLISH_DATA,))
+    client = signed_in("pub1")
+    pk = preview(client, tmp_path)["id"]
+    retention, results = services.apply_retention, []
+
+    def discard():
+        try:
+            services.discard(pk, user)
+        except BusinessRuleError as error:
+            results.append(str(error.detail))
+        finally:
+            connections.close_all()
+    other = threading.Thread(target=discard)
+
+    def slow(pointer):  # the discard arrives while the publication is not committed yet
+        other.start()
+        time.sleep(0.3)
+        return retention(pointer)
+    monkeypatch.setattr(services, "apply_retention", slow)
+    assert client.post(f"/api/v1/imports/{pk}/publish", {"expected_revision": 0}, format="json").status_code == 200
+    other.join(10)
+    assert results == ["This batch cannot be discarded."] and ImportBatch.objects.get(pk=pk).status == S.PUBLISHED
+
+
+def test_housekeeping_finishes_a_lost_readiness_refresh(tmp_path):
+    batch, _, _ = seed(make_user("owner", Role.SUPER_ADMIN))
+    assert housekeeping.finish_readiness_refresh() == 0
+    ExclusionState.objects.update(revision=F("revision") + 1)  # the queued refresh never ran
+    assert housekeeping.finish_readiness_refresh() == 1
+    batch.refresh_from_db()
+    assert batch.exclusion_revision == ExclusionState.get().revision and housekeeping.finish_readiness_refresh() == 0

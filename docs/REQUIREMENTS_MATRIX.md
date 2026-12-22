@@ -17,7 +17,12 @@
 | C11 / No Material Lines | C11, MASTER §17 | `readiness.assess` | A18 | Done |
 | Linked Semi-FG children | C30, MASTER §18 | `readiness._links` | A38 | Done |
 | SEC Item and product group | MASTER §18 | `readiness._classify` | ingest e2e | Done |
-| MO/PCON overlap review, adjustments | C7, A13, A14 | `readiness.assess`, `allocation._adjustments` | `tests/engine/test_overlap.py` | Done |
+| MO/PCON overlap review | C7, A13 | `readiness.assess`, `overlap` filter in MO Readiness | `tests/engine/test_overlap.py` | Done |
+| Approved demand adjustments | C7, A14, MASTER §34 | `allocation._adjustments` | `tests/engine/test_overlap.py` | Engine only; no screen |
+| Bill of Material differences | C44 | `bom.bom_exceptions`, Data Quality | A51 | Done |
+| Advisory reallocation comparison | C35, A43 | — | — | Not implemented (MASTER §38) |
+| Settings: profile, version, health, backup | MASTER §30 | `GET system`, `ProfileCard`, `SystemCard` | `test_system.py`, `settings.test.tsx` | Done |
+| User and administration guides, release notes, known limitations | MASTER §41 | `USER_GUIDE.md`, `ADMIN_GUIDE.md`, `RELEASE_NOTES.md` | — | Done |
 | C43 verify supply | C43, Q5 | `allocation`, `DemandResult.supply_affected` | Test 7, undercount test | Done |
 | Procurement actions | MASTER §19 | `procurement.material_actions` | Annex D, cable, bushing | Done |
 | Procurement follow-up workspace | MASTER §25 | `apps/planning/procurement.py`, `ProcurementPage` | `test_procurement.py`, Vitest, e2e | Done |
@@ -35,4 +40,4 @@
 | Report center, Excel layouts, saved reports, Excel button on every planning screen | MASTER §27 | `apps/reporting`, `ReportsPage`, `ExportButton` | `test_reports.py`, `reports.test.tsx`, e2e | Done |
 | Dashboard, notifications | MASTER §20 | `planning/overview.py`, `apps/notifications`, `OverviewPage`, `NotificationsMenu` | `test_overview.py`, Vitest, e2e | Done |
 | Search, favorites, explained numbers, last missing material, quick filters, freshness | MASTER §33 | `planning/search.py`, `apps/favorites`, `CommandPalette`, `PeriodView`, `ReadinessPage`, `quickFilters.ts` | `test_search.py`, Vitest, e2e | Done |
-| Docker, Nginx, backups | MASTER §36, Q9 | `docker-compose.yml`, `frontend/nginx.conf`, `docs/DEPLOYMENT.md` | `scripts/docker-smoke.sh` in CI | Done (not deployed) |
+| Docker, Nginx, backups | MASTER §36, Q9 | `docker-compose.yml`, `frontend/nginx.conf`, `docs/DEPLOYMENT.md` | `scripts/docker-smoke.sh` in CI | Done, live since 22 Dec 2026 |

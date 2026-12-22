@@ -122,7 +122,7 @@ class ImportDiscard(APIView):
     permission_classes = [Publish]
 
     def post(self, request, pk):
-        batch = services.discard(get_object_or_404(ImportBatch, pk=pk), request.user, request=request)
+        batch = services.discard(get_object_or_404(ImportBatch, pk=pk).pk, request.user, request=request)
         return Response(BatchSerializer(batch).data)
 
 

@@ -19,8 +19,6 @@ from nexus_engine.readiness import assess
 from . import persist
 from .models import ExclusionState, MaterialExclusion, MaterialPool, OrderReadiness
 
-SUMMARY_MONTHS = 6
-
 
 def active_codes() -> frozenset[str]:
     return frozenset(MaterialExclusion.objects.filter(removed_at__isnull=True).values_list("code", flat=True))
@@ -41,13 +39,14 @@ def _bump(state: ExclusionState) -> None:
         refresh_if_outdated(batch)
 
 
-def refresh_if_outdated(batch: ImportBatch) -> None:
+def refresh_if_outdated(batch: ImportBatch) -> bool:
     """Queue a readiness refresh when the batch was assessed under another exclusion revision."""
     if batch.exclusion_revision == ExclusionState.get().revision:
-        return
+        return False
     from .tasks import refresh_readiness
 
     transaction.on_commit(lambda: refresh_readiness.delay(batch.pk))
+    return True
 
 
 def candidates(batch: ImportBatch, method: str, value: str):
@@ -127,7 +126,7 @@ def refresh(batch_id: int) -> None:
         snap = persist.load_input(batch_id, batch.snapshot_date)
         plan = allocate(snap)
         assessment = assess(plan, exclusions=codes, classification=snap.classification)
-        actions = material_actions(plan, 0, SUMMARY_MONTHS - 1, codes)
+        actions = material_actions(plan, 0, persist.ACTION_MONTHS - 1, codes)
         with transaction.atomic():
             state = ExclusionState.get(lock=True)
             batch = ImportBatch.objects.select_for_update().get(pk=batch_id)

@@ -14,6 +14,7 @@ from datetime import date
 from django.db import connection
 
 from nexus_engine.allocation import AllocationPlan
+from nexus_engine.bom import bom_exceptions
 from nexus_engine.dates import build_periods, month_start
 from nexus_engine.model import (
     ZERO,
@@ -45,6 +46,7 @@ from .models import (
 )
 
 PROJECTION_MONTHS = 12
+ACTION_MONTHS = 6  # horizon of the action counts in the summary (`actions_6m`)
 
 
 def _cell(value):
@@ -269,6 +271,9 @@ def engine_issues(plan: AllocationPlan) -> list[dict]:
         out.append(dict(severity="warning", code="no_open_demand",
                         message=f"Incoming {r.transfer_ref} has no open demand for this code and unit",
                         role="transfer", row=r.row, material_code=r.code or "", material_uom=r.uom or ""))
+    for x in bom_exceptions(plan):
+        out.append(dict(severity="warning", code=x.kind, message=x.reason, role="mo", row=x.line.row,
+                        order_ref=x.line.order_ref, material_code=x.line.code or "", material_uom=x.line.uom or ""))
     for err in plan.adjustment_errors:
         out.append(dict(severity="critical", code="adjustment", message=err))
     return out

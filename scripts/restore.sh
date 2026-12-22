@@ -25,7 +25,7 @@ docker compose up -d --wait db redis
 # One transaction: a restore that fails leaves the current database as it was. Starting from an empty schema also
 # removes tables that a newer version added, so this works for going back to an earlier version.
 decrypt "$FROM/database.dump.gpg" | docker compose exec -T db sh -c '
-  set -e
+  set -e -o pipefail
   { echo "BEGIN; SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
     pg_restore --no-owner -f - || exit 1
     echo "COMMIT;"; } | psql -q -o /dev/null -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'

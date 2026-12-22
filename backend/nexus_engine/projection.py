@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from .dates import Period
+from .dates import Period, month_end
 from .model import ZERO, DemandResult, Pool
 
 
@@ -28,8 +28,6 @@ def shortage_at(d: DemandResult, day: date) -> Decimal | None:
 
 
 def monthly_shortage(d: DemandResult) -> Decimal | None:
-    from .dates import month_end
-
     return shortage_at(d, month_end(d.bucket_month))
 
 

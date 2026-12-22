@@ -1,6 +1,6 @@
 # Acceptance Tests
 
-Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 22 Dec 2026: **201 backend + 49 frontend passed; e2e 92 checks passed**.
+Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 22 Dec 2026: **247 backend + 52 frontend passed; e2e 92 checks passed**.
 
 | Scenario | Test | Status |
 |---|---|---|
@@ -32,7 +32,14 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | Missing vs zero stock, unit mismatch | `test_missing_stock_is_unknown_not_zero`, `test_unit_mismatch_is_unknown` | Pass |
 | Ingest: role detection, missing HM01, formulas | `tests/ingest/test_workbooks.py` | Pass |
 | A13, A14 / C7 MO and PCON for the same sale: flagged, reduced only by approved evidence | `tests/engine/test_overlap.py` | Pass |
-| A2–A4, A6–A10, A15–A16, A21–A22, A24, A31–A33, A39, A43–A45, A47–A48, A51 | — | **Not confirmed**: the handover text of these scenarios is needed to match them to tests |
+| A2, A3, A4, A6, A7, A16, A21, A31, A32, A33, A39, A44, A47 | `tests/engine/test_handover_scenarios.py` | Pass |
+| A8 | `test_a8_an_invalid_date_is_refused_with_its_row`, unknown stock and unit tests, A30 | Pass |
+| A9, I05 | `test_a9_i05_a_filter_never_moves_stock_and_every_page_reaches_the_workbook`, `test_shortages_keep_plant_wide_quantities_under_filters` | Pass |
+| A10 | `test_failed_validation_keeps_active_data`, `test_a34_only_ready_vendor_operations` (a Done receipt adds nothing) | Pass |
+| A15, A22, A24, A45 | `tests/api/test_handover_integration.py` | Pass |
+| A43 | — | **Not implemented**: advisory comparison only; the MASTER prompt excludes reallocation and scenario simulation (§38) |
+| A48 | `test_exclusion_changes_readiness_and_actions_only` (new codes wait for review), `test_exclusions_persist_and_apply_to_the_next_snapshot` | Pass |
+| A51 | `test_a51_bill_of_material_is_evidence_only`, `test_a51_bill_of_material_differences_reach_data_quality` | Pass |
 | I08 server-side denial, session revocation on deactivation | `tests/api/test_users.py`, `frontend/e2e/run.mjs` | Pass |
 | Role × capability matrix (handover p.21) | `tests/api/test_capabilities.py` | Pass |
 | Sign-in, CSRF, lockout, forced password change, logout | `tests/api/test_auth.py`, e2e | Pass |
@@ -52,7 +59,10 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | Workbook opens in LibreOffice and openpyxl | manual check 22 Dec 2026 | Pass; Microsoft Excel itself not tried |
 | Overview figures equal the lists they open; no quantity where the action has none; notifications only to the holder and creator, never the actor | `tests/api/test_overview.py`, `overview.test.tsx`, e2e | Pass |
 | Search, favorites, receipts of a PO, last missing material, quick filter counts | `tests/api/test_search.py`, `palette.test.tsx`, e2e | Pass |
-| I01, I05–I07, I10 | — | **Not confirmed**: the handover text is needed |
+| I01 | `test_i01_source_order_matters_only_between_equal_receipts` | Pass |
+| I06 | `test_exclusion_changes_readiness_and_actions_only` | Pass |
+| I07 | `test_i07_restoring_a_plan_keeps_tasks_people_and_history` | Pass |
+| I10 | Narrow screens, keyboard, panel return and copy in e2e | Pass; desktop Excel not tried |
 | Every address refuses anonymous visitors and temporary passwords; viewers change nothing shared; CSRF on every change | `tests/api/test_hardening.py` | Pass |
 | Simultaneous publications activate one; double publish; a task is completed once | `tests/api/test_hardening.py` | Pass |
 | Number of queries does not grow with the rows | `test_queries_do_not_grow_with_the_number_of_rows` | Pass |
@@ -61,4 +71,4 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | Keyboard only: skip link, visible focus, focus kept in and returned from the panel | e2e | Pass |
 | Every screen fits a phone without sideways scrolling | e2e | Pass |
 | 15 people at once on plant-size data | manual run 22 Dec 2026 | No errors; slowest answer 0.83 s |
-| Real Odoo export through the final version | — | **Not run**: the files are needed |
+| Real Odoo export (16 Dec 2026) through the engine | private comparison with the pilot's own code | Every difference explained in `BUSINESS_RULES.md` |
