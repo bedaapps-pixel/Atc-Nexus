@@ -129,7 +129,7 @@ export function PlanError({ error, onRetry }: { error: unknown; onRetry: () => v
   useEffect(() => {
     if (stale) void client.invalidateQueries({ queryKey: ["snapshot"] });
   }, [stale, client]);
-  return <ErrorState message={stale ? "Newer planning data was published. Refresh to continue." : (error as Error).message} onRetry={stale ? undefined : onRetry} />;
+  return <ErrorState message={stale ? "Newer planning data is available. Refresh to continue." : (error as Error).message} onRetry={stale ? undefined : onRetry} />;
 }
 
 /** Room for the section links, and on a phone the top bar, above a section that was jumped to. */

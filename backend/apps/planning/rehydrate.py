@@ -82,7 +82,7 @@ def load_pools(batch: ImportBatch, keys: Iterable[MaterialKey] | None = None) ->
 
     entries = LedgerEntry.objects.filter(batch_id=batch.pk)
     if wanted is not None:
-        entries = entries.filter(line_id__in=DemandLine.objects.filter(**scope).values("line_id"))
+        entries = entries.filter(line_id__in=list(demand))
     for line_id, kind, qty, receipt_id, usable in entries.order_by("id").values_list(
             "line_id", "kind", "qty", "receipt_line_id", "usable").iterator(chunk_size=5000):
         d = demand.get(line_id)

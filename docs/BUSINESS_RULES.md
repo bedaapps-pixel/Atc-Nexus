@@ -63,6 +63,10 @@ Affected lines become Data Issue; purchase and expedite advice for the pool is w
 - Child qualifies when it is Semi-FG output, its Source is a different eligible parent, the parent has a positive Semi-FG component with the child's product code, and both share the same nonblank SO line. Cycles are guarded. Child demand is never duplicated.
 - SEC Item: bracketed product code matched to Classification `Code`; a single valid label (not `-`) is Direct; otherwise a unique label from eligible Finished Good orders with the same SO line is Via FG; several are Ambiguous; none is Unassigned. Combined labels such as `7019/7023` stay one label. Product group uses the same method on `Main Product`.
 - MO and PCON sharing SO line and product are flagged for review. Demand is reduced only by approved adjustments with evidence (no self-links, chains or duplicates; capped by the original quantities of both lines over all their links).
+- An approval names one MO line and one PCON line of the same material and unit, which of them keeps the need, the shared quantity and the proof. It belongs to one snapshot. The active data is recalculated as a new revision; removing the approval restores the earlier numbers. On newer data an earlier approval is offered again, never applied by itself.
+
+## Stock transfer comparison (C35, A43)
+Advice only: nothing is stored, and FIFO priority stays as it is. An order that lacks stock is compared with an earlier order that holds some. The given quantity moves from the giver's stock to the receiver's; both lines are then covered again from the open receipts in FIFO order, with the same dates and statuses as everywhere else. Suggested givers wait for something else anyway. The result shows both orders, and every parent or other order whose status or date would change.
 
 ## Procurement (selected month range)
 | Action | Rule |

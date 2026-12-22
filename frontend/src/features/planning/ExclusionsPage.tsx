@@ -11,6 +11,7 @@ import { PageBody, PageHeader } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
 import { type Exclusion, type Method, useAddExclusions, useCandidates, useExclusions, useFacets, useRemoveExclusion } from "./api";
 import { MiniTable } from "./parts";
+import { ReasonDialog } from "./ReasonDialog";
 
 const METHOD: Record<Method, string> = { code: "Exact code", prefix: "Code prefix", category: "Category" };
 type Search = { method: Method; value: string };
@@ -162,25 +163,16 @@ function AddDialog({ initial, onClose }: { initial: Search; onClose: () => void 
 }
 
 function RemoveDialog({ item, onClose }: { item: Exclusion; onClose: () => void }) {
-  const [reason, setReason] = useState("");
   const remove = useRemoveExclusion();
   return (
-    <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent title={`Include ${item.code} again`} description="The material will count towards order readiness, alerts and actions again.">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            remove.mutate({ id: item.id, reason: reason.trim() }, { onSuccess: () => { toast.success(`${item.code} is included again.`); onClose(); } });
-          }}
-        >
-          <Field label="Reason" htmlFor="rm-reason"><Input id="rm-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} autoFocus /></Field>
-          {remove.isError && <p role="alert" className="mt-3 text-sm text-danger">{remove.error.message}</p>}
-          <DialogFooter>
-            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit" loading={remove.isPending} disabled={!reason.trim()}>Include again</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <ReasonDialog
+      title={`Include ${item.code} again`}
+      description="The material will count towards order readiness, alerts and actions again."
+      action="Include again"
+      pending={remove.isPending}
+      error={remove.error}
+      onClose={onClose}
+      onSubmit={(reason) => remove.mutate({ id: item.id, reason }, { onSuccess: () => { toast.success(`${item.code} is included again.`); onClose(); } })}
+    />
   );
 }

@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.capabilities import Role
 from apps.audit.models import AuditEvent
+from apps.planning import refresh
 from apps.planning.models import DemandLine, LedgerEntry, MaterialPool, OrderReadiness
 from apps.snapshots import services
 from apps.snapshots.models import Activation, ImportBatch, SnapshotPointer
@@ -82,7 +83,8 @@ def test_upload_validates_calculates_in_isolation_and_previews(publisher, tmp_pa
     assert stored == ["1.xlsx", "2.xlsx", "3.xlsx", "4.xlsx", "5.xlsx"]  # never the user's file names
     # nothing is active until publish
     active = publisher.get("/api/v1/snapshots/active").json()
-    assert active == {"revision": 0, "changed_at": None, "batch": None, "exclusions": {"applied": None, "wanted": 1}}
+    assert active == {"revision": 0, "changed_at": None, "batch": None, "exclusions": {"applied": None, "wanted": 1},
+                      "overlaps": {"applied": None, "wanted": None}}
     assert MaterialPool.objects.filter(batch_id=detail["id"]).count() == 1  # pools exist only for demanded materials
 
 
@@ -276,13 +278,13 @@ def test_classification_is_reused_when_omitted(publisher, tmp_path):
 def test_a_reused_classification_never_replaces_a_newer_one(publisher, tmp_path, monkeypatch):
     publish(publisher, preview(publisher, tmp_path)["id"])
     newer = preview(publisher, tmp_path, variant=8)["id"]
-    allocate = services.allocate
+    allocate = refresh.allocate
 
     def meanwhile(snapshot):  # someone publishes while this batch is being calculated
-        monkeypatch.setattr(services, "allocate", allocate)
+        monkeypatch.setattr(refresh, "allocate", allocate)
         assert publish(publisher, newer).status_code == 200
         return allocate(snapshot)
-    monkeypatch.setattr(services, "allocate", meanwhile)
+    monkeypatch.setattr(refresh, "allocate", meanwhile)
     late = preview(publisher, tmp_path, include_classification=False, variant=9)
     r = publish(publisher, late["id"])
     assert r.status_code == 409 and r.json()["code"] == "stale_revision"

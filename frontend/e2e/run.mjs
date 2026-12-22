@@ -121,7 +121,7 @@ try {
 
   console.log("Data quality bound to the revision");
   await owner.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
-  await see(owner.getByText("Newer planning data was published"), "open tab is told newer data exists");
+  await see(owner.getByText("Newer planning data is available"), "open tab is told newer data exists");
   await owner.getByRole("button", { name: /Refresh data/ }).click();
   await see(owner.getByRole("cell", { name: "P/MO/00002" }).first(), "D54 line issue is listed with its order");
   await owner.screenshot({ path: `${SHOTS}/data-quality-light.png`, fullPage: true });
@@ -313,6 +313,47 @@ try {
   await owner.getByRole("dialog").getByRole("button", { name: "Include again" }).click();
   await see(owner.getByText("Nothing is excluded"), "exclusion can be reversed");
 
+  console.log("Stock transfer comparison");
+  const readiness = (page, ref) => page.getByRole("row").filter({ has: page.getByRole("button", { name: ref, exact: true }) });
+  await owner.goto(`${BASE}/mo-readiness?search=P/MO/00004`);
+  await owner.getByRole("button", { name: "P/MO/00004", exact: true }).click();
+  await panel.getByRole("button", { name: "Compare a transfer" }).click();
+  await panel.getByRole("button", { name: "Compare with P/PCON/00003" }).click();
+  const effect = panel.getByRole("region", { name: "Effect of the transfer" });
+  await see(effect.getByRole("row").filter({ hasText: "Receives" }).getByText("Ready now"), "the receiving order would become ready");
+  await see(effect.getByRole("row").filter({ hasText: "Gives" }).getByText("missing 0 → 4"), "the giving order would miss the stock");
+  await effect.scrollIntoViewIfNeeded();
+  await owner.screenshot({ path: `${SHOTS}/transfer-light.png` });
+  await panel.getByRole("button", { name: "Create task" }).last().click();
+  await owner.getByRole("dialog", { name: "New task" }).getByRole("button", { name: "Create task" }).click();
+  await see(owner.getByText("Task assigned to Plant Owner."), "the comparison can be handed over as a task");
+  await owner.waitForFunction(() => !!document.activeElement?.closest("[role=dialog]")); // Back in the panel once the form is gone.
+  await owner.keyboard.press("Escape");
+  await owner.getByRole("dialog").waitFor({ state: "hidden" });
+
+  console.log("Overlap approval");
+  await owner.getByRole("link", { name: "Overlap Review" }).click();
+  await owner.getByRole("button", { name: "Approve overlap of RM-03" }).click();
+  await owner.getByLabel("Proof").fill("Planning note 7");
+  await see(owner.getByText("P/PCON/00003 will need 2 instead of 6 KG."), "the effect is shown before approving");
+  await owner.screenshot({ path: `${SHOTS}/overlap-approve-light.png` });
+  await owner.getByRole("dialog").getByRole("button", { name: "Approve overlap" }).click();
+  await owner.getByText("In the numbers").waitFor({ timeout: 30_000 });
+  ok(true, "the worker recalculated and the tab moved on by itself");
+  await owner.screenshot({ path: `${SHOTS}/overlap-light.png`, fullPage: true });
+  await owner.goto(`${BASE}/mo-readiness?search=P/MO/00004`);
+  await see(readiness(owner, "P/MO/00004").getByText("Ready now"), "the MO is ready without the double demand");
+  await eng.goto(`${BASE}/overlap-review`);
+  await see(eng.getByText("Planning note 7"), "other users see the approval and its proof");
+  ok((await eng.getByRole("button", { name: /Approve overlap|Remove approval/ }).count()) === 0, "without the permission the page is read-only");
+  await eng.screenshot({ path: `${SHOTS}/overlap-dark.png`, fullPage: true });
+  await owner.goto(`${BASE}/overlap-review`);
+  await owner.getByRole("button", { name: /^Remove approval/ }).click();
+  await owner.getByLabel("Reason").fill("Separate units after all");
+  await owner.getByRole("dialog").getByRole("button", { name: "Remove approval" }).click();
+  await owner.getByText("The planning numbers are up to date.").waitFor({ timeout: 30_000 });
+  await see(owner.getByRole("heading", { name: "Removed approvals" }), "an approval can be taken back");
+
   console.log("Deactivation ends the engineer's session");
   await owner.goto(`${BASE}/admin/users`);
   await owner.getByRole("button", { name: "Actions for Engineer One" }).click();
@@ -404,7 +445,7 @@ try {
   await see(mobile.getByRole("list", { name: "Key figures" }), "the Overview works on a phone");
   ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and fits its width");
   await mobile.screenshot({ path: `${SHOTS}/overview-mobile.png`, fullPage: true });
-  for (const path of ["material-plan", "shortages", "procurement", "tasks", "reports", "explorer", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings"]) {
+  for (const path of ["material-plan", "overlap-review", "shortages", "procurement", "tasks", "reports", "explorer", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings"]) {
     await mobile.goto(`${BASE}/${path}`);
     await mobile.getByRole("heading", { level: 1 }).waitFor();
     await mobile.waitForLoadState("networkidle");

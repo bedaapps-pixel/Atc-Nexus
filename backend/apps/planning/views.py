@@ -1,5 +1,7 @@
 """Planning screens. Every read is bound to the revision the client shows (409 once newer data is active)."""
 
+from decimal import Decimal
+
 from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -7,19 +9,21 @@ from rest_framework.views import APIView
 
 from apps.accounts.capabilities import Capability
 from apps.accounts.permissions import capability_required
+from apps.core.db import consistent_read
 from apps.core.exceptions import Conflict
 from apps.core.pagination import Pagination
 from apps.snapshots.models import SnapshotPointer
 from apps.snapshots.views import active_batch_for
 from nexus_engine.rules import DEFAULT_HORIZON_MONTHS, MAX_HORIZON_MONTHS
 
-from . import exclusions, procurement, queries
+from . import exclusions, overlaps, procurement, queries, transfers
 from . import search as record_search
 from .models import ExclusionState, MaterialExclusion
 from .overview import overview
 
 ViewPlan = capability_required(Capability.VIEW_PLAN)
 ManageExclusions = capability_required(Capability.MANAGE_EXCLUSIONS)
+ApproveOverlap = capability_required(Capability.APPROVE_OVERLAP)
 
 
 class RangeSerializer(serializers.Serializer):
@@ -39,7 +43,13 @@ class KeySerializer(serializers.Serializer):
 
 
 class PlanView(APIView):
+    """Answers in `read`, from one consistent state of the database."""
+
     permission_classes = [ViewPlan]
+
+    def get(self, request):
+        with consistent_read():
+            return self.read(request)
 
     def range(self) -> queries.Range:
         q = self.request.query_params
@@ -61,13 +71,13 @@ class PlanView(APIView):
 
 
 class Overview(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         return Response(overview(batch, self.range(), exclusions.active_codes()))
 
 
 class Materials(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         rng, excluded = self.range(), exclusions.active_codes()
         if request.query_params.get("scope") == "stock_only":
@@ -79,7 +89,7 @@ class Materials(PlanView):
 
 
 class Material(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         body = queries.material_detail(batch, self.key(), self.range(), exclusions.active_codes())
         if body is None:
@@ -88,7 +98,7 @@ class Material(PlanView):
 
 
 class MaterialDemand(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         code, uom = self.key()
         rows = queries.DemandLine.objects.filter(batch=batch, code=code, uom=uom).order_by("fifo_rank")
@@ -96,7 +106,7 @@ class MaterialDemand(PlanView):
 
 
 class MaterialPeriod(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         start = serializers.DateField().run_validation(request.query_params.get("start"))
         body = queries.explain_period(batch, self.key(), self.range(), start)
@@ -106,7 +116,7 @@ class MaterialPeriod(PlanView):
 
 
 class Orders(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         rng = self.range()
         return self.paged(queries.order_rows(batch, request.query_params, rng),
@@ -115,7 +125,7 @@ class Orders(PlanView):
 
 
 class OrderDetail(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         body = queries.order_detail(batch, request.query_params.get("ref", ""))
         if body is None:
@@ -124,7 +134,7 @@ class OrderDetail(PlanView):
 
 
 class Shortages(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         rng, excluded = self.range(), exclusions.active_codes()
         rows, counts = queries.shortage_rows(batch, request.query_params, rng, excluded)
@@ -135,7 +145,7 @@ class Shortages(PlanView):
 class Receipts(PlanView):
     """Open receipt lines of one purchase order or one supplier."""
 
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         chosen = [(k, request.query_params[k]) for k in ("po", "supplier") if request.query_params.get(k)]
         if len(chosen) != 1:
@@ -147,22 +157,94 @@ class Receipts(PlanView):
 
 
 class Search(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         return Response({"groups": record_search.search(batch, request.query_params.get("q", "")[:100])})
 
 
 class Facets(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         return Response(queries.facets(batch))
 
 
 class ProcurementActions(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         found = procurement.action_lines(batch, request.query_params, self.range(), exclusions.active_codes())
         return self.paged(found.rows, procurement.payload, action_counts=found.action_counts, groups=found.groups)
+
+
+# ------------------------------------------------------------------ MO and PCON overlap, transfer comparison
+
+
+def quantity_field() -> serializers.DecimalField:
+    return serializers.DecimalField(max_digits=28, decimal_places=10, min_value=Decimal("0.0000000001"))
+
+
+class ApproveSerializer(serializers.Serializer):
+    keep = serializers.CharField(max_length=40)
+    reduce = serializers.CharField(max_length=40)
+    quantity = quantity_field()
+    evidence = serializers.CharField(max_length=1000)
+
+
+class ReasonSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500)
+
+
+class Overlaps(APIView):
+    def get_permissions(self):
+        return [(ApproveOverlap if self.request.method == "POST" else ViewPlan)()]
+
+    def get(self, request):
+        with consistent_read():
+            _, batch = active_batch_for(request)
+            return Response({"groups": overlaps.groups(batch), "approvals": overlaps.history(batch)})
+
+    def post(self, request):
+        _, batch = active_batch_for(request)
+        data = ApproveSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        row = overlaps.approve(request.user, batch.pk, v["keep"], v["reduce"], v["quantity"], v["evidence"],
+                               request=request)
+        return Response({"id": row.pk}, status=status.HTTP_201_CREATED)
+
+
+class OverlapRemove(APIView):
+    permission_classes = [ApproveOverlap]
+
+    def post(self, request, pk):
+        _, batch = active_batch_for(request)
+        data = ReasonSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        overlaps.remove(request.user, batch.pk, pk, data.validated_data["reason"], request=request)
+        return Response({"id": pk})
+
+
+class TransferOptions(PlanView):
+    def read(self, request):
+        _, batch = active_batch_for(request)
+        body = transfers.options(batch, request.query_params.get("ref", ""), request.query_params)
+        if body is None:
+            raise NotFound("This order is not an open order in the active data.")
+        return Response(body)
+
+
+class CompareSerializer(serializers.Serializer):
+    donor = serializers.CharField(max_length=40)
+    recipient = serializers.CharField(max_length=40)
+    quantity = quantity_field()
+
+
+class TransferCompare(PlanView):
+    def read(self, request):
+        _, batch = active_batch_for(request)
+        data = CompareSerializer(data=request.query_params)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        return Response(transfers.compare(batch, v["donor"], v["recipient"], v["quantity"], exclusions.active_codes()))
 
 
 # ------------------------------------------------------------------ Global exclusions
@@ -186,10 +268,6 @@ class SearchSerializer(serializers.Serializer):
 
 class AddSerializer(SearchSerializer):
     codes = serializers.ListField(child=serializers.CharField(trim_whitespace=False), min_length=1, max_length=2000)
-    reason = serializers.CharField(max_length=500)
-
-
-class RemoveSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
 
 
@@ -241,7 +319,7 @@ class ExclusionRemove(APIView):
     permission_classes = [ManageExclusions]
 
     def post(self, request, pk):
-        data = RemoveSerializer(data=request.data)
+        data = ReasonSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         return Response({"revision": exclusions.remove(request.user, pk, data.validated_data["reason"],
                                                        request=request)})

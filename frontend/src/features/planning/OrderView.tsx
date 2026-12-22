@@ -5,8 +5,10 @@ import { Spinner } from "@/components/ui/states";
 import { formatDate, formatQty } from "@/lib/format";
 import { type OrderDetail, type OrderLine, type RangeValue, usePlan } from "./api";
 import { Notes, sourceText } from "./MaterialView";
+import { OrderOverlap } from "./OrderOverlap";
 import type { PanelEntry } from "./panel";
-import { LinkButton, MiniTable, OrderLinks, PlanError, QtyText, Section, Stats, StatusBadge } from "./parts";
+import { LinkButton, MiniTable, PlanError, QtyText, Section, Stats, StatusBadge } from "./parts";
+import { TransferCompare } from "./TransferCompare";
 
 const BLOCKING = new Set(["data_issue", "uncovered_shortage", "late_material"]);
 
@@ -79,7 +81,8 @@ export function OrderView({ orderRef, range, go }: { orderRef: string; range: Ra
           ]}
         />
       </section>
-      {o.overlap_with.length > 0 && <Section title="Possible overlap" note="Nothing was removed. Check whether these orders repeat the same demand."><OrderLinks orders={o.overlap_with.map((ref) => ({ ref }))} onOpen={openOrder} /></Section>}
+      <TransferCompare order={o} open={openOrder} />
+      <OrderOverlap order={o} open={openOrder} />
       {o.parent && <Section title="Parent order"><LinkButton className="text-sm" onClick={() => openOrder(o.parent!)}>{o.parent}</LinkButton></Section>}
       {o.linked.length > 0 && (
         <Section title="Linked child orders" note="Their materials count towards this order's readiness.">

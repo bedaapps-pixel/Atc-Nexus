@@ -48,7 +48,7 @@
 - Tests: 172 backend, 49 frontend unit, 75-check browser e2e. Not yet run on the real Odoo export.
 
 - Redesign done (phases A to G): shell and Overview, then the planning screens with details beside the table, procurement, the seven-step import, and the review for light, dark, phone and keyboard. No calculation, database or API change; the figures of the real 16 December export are the same on the new screens.
-- Tests: 247 backend, 56 frontend unit, 98-check browser e2e.
+- Tests: 247 backend, 59 frontend unit, 108-check browser e2e.
 
 ## Open items
 - Opening a report in Microsoft Excel.
@@ -66,3 +66,7 @@
 - Live at the owner's server since 22 Dec 2026, named Nexus.
 - Final version compared with the pilot on the real 16 Dec export: every difference is explained in `BUSINESS_RULES.md`.
 - MASTER prompt and handover reviewed section by section. Added: tests for the remaining scenarios, Bill of Material differences, Settings (profile, system, last backup), user and administration guides, release notes.
+
+- Overlap approval (C7, A14) and transfer comparison (C35, A43) done, GitHub issue 11. Choices where the prompt is silent: approval by Super Admin, or by an Engineer with the permission; earlier approvals are offered again on newer data; a task can be created from a comparison.
+- Real 16 December export: one sale line overlaps (22 orders, 4 materials). An approval recalculates everything in about 12 s, and removing it restores every result exactly. Comparisons take up to 1.4 s.
+- Tests: 285 backend, 59 frontend unit, 103-check browser e2e.

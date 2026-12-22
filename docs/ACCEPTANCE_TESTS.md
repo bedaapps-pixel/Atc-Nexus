@@ -1,6 +1,6 @@
 # Acceptance Tests
 
-Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 22 Dec 2026: **247 backend + 56 frontend passed; e2e 98 checks passed**.
+Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd frontend && npm test`, and the browser check `npm run e2e`. Status as of 22 Dec 2026: **247 backend + 59 frontend passed; e2e 108 checks passed**.
 
 | Scenario | Test | Status |
 |---|---|---|
@@ -31,13 +31,13 @@ Run: `cd backend && python -m pytest` (needs PostgreSQL, see README), `cd fronte
 | D54 / I04 (engine part) | `test_d54_missing_code_flags_order_and_allocates_rest` | Pass |
 | Missing vs zero stock, unit mismatch | `test_missing_stock_is_unknown_not_zero`, `test_unit_mismatch_is_unknown` | Pass |
 | Ingest: role detection, missing HM01, formulas | `tests/ingest/test_workbooks.py` | Pass |
-| A13, A14 / C7 MO and PCON for the same sale: flagged, reduced only by approved evidence | `tests/engine/test_overlap.py` | Pass |
+| A13, A14 / C7 MO and PCON for the same sale: flagged, reduced only by approved evidence | `tests/engine/test_overlap.py`, `tests/api/test_overlaps.py`, `planning.test.tsx`, e2e | Pass |
 | A2, A3, A4, A6, A7, A16, A21, A31, A32, A33, A39, A44, A47 | `tests/engine/test_handover_scenarios.py` | Pass |
 | A8 | `test_a8_an_invalid_date_is_refused_with_its_row`, unknown stock and unit tests, A30 | Pass |
 | A9, I05 | `test_a9_i05_a_filter_never_moves_stock_and_every_page_reaches_the_workbook`, `test_shortages_keep_plant_wide_quantities_under_filters` | Pass |
 | A10 | `test_failed_validation_keeps_active_data`, `test_a34_only_ready_vendor_operations` (a Done receipt adds nothing) | Pass |
 | A15, A22, A24, A45 | `tests/api/test_handover_integration.py` | Pass |
-| A43 | — | **Not implemented**: advisory comparison only; the MASTER prompt excludes reallocation and scenario simulation (§38) |
+| A43 Advisory transfer comparison: both orders shown, nothing changed | `tests/engine/test_advisory.py`, `tests/api/test_transfers.py`, `planning.test.tsx`, e2e | Pass |
 | A48 | `test_exclusion_changes_readiness_and_actions_only` (new codes wait for review), `test_exclusions_persist_and_apply_to_the_next_snapshot` | Pass |
 | A51 | `test_a51_bill_of_material_is_evidence_only`, `test_a51_bill_of_material_differences_reach_data_quality` | Pass |
 | I08 server-side denial, session revocation on deactivation | `tests/api/test_users.py`, `frontend/e2e/run.mjs` | Pass |

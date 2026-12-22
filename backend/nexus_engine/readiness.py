@@ -18,6 +18,7 @@ from .model import (
     Order,
     Pool,
     Readiness,
+    plain,
 )
 from .rules import FINISHED_GOOD_ROOT, PCON_TOKEN, SEMI_FG_ROOT
 
@@ -56,12 +57,14 @@ class OrderAssessment:
 
 def assess_line(d: DemandResult, pool: Pool, snapshot: date) -> LineAssessment:
     owner = d.order.ref
+    if d.required <= 0:  # counted in full on another order by an approved overlap
+        return LineAssessment(d, Readiness.READY, [], snapshot, owner)
     if not pool.resolved:
         return LineAssessment(d, Readiness.DATA_ISSUE, list(pool.reasons), None, owner)
     if pool.supply_flags and d.supply_affected(pool.supply_risk):
         return LineAssessment(d, Readiness.DATA_ISSUE, ["Verify supply: " + f for f in pool.supply_flags], None, owner)
     if d.uncovered > 0:
-        reasons = [f"{d.uncovered} {pool.uom} uncovered after all eligible supply"]
+        reasons = [f"{plain(d.uncovered)} {pool.uom} uncovered after all eligible supply"]
         if d.overdue > 0:
             reasons.append("Partial coverage depends on overdue incoming — delivery date unconfirmed")
         return LineAssessment(d, Readiness.UNCOVERED, reasons, None, owner)
@@ -80,6 +83,26 @@ def assess_line(d: DemandResult, pool: Pool, snapshot: date) -> LineAssessment:
             return LineAssessment(d, Readiness.LATE, [f"Last receipt usable {last.isoformat()}"], last, owner)
         return LineAssessment(d, Readiness.COVERED, [], last, owner)
     return LineAssessment(d, Readiness.READY, [], snapshot, owner)
+
+
+def is_pcon(ref: str) -> bool:
+    return PCON_TOKEN in ref.split("/")
+
+
+def roll_up(
+    start: date | None, snapshot: date, lines: list[tuple[Readiness, date | None]], unknown: int = 0
+) -> tuple[Readiness, date | None, int | None]:
+    """Order status, material-ready date and days late from its lines and its requirements that are not known."""
+    if not lines and not unknown:
+        return Readiness.NO_LINES, None, None
+    status = min([s for s, _ in lines] + [Readiness.DATA_ISSUE] * bool(unknown), key=lambda s: SEVERITY[s])
+    dates = [d for _, d in lines]
+    if unknown or None in dates:
+        return status, None, None
+    ready = max(dates)  # type: ignore[type-var]
+    if start is None or (start < snapshot and ready == snapshot):
+        return status, ready, None  # historical delay unknown
+    return status, ready, max(0, (ready - start).days)
 
 
 @dataclass
@@ -180,7 +203,7 @@ def assess(
             overlap[(o.so_line, o.product_code)].add(o.ref)
     flagged: set[str] = set()
     for refs in overlap.values():
-        pcon = {r for r in refs if PCON_TOKEN in r.split("/")}
+        pcon = {r for r in refs if is_pcon(r)}
         if pcon and refs - pcon:
             flagged |= refs
 
@@ -228,8 +251,9 @@ def assess(
             else:
                 oa.reasons = ["No positive Raw Material or Consumables requirement"]
             continue
-        statuses = [l.status for l in oa.lines] + [Readiness.DATA_ISSUE] * (len(oa.issues) + len(unknown_children))
-        oa.status = min(statuses, key=lambda s: SEVERITY[s])
+        oa.status, oa.ready_date, oa.days_late = roll_up(
+            order.start, snap, [(l.status, l.ready_date) for l in oa.lines], len(oa.issues) + len(unknown_children)
+        )
         oa.reasons = sorted({r for l in oa.lines if l.status is oa.status for r in l.reasons})
         oa.reasons += [f"{i.reason} (row {i.line.row})" for i in oa.issues]
         oa.reasons += [f"Linked order {ref} has no component lines: requirements unknown (C11)" for ref in unknown_children]
@@ -237,15 +261,7 @@ def assess(
         oa.awaiting_confirmation = any(l.demand.overdue > 0 for l in oa.lines)
         if excluded:
             oa.warnings.append("Excluded from assessment: " + ", ".join(excluded))
-        dates = [l.ready_date for l in oa.lines]
-        if oa.lines and not oa.issues and not unknown_children and all(d is not None for d in dates):
-            oa.ready_date = max(dates)  # type: ignore[type-var]
-            if order.start is not None:
-                if order.start < snap and oa.ready_date == snap:
-                    oa.days_late = None  # historical delay unknown
-                else:
-                    oa.days_late = max(0, (oa.ready_date - order.start).days)
     return Assessment(results, line_results, dict(children), parent_of)
 
 
-__all__ = ["Assessment", "LineAssessment", "OrderAssessment", "assess", "assess_line"]
+__all__ = ["Assessment", "LineAssessment", "OrderAssessment", "assess", "assess_line", "is_pcon", "roll_up"]

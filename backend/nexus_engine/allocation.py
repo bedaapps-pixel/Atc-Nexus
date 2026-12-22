@@ -28,6 +28,7 @@ from .model import (
     ReceiptLine,
     SnapshotInput,
     StockRow,
+    plain,
 )
 from .priority import order_rank
 from .rules import (
@@ -155,7 +156,7 @@ def _set_opening(pool: Pool, stock: dict[str, list[StockRow]], holds: dict[str, 
     net = on_hand - pool.hold
     pool.opening = max(ZERO, net)
     if net < 0:
-        pool.reasons.append(f"Signed On Hand less QC hold is {net}; opening supply set to 0 (C29)")
+        pool.reasons.append(f"Signed On Hand less QC hold is {plain(net)}; opening supply set to 0 (C29)")
 
 
 def stock_position(key: MaterialKey, stock: list[StockRow], holds: list[StockRow]) -> Pool:
@@ -290,7 +291,7 @@ def allocate(inp: SnapshotInput) -> AllocationPlan:
                 pool.supply_risk |= {"overcount", "undercount"}
             elif abs(pool.transfer_total - control) > SUPPLY_TOLERANCE:
                 pool.supply_flags.append(
-                    f"Transfer incoming {pool.transfer_total} differs from inventory Incoming {control}"
+                    f"Transfer incoming {plain(pool.transfer_total)} differs from inventory Incoming {plain(control)}"
                 )
                 pool.supply_risk.add("overcount" if pool.transfer_total > control else "undercount")
         _order_demand(pool)
@@ -359,16 +360,23 @@ def _take(d: DemandResult, lots: list[Lot], need: Decimal, kind: str) -> Decimal
 
 
 def _allocate_pool(pool: Pool) -> None:
+    left = pool.opening or ZERO
+    for d in pool.demand:
+        d.stock = min(left, d.required)
+        left -= d.stock
+    pool.stock_left = left
+    allocate_receipts(pool)
+
+
+def allocate_receipts(pool: Pool) -> None:
+    """Cover what stock leaves open: overdue credit first, then dated receipts, in demand order (C16–C24)."""
     overdue = sorted((l for l in pool.lots if l.overdue), key=lambda l: (l.receipt.scheduled, l.receipt.row))
     dated = sorted((l for l in pool.lots if not l.overdue), key=lambda l: (l.usable, l.receipt.row))
     pool.lots = overdue + dated
-    left = pool.opening or ZERO
     for d in pool.demand:
         q = d.required
         if q <= 0:
             continue
-        d.stock = min(left, q)
-        left -= d.stock
         if d.stock > 0:
             d.takes.append(Allocation(d.line.id, "stock", d.stock))
         r = q - d.stock
@@ -376,4 +384,3 @@ def _allocate_pool(pool: Pool) -> None:
         d.dated = _take(d, dated, r - d.overdue, "dated")
         d.uncovered = r - d.overdue - d.dated
         assert d.stock + d.overdue + d.dated + d.uncovered == q, "line identity broken"
-    pool.stock_left = left

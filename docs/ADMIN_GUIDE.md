@@ -12,7 +12,7 @@ For Super Admins. Installing, updating and restoring the server is in `DEPLOYMEN
 |---|---|---|---|
 | See plans, take part in tasks | Yes | Yes | Yes |
 | Export Excel | Yes | Yes | With permission |
-| Publish data, manage exclusions | Yes | With permission | No |
+| Publish data, manage exclusions, approve overlap | Yes | With permission | No |
 | Manage every task (Task Manager) | Yes | With permission | With permission |
 | Restore snapshots, users, activity log, system information | Yes | No | No |
 
@@ -22,6 +22,7 @@ Nobody can change the calculation rules in the application.
 - The last ten publications are kept. **Data Center → Snapshot History → Restore** returns to an earlier one. Users, tasks, comments and saved reports are not affected.
 - **Data Quality** lists what to correct in Odoo. "Bom mismatch" and "Bom missing" are for review only: the plan always uses the actual component of the order.
 - **Global exclusions** silence alerts for exact material codes, for everyone. Demand and stock do not change. New codes with the same prefix wait for review.
+- **Overlap Review** takes a quantity that an MO and a PCON both ask for off one of them, for everyone. Give the "Approve demand overlap" permission only to people who can prove it. An approval belongs to one snapshot and must be confirmed again on newer data.
 
 ## Check regularly
 - **Settings → System:** the database, cache and background work must say "Working", and the last backup must be less than a day and a half old.

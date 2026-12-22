@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.capabilities import Capability
 from apps.accounts.permissions import capability_required
+from apps.core.db import consistent_read
 from apps.core.exceptions import BusinessRuleError
 from apps.snapshots.views import active_batch_for
 
@@ -51,8 +52,9 @@ class Catalog(ReportView):
 class Preview(ReportView):
     def post(self, request, report_id):
         report = report_or_404(report_id)
-        _, batch = active_batch_for(request)
-        table = build(report, read_config(report, request.data), batch, request.user, PREVIEW_ROWS)
+        with consistent_read():
+            _, batch = active_batch_for(request)
+            table = build(report, read_config(report, request.data), batch, request.user, PREVIEW_ROWS)
         return Response({
             "count": table.count,
             "columns": [{"id": h.id, "label": h.label, "band": h.band, "kind": h.kind, "unknown": h.unknown}

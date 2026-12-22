@@ -15,6 +15,8 @@ from django.utils import timezone
 from xlsxwriter.utility import xl_col_to_name
 
 from apps.planning.exclusions import active_codes
+from apps.planning.procurement import qty
+from apps.planning.queries import applied_overlaps
 from apps.snapshots.models import ImportBatch
 
 from .catalog import Report
@@ -164,6 +166,8 @@ def _notes_sheet(book, fmt: Formats, report: Report, config: Config, table: Tabl
         lines += [("Snapshot Date", batch.snapshot_date), ("Revision", revision)]
         lines += [("Planning period", period_text(batch, config.period))] if ds.months else []
         lines += [("Rule version", batch.rule_version), ("Globally excluded materials", excluded)]
+        lines += [("Approved overlap", f"{a.code}: {qty(a.qty)} {a.uom} of {a.reduce_ref} already counted in "
+                                       f"{a.keep_ref}. {a.evidence}") for a in applied_overlaps(batch)]
     filters = describe_filters(report, config)
     lines += [("Filters", f"{k}: {v}") for k, v in filters] or [("Filters", "None")]
     lines += [("Scope", f"All {ds.noun} that match the filters"), ("Grouping", group),

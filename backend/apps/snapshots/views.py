@@ -143,6 +143,8 @@ class ActiveSnapshot(APIView):
             # Readiness follows Global exclusions; `wanted` runs ahead while the worker re-assesses.
             "exclusions": {"applied": batch.exclusion_revision if batch else None,
                            "wanted": ExclusionState.get().revision},
+            "overlaps": {"applied": batch.overlap_applied if batch else None,
+                         "wanted": batch.overlap_wanted if batch else None},
             "batch": None if batch is None else {
                 "id": batch.pk,
                 "publication": batch.revision,

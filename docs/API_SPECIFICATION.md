@@ -11,7 +11,7 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `GET system` | Version, rule version, state of database, cache and worker, last recorded backup | Super Admin |
 | `GET/POST users/`, `GET/PATCH users/{id}`, `POST users/{id}/reset-password` | Accounts and grants. Create and reset return `temporary_password` once. PATCH accepts `expected_updated_at` (409 `stale_record`). 422 `last_admin`, `self_change`, `grant_not_allowed`, `username_taken` | Super Admin |
 | `GET audit/` (`action` prefix, `actor`, `result`, `target_type`, `from`, `to`, `page`) | Activity log | Super Admin |
-| `GET snapshots/active` | Active revision, snapshot date, publisher, files, summary. Polled every minute and on focus; a different revision shows the refresh banner | view_plan |
+| `GET snapshots/active` | Active revision, snapshot date, publisher, files, summary, and whether an exclusion or overlap change is still being applied. Polled every minute and on focus; a different revision shows the refresh banner | view_plan |
 | `GET snapshots/` | Publications (active, retained, archived) with `restorable`, plus the last 50 activations | view_plan |
 | `POST imports/` (multipart: `files` ×4–5 `.xlsx` ≤32 MiB, `snapshot_date`) | Stores files privately (renamed), returns 202 and queues validation + isolated calculation. 422 `file_count`, `file_type`, `file_too_large`, `duplicate_file`, `future_snapshot`, `older_snapshot`, `duplicate_submission` | publish_data |
 | `GET imports/` | Open (unpublished) batches, newest first | publish_data |
@@ -25,6 +25,10 @@ Session authentication (cookie `nexus_session`: HttpOnly, Secure, SameSite=Lax, 
 | `GET plan/materials` (`search`, `category`, `uom`, `flag`; `scope=stock_only` for unplanned stock) | Material Plan and Explorer list, with periods | view_plan |
 | `GET plan/material?code&uom`, `GET plan/material/demand?code&uom`, `GET plan/material/period?code&uom&start` | Material detail with receipts and allocation; demand in FIFO order; how one period's balance was made, with source rows | view_plan |
 | `GET plan/orders` (`search`, `group`, `sec`, `state`, `status`, `material`, `awaiting`, `one_blocker`, `overlap`), `GET plan/order?ref` | MO Readiness with `status_counts`, and order detail | view_plan |
+| `GET plan/overlaps` | MO and PCON orders by sale line and product with their shared material lines, what is still free on each line, earlier approvals to confirm, and the approvals of this data | view_plan |
+| `POST plan/overlaps?revision` (`keep`, `reduce`, `quantity`, `evidence`), `POST plan/overlaps/{id}/remove?revision` (`reason`) | Approve or remove; the worker recalculates and raises the revision. 422 `unknown_line`, `material_differs`, `no_overlap`, `already_approved`, `chained_overlap`, `quantity_too_large`, `already_removed`; 409 `stale_revision` | approve_overlap |
+| `GET plan/transfer/options?ref` (`all`, `search`) | Materials the order lacks in stock, each with earlier orders that hold some | view_plan |
+| `GET plan/transfer/compare?donor&recipient&quantity` | Effect on both orders and on any other whose status or date changes. Stores nothing. 422 `invalid_transfer` | view_plan |
 | `GET plan/shortages` (`search`, `category`, `group`, `sec`, `action`, `supplier`, `origin`, `excluded`) | Shortage Analysis with `action_counts`. Quantities stay plant-wide under every filter | view_plan |
 | `GET plan/facets` | Filter values | view_plan |
 | `GET procurement/actions` (`mode` supplier/material, `group`, `action`, `category`, `uom`, `supplier`, `origin`, `search`) | One row per follow-up line with reason, next step, dates, affected orders and its open task; `action_counts` and `groups` | view_plan |

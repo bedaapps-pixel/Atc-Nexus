@@ -27,6 +27,11 @@ def product_code(product: str | None) -> str | None:
     return m.group(1) if m else None
 
 
+def plain(q: Decimal) -> str:
+    """Exact quantity for messages, the same whether it came from a workbook or from the database (7, not 7.0000)."""
+    return f"{q.normalize():f}"
+
+
 # ---------------------------------------------------------------- inputs
 
 

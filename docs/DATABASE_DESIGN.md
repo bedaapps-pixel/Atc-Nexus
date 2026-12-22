@@ -1,17 +1,17 @@
 # Database Design (PostgreSQL)
 
-Planning data is per snapshot and immutable once published. Users, permissions, tasks, settings, exclusions, saved reports and audit are permanent and survive restore.
+Planning data is per snapshot and immutable once published; only an approved overlap recalculates the results of the active snapshot, as a new revision. Users, permissions, tasks, settings, exclusions, saved reports and audit are permanent and survive restore.
 
 ## Permanent
 | Table | Key columns |
 |---|---|
 | `accounts_user` | username (lower-case, unique), full_name, role (super_admin/engineer/viewer), is_active, must_change_password, password (hash only), password_changed_at, last_login, position, department, email, preferences JSONB (theme, sidebar), date_joined, updated_at (edit version) |
 | `accounts_usersession` | session_key = SHA-256 digest of the cookie, session_data, expire_date, user — rows are deleted on logout, reset and deactivation |
-| `accounts_grant` | user, permission (`publish_data`, `manage_exclusions`, `export_reports`, `task_manager`), granted_by, granted_at — unique (user, permission); allowed grants per role in `capabilities.GRANTABLE` |
+| `accounts_grant` | user, permission (`publish_data`, `manage_exclusions`, `approve_overlap`, `export_reports`, `task_manager`), granted_by, granted_at — unique (user, permission); allowed grants per role in `capabilities.GRANTABLE` |
 | `audit_auditevent` | at, actor (nullable for failed sign-in and console), actor_name, action, result (success/failure/denied), target_type, target_id, target_label, ip_address, detail JSONB without secrets — append-only |
 | `planning_exclusionstate` | single row: revision, raised by every exclusion change |
 | `planning_materialexclusion` | code, name, category, method (code/prefix/category) and value, reason, created_by/at, removed_by/at, removed_reason — one active row per code, history kept |
-| `demand_adjustment` | snapshot, keep_line, reduce_line, qty, evidence, approved_by |
+| `planning_overlapapproval` | snapshot, keep and reduce line with their orders and rows, code, uom, qty > 0, evidence, `since`/`until` (value of the batch counter from which it counts), created_by/at, removed_by/at, removed_reason — one active row per pair of lines. `snapshots_importbatch.overlap_wanted` counts changes, `overlap_applied` names the one in the stored results |
 | `reporting_savedreport` | user, report, name (unique together), config JSONB (columns, filters, group, sort, period) |
 | `reporting_reportexport` | user, report, config JSONB, batch, revision, status, row count; the workbook is on the private volume and both are removed after 24 hours |
 | `favorite` | user, kind, key, unit (materials). Kept by code or number, so it survives new publications |

@@ -114,6 +114,8 @@ export interface ActiveSnapshot {
   changed_at: string | null;
   /** Readiness follows Global exclusions; `wanted` runs ahead while the server re-assesses. */
   exclusions?: { applied: number | null; wanted: number };
+  /** Approved MO and PCON overlap; `wanted` runs ahead while the server recalculates, then the revision moves. */
+  overlaps?: { applied: number | null; wanted: number | null };
   batch: null | {
     id: number;
     publication: number;
@@ -133,7 +135,7 @@ export interface HistoryBatch extends Batch {
 
 export interface Activation {
   revision: number;
-  kind: "publish" | "restore";
+  kind: "publish" | "restore" | "overlap";
   at: string;
   actor: PersonRef | null;
   batch: number;
@@ -186,11 +188,15 @@ export function exclusionsPending(active: ActiveSnapshot | undefined): boolean {
   return !!e && e.applied !== null && e.applied !== e.wanted;
 }
 
+export function overlapsPending(active: ActiveSnapshot | undefined): boolean {
+  return !!active?.overlaps && active.overlaps.applied !== active.overlaps.wanted;
+}
+
 export function useActiveSnapshot(enabled = true) {
   return useQuery({
     queryKey: ["snapshot", "active"],
     queryFn: ({ signal }) => api<ActiveSnapshot>("/snapshots/active", { signal }),
-    refetchInterval: (q) => (exclusionsPending(q.state.data) ? 3_000 : 60_000),
+    refetchInterval: (q) => (exclusionsPending(q.state.data) || overlapsPending(q.state.data) ? 3_000 : 60_000),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: "always",
     staleTime: 30_000, // Many parts read it; each one that appears must not ask again.

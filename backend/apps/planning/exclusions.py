@@ -12,12 +12,9 @@ from django.utils import timezone
 from apps.audit.services import record
 from apps.core.exceptions import BusinessRuleError
 from apps.snapshots.models import ImportBatch, SnapshotPointer
-from nexus_engine.allocation import allocate
-from nexus_engine.procurement import material_actions
-from nexus_engine.readiness import assess
 
-from . import persist
-from .models import ExclusionState, MaterialExclusion, MaterialPool, OrderReadiness
+from . import refresh
+from .models import ExclusionState, MaterialExclusion, MaterialPool
 
 
 def active_codes() -> frozenset[str]:
@@ -36,17 +33,7 @@ def _bump(state: ExclusionState) -> None:
     state.save()
     batch = SnapshotPointer.get().active
     if batch is not None:
-        refresh_if_outdated(batch)
-
-
-def refresh_if_outdated(batch: ImportBatch) -> bool:
-    """Queue a readiness refresh when the batch was assessed under another exclusion revision."""
-    if batch.exclusion_revision == ExclusionState.get().revision:
-        return False
-    from .tasks import refresh_readiness
-
-    transaction.on_commit(lambda: refresh_readiness.delay(batch.pk))
-    return True
+        refresh.queue_if_outdated(batch)
 
 
 def candidates(batch: ImportBatch, method: str, value: str):
@@ -114,29 +101,3 @@ def remove(user, exclusion_id: int, reason: str, request=None) -> int:
                detail={"code": row.code, "reason": reason})
         _bump(state)
         return state.revision
-
-
-def refresh(batch_id: int) -> None:
-    """Re-assess one batch with the current exclusions. Reads stored sources; the stored ledger is untouched."""
-    while True:
-        batch = ImportBatch.objects.get(pk=batch_id)
-        revision, codes = current()
-        if not batch.has_data or batch.exclusion_revision == revision:
-            return
-        snap = persist.load_input(batch_id, batch.snapshot_date)
-        plan = allocate(snap)
-        assessment = assess(plan, exclusions=codes, classification=snap.classification)
-        actions = material_actions(plan, 0, persist.ACTION_MONTHS - 1, codes)
-        with transaction.atomic():
-            state = ExclusionState.get(lock=True)
-            batch = ImportBatch.objects.select_for_update().get(pk=batch_id)
-            if state.revision != revision:
-                continue  # changed again while calculating
-            if not batch.has_data or batch.exclusion_revision == revision:
-                return
-            OrderReadiness.objects.filter(batch_id=batch_id).delete()
-            persist.save_readiness(batch_id, assessment, batch.snapshot_date, revision)
-            batch.exclusion_revision = revision
-            batch.summary = {**batch.summary, **persist.readiness_summary(assessment, actions)}
-            batch.save(update_fields=["exclusion_revision", "summary"])
-            return

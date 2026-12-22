@@ -18,8 +18,8 @@ def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     out = Path(sys.argv[1])
-    write_annex_d(out / "set1", variant=1, d54=True)
-    write_annex_d(out / "set2", variant=2, d54=False, include_classification=False)
+    write_annex_d(out / "set1", variant=1, d54=True, overlap=True)
+    write_annex_d(out / "set2", variant=2, d54=False, include_classification=False, overlap=True)
     print(out)
 
 
