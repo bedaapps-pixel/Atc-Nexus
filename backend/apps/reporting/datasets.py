@@ -25,7 +25,8 @@ ACTION_LABEL = {
 }
 FLAG_LABEL = {
     "negative": "Negative balance", "uncovered": "Uncovered quantity", "overdue": "Overdue supply", "held": "QC hold",
-    "unknown": "Unknown stock", "verify": "Verify supply", "excluded": "Globally excluded",
+    "unknown": "Unknown stock", "verify": "Verify supply", "due_week": "Delivery due this week",
+    "excluded": "Globally excluded",
 }
 NO_VALUE = "Unassigned"
 
@@ -214,6 +215,14 @@ stock_only = Dataset(
 # ------------------------------------------------------------------ orders
 
 
+MISSING_LABEL = {"shortage": "Shortage", "timing": "Late supply", "uncertain": "Uncertain data"}
+
+
+def _last(key: str) -> Callable[[dict], object]:
+    """Only orders with exactly one blocking material have these."""
+    return lambda x: x["last_missing"][key] if x.get("last_missing") else None
+
+
 def _order_notes(x: dict) -> list[str]:
     return [*(["Awaiting delivery confirmation"] if x["awaiting_confirmation"] else []),
             *(["Overlap to review"] if x["overlap_review"] else []), *x["reasons"]]
@@ -221,7 +230,7 @@ def _order_notes(x: dict) -> list[str]:
 
 def _orders(batch: ImportBatch, params, rng: Range, excluded, user, limit) -> Found:
     qs = queries.order_rows(batch, params, rng)
-    return Found(qs.count(), [queries.order_payload(o) for o in qs[:limit]])
+    return Found(qs.count(), queries.order_list(batch, list(qs[:limit]), params))
 
 
 orders = Dataset(
@@ -232,6 +241,14 @@ orders = Dataset(
      Column("start", "Start", text("start"), "date"),
      Column("blocker_count", "Blocking Materials", text("blocker_count"), "int"),
      Column("blockers", "Blocking Material Codes", lambda x: [b["code"] for b in x["blockers"]], "list"),
+     Column("last_code", "Remaining Material", _last("code")),
+     Column("last_name", "Remaining Material Description", _last("name")),
+     Column("last_uom", "Material UoM", _last("uom")),
+     Column("last_kind", "Blocked By", lambda x: MISSING_LABEL.get(_last("kind")(x))),
+     Column("last_required", "Required Qty", _last("required"), "qty"),
+     Column("last_missing_qty", "Missing Qty", _last("missing"), "qty"),
+     Column("last_expected", "Expected Availability", _last("expected"), "date"),
+     Column("last_reasons", "Blocking Reason", _last("reasons"), "list"),
      Column("ready_date", "Expected Ready", text("ready_date"), "date"),
      Column("days_late", "Days Late", text("days_late"), "int"),
      Column("product_group", "Product Group", named("product_group")),
@@ -257,6 +274,8 @@ orders = Dataset(
     _orders,
     ("Readiness covers materials only. Machine, labour and capacity are not evaluated.",
      "Orders whose Start date has passed, and orders without a Start date, are listed in the snapshot month.",
+     "Remaining Material columns are filled only with the One blocker only filter. Missing Qty is what no supply covers "
+     "by the Start date, or what is not in stock when that date has passed. It is empty when the data is uncertain.",
      EXCLUDED_NOTE, UNITS_NOTE),
     default_sort="start,order_ref")
 

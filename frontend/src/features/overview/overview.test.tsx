@@ -20,7 +20,7 @@ const overview: Overview = {
   ],
   suppliers: [{ supplier: "Vendor A", receipts: 9, max_days: 31, orders: 12 }], supplier_count: 1,
   exposure: [{ origin: "Local", late: 5, expedite: 2 }, { origin: "Import", late: 4, expedite: 0 }, { origin: "Unknown", late: 0, expedite: 0 }],
-  awaiting: 6,
+  awaiting: 6, one_blocker: 8, overdue_receipts: 9, due_week: 3, held: 4,
 };
 const note = (id: number, over = {}) => ({ id, kind: "task_assigned", title: `Bo assigned you a task: Call ${id}`, body: "", task_id: 5, revision: null, created_at: "2026-12-16T08:00:00Z", read: false, ...over });
 

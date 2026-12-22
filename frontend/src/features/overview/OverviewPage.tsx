@@ -2,15 +2,17 @@ import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import { Card, Spinner } from "@/components/ui/states";
 import { READINESS, useActiveSnapshot } from "@/features/datacenter/api";
+import { favoriteUrl, useFavorites } from "@/features/favorites/api";
 import { rangeOf, type RangeValue, type Status, useFilters } from "@/features/planning/api";
 import { usePanel } from "@/features/planning/panel";
-import { ActionBadge, LinkButton, MiniTable, PlanError, QtyText, RangePicker } from "@/features/planning/parts";
+import { ActionBadge, LinkButton, MiniTable, PlanError, QtyText, RangePicker, StatusBadge } from "@/features/planning/parts";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
 import { formatDate, formatDateTime, PLANT_TIME_ZONE } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { listUrl, type Overview, useOverview } from "./api";
 import { STATUS_COLOR } from "./colors";
+import { QUICK_FILTERS } from "./quickFilters";
 import { ReadinessChart } from "./ReadinessChart";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -80,6 +82,36 @@ function Kpis({ data, range }: { data: Overview; range: RangeValue }) {
   );
 }
 
+const chip = "flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-sm hover:border-primary";
+
+function QuickFilters({ data, range }: { data: Overview; range: RangeValue }) {
+  return (
+    <section aria-label="Quick filters" className="flex flex-wrap items-center gap-2">
+      {QUICK_FILTERS.map((f) => (
+        <Link key={f.label} to={f.to(range)} title={f.hint} className={chip}>{f.label}<span className="num font-semibold">{n(f.count(data))}</span></Link>
+      ))}
+    </section>
+  );
+}
+
+function MyFavorites() {
+  const favorites = useFavorites().data ?? [];
+  if (favorites.length === 0) return null;
+  return (
+    <Panel title="My favorites" note="Only you see these. Select the star of a material, order or report to add or remove it.">
+      <ul className="grid max-h-60 gap-1 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+        {favorites.map((f) => (
+          <li key={f.id} className="flex min-w-0 items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
+            {f.available ? <Link to={favoriteUrl(f)} className={cn(link, "shrink-0")}>{f.label}</Link> : <span className="shrink-0">{f.label}</span>}
+            <span className="min-w-0 flex-1 truncate text-xs text-muted" title={f.note}>{f.available ? f.note : "Not in the active data"}</span>
+            {f.status && <StatusBadge status={f.status} />}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 function Distribution({ data, range }: { data: Overview; range: RangeValue }) {
   return (
     <ul className="space-y-1">
@@ -128,6 +160,8 @@ export function OverviewPage() {
       {query.isPending ? <Card><Spinner label="Calculating this period" /></Card> : query.isError || !data ? <Card><PlanError error={query.error} onRetry={() => query.refetch()} /></Card> : (
         <div aria-busy={query.isPlaceholderData || undefined} className={cn("space-y-4", query.isPlaceholderData && "opacity-60")}>
           <Kpis data={data} range={at} />
+          <QuickFilters data={data} range={at} />
+          <MyFavorites />
           <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Panel title="Material readiness by Start month" note="Number of orders. Past or missing Start dates count in the snapshot month. Select a segment to see its orders.">
               <ReadinessChart months={data.months} />

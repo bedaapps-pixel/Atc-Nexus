@@ -1,6 +1,7 @@
 import { Outlet } from "react-router";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { useFreshness } from "@/features/datacenter/Freshness";
+import { LinkedPanel } from "./LinkedPanel";
 import { SidePanel } from "./SidePanel";
 
 /** Planning screens need published data; the side panel is shared by all of them. */
@@ -14,6 +15,7 @@ export function PlanningLayout() {
     <>
       <Outlet />
       <SidePanel />
+      <LinkedPanel />
     </>
   );
 }

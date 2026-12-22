@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Card, ErrorState, Spinner } from "@/components/ui/states";
+import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { useFacets, useFilters } from "@/features/planning/api";
 import { PlanError } from "@/features/planning/parts";
 import { PageHeader } from "@/layout/AppShell";
@@ -117,7 +118,7 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
         <Card className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-3">
             <div className="min-w-0">
-              <h2 className="font-semibold">{title}</h2>
+              <h2 className="flex items-center gap-1 font-semibold">{title}<FavoriteButton key={title} item={saved ? { kind: "saved_report", key: String(saved.id) } : { kind: "report", key: report.id }} label={title} /></h2>
               <p className="text-sm text-muted">{saved ? `Saved from ${report.title}. ` : ""}{report.description}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

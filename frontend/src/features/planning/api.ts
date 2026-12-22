@@ -131,11 +131,44 @@ export interface PeriodExplanation extends PeriodCell {
   on_hand: Qty;
   hold: string;
   demand_count: number;
-  demand_lines: { order_ref: string; row: number; start: string; required: string; backlog: boolean }[];
-  receipt_lines: { po: string | null; transfer: string; row: number; supplier: string | null; scheduled: string; usable: string | null; overdue: boolean; qty: string }[];
+  demand_lines: { order_ref: string; row: number; start: string; required: string; stock: Qty; overdue: Qty; dated: Qty; uncovered: Qty; backlog: boolean }[];
+  receipt_lines: { po: string | null; transfer: string; row: number; supplier: string | null; scheduled: string; usable: string | null; overdue: boolean; qty: string; allocated: string }[];
   stock_rows: { kind: "stock" | "hold"; row: number; on_hand: string }[];
   files: Record<string, string>;
   rule_version: string;
+}
+
+/** The only material an order still waits for. */
+export interface LastMissing {
+  code: string;
+  uom: string;
+  name: string;
+  status: Status;
+  kind: "shortage" | "timing" | "uncertain";
+  required: string;
+  missing: Qty;
+  expected: string | null;
+  reasons: string[];
+}
+
+export interface ReceiptLine {
+  id: string;
+  row: number;
+  po: string | null;
+  transfer: string;
+  supplier: string | null;
+  country: string | null;
+  code: string | null;
+  uom: string | null;
+  name: string;
+  scheduled: string | null;
+  status: string | null;
+  open_qty: Qty;
+  planned: boolean;
+  usable: string | null;
+  overdue: boolean;
+  allocated: Qty;
+  opens: boolean;
 }
 
 export interface OrderRow {
@@ -153,6 +186,8 @@ export interface OrderRow {
   reasons: string[];
   blockers: { code: string; uom: string; name: string; status: Status }[];
   blocker_count: number;
+  /** Only with the one-blocker filter. */
+  last_missing?: LastMissing;
   issue_count: number;
   ready_date: string | null;
   days_late: number | null;
@@ -287,6 +322,7 @@ export const MATERIAL_FLAGS = [
   { value: "negative", label: "Negative balance" },
   { value: "uncovered", label: "Uncovered quantity" },
   { value: "overdue", label: "Overdue supply" },
+  { value: "due_week", label: "Delivery due this week" },
   { value: "held", label: "QC hold" },
   { value: "unknown", label: "Unknown stock" },
   { value: "verify", label: "Verify supply" },

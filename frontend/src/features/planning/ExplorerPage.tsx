@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader } from "@/layout/AppShell";
 import { formatDate } from "@/lib/format";
@@ -74,7 +75,7 @@ export function MaterialPage() {
   return (
     <>
       <Button asChild variant="ghost" size="sm" className="mb-2"><Link to="/explorer"><ArrowLeft /> All materials</Link></Button>
-      <PageHeader title={code} description={`Unit: ${uom}`} actions={<CopyButton value={code} />} />
+      <PageHeader title={code} description={`Unit: ${uom}`} actions={<><FavoriteButton item={{ kind: "material", key: code, uom }} label={code} /><CopyButton value={code} /></>} />
       <Card className="p-4">
         <div className="mb-4 grid gap-2 sm:flex sm:[&>select]:w-44"><RangePicker range={range} filters={filters} /></div>
         <MaterialView key={`${code} ${uom}`} code={code} uom={uom} range={range} go={open} />
