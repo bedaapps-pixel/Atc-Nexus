@@ -11,7 +11,7 @@ from apps.snapshots.models import ImportBatch
 from nexus_engine.dates import add_months
 
 from .procurement import action_lines
-from .queries import Range, order_rows, shortage_rows, status_counts
+from .queries import Range, material_rows, order_rows, shortage_rows, status_counts
 
 TOP_MATERIALS = 10
 TOP_SUPPLIERS = 8
@@ -80,6 +80,11 @@ def overview(batch: ImportBatch, rng: Range, excluded: frozenset[str]) -> dict:
         "supplier_count": supplier_count,
         "exposure": _exposure(chase),
         "awaiting": order_rows(batch, QueryDict("awaiting=1"), rng).count(),
+        "one_blocker": order_rows(batch, QueryDict("one_blocker=1"), rng).count(),
+        "overdue_receipts": sum(1 for x in chase if x["action"] == "late"),
+        # Conditions of the material itself; they do not depend on the period.
+        "due_week": material_rows(batch, QueryDict("flag=due_week"), rng, excluded).count(),
+        "held": material_rows(batch, QueryDict("flag=held"), rng, excluded).count(),
     }
 
 

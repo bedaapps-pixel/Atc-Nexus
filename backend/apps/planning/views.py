@@ -14,6 +14,7 @@ from apps.snapshots.views import active_batch_for
 from nexus_engine.rules import DEFAULT_HORIZON_MONTHS, MAX_HORIZON_MONTHS
 
 from . import exclusions, procurement, queries
+from . import search as record_search
 from .models import ExclusionState, MaterialExclusion
 from .overview import overview
 
@@ -109,7 +110,7 @@ class Orders(PlanView):
         _, batch = active_batch_for(request)
         rng = self.range()
         return self.paged(queries.order_rows(batch, request.query_params, rng),
-                          lambda page: [queries.order_payload(o) for o in page],
+                          lambda page: queries.order_list(batch, page, request.query_params),
                           status_counts=queries.status_counts(batch, request.query_params, rng))
 
 
@@ -129,6 +130,26 @@ class Shortages(PlanView):
         rows, counts = queries.shortage_rows(batch, request.query_params, rng, excluded)
         return self.paged(rows, lambda page: queries.shortage_payload(batch, page, rng, excluded),
                           periods=queries.period_headers(batch.snapshot_date, rng), action_counts=counts)
+
+
+class Receipts(PlanView):
+    """Open receipt lines of one purchase order or one supplier."""
+
+    def get(self, request):
+        _, batch = active_batch_for(request)
+        chosen = [(k, request.query_params[k]) for k in ("po", "supplier") if request.query_params.get(k)]
+        if len(chosen) != 1:
+            raise serializers.ValidationError("Give either a purchase order or a supplier.")
+        body = record_search.receipt_list(batch, *chosen[0])
+        if body is None:
+            raise NotFound("There are no open receipts for this in the active data.")
+        return Response(body)
+
+
+class Search(PlanView):
+    def get(self, request):
+        _, batch = active_batch_for(request)
+        return Response({"groups": record_search.search(batch, request.query_params.get("q", "")[:100])})
 
 
 class Facets(PlanView):

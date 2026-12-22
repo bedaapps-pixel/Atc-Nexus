@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.tasks",
     "apps.reporting",
     "apps.notifications",
+    "apps.favorites",
 ]
 
 MIDDLEWARE = [

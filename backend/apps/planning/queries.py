@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.cache import cache
@@ -48,6 +48,7 @@ from .models import (
     OrderReadiness,
     PoolPeriod,
     ReceiptRow,
+    SupplyLot,
 )
 from .rehydrate import as_plan, load_pools, source_row
 
@@ -129,6 +130,15 @@ MATERIAL_FLAGS = {
     "unknown": ~Q(status="ok"),
     "verify": ~Q(supply_flags=[]),
 }
+DUE_DAYS = 7
+
+
+def _due_this_week(batch: ImportBatch) -> Exists:
+    """A planned receipt is scheduled in the seven days that start on the snapshot date."""
+    planned = SupplyLot.objects.filter(batch=batch, overdue=False).values("receipt_line_id")
+    return Exists(ReceiptRow.objects.filter(
+        batch=batch, code=OuterRef("code"), uom=OuterRef("uom"), line_id__in=planned,
+        scheduled__gte=batch.snapshot_date, scheduled__lt=batch.snapshot_date + timedelta(days=DUE_DAYS)))
 
 
 def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[str]):
@@ -153,6 +163,8 @@ def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[st
     for flag in _multi(params, "flag"):
         if flag == "excluded":
             qs = qs.filter(code__in=excluded)
+        elif flag == "due_week":
+            qs = qs.filter(_due_this_week(batch))
         elif flag in MATERIAL_FLAGS:
             qs = qs.filter(MATERIAL_FLAGS[flag])
     return ordered(qs, params.get("sort"), MATERIAL_SORTS, ["code", "uom"])
@@ -324,11 +336,15 @@ def explain_period(batch: ImportBatch, key: MaterialKey, rng: Range, start: date
         "end": period.end, "first_period": index == 0, "on_hand": pool.on_hand, "hold": pool.hold,
         **period_payload([rows[index]], period.month)[0],
         "demand_count": len(demand),
+        # What each row received in the whole plan, whatever period the supply belongs to.
         "demand_lines": [{"order_ref": d.order.ref, "row": d.line.row, "start": d.start, "required": d.required,
+                          **({k: getattr(d, k) for k in ("stock", "overdue", "dated", "uncovered")} if d.resolved else
+                             dict.fromkeys(("stock", "overdue", "dated", "uncovered"))),
                           "backlog": d.start < period.start} for d in demand[:200]],
         "receipt_lines": [{"po": lot.receipt.po, "transfer": lot.receipt.transfer_ref, "row": lot.receipt.row,
                            "supplier": lot.receipt.supplier, "scheduled": lot.receipt.scheduled,
-                           "usable": lot.usable, "overdue": lot.overdue, "qty": lot.qty} for lot in receipts],
+                           "usable": lot.usable, "overdue": lot.overdue, "qty": lot.qty,
+                           "allocated": lot.allocated} for lot in receipts],
         "stock_rows": [{"kind": r.kind, "row": r.row, "on_hand": r.on_hand} for r in InventoryRow.objects.filter(
             batch=batch, code=key[0], uom=key[1]).order_by("kind", "row")] if index == 0 else [],
         "files": files, "rule_version": batch.rule_version,
@@ -401,6 +417,53 @@ def order_payload(o: OrderReadiness) -> dict:
         "overlap_review": o.overlap_review, "excluded_codes": o.excluded_codes, "children": o.children,
         "parent": o.parent,
     }
+
+
+def order_list(batch: ImportBatch, page: list[OrderReadiness], params) -> list[dict]:
+    """Order rows; with the one-blocker filter each row also describes its last missing material."""
+    rows = [order_payload(o) for o in page]
+    if params.get("one_blocker") == "1":
+        missing = _last_missing(batch, page)
+        for row in rows:
+            row["last_missing"] = missing[row["ref"]]
+    return rows
+
+
+MISSING_KIND = {"uncovered_shortage": "shortage", "late_material": "timing", "data_issue": "uncertain"}
+
+
+def _last_missing(batch: ImportBatch, page: list[OrderReadiness]) -> dict[str, dict]:
+    """The only blocking material of each order, over the order itself and its linked child orders."""
+    children = {o["order_ref"]: o["children"] for o in
+                readiness_rows(batch).exclude(children=[]).values("order_ref", "children")}
+
+    def family(ref: str) -> set[str]:
+        seen, frontier = set(), {ref}
+        while frontier:
+            seen |= frontier
+            frontier = {c for r in frontier for c in children.get(r, ())} - seen
+        return seen
+
+    families = {o.order_ref: family(o.order_ref) for o in page}
+    lines: dict[tuple, list[DemandLine]] = defaultdict(list)
+    for d in DemandLine.objects.filter(batch=batch, code__in={o.blockers[0]["code"] for o in page},
+                                       order_ref__in=set().union(*families.values())).order_by("fifo_rank"):
+        lines[(d.order_ref, d.code, d.uom)].append(d)
+    out = {}
+    for o in page:
+        b = o.blockers[0]
+        mine = [d for ref in families[o.order_ref] for d in lines[(ref, b["code"], b["uom"])]]
+        # Not covered by the Start date. A past Start can only be covered by what is in stock now.
+        gaps = [None if not d.resolved else d.required - d.stock if d.gap_at_start is None else d.gap_at_start
+                for d in mine]
+        dates = [d.ready_date for d in mine]
+        reasons = [r for d in mine if d.status == b["status"] for r in d.reasons]
+        out[o.order_ref] = {
+            **b, "kind": MISSING_KIND[b["status"]], "required": sum((d.required for d in mine), ZERO),
+            "missing": None if None in gaps else sum(gaps, ZERO),
+            "expected": None if None in dates or not dates else max(dates), "reasons": list(dict.fromkeys(reasons)),
+        }
+    return out
 
 
 def order_detail(batch: ImportBatch, ref: str) -> dict | None:

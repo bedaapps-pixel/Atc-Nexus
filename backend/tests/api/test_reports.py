@@ -208,7 +208,7 @@ def test_columns_filters_and_preview(owner, client_):
 def test_every_report_opens_with_its_defaults_and_all_columns(owner, client_):
     seed(owner)
     listed = client_.get("/api/v1/reports/").json()["results"]
-    assert len(listed) == 13 and "tasks" not in {r["id"] for r in listed}
+    assert len(listed) == 14 and "tasks" not in {r["id"] for r in listed}
     for report in REPORTS.values():
         entry = payload(report)
         assert set(report.columns) <= {c["id"] for c in entry["columns"]}
