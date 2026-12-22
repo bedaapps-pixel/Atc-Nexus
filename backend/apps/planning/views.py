@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.capabilities import Capability
 from apps.accounts.permissions import capability_required
+from apps.core.db import consistent_read
 from apps.core.exceptions import Conflict
 from apps.core.pagination import Pagination
 from apps.snapshots.models import SnapshotPointer
@@ -42,7 +43,13 @@ class KeySerializer(serializers.Serializer):
 
 
 class PlanView(APIView):
+    """Answers in `read`, from one consistent state of the database."""
+
     permission_classes = [ViewPlan]
+
+    def get(self, request):
+        with consistent_read():
+            return self.read(request)
 
     def range(self) -> queries.Range:
         q = self.request.query_params
@@ -64,13 +71,13 @@ class PlanView(APIView):
 
 
 class Overview(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         return Response(overview(batch, self.range(), exclusions.active_codes()))
 
 
 class Materials(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         rng, excluded = self.range(), exclusions.active_codes()
         if request.query_params.get("scope") == "stock_only":
@@ -82,7 +89,7 @@ class Materials(PlanView):
 
 
 class Material(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         body = queries.material_detail(batch, self.key(), self.range(), exclusions.active_codes())
         if body is None:
@@ -91,7 +98,7 @@ class Material(PlanView):
 
 
 class MaterialDemand(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         code, uom = self.key()
         rows = queries.DemandLine.objects.filter(batch=batch, code=code, uom=uom).order_by("fifo_rank")
@@ -99,7 +106,7 @@ class MaterialDemand(PlanView):
 
 
 class MaterialPeriod(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         start = serializers.DateField().run_validation(request.query_params.get("start"))
         body = queries.explain_period(batch, self.key(), self.range(), start)
@@ -109,7 +116,7 @@ class MaterialPeriod(PlanView):
 
 
 class Orders(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         rng = self.range()
         return self.paged(queries.order_rows(batch, request.query_params, rng),
@@ -118,7 +125,7 @@ class Orders(PlanView):
 
 
 class OrderDetail(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         body = queries.order_detail(batch, request.query_params.get("ref", ""))
         if body is None:
@@ -127,7 +134,7 @@ class OrderDetail(PlanView):
 
 
 class Shortages(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         rng, excluded = self.range(), exclusions.active_codes()
         rows, counts = queries.shortage_rows(batch, request.query_params, rng, excluded)
@@ -138,7 +145,7 @@ class Shortages(PlanView):
 class Receipts(PlanView):
     """Open receipt lines of one purchase order or one supplier."""
 
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         chosen = [(k, request.query_params[k]) for k in ("po", "supplier") if request.query_params.get(k)]
         if len(chosen) != 1:
@@ -150,19 +157,19 @@ class Receipts(PlanView):
 
 
 class Search(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         return Response({"groups": record_search.search(batch, request.query_params.get("q", "")[:100])})
 
 
 class Facets(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         return Response(queries.facets(batch))
 
 
 class ProcurementActions(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         found = procurement.action_lines(batch, request.query_params, self.range(), exclusions.active_codes())
         return self.paged(found.rows, procurement.payload, action_counts=found.action_counts, groups=found.groups)
@@ -191,8 +198,9 @@ class Overlaps(APIView):
         return [(ApproveOverlap if self.request.method == "POST" else ViewPlan)()]
 
     def get(self, request):
-        _, batch = active_batch_for(request)
-        return Response({"groups": overlaps.groups(batch), "approvals": overlaps.history(batch)})
+        with consistent_read():
+            _, batch = active_batch_for(request)
+            return Response({"groups": overlaps.groups(batch), "approvals": overlaps.history(batch)})
 
     def post(self, request):
         _, batch = active_batch_for(request)
@@ -216,7 +224,7 @@ class OverlapRemove(APIView):
 
 
 class TransferOptions(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         body = transfers.options(batch, request.query_params.get("ref", ""), request.query_params)
         if body is None:
@@ -231,7 +239,7 @@ class CompareSerializer(serializers.Serializer):
 
 
 class TransferCompare(PlanView):
-    def get(self, request):
+    def read(self, request):
         _, batch = active_batch_for(request)
         data = CompareSerializer(data=request.query_params)
         data.is_valid(raise_exception=True)

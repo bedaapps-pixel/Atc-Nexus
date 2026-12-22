@@ -13,8 +13,8 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.audit.services import record
-from apps.core.exceptions import BusinessRuleError
-from apps.snapshots.models import ImportBatch
+from apps.core.exceptions import BusinessRuleError, Conflict
+from apps.snapshots.models import ImportBatch, SnapshotPointer
 from nexus_engine.model import ZERO, plain
 from nexus_engine.readiness import is_pcon
 
@@ -119,6 +119,10 @@ def history(batch: ImportBatch) -> list[dict]:
 
 
 def _locked(batch_id: int) -> ImportBatch:
+    """The pointer first, as in a publication, so nothing can replace the active data meanwhile."""
+    pointer = SnapshotPointer.get(lock=True)
+    if pointer.active_id != batch_id:
+        raise Conflict(f"The data changed to revision {pointer.revision}. Refresh to continue.", code="stale_revision")
     return ImportBatch.objects.select_for_update().get(pk=batch_id)
 
 

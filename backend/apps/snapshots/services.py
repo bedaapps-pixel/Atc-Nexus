@@ -88,24 +88,24 @@ def process_batch(batch_id: int) -> None:
         summary["warnings"] = len(result.issues)
         summary["classification"] = "submitted" if has_classification else ("reused" if previous else "none")
 
-        latest = SnapshotPointer.get()
-        if has_classification or latest.active_id == pointer.active_id:
-            pointer = latest
-        # Otherwise the reference came from the data that was active at the start. If someone published since,
-        # this preview must be refused as stale instead of bringing the older reference back.
-        batch.base_revision = pointer.revision
-        batch.base_batch = pointer.active
-        if not has_classification and previous:
-            batch.classification_source = active
         batch.summary = summary
         batch.exclusion_revision = excl_revision
-        batch.changes = compare(batch, summary, pointer.active)
         batch.rule_version = RULE_VERSION
         batch.durations = timings
         batch.status = S.PREVIEW
         batch.stage = ImportBatch.Stage.DONE
         batch.preview_expires_at = timezone.now() + PREVIEW_TTL
         with transaction.atomic():
+            latest = SnapshotPointer.get(lock=True)
+            if has_classification or latest.active_id == pointer.active_id:
+                pointer = latest
+            # Otherwise the reference came from the data that was active at the start. If someone published since,
+            # this preview must be refused as stale instead of bringing the older reference back.
+            batch.base_revision = pointer.revision
+            batch.base_batch = pointer.active
+            if not has_classification and previous:
+                batch.classification_source = active
+            batch.changes = compare(batch, summary, pointer.active)
             # Housekeeping may have given this batch up while it waited in the queue; its rows go with it then.
             if not ImportBatch.objects.select_for_update().filter(pk=batch_id, status=S.PROCESSING).exists():
                 raise RuntimeError("The batch was stopped before its calculation finished.")

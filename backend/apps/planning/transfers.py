@@ -34,36 +34,45 @@ def options(batch: ImportBatch, ref: str, params) -> dict | None:
              if d.code not in excluded and d.required > d.stock]
     names = {(p.code, p.uom): p.name or "" for p in MaterialPool.objects.filter(
         batch=batch, code__in={d.code for d in lines})}
-    show_all, term = params.get("all") == "1", params.get("search", "").strip()
+    show_all = params.get("all") == "1"
+    holding = _holding(batch, {d.code for d in lines}, family, params.get("search", "").strip())
+    orders = {o.order_ref: o for o in readiness_rows(batch).filter(
+        order_ref__in={d.order_ref for found in holding.values() for d in found})}
     return {
         "ref": ref, "status": order.status, "blocker_count": order.blocker_count,
         "materials": [{
             "line": d.line_id, "order_ref": d.order_ref, "row": source_row(d.line_id), "code": d.code, "uom": d.uom,
             "name": names.get((d.code, d.uom), ""), "status": d.status, "start": d.start, "required": d.required,
-            "stock": d.stock, "need": d.required - d.stock, **_donors(batch, d, family, show_all, term),
+            "stock": d.stock, "need": d.required - d.stock, **_donors(d, holding[d.code, d.uom], orders, show_all),
         } for d in lines],
     }
 
 
-def _donors(batch: ImportBatch, need: DemandLine, family: set[str], show_all: bool, term: str) -> dict:
-    earlier = DemandLine.objects.filter(batch=batch, code=need.code, uom=need.uom, fifo_rank__lt=need.fifo_rank,
-                                        stock__gt=0).exclude(order_ref__in=family)
+def _holding(batch: ImportBatch, codes: set[str], family: set[str], term: str) -> dict[tuple, list[DemandLine]]:
+    """Lines of other orders that hold stock of these materials, latest Start first: taking from it disturbs least."""
+    rows = DemandLine.objects.filter(batch=batch, code__in=codes, stock__gt=0).exclude(order_ref__in=family)
     if term:
-        earlier = earlier.filter(order_ref__icontains=term)
-    # Latest Start first: taking from it disturbs the plan least.
-    lines = list(earlier.order_by("-fifo_rank"))
-    orders = {o.order_ref: o for o in readiness_rows(batch).filter(order_ref__in={d.order_ref for d in lines})}
+        rows = rows.filter(order_ref__icontains=term)
+    out: dict[tuple, list[DemandLine]] = defaultdict(list)
+    for d in rows.order_by("-fifo_rank"):
+        out[d.code, d.uom].append(d)
+    return out
+
+
+def _donors(need: DemandLine, holding: list[DemandLine], orders: dict, show_all: bool) -> dict:
+    missing = need.required - need.stock
     rows = []
-    for d in lines:
+    for d in holding:
+        if d.fifo_rank >= need.fifo_rank:
+            continue
         o = orders[d.order_ref]
-        others = [b for b in o.blockers if (b["code"], b["uom"]) != (need.code, need.uom)]
-        waits = bool(others) or o.issue_count > 0
+        others = sum((b["code"], b["uom"]) != (need.code, need.uom) for b in o.blockers)
+        waits = others > 0 or o.issue_count > 0
         if show_all or waits:
             rows.append({"line": d.line_id, "ref": d.order_ref, "row": source_row(d.line_id), "start": d.start,
-                         "status": o.status, "product": o.product, "stock": d.stock,
-                         "quantity": min(d.stock, need.required - need.stock), "waits_for_other": waits,
-                         "other_blockers": len(others)})
-    rows.sort(key=lambda r: r["stock"] < need.required - need.stock)  # stable: a full cover comes first
+                         "status": o.status, "product": o.product, "stock": d.stock, "quantity": min(d.stock, missing),
+                         "waits_for_other": waits, "other_blockers": others})
+    rows.sort(key=lambda r: r["stock"] < missing)  # stable: a full cover comes first
     return {"donor_count": len(rows), "donors": rows[:DONORS_SHOWN]}
 
 
@@ -110,28 +119,35 @@ def compare(batch: ImportBatch, donor: str, recipient: str, qty: Decimal, exclud
             "impacts": shown[:IMPACTS_SHOWN]}
 
 
+def _reading(rolled: tuple) -> dict:
+    status, ready, late = rolled
+    return {"status": status.value, "ready_date": ready, "days_late": late}
+
+
 def _impacts(batch: ImportBatch, key, changed: dict[str, list[dict]], lines_after: dict[str, LineAssessment],
              excluded: frozenset[str]) -> list[dict]:
     """Every order whose own or linked child lines changed, with its status before and after."""
     refs = with_parents(batch, set(changed))
     families = order_families(batch, refs)
     members = set().union(*families.values())
-    lines: dict[str, list[tuple]] = defaultdict(list)
+    # Both sides are rolled up here, from the same lines: the stored status may stand for other exclusions.
+    stored: dict[str, list[tuple]] = defaultdict(list)
+    moved: dict[str, list[tuple]] = defaultdict(list)
     for ref, line_id, status, ready in (
             DemandLine.objects.filter(batch=batch, order_ref__in=members).exclude(code__in=excluded)
             .values_list("order_ref", "line_id", "status", "ready_date")):
         new = lines_after.get(line_id)
-        lines[ref].append((new.status, new.ready_date) if new else (Readiness(status), ready))
+        stored[ref].append((Readiness(status), ready))
+        moved[ref].append((new.status, new.ready_date) if new else (Readiness(status), ready))
     unknown = set(MoOrder.objects.filter(batch=batch, ref__in=members, component_rows=0).values_list("ref", flat=True))
     out = []
     for o in readiness_rows(batch).filter(order_ref__in=refs):
         family = families[o.order_ref]
-        status, ready, late = roll_up(o.start, batch.snapshot_date, [x for ref in family for x in lines[ref]],
-                                      o.issue_count + len(unknown & family))
+        before, after = (_reading(roll_up(o.start, batch.snapshot_date, [x for ref in family for x in side[ref]],
+                                          o.issue_count + len(unknown & family))) for side in (stored, moved))
         out.append({
             "ref": o.order_ref, "product": o.product, "start": o.start,
-            "before": {"status": o.status, "ready_date": o.ready_date, "days_late": o.days_late},
-            "after": {"status": status.value, "ready_date": ready, "days_late": late},
+            "before": before, "after": after,
             "lines": [x for ref in sorted(family) for x in changed.get(ref, [])],
         })
     return out

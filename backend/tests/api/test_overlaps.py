@@ -1,14 +1,18 @@
 """Approved MO and PCON overlap (C7, A13, A14): who may approve, what is refused, and what changes everywhere."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.db import connection
 
 from apps.accounts.capabilities import Role
 from apps.audit.models import AuditEvent
+from apps.core.db import consistent_read
+from apps.core.exceptions import Conflict
 from apps.notifications.models import Notification
-from apps.planning import exclusions, persist, refresh
+from apps.planning import exclusions, overlaps, persist, refresh
 from apps.planning.models import (
     DemandLine,
     LedgerEntry,
@@ -19,6 +23,7 @@ from apps.planning.models import (
     SupplyLot,
 )
 from apps.snapshots.models import Activation, DataIssue, ImportBatch, SnapshotPointer
+from nexus_engine import RULE_VERSION
 from tests.engine.builders import Fixture
 
 from .conftest import make_user, signed_in
@@ -172,12 +177,17 @@ def test_only_approvers_change_and_everyone_reads(owner):
 def test_open_preview_stays_publishable_and_previous_numbers_are_not_cached(owner, engineer):
     batch, _, _ = publish_fixture(owner, sale().build())
     preview = ImportBatch.objects.create(snapshot_date=SNAPSHOT, uploaded_by=owner, digest="p", status="preview",
-                                         base_revision=1, base_batch=batch)
+                                         base_revision=1, base_batch=batch, summary=batch.summary)
+    batch.rule_version = "older"
+    batch.save(update_fields=["rule_version"])
     query = {"revision": 1, "first": 0, "last": 5}
     before = engineer.get("/api/v1/procurement/actions", query).json()
     go(engineer, quantity="6")
     preview.refresh_from_db()
     assert preview.status == "preview" and preview.base_revision == 2
+    batch.refresh_from_db()
+    assert preview.changes["metrics"]["uncovered_materials"]["active"] == batch.summary["uncovered_materials"]
+    assert batch.rule_version == RULE_VERSION
     after = engineer.get("/api/v1/procurement/actions", {**query, "revision": 2}).json()
     quantity = {name: sum(Decimal(x["quantity"]) for x in body["results"] if x["action"] == "purchase" and x["code"] == "CU")
                 for name, body in (("before", before), ("after", after))}
@@ -257,3 +267,37 @@ def test_quantities_keep_ten_decimals(owner, engineer):
     publish_fixture(owner, sale().build())
     assert go(engineer, quantity="0.0000000001").status_code == 201
     assert required()["P/PCON/1"] == Decimal("9.9999999999")
+
+
+def test_a_line_counted_fully_elsewhere_needs_nothing_more(owner, engineer):
+    """Its order is not held by the material any more, even with unknown stock, and is no reason to buy earlier."""
+    f = Fixture(SNAPSHOT)
+    f.order("P/PCON/1", date(2026, 12, 5), ("CU", 6), so_line="SO1")
+    f.order("P/MO/2", START, ("CU", 6), so_line="SO1")
+    batch, _, _ = publish_fixture(owner, f.build())
+    assert OrderReadiness.objects.get(order_ref="P/PCON/1").status == "data_issue"
+    assert go(engineer, quantity="6").status_code == 201
+    assert OrderReadiness.objects.get(order_ref="P/PCON/1").status == "ready_now"
+    assert OrderReadiness.objects.get(order_ref="P/MO/2").status == "data_issue"
+    pool = MaterialPool.objects.get(batch=batch, code="CU")
+    assert (pool.earliest_start, pool.order_count, pool.line_count) == (START, 1, 1)
+
+
+def test_data_replaced_during_the_request_takes_no_approval(owner, engineer):
+    batch, _, _ = publish_fixture(owner, sale().build())
+    ids = lines(engineer)
+    newer, _, _ = publish_fixture(owner, sale().build())
+    assert SnapshotPointer.get().active_id == newer.pk != batch.pk
+    with pytest.raises(Conflict):
+        overlaps.approve(owner, batch.pk, ids["P/MO/2"], ids["P/PCON/1"], Decimal(1), "Planning note 7")
+    assert not OverlapApproval.objects.exists()
+
+
+def test_one_answer_never_mixes_old_and_new_numbers(owner):
+    batch, _, _ = publish_fixture(owner, sale().build())
+    with consistent_read():
+        first = DemandLine.objects.filter(batch=batch).count()
+        with ThreadPoolExecutor(1) as pool:
+            pool.submit(lambda: (DemandLine.objects.filter(batch=batch).delete(), connection.close())).result()
+        assert DemandLine.objects.filter(batch=batch).count() == first > 0
+    assert not DemandLine.objects.filter(batch=batch).exists()

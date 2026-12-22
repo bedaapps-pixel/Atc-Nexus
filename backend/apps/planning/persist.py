@@ -166,13 +166,13 @@ def save_results(batch_id: int, plan: AllocationPlan, assessment: Assessment,
 
     def pool_rows():
         for pool in plan.pools.values():
-            starts = [d.start for d in pool.demand]
+            needed = [d for d in pool.demand if d.required > 0]  # an approved overlap can leave a line without need
             yield (b, pool.code, pool.uom, pool.name, pool.category, pool.on_hand, pool.hold, pool.opening,
                    pool.incoming_control, pool.transfer_total, pool.overdue_total, pool.stock_left,
                    pool.status.value, pool.reasons, pool.supply_flags, sorted(pool.supply_risk),
                    sum((d.required for d in pool.demand), ZERO), sum((d.uncovered for d in pool.demand), ZERO),
-                   len(pool.demand), len(pool.zero_lines), len({d.order.ref for d in pool.demand}),
-                   min(starts) if starts else None)
+                   len(needed), len(pool.zero_lines), len({d.order.ref for d in needed}),
+                   min((d.start for d in needed), default=None))
 
     counts["pools"] = copy_rows(MaterialPool, [
         "batch_id", "code", "uom", "name", "category", "on_hand", "hold", "opening", "incoming_control",

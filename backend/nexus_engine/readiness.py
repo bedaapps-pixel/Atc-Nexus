@@ -57,6 +57,8 @@ class OrderAssessment:
 
 def assess_line(d: DemandResult, pool: Pool, snapshot: date) -> LineAssessment:
     owner = d.order.ref
+    if d.required <= 0:  # counted in full on another order by an approved overlap
+        return LineAssessment(d, Readiness.READY, [], snapshot, owner)
     if not pool.resolved:
         return LineAssessment(d, Readiness.DATA_ISSUE, list(pool.reasons), None, owner)
     if pool.supply_flags and d.supply_affected(pool.supply_risk):

@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 
 from apps.accounts.capabilities import Role
+from apps.planning import exclusions
 from apps.planning.models import DemandLine
 from tests.engine.builders import Fixture
 
@@ -99,3 +100,16 @@ def test_impossible_comparisons_are_refused(admin, viewer, quantity, status):
     assert compare(viewer, line["P/MO/001", "COPPER"], line["P/MO/002", "COPPER"], quantity).status_code == status
     assert compare(viewer, line["P/MO/001", "STEEL"], line["P/MO/002", "COPPER"], 1).json()["code"] == "invalid_transfer"
     assert compare(viewer, line["P/MO/001", "COPPER"], line["P/MO/002", "COPPER"], 1, revision=9).status_code == 409
+
+
+def test_an_exclusion_that_is_still_being_applied_is_no_effect_of_the_transfer(admin, viewer):
+    f = Fixture(SNAPSHOT)
+    f.order("P/MO/1", date(2026, 12, 3), ("CU", 5))
+    f.order("P/MO/2", date(2026, 12, 8), ("CU", 5), ("STEEL", 1))
+    f.on_hand("CU", 5, incoming=5).on_hand("STEEL", 0, incoming=0).receipt("CU", 5, date(2026, 12, 12))
+    batch, _, _ = publish_fixture(admin, f.build())
+    exclusions.add(admin, batch, ["STEEL"], "code", "STEEL", "bulk")
+    line = ids()
+    body = compare(viewer, line["P/MO/1", "CU"], line["P/MO/2", "CU"], 1).json()
+    recipient = body["impacts"][0]
+    assert recipient["before"]["status"] == recipient["after"]["status"] == "late_material"
