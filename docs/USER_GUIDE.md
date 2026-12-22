@@ -1,0 +1,56 @@
+# User Guide
+
+Nexus reads Odoo Excel exports and answers four questions: what is in stock, what is missing, which orders can start, and what to buy or chase. It never changes anything in Odoo.
+
+## Read this first
+- **Snapshot Date** is the day the exports were taken. Every date and overdue calculation uses it, not today's date.
+- **Revision** goes up each time data is published or restored. When someone publishes, a banner asks you to refresh.
+- **—** means unknown. It never means zero.
+- A filter hides rows. It never moves stock from one order to another.
+- Quantities show up to two decimals; calculations use the full precision.
+
+## Screens
+| Screen | Use it to |
+|---|---|
+| Overview | See what needs attention. Every number opens its list |
+| Material Plan | Follow demand, incoming and balance of each material by month, half month or week |
+| Material Explorer | Study one material: stock, hold, receipts, and which order took what |
+| MO Readiness | See which orders can start and what blocks the others |
+| Shortage Analysis | List materials that need action, with quantities per month |
+| Procurement Follow-up | Work by supplier or by material: late, expedite, purchase, QC hold, verify |
+| Team Tasks | Give a follow-up to a colleague and track who holds it and for how long |
+| Reports | Choose columns, filters and grouping, preview, save your settings and export to Excel |
+| Data Center | Upload exports, check data quality and see earlier snapshots |
+| Settings | Your profile, light or dark appearance, and the planning rules |
+
+`Ctrl+K` finds materials, orders, purchase orders, SEC Items, suppliers and sales lines. Click any balance to see how it was calculated and from which Excel rows.
+
+## Order readiness
+| Status | Meaning |
+|---|---|
+| Ready now | All materials are in stock |
+| Covered by incoming | Stock and confirmed receipts arrive in time |
+| Late material | Everything is covered, but something arrives after the Start date |
+| Uncovered shortage | Some quantity has no supply at all |
+| Data issue | Something is unknown or unconfirmed, for example an overdue delivery without a new date |
+| No material lines | The order has components, but none is a raw material or consumable |
+
+Readiness is about materials only. It says nothing about machines or people.
+
+## Actions
+| Action | What to do |
+|---|---|
+| Purchase required | No open supply covers it. Buy it |
+| Expedite delivery | It arrives after it is needed. Ask for the target date shown |
+| Late delivery | Its date has passed. Ask the supplier for a new date and update Odoo |
+| QC hold review | Held stock could reduce a shortage. Ask Quality |
+| Verify supply | Transfers and the inventory report disagree. Correct Odoo before buying or chasing |
+
+## Publish new data
+You need the "Review and publish data" permission.
+1. Export the four Odoo reports together: Manufacturing Orders, Product Variant (all stock), Product Variant (HM01), Transfers. Keep the column titles as exported.
+2. Open **Data Center → Import**, choose the Snapshot Date and drop the files. The classification file is needed only when it changes. File names do not matter.
+3. Wait for the check. Critical errors stop the upload and name the row. Correct Odoo and export again.
+4. Review the summary and the changes against the current data, then select **Publish**. A preview expires after one hour.
+
+If an upload fails, everyone keeps working on the previous data.

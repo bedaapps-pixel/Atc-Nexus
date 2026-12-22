@@ -1,6 +1,6 @@
 # Deployment Guide — Ubuntu 24.04 with Docker Compose
 
-Owner decision Q9: this guide and the Compose files are delivered; nothing is deployed until hosting is approved. Do not load customer production data before then.
+Hosting was approved by the owner on 22 Dec 2026.
 
 ## 1. Server
 - Ubuntu Server 24.04 LTS, 4 vCPU, 8 GB RAM, 60 GB SSD (one snapshot parses in about 20 s; ten snapshots are retained).

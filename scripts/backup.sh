@@ -31,4 +31,8 @@ git rev-parse HEAD >"$WORK/version.txt" 2>/dev/null || echo unknown >"$WORK/vers
 # Appears under its final name only when it is complete.
 mv "$WORK" "$DIR/$NAME"
 find "$DIR" -mindepth 1 -maxdepth 1 -type d -name 'nexus-*' -mtime "+$DAYS" -exec rm -rf {} +
+# Shown in Settings. The backup itself is good even when this note cannot be written.
+BYTES=$(cat "$DIR/$NAME"/*.gpg | wc -c)
+docker compose exec -T backend python manage.py record_backup "$NAME" --bytes "$BYTES" ||
+  echo "The backup is complete, but Nexus could not record it." >&2
 echo "$DIR/$NAME"

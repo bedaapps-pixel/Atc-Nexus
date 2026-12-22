@@ -73,6 +73,7 @@ echo "publish ok"
 head -c 32 /dev/urandom | base64 >"$BACKUPS/key"
 export NEXUS_BACKUP_KEY="$BACKUPS/key" NEXUS_BACKUP_DIR="$BACKUPS/out"
 SAVED=$(./scripts/backup.sh)
+curl -fsS -b "$JAR" "$BASE/api/v1/system" | grep -q "$(basename "$SAVED")"   # Settings shows it
 if tar tzf "$SAVED/files.tgz.gpg" >/dev/null 2>&1; then echo "backup is not encrypted" >&2; exit 1; fi
 FILES_BEFORE=$(docker compose exec -T backend sh -c 'find /data/private/imports -name "*.xlsx" | wc -l')
 test "$FILES_BEFORE" -gt 0

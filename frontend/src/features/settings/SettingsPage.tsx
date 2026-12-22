@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Lock, Monitor, Moon, Sun } from "lucide-react";
+import { useMe } from "@/auth/session";
 import type { Theme } from "@/auth/types";
 import { Card, ErrorState, Spinner } from "@/components/ui/states";
 import { PageHeader } from "@/layout/AppShell";
@@ -7,6 +8,8 @@ import { useSaveTheme } from "@/layout/UserMenu";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/theme/theme";
+import { ProfileCard } from "./ProfileCard";
+import { SystemCard } from "./SystemCard";
 
 interface Rules {
   rule_version: string;
@@ -20,6 +23,7 @@ const THEMES: { value: Theme; label: string; icon: typeof Sun }[] = [
 ];
 
 export function SettingsPage() {
+  const administrator = useMe().data?.capabilities.includes("manage_settings");
   const theme = useUi((s) => s.theme);
   const saveTheme = useSaveTheme();
   const rules = useQuery({ queryKey: ["rules"], queryFn: () => api<Rules>("/rules"), staleTime: Infinity });
@@ -28,7 +32,8 @@ export function SettingsPage() {
     <>
       <PageHeader title="Settings" description="Appearance is personal. Planning rules are fixed and shown for reference." />
       <div className="grid gap-4 xl:grid-cols-[22rem_1fr]">
-        <Card className="h-fit p-4">
+        <div className="space-y-4">
+        <Card className="p-4">
           <h2 className="font-medium">Appearance</h2>
           <p className="mb-3 text-sm text-muted">Saved to your account.</p>
           <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
@@ -50,8 +55,11 @@ export function SettingsPage() {
             ))}
           </div>
         </Card>
+        <ProfileCard />
+        {administrator && <SystemCard />}
+        </div>
 
-        <Card>
+        <Card className="h-fit">
           <div className="flex items-center justify-between border-b border-border p-4">
             <div>
               <h2 className="font-medium">Planning rules</h2>

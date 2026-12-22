@@ -3,7 +3,7 @@
 Material planning and decision-support platform built on Odoo Excel exports for transformer, substation and meter-box manufacturing.
 
 ## Status
-Phase 0 (documents), the calculation engine, Phase 1 (foundation: accounts, permissions, audit, app shell, Docker), Phase 2 (Data Center), Phase 4 (planning screens), Phase 5 (procurement follow-up and team tasks), Phase 6 (report center and Excel), Phase 7 (Overview dashboard and notifications) and Phase 8 (search, favorites and quick filters) are complete. See `docs/PROGRESS.md` and `docs/IMPLEMENTATION_PLAN.md`.
+All planned phases are complete and the application is in use. See `docs/PROGRESS.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Repository
 ```
@@ -40,6 +40,6 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 Browser check against a running stack with a worker (see the header of `frontend/e2e/run.mjs`): generate artificial workbooks with `python3 scripts/make-sample-workbooks.py DIR`, then `NEXUS_E2E_WORKBOOKS=DIR npm run e2e`.
 
 ## Deploy
-`docs/DEPLOYMENT.md` (Ubuntu + Docker Compose). Nothing is deployed until hosting is approved.
+`docs/DEPLOYMENT.md` (Ubuntu + Docker Compose). For people using it: `docs/USER_GUIDE.md` and `docs/ADMIN_GUIDE.md`. Changes and known limitations: `docs/RELEASE_NOTES.md`.
 
 Operational workbooks, credentials and supplier data must never be committed (`.gitignore` blocks `*.xlsx`, `.env`).
