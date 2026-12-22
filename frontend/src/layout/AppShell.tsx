@@ -4,7 +4,7 @@ import { Outlet, useLocation, useNavigationType } from "react-router";
 import { useMe } from "@/auth/session";
 import { ToolbarScope } from "@/components/ui/toolbar";
 import { StaleBanner } from "@/features/datacenter/Freshness";
-import { usePanel } from "@/features/planning/panel";
+import { SidePanel } from "@/features/planning/SidePanel";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/theme/theme";
@@ -37,7 +37,6 @@ export function AppShell() {
   const mobileOpen = useUi((s) => s.mobileNavOpen);
   const setMobileOpen = useUi((s) => s.setMobileNavOpen);
   const { pathname } = useLocation();
-  const setDock = usePanel((s) => s.setDock);
   const scroll = usePageScroll();
   const items = visibleNav(me?.capabilities ?? []);
 
@@ -50,7 +49,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex min-h-full bg-bg lg:h-dvh lg:overflow-hidden">
+    <div className="flex min-h-full bg-bg lg:h-dvh lg:overflow-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2">
         Skip to content
       </a>
@@ -76,7 +75,7 @@ export function AppShell() {
             <StaleBanner />
             <ToolbarScope><Outlet /></ToolbarScope>
           </main>
-          <div ref={setDock} className="shrink-0" />
+          <SidePanel />
         </div>
       </div>
       <CommandPalette />

@@ -3,10 +3,9 @@ import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/data-grid";
 import { Spinner } from "@/components/ui/states";
 import { formatDate, formatQty } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { type DemandRow, type Lot, type MaterialDetail, type Paged, type PeriodCell, type Qty, type RangeValue, type Source, usePlan } from "./api";
 import type { MaterialSection, PanelEntry } from "./panel";
-import { LinkButton, MiniTable, PlanError, QtyButton, QtyText, Section, Stats, StatusBadge } from "./parts";
+import { LinkButton, MiniTable, OrderLinks, PlanError, QtyButton, QtyText, ReceiptsLink, Section, SECTION_ROOM, Stats, StatusBadge, SupplyBadge, UsableDate } from "./parts";
 import { ProjectionChart } from "./ProjectionChart";
 
 export function sourceText(s: Source): string {
@@ -34,9 +33,6 @@ const SECTIONS: { id: MaterialSection; label: string }[] = [
 ];
 const DEMAND_PAGE = 50;
 
-/** Supply with a date it can be used from is confirmed; overdue supply without one is conditional. */
-const supplyBadge = (overdue: boolean) => (overdue ? <Badge tone="warning">Conditional</Badge> : <Badge tone="info">Confirmed</Badge>);
-
 /** One supply of the material, and the orders that take it. */
 interface Supply {
   key: string;
@@ -48,60 +44,50 @@ interface Supply {
   orders: { ref: string; qty: string }[] | null;
 }
 
-/** Scrolls the panel or page the element is in, and nothing around it. */
-function scrollTo(target: Element | null | undefined) {
-  if (!target) return;
-  let box = target.parentElement;
-  while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-  const room = 48; // The section links stay above it.
-  if (box && box !== document.documentElement && box !== document.body) box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top - room;
-  else window.scrollBy(0, target.getBoundingClientRect().top - room - 56); // The top bar stays as well.
-}
-
 interface MaterialProps {
   code: string;
   uom: string;
   range: RangeValue;
   /** Starts at this section, for example the one that explains the quantity that was selected. */
   section?: MaterialSection;
-  navClassName?: string;
+  /** Changes each time the panel is asked for a section, also the same one again. */
+  visit?: number;
   go: (entry: PanelEntry) => void;
 }
 
 /** Everything known about one material and unit: stock, projection, demand in FIFO order, receipts, and which supply goes to which order. */
-export function MaterialView({ code, uom, range, section, navClassName, go }: MaterialProps) {
+export function MaterialView({ code, uom, range, section, visit, go }: MaterialProps) {
   const [page, setPage] = useState(1);
   const root = useRef<HTMLDivElement>(null);
   const key = { code, uom };
   const detail = usePlan<MaterialDetail>("material", { ...key, ...range });
   const demand = usePlan<Paged<DemandRow>>("material/demand", { ...key, page, page_size: DEMAND_PAGE });
-  const show = (id: string) => scrollTo(root.current?.querySelector(`[data-section=${id}]`));
+  const show = (id: string) => root.current?.querySelector(`[data-section=${id}]`)?.scrollIntoView?.({ block: "start" });
   const ready = !detail.isPending && !demand.isPending;
   useEffect(() => {
     if (ready && section && section !== "summary") show(section);
-  }, [ready, section]);
+  }, [ready, section, visit]);
   if (detail.isPending) return <Spinner />;
   if (detail.isError) return <PlanError error={detail.error} onRetry={() => detail.refetch()} />;
   const m = detail.data;
   const known = m.status === "ok";
   const explain = (start: string) => go({ kind: "period", code, uom, start, range });
   const openOrder = (ref: string) => go({ kind: "order", ref, range });
-  const openPo = (po: string | null) => (po ? <LinkButton onClick={() => go({ kind: "receipts", by: "po", value: po, range })}>{po}</LinkButton> : "—");
   // The orders served from stock are known here only when the whole demand list is on one page.
   const fromStock = demand.data && demand.data.count <= DEMAND_PAGE
     ? demand.data.results.filter((d) => Number(d.stock) > 0).map((d) => ({ ref: d.order_ref, qty: d.stock! }))
     : null;
   const supplies: Supply[] = [
     { key: "stock", name: "Available stock", kind: <Badge>In stock</Badge>, quantity: m.opening, allocated: m.allocated_stock, left: m.stock_left, orders: fromStock },
-    ...m.receipts.map((r) => ({ key: r.id, name: <>{openPo(r.po)}<p className="text-xs text-muted">{r.transfer}</p></>, kind: supplyBadge(r.overdue), quantity: r.open_qty, allocated: r.allocated, left: r.remaining, orders: r.affected_orders })),
+    ...m.receipts.map((r) => ({ key: r.id, name: <><ReceiptsLink by="po" value={r.po} range={range} go={go} /><p className="text-xs text-muted">{r.transfer}</p></>, kind: <SupplyBadge overdue={r.overdue} />, quantity: r.open_qty, allocated: r.allocated, left: r.remaining, orders: r.affected_orders })),
   ];
 
   return (
     <div ref={root} className="@container">
-      <nav aria-label="Sections" className={cn("sticky -top-4 z-[2] -mx-5 -mt-4 mb-4 flex gap-1 overflow-x-auto border-b border-border bg-surface px-4", navClassName)}>
+      <nav aria-label="Sections" className="sticky top-[var(--sticky-top)] z-[2] -mx-5 -mt-4 mb-4 flex gap-1 overflow-x-auto border-b border-border bg-surface px-4">
         {SECTIONS.map((s) => <button key={s.id} type="button" onClick={() => show(s.id)} className="h-9 shrink-0 rounded px-2 text-[13px] text-muted -outline-offset-2 hover:bg-surface-2 hover:text-text pointer-coarse:h-10">{s.label}</button>)}
       </nav>
-      <section data-section="summary">
+      <section data-section="summary" className={SECTION_ROOM}>
         <p className="text-sm">{m.name || "No description"}</p>
         <div className="mb-3 mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
           <span>{m.category || "No category"}</span>
@@ -185,12 +171,12 @@ export function MaterialView({ code, uom, range, section, navClassName, go }: Ma
           rowKey={(r) => r.id}
           empty="No open receipts for this material."
           columns={[
-            { header: "Purchase order", cell: (r) => openPo(r.po) },
-            { header: "Supply", cell: (r) => supplyBadge(r.overdue) },
+            { header: "Purchase order", cell: (r) => <ReceiptsLink by="po" value={r.po} range={range} go={go} /> },
+            { header: "Supply", cell: (r) => <SupplyBadge overdue={r.overdue} /> },
             { header: "Open", right: true, cell: (r) => <QtyText value={r.open_qty} /> },
             { header: "Scheduled", cell: (r) => <span className="num whitespace-nowrap">{formatDate(r.scheduled)}</span> },
-            { header: "Usable", cell: (r) => (r.overdue ? <span className="whitespace-nowrap text-warning">Overdue</span> : <span className="num whitespace-nowrap">{formatDate(r.usable)}</span>) },
-            { header: "Supplier", cell: (r) => (r.supplier ? <LinkButton onClick={() => go({ kind: "receipts", by: "supplier", value: r.supplier!, range })}>{r.supplier}</LinkButton> : "—") },
+            { header: "Usable", cell: (r) => <UsableDate receipt={r} /> },
+            { header: "Supplier", cell: (r) => <ReceiptsLink by="supplier" value={r.supplier} range={range} go={go} /> },
             { header: "Transfer", cell: (r) => r.transfer },
           ]}
         />
@@ -226,25 +212,9 @@ export function MaterialView({ code, uom, range, section, navClassName, go }: Ma
           ]}
           detail={(s) => (s.orders === null
             ? Number(s.allocated) > 0 && "The orders that take stock are listed under Demand."
-            : s.orders.length > 0 && <OrderLinks refs={s.orders} onOpen={openOrder} />)}
+            : s.orders.length > 0 && <OrderLinks orders={s.orders} onOpen={openOrder} />)}
         />
       </Section>
     </div>
-  );
-}
-
-/** Links to orders, the first few until the reader asks for all, with the quantity of each where it is known. */
-export function OrderLinks({ refs, onOpen }: { refs: (string | { ref: string; qty: string })[]; onOpen: (ref: string) => void }) {
-  const [all, setAll] = useState(false);
-  if (refs.length === 0) return <span className="text-muted">—</span>;
-  const shown = all ? refs : refs.slice(0, 5);
-  return (
-    <span className="flex flex-wrap gap-x-3 leading-6 [&_button]:min-h-6 pointer-coarse:leading-9 pointer-coarse:[&_button]:min-h-9">
-      {shown.map((r, i) => {
-        const { ref, qty } = typeof r === "string" ? { ref: r, qty: undefined } : r;
-        return <span key={`${ref} ${i}`} className="whitespace-nowrap"><LinkButton onClick={() => onOpen(ref)}>{ref}</LinkButton>{qty !== undefined && <span className="num text-muted"> {formatQty(qty)}</span>}</span>;
-      })}
-      {refs.length > shown.length && <button type="button" className="text-muted underline" onClick={() => setAll(true)}>{refs.length - shown.length} more</button>}
-    </span>
   );
 }

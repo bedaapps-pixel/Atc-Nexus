@@ -27,7 +27,9 @@ export function useFreshness() {
 /** The last snapshot this tab showed. Kept outside the top bar, which pages such as Change password remove. */
 const useShown = create<{ snapshot: ActiveSnapshot | null }>(() => ({ snapshot: null }));
 
-const publishedText = (batch: NonNullable<ActiveSnapshot["batch"]>) => `published ${formatDateTime(batch.published_at)}`;
+type ActiveBatch = NonNullable<ActiveSnapshot["batch"]>;
+const publishedText = (batch: ActiveBatch) => `published ${formatDateTime(batch.published_at)}`;
+const byText = (batch: ActiveBatch) => (batch.published_by ? ` by ${batch.published_by}` : "");
 
 /** The data on screen: when it was taken, which revision it is, and who published it when. */
 export function Freshness({ className }: { className?: string }) {
@@ -43,13 +45,13 @@ export function Freshness({ className }: { className?: string }) {
   const batch = shown.batch;
   if (!batch) return <p className={cn("text-xs text-muted", className)}>No published data</p>;
   const age = daysOld(batch.snapshot_date);
-  const by = batch.published_by ? ` by ${batch.published_by}` : "";
+  const by = byText(batch);
   return (
     <Popover.Root>
       <Popover.Trigger
         data-testid="freshness"
         aria-description="Open the details of the data on screen"
-        className={cn("block whitespace-nowrap rounded text-left text-xs leading-4 text-muted hover:text-text sm:text-right", className)}
+        className={cn("block whitespace-nowrap rounded text-left text-xs leading-4 text-muted max-lg:min-h-6 hover:text-text sm:text-right", className)}
       >
         <span className="block"><span className="max-sm:sr-only">Snapshot </span><span className="num font-semibold text-text">{formatDate(batch.snapshot_date)}</span>, {age === 0 ? "taken today" : `${age} day${age === 1 ? "" : "s"} old`}</span>
         <span className="num hidden lg:block">Revision {shown.revision}, {publishedText(batch)}<span className="hidden xl:inline">{by}</span></span>
@@ -61,6 +63,18 @@ export function Freshness({ className }: { className?: string }) {
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+/** What every user sees at this moment, so an import is never mistaken for a publication. */
+export function ActiveData({ className }: { className?: string }) {
+  const active = useActiveSnapshot().data;
+  if (!active) return null;
+  const b = active.batch;
+  return (
+    <p className={cn("num text-[13px]", className)}>
+      {b ? <>Everyone now sees snapshot <strong className="font-semibold">{formatDate(b.snapshot_date)}</strong>, revision {active.revision}, {publishedText(b)}{byText(b)}.</> : "Nothing is published yet, so the planning screens are empty."}
+    </p>
   );
 }
 
@@ -80,7 +94,7 @@ export function StaleBanner() {
       <p>
         <span className="font-medium">Newer planning data was published</span>
         {active.batch ? (
-          <span className="text-muted">, snapshot {formatDate(active.batch.snapshot_date)}{active.batch.published_by ? `, by ${active.batch.published_by}` : ""}.</span>
+          <span className="text-muted">, snapshot {formatDate(active.batch.snapshot_date)}{byText(active.batch)}.</span>
         ) : null}{" "}
         <span className="text-muted">This screen still shows the earlier data.</span>
       </p>

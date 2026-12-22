@@ -135,6 +135,14 @@
   }
 }
 
+/* A finger needs a larger box. Outside the layers, so it wins over the size a table gives it. */
+@media (pointer: coarse) {
+  input[type="checkbox"] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
 /* A name, code or number that opens its record: ink with a quiet rule, green when pointed at. */
 @utility link {
   color: var(--text);

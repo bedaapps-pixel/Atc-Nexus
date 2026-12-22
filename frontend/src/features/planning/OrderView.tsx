@@ -6,7 +6,7 @@ import { formatDate, formatQty } from "@/lib/format";
 import { type OrderDetail, type OrderLine, type RangeValue, usePlan } from "./api";
 import { Notes, sourceText } from "./MaterialView";
 import type { PanelEntry } from "./panel";
-import { LinkButton, MiniTable, PlanError, QtyText, Section, Stats, StatusBadge } from "./parts";
+import { LinkButton, MiniTable, OrderLinks, PlanError, QtyText, Section, Stats, StatusBadge } from "./parts";
 
 const BLOCKING = new Set(["data_issue", "uncovered_shortage", "late_material"]);
 
@@ -70,11 +70,7 @@ export function OrderView({ orderRef, range, go }: { orderRef: string; range: Ra
           columns={[
             {
               header: "Material",
-              cell: (l) => (
-                <div className="min-w-32">
-                  <LinkButton onClick={() => go({ kind: "material", code: l.code, uom: l.uom, range })}>{l.code}</LinkButton>
-                </div>
-              ),
+              cell: (l) => <LinkButton className="min-w-32" onClick={() => go({ kind: "material", code: l.code, uom: l.uom, range })}>{l.code}</LinkButton>,
             },
             { header: "Status", cell: (l) => (l.excluded ? <Badge>Excluded</Badge> : <StatusBadge status={l.status} />) },
             { header: "Required", right: true, cell: (l) => <><QtyText value={l.required} /> <span className="text-xs text-muted">{l.uom}</span></> },
@@ -83,8 +79,8 @@ export function OrderView({ orderRef, range, go }: { orderRef: string; range: Ra
           ]}
         />
       </section>
-      {o.overlap_with.length > 0 && <Section title="Possible overlap" note="Nothing was removed. Check whether these orders repeat the same demand."><Refs refs={o.overlap_with} open={openOrder} /></Section>}
-      {o.parent && <Section title="Parent order"><Refs refs={[o.parent]} open={openOrder} /></Section>}
+      {o.overlap_with.length > 0 && <Section title="Possible overlap" note="Nothing was removed. Check whether these orders repeat the same demand."><OrderLinks orders={o.overlap_with.map((ref) => ({ ref }))} onOpen={openOrder} /></Section>}
+      {o.parent && <Section title="Parent order"><LinkButton className="text-sm" onClick={() => openOrder(o.parent!)}>{o.parent}</LinkButton></Section>}
       {o.linked.length > 0 && (
         <Section title="Linked child orders" note="Their materials count towards this order's readiness.">
           <MiniTable
@@ -123,8 +119,4 @@ export function OrderView({ orderRef, range, go }: { orderRef: string; range: Ra
       )}
     </div>
   );
-}
-
-function Refs({ refs, open }: { refs: string[]; open: (ref: string) => void }) {
-  return <p className="flex flex-wrap gap-x-3 text-sm">{refs.map((r) => <LinkButton key={r} onClick={() => open(r)}>{r}</LinkButton>)}</p>;
 }

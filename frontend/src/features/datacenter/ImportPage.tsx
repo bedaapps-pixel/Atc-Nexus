@@ -7,12 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, PLANT_TIME_ZONE } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Figures } from "@/components/ui/figures";
 import {
+  countIssues,
   ACTION_LABEL,
   type Batch,
   type BatchDetail,
@@ -31,6 +33,7 @@ import {
   usePublish,
   useUpload,
 } from "./api";
+import { ActiveData } from "./Freshness";
 import { batchSteps, ImportSteps, uploadSteps } from "./ImportSteps";
 import { IssueChips, IssuesTable, SEVERITY_TONE, useIssueParams } from "./IssuesTable";
 
@@ -113,18 +116,6 @@ const WORKBOOKS: { role: Role; note: string }[] = [
   { role: "transfer", note: "Open receipts with their purchase order and date" },
   { role: "classification", note: "Only when product groups changed; otherwise the last one is used" },
 ];
-
-/** What every user sees at this moment, so an import is never mistaken for a publication. */
-function ActiveData({ className }: { className?: string }) {
-  const active = useActiveSnapshot().data;
-  if (!active) return null;
-  const b = active.batch;
-  return (
-    <p className={cn("num text-[13px]", className)}>
-      {b ? <>Everyone now sees snapshot <strong className="font-semibold">{formatDate(b.snapshot_date)}</strong>, revision {active.revision}, published {formatDateTime(b.published_at)}{b.published_by ? ` by ${b.published_by}` : ""}.</> : "Nothing is published yet, so the planning screens are empty."}
-    </p>
-  );
-}
 
 function UploadCard({ onUploaded }: { onUploaded: (b: Batch) => void }) {
   const [date, setDate] = useState(plantToday);
@@ -315,11 +306,14 @@ function StatusMessage({ batch: b }: { batch: BatchDetail }) {
   };
   const published = b.status === "published";
   const live = published && active?.batch?.id === b.id; // A restore gives it a new revision.
-  const Icon = published ? CheckCircle2 : b.status === "failed" || b.status === "error" ? XCircle : Info;
-  const tone = published ? "border-success/40 bg-success/10" : Icon === XCircle ? "border-danger/40 bg-danger/10" : "border-border bg-surface-2";
+  const { Icon, box, ink } = published
+    ? { Icon: CheckCircle2, box: "border-success/40 bg-success/10", ink: "text-success" }
+    : b.status === "failed" || b.status === "error"
+      ? { Icon: XCircle, box: "border-danger/40 bg-danger/10", ink: "text-danger" }
+      : { Icon: Info, box: "border-border bg-surface-2", ink: "text-muted" };
   return (
-    <div role="status" className={cn("mt-4 flex gap-2.5 rounded-md border px-3 py-2.5 text-sm", tone)}>
-      <Icon className={cn("mt-0.5 size-4 shrink-0", published ? "text-success" : Icon === XCircle ? "text-danger" : "text-muted")} aria-hidden />
+    <div role="status" className={cn("mt-4 flex gap-2.5 rounded-md border px-3 py-2.5 text-sm", box)}>
+      <Icon className={cn("mt-0.5 size-4 shrink-0", ink)} aria-hidden />
       <div>
         <p className="font-medium">{text[b.status] ?? b.status_label}</p>
         {live ? <p className="num text-[13px]">This is the active data for everyone since {formatDateTime(b.published_at)}{b.published_by ? `, published by ${b.published_by.full_name}` : ""}.</p> : (
@@ -335,7 +329,7 @@ function PreviewBody({ batch: b }: { batch: BatchDetail }) {
   const publish = usePublish();
   const discard = useDiscard();
   const [confirm, setConfirm] = useState(false);
-  const critical = b.issue_summary.filter((i) => i.severity === "critical").reduce((n, i) => n + i.count, 0);
+  const critical = countIssues(b.issue_summary, "critical");
 
   const doPublish = () =>
     publish.mutate(
@@ -468,7 +462,7 @@ function ChangesCard({ batch: b }: { batch: BatchDetail }) {
           <span className="num">{formatCount(c.orders_added)}</span> new, <span className="num">{formatCount(c.orders_removed)}</span> no longer active
         </p>
       </div>
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Active compared with proposed">
         <table className="w-full text-[13px]">
           <caption className="sr-only">Active compared with proposed</caption>
           <thead className="border-b border-border-strong text-left text-xs text-muted">
@@ -498,7 +492,7 @@ function ChangesCard({ batch: b }: { batch: BatchDetail }) {
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </Card>
   );
 }
@@ -525,17 +519,16 @@ function BatchIssues({ batch: b }: { batch: BatchDetail }) {
   const [params, setParams] = useSearchParams();
   const { filters, onChange } = useIssueParams(params, setParams);
   const issues = useImportIssues(b.id, filters);
-  const bySeverity = (sev: string) => b.issue_summary.filter((i) => i.severity === sev).reduce((n, i) => n + i.count, 0);
   return (
     <Card>
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
         <h3 className="text-sm font-semibold">Validation report</h3>
         <span className="flex flex-wrap gap-2">
           {(["critical", "warning"] as const).map((sev) =>
-            bySeverity(sev) ? (
+            countIssues(b.issue_summary, sev) ? (
               <Badge key={sev} tone={SEVERITY_TONE[sev]}>
                 {sev === "critical" ? <XCircle aria-hidden /> : <AlertTriangle aria-hidden />}
-                <span className="num">{bySeverity(sev).toLocaleString("en-US")}</span> {sev}
+                <span className="num">{countIssues(b.issue_summary, sev).toLocaleString("en-US")}</span> {sev}
               </Badge>
             ) : null,
           )}

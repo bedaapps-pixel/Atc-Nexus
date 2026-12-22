@@ -13,9 +13,8 @@ import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate } from "@/lib/format";
 import { type Action, type FollowUp, type FollowUpGroup, ORIGINS, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan } from "./api";
-import { OrderLinks } from "./MaterialView";
 import { usePanel } from "./panel";
-import { ActionBadge, CopyButton, FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, Segments } from "./parts";
+import { ActionBadge, CopyButton, FilterBar, LinkButton, OrderLinks, PlanError, QtyText, RangePicker, ReceiptsLink, SearchBox, Segments } from "./parts";
 
 const TABS: { value: Action | ""; label: string }[] = [
   { value: "", label: "All actions" },
@@ -68,7 +67,7 @@ export function ProcurementPage() {
       { id: "action", header: "Action", sort: "action", width: 136, copy: (x) => x.action, cell: (x) => <ActionBadge action={x.action} /> },
       { id: "quantity", header: "Quantity", sort: "quantity", width: 120, align: "right", copy: (x) => x.quantity, cell: (x) => x.action === "verify" ? <span className="text-muted">See reason</span> : <><QtyText value={x.quantity} /> <span className="text-xs text-muted">{x.uom}</span></> },
       { id: "supplier", header: "Supplier", sort: "supplier", width: 190, copy: (x) => x.supplier, cell: (x) => <span title={x.supplier}>{x.supplier === "Unassigned" ? <span className="text-muted">Unassigned</span> : x.supplier}</span> },
-      { id: "po", header: "Purchase order", sort: "po", width: 150, copy: (x) => x.po, cell: (x) => (x.po ? <span className="flex items-center justify-between"><LinkButton onClick={() => open({ kind: "receipts", by: "po", value: x.po!, range: at })}>{x.po}</LinkButton><CopyButton small value={x.po} /></span> : "—") },
+      { id: "po", header: "Purchase order", sort: "po", width: 150, copy: (x) => x.po, cell: (x) => (x.po ? <span className="flex items-center justify-between"><ReceiptsLink by="po" value={x.po} range={at} go={open} /><CopyButton small value={x.po} /></span> : "—") },
       when("earliest_need", "First needed", (x) => x.earliest_need),
       when("target_date", "Receive by", (x) => x.target_date, (x) => x.target_passed && <Badge tone="danger" className="ml-1">Passed</Badge>),
       { id: "affected", header: "Orders", sort: "affected_count", width: 84, align: "right", copy: (x) => String(x.affected_count), cell: (x) => x.affected_count },
@@ -99,9 +98,7 @@ export function ProcurementPage() {
       />
       <Workspace>
         <FilterBar
-          used={filters.count(MORE)}
-          active={filters.count(KEYS) > 0}
-          onClear={() => filters.clear(KEYS)}
+          {...filters.bar(KEYS, MORE)}
           more={
             <>
               <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
@@ -142,7 +139,7 @@ export function ProcurementPage() {
                   <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
                     <div><dt className="text-xs text-muted">What happened</dt><dd className="mt-0.5">{x.what}</dd></div>
                     <div><dt className="text-xs text-muted">Next step</dt><dd className="mt-0.5 font-medium">{x.next_step}</dd></div>
-                    <div className="sm:col-span-2"><dt className="text-xs text-muted">Affected orders ({x.affected_count}{x.affected_count > x.affected_orders.length ? `, first ${x.affected_orders.length} listed` : ""})</dt><dd className="mt-0.5"><OrderLinks refs={x.affected_orders} onOpen={(ref) => open({ kind: "order", ref, range })} /></dd></div>
+                    <div className="sm:col-span-2"><dt className="text-xs text-muted">Affected orders ({x.affected_count}{x.affected_count > x.affected_orders.length ? `, first ${x.affected_orders.length} listed` : ""})</dt><dd className="mt-0.5"><OrderLinks orders={x.affected_orders.map((ref) => ({ ref }))} onOpen={(ref) => open({ kind: "order", ref, range })} /></dd></div>
                   </dl>
                 )}
                 footer={<Pager page={filters.page} count={list.data.count} pageSize={PAGE_SIZE} noun="lines" onPage={(p) => filters.set({ page: String(p) })} />}

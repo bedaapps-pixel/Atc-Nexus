@@ -367,6 +367,7 @@ try {
   ok((await focused()).inDialog, "on a smaller screen it covers the page and Tab stays inside");
   await owner.keyboard.press("Escape");
   await owner.getByRole("dialog").waitFor({ state: "hidden" });
+  for (let i = 0; i < 20 && (await focused()).text !== opener.text; i++) await owner.waitForTimeout(50); // Focus moves just after the panel is gone.
   ok((await focused()).text === opener.text, "Escape closes it and returns to the same order");
 
   console.log("Narrow screen");

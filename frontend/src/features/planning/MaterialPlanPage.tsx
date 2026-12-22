@@ -4,8 +4,8 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { EmptyState, Spinner } from "@/components/ui/states";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
-import { MATERIAL_FLAGS, type MaterialRow, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, useFacets, useFilters, usePlan } from "./api";
-import { type MaterialSection, useOpenRow, usePanel } from "./panel";
+import { MATERIAL_FLAGS, materialKey, type MaterialRow, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, useFacets, useFilters, usePlan } from "./api";
+import { type MaterialSection, useIsOpen, usePanel } from "./panel";
 import { FilterBar, MaterialCell, periodColumns, PlanError, QtyButton, RangePicker, SearchBox } from "./parts";
 
 const MORE = ["category", "uom", "flag"];
@@ -22,7 +22,6 @@ export function MaterialPlanPage() {
   const plan = usePlan<Paged<MaterialRow, { periods: PeriodHeader[] }>>("materials", {
     first, last, granularity, sort, search: filters.get("search"), category: filters.all("category"), uom: filters.all("uom"), flag: filters.all("flag"), page: filters.page, page_size: PAGE_SIZE,
   });
-  const current = useOpenRow();
   const headers = plan.data?.periods ?? NONE;
 
   const columns = useMemo<GridColumn<MaterialRow>[]>(() => {
@@ -55,9 +54,7 @@ export function MaterialPlanPage() {
       <PageHeader title="Material Plan" description="Demand, incoming and balance for every planned material. Select a quantity to see how it was calculated." actions={<ExportButton report="requirements-forecast" title="Material Plan" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
       <Workspace>
         <FilterBar
-          used={filters.count(MORE)}
-          active={filters.count(KEYS) > 0}
-          onClear={() => filters.clear(KEYS)}
+          {...filters.bar(KEYS, MORE)}
           more={
             <>
               <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
@@ -73,10 +70,10 @@ export function MaterialPlanPage() {
           <DataGrid
               caption="Material plan"
               storageKey="material-plan"
-              current={current}
+              useCurrent={useIsOpen}
               columns={columns}
               rows={plan.data.results}
-              rowKey={(r) => `${r.code} ${r.uom}`}
+              rowKey={materialKey}
               sort={sort}
               onSort={(s) => filters.set({ sort: s })}
               busy={plan.isPlaceholderData}

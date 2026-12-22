@@ -8,10 +8,9 @@ import { ACTION_LABEL } from "@/features/datacenter/api";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatQty } from "@/lib/format";
-import { type Action, ORIGINS, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, type ShortageRow, useFacets, useFilters, usePlan, withNone } from "./api";
-import { OrderLinks } from "./MaterialView";
-import { useOpenRow, usePanel } from "./panel";
-import { ActionBadge, FilterBar, LinkButton, MaterialCell, periodColumns, PlanError, QtyText, RangePicker, SearchBox, Toggle } from "./parts";
+import { type Action, materialKey, ORIGINS, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, type ShortageRow, useFacets, useFilters, usePlan, withNone } from "./api";
+import { useIsOpen, usePanel } from "./panel";
+import { ActionBadge, FilterBar, MaterialCell, OrderLinks, periodColumns, PlanError, QtyText, RangePicker, ReceiptsLink, SearchBox, Toggle } from "./parts";
 
 const MORE = ["category", "group", "sec", "supplier", "origin", "excluded"];
 const KEYS = ["search", "action", ...MORE];
@@ -65,7 +64,6 @@ export function ShortagesPage() {
     ];
   }, [headers, open, first, last, granularity]);
 
-  const current = useOpenRow();
   const counts = list.data?.action_counts ?? {};
   return (
     <>
@@ -78,9 +76,7 @@ export function ShortagesPage() {
       />
       <Workspace>
         <FilterBar
-          used={filters.count(MORE)}
-          active={filters.count(KEYS) > 0}
-          onClear={() => filters.clear(KEYS)}
+          {...filters.bar(KEYS, MORE)}
           more={
             <>
               <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
@@ -100,9 +96,9 @@ export function ShortagesPage() {
               caption="Shortages"
               storageKey="shortages"
               columns={columns}
-              current={current}
+              useCurrent={useIsOpen}
               rows={list.data.results}
-              rowKey={(r) => `${r.code} ${r.uom}`}
+              rowKey={materialKey}
               sort={sort}
               onSort={(s) => filters.set({ sort: s })}
               busy={list.isPlaceholderData}
@@ -112,11 +108,11 @@ export function ShortagesPage() {
               expanded={(r) => (
                 <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
                   <Item term={`Affected orders (${r.affected_count})`}>
-                    <OrderLinks refs={r.affected_orders} onOpen={(ref) => open({ kind: "order", ref, range })} />
+                    <OrderLinks orders={r.affected_orders.map((ref) => ({ ref }))} onOpen={(ref) => open({ kind: "order", ref, range })} />
                     <Link className="link inline-block leading-6" to={`/mo-readiness?${new URLSearchParams({ material: r.code, last: "11" })}`}>All orders that use it in 12 months</Link>
                   </Item>
                   <Item term="Purchase orders">
-                    {r.pos.length ? <span className="flex flex-wrap gap-x-2">{r.pos.map((po) => <LinkButton key={po} onClick={() => open({ kind: "receipts", by: "po", value: po, range })}>{po}</LinkButton>)}</span> : "—"}
+                    {r.pos.length ? <span className="flex flex-wrap gap-x-2">{r.pos.map((po) => <ReceiptsLink key={po} by="po" value={po} range={range} go={open} />)}</span> : "—"}
                   </Item>
                   <Item term="Suppliers">{r.suppliers.join(", ") || "—"}{r.origins.length > 0 && ` (${r.origins.join(", ")})`}</Item>
                   <Item term="Overdue supply already counted on"><QtyText value={r.overdue_credit} /> {r.uom}</Item>

@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import { Card, EmptyState, Spinner } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { Figures } from "@/components/ui/figures";
-import { useActiveSnapshot, useQualityIssues, useQualitySummary, useViewedRevision } from "./api";
+import { countIssues, useActiveSnapshot, useQualityIssues, useQualitySummary, useViewedRevision } from "./api";
 import { IssueChips, IssuesTable, useIssueParams } from "./IssuesTable";
 
 export function QualityPage() {
@@ -23,7 +23,6 @@ export function QualityPage() {
     );
   }
   const counts = summary.data?.summary ?? [];
-  const total = (sev: string) => counts.filter((c) => c.severity === sev).reduce((n, c) => n + c.count, 0);
 
   return (
     <div className="space-y-4">
@@ -33,8 +32,8 @@ export function QualityPage() {
       </p>
       <Figures
         items={[
-          { label: "Critical", value: total("critical"), tone: "text-danger" },
-          { label: "Warnings", value: total("warning"), tone: "text-warning" },
+          { label: "Critical", value: countIssues(counts, "critical"), tone: "text-danger" },
+          { label: "Warnings", value: countIssues(counts, "warning"), tone: "text-warning" },
           { label: "Line data issues", value: active.data.batch.summary.line_issues ?? 0 },
           { label: "Receipt issues", value: active.data.batch.summary.receipt_issues ?? 0 },
         ]}

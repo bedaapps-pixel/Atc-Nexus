@@ -9,6 +9,7 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { ScrollRegion } from "./scroll-region";
 
 interface Props<T> {
   data: T[];
@@ -30,7 +31,7 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
     getSortedRowModel: getSortedRowModel(),
   });
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label={caption}>
       <table className="w-full border-collapse text-[13px]">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 z-10 bg-surface">
@@ -78,6 +79,6 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }

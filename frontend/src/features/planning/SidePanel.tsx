@@ -1,7 +1,6 @@
 import { FocusScope } from "@radix-ui/react-focus-scope";
 import { ArrowLeft, ExternalLink, ListPlus, Maximize2, Minimize2, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
@@ -35,7 +34,7 @@ export function materialUrl(e: { code: string; uom: string }): string {
  * the table, which stays usable; otherwise, or when made wider, it covers the page.
  */
 export function SidePanel() {
-  const { stack, wide, push, back, close, toggleWide, dock } = usePanel();
+  const { stack, wide, push, back, close, toggleWide } = usePanel();
   const roomy = useMediaQuery("(min-width: 1360px)");
   const content = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -44,8 +43,10 @@ export function SidePanel() {
   const { pathname } = useLocation();
   const entry = stack.at(-1);
   const visit = entry?.visit;
+  // Another quantity of the same material moves within what is already shown.
+  const record = `${stack.length} ${JSON.stringify({ ...entry, scroll: 0, visit: 0, section: null })}`;
   // The Overview is made of blocks that need the full width, so there it covers the page.
-  const covering = !!entry && !(roomy && !wide && pathname !== "/");
+  const covering = !!entry && (!roomy || wide || pathname === "/");
 
   // Following a link out of the panel leaves the page it was opened from.
   useEffect(() => close, [pathname, close]);
@@ -60,11 +61,11 @@ export function SidePanel() {
     return () => void (page.overflow = "");
   }, [covering]);
 
-  if (!entry || !dock) return null;
+  if (!entry) return null;
   const t = titleOf(entry);
   const go = (next: PanelEntry) => push(next, scroller.current?.scrollTop ?? 0);
   // One tree for both places: changing the width keeps what is being typed and read.
-  return createPortal(
+  return (
     <>
       {covering && <div aria-hidden className="fixed inset-0 z-40 bg-scrim" onClick={close} />}
       <FocusScope
@@ -86,7 +87,7 @@ export function SidePanel() {
           tabIndex={-1}
           // A menu or dialog opened from here handles its own Escape first.
           onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) close(); }}
-          className={cn("flex flex-col bg-surface outline-none", covering ? "fixed inset-y-0 right-0 z-40 w-full shadow-pop" : "h-full w-[35rem] border-l border-border", covering && (wide ? "sm:max-w-[min(96vw,90rem)]" : "sm:max-w-3xl"))}
+          className={cn("flex flex-col bg-surface outline-none", covering ? ["fixed inset-y-0 right-0 z-40 w-full shadow-pop", wide ? "sm:max-w-[min(96vw,90rem)]" : "sm:max-w-3xl"] : "h-full w-[35rem] shrink-0 border-l border-border")}
         >
           <div className="flex items-center gap-1 border-b border-border px-4 py-2.5">
             {stack.length > 1 && <Button variant="ghost" size="icon" onClick={back} aria-label="Back"><ArrowLeft /></Button>}
@@ -106,8 +107,8 @@ export function SidePanel() {
             <Button variant="ghost" size="icon" className="hidden sm:inline-flex" onClick={toggleWide} aria-label={wide ? "Make narrower" : "Make wider"}>{wide ? <Minimize2 /> : <Maximize2 />}</Button>
             <Button variant="ghost" size="icon" aria-label="Close" onClick={close}><X /></Button>
           </div>
-          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4" key={visit}>
-            {entry.kind === "material" && <MaterialView code={entry.code} uom={entry.uom} range={entry.range} section={entry.scroll ? undefined : entry.section} go={go} />}
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [--sticky-top:-1rem]" key={record}>
+            {entry.kind === "material" && <MaterialView code={entry.code} uom={entry.uom} range={entry.range} section={entry.scroll ? undefined : entry.section} visit={visit} go={go} />}
             {entry.kind === "order" && <OrderView orderRef={entry.ref} range={entry.range} go={go} />}
             {entry.kind === "receipts" && <ReceiptsView by={entry.by} value={entry.value} range={entry.range} go={go} />}
             {entry.kind === "task" && <TaskView id={entry.id} go={go} />}
@@ -116,7 +117,6 @@ export function SidePanel() {
           {task && <NewTaskDialog defaults={task} onClose={() => setTask(null)} />}
         </div>
       </FocusScope>
-    </>,
-    dock,
+    </>
   );
 }

@@ -53,10 +53,11 @@ interface Props<T> {
   selectable?: string;
   expanded?: (row: T) => React.ReactNode;
   busy?: boolean;
-  /** Key of the row whose details are open beside the table. */
-  current?: string;
+  /** Hook that tells whether a row's details are open beside the table. Each row asks for itself, so opening one leaves the rest alone. */
+  useCurrent?: (rowKey: string) => boolean;
 }
 
+const never = () => false;
 const VIRTUAL_FROM = 60;
 const ROW_HEIGHT = { compact: 32, comfortable: 40 };
 const BOX = 32;
@@ -93,7 +94,7 @@ function nextSort(sort: string, key: string, additive: boolean): string {
 }
 
 /** Dense planning table: sticky headings, frozen and resizable columns, saved layout, arrow keys and copy. */
-export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, note, footer, selectable, expanded, busy, current }: Props<T>) {
+export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, note, footer, selectable, expanded, busy, useCurrent = never }: Props<T>) {
   const rowHeight = ROW_HEIGHT[useUi((s) => s.density)];
   const slot = useToolbarSlot();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
@@ -235,7 +236,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                   <input
                     type="checkbox"
                     aria-label="Select all rows on this page"
-                    className="size-3.5 align-middle pointer-coarse:size-6"
+                    className="size-3.5 align-middle"
                     disabled={rows.length === 0}
                     checked={rows.length > 0 && selected.length === rows.length}
                     ref={(el) => { if (el) el.indeterminate = selected.length > 0 && selected.length < rows.length; }}
@@ -267,7 +268,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                         type="button"
                         title="Click to sort. Shift+click adds a second sort column."
                         onClick={(e) => onSort(nextSort(sort, c.sort!, e.shiftKey))}
-                        className={cn("inline-flex max-w-full items-center gap-1 hover:text-text", at >= 0 && "text-text")}
+                        className={cn("inline-flex min-h-6 max-w-full items-center gap-1 hover:text-text", at >= 0 && "text-text")}
                       >
                         <span className="truncate">{c.header}</span>
                         {at < 0 ? <ArrowUpDown className="size-3 shrink-0 opacity-0 group-hover:opacity-70 group-focus-within:opacity-70" /> : desc ? <ArrowDown className="size-3 shrink-0" /> : <ArrowUp className="size-3 shrink-0" />}
@@ -302,13 +303,13 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
               const key = rowKey(row);
               const isOpen = open.has(key);
               const isChosen = !!selectable && chosen.has(key);
-              const tint = isChosen || key === current ? "bg-[color-mix(in_srgb,var(--primary)_9%,var(--surface))]" : "bg-surface group-hover/row:bg-surface-2";
+              const tint = isChosen ? "bg-[color-mix(in_srgb,var(--primary)_9%,var(--surface))]" : "bg-surface group-hover/row:bg-surface-2 group-aria-[current=true]/row:bg-[color-mix(in_srgb,var(--primary)_9%,var(--surface))]";
               return (
                 <Fragment key={key}>
-                  <tr className="group/row" aria-current={key === current || undefined}>
+                  <Row id={key} useCurrent={useCurrent}>
                     {selectable && (
                       <td className={cn("sticky left-0 z-10 border-b border-border text-center", tint)}>
-                        <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle pointer-coarse:size-6" checked={isChosen} onChange={() => toggle(key)} />
+                        <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle" checked={isChosen} onChange={() => toggle(key)} />
                       </td>
                     )}
                     {expanded && (
@@ -345,7 +346,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                         </td>
                       );
                     })}
-                  </tr>
+                  </Row>
                   {isOpen && expanded && (
                     <tr>
                       <td colSpan={span} className="border-b border-border bg-surface-2 p-0">
@@ -374,6 +375,10 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
       )}
     </div>
   );
+}
+
+function Row({ id, useCurrent, children }: { id: string; useCurrent: (rowKey: string) => boolean; children: React.ReactNode }) {
+  return <tr className="group/row" aria-current={useCurrent(id) || undefined}>{children}</tr>;
 }
 
 function CopyCodes({ text, what }: { text: string; what: string }) {

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { RangeValue } from "./api";
+import { materialKey, type RangeValue } from "./api";
 
 export type MaterialSection = "summary" | "projection" | "demand" | "incoming" | "allocation";
 
@@ -25,9 +25,6 @@ interface PanelState {
   back: () => void;
   close: () => void;
   toggleWide: () => void;
-  /** Place beside the page where the panel stands on a wide screen. */
-  dock: HTMLElement | null;
-  setDock: (dock: HTMLElement | null) => void;
 }
 
 /** Drill-down side panel shared by every planning screen. */
@@ -41,15 +38,13 @@ export const usePanel = create<PanelState>((set) => ({
   back: () => set((s) => ({ stack: s.stack.slice(0, -1) })),
   close: () => set({ stack: [] }),
   toggleWide: () => set((s) => ({ wide: !s.wide })),
-  dock: null,
-  setDock: (dock) => set({ dock }),
 }));
 
-/** Row key of the record whose details are open, so its table can mark it. */
-export const useOpenRow = () =>
-  usePanel((s) => {
-    const e = s.stack[0];
-    if (e?.kind === "order") return e.ref;
-    if (e?.kind === "task") return String(e.id);
-    return e?.kind === "material" || e?.kind === "period" ? `${e.code} ${e.uom}` : undefined;
-  });
+function rowKeyOf(e: PanelEntry | undefined): string | undefined {
+  if (e?.kind === "order") return e.ref;
+  if (e?.kind === "task") return String(e.id);
+  return e?.kind === "material" || e?.kind === "period" ? materialKey(e) : undefined;
+}
+
+/** Whether the details of the record in this table row are open. */
+export const useIsOpen = (rowKey: string) => usePanel((s) => rowKeyOf(s.stack[0]) === rowKey);

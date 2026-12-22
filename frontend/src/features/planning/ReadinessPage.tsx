@@ -11,7 +11,7 @@ import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type LastMissing, type OrderRow, PAGE_SIZE, type Paged, rangeOf, type Status, useFacets, useFilters, usePlan, withNone } from "./api";
-import { useOpenRow, usePanel } from "./panel";
+import { useIsOpen, usePanel } from "./panel";
 import { FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, StatusBadge, StatusIcon, Toggle } from "./parts";
 
 const MISSING_KIND = { shortage: { label: "Shortage", tone: "danger" }, timing: { label: "Late supply", tone: "warning" }, uncertain: { label: "Uncertain data", tone: "issue" } } as const;
@@ -82,7 +82,6 @@ export function ReadinessPage() {
     ];
   }, [open, first, last, oneBlocker]);
 
-  const current = useOpenRow();
   const counts = orders.data?.status_counts ?? {};
   return (
     <>
@@ -95,9 +94,7 @@ export function ReadinessPage() {
       />
       <Workspace>
         <FilterBar
-          used={filters.count(MORE)}
-          active={filters.count(KEYS) > 0}
-          onClear={() => filters.clear(KEYS)}
+          {...filters.bar(KEYS, MORE)}
           more={
             <>
               <SearchBox label="Material code" placeholder="Exact material code" value={filters.get("material")} onChange={(material) => filters.set({ material })} />
@@ -119,7 +116,7 @@ export function ReadinessPage() {
             key={oneBlocker ? "one" : "all"}
             storageKey={oneBlocker ? "readiness-one" : "readiness"}
             columns={columns}
-            current={current}
+            useCurrent={useIsOpen}
             rows={orders.data.results}
             rowKey={(r) => r.ref}
             sort={sort}
