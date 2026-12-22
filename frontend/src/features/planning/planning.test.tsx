@@ -151,7 +151,7 @@ describe("Material Plan", () => {
   it("says so when newer data was published", async () => {
     serve(engineer, (url) => (url.includes("/plan/materials") ? { status: 409, body: { code: "stale_revision", message: "Stale" } } : undefined));
     renderApp("/material-plan");
-    expect(await screen.findByText("Newer planning data was published. Refresh to continue.")).toBeInTheDocument();
+    expect(await screen.findByText("Newer planning data is available. Refresh to continue.")).toBeInTheDocument();
   });
 
   it("asks for a publication when there is no data", async () => {
@@ -196,5 +196,77 @@ describe("Global exclusions", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     const post = calls.find((c) => c.init?.method === "POST" && c.url.endsWith("/exclusions/"))!;
     expect(JSON.parse(post.init!.body as string)).toEqual({ codes: ["FL1"], method: "prefix", value: "FL", reason: "Bulk item" });
+  });
+});
+
+describe("Overlap Review", () => {
+  const lines = [
+    { line: "a", ref: "P/MO/1", pcon: false, row: 2, start: "2026-12-10", quantity: "6", available: "6" },
+    { line: "b", ref: "P/PCON/2", pcon: true, row: 5, start: "2026-12-12", quantity: "10", available: "10" },
+  ];
+  const group = {
+    so_line: "S-1", product_code: "TX-1", product: "[TX-1] Transformer",
+    orders: lines.map((l) => ({ ref: l.ref, pcon: l.pcon, start: l.start, state: "Confirmed", status: "ready_now", order_qty: "1", product_uom: "PC" })),
+    materials: [{ code: "CU", uom: "KG", name: "Copper", lines, suggestions: [] }],
+  };
+  const answer = (approvals: unknown[] = []) => (url: string, init?: RequestInit) => {
+    if (!url.includes("/plan/overlaps")) return undefined;
+    return init?.method === "POST" ? { status: 201, body: { id: 1 } } : { status: 200, body: { groups: [group], approvals } };
+  };
+
+  it("approves at most what both lines share, with proof", async () => {
+    const calls = serve(admin, answer());
+    renderApp("/overlap-review");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Approve overlap of CU" }));
+    const dialog = screen.getByRole("dialog");
+    const quantity = within(dialog).getByLabelText("Shared quantity (KG)");
+    const submit = within(dialog).getByRole("button", { name: "Approve overlap" });
+    expect(quantity).toHaveValue("6");
+    expect(submit).toBeDisabled();
+    await user.type(within(dialog).getByLabelText("Proof"), "Note 7");
+    await user.clear(quantity);
+    await user.type(quantity, "7");
+    expect(submit).toBeDisabled();
+    await user.clear(quantity);
+    await user.type(quantity, "4");
+    expect(within(dialog).getByText(/P\/PCON\/2 will need 6 instead of 10 KG/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "The PCON" }));
+    expect(within(dialog).getByText(/P\/MO\/1 will need 2 instead of 6 KG/)).toBeInTheDocument();
+    await user.click(submit);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const post = calls.find((c) => c.init?.method === "POST")!;
+    expect(post.url).toContain("revision=4");
+    expect(JSON.parse(String(post.init!.body))).toEqual({ keep: "b", reduce: "a", quantity: "4", evidence: "Note 7" });
+  });
+
+  it("is read-only without the permission", async () => {
+    serve(engineer, answer());
+    renderApp("/overlap-review");
+    expect(await screen.findByRole("region", { name: "Lines of CU" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve overlap/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Stock transfer comparison", () => {
+  it("shows both orders and hands the question over as a task", async () => {
+    const reading = (status: string) => ({ status, ready_date: null, days_late: null });
+    const part = (stock: string, uncovered: string) => ({ status: "ready_now", stock, overdue: "0", dated: "0", uncovered, ready_date: null });
+    const impact = (ref: string, role: string, a: string, b: string) => ({ ref, role, product: "", start: "2026-12-10", before: reading(a), after: reading(b), lines: [{ line: ref, row: 1, required: "30", before: part("0", "30"), after: part("30", "0") }] });
+    serve(engineer, (url) => {
+      if (url.includes("/plan/transfer/options")) return { status: 200, body: { ref: order.ref, status: "uncovered_shortage", blocker_count: 1, materials: [{ line: "CU", order_ref: order.ref, row: 1, code: "CU", uom: "KG", name: "Copper", status: "uncovered_shortage", start: "2026-12-10", required: "30", stock: "0", need: "30", donor_count: 1, donors: [{ line: "d", ref: "PF01/MO/0", row: 1, start: "2026-12-05", status: "uncovered_shortage", product: "", stock: "30", quantity: "30", waits_for_other: true, other_blockers: 2 }] }] } };
+      if (url.includes("/plan/transfer/compare")) return { status: 200, body: { code: "CU", uom: "KG", name: "Copper", quantity: "30", donor: "PF01/MO/0", recipient: order.ref, impact_count: 2, impacts: [impact(order.ref, "recipient", "uncovered_shortage", "ready_now"), impact("PF01/MO/0", "donor", "uncovered_shortage", "uncovered_shortage")] } };
+      return undefined;
+    });
+    renderApp("/mo-readiness");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: order.ref }));
+    await user.click(await screen.findByRole("button", { name: "Compare a transfer" }));
+    expect(await screen.findByText("Waits for 2 other materials")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Compare with PF01/MO/0" }));
+    const effect = await screen.findByRole("region", { name: "Effect of the transfer" });
+    expect(within(effect).getByText("Ready now")).toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Create task" }).at(-1)!);
+    expect(await screen.findByLabelText("Title")).toHaveValue(`Decide on moving 30 KG of CU to ${order.ref}`);
   });
 });

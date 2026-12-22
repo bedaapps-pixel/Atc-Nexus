@@ -10,6 +10,8 @@ import { StatusIcon } from "@/features/planning/parts";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { type HistoryBatch, READINESS, formatCount, useHistory, useRestore } from "./api";
 
+const ACTIVATION = { publish: "Published", restore: "Restored", overlap: "Overlap approval changed for" } as const;
+
 export function HistoryPage() {
   const { data: me } = useMe();
   const history = useHistory();
@@ -109,7 +111,7 @@ export function HistoryPage() {
           {activations.map((a) => (
             <li key={a.revision} className="px-4 py-2.5 text-sm">
               <p>
-                <span className="font-medium">{a.kind === "restore" ? "Restored" : "Published"}</span> snapshot{" "}
+                <span className="font-medium">{ACTIVATION[a.kind]}</span> snapshot{" "}
                 <span className="num">{formatDate(a.snapshot_date)}</span>
                 {a.kind === "restore" ? <span className="text-muted"> (publication {a.publication})</span> : null}
               </p>

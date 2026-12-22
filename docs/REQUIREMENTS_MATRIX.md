@@ -17,10 +17,10 @@
 | C11 / No Material Lines | C11, MASTER §17 | `readiness.assess` | A18 | Done |
 | Linked Semi-FG children | C30, MASTER §18 | `readiness._links` | A38 | Done |
 | SEC Item and product group | MASTER §18 | `readiness._classify` | ingest e2e | Done |
-| MO/PCON overlap review | C7, A13 | `readiness.assess`, `overlap` filter in MO Readiness | `tests/engine/test_overlap.py` | Done |
-| Approved demand adjustments | C7, A14, MASTER §34 | `allocation._adjustments` | `tests/engine/test_overlap.py` | Engine only; no screen |
+| MO/PCON overlap review | C7, A13 | `readiness.assess`, `apps/planning/overlaps.py`, Overlap Review | `tests/engine/test_overlap.py`, `tests/api/test_overlaps.py`, e2e | Done |
+| Approved demand adjustments | C7, A14, MASTER §34 | `allocation._adjustments`, `apps/planning/refresh.py` | `tests/engine/test_overlap.py`, `tests/api/test_overlaps.py`, e2e | Done |
 | Bill of Material differences | C44 | `bom.bom_exceptions`, Data Quality | A51 | Done |
-| Advisory reallocation comparison | C35, A43 | — | — | Not implemented (MASTER §38) |
+| Advisory reallocation comparison | C35, A43 | `nexus_engine/advisory.py`, `apps/planning/transfers.py`, order details | `tests/engine/test_advisory.py`, `tests/api/test_transfers.py`, e2e | Done (added by the owner on 22 Dec 2026; MASTER §38 had left it out) |
 | Settings: profile, version, health, backup | MASTER §30 | `GET system`, `ProfileCard`, `SystemCard` | `test_system.py`, `settings.test.tsx` | Done |
 | User and administration guides, release notes, known limitations | MASTER §41 | `USER_GUIDE.md`, `ADMIN_GUIDE.md`, `RELEASE_NOTES.md` | — | Done |
 | C43 verify supply | C43, Q5 | `allocation`, `DemandResult.supply_affected` | Test 7, undercount test | Done |

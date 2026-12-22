@@ -31,7 +31,7 @@ export const admin: Me = {
   full_name: "Plant Owner",
   role: "super_admin",
   role_label: "Super Admin",
-  capabilities: ["export_reports", "manage_exclusions", "manage_settings", "manage_users", "participate_tasks", "publish_data", "restore_snapshots", "task_manager", "view_audit", "view_plan"],
+  capabilities: ["approve_overlap", "export_reports", "manage_exclusions", "manage_settings", "manage_users", "participate_tasks", "publish_data", "restore_snapshots", "task_manager", "view_audit", "view_plan"],
 };
 
 type Handler = (url: string, init?: RequestInit) => { status: number; body?: unknown } | undefined;

@@ -218,6 +218,7 @@ export interface OrderDetail extends OrderRow {
   other_components: { row: number; code: string | null; name: string; category: string; uom: string | null; qty: Qty; note: string }[];
   linked: { ref: string; product: string; status: Status; start: string | null }[];
   overlap_with: string[];
+  overlap_reductions?: { code: string; uom: string; quantity: string; keep_ref: string; reduce_ref: string; evidence: string }[];
 }
 
 export interface ShortageRow extends MaterialRow {
@@ -396,6 +397,9 @@ export interface RangeValue {
   last: number;
   granularity: Granularity;
 }
+
+/** The range that details open with when no screen has chosen one. */
+export const DEFAULT_RANGE: RangeValue = { first: 0, last: 5, granularity: "month" };
 
 const month = (raw: string, fallback: number) => {
   const n = raw === "" ? fallback : Number(raw);

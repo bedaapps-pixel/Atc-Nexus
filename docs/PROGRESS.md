@@ -63,3 +63,7 @@
 - Live at the owner's server since 22 Dec 2026, named Nexus.
 - Final version compared with the pilot on the real 16 Dec export: every difference is explained in `BUSINESS_RULES.md`.
 - MASTER prompt and handover reviewed section by section. Added: tests for the remaining scenarios, Bill of Material differences, Settings (profile, system, last backup), user and administration guides, release notes.
+
+- Overlap approval (C7, A14) and transfer comparison (C35, A43) done, GitHub issue 11. Choices where the prompt is silent: approval by Super Admin, or by an Engineer with the permission; earlier approvals are offered again on newer data; a task can be created from a comparison.
+- Real 16 December export: one sale line overlaps (22 orders, 4 materials). An approval recalculates everything in about 12 s, and removing it restores every result exactly. Comparisons take up to 1.4 s.
+- Tests: 285 backend, 59 frontend unit, 103-check browser e2e.

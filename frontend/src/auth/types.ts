@@ -1,11 +1,12 @@
 export type Role = "super_admin" | "engineer" | "viewer";
-export type GrantName = "publish_data" | "manage_exclusions" | "export_reports" | "task_manager";
+export type GrantName = "publish_data" | "manage_exclusions" | "approve_overlap" | "export_reports" | "task_manager";
 export type Capability =
   | "view_plan"
   | "participate_tasks"
   | "export_reports"
   | "publish_data"
   | "manage_exclusions"
+  | "approve_overlap"
   | "restore_snapshots"
   | "manage_users"
   | "manage_settings"
@@ -45,6 +46,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const GRANT_LABEL: Record<GrantName, string> = {
   publish_data: "Review and publish data",
   manage_exclusions: "Manage Global exclusions",
+  approve_overlap: "Approve demand overlap",
   export_reports: "Export Excel",
   task_manager: "Task Manager",
 };
@@ -52,6 +54,6 @@ export const GRANT_LABEL: Record<GrantName, string> = {
 /** Mirrors backend capabilities.GRANTABLE for the form; the server is the authority. */
 export const GRANTABLE: Record<Role, GrantName[]> = {
   super_admin: [],
-  engineer: ["publish_data", "manage_exclusions", "task_manager"],
+  engineer: ["publish_data", "manage_exclusions", "approve_overlap", "task_manager"],
   viewer: ["export_reports", "task_manager"],
 };

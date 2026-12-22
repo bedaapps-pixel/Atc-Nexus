@@ -20,7 +20,7 @@ const schema = z.object({
   position: z.string().trim().max(120),
   department: z.string().trim().max(120),
   email: z.union([z.literal(""), z.email("Enter a valid email address.")]),
-  grants: z.array(z.enum(["publish_data", "manage_exclusions", "export_reports", "task_manager"])),
+  grants: z.array(z.enum(["publish_data", "manage_exclusions", "approve_overlap", "export_reports", "task_manager"])),
 });
 type Values = z.infer<typeof schema>;
 

@@ -13,6 +13,7 @@ import { OverviewPage } from "@/features/overview/OverviewPage";
 import { ExclusionsPage } from "@/features/planning/ExclusionsPage";
 import { ExplorerPage, MaterialPage } from "@/features/planning/ExplorerPage";
 import { MaterialPlanPage } from "@/features/planning/MaterialPlanPage";
+import { OverlapPage } from "@/features/planning/OverlapPage";
 import { PlanningLayout } from "@/features/planning/PlanningLayout";
 import { ProcurementPage } from "@/features/planning/ProcurementPage";
 import { ReadinessPage } from "@/features/planning/ReadinessPage";
@@ -46,6 +47,7 @@ export const routes = [
               { path: "/explorer", element: <ExplorerPage /> },
               { path: "/explorer/material", element: <MaterialPage /> },
               { path: "/mo-readiness", element: <ReadinessPage /> },
+              { path: "/overlap-review", element: <OverlapPage /> },
               { path: "/shortages", element: <ShortagesPage /> },
               { path: "/procurement", element: <ProcurementPage /> },
               { path: "/reports", element: <RequireCapability capability="export_reports"><ReportsPage /></RequireCapability> },

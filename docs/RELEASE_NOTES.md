@@ -8,6 +8,12 @@
 - Settings: Compact or Comfortable table rows.
 - No calculation, database or API change.
 
+## Overlap approval and transfer comparison
+- **Overlap Review**: MO and PCON orders of the same sale line and product, with the materials they share. With the new permission "Approve demand overlap" someone names the order that keeps the need, the shared quantity and the proof; all numbers are recalculated as a new revision. Approvals can be removed again, are in the Activity Log and the Report Notes of every Excel file, and are offered for confirmation when newer data arrives (C7).
+- **Compare a transfer** in the details of an order that lacks stock: what would change for both orders, and for others, if an earlier order gave it some. Advice only, and it can be handed over as a task (C35, scenario A43).
+- Quantities in reasons read the same after a recalculation, without trailing zeros.
+- Lists stay fast right after new data or a recalculation, and one answer never mixes numbers from before and after it.
+
 ## 1.0.0 — 22 December 2026
 First complete version: Data Center, planning engine, planning screens, procurement follow-up, team tasks, thirteen Excel reports, Overview, search, notifications, accounts and activity log, encrypted backups.
 
@@ -31,8 +37,6 @@ Corrected in the final review (rule version `2026.12.2`; the numbers of the 16 D
 
 ## Known limitations
 - Data arrives only through Odoo exports; there is no live connection and nothing is written to Odoo.
-- Orders of the same sale that appear both as MO and PCON are flagged, but there is no screen to approve a reduction. The engine supports it (C7).
-- The advisory comparison "what if this order gave its material to that one" (C35, scenario A43) is not included.
 - Profile photos are not included.
 - Errors are written to the server logs; there is no separate error-monitoring service.
 - Reports were opened in LibreOffice and openpyxl. Microsoft Excel itself has not been tried.

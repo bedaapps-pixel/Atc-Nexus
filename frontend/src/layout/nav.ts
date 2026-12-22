@@ -1,6 +1,7 @@
 import {
   CircleSlash,
   ClipboardCheck,
+  CopyCheck,
   Database,
   DatabaseBackup,
   FileSpreadsheet,
@@ -37,6 +38,7 @@ export const NAV: NavItem[] = [
   { to: "/material-plan", label: "Material Plan", icon: LayoutList, section: "Material planning", rail: "Plan", capability: "view_plan" },
   { to: "/explorer", label: "Material Explorer", icon: PackageSearch, section: "Material planning", rail: "Explorer", capability: "view_plan", keywords: "ledger fifo" },
   { to: "/mo-readiness", label: "MO Readiness", icon: ClipboardCheck, section: "Material planning", rail: "Orders", capability: "view_plan", keywords: "orders manufacturing" },
+  { to: "/overlap-review", label: "Overlap Review", icon: CopyCheck, section: "Material planning", rail: "Orders", capability: "view_plan", keywords: "mo pcon duplicate demand approve" },
   { to: "/shortages", label: "Shortage Analysis", icon: TrendingDown, section: "Material planning", rail: "Shortages", capability: "view_plan" },
   { to: "/procurement", label: "Procurement Follow-up", icon: Truck, section: "Procurement", rail: "Procurement", capability: "view_plan", keywords: "supplier po purchase expedite late qc hold verify" },
   { to: "/reports", label: "Reports", icon: FileSpreadsheet, section: "Reporting", rail: "Reports", capability: "export_reports", keywords: "excel export" },

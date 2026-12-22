@@ -4,20 +4,20 @@ from celery.signals import worker_ready
 
 @shared_task(name="planning.refresh_readiness", acks_late=True)
 def refresh_readiness(batch_id: int) -> None:
-    from . import exclusions
+    from . import refresh
 
-    exclusions.refresh(batch_id)
+    refresh.run(batch_id)
 
 
 @shared_task(name="planning.refresh_active")
 def refresh_active() -> None:
     from apps.snapshots.models import SnapshotPointer
 
-    from . import exclusions
+    from . import refresh
 
     batch = SnapshotPointer.get().active
     if batch is not None:
-        exclusions.refresh(batch.pk)
+        refresh.run(batch.pk)
 
 
 @worker_ready.connect

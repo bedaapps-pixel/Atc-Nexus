@@ -167,9 +167,9 @@ describe("Data Center", () => {
     expect(await screen.findByText("No matching issues")).toBeInTheDocument();
     active = activeRev(2);
     await client.refetchQueries({ queryKey: ["snapshot", "active"] });
-    const banner = await screen.findByText("Newer planning data was published");
+    const banner = await screen.findByText("Newer planning data is available");
     await user.click(within(banner.closest("[role=status]") as HTMLElement).getByRole("button", { name: /Refresh data/ }));
-    await waitFor(() => expect(screen.queryByText("Newer planning data was published")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("Newer planning data is available")).not.toBeInTheDocument());
   });
 
   it("lets a Super Admin restore a retained publication", async () => {

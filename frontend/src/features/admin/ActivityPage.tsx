@@ -29,6 +29,8 @@ export const ACTION_LABEL: Record<string, string> = {
   "data.discard": "Preview discarded",
   "exclusion.add": "Materials excluded",
   "exclusion.remove": "Material included again",
+  "overlap.approve": "Overlap approved",
+  "overlap.remove": "Overlap approval removed",
   "task.create": "Task created",
   "task.assign": "Task handed over",
   "task.complete": "Task completed",
@@ -106,6 +108,7 @@ export function ActivityPage() {
             <option value="user.">Accounts</option>
             <option value="data.">Data</option>
             <option value="exclusion.">Global exclusions</option>
+            <option value="overlap.">MO and PCON overlap</option>
             <option value="task.">Tasks</option>
             {Object.entries(ACTION_LABEL).map(([k, v]) => (
               <option key={k} value={k}>— {v}</option>
