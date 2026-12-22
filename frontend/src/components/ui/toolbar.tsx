@@ -15,9 +15,11 @@ export const useToolbarSlot = () => useContext(Slot)?.slot ?? null;
 export function Toolbar({ children, className }: { children: React.ReactNode; className?: string }) {
   const scope = useContext(Slot);
   return (
-    <div className="flex shrink-0 flex-wrap items-start gap-2 border-b border-border bg-surface px-4 py-2 md:flex-nowrap md:px-5">
-      <div className={cn("flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 md:basis-0", className)}>{children}</div>
-      {scope && <div ref={scope.setSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />}
+    <div className="@container shrink-0 border-b border-border bg-surface px-4 py-2 md:px-5">
+      <div className="flex flex-wrap items-start gap-2 @xl:flex-nowrap">
+        <div className={cn("contents min-w-0 flex-1 flex-wrap items-center gap-2 @xl:flex", className)}>{children}</div>
+        {scope && <div ref={scope.setSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />}
+      </div>
     </div>
   );
 }

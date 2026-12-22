@@ -53,6 +53,8 @@ interface Props<T> {
   selectable?: string;
   expanded?: (row: T) => React.ReactNode;
   busy?: boolean;
+  /** Key of the row whose details are open beside the table. */
+  current?: string;
 }
 
 const VIRTUAL_FROM = 60;
@@ -91,7 +93,7 @@ function nextSort(sort: string, key: string, additive: boolean): string {
 }
 
 /** Dense planning table: sticky headings, frozen and resizable columns, saved layout, arrow keys and copy. */
-export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, note, footer, selectable, expanded, busy }: Props<T>) {
+export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption, storageKey, sort = "", onSort, empty, note, footer, selectable, expanded, busy, current }: Props<T>) {
   const rowHeight = ROW_HEIGHT[useUi((s) => s.density)];
   const slot = useToolbarSlot();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
@@ -196,7 +198,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
         role="region"
         aria-label={caption}
         aria-busy={busy || undefined}
-        className={cn("max-h-[calc(100dvh-8rem)] min-h-64 flex-1 overflow-auto -outline-offset-2 lg:max-h-none", busy && "opacity-60")}
+        className={cn("@container max-h-[calc(100dvh-8rem)] min-h-64 flex-1 overflow-auto -outline-offset-2 lg:max-h-none", busy && "opacity-60")}
       >
         <table className="border-separate border-spacing-0 text-[13px]" style={{ width: total, minWidth: "100%", tableLayout: "fixed" }} onKeyDown={onKeyDown}>
           <caption className="sr-only">{caption}</caption>
@@ -219,7 +221,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                     className={cn("h-7 bg-surface px-2 text-left text-xs font-semibold", g.label && "border-b border-l border-border", g.pinned && "sticky z-30 border-r border-border")}
                     style={g.pinned ? { left: lead } : undefined}
                   >
-                    {g.label}
+                    {g.label && <span className="sticky inline-block" style={{ left: left + 8 }}>{g.label}</span>}
                   </th>
                 ))}
               </tr>
@@ -297,10 +299,10 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
               const key = rowKey(row);
               const isOpen = open.has(key);
               const isChosen = !!selectable && chosen.has(key);
-              const tint = isChosen ? "bg-[color-mix(in_srgb,var(--primary)_9%,var(--surface))]" : "bg-surface group-hover/row:bg-surface-2";
+              const tint = isChosen || key === current ? "bg-[color-mix(in_srgb,var(--primary)_9%,var(--surface))]" : "bg-surface group-hover/row:bg-surface-2";
               return (
                 <Fragment key={key}>
-                  <tr className="group/row">
+                  <tr className="group/row" aria-current={key === current || undefined}>
                     {selectable && (
                       <td className={cn("sticky left-0 z-10 border-b border-border text-center", tint)}>
                         <input type="checkbox" aria-label={`Select ${rowLabel(row)}`} className="size-3.5 align-middle" checked={isChosen} onChange={() => toggle(key)} />
@@ -344,7 +346,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                   {isOpen && expanded && (
                     <tr>
                       <td colSpan={span} className="border-b border-border bg-surface-2 p-0">
-                        <div className="sticky left-0 w-fit max-w-[min(100vw,72rem)] px-6 py-4">{expanded(row)}</div>
+                        <div className="sticky left-0 w-fit max-w-[min(100cqw,72rem)] px-6 py-4">{expanded(row)}</div>
                       </td>
                     </tr>
                   )}

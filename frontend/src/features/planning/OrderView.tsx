@@ -46,6 +46,43 @@ export function OrderView({ orderRef, range, go }: { orderRef: string; range: Ra
         ]}
       />
       <Notes title="Why" items={why} />
+      <section className="mt-6">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold">{all ? `All materials (${o.lines.length})` : `Blocking materials (${blocking.length})`}</h3>
+          {o.lines.length > blocking.length && (
+            <Button variant="secondary" size="sm" aria-pressed={all} onClick={() => setAll(!all)}>{all ? "Show blocking only" : "Show all materials"}</Button>
+          )}
+        </div>
+        <MiniTable<OrderLine>
+          caption={all ? "All materials" : "Blocking materials"}
+          rows={lines}
+          rowKey={(l) => l.id}
+          empty="No material is blocking this order."
+          detail={(l) => (
+            <>
+              <p>{l.name}{l.order_ref !== o.ref && `, from child order ${l.order_ref}`}</p>
+              <ul className="mt-0.5 list-disc pl-4 text-text">
+                {l.reasons.map((r) => <li key={r}>{r}</li>)}
+                {l.sources.map((s, i) => <li key={i}>{sourceText(s)}</li>)}
+              </ul>
+            </>
+          )}
+          columns={[
+            {
+              header: "Material",
+              cell: (l) => (
+                <div className="min-w-32">
+                  <LinkButton onClick={() => go({ kind: "material", code: l.code, uom: l.uom, range })}>{l.code}</LinkButton>
+                </div>
+              ),
+            },
+            { header: "Status", cell: (l) => (l.excluded ? <Badge>Excluded</Badge> : <StatusBadge status={l.status} />) },
+            { header: "Required", right: true, cell: (l) => <><QtyText value={l.required} /> <span className="text-xs text-muted">{l.uom}</span></> },
+            { header: "Missing", right: true, cell: (l) => <QtyText value={l.uncovered} tone="shortage" /> },
+            { header: "Usable", cell: (l) => <span className="whitespace-nowrap">{formatDate(l.ready_date)}</span> },
+          ]}
+        />
+      </section>
       {o.overlap_with.length > 0 && <Section title="Possible overlap" note="Nothing was removed. Check whether these orders repeat the same demand."><Refs refs={o.overlap_with} open={openOrder} /></Section>}
       {o.parent && <Section title="Parent order"><Refs refs={[o.parent]} open={openOrder} /></Section>}
       {o.linked.length > 0 && (
@@ -64,46 +101,6 @@ export function OrderView({ orderRef, range, go }: { orderRef: string; range: Ra
         </Section>
       )}
 
-      <section className="mt-6">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">{all ? `All materials (${o.lines.length})` : `Blocking materials (${blocking.length})`}</h3>
-          {o.lines.length > blocking.length && (
-            <Button variant="secondary" size="sm" aria-pressed={all} onClick={() => setAll(!all)}>{all ? "Show blocking only" : "Show all materials"}</Button>
-          )}
-        </div>
-        <MiniTable<OrderLine>
-          caption={all ? "All materials" : "Blocking materials"}
-          rows={lines}
-          rowKey={(l) => l.id}
-          empty="No material is blocking this order."
-          columns={[
-            {
-              header: "Material",
-              cell: (l) => (
-                <div className="min-w-36">
-                  <LinkButton onClick={() => go({ kind: "material", code: l.code, uom: l.uom, range })}>{l.code}</LinkButton>
-                  <p className="text-xs text-muted">{l.name}</p>
-                  {l.order_ref !== o.ref && <p className="text-xs text-muted">from {l.order_ref}</p>}
-                </div>
-              ),
-            },
-            { header: "Status", cell: (l) => (l.excluded ? <Badge>Excluded</Badge> : <StatusBadge status={l.status} />) },
-            { header: "Required", right: true, cell: (l) => <><QtyText value={l.required} /> <span className="text-xs text-muted">{l.uom}</span></> },
-            { header: "From stock", right: true, cell: (l) => <QtyText value={l.stock} /> },
-            { header: "Missing", right: true, cell: (l) => <QtyText value={l.uncovered} tone="shortage" /> },
-            { header: "Usable", cell: (l) => <span className="whitespace-nowrap">{formatDate(l.ready_date)}</span> },
-            {
-              header: "Supply and reasons",
-              cell: (l) => (
-                <ul className="min-w-56 text-xs text-muted">
-                  {l.reasons.map((r) => <li key={r}>{r}</li>)}
-                  {l.sources.map((s, i) => <li key={i}>{sourceText(s)}</li>)}
-                </ul>
-              ),
-            },
-          ]}
-        />
-      </section>
       {o.issues.length > 0 && (
         <Section title="Lines that could not be planned">
           <MiniTable caption="Lines that could not be planned" rows={o.issues} rowKey={(_, i) => String(i)} columns={[

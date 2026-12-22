@@ -26,7 +26,8 @@ const TABS: { value: Action | ""; label: string }[] = [
   { value: "verify", label: "Verify supply" },
   { value: "data_issue", label: "Data issue" },
 ];
-const KEYS = ["search", "category", "origin", "group"];
+const MORE = ["category", "origin"];
+const KEYS = ["search", "group", ...MORE];
 const TASK_TITLE: Record<Action, string> = { late: "Confirm delivery date", expedite: "Expedite", purchase: "Purchase", qc_review: "Review QC hold", verify: "Verify supply", data_issue: "Correct data" };
 
 export function taskFor(x: FollowUp): TaskDefaults {
@@ -97,11 +98,19 @@ export function ProcurementPage() {
         onToggle={(key) => filters.set({ action: key, group: null })}
       />
       <Workspace>
-        <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
+        <FilterBar
+          used={filters.count(MORE)}
+          active={filters.count(KEYS) > 0}
+          onClear={() => filters.clear(KEYS)}
+          more={
+            <>
+              <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
+              <MultiSelect label="Origin" options={ORIGINS} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
+            </>
+          }
+        >
           <SearchBox label="Search follow-up" placeholder="Material, supplier, PO or order" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} granularity={false} />
-          <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
-          <MultiSelect label="Origin" options={ORIGINS} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
         </FilterBar>
         {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

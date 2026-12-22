@@ -82,10 +82,9 @@ export function MaterialPage() {
   if (!code || !uom) return <EmptyState title="Choose a material"><Link to="/explorer" className="link">Open Material Explorer</Link></EmptyState>;
   return (
     <>
-      <PageHeader title={code} description={`Unit: ${uom}`} actions={<><Button asChild variant="ghost"><Link to="/explorer"><ArrowLeft /> All materials</Link></Button><FavoriteButton item={{ kind: "material", key: code, uom }} label={code} /><CopyButton value={code} /></>} />
-      <PageBody className="flex-1 bg-surface">
-        <div className="mb-4 flex flex-wrap gap-2"><RangePicker range={range} filters={filters} /></div>
-        <MaterialView key={`${code} ${uom}`} code={code} uom={uom} range={range} go={open} />
+      <PageHeader title={code} description={`Unit: ${uom}`} actions={<><RangePicker range={range} filters={filters} /><Button asChild variant="ghost"><Link to="/explorer"><ArrowLeft /> All materials</Link></Button><FavoriteButton item={{ kind: "material", key: code, uom }} label={code} /><CopyButton value={code} /></>} />
+      <PageBody className="flex-1 bg-surface px-5 pb-8 pt-4 md:p-5 md:pt-4">
+        <MaterialView key={`${code} ${uom}`} code={code} uom={uom} range={range} navClassName="top-14 lg:top-0" go={open} />
       </PageBody>
     </>
   );

@@ -383,6 +383,8 @@ export function useFilters() {
       page: Math.max(1, Number(params.get("page")) || 1),
       /** The given filters that are in use, as a report takes them. */
       pick: (keys: string[]) => Object.fromEntries(keys.map((k) => [k, params.getAll(k).filter(Boolean)] as const).filter(([, v]) => v.length > 0)),
+      /** How many of the given filters are in use. */
+      count: (keys: string[]) => keys.filter((k) => params.get(k)).length,
       set,
       clear: (keys: string[]) => set(Object.fromEntries(keys.map((k) => [k, null]))),
     }),

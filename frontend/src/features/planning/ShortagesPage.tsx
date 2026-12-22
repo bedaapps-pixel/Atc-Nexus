@@ -10,11 +10,13 @@ import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatQty } from "@/lib/format";
 import { type Action, ORIGINS, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, type ShortageRow, useFacets, useFilters, usePlan, withNone } from "./api";
 import { OrderLinks } from "./MaterialView";
-import { usePanel } from "./panel";
-import { ActionBadge, FilterBar, MaterialCell, periodColumns, PlanError, QtyText, RangePicker, SearchBox, Toggle } from "./parts";
+import { useOpenRow, usePanel } from "./panel";
+import { ActionBadge, FilterBar, LinkButton, MaterialCell, periodColumns, PlanError, QtyText, RangePicker, SearchBox, Toggle } from "./parts";
 
-const KEYS = ["search", "category", "group", "sec", "action", "supplier", "origin", "excluded"];
+const MORE = ["category", "group", "sec", "supplier", "origin", "excluded"];
+const KEYS = ["search", "action", ...MORE];
 const NONE: PeriodHeader[] = [];
+const affectedUrl = (r: ShortageRow) => `/mo-readiness?${new URLSearchParams({ material: r.code, last: "11" })}`;
 
 export function ShortagesPage() {
   const filters = useFilters();
@@ -54,7 +56,7 @@ export function ShortagesPage() {
       act("expedite", "Expedite", "expedite", (r) => r.expedite, "expedite"),
       act("overdue", "Overdue", "late", (r) => r.overdue, "overdue"),
       n("shortage", "Shortage", (r) => r.shortage, undefined, "shortage"),
-      { id: "affected", header: "Affected orders", sort: "affected", width: 130, align: "right", copy: (r) => String(r.affected_count), cell: (r) => r.affected_count },
+      { id: "affected", header: "Affected orders", sort: "affected", width: 130, align: "right", copy: (r) => String(r.affected_count), cell: (r) => <Link className="hover:underline" to={affectedUrl(r)} aria-label={`Orders affected by ${r.code}: ${r.affected_count}`}>{r.affected_count}</Link> },
       { id: "need", header: "Earliest need", sort: "earliest_need", width: 124, copy: (r) => r.earliest_need, cell: (r) => <span className="num">{formatDate(r.earliest_need)}</span> },
       n("on_hand", "On hand", (r) => r.on_hand, "on_hand"),
       n("hold", "QC hold", (r) => r.hold, "hold"),
@@ -64,6 +66,7 @@ export function ShortagesPage() {
     ];
   }, [headers, open, first, last, granularity]);
 
+  const current = useOpenRow();
   const counts = list.data?.action_counts ?? {};
   return (
     <>
@@ -75,21 +78,30 @@ export function ShortagesPage() {
         onToggle={(a) => filters.set({ action: actions.includes(a) ? actions.filter((x) => x !== a) : [...actions, a] })}
       />
       <Workspace>
-        <FilterBar active={KEYS.some((k) => filters.get(k))} onClear={() => filters.clear(KEYS)}>
+        <FilterBar
+          used={filters.count(MORE)}
+          active={filters.count(KEYS) > 0}
+          onClear={() => filters.clear(KEYS)}
+          more={
+            <>
+              <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
+              <MultiSelect label="Product group" options={withNone(facets.data?.groups)} value={filters.all("group")} onChange={(group) => filters.set({ group })} />
+              <MultiSelect label="SEC Item" options={withNone(facets.data?.sec_items)} value={filters.all("sec")} onChange={(sec) => filters.set({ sec })} />
+              <MultiSelect label="Supplier" options={facets.data?.suppliers ?? []} value={filters.all("supplier")} onChange={(supplier) => filters.set({ supplier })} />
+              <MultiSelect label="Origin" options={ORIGINS} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
+              <Toggle label="Show excluded" on={filters.get("excluded") === "1"} onChange={(on) => filters.set({ excluded: on ? "1" : null })} />
+            </>
+          }
+        >
           <SearchBox label="Search materials" placeholder="Material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} />
-          <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />
-          <MultiSelect label="Product group" options={withNone(facets.data?.groups)} value={filters.all("group")} onChange={(group) => filters.set({ group })} />
-          <MultiSelect label="SEC Item" options={withNone(facets.data?.sec_items)} value={filters.all("sec")} onChange={(sec) => filters.set({ sec })} />
-          <MultiSelect label="Supplier" options={facets.data?.suppliers ?? []} value={filters.all("supplier")} onChange={(supplier) => filters.set({ supplier })} />
-          <MultiSelect label="Origin" options={ORIGINS} value={filters.all("origin")} onChange={(origin) => filters.set({ origin })} />
-          <Toggle label="Show excluded" on={filters.get("excluded") === "1"} onChange={(on) => filters.set({ excluded: on ? "1" : null })} />
         </FilterBar>
         {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
           <DataGrid
               caption="Shortages"
               storageKey="shortages"
               columns={columns}
+              current={current}
               rows={list.data.results}
               rowKey={(r) => `${r.code} ${r.uom}`}
               sort={sort}
@@ -102,10 +114,10 @@ export function ShortagesPage() {
                 <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
                   <Item term={`Affected orders (${r.affected_count})`}>
                     <OrderLinks refs={r.affected_orders} onOpen={(ref) => open({ kind: "order", ref, range })} />
-                    {r.affected_count > r.affected_orders.length && <Link className="link" to={`/mo-readiness?${new URLSearchParams({ material: r.code, last: "11" })}`}>See all in MO Readiness</Link>}
+                    {r.affected_count > r.affected_orders.length && <Link className="link" to={affectedUrl(r)}>See all in MO Readiness</Link>}
                   </Item>
                   <Item term="Purchase orders">
-                    {r.pos.length ? <span className="flex flex-wrap gap-x-2">{r.pos.map((po) => <Link key={po} className="link" to={`/explorer?search=${encodeURIComponent(po)}`}>{po}</Link>)}</span> : "—"}
+                    {r.pos.length ? <span className="flex flex-wrap gap-x-2">{r.pos.map((po) => <LinkButton key={po} onClick={() => open({ kind: "receipts", by: "po", value: po, range })}>{po}</LinkButton>)}</span> : "—"}
                   </Item>
                   <Item term="Suppliers">{r.suppliers.join(", ") || "—"}{r.origins.length > 0 && ` (${r.origins.join(", ")})`}</Item>
                   <Item term="Overdue supply already counted on"><QtyText value={r.overdue_credit} /> {r.uom}</Item>

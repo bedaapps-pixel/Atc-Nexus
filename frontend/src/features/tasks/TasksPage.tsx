@@ -5,7 +5,7 @@ import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { useFreshness } from "@/features/datacenter/Freshness";
 import { useFilters } from "@/features/planning/api";
-import { usePanel } from "@/features/planning/panel";
+import { useOpenRow, usePanel } from "@/features/planning/panel";
 import { LinkButton, SearchBox, Segments } from "@/features/planning/parts";
 import { SidePanel } from "@/features/planning/SidePanel";
 import { ExportButton } from "@/features/reports/ExportButton";
@@ -26,6 +26,7 @@ export function TasksPage() {
   const raw = filters.get("view");
   const view: TaskViewName = raw === "team" || raw === "completed" ? raw : "mine";
   const tasks = useTasks({ view, search: filters.get("search"), page: filters.page, page_size: SIZE });
+  const current = useOpenRow();
   const counts = tasks.data?.counts;
   const linked = Number(filters.get("task"));
   const { set } = filters;
@@ -75,6 +76,7 @@ export function TasksPage() {
             caption="Tasks"
             storageKey={view === "completed" ? "tasks-completed" : "tasks"}
             columns={columns}
+            current={current}
             rows={tasks.data.results}
             rowKey={(t) => String(t.id)}
             busy={tasks.isPlaceholderData}

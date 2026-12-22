@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, CircleArrowDown, CircleCheck, CircleHelp, CircleMinus, CircleX, Clock, Copy, type LucideIcon, Search, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, CircleArrowDown, CircleCheck, CircleHelp, CircleMinus, CircleX, Clock, Copy, type LucideIcon, Search, SlidersHorizontal, X } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GridColumn } from "@/components/ui/data-grid";
@@ -100,9 +100,9 @@ export function PlanError({ error, onRetry }: { error: unknown; onRetry: () => v
   return <ErrorState message={stale ? "Newer planning data was published. Refresh to continue." : (error as Error).message} onRetry={stale ? undefined : onRetry} />;
 }
 
-export function Section({ title, note, children }: { title: string; note?: React.ReactNode; children: React.ReactNode }) {
+export function Section({ title, note, children, id }: { title: string; note?: React.ReactNode; children: React.ReactNode; id?: string }) {
   return (
-    <section className="mt-6">
+    <section className="mt-6 min-w-0" data-section={id}>
       <h3 className="text-sm font-semibold">{title}</h3>
       {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
       <div className="mt-2">{children}</div>
@@ -129,8 +129,11 @@ export interface Col<T> {
   right?: boolean;
 }
 
-/** Small read-only table inside panels and detail pages. `bare` leaves out the frame when a block already gives one. */
-export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", bare }: { bare?: boolean; caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
+/**
+ * Small read-only table inside panels and detail pages. Its first column stays while it scrolls sideways. `bare` leaves out
+ * the frame when a block already gives one; `detail` adds a full-width line under a row.
+ */
+export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", bare, detail }: { bare?: boolean; detail?: (row: T) => React.ReactNode; caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
     <div className={cn("overflow-x-auto", !bare && "rounded-lg border border-border")} tabIndex={0} role="region" aria-label={caption}>
@@ -139,18 +142,24 @@ export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", b
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.header} scope="col" className={cn("whitespace-nowrap border-b border-border-strong px-2.5 py-1.5 text-xs font-medium text-muted", c.right ? "text-right" : "text-left")}>{c.header}</th>
+              <th key={c.header} scope="col" className={cn("whitespace-nowrap border-b border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-muted first:sticky first:left-0 first:z-[1]", c.right ? "text-right" : "text-left")}>{c.header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
-            <tr key={rowKey(row, i)} className="border-b border-border last:border-0 hover:bg-surface-2">
-              {columns.map((c) => (
-                <td key={c.header} className={cn("px-2.5 py-1 align-top leading-5", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
-              ))}
-            </tr>
-          ))}
+          {rows.map((row, i) => {
+            const more = detail?.(row);
+            return (
+              <Fragment key={rowKey(row, i)}>
+                <tr className={cn("group/row last:border-0", !more && "border-b border-border")}>
+                  {columns.map((c) => (
+                    <td key={c.header} className={cn("bg-surface px-2.5 py-1 align-top leading-5 first:sticky first:left-0 first:z-[1] group-hover/row:bg-surface-2", c.right && "num whitespace-nowrap text-right")}>{c.cell(row)}</td>
+                  ))}
+                </tr>
+                {more && <tr className="border-b border-border last:border-0"><td colSpan={columns.length} className="px-2.5 pb-2 text-xs text-muted">{more}</td></tr>}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -236,7 +245,7 @@ const MEASURES: { key: "opening" | "demand" | "incoming" | "incoming_conditional
   { key: "opening", label: "Opening", hidden: true },
   { key: "demand", label: "Demand" },
   { key: "incoming", label: "Incoming" },
-  { key: "incoming_conditional", label: "Conditional", hidden: true },
+  { key: "incoming_conditional", label: "Conditional" },
   { key: "shortage", label: "Shortage" },
   { key: "closing", label: "Balance" },
 ];
@@ -281,10 +290,19 @@ export function MaterialCell({ row, onOpen }: { row: MaterialBase; onOpen: () =>
   );
 }
 
-export function FilterBar({ children, active, onClear }: { children: React.ReactNode; active: boolean; onClear: () => void }) {
+/**
+ * Search, period and filters above a table. Where the bar is narrow, on a phone or beside open details, `more` waits
+ * behind a button so the table keeps its height; `used` says how many of those filters are on.
+ */
+export function FilterBar({ children, more, used, active, onClear }: { children: React.ReactNode; more: React.ReactNode; used: number; active: boolean; onClear: () => void }) {
+  const [open, setOpen] = useState(false);
   return (
     <Toolbar>
       {children}
+      <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)} className="@4xl:hidden">
+        <SlidersHorizontal /> Filters{used > 0 && <span className="num rounded bg-action px-1.5 text-xs leading-[18px] text-action-fg">{used}</span>}
+      </Button>
+      <div className={cn("w-full flex-wrap items-center gap-2 @4xl:contents", open ? "flex" : "hidden")}>{more}</div>
       {active && <Button variant="ghost" onClick={onClear}><X /> Clear filters</Button>}
     </Toolbar>
   );

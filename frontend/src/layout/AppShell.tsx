@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigationType } from "react-router";
 import { useMe } from "@/auth/session";
 import { ToolbarScope } from "@/components/ui/toolbar";
 import { StaleBanner } from "@/features/datacenter/Freshness";
+import { usePanel } from "@/features/planning/panel";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/theme/theme";
@@ -36,6 +37,7 @@ export function AppShell() {
   const mobileOpen = useUi((s) => s.mobileNavOpen);
   const setMobileOpen = useUi((s) => s.setMobileNavOpen);
   const { pathname } = useLocation();
+  const setDock = usePanel((s) => s.setDock);
   const scroll = usePageScroll();
   const items = visibleNav(me?.capabilities ?? []);
 
@@ -69,10 +71,13 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" {...scroll} tabIndex={-1} className="flex flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
-          <StaleBanner />
-          <ToolbarScope><Outlet /></ToolbarScope>
-        </main>
+        <div className="flex flex-1 lg:min-h-0">
+          <main id="main" {...scroll} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
+            <StaleBanner />
+            <ToolbarScope><Outlet /></ToolbarScope>
+          </main>
+          <div ref={setDock} className="shrink-0" />
+        </div>
       </div>
       <CommandPalette />
     </div>

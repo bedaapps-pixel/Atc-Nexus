@@ -46,7 +46,7 @@ export function PeriodView({ code, uom, start, range, go }: { code: string; uom:
       <Section title="Demand rows and their allocation" note={[e.demand_count > e.demand_lines.length && `First ${e.demand_lines.length} of ${e.demand_count} rows.`, "Allocation is for the whole plan, so supply can come from another period.", file("mo")].filter(Boolean).join(" ")}>
         <MiniTable caption="Demand rows" rows={e.demand_lines} rowKey={(d) => `${d.order_ref}-${d.row}`} columns={[
           { header: "Order", cell: (d) => <LinkButton onClick={() => go({ kind: "order", ref: d.order_ref, range })}>{d.order_ref}</LinkButton> },
-          { header: "Start", cell: (d) => <>{formatDate(d.start)} {d.backlog && <Badge tone="warning">Past start</Badge>}</> },
+          { header: "Start", cell: (d) => <span className="num whitespace-nowrap">{formatDate(d.start)} {d.backlog && <Badge tone="warning">Past start</Badge>}</span> },
           { header: "Required", right: true, cell: (d) => <QtyText value={d.required} /> },
           { header: "From stock", right: true, cell: (d) => <QtyText value={d.stock} /> },
           { header: "Confirmed", right: true, cell: (d) => <QtyText value={d.dated} /> },
