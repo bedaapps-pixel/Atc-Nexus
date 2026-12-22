@@ -70,7 +70,7 @@ services:
       POSTGRES_HOST: db
       REDIS_URL: redis://redis:6379/0
     # --beat also runs the clean-up schedule. Keep a single worker container.
-    command: ["celery", "-A", "config", "worker", "--loglevel", "info", "--concurrency", "2", "--beat", "--schedule", "/tmp/celerybeat-schedule"]
+    command: ["celery", "-A", "config", "worker", "--loglevel", "info", "--concurrency", "2", "--beat"]
     healthcheck:
       test: ["CMD", "python", "docker/worker_healthcheck.py"]
       interval: 30s
