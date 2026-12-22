@@ -14,6 +14,10 @@ plan = [
     path("facets", v.Facets.as_view(), name="plan-facets"),
 ]
 
+procurement = [
+    path("actions", v.ProcurementActions.as_view(), name="procurement-actions"),
+]
+
 exclusions = [
     path("", v.Exclusions.as_view(), name="exclusions"),
     path("candidates", v.ExclusionCandidates.as_view(), name="exclusion-candidates"),

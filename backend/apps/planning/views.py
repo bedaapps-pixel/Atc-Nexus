@@ -13,7 +13,7 @@ from apps.snapshots.models import SnapshotPointer
 from apps.snapshots.views import active_batch_for
 from nexus_engine.rules import DEFAULT_HORIZON_MONTHS, MAX_HORIZON_MONTHS
 
-from . import exclusions, queries
+from . import exclusions, procurement, queries
 from .models import ExclusionState, MaterialExclusion
 
 ViewPlan = capability_required(Capability.VIEW_PLAN)
@@ -128,6 +128,13 @@ class Facets(PlanView):
     def get(self, request):
         _, batch = active_batch_for(request)
         return Response(queries.facets(batch))
+
+
+class ProcurementActions(PlanView):
+    def get(self, request):
+        _, batch = active_batch_for(request)
+        found = procurement.action_lines(batch, request.query_params, self.range(), exclusions.active_codes())
+        return self.paged(found.rows, procurement.payload, action_counts=found.action_counts, groups=found.groups)
 
 
 # ------------------------------------------------------------------ Global exclusions
