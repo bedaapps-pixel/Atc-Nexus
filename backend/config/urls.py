@@ -1,5 +1,6 @@
 from django.urls import include, path
 
+from apps.planning import urls as planning_urls
 from apps.snapshots import urls as snapshot_urls
 
 urlpatterns = [
@@ -10,4 +11,6 @@ urlpatterns = [
     path("api/v1/imports/", include(snapshot_urls.imports)),
     path("api/v1/snapshots/", include(snapshot_urls.snapshots)),
     path("api/v1/quality/", include(snapshot_urls.quality)),
+    path("api/v1/plan/", include(planning_urls.plan)),
+    path("api/v1/exclusions/", include(planning_urls.exclusions)),
 ]

@@ -51,6 +51,7 @@ class ImportBatch(models.Model):
     durations = models.JSONField(default=dict, blank=True)
     error = models.TextField(blank=True)
     data_purged = models.BooleanField(default=False)
+    exclusion_revision = models.PositiveIntegerField(default=0, help_text="Exclusion revision of the readiness rows")
 
     class Meta:
         ordering = ["-created_at", "-id"]

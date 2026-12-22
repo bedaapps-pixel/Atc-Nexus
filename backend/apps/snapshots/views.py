@@ -11,6 +11,7 @@ from apps.accounts.capabilities import Capability
 from apps.accounts.permissions import capability_required
 from apps.audit.services import record
 from apps.core.exceptions import Conflict
+from apps.planning.models import ExclusionState
 
 from . import intake, services
 from .models import Activation, DataIssue, ImportBatch, SnapshotPointer
@@ -139,6 +140,9 @@ class ActiveSnapshot(APIView):
         return Response({
             "revision": pointer.revision,
             "changed_at": pointer.changed_at,
+            # Readiness follows Global exclusions; `wanted` runs ahead while the worker re-assesses.
+            "exclusions": {"applied": batch.exclusion_revision if batch else None,
+                           "wanted": ExclusionState.get().revision},
             "batch": None if batch is None else {
                 "id": batch.pk,
                 "publication": batch.revision,

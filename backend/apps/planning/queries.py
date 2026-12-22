@@ -1,0 +1,576 @@
+"""Read side of the planning screens. Every function reads one published batch; nothing is recalculated here
+except period views and action lines, which come from the engine applied to the stored ledger."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from django.core.cache import cache
+from django.db.models import (
+    Count,
+    DecimalField,
+    Exists,
+    F,
+    Min,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+)
+from django.http import QueryDict
+
+from apps.snapshots.models import DataIssue, ImportBatch
+from nexus_engine import RULE_VERSION
+from nexus_engine.allocation import AllocationPlan, is_material, stock_position
+from nexus_engine.dates import add_months, build_periods
+from nexus_engine.model import (
+    SEVERITY,
+    ZERO,
+    MaterialKey,
+    Pool,
+    PoolStatus,
+    Readiness,
+    StockRow,
+)
+from nexus_engine.procurement import material_actions
+from nexus_engine.projection import PeriodRow, project
+
+from .models import (
+    DemandLine,
+    InventoryRow,
+    LedgerEntry,
+    MaterialPool,
+    MoComponent,
+    MoOrder,
+    OrderReadiness,
+    PoolPeriod,
+    ReceiptRow,
+)
+from .rehydrate import as_plan, load_pools, source_row
+
+CACHE_SECONDS = 7 * 24 * 3600
+ACTION_PRIORITY = ("data_issue", "verify", "purchase", "late", "expedite", "qc_review")
+QTY = DecimalField(max_digits=38, decimal_places=10)
+
+
+@dataclass(frozen=True)
+class Range:
+    """Selected planning months as offsets from the snapshot month."""
+
+    first: int
+    last: int
+    granularity: str
+
+    def months(self, snapshot: date) -> tuple[date, date]:
+        return add_months(snapshot, self.first), add_months(snapshot, self.last)
+
+
+def periods_for(snapshot: date, rng: Range):
+    return build_periods(snapshot, rng.last + 1, rng.granularity)
+
+
+def period_payload(rows: list[PeriodRow], first_month: date) -> list[dict]:
+    """Selected periods only; balances before them are still carried in."""
+    return [{
+        "start": r.period.start, "opening": r.opening, "demand": r.demand, "backlog": r.backlog,
+        "incoming_dated": r.incoming_dated, "incoming_conditional": r.incoming_conditional, "closing": r.closing,
+        "shortage": r.shortage, "deferred_out": r.deferred_out,
+    } for r in rows if r.period.month >= first_month]
+
+
+def period_headers(snapshot: date, rng: Range) -> list[dict]:
+    first = add_months(snapshot, rng.first)
+    return [{"start": p.start, "end": p.end, "label": p.label, "month": p.month}
+            for p in periods_for(snapshot, rng) if p.month >= first]
+
+
+def _multi(params, key: str) -> list[str]:
+    return [v for v in params.getlist(key) if v]
+
+
+# ------------------------------------------------------------------ materials
+
+
+def pool_payload(p: MaterialPool | Pool, excluded: frozenset[str], **extra) -> dict:
+    opening = p.opening
+    return {
+        "code": p.code, "uom": p.uom, "name": p.name or "", "category": p.category or "", "on_hand": p.on_hand,
+        "hold": p.hold, "opening": opening, "allocated_stock": None if opening is None else opening - p.stock_left,
+        "stock_left": None if opening is None else p.stock_left,
+        "status": p.status.value if isinstance(p.status, PoolStatus) else p.status,
+        "reasons": p.reasons, "supply_flags": p.supply_flags, "excluded": p.code in excluded, **extra,
+    }
+
+
+def search_materials(batch: ImportBatch, qs, term: str):
+    """Code, description or category; also materials used by a matching order or bought on a matching PO."""
+    term = term.strip()
+    if not term:
+        return qs
+    match = Q(code__icontains=term) | Q(name__icontains=term) | Q(category__icontains=term)
+    if len(term) >= 3:
+        match |= Q(code__in=DemandLine.objects.filter(batch=batch, order_ref__icontains=term).values("code"))
+        match |= Q(code__in=ReceiptRow.objects.filter(batch=batch, code__isnull=False).filter(
+            Q(po__icontains=term) | Q(transfer_ref__icontains=term)).values("code"))
+    return qs.filter(match)
+
+
+MATERIAL_SORTS = {"code", "name", "category", "uom", "on_hand", "hold", "opening", "demand_total", "transfer_total",
+                  "overdue_total", "uncovered_total", "order_count", "earliest_start", "range_demand",
+                  "range_incoming", "range_shortage", "lowest_closing"}
+MATERIAL_FLAGS = {
+    "negative": Q(lowest_closing__lt=0),
+    "uncovered": Q(uncovered_total__gt=0),
+    "held": Q(hold__gt=0),
+    "overdue": Q(overdue_total__gt=0),
+    "unknown": ~Q(status="ok"),
+    "verify": ~Q(supply_flags=[]),
+}
+
+
+def material_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[str]):
+    first, last = rng.months(batch.snapshot_date)
+    months = PoolPeriod.objects.filter(batch=batch, code=OuterRef("code"), uom=OuterRef("uom"), month__gte=first,
+                                       month__lte=last).order_by().values("code")
+
+    def over(expr):
+        return Subquery(months.annotate(v=expr).values("v"), output_field=QTY)
+
+    qs = MaterialPool.objects.filter(batch=batch).annotate(
+        range_demand=over(Sum("demand")),
+        range_incoming=over(Sum(F("incoming_dated") + F("incoming_conditional"))),
+        range_shortage=over(Sum("shortage")),
+        lowest_closing=over(Min("closing")),
+    )
+    qs = search_materials(batch, qs, params.get("search", ""))
+    if codes := _multi(params, "category"):
+        qs = qs.filter(category__in=codes)
+    if uoms := _multi(params, "uom"):
+        qs = qs.filter(uom__in=uoms)
+    for flag in _multi(params, "flag"):
+        if flag == "excluded":
+            qs = qs.filter(code__in=excluded)
+        elif flag in MATERIAL_FLAGS:
+            qs = qs.filter(MATERIAL_FLAGS[flag])
+    return ordered(qs, params.get("sort"), MATERIAL_SORTS, ["code", "uom"])
+
+
+def ordered(qs, sort: str | None, allowed: set[str], tie: list[str]):
+    """Multi-column sort from `sort=-a,b`. Unknown values always sort last."""
+    terms = []
+    for raw in (sort or "").split(","):
+        name = raw.lstrip("-")
+        if name in allowed:
+            f = F(name)
+            terms.append(f.desc(nulls_last=True) if raw.startswith("-") else f.asc(nulls_last=True))
+    return qs.order_by(*terms, *tie)
+
+
+def with_periods(batch: ImportBatch, page: list[MaterialPool], rng: Range, excluded: frozenset[str]) -> list[dict]:
+    pools = load_pools(batch, [(p.code, p.uom) for p in page])
+    periods = periods_for(batch.snapshot_date, rng)
+    first = add_months(batch.snapshot_date, rng.first)
+    return [pool_payload(
+        p, excluded, demand_total=p.demand_total, incoming=p.transfer_total - p.overdue_total,
+        incoming_conditional=p.overdue_total, uncovered=p.uncovered_total, order_count=p.order_count,
+        earliest_start=p.earliest_start,
+        periods=period_payload(project(pools[(p.code, p.uom)], periods), first)) for p in page]
+
+
+def stock_only_rows(batch: ImportBatch, params):
+    """Inventory without any planned demand. Kept apart so it never affects planning totals."""
+    planned = MaterialPool.objects.filter(batch=batch, code=OuterRef("code"), uom=OuterRef("uom"))
+    qs = (InventoryRow.objects.filter(batch=batch, kind="stock", code__isnull=False)
+          .exclude(uom__isnull=True).filter(~Exists(planned)))
+    term = params.get("search", "").strip()
+    if term:
+        match = Q(code__icontains=term) | Q(name__icontains=term) | Q(category__icontains=term)
+        if len(term) >= 3:
+            match |= Q(code__in=ReceiptRow.objects.filter(batch=batch, code__isnull=False).filter(
+                Q(po__icontains=term) | Q(transfer_ref__icontains=term)).values("code"))
+        qs = qs.filter(match)
+    if codes := _multi(params, "category"):
+        qs = qs.filter(category__in=codes)
+    if uoms := _multi(params, "uom"):
+        qs = qs.filter(uom__in=uoms)
+    qs = qs.values("code", "uom").annotate(row_name=Min("name"), row_category=Min("category"),
+                                           total=Sum("on_hand"))
+    names = {"code": "code", "uom": "uom", "name": "row_name", "category": "row_category", "on_hand": "total"}
+    sort = ",".join(("-" if s.startswith("-") else "") + names[s.lstrip("-")]
+                    for s in (params.get("sort") or "").split(",") if s.lstrip("-") in names)
+    return ordered(qs, sort, set(names.values()), ["code", "uom"])
+
+
+def _stock_only_pool(rows: list[InventoryRow], key: MaterialKey) -> Pool | None:
+    fields = ("code", "uom", "name", "category", "on_hand", "incoming", "row")
+    stock = [StockRow(**{f: getattr(r, f) for f in fields}) for r in rows if r.kind == "stock"]
+    holds = [StockRow(**{f: getattr(r, f) for f in fields}) for r in rows if r.kind == "hold"]
+    if not any(s.uom == key[1] for s in stock):
+        return None
+    pool = stock_position(key, stock, holds)
+    pool.category = next(s.category for s in stock if s.uom == key[1])
+    pool.stock_left = pool.opening or ZERO
+    return pool
+
+
+def stock_only_payload(batch: ImportBatch, rows: list[dict], excluded: frozenset[str]) -> list[dict]:
+    by_code: dict[str, list[InventoryRow]] = defaultdict(list)
+    for r in InventoryRow.objects.filter(batch=batch, code__in={r["code"] for r in rows}).order_by("row"):
+        by_code[r.code].append(r)
+    return [pool_payload(_stock_only_pool(by_code[r["code"]], (r["code"], r["uom"])), excluded,
+                         demand_total=ZERO, uncovered=ZERO, order_count=0) for r in rows]
+
+
+def _receipt_payload(r: ReceiptRow | None) -> dict:
+    if r is None:
+        return {}
+    return {"id": r.line_id, "po": r.po, "transfer": r.transfer_ref, "supplier": r.supplier, "country": r.country,
+            "scheduled": r.scheduled, "status": r.status, "row": r.row}
+
+
+def material_detail(batch: ImportBatch, key: MaterialKey, rng: Range, excluded: frozenset[str]) -> dict | None:
+    stored = MaterialPool.objects.filter(batch=batch, code=key[0], uom=key[1]).first()
+    if stored is None:
+        rows = list(InventoryRow.objects.filter(batch=batch, code=key[0]).order_by("row"))
+        pool = _stock_only_pool(rows, key)
+        if pool is None:
+            return None
+        body = pool_payload(pool, excluded, demand_total=ZERO, uncovered=ZERO, order_count=0, stock_only=True)
+    else:
+        pool = load_pools(batch, [key])[key]
+        body = pool_payload(stored, excluded, demand_total=stored.demand_total, uncovered=stored.uncovered_total,
+                            order_count=stored.order_count, stock_only=False)
+    receipts = {r.line_id: r for r in ReceiptRow.objects.filter(batch=batch, code=key[0], uom=key[1])}
+    lots = []
+    for lot in pool.lots:
+        orders: dict[str, Decimal] = defaultdict(lambda: ZERO)
+        for t in lot.takes:
+            orders[source_order(pool, t.demand_id)] += t.qty
+        lots.append({**_receipt_payload(receipts.pop(lot.receipt.id)), "overdue": lot.overdue, "usable": lot.usable,
+                     "open_qty": lot.qty, "allocated": lot.allocated, "remaining": lot.remaining,
+                     "affected_orders": [{"ref": ref, "qty": qty} for ref, qty in orders.items()]})
+    other = [{**_receipt_payload(r), "open_qty": r.qty} for r in sorted(receipts.values(), key=lambda r: r.row)]
+    periods = periods_for(batch.snapshot_date, rng)
+    stock_rows = InventoryRow.objects.filter(batch=batch, code=key[0], uom=key[1]).order_by("kind", "row")
+    body.update({
+        "incoming": sum((lot.qty for lot in pool.lots if not lot.overdue), ZERO),
+        "incoming_conditional": pool.overdue_total,
+        "incoming_control": pool.incoming_control,
+        "zero_lines": stored.zero_line_count if stored else 0,
+        "period_headers": period_headers(batch.snapshot_date, rng),
+        "periods": period_payload(project(pool, periods), add_months(batch.snapshot_date, rng.first)),
+        "receipts": lots,
+        "other_receipts": other,
+        "stock_rows": [{"kind": r.kind, "row": r.row, "on_hand": r.on_hand} for r in stock_rows],
+    })
+    return body
+
+
+def source_order(pool: Pool, demand_id: str) -> str:
+    index = pool.__dict__.setdefault("_order_index", {d.line.id: d.order.ref for d in pool.demand})
+    return index[demand_id]
+
+
+def _takes(batch: ImportBatch, line_ids: list[str]) -> dict[str, list[dict]]:
+    entries = list(LedgerEntry.objects.filter(batch=batch, line_id__in=line_ids).order_by("id"))
+    receipts = {r.line_id: r for r in ReceiptRow.objects.filter(
+        batch=batch, line_id__in={e.receipt_line_id for e in entries if e.receipt_line_id})}
+    out: dict[str, list[dict]] = defaultdict(list)
+    for e in entries:
+        out[e.line_id].append({"kind": e.kind, "qty": e.qty, "usable": e.usable,
+                               "receipt": _receipt_payload(receipts.get(e.receipt_line_id)) or None})
+    return out
+
+
+def demand_payload(batch: ImportBatch, lines: list[DemandLine]) -> list[dict]:
+    """Demand lines with their order context and the supply each one consumed, in FIFO order."""
+    takes = _takes(batch, [d.line_id for d in lines])
+    orders = {o.order_ref: o for o in OrderReadiness.objects.filter(
+        batch=batch, exclusion_revision=batch.exclusion_revision, order_ref__in={d.order_ref for d in lines})}
+    rows = []
+    for d in lines:
+        o = orders.get(d.order_ref)
+        rows.append({
+            "id": d.line_id, "row": source_row(d.line_id), "fifo_rank": d.fifo_rank, "order_ref": d.order_ref,
+            "product": o.product if o else "", "sec_item": o.sec_item if o else None, "code": d.code, "uom": d.uom,
+            "start": d.start, "backlog": d.backlog, "required": d.required, "original_qty": d.original_qty,
+            "stock": d.stock if d.resolved else None, "overdue": d.overdue if d.resolved else None,
+            "dated": d.dated if d.resolved else None, "uncovered": d.uncovered if d.resolved else None,
+            "gap_at_start": d.gap_at_start, "status": d.status, "reasons": d.reasons, "ready_date": d.ready_date,
+            "sources": takes.get(d.line_id, []),
+        })
+    return rows
+
+
+def explain_period(batch: ImportBatch, key: MaterialKey, rng: Range, start: date) -> dict | None:
+    """One balance cell: formula inputs and the source rows behind each of them."""
+    if not MaterialPool.objects.filter(batch=batch, code=key[0], uom=key[1]).exists():
+        return None
+    pool = load_pools(batch, [key])[key]
+    rows = project(pool, periods_for(batch.snapshot_date, rng))
+    index = next((i for i, r in enumerate(rows) if r.period.start == start), None)
+    if index is None:
+        return None
+    period = rows[index].period
+    demand = [d for d in pool.demand if period.contains(d.start) or (index == 0 and d.start < period.start)]
+    receipts = [lot for lot in pool.lots
+                if (index == 0 if lot.overdue else lot.usable is not None and period.contains(lot.usable))]
+    files = {f.role: f.filename for f in batch.files.all()}
+    return {
+        "code": pool.code, "uom": pool.uom, "name": pool.name or "", "label": period.label, "start": period.start,
+        "end": period.end, "first_period": index == 0, "on_hand": pool.on_hand, "hold": pool.hold,
+        **period_payload([rows[index]], period.month)[0],
+        "demand_count": len(demand),
+        "demand_lines": [{"order_ref": d.order.ref, "row": d.line.row, "start": d.start, "required": d.required,
+                          "backlog": d.start < period.start} for d in demand[:200]],
+        "receipt_lines": [{"po": lot.receipt.po, "transfer": lot.receipt.transfer_ref, "row": lot.receipt.row,
+                           "supplier": lot.receipt.supplier, "scheduled": lot.receipt.scheduled,
+                           "usable": lot.usable, "overdue": lot.overdue, "qty": lot.qty} for lot in receipts],
+        "stock_rows": [{"kind": r.kind, "row": r.row, "on_hand": r.on_hand} for r in InventoryRow.objects.filter(
+            batch=batch, code=key[0], uom=key[1]).order_by("kind", "row")] if index == 0 else [],
+        "files": files, "rule_version": batch.rule_version,
+    }
+
+
+# ------------------------------------------------------------------ orders
+
+
+ORDER_SORTS = {"order_ref", "product", "product_group", "sec_item", "so_line", "order_qty", "start", "state",
+               "status", "blocker_count", "ready_date", "days_late"}
+
+
+def readiness_rows(batch: ImportBatch):
+    return OrderReadiness.objects.filter(batch=batch, exclusion_revision=batch.exclusion_revision)
+
+
+def _orders_using(batch: ImportBatch, code: str) -> set[str]:
+    """Orders whose readiness evaluates this material, directly or through linked child orders."""
+    refs = set(DemandLine.objects.filter(batch=batch, code=code).values_list("order_ref", flat=True))
+    parents = dict(readiness_rows(batch).exclude(parent__isnull=True).values_list("order_ref", "parent"))
+    frontier = set(refs)
+    while frontier:
+        frontier = {parents[r] for r in frontier if r in parents} - refs
+        refs |= frontier
+    return refs
+
+
+def order_rows(batch: ImportBatch, params, rng: Range | None, *, with_status: bool = True):
+    qs = readiness_rows(batch)
+    if rng is not None:
+        first, last = rng.months(batch.snapshot_date)
+        in_range = Q(bucket_month__gte=first, bucket_month__lte=last)
+        if rng.first == 0:
+            in_range |= Q(bucket_month__isnull=True)  # no Start date: always needs attention
+        qs = qs.filter(in_range)
+    for key, field in (("group", "product_group"), ("sec", "sec_item"), ("state", "state")):
+        if values := _multi(params, key):
+            match = Q(**{f"{field}__in": [v for v in values if v != "__none__"]})
+            if "__none__" in values:
+                match |= Q(**{f"{field}__isnull": True})
+            qs = qs.filter(match)
+    if with_status and (statuses := _multi(params, "status")):
+        qs = qs.filter(status__in=statuses)
+    if params.get("awaiting") == "1":
+        qs = qs.filter(awaiting_confirmation=True)
+    if params.get("one_blocker") == "1":
+        qs = qs.filter(blocker_count=1, issue_count=0)
+    if params.get("overlap") == "1":
+        qs = qs.filter(overlap_review=True)
+    if code := params.get("material", "").strip():
+        qs = qs.filter(order_ref__in=_orders_using(batch, code))
+    if term := params.get("search", "").strip():
+        qs = qs.filter(Q(order_ref__icontains=term) | Q(product__icontains=term) | Q(so_line__icontains=term))
+    return ordered(qs, params.get("sort"), ORDER_SORTS, ["start", "order_ref"])
+
+
+def status_counts(batch: ImportBatch, params, rng: Range) -> dict[str, int]:
+    rows = order_rows(batch, params, rng, with_status=False).order_by().values("status").annotate(n=Count("id"))
+    return {r["status"]: r["n"] for r in rows}
+
+
+def order_payload(o: OrderReadiness) -> dict:
+    return {
+        "ref": o.order_ref, "product": o.product, "product_group": o.product_group, "sec_item": o.sec_item,
+        "sec_source": o.sec_source, "so_line": o.so_line, "order_qty": o.order_qty, "product_uom": o.product_uom,
+        "start": o.start, "state": o.state, "status": o.status, "reasons": o.reasons, "blockers": o.blockers,
+        "blocker_count": o.blocker_count, "issue_count": o.issue_count, "ready_date": o.ready_date,
+        "days_late": o.days_late, "awaiting_confirmation": o.awaiting_confirmation,
+        "overlap_review": o.overlap_review, "excluded_codes": o.excluded_codes, "children": o.children,
+        "parent": o.parent,
+    }
+
+
+def order_detail(batch: ImportBatch, ref: str) -> dict | None:
+    order = readiness_rows(batch).filter(order_ref=ref).first()
+    if order is None:
+        return None
+    family = {ref: order}
+    frontier = set(order.children)
+    while frontier:
+        found = {o.order_ref: o for o in readiness_rows(batch).filter(order_ref__in=frontier - set(family))}
+        family |= found
+        frontier = {c for o in found.values() for c in o.children} - set(family)
+    lines = demand_payload(batch, list(DemandLine.objects.filter(batch=batch, order_ref__in=family)))
+    pools = {(p.code, p.uom): p for p in MaterialPool.objects.filter(batch=batch,
+                                                                     code__in={x["code"] for x in lines})}
+    excluded = set(order.excluded_codes)
+    for x in lines:
+        p = pools[(x["code"], x["uom"])]
+        x.update(name=p.name or "", category=p.category or "", on_hand=p.on_hand, hold=p.hold, opening=p.opening,
+                 excluded=x["code"] in excluded)
+    lines.sort(key=lambda x: (x["excluded"], SEVERITY[Readiness(x["status"])], x["start"], x["row"]))
+    source = MoOrder.objects.filter(batch=batch, ref=ref).first()
+    planned = {x["id"] for x in lines}
+    issues = list(DataIssue.objects.filter(batch=batch, stage="engine", code="line_issue", order_ref__in=family)
+                  .order_by("row"))
+    issue_rows = {i.row for i in issues}
+    other = []
+    for c in MoComponent.objects.filter(batch=batch, order_ref=ref).order_by("row"):
+        if c.line_id in planned or c.row in issue_rows:
+            continue
+        note = "Zero quantity" if is_material(c.category) else "Not a planned material category"
+        other.append({"row": c.row, "code": c.code, "name": c.name or "", "category": c.category or "",
+                      "uom": c.uom, "qty": c.qty, "note": note})
+    overlap = []
+    if order.overlap_review:
+        overlap = list(readiness_rows(batch).filter(so_line=order.so_line, product_code=order.product_code)
+                       .exclude(order_ref=ref).order_by("order_ref").values_list("order_ref", flat=True))
+    return {
+        **order_payload(order), "warnings": order.warnings, "end": source.end if source else None,
+        "bom": source.bom if source else None, "source": source.source if source else None,
+        "row": source.row if source else None, "lines": lines,
+        "issues": [{"order_ref": i.order_ref, "row": i.row, "message": i.message, "code": i.material_code}
+                   for i in issues],
+        "other_components": other,
+        "linked": [{"ref": o.order_ref, "product": o.product, "status": o.status, "start": o.start}
+                   for r, o in family.items() if r != ref],
+        "overlap_with": overlap,
+    }
+
+
+# ------------------------------------------------------------------ shortages
+
+
+def _compact_actions(plan: AllocationPlan, first: int, last: int) -> dict[MaterialKey, dict]:
+    return {mkey: {
+        "actions": [a for a in ACTION_PRIORITY if a in m.actions], "purchase": m.purchase, "expedite": m.expedite,
+        "overdue": m.late_open, "overdue_credit": m.late_credit, "qc_relief": m.qc_relief,
+        "affected": sorted(m.affected), "earliest_need": m.earliest_need,
+        "suppliers": sorted({line.supplier for line in m.lines if line.receipt}),
+        "origins": sorted({line.origin for line in m.lines if line.receipt}),
+        "pos": sorted({line.po for line in m.lines if line.po}),
+    } for mkey, m in material_actions(plan, first, last).items()}
+
+
+def _actions_key(batch: ImportBatch, first: int, last: int) -> str:
+    return f"actions:{batch.pk}:{RULE_VERSION}:{first}:{last}"
+
+
+def warm_actions(batch: ImportBatch, plan: AllocationPlan) -> None:
+    """Called by the worker while it still holds the plan, so the usual ranges open at once."""
+    for last in (0, 2, 5, 11):
+        cache.set(_actions_key(batch, 0, last), _compact_actions(plan, 0, last), CACHE_SECONDS)
+
+
+def actions_for(batch: ImportBatch, first: int, last: int) -> dict[MaterialKey, dict]:
+    """Engine procurement actions for a month range, compacted. Published data never changes, so it is cached;
+    Global exclusions only hide whole materials and are applied by the caller."""
+    key = _actions_key(batch, first, last)
+    result = cache.get(key)
+    if result is None:
+        result = _compact_actions(as_plan(batch, load_pools(batch)), first, last)
+        cache.set(key, result, CACHE_SECONDS)
+    return result
+
+
+SHORTAGE_SORTS = {
+    "code": lambda p, a, n: p.code, "name": lambda p, a, n: p.name or "", "category": lambda p, a, n: p.category or "",
+    "on_hand": lambda p, a, n: p.on_hand, "hold": lambda p, a, n: p.hold, "purchase": lambda p, a, n: a["purchase"],
+    "expedite": lambda p, a, n: a["expedite"], "overdue": lambda p, a, n: a["overdue"],
+    "affected": lambda p, a, n: n, "earliest_need": lambda p, a, n: a["earliest_need"],
+    "action": lambda p, a, n: ACTION_PRIORITY.index(a["actions"][0]),
+}
+
+
+def shortage_rows(batch: ImportBatch, params, rng: Range, excluded: frozenset[str]) -> tuple[list, dict[str, int]]:
+    """Materials with an action in the range. Order filters choose rows; quantities stay plant-wide."""
+    actions = actions_for(batch, rng.first, rng.last)
+    show_excluded = params.get("excluded") == "1"
+    qs = MaterialPool.objects.filter(batch=batch, code__in={k[0] for k in actions})
+    qs = search_materials(batch, qs, params.get("search", ""))
+    if values := _multi(params, "category"):
+        qs = qs.filter(category__in=values)
+    groups, secs = _multi(params, "group"), _multi(params, "sec")
+    matching = None
+    if groups or secs:
+        scope = QueryDict(mutable=True)
+        scope.setlist("group", groups)
+        scope.setlist("sec", secs)
+        matching = set(order_rows(batch, scope, None).values_list("order_ref", flat=True))
+    suppliers, origins = set(_multi(params, "supplier")), set(_multi(params, "origin"))
+    wanted = set(_multi(params, "action"))
+    rows, counts = [], defaultdict(int)
+    for p in qs:
+        a = actions.get((p.code, p.uom))
+        if a is None or (p.code in excluded and not show_excluded):
+            continue
+        if matching is not None and not matching.intersection(a["affected"]):
+            continue
+        if suppliers and not suppliers.intersection(a["suppliers"]):
+            continue
+        if origins and not origins.intersection(a["origins"]):
+            continue
+        for name in a["actions"]:
+            counts[name] += 1
+        if wanted and not wanted.intersection(a["actions"]):
+            continue
+        rows.append((p, a, len(a["affected"])))
+    rows.sort(key=lambda r: (r[0].code, r[0].uom))
+    sort = params.get("sort") or "-affected,earliest_need"
+    for raw in reversed(sort.split(",")):
+        getter = SHORTAGE_SORTS.get(raw.lstrip("-"))
+        if getter is None:
+            continue
+        known = [r for r in rows if getter(*r) is not None]
+        unknown = [r for r in rows if getter(*r) is None]
+        known.sort(key=lambda r, g=getter: g(*r), reverse=raw.startswith("-"))
+        rows = known + unknown
+    return rows, dict(counts)
+
+
+def shortage_payload(batch: ImportBatch, page: list, rng: Range, excluded: frozenset[str]) -> list[dict]:
+    out = []
+    for row, (_, a, n) in zip(with_periods(batch, [p for p, _, _ in page], rng, excluded), page, strict=True):
+        shortages = [x["shortage"] for x in row["periods"]]
+        out.append({**row, **{k: a[k] for k in ("actions", "purchase", "expedite", "overdue", "overdue_credit",
+                                                "qc_relief", "earliest_need", "suppliers", "origins", "pos")},
+                    "affected_count": n, "affected_orders": a["affected"][:100],
+                    "shortage": None if any(s is None for s in shortages) else sum(shortages, ZERO)})
+    return out
+
+
+# ------------------------------------------------------------------ filters
+
+
+def facets(batch: ImportBatch) -> dict:
+    key = f"facets:{batch.pk}:{batch.exclusion_revision}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    pools, orders = MaterialPool.objects.filter(batch=batch), readiness_rows(batch)
+
+    def distinct(qs, field):
+        return sorted(v for v in qs.order_by().values_list(field, flat=True).distinct() if v)
+
+    body = {
+        "categories": distinct(pools, "category"), "uoms": distinct(pools, "uom"),
+        "groups": distinct(orders, "product_group"), "sec_items": distinct(orders, "sec_item"),
+        "states": distinct(orders, "state"),
+        "suppliers": distinct(ReceiptRow.objects.filter(batch=batch), "supplier"),
+    }
+    cache.set(key, body, CACHE_SECONDS)
+    return body
+

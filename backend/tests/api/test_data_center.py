@@ -82,7 +82,7 @@ def test_upload_validates_calculates_in_isolation_and_previews(publisher, tmp_pa
     assert stored == ["1.xlsx", "2.xlsx", "3.xlsx", "4.xlsx", "5.xlsx"]  # never the user's file names
     # nothing is active until publish
     active = publisher.get("/api/v1/snapshots/active").json()
-    assert active == {"revision": 0, "changed_at": None, "batch": None}
+    assert active == {"revision": 0, "changed_at": None, "batch": None, "exclusions": {"applied": None, "wanted": 1}}
     assert MaterialPool.objects.filter(batch_id=detail["id"]).count() == 1  # pools exist only for demanded materials
 
 
