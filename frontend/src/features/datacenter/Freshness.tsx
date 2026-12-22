@@ -1,9 +1,12 @@
+import * as Popover from "@radix-ui/react-popover";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { create } from "zustand";
 import { useMe } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { daysOld, formatDate, formatDateTime } from "@/lib/format";
-import { exclusionsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
+import { cn } from "@/lib/utils";
+import { type ActiveSnapshot, exclusionsPending, useActiveSnapshot, useAdoptRevision, useViewedRevision } from "./api";
 
 /** Active snapshot for this tab; the first answer becomes the revision the tab shows. */
 export function useFreshness() {
@@ -21,21 +24,43 @@ export function useFreshness() {
   return { active: active.data, viewing, stale };
 }
 
+/** The last snapshot this tab showed. Kept outside the top bar, which pages such as Change password remove. */
+const useShown = create<{ snapshot: ActiveSnapshot | null }>(() => ({ snapshot: null }));
+
+const publishedText = (batch: NonNullable<ActiveSnapshot["batch"]>) => `published ${formatDateTime(batch.published_at)}`;
+
 /** The data on screen: when it was taken, which revision it is, and who published it when. */
-export function Freshness() {
+export function Freshness({ className }: { className?: string }) {
   const { active, viewing } = useFreshness();
-  const [shown, setShown] = useState(active);
+  const last = useShown((s) => s.snapshot);
+  const current = active && (viewing === null || active.revision === viewing) ? active : null;
+  useEffect(() => {
+    if (current) useShown.setState({ snapshot: current });
+  }, [current]);
   // While newer data waits behind the refresh banner, this keeps describing the data still on screen.
-  if (active && active !== shown && (!shown || active.revision === viewing)) setShown(active);
+  const shown = current ?? (last?.revision === viewing ? last : null);
   if (!shown) return null;
   const batch = shown.batch;
-  if (!batch) return <p className="hidden pr-2 text-xs text-muted sm:block">No published data</p>;
+  if (!batch) return <p className={cn("text-xs text-muted", className)}>No published data</p>;
   const age = daysOld(batch.snapshot_date);
+  const by = batch.published_by ? ` by ${batch.published_by}` : "";
   return (
-    <div data-testid="freshness" className="hidden whitespace-nowrap pr-2 text-right text-xs leading-4 text-muted sm:block md:border-r md:border-border md:pr-4">
-      <p>Snapshot <span className="num font-semibold text-text">{formatDate(batch.snapshot_date)}</span>, {age === 0 ? "taken today" : `${age} day${age === 1 ? "" : "s"} old`}</p>
-      <p className="num hidden lg:block">Revision {shown.revision}, published {formatDateTime(batch.published_at)}{batch.published_by && <span className="hidden xl:inline"> by {batch.published_by}</span>}</p>
-    </div>
+    <Popover.Root>
+      <Popover.Trigger
+        data-testid="freshness"
+        aria-description="Open the details of the data on screen"
+        className={cn("block whitespace-nowrap rounded text-left text-xs leading-4 text-muted hover:text-text sm:text-right", className)}
+      >
+        <span className="block"><span className="max-sm:sr-only">Snapshot </span><span className="num font-semibold text-text">{formatDate(batch.snapshot_date)}</span>, {age === 0 ? "taken today" : `${age} day${age === 1 ? "" : "s"} old`}</span>
+        <span className="num hidden lg:block">Revision {shown.revision}, {publishedText(batch)}<span className="hidden xl:inline">{by}</span></span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content sideOffset={6} collisionPadding={8} aria-label="Data on screen" className="z-50 max-w-80 space-y-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-[13px] shadow-pop">
+          <p>Stock, orders and receipts as they were on <span className="num font-semibold">{formatDate(batch.snapshot_date)}</span>.</p>
+          <p className="num text-muted">Revision {shown.revision}, {publishedText(batch)}{by}.</p>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 

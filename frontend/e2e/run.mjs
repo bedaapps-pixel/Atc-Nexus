@@ -72,7 +72,7 @@ try {
   const temp = (await owner.locator("code").innerText()).trim();
   ok(temp.length === 14, "temporary password shown once");
   await owner.getByRole("button", { name: "Done" }).click();
-  await owner.getByText("Engineer One").waitFor();
+  await owner.getByText("Engineer One", { exact: true }).waitFor();
   await see(owner.getByText("Password pending"), "new account waits for its password change");
   await owner.screenshot({ path: `${SHOTS}/users-light.png` });
 
@@ -184,6 +184,7 @@ try {
   const readyOrders = Number((await figure.innerText()).match(/\d+/)[0]);
   await figure.click();
   await owner.waitForURL(/mo-readiness.*status=ready_now/);
+  await owner.getByRole("heading", { level: 1, name: "MO Readiness" }).waitFor();
   await owner.locator("tbody tr").first().waitFor();
   ok(readyOrders > 0 && (await owner.locator("tbody tr").count()) === readyOrders, `the figure opens exactly its ${readyOrders} orders`);
   await eng.goto(`${BASE}/`);
@@ -360,7 +361,7 @@ try {
   await mobile.getByRole("dialog").getByRole("link", { name: "Users & Permissions" }).click();
   await mobile.getByRole("heading", { name: "Users & Permissions" }).waitFor();
   await mobile.getByLabel("Show inactive").check();
-  await mobile.getByText("Engineer One").waitFor();
+  await mobile.getByText("Engineer One", { exact: true }).waitFor();
   ok(true, "mobile drawer navigation works");
   await mobile.screenshot({ path: `${SHOTS}/users-mobile.png` });
   await mobile.goto(`${BASE}/data-center`);

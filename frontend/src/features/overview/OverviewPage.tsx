@@ -75,13 +75,14 @@ function ActionCenter({ data, range }: Props) {
         {QUICK_FILTERS.map((f) => {
           if (!f.todo) return null;
           const count = f.count(data);
+          const outside = f.snapshotMonth && range.first > 0;
           return (
             <li key={f.label} className="flex flex-1">
               <Link to={f.to(range)} title={f.hint} className="flex min-h-16 flex-1 items-center gap-3 px-4 py-2 -outline-offset-2 hover:bg-surface-2">
                 <span aria-hidden className="h-9 w-1 shrink-0 rounded-full" style={{ background: count ? f.todo.color : "var(--border)" }} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-medium leading-[18px]">{f.label}</span>{" "}
-                  <span className="block text-xs leading-4 text-muted">{count ? f.todo.step : "Nothing to do now"}</span>
+                  <span className="block text-xs leading-4 text-muted">{outside ? "Counted in the snapshot month, outside this period" : count ? f.todo.step : "Nothing to do now"}</span>
                 </span>{" "}
                 <span className={cn("num text-[17px] font-semibold", !count && "text-muted")}>{formatCount(count)}</span>
               </Link>

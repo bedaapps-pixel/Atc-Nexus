@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { SideListItem } from "@/components/ui/side-list";
 import { StatFilter } from "@/components/ui/stat-filter";
 import { EmptyState, Spinner } from "@/components/ui/states";
 import type { TaskDefaults } from "@/features/tasks/api";
@@ -11,7 +12,6 @@ import { NewTaskDialog } from "@/features/tasks/NewTaskDialog";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { type Action, type FollowUp, type FollowUpGroup, ORIGINS, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan } from "./api";
 import { OrderLinks } from "./MaterialView";
 import { usePanel } from "./panel";
@@ -110,10 +110,7 @@ export function ProcurementPage() {
               <ul aria-label={mode === "supplier" ? "Suppliers" : "Materials"} className="-mx-2 mt-2 max-h-44 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
                 {[{ key: "", label: mode === "supplier" ? "All suppliers" : "All materials", note: "", lines: list.data.groups.reduce((n, g) => n + g.lines, 0) }, ...list.data.groups].map((g) => (
                   <li key={g.key} style={{ contentVisibility: "auto", containIntrinsicSize: "auto 28px" }}>
-                    <button type="button" aria-pressed={group === g.key} title={g.note || g.label} onClick={() => filters.set({ group: g.key })} className={cn("flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-[13px] leading-5 -outline-offset-2 hover:bg-surface-2 pointer-coarse:py-2", group === g.key && "bg-neutral/12 font-medium")}>
-                      <span className="truncate">{g.label}</span>{" "}
-                      <span className="num shrink-0 text-xs text-muted">{g.lines.toLocaleString("en-US")}</span>
-                    </button>
+                    <SideListItem on={group === g.key} count={g.lines} title={g.note || g.label} onClick={() => filters.set({ group: g.key })}>{g.label}</SideListItem>
                   </li>
                 ))}
               </ul>

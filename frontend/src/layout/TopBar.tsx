@@ -3,6 +3,7 @@ import { Info, Menu, Search } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { Freshness } from "@/features/datacenter/Freshness";
 import { NotificationsMenu } from "@/features/notifications/NotificationsMenu";
+import { useMediaQuery } from "@/lib/media";
 import { useUi } from "@/theme/theme";
 import { findNav } from "./nav";
 import { useCurrentPage } from "./page-info";
@@ -16,6 +17,7 @@ export function TopBar() {
   const page = useCurrentPage();
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const setMobileNavOpen = useUi((s) => s.setMobileNavOpen);
+  const wide = useMediaQuery("(min-width: 640px)");
   const title = page?.title ?? current?.label ?? "Nexus";
   // A record inside a section, such as one material, leads back to its list.
   const inside = current && pathname !== current.to.split("?")[0];
@@ -27,7 +29,7 @@ export function TopBar() {
       </button>
       <div className="min-w-0 flex-1 lg:w-56 lg:flex-none xl:w-64">
         {current && (
-          <nav aria-label="Breadcrumb">
+          <nav aria-label="Breadcrumb" className="max-sm:hidden">
             <ol className="flex gap-1.5 truncate text-xs leading-4 text-muted">
               <li>{current.section}</li>
               {inside && <li><span aria-hidden>/ </span><Link to={current.to} className="hover:text-text hover:underline">{current.label}</Link></li>}
@@ -38,6 +40,7 @@ export function TopBar() {
           <h1 className="truncate text-[17px] font-semibold leading-6 tracking-[-0.015em]" title={title}>{title}</h1>
           {page?.about && <About title={title} text={page.about} />}
         </div>
+        {!wide && <Freshness />}
       </div>
 
       <button
@@ -54,7 +57,7 @@ export function TopBar() {
       </button>
 
       <div className="flex items-center gap-1 md:ml-auto md:gap-2">
-        <Freshness />
+        {wide && <Freshness className="pr-2 md:border-r md:border-border md:pr-4" />}
         <NotificationsMenu />
         <UserMenu />
       </div>

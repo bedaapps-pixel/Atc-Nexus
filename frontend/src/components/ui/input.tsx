@@ -1,8 +1,10 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export const inputClass =
-  "h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-[13px] text-text placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring disabled:opacity-60 aria-[invalid=true]:border-danger pointer-coarse:h-10";
+const controlClass =
+  "w-full rounded-md border border-border-strong bg-surface px-2.5 text-[13px] text-text placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring disabled:opacity-60 aria-[invalid=true]:border-danger";
+
+export const inputClass = `${controlClass} h-8 pointer-coarse:h-10`;
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => <input ref={ref} className={cn(inputClass, className)} {...props} />,
@@ -17,6 +19,10 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   ),
 );
 Select.displayName = "Select";
+
+export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cn(controlClass, "py-2", className)} {...props} />;
+}
 
 interface FieldProps {
   label: string;

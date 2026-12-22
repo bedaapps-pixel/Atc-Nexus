@@ -1,5 +1,13 @@
 # Release Notes
 
+## Redesign (in progress)
+- New look in the company's colours, light or dark throughout, with the Inter typeface.
+- Menu grouped by kind of work; collapsed, it keeps the names under the icons.
+- The top bar always says which data is on screen: snapshot date and age, revision, and who published it.
+- Overview: six key figures, an Action center with the next step for each open issue, critical materials, readiness by month, overdue suppliers, local and import exposure. Every number opens its list.
+- Settings: Compact or Comfortable table rows.
+- No calculation, database or API change.
+
 ## 1.0.0 — 22 December 2026
 First complete version: Data Center, planning engine, planning screens, procurement follow-up, team tasks, thirteen Excel reports, Overview, search, notifications, accounts and activity log, encrypted backups.
 

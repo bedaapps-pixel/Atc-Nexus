@@ -5,13 +5,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
+import { SideListItem } from "@/components/ui/side-list";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { useFacets, useFilters } from "@/features/planning/api";
 import { PlanError } from "@/features/planning/parts";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { fileUrl, type Report, type ReportConfig, type SavedReport, useDeleteSaved, useExport, usePreview, useReportFiles, useReports, useSavedReports, useSaveReport } from "./api";
 import { ColumnPicker } from "./ColumnPicker";
 import { PreviewTable } from "./PreviewTable";
@@ -49,7 +49,7 @@ export function ReportsPage() {
   const sections = [...new Set(reports.data.map((r) => r.section))];
   const item = (key: string | number, label: string, title: string, on: boolean, go: () => void) => (
     <li key={key}>
-      <button type="button" aria-current={on || undefined} title={title} onClick={go} className={cn("w-full truncate rounded px-2 py-1 text-left text-[13px] leading-5 -outline-offset-2 hover:bg-surface-2 pointer-coarse:py-2", on && "bg-neutral/12 font-medium")}>{label}</button>
+      <SideListItem on={on} title={title} onClick={go}>{label}</SideListItem>
     </li>
   );
 

@@ -6,6 +6,7 @@ import { Pager } from "@/components/ui/data-grid";
 import { DataTable } from "@/components/ui/data-table";
 import { Input, Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { cn } from "@/lib/utils";
 import type { Page } from "@/features/admin/api";
 import { type Issue, type IssueCount, type IssueFilters, ROLE_LABEL, type Role } from "./api";
 
@@ -13,6 +14,32 @@ export const SEVERITY_TONE = { critical: "danger", warning: "warning" } as const
 
 export function issueCodeLabel(code: string): string {
   return code.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+}
+
+/** The checks that found something, each with its count. Choosing one filters the list below. */
+export function IssueChips({ counts, code, onChange, className }: { counts: IssueCount[]; code?: string; onChange: Props["onChange"]; className?: string }) {
+  const checks = new Map<string, { count: number; critical: boolean }>();
+  for (const c of counts) {
+    const seen = checks.get(c.code);
+    checks.set(c.code, { count: (seen?.count ?? 0) + c.count, critical: !!seen?.critical || c.severity === "critical" });
+  }
+  if (checks.size === 0) return null;
+  return (
+    <ul className={cn("flex flex-wrap gap-2", className)} aria-label="Issues by check">
+      {[...checks].sort(([, a], [, b]) => b.count - a.count).map(([key, c]) => (
+        <li key={key}>
+          <button
+            type="button"
+            onClick={() => onChange("code", code === key ? "" : key)}
+            aria-pressed={code === key}
+            className={cn("rounded-md border bg-surface px-2 py-1 text-xs hover:bg-surface-2", code === key ? "border-action font-medium" : c.critical ? "border-danger/40" : "border-border")}
+          >
+            {issueCodeLabel(key)} <span className="num text-muted">{c.count.toLocaleString("en-US")}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 interface Props {

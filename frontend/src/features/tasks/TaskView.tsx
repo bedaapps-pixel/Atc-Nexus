@@ -2,13 +2,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, inputClass, Select } from "@/components/ui/input";
+import { Field, Select, Textarea } from "@/components/ui/input";
 import { ErrorState, Spinner } from "@/components/ui/states";
 import { useActiveSnapshot } from "@/features/datacenter/api";
 import type { PanelEntry } from "@/features/planning/panel";
 import { ActionBadge, LinkButton, Section, Stats } from "@/features/planning/parts";
 import { formatDateTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { type HistoryItem, type TaskDetail, useAssign, useComment, useComplete, usePeople, useTask } from "./api";
 
 const RANGE = { first: 0, last: 5, granularity: "month" as const };
@@ -75,7 +74,7 @@ function Handling({ task }: { task: TaskDetail }) {
   return (
     <Section title="Hand over or complete">
       <Field label="Note (optional)" htmlFor="task-note">
-        <textarea id="task-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={cn(inputClass, "h-auto py-2")} />
+        <Textarea id="task-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Select aria-label="Hand over to" value={to} onChange={(e) => setTo(e.target.value)} className="w-52">
@@ -102,7 +101,7 @@ function CommentForm({ id }: { id: number }) {
           send.mutate({ body: body.trim() }, { onSuccess: () => setBody("") });
         }}
       >
-        <textarea aria-label="Comment" rows={2} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className={cn(inputClass, "h-auto py-2")} />
+        <Textarea aria-label="Comment" rows={2} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} />
         <Button type="submit" variant="secondary" disabled={!body.trim()} loading={send.isPending}>Add comment</Button>
       </form>
       {send.isError && <p role="alert" className="mt-2 text-sm text-danger">{send.error.message}</p>}

@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { Outlet, useLocation, useNavigationType } from "react-router";
 import { useMe } from "@/auth/session";
 import { ToolbarScope } from "@/components/ui/toolbar";
 import { StaleBanner } from "@/features/datacenter/Freshness";
@@ -12,6 +12,23 @@ import { visibleNav } from "./nav";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
+/** The page scrolls inside main, so the browser's own restoration does not apply: Back returns to where the reader was, a new page starts at its top. */
+function usePageScroll() {
+  const ref = useRef<HTMLElement>(null);
+  const kept = useRef(new Map<string, number>());
+  const { key, pathname } = useLocation();
+  const type = useNavigationType();
+  const place = useRef({ key, pathname });
+  useLayoutEffect(() => {
+    const from = place.current;
+    place.current = { key, pathname };
+    if (!ref.current || from.key === key) return;
+    if (type === "POP") ref.current.scrollTop = kept.current.get(key) ?? 0;
+    else if (from.pathname !== pathname) ref.current.scrollTop = 0;
+  }, [key, pathname, type]);
+  return { ref, onScroll: () => ref.current && kept.current.set(place.current.key, ref.current.scrollTop) };
+}
+
 export function AppShell() {
   const { data: me } = useMe();
   const collapsed = useUi((s) => s.sidebarCollapsed);
@@ -19,6 +36,7 @@ export function AppShell() {
   const mobileOpen = useUi((s) => s.mobileNavOpen);
   const setMobileOpen = useUi((s) => s.setMobileNavOpen);
   const { pathname } = useLocation();
+  const scroll = usePageScroll();
   const items = visibleNav(me?.capabilities ?? []);
 
   useEffect(() => setMobileOpen(false), [pathname, setMobileOpen]);
@@ -51,7 +69,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
+        <main id="main" {...scroll} tabIndex={-1} className="flex flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
           <StaleBanner />
           <ToolbarScope><Outlet /></ToolbarScope>
         </main>

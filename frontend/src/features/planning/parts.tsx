@@ -22,9 +22,9 @@ const STATUS_ICON: Record<Status, { icon: LucideIcon; color: string }> = {
   no_material_lines: { icon: CircleMinus, color: "text-neutral" },
 };
 
-export function StatusIcon({ status, className }: { status: Status; className?: string }) {
+export function StatusIcon({ status }: { status: Status }) {
   const { icon: Icon, color } = STATUS_ICON[status];
-  return <Icon className={cn("size-3.5 shrink-0", color, className)} strokeWidth={2.25} aria-hidden />;
+  return <Icon className={cn("size-3.5 shrink-0", color)} strokeWidth={2.25} aria-hidden />;
 }
 
 /** The state of an order or line: a coloured sign with its name. Things to do are filled badges instead. */
@@ -249,7 +249,7 @@ export function periodColumns<T extends MaterialBase & { periods: PeriodCell[] }
       header: m.label,
       group: h.label,
       family: { id: `period.${m.key}`, label: `${m.label} by period` },
-      width: 92,
+      width: 108,
       align: "right",
       hiddenByDefault: m.hidden,
       copy: (row) => row.periods[index]?.[m.key],

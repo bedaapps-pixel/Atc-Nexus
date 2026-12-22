@@ -29,7 +29,7 @@ import {
   usePublish,
   useUpload,
 } from "./api";
-import { IssuesTable, issueCodeLabel, SEVERITY_TONE, useIssueParams } from "./IssuesTable";
+import { IssueChips, IssuesTable, SEVERITY_TONE, useIssueParams } from "./IssuesTable";
 
 export const STATUS_TONE: Record<BatchStatus, "neutral" | "info" | "success" | "warning" | "danger" | "issue"> = {
   processing: "info",
@@ -528,19 +528,7 @@ function BatchIssues({ batch: b }: { batch: BatchDetail }) {
           )}
         </span>
       </div>
-      <ul className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
-        {b.issue_summary.map((i) => (
-          <li key={`${i.stage}-${i.severity}-${i.code}`}>
-            <button
-              type="button"
-              onClick={() => onChange("code", filters.code === i.code ? "" : i.code)}
-              className={cn("rounded-md border px-2 py-1 text-xs hover:bg-surface-2", filters.code === i.code ? "border-action font-medium" : "border-border")}
-            >
-              {issueCodeLabel(i.code)} <span className="num text-muted">{i.count.toLocaleString("en-US")}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <IssueChips counts={b.issue_summary} code={filters.code} onChange={onChange} className="border-b border-border px-4 py-3" />
       <IssuesTable query={issues} filters={filters} onChange={onChange} codes={b.issue_summary} caption="Validation report" />
     </Card>
   );
