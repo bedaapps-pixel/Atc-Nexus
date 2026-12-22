@@ -6,6 +6,7 @@ import { GRANT_LABEL, GRANTABLE, type GrantName, ROLE_LABEL, type Role, type Use
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
+import { PhotoField } from "@/features/settings/PhotoField";
 import { ApiError } from "@/lib/api";
 import { useCreateUser, useUpdateUser, type UserWithTemp } from "./api";
 
@@ -100,6 +101,11 @@ export function UserFormDialog({ open, onOpenChange, user, onCreated }: Props) {
             <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger sm:col-span-2">
               {error}
             </p>
+          )}
+          {user && (
+            <div className="sm:col-span-2">
+              <PhotoField key={user.id} name={user.full_name} photo={user.photo} userId={user.id} />
+            </div>
           )}
           {!user && (
             <Field label="Username" htmlFor="u-username" error={errors.username?.message}>

@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 export interface Person {
   id: number;
   full_name: string;
+  photo: string | null;
 }
 
 export interface Task {

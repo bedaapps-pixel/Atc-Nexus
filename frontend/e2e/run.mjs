@@ -445,7 +445,7 @@ try {
   await see(mobile.getByRole("list", { name: "Key figures" }), "the Overview works on a phone");
   ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and fits its width");
   await mobile.screenshot({ path: `${SHOTS}/overview-mobile.png`, fullPage: true });
-  for (const path of ["material-plan", "overlap-review", "shortages", "procurement", "tasks", "reports", "explorer", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings"]) {
+  for (const path of ["material-plan", "overlap-review", "shortages", "procurement", "tasks", "reports", "explorer", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings", "settings/errors"]) {
     await mobile.goto(`${BASE}/${path}`);
     await mobile.getByRole("heading", { level: 1 }).waitFor();
     await mobile.waitForLoadState("networkidle");
@@ -460,6 +460,49 @@ try {
   await see(mobile.getByRole("region", { name: "Report preview" }), "reports open on a phone");
   ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "without sideways page scrolling");
   await mobile.screenshot({ path: `${SHOTS}/reports-mobile.png` });
+
+  console.log("Profile photo");
+  await owner.goto(`${BASE}/settings`);
+  const onScreen = () => owner.locator('header img[src*="/photos/"]').first();
+  const picture = await owner.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 900; c.height = 600;
+    const g = c.getContext("2d");
+    g.fillStyle = "#2b6cb0"; g.fillRect(0, 0, 900, 600);
+    g.fillStyle = "#f6e05e"; g.beginPath(); g.arc(450, 300, 220, 0, 7); g.fill();
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await owner.getByLabel("Photo of Plant Owner").setInputFiles({ name: "me.svg", mimeType: "image/png", buffer: Buffer.from("<svg/>") });
+  await see(owner.getByText("Choose a JPEG, PNG or WebP picture."), "a file that is not a picture is refused");
+  await owner.getByLabel("Photo of Plant Owner").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(picture, "base64") });
+  await see(onScreen(), "a photo appears in the top bar");
+  ok(await onScreen().evaluate(async (img) => { await img.decode(); return img.naturalWidth === 256 && img.naturalHeight === 256; }), "as a small square");
+  await owner.screenshot({ path: `${SHOTS}/settings-photo.png` });
+  await owner.goto(`${BASE}/admin/users`);
+  await see(owner.locator('tbody img[src*="/photos/"]'), "and in the list of users");
+
+  console.log("Error monitoring");
+  await owner.goto(`${BASE}/settings`);
+  await owner.evaluate(() => setTimeout(() => { throw new RangeError("Browser check: value 12 is out of range"); }));
+  await owner.waitForResponse((r) => r.url().endsWith("/errors/browser") && r.status() === 204);
+  ok(consoleErrors.splice(0).length === 1, "a failure in the browser is sent");
+  await owner.reload();
+  await see(owner.getByText("1 open"), "Settings counts the open error");
+  await owner.getByRole("link", { name: "View errors" }).click();
+  await owner.getByRole("button", { name: "RangeError" }).click();
+  await see(owner.getByRole("dialog").getByText("Browser check: value 12 is out of range"), "its details open");
+  await owner.screenshot({ path: `${SHOTS}/error-detail.png` });
+  await owner.getByRole("button", { name: "Mark as resolved" }).click();
+  await see(owner.getByText("No open errors"), "and it can be resolved");
+  await owner.getByRole("button", { name: /^Notifications, / }).click();
+  await see(owner.getByText("A new error was recorded"), "administrators are notified");
+  await owner.keyboard.press("Escape");
+
+  console.log("Update of the site while it is open");
+  await owner.goto(`${BASE}/settings`);
+  await owner.route(/assets\/ActivityPage/, (r) => r.fulfill({ status: 404, body: "" }), { times: 1 });
+  await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Activity Log" }).click();
+  await see(owner.getByRole("cell", { name: "Error resolved" }), "a screen whose file is gone loads after one reload");
 
   console.log("Sign out");
   await owner.getByRole("button", { name: /Account menu/ }).click();

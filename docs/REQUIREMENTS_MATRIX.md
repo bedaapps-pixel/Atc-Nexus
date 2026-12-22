@@ -22,6 +22,9 @@
 | Bill of Material differences | C44 | `bom.bom_exceptions`, Data Quality | A51 | Done |
 | Advisory reallocation comparison | C35, A43 | `nexus_engine/advisory.py`, `apps/planning/transfers.py`, order details | `tests/engine/test_advisory.py`, `tests/api/test_transfers.py`, e2e | Done (added by the owner on 22 Dec 2026; MASTER §38 had left it out) |
 | Settings: profile, version, health, backup | MASTER §30 | `GET system`, `ProfileCard`, `SystemCard` | `test_system.py`, `settings.test.tsx` | Done |
+| Profile photo | Handover p.21, MASTER §4, §30 | `accounts/photos.py`, `PhotoField`, `Avatar` | `test_photos.py`, `photo.test.tsx`, e2e | Done |
+| Error monitoring, on the own server | MASTER §36 | `core/monitoring.py`, `views_errors.py`, `ErrorsPage`, `lib/monitor.ts` | `test_errors.py`, `errors.test.tsx`, e2e | Done |
+| Lazy loading of screens | MASTER §35 | `app/router.tsx`, `reloadForUpdate` | e2e | Done |
 | User and administration guides, release notes, known limitations | MASTER §41 | `USER_GUIDE.md`, `ADMIN_GUIDE.md`, `RELEASE_NOTES.md` | — | Done |
 | C43 verify supply | C43, Q5 | `allocation`, `DemandResult.supply_affected` | Test 7, undercount test | Done |
 | Procurement actions | MASTER §19 | `procurement.material_actions` | Annex D, cable, bushing | Done |

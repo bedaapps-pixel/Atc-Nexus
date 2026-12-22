@@ -109,7 +109,7 @@ Wrong data published, but the application is fine? Do not restore a backup: a Su
 |---|---|---|
 | Application | `curl -fsS https://nexus.plant.local/api/v1/health` every 5 minutes from the plant's monitoring | no answer, or not `"status":"ok"` |
 | Worker (imports, exports, clean-up) | `"worker"` in the same answer. The screens keep working without it | `"unavailable"` for 5 minutes: `docker compose restart worker` |
-| Errors | `docker compose logs --since 24h backend worker \| grep -E "ERROR\|Traceback"` | anything appears; the lines before it name the request |
+| Errors | Settings → System → View errors; Super Admins are notified. For the full log: `docker compose logs --since 24h backend worker \| grep -E "ERROR\|Traceback"` | anything appears; the lines before it name the request |
 | Disk | `df -h /var/lib/docker /var/backups` | above 80 % |
 | Backup | newest folder in `/var/backups/atc-nexus` | older than a day |
 

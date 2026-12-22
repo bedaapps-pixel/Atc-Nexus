@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from . import photos
 from .capabilities import Grant, Role
 from .models import User
 
@@ -9,13 +10,17 @@ THEMES = {"light", "dark", "system"}
 class UserSerializer(serializers.ModelSerializer):
     grants = serializers.SerializerMethodField()
     capabilities = serializers.SerializerMethodField()
+    photo = serializers.SerializerMethodField()
     role_label = serializers.CharField(source="get_role_display", read_only=True)
 
     class Meta:
         model = User
-        fields = ["id", "username", "full_name", "role", "role_label", "is_active", "must_change_password",
+        fields = ["id", "username", "full_name", "photo", "role", "role_label", "is_active", "must_change_password",
                   "position", "department", "email", "last_login", "date_joined", "updated_at",
                   "grants", "capabilities"]
+
+    def get_photo(self, obj):
+        return photos.url(obj)
 
     def get_grants(self, obj):
         return sorted(obj.grant_names)
