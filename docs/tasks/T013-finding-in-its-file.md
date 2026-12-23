@@ -15,4 +15,6 @@ The fault comes with the order it was found in.
 `test_t013_…` in `test_acceptance.py`
 
 ## Built
-Not yet.
+Before: both faults named the stock file and no order. After: the orders file, the row and the number.
+
+`test_t013_a_fault_of_the_orders_names_the_orders_file` failed before and passes now.

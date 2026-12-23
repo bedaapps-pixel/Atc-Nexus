@@ -522,3 +522,14 @@ def test_a_transfer_row_without_its_header_belongs_to_the_one_before():
     )
     assert [(r.ref, r.code) for r in p.receipts] == [("IN/1", "RM-01"), ("IN/1", "RM-02"), ("IN/2", "RM-01")]
     assert p.receipts[0].category == WIRE
+
+
+def test_t013_a_fault_of_the_orders_names_the_orders_file():
+    twin = run([order("A/00007", day(3), 5), order("B/00007", day(3), 5)], [stock(6)])
+    odd = run([order("P/MO/first", day(3), 5)], [stock(6)])
+    for p, kind, name in ((twin, "same_rank", "B/00007"), (odd, "no_rank", "P/MO/first")):
+        (f,) = (f for f in p.findings if f.kind == kind)
+        assert (f.role, f.ref, f.code) == ("orders", name, "RM-01")
+        assert f.row == next(r.order.row for r in p.orders if r.order.ref == name)
+    missing = run([order("P/MO/1", day(3), 5)], [stock(6, code="RM-02")])
+    assert [(f.role, f.code) for f in missing.findings if f.kind == "no_stock"] == [("stock", "RM-01")]

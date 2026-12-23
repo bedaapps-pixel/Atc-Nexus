@@ -69,8 +69,10 @@ def _pools(orders: list[Order], stock: dict[str, Stock], findings: list[Finding]
             pool.needs.append(Need(order, c))
     for (code, _), pool in pools.items():
         pool.unread = missing.get(code, 0)
-        pool.fault = _fault(pool)
-        if pool.fault:
+        pool.fault, order = _fault(pool)
+        if order:
+            findings.append(Finding(pool.fault or "", "orders", order.row, order.ref, code, pool.uom))
+        elif pool.fault:
             findings.append(Finding(pool.fault, "stock", pool.stock.row if pool.stock else None, "", code, pool.uom))
     return pools
 
@@ -83,23 +85,24 @@ def _compare_bom(order: Order, c: Component, findings: list[Finding]) -> None:
         findings.append(Finding("bom_other", "orders", c.row, order.ref, c.code, c.bom))
 
 
-def _fault(pool: Pool) -> Fault | None:
+def _fault(pool: Pool) -> tuple[Fault | None, Order | None]:
+    """What is wrong, and in which order when it is not the stock."""
     if not pool.stock:
-        return Fault.NO_STOCK
+        return Fault.NO_STOCK, None
     if not pool.stock.uom or pool.stock.on_hand is None or pool.stock.held is None:
-        return Fault.STOCK_VALUE
+        return Fault.STOCK_VALUE, None
     if pool.stock.uom != pool.uom:
-        return Fault.UNIT
+        return Fault.UNIT, None
     seen: dict[tuple, str] = {}
     for need in pool.needs:
         if need.qty <= 0:
             continue
         r = rank(need.order.ref)
         if r is None:
-            return Fault.NO_RANK
+            return Fault.NO_RANK, need.order
         if seen.setdefault((need.start, r), need.order.ref) != need.order.ref:
-            return Fault.SAME_RANK
-    return None
+            return Fault.SAME_RANK, need.order
+    return None, None
 
 
 def _receipts(
