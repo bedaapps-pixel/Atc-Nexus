@@ -31,9 +31,15 @@ async function fits(page: Page) {
   const wide = await page.getByRole("complementary").getByRole("table").evaluateAll((tables) => tables.filter((t) => t.parentElement!.scrollWidth > t.parentElement!.clientWidth + 1).map((t) => t.getAttribute("aria-label") ?? "a table"));
   expect(wide).toEqual([]);
 }
+/** Only a table, and the tabs above it, may be moved sideways: never the page, where a button could stand out of sight. */
+async function inside(page: Page, where: string) {
+  const wide = await page.locator(".nx-scroll, .hd-panel-body, .hd-dialog").evaluateAll((boxes) => boxes.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => `${b.className} is ${b.scrollWidth} wide in ${b.clientWidth}`));
+  expect(wide.map((w) => `${where}: ${w}`)).toEqual([]);
+}
 async function picture(page: Page, name: string) {
   await page.screenshot({ path: `pictures/${name}.jpg`, type: "jpeg", quality: 60 });
   await whole(page, name);
+  await inside(page, name);
 }
 /** What waits in the corner for a moment stands over nothing that is looked at here. */
 async function quiet(page: Page) {
@@ -195,15 +201,12 @@ test("works on a phone", async () => {
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
   await picture(page, "10-phone-material");
   await theme(page, "Dark");
-  console.log(`${Date.now() % 1e6} before 11-phone-material-dark`);
   await picture(page, "11-phone-material-dark");
   await readable(page, "phone, dark");
   await page.goto("/data");
   await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
-  console.log(`${Date.now() % 1e6} before 12-phone-data-dark`);
   await picture(page, "12-phone-data-dark");
   await theme(page, "Light");
-  console.log(`${Date.now() % 1e6} before 13-phone-data`);
   await picture(page, "13-phone-data");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/materials");

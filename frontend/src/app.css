@@ -4,6 +4,8 @@ body {
 }
 .nx-page {
   display: grid;
+  /* As wide as the screen and not as the widest table in it, which scrolls by itself. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--hd-space-6);
 }
 .nx-one {
@@ -26,6 +28,7 @@ body {
 }
 .nx-gap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--hd-space-4);
 }
 @media (min-width: 901px) {
