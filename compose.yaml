@@ -64,6 +64,13 @@ services:
   worker:
     <<: *app
     command: ["python", "manage.py", "work"]
+    healthcheck:
+      # A sign only this container writes: the one in the database could be from the worker before it.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/alive -mmin -2)\""]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
     depends_on:
       prepare: { condition: service_completed_successfully }
     mem_limit: 1536m

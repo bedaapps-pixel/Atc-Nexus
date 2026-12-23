@@ -67,6 +67,7 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
           NEXUS_SAMPLES="$RUNNER_TEMP/samples" npx playwright test
+      - run: ./scripts/try-worker.sh
       - run: ./scripts/try-backup.sh
       - if: always()
         run: docker compose -p nexus-try logs --no-color | tail -200

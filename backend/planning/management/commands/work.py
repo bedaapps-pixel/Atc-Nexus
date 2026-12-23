@@ -3,6 +3,7 @@
 import logging
 import signal
 import time
+from pathlib import Path
 
 from django.contrib.sessions.models import Session
 from django.core.management.base import BaseCommand
@@ -14,6 +15,7 @@ from planning.models import Site
 
 log = logging.getLogger("nexus.work")
 CLEAN_EVERY = 300
+ALIVE = Path("/tmp/alive")  # noqa: S108  read by the check of the container (compose.yaml)
 
 
 class Command(BaseCommand):
@@ -31,6 +33,7 @@ class Command(BaseCommand):
         while not self.stop:
             try:
                 Site.objects.filter(pk=1).update(worker_seen=timezone.now())
+                ALIVE.touch()
                 if batch := jobs.next_batch():
                     log.info("working out batch %s", batch.pk)
                     jobs.work_out(batch)

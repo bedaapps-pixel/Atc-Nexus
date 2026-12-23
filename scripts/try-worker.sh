@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Proves, on the stack of try.sh, that a worker that cannot run is noticed: the start must fail, although a worker
+# was seen a moment ago. Then the real one is put back, and the start must succeed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/try.env
+BROKEN=$(mktemp)
+trap 'rm -f "$BROKEN"' EXIT
+echo 'services: { worker: { command: ["python", "manage.py", "work", "--not-an-option"] } }' >"$BROKEN"
+if docker compose -f compose.yaml -f "$BROKEN" up -d --wait --wait-timeout 60 app worker 2>/dev/null; then
+  echo "A worker that dies at once was taken for a good one." >&2
+  exit 1
+fi
+echo "A dead worker fails the start."
+docker compose up -d --wait --wait-timeout 120 app worker
+echo "The real one passes."

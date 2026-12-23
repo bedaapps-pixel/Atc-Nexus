@@ -15,4 +15,6 @@ The worker's own container says whether it lives, from a sign that only it write
 `scripts/try-worker.sh`, part of the job `whole`
 
 ## Built
-Not yet.
+Before: a worker that ends at once passed, because the one before it was seen a moment ago. After: it stops the start.
+
+`scripts/try-worker.sh` said “A worker that dies at once was taken for a good one” before, and passes now. It runs in the job `whole`.

@@ -15,14 +15,7 @@ start() {
   git checkout --quiet --detach "$1"
   export NEXUS_VERSION=${1:0:12}
   docker compose build --quiet &&
-    docker compose up -d --wait --wait-timeout 180 &&
-    docker compose exec -T app python -c "
-import json, time, urllib.request as r
-for _ in range(30):
-    a = json.load(r.urlopen(r.Request('http://127.0.0.1:8000/api/health', headers={'X-Forwarded-Proto': 'https'}), timeout=5))
-    if a == {'ok': True, 'worker': 'ok'}: break
-    time.sleep(2)
-else: raise SystemExit('the worker is silent')"
+    docker compose up -d --wait --wait-timeout 180 # both the application and the worker have to say they are well
 }
 
 if running; then ./scripts/backup.sh; fi
