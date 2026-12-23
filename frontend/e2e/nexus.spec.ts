@@ -98,7 +98,7 @@ test("narrows by what is to be done, and the address keeps it", async () => {
 
 test("gives the same rows to Excel", async () => {
   const saved = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Excel" }).click();
+  await page.getByRole("button", { name: "Export" }).click();
   expect((await saved).suggestedFilename()).toMatch(/\.xlsx$/);
 });
 

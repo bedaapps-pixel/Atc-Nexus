@@ -141,3 +141,19 @@ it("T015: reads the plan again on the Materials page when somebody else publishe
   await userEvent.click(code);
   expect(await screen.findByText("RM-1 of the new plan")).toBeTruthy();
 });
+
+it("T016: writes to Excel exactly the rows that are on the screen, in their order", async () => {
+  answers["/api/materials.xlsx"] = [200, {}];
+  open("/materials?view=all");
+  const asked = () => JSON.parse(String(vi.mocked(fetch).mock.calls.filter(([u]) => u === "/api/materials.xlsx").at(-1)?.[1]?.body));
+  await screen.findByText("RM-2");
+  await userEvent.click(screen.getByTitle("Orders")); // the fewest first, as the person sorts it
+  await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
+  await waitFor(() => expect(asked()).toEqual({ revision: 1, months: 6, rows: [2, 1], shown: "All" }));
+  await userEvent.click(screen.getByRole("button", { name: "Filter: Orders" }));
+  await userEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox", { name: /^2/ }));
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
+  await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
+  await waitFor(() => expect(asked()).toMatchObject({ rows: [1], shown: "All, filtered by column" }));
+});

@@ -1,4 +1,3 @@
-import { FileSpreadsheet } from "lucide-react";
 import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, Tabs, useHadi, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, useState } from "react";
@@ -24,7 +23,6 @@ export function MaterialsView({ plan, onStop }: Props) {
   const { format } = useHadi();
   const toast = useToast();
   const [at, setAt] = useSearchParams();
-  const [exporting, setExporting] = useState(false);
   const [fault, setFault] = useState("");
   const view = VIEWS.find((v) => v === at.get("view")) ?? "short";
   const months = MONTHS.find((m) => String(m) === at.get("months")) ?? 6;
@@ -81,11 +79,9 @@ export function MaterialsView({ plan, onStop }: Props) {
     text && `“${text}”`,
   ].filter(Boolean).join(", ");
   const excel = (list: MaterialRow[]) => {
-    setExporting(true);
     setFault("");
-    materialsExcel(plan.revision, months, list.map((r) => r.n), shown)
-      .then(() => toast(`${format.count(list.length, MATERIALS)} written to Excel.`), (e: ApiError) => { setFault(e.message); onStop(e); })
-      .finally(() => setExporting(false));
+    materialsExcel(plan.revision, months, list.map((r) => r.n), shown + (list.length < rows.length ? ", filtered by column" : ""))
+      .then(() => toast(`${format.count(list.length, MATERIALS)} written to Excel.`), (e: ApiError) => { setFault(e.message); onStop(e); });
   };
 
   return (
@@ -115,7 +111,6 @@ export function MaterialsView({ plan, onStop }: Props) {
             actions={
               <>
                 <DataAge date={active.cutoff} today={plan.today} staleAfter={STALE_AFTER} />
-                <Button icon={<FileSpreadsheet />} busy={exporting} disabled={!rows.length} onClick={() => excel(rows)}>Excel</Button>
               </>
             }
           />
@@ -143,6 +138,7 @@ export function MaterialsView({ plan, onStop }: Props) {
             )
           }
           onOpen={(r) => set({ open: String(r.n) }, !open)}
+          onExport={rows.length ? excel : undefined}
           openKey={open ? String(open) : null}
           note={view === "short" ? "What runs short first comes first, then what the most orders wait for." : view === "all" ? undefined : CONDITION[view].means}
         />

@@ -15,4 +15,6 @@ The table itself hands over its rows.
 `pages.test.tsx`
 
 ## Built
-Not yet.
+Before: a table sorted by its orders was written to Excel in the order from before the sorting, and filtered rows stayed in. After: the rows and the order of the screen, and the notes say when a column was filtered.
+
+The page test failed before and passes now. The button is the table's own “Export” now, beside “Views” and “Columns”.
