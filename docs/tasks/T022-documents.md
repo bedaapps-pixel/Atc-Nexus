@@ -15,4 +15,4 @@ The next one who works here, and the test of everything that the owner asked for
 Read by the reviewer
 
 ## Built
-Not yet.
+`product.md`, `design.md`, `system.md`, `tests.md`, `release.md`, `hadi.md` and `build-log.md`. Every scenario A1 to A54 and I01 to I10 stands in `tests.md` with its test or the piece it belongs to.

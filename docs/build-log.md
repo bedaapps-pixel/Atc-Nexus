@@ -19,6 +19,8 @@ Found by the simplifying (T010 to T017), before anyone else had looked:
 
 Found by the two reviewers (T023 to T033): 38 findings. The ones of weight: a line without a category disappeared (T024), “Enough” while an order waited (T025), a day in the past to ask a supplier for (T026), another material in the open panel after a new plan (T027), a hold file with nothing in it stopped every upload (T029), a release that could not go back over a change of the tables (T032). Nearly all are of one kind: **the easy case was right, and nobody had written down the awkward ones.** A list of awkward cases for each task (two people at once, the same thing twice, an empty file, something that is gone tomorrow) would have caught them before the code.
 
+Found by comparing what the first comparison had left out: “Review hold” gave a figure that is not the one of the specification (T034). I had written “0 differences” over a comparison that did not cover the holds, the late deliveries and the checks. A comparison has to say what it does not compare.
+
 Found by the look at safety: every account could publish. The rule was in the plan; the command that makes accounts was not read against it.
 
 Found by testing the tests: 43 of 132 small faults put into the calculation were noticed by no test. The calculation was right at each of them.

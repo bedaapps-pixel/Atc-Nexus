@@ -11,6 +11,8 @@ This is a new application, written from the specification of 17 December 2026. T
 | `docs/system.md` | The rules with their numbers, the parts, the data, what protects it |
 | `docs/tests.md` | Every scenario of the specification, passed or waiting |
 | `docs/release.md` | The server, publishing, backup, the way back |
+| `docs/compare.md` | Every difference from the old Nexus, and the rule that decides it |
+| `docs/build-log.md` | What went wrong while building, and what should have caught it |
 | `docs/hadi.md` | What was decided, when and by whom |
 
 No planning data, supplier name or key belongs in this repository.

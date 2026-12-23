@@ -252,8 +252,8 @@ describe("T028: every sentence is true", () => {
     expect(screen.getByText(/Enough through the end of/)).toBeTruthy();
   });
   it("offers of a hold only what its release would really add", async () => {
-    await show({ onHand: 5, held: 20, opening: 0, actions: [{ kind: "hold", qty: 5 }] });
-    expect(screen.getByText(/If it is released, 5 KG more can be used at once/)).toBeTruthy();
+    await show({ onHand: 5, held: 20, opening: 0, actions: [{ kind: "buy", qty: 40 }, { kind: "hold", qty: 3 }] });
+    expect(screen.getByText(/If it is released, 5 KG more can be used at once. That covers 3 KG of what is missing/)).toBeTruthy();
   });
   it("does not speak of a plan in use when there is none", async () => {
     answers["/api/data"] = [200, { revision: 0, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null, published: [], working: true }];
@@ -413,4 +413,10 @@ describe("T031: the pages keep up with the person", () => {
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).toBe("/data");
   });
+});
+
+it("T034: does not alarm over a material that is not in the stock file and that nobody asks for", async () => {
+  answers["/api/materials/1"] = [200, { ...detail, fault: "no_stock", conditions: ["enough"], actions: [], shortFrom: null, waiting: 0, opening: null, onHand: null, needs: [], laterNeeds: 1 }];
+  open("/materials?open=RM-1|KG");
+  expect(await screen.findByText(/No order asks for it through the end of/)).toBeTruthy();
 });

@@ -41,6 +41,7 @@ export function MaterialPanel({ n, months, revision, onStop, onClose }: Props) {
 /** What is going on, in two sentences. */
 function Story({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
+  if (m.fault && m.conditions.includes("enough")) return <p>No order asks for it through the end of {format.month(m.months[m.months.length - 1]?.first)}. {FAULT[m.fault]}</p>;
   if (m.fault) return <Notice tone="unknown">{FAULT[m.fault]}</Notice>;
   const orders = m.waiting > 0 && ` ${format.count(m.waiting, ORDERS)} ${m.waiting === 1 ? "waits" : "wait"} for it.`;
   const last = m.months[m.months.length - 1];
@@ -65,6 +66,7 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
   const late = m.receipts.filter((r) => r.overdue && r.serves > 0);
   const slow = m.receipts.filter((r) => r.counted && r.late > 0);
   const first = m.needs.find((n) => n.uncovered > 0);
+  const covers = m.actions.find((a) => a.kind === "hold")?.qty;
   const lines: Record<string, ReactNode> = {
     check: (
       <>
@@ -97,7 +99,12 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
         ))}
       </>
     ),
-    hold: <span>{quantity(m.held)} {u} is on quality hold. If it is released, {quantity(m.actions.find((a) => a.kind === "hold")?.qty)} {u} more can be used at once.</span>,
+    hold: (
+      <span>
+        {quantity(m.held)} {u} is on quality hold. If it is released, {quantity(Math.max(0, m.onHand ?? 0) - (m.opening ?? 0))} {u} more can be used at once.
+        {covers ? ` That covers ${quantity(covers)} ${u} of what is missing.` : ""}
+      </span>
+    ),
   };
   return (
     <Section title="What to do" level={3}>

@@ -595,11 +595,21 @@ def test_t026_nobody_is_asked_for_a_day_that_has_passed():
     assert ask_for(day(3), CUTOFF) == day(2)
 
 
-def test_t028_a_hold_offers_what_its_release_adds():
-    p = run([order("MO/1", day(3), 9)], [stock(5, held=20)])
-    assert dict(advice(p).actions)[Action.HOLD] == 5
-    p = run([order("MO/1", day(3), 90)], [stock(50, held=20)])
-    assert dict(advice(p).actions)[Action.HOLD] == 20
+def test_t028_t034_a_hold_offers_what_of_it_would_cover_what_is_missing():
+    """The smaller of the two (page 14, “QC hold review”)."""
+    for on_hand, held, need_, says in ((50, 20, 90, 20), (50, 20, 35, 5), (5, 20, 9, 5), (50, 20, 30, "nothing")):
+        actions = dict(advice(run([order("MO/1", day(3), need_)], [stock(on_hand, held=held)])).actions)
+        assert actions.get(Action.HOLD, "nothing") == says, (on_hand, held, need_)
+    # Held while an order waits for an overdue delivery: to be looked at, and there is nothing below zero to cover.
+    p = run([order("MO/1", day(3), 9)], [stock(8, held=3)], [receipt(9, day(9, 11))])
+    assert dict(advice(p).actions)[Action.HOLD] is None
+
+
+def test_t034_a_fault_matters_when_an_order_of_these_months_asks():
+    later = run([order("MO/1", day(3, 12, 2027), 5)], [])
+    assert pool(later).fault and advice(later).conditions == [Condition.ENOUGH] and not advice(later).actions
+    for p in (run([order("MO/1", day(3), 5)], []), run([order("MO/1", day(3), line(None))], [])):
+        assert advice(p).conditions == [Condition.CHECK]
 
 
 def test_t028_a_transfer_that_is_over_is_not_called_unready():
@@ -801,12 +811,12 @@ def test_edge_the_hold_is_named_only_when_something_waits():
     held = stock(20, held=15)
 
     def hold(p):
-        return dict(advice(p).actions).get(Action.HOLD)
+        return dict(advice(p).actions).get(Action.HOLD, "nothing")
 
-    assert hold(run([order("MO/1", day(3), 5)], [held])) is None
-    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)])) == 15  # to buy
-    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9))])) == 15  # to bring forward
-    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9, 11))])) == 15  # to confirm
+    assert hold(run([order("MO/1", day(3), 5)], [held])) == "nothing"
+    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)])) == 1  # to buy
+    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9))])) is None  # to bring forward
+    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9, 11))])) is None  # to confirm
 
 
 def test_edge_a_difference_as_small_as_the_tolerance_is_none():

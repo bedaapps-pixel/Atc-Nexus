@@ -31,6 +31,16 @@ STATUS = {
 }
 
 
+TODO = {
+    "purchase": "buy",
+    "expedite": "advance",
+    "late": "confirm",
+    "qc_review": "hold",
+    "verify": "check",
+    "data_issue": "check",
+}
+
+
 def rows(folder: Path, name: str) -> list[dict[str, str]]:
     with (folder / name).open(encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
@@ -83,8 +93,8 @@ def main(files: Path, saved: Path, cutoff: date) -> int:
             ):
                 check(f"month {name}", (key, m.first), number(old[key][f"{m.first}:{name}"]), value)
         for action, quantity in advice.actions:
-            if action in (Action.BUY, Action.ADVANCE):
-                actions[action.value, key] = quantity or Decimal(0)
+            # Of a check the old kept no quantity that means the same: there it is only whether there is one.
+            actions[action.value, key] = Decimal(1) if action is Action.CHECK else quantity or Decimal(0)
 
     needs = {(n.order.ref, n.component.row): n for pool in p.pools.values() for n in pool.needs}
     for r in rows(saved, "demand_lines.csv"):
@@ -101,9 +111,11 @@ def main(files: Path, saved: Path, cutoff: date) -> int:
 
     before: dict[tuple[str, tuple[str, str]], Decimal] = {}
     for r in rows(saved, "actions_six_months.csv"):
-        if name := {"purchase": "buy", "expedite": "advance"}.get(r["action"]):
-            k = (name, (r["code"], r["uom"]))
-            before[k] = before.get(k, Decimal(0)) + Decimal(r["qty"])
+        name, k = TODO[r["action"]], (r["code"], r["uom"])
+        if name == "check":
+            before[name, k] = Decimal(1)
+        elif name == "hold" or Decimal(r["qty"]):  # a late delivery that no order hangs on stood there with zero
+            before[name, k] = before.get((name, k), Decimal(0)) + Decimal(r["qty"])
     for k in before.keys() | actions.keys():
         check(f"to {k[0]}", k[1], before.get(k), actions.get(k))
 

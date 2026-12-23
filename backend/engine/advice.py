@@ -48,6 +48,8 @@ def freed(on_hand: Decimal | None, opening: Decimal | None) -> Decimal | None:
 
 def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal | None) -> Advice:
     waiting = sum(m.waiting for m in months)
+    if fault and not unread and not any(m.demand for m in months):
+        return Advice([Condition.ENOUGH], [], None, None, waiting, False, months)  # nobody asks for it here
     if fault:
         return Advice([Condition.CHECK], [(Action.CHECK, None)], None, None, waiting, False, months)
     closing = [m.closing for m in months if m.closing is not None]
@@ -80,7 +82,8 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal |
         if buy > 0:
             actions.append((Action.BUY, buy))
     if freed and (buy > 0 or advance > 0 or used > 0):
-        actions.append((Action.HOLD, freed))
+        # What of it would cover the lowest month (page 14). It is worth a look also when nothing is below zero.
+        actions.append((Action.HOLD, min(-lowest, freed) if lowest < 0 else None))
     return Advice(conditions or [Condition.ENOUGH], actions, short_from, lowest, waiting, disputed, months)
 
 

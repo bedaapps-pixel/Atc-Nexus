@@ -113,7 +113,7 @@ test("gives the same rows to Excel", async () => {
   await page.getByRole("button", { name: "Export" }).click();
   const file = await saved;
   expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
-  const inFile = execFileSync("python3", ["-c", "import sys, openpyxl; print('\\n'.join(r[0].value for r in openpyxl.load_workbook(sys.argv[1])['Materials'].iter_rows(min_row=2)))", (await file.path())!], { encoding: "utf8" });
+  const inFile = execFileSync("python3", ["-c", "import sys, openpyxl; print('\\n'.join(r[0].value for r in openpyxl.load_workbook(open(sys.argv[1], 'rb'))['Materials'].iter_rows(min_row=2)))", (await file.path())!], { encoding: "utf8" });
   const onScreen = await page.getByRole("table", { name: "Materials: Runs short" }).locator("tbody tr > :first-child").allInnerTexts();
   expect(inFile.trim().split("\n")).toEqual(onScreen.map((t) => t.trim()).filter(Boolean));
   expect(onScreen.length).toBeGreaterThan(3);
