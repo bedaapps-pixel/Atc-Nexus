@@ -43,8 +43,13 @@ async function readable(page: Page, where: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
 }
-async function theme(page: Page, name: "Light" | "Dark") {
+/** On a phone the account stands behind the menu. */
+async function account(page: Page) {
+  if (page.viewportSize()!.width < 1024) await page.getByRole("button", { name: /menu/i }).first().click();
   await page.getByRole("button", { name: /Account of/ }).click();
+}
+async function theme(page: Page, name: "Light" | "Dark") {
+  await account(page);
   await page.getByRole("menuitem", { name }).click();
 }
 
@@ -182,12 +187,14 @@ test("works on a phone", async () => {
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
   await picture(page, "10-phone-material");
   await theme(page, "Dark");
+  if (await page.getByRole("dialog").isVisible()) await page.keyboard.press("Escape");
   await picture(page, "11-phone-material-dark");
   await readable(page, "phone, dark");
   await page.goto("/data");
   await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
   await picture(page, "12-phone-data-dark");
   await theme(page, "Light");
+  if (await page.getByRole("dialog").isVisible()) await page.keyboard.press("Escape");
   await picture(page, "13-phone-data");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/materials");
@@ -285,7 +292,8 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await picture(page, "31-phone-filters-dark");
   await page.keyboard.press("Escape");
   await page.goto("/materials");
-  await page.getByRole("button", { name: /Account of/ }).click();
+  await account(page);
+  await picture(page, "31b-phone-menu-dark");
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
   await picture(page, "32-phone-sign-in-dark");

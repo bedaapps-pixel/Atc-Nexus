@@ -292,7 +292,7 @@ function Others({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boo
   const columns: Column<Batch>[] = [
     { id: "cutoff", header: "Files of", kind: "date", value: (b) => b.cutoff, width: 130, filterable: false },
     { id: "published", header: "Published", value: (b) => b.publishedAt, cell: (b) => format.time(b.publishedAt), width: 190, filterable: false },
-    { id: "by", header: "By", value: (b) => b.publishedBy, width: 130, filterable: false },
+    { id: "by", header: "By", value: (b) => b.publishedBy, width: 140, filterable: false },
     { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 100, filterable: false },
     { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 110, filterable: false },
     ...(mayPublish
