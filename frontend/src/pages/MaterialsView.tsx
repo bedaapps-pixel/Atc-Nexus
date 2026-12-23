@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { materialsExcel, type ApiError, type Condition, type Data, type MaterialRow, type Materials } from "../api";
 import { useLoad } from "../hooks";
-import { inList, quantity } from "../quantity";
+import { inList } from "../quantity";
 import { ACTION, CONDITION, MATERIALS } from "../words";
 import { MaterialPanel } from "./MaterialPanel";
 
