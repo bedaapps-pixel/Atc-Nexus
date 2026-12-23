@@ -11,11 +11,12 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.http import FileResponse, HttpRequest, HttpResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.views.decorators.http import require_safe
+from psycopg import Cursor
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
@@ -51,7 +52,7 @@ def me(request):
     return _me(request)
 
 
-@call("POST", open_to_all=True)
+@call("POST", open_to_all=True, most=4096)  # anyone may send this, so many at once must cost nothing
 def sign_in(request):
     data = body(request)
     name, password = str(data.get("name", "")).strip()[:150], str(data.get("password", ""))
@@ -59,7 +60,6 @@ def sign_in(request):
     let_try(name, where)
     user = authenticate(request, username=name, password=password)
     if user is None:
-        SignInTry.objects.create(name=name, address=where)
         raise Stop(401, "wrong", "The name or the password is wrong.")
     SignInTry.objects.filter(name=name, address=where).delete()
     login(request, user)
@@ -80,8 +80,8 @@ def password(request):
     where = address(request)
     let_try(user.username, where)
     if not user.check_password(old):
-        SignInTry.objects.create(name=user.username, address=where)
         raise Stop(400, "old", "The present password is wrong.")
+    SignInTry.objects.filter(name=user.username, address=where).delete()
     if old == new:
         raise Stop(400, "new", "Choose a password you have not used here.")
     try:
@@ -138,9 +138,11 @@ def data(request):
     }
 
 
-@call("POST", publish=True)
+@call("POST", publish=True, most=settings.FILES_MAX * MAX_FILE + 1024 * 1024)
 def upload(request):
     files = request.FILES.getlist("files")
+    if request._stream._pos < request._stream.limit:  # cut off: the last file would be missing, and nobody told
+        raise Stop(400, "bad_request", "The files did not arrive whole. Send them again.")
     try:
         cutoff = date.fromisoformat(request.POST.get("cutoff", ""))
     except ValueError:
@@ -154,26 +156,31 @@ def upload(request):
     site = Site.objects.select_related("active").get(pk=1)
     if site.active and cutoff < site.active.cutoff:
         raise Stop(400, "cutoff", f"The plan in use is of {site.active.cutoff:%d %b %Y}. These files are older.")
-    read = [(f.name[:255], content := f.read(), hashlib.sha256(content).hexdigest()) for f in files]
+    digests = [hashlib.file_digest(f, "sha256").hexdigest() for f in files]
     if site.active and site.active.cutoff == cutoff:
         # The classification may be left out: the one of the plan in use is taken then.
         in_use = dict(site.active.files.values_list("digest", "role"))
-        sent = {digest for _, _, digest in read}
+        sent = set(digests)
         if sent <= in_use.keys() and all(role == REFERENCE for d, role in in_use.items() if d not in sent):
             raise Stop(409, "same", "These files are the plan in use already.")
     try:
         with transaction.atomic():
+            Site.objects.select_for_update().get(pk=1)  # one after the other: two at once do not fit into memory
             # An upload that was not published makes room. One that is being worked out does not.
             Batch.objects.filter(state__in=Batch.DROPPABLE).delete()
             batch = Batch.objects.create(cutoff=cutoff, uploaded_by=request.user)
-            for name, content, digest in read:
-                SourceFile.objects.create(batch=batch, name=name, data=content, digest=digest)
+            for f, digest in zip(files, digests, strict=True):
+                f.seek(0)
+                row = SourceFile.objects.create(batch=batch, name=f.name[:255], data=b"", digest=digest)
+                # Straight to the driver, as bytes. Django writes them out as letters: 300 MB of memory for 31.
+                with Cursor(connection.connection) as c:
+                    c.execute("update planning_sourcefile set data = %b where id = %s", (f.read(), row.pk))
             note(
                 request.user.username,
                 "uploaded",
                 str(batch.pk),
                 cutoff=str(cutoff),
-                files=[name for name, _, _ in read],
+                files=[f.name[:255] for f in files],
             )
     except IntegrityError:
         raise Stop(409, "busy", "Another upload is being worked out. Wait until it is done.") from None

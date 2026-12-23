@@ -69,6 +69,7 @@ jobs:
           NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test
       - run: ./scripts/try-worker.sh
       - run: ./scripts/try-backup.sh
+      - run: ./scripts/try-limits.sh
       - if: always()
         run: docker compose -p nexus-try logs --no-color | tail -200
         env: { NEXUS_DOMAIN: x, NEXUS_SECRET_KEY: x, POSTGRES_PASSWORD: x }

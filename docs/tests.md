@@ -22,10 +22,11 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 |---|---|---|
 | `backend/tests/test_acceptance.py` | The calculation and the reading of the files | `python -m pytest` in `backend` |
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
+| `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/e2e/nexus.spec.ts` | The whole, in a browser: 1440 wide, light and dark, a phone, readable by WCAG 2.2 AA | the job `whole` of the checks |
 | `python -m tools.sample FOLDER DATE 1200` | A plant of made-up size: 1,200 materials, long names | in `backend` |
-| `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh` | Releases that go wrong, a dead worker, a backup that brings all back | `scripts/…`, the last two after `try.sh` |
+| `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
 ## The scenarios of the specification

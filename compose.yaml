@@ -6,7 +6,7 @@ x-app: &app
   build: .
   init: true
   read_only: true
-  tmpfs: [/tmp]
+  tmpfs: ["/tmp:size=200m"] # it counts as memory: one upload of the largest files fits, and the rest of Nexus beside it
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   restart: unless-stopped

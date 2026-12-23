@@ -19,6 +19,28 @@ services:
       traefik.http.routers.nexus.tls: "true"
       traefik.http.routers.nexus.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.nexus.service: nexus
+      # Traefik takes a request in whole before it passes it on, so nobody who sends half of one and stops holds Nexus up.
+      # More than 128 KB it refuses itself, as Nexus does (DATA_UPLOAD_MAX_MEMORY_SIZE).
+      traefik.http.routers.nexus.middlewares: nexus-whole
+      traefik.http.middlewares.nexus-whole.buffering.maxRequestBodyBytes: "131072"
+      traefik.http.middlewares.nexus-whole.buffering.memRequestBodyBytes: "131072"
+      # Files go straight through: Nexus asks who sends them, and that they may, before it reads any.
+      traefik.http.routers.nexus-uploads.entrypoints: https
+      traefik.http.routers.nexus-uploads.rule: Host(`${NEXUS_DOMAIN}`) && Path(`/api/uploads`)
+      traefik.http.routers.nexus-uploads.priority: "1001"
+      traefik.http.routers.nexus-uploads.tls: "true"
+      traefik.http.routers.nexus-uploads.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.nexus-uploads.service: nexus
+      # Guessing passwords, from one address: twenty at once, then one a second.
+      traefik.http.routers.nexus-sign-in.entrypoints: https
+      traefik.http.routers.nexus-sign-in.rule: Host(`${NEXUS_DOMAIN}`) && Path(`/api/sign-in`)
+      traefik.http.routers.nexus-sign-in.priority: "1001"
+      traefik.http.routers.nexus-sign-in.tls: "true"
+      traefik.http.routers.nexus-sign-in.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.nexus-sign-in.middlewares: nexus-calm,nexus-whole
+      traefik.http.routers.nexus-sign-in.service: nexus
+      traefik.http.middlewares.nexus-calm.ratelimit.average: "1"
+      traefik.http.middlewares.nexus-calm.ratelimit.burst: "20"
       traefik.http.services.nexus.loadbalancer.server.port: "8000"
 
 networks:

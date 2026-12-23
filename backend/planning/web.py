@@ -12,7 +12,9 @@ from typing import Any
 from django.conf import settings
 from django.core.exceptions import SuspiciousOperation
 from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http.multipartparser import MultiPartParserError
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_protect
 
 from .models import Event, SignInTry, Site
 
@@ -20,7 +22,8 @@ log = logging.getLogger("nexus.web")
 
 SIGN_IN_WINDOW = timedelta(minutes=15)
 TRIES_FOR_NAME = 5  # from one address
-TRIES_FOR_ADDRESS = 20
+TRIES_FOR_ADDRESS = 20  # then each name has one
+UNREADABLE = "The request could not be read."
 
 
 class Stop(Exception):
@@ -31,10 +34,30 @@ class Stop(Exception):
         self.status, self.body = status, {"code": code, "message": words}
 
 
-def call(method: str, *, open_to_all: bool = False, new_password: bool = False, publish: bool = False):
-    """Every address of the API goes through here. What is not said to be open asks for a sign-in."""
+def readable(text: str) -> bool:
+    """The database takes no zero character, and half a letter (of a pair in UTF-16) can be written nowhere."""
+    return "\0" not in text and not any("\ud800" <= c <= "\udfff" for c in text)
+
+
+def call(
+    method: str,
+    *,
+    open_to_all: bool = False,
+    new_password: bool = False,
+    publish: bool = False,
+    most: int = settings.DATA_UPLOAD_MAX_MEMORY_SIZE,
+):
+    """Every address of the API goes through here. What is not said to be open asks for a sign-in.
+
+    Who asks and how much they send comes first. Then the form token is looked for, and that reads the whole request.
+    """
 
     def wrap(view: Callable[..., Any]):
+        @csrf_protect
+        def do(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+            answer = view(request, *args, **kwargs)
+            return answer if isinstance(answer, HttpResponse) else JsonResponse(answer, safe=False)
+
         @functools.wraps(view)
         def inner(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
             try:
@@ -48,15 +71,21 @@ def call(method: str, *, open_to_all: bool = False, new_password: bool = False, 
                         raise Stop(403, "new_password", "Choose your own password first.")
                     if publish and not user.may_publish:
                         raise Stop(403, "not_allowed", "Your account cannot change the plan.")
-                answer = view(request, *args, **kwargs)
-                response = answer if isinstance(answer, HttpResponse) else JsonResponse(answer, safe=False)
+                if int(request.META.get("CONTENT_LENGTH") or 0) > most:
+                    raise Stop(413, "too_large", "This is larger than Nexus takes: five files of 32 MB at most.")
+                if not all(map(readable, request.GET.values())):
+                    raise Stop(400, "bad_request", UNREADABLE)
+                response = do(request, *args, **kwargs)
             except Stop as e:
                 response = JsonResponse(e.body, status=e.status)
-            except SuspiciousOperation:
-                response = JsonResponse({"code": "bad_request", "message": "The request is too large."}, status=400)
+            except (SuspiciousOperation, MultiPartParserError, RecursionError):  # too many files, too deep, no form
+                response = JsonResponse({"code": "bad_request", "message": UNREADABLE}, status=400)
             except Exception:
                 log.exception("%s %s", request.method, request.path)
                 response = JsonResponse({"code": "fault", "message": "Nexus could not do that. Try again."}, status=500)
+            finally:
+                for handler in request.upload_handlers:  # what came of a file that was cut off would stay in /tmp
+                    handler.upload_interrupted()
             response["Cache-Control"] = "no-store"
             return response
 
@@ -68,17 +97,17 @@ def call(method: str, *, open_to_all: bool = False, new_password: bool = False, 
 def body(request: HttpRequest) -> dict[str, Any]:
     try:
         data = json.loads(request.body or b"{}")
-        if not isinstance(data, dict):
+        if not isinstance(data, dict) or not all(readable(v) for v in data.values() if isinstance(v, str)):
             raise ValueError
     except ValueError:
-        raise Stop(400, "bad_request", "The request could not be read.") from None
+        raise Stop(400, "bad_request", UNREADABLE) from None
     return data
 
 
 def whole(value: Any, name: str, least: int, most: int) -> int:
     try:
         n = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # the last one: Infinity
         n = least - 1
     if not least <= n <= most:
         raise Stop(400, "bad_request", f"“{name}” is a whole number from {least} to {most}.")
@@ -94,9 +123,14 @@ def address(request: HttpRequest) -> str:
 
 
 def let_try(name: str, where: str) -> None:
+    """Written down before the password is looked at, so that many at once count too. The right one takes it back.
+
+    Whoever has no wrong try of their own gets in, whatever others at the same address did."""
     recent = SignInTry.objects.filter(at__gt=timezone.now() - SIGN_IN_WINDOW, address=where)
-    if recent.count() >= TRIES_FOR_ADDRESS or recent.filter(name=name).count() >= TRIES_FOR_NAME:
+    own = recent.filter(name=name).count()
+    if own >= TRIES_FOR_NAME or (own and recent.count() >= TRIES_FOR_ADDRESS):
         raise Stop(429, "wait", "Too many tries. Wait a quarter of an hour, then try again.")
+    SignInTry.objects.create(name=name, address=where)
 
 
 def note(who: str, what: str, target: str = "", **detail: Any) -> None:

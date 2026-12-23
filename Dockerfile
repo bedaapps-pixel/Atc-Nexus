@@ -9,6 +9,8 @@ RUN npm run build
 
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 NEXUS_SITE=/app/site
+# Pieces of memory over 1 MB, as uploads take them, go back when they are done with. Otherwise each upload leaves some.
+ENV MALLOC_MMAP_THRESHOLD_=1048576
 WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
@@ -22,4 +24,5 @@ COPY --from=pages /pages/dist site
 RUN python -m whitenoise.compress --quiet site
 USER nexus
 EXPOSE 8000
-CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--timeout", "60", "--access-logfile", "-", "--no-control-socket"]
+# Threads are many because one that waits for half a request costs little. 2 x 45 is what a database of 100 connections allows.
+CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "45", "--timeout", "60", "--access-logfile", "-", "--no-control-socket"]

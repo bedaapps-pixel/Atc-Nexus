@@ -30,7 +30,7 @@ On the server, as root, in a folder of its own. The Nexus before this one in `/o
 7. `scripts/server/install.sh`: the two clocks, for new versions and for the backup of the night. `--take-away` removes them.
 8. In the repository, the variable `NEXUS_DOMAIN`, so that the check `live` asks the site.
 
-Look at before: that Traefik's network is called `coolify` and its resolver `letsencrypt`; that Traefik does not trust `X-Forwarded-For` from anywhere, because the count of wrong passwords goes by that address; that there is room on the disk for two images.
+Look at before: that Traefik's network is called `coolify` and its resolver `letsencrypt`; that Traefik does not trust `X-Forwarded-For` from anywhere, because the count of wrong passwords goes by that address; that there is room on the disk for two images; how long Traefik lets a request take to arrive (`respondingTimeouts.readTimeout` of its entry point, 60 seconds when nothing is said): five files of 31 MB need 21 Mbit/s for that.
 
 ## Beside the old Nexus, and in its place
 
@@ -63,4 +63,6 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 
 ## Tried, and not
 
-Tried: the image started, used, backed up, spoilt and restored in the checks; the releases that go wrong, and one that is cut off at each of its steps, played with a stand-in for docker (`scripts/try-release.sh`). **Not tried yet:** any of it on the plant's server.
+Tried: the image started, used, backed up, spoilt and restored in the checks; the releases that go wrong, and one that is cut off at each of its steps, played with a stand-in for docker (`scripts/try-release.sh`); requests that are too large, cut off or stop half way (`scripts/try-limits.sh`), and the lines of `compose.traefik.yaml` once by hand behind a Traefik 3.6. **Not tried yet:** any of it on the plant's server.
+
+Open: a flood from many addresses at once is stopped by neither Nexus nor these lines. While one address floods the sign-in, Traefik lets one try a second through for everybody there, and the page then says that Nexus does not answer.

@@ -116,12 +116,12 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel file
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_server (the road of an upload), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_server (the road of an upload), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/, words.ts, api.ts (everything that is asked of the server)
 frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
-scripts/             release, follow, backup, restore, lock; try-release, try-backup and try-worker prove them
+scripts/             release, follow, backup, restore, lock; try-release, try-backup, try-worker and try-limits prove them
 scripts/server/      install: what is done once on the server
 .github/workflows/   the checks; on the main branch they move `live` when all are green
 docs/                this
@@ -295,7 +295,8 @@ What is the same everywhere stands in the code: four days and the 25th in `engin
 ## What protects it
 
 - No figure is given without a sign-in. Open without one: the empty pages, signing in and out, “who am I”, and the health answer. Changing the plan needs the right to publish.
-- The session is kept as a digest: a copy of the database signs nobody in. It lasts eight hours. Too many wrong passwords wait a quarter of an hour.
+- The session is kept as a digest: a copy of the database signs nobody in. It lasts eight hours. Five wrong passwords for one name wait a quarter of an hour; after twenty from one address each name has one try there, and whoever has no wrong one of their own still gets in.
+- A request says how large it is, and is refused before it is read when that is too much: 4 KB to sign in, 128 KB elsewhere, five files of 32 MB for an upload, and those only after it is known who sends them and that they may. `/tmp` holds 200 MB, one upload of the largest files, and nothing stays there. Forty requests that stop half way keep nobody waiting; more than that Traefik holds back (`compose.traefik.yaml`).
 - The containers of the application run without rights of their own, with a disk they cannot write; that of the database must write. Only the application is on the network of the proxy.
 - Files are read in memory, by what is in them; formulas and errors in cells are refused; text in the Excel file is written as text.
 - Backups are encrypted. Without the key nobody opens one, the owner included.

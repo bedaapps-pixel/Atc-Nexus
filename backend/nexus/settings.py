@@ -41,7 +41,6 @@ MIDDLEWARE = [
     "django.middleware.gzip.GZipMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
 ]
 ROOT_URLCONF = "nexus.urls"
@@ -56,8 +55,8 @@ DATABASES = {
         "NAME": env("POSTGRES_DB", "nexus"),
         "USER": env("POSTGRES_USER", "nexus"),
         "PASSWORD": env("POSTGRES_PASSWORD", "nexus" if DEBUG else None),
-        "CONN_MAX_AGE": 60,
-        "CONN_HEALTH_CHECKS": True,
+        # A new one for each request: one that is kept also keeps the room of the largest file it ever sent.
+        "CONN_MAX_AGE": 0,
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -80,13 +79,14 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_REFERRER_POLICY = "same-origin"
 SECURE_HSTS_SECONDS = 31536000 if HTTPS else 0
 X_FRAME_OPTIONS = "DENY"
-# Traefik sends http on to https, and the other names of this domain are not ours to decide about.
-SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W008", "security.W021"]
+# Traefik sends http on to https, and the other names of this domain are not ours to decide about. W003: planning/web.py
+# asks for the form token, once it is known who sends and how much. A middleware would read everything before that.
+SILENCED_SYSTEM_CHECKS = ["security.W003", "security.W005", "security.W008", "security.W021"]
 
 # Five workbooks of at most 32 MB. Larger parts go to a temporary file, not to memory.
 FILES_MAX = 5
 DATA_UPLOAD_MAX_NUMBER_FILES = 20  # one more than five gets a sentence, a flood gets nothing
-DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 128 * 1024  # of everything else: enough for an Excel file of 20,000 materials
 
 LANGUAGE_CODE = "en"
 TIME_ZONE = "Asia/Riyadh"

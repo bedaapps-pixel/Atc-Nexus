@@ -5,6 +5,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 AWAY=$(mktemp -d)
 trap 'rm -rf "$AWAY"' EXIT
 umask 022
+export NEXUS_VERSION=of-the-shell # whoever sits there may have one: .env says which version it is
 export TMPDIR=$AWAY NOW=$AWAY/now GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
 mkdir "$NOW" "$AWAY/bin"
