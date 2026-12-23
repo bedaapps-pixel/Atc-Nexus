@@ -1,0 +1,51 @@
+/* Only what stands between the library's parts. Colours, corners and letters come from look.ts. */
+body {
+  margin: 0;
+}
+.nx-page {
+  display: grid;
+  gap: var(--hd-space-6);
+  max-inline-size: 1080px;
+}
+.nx-actions {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.nx-list {
+  display: grid;
+  gap: var(--hd-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-list > li {
+  display: grid;
+  gap: 2px;
+  padding-block-end: var(--hd-space-3);
+  border-block-end: 1px solid var(--hd-rule);
+}
+.nx-list > li:last-child {
+  padding-block-end: 0;
+  border: 0;
+}
+.nx-below {
+  color: var(--hd-danger);
+  font-weight: 700;
+}
+.nx-form {
+  display: grid;
+  gap: var(--hd-space-4);
+  max-inline-size: 560px;
+  justify-items: start;
+}
+.nx-form > * {
+  inline-size: 100%;
+}
+.nx-form > button {
+  inline-size: auto;
+}
+.nx-problems {
+  margin: var(--hd-space-2) 0 0;
+  padding-inline-start: var(--hd-space-5);
+}

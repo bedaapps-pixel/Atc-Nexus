@@ -1,0 +1,134 @@
+"""What every request passes through: who may do what, one shape of answer, and the headers."""
+
+from __future__ import annotations
+
+import functools
+import json
+import logging
+from collections.abc import Callable
+from datetime import timedelta
+from typing import Any
+
+from django.conf import settings
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.utils import timezone
+
+from .models import Event, SignInTry, Site
+
+log = logging.getLogger("nexus.web")
+
+SIGN_IN_WINDOW = timedelta(minutes=15)
+TRIES_FOR_NAME = 5  # from one address
+TRIES_FOR_ADDRESS = 20
+
+
+class Stop(Exception):
+    """An answer that is not the one that was asked for. `code` is for the page, `words` for the person."""
+
+    def __init__(self, status: int, code: str, words: str, **more: Any):
+        super().__init__(words)
+        self.status, self.body = status, {"code": code, "message": words, **more}
+
+
+def stale(revision: int) -> Stop:
+    return Stop(409, "stale", "The plan changed after this page was opened. It has been read again.", revision=revision)
+
+
+def call(method: str, *, open_to_all: bool = False, new_password: bool = False, publish: bool = False):
+    """Every address of the API goes through here. What is not said to be open asks for a sign-in."""
+
+    def wrap(view: Callable[..., Any]):
+        @functools.wraps(view)
+        def inner(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+            try:
+                if request.method != method:
+                    raise Stop(405, "method", "This address does not take that.")
+                user = request.user
+                if not open_to_all:
+                    if not user.is_authenticated:
+                        raise Stop(401, "sign_in", "Sign in to go on.")
+                    if user.must_change and not new_password:
+                        raise Stop(403, "new_password", "Choose your own password first.")
+                    if publish and not user.may_publish:
+                        raise Stop(403, "not_allowed", "Your account cannot change the plan.")
+                answer = view(request, *args, **kwargs)
+                response = answer if isinstance(answer, HttpResponse) else JsonResponse(answer, safe=False)
+            except Stop as e:
+                response = JsonResponse(e.body, status=e.status)
+            except Exception:
+                log.exception("%s %s", request.method, request.path)
+                response = JsonResponse({"code": "fault", "message": "Nexus could not do that. Try again."}, status=500)
+            response["Cache-Control"] = "no-store"
+            return response
+
+        return inner
+
+    return wrap
+
+
+def body(request: HttpRequest) -> dict[str, Any]:
+    try:
+        data = json.loads(request.body or b"{}")
+        if not isinstance(data, dict):
+            raise ValueError
+    except ValueError:
+        raise Stop(400, "bad_request", "The request could not be read.") from None
+    return data
+
+
+def whole(value: Any, name: str, least: int, most: int) -> int:
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        n = least - 1
+    if not least <= n <= most:
+        raise Stop(400, "bad_request", f"“{name}” is a whole number from {least} to {most}.")
+    return n
+
+
+def address(request: HttpRequest) -> str:
+    """The visitor's address, as the proxies that are ours wrote it. What a visitor wrote themselves is not believed."""
+    chain = [a.strip() for a in request.headers.get("X-Forwarded-For", "").split(",") if a.strip()]
+    if settings.PROXIES and len(chain) >= settings.PROXIES:
+        return chain[-settings.PROXIES][:45]
+    return request.META.get("REMOTE_ADDR", "")[:45]
+
+
+def too_many_tries(name: str, where: str) -> bool:
+    recent = SignInTry.objects.filter(at__gt=timezone.now() - SIGN_IN_WINDOW, address=where)
+    return recent.count() >= TRIES_FOR_ADDRESS or recent.filter(name=name).count() >= TRIES_FOR_NAME
+
+
+def note(who: str, what: str, target: str = "", **detail: Any) -> None:
+    Event.objects.create(who=who[:150], what=what, target=target[:200], detail=detail)
+
+
+def active(revision: Any = None) -> Site:
+    """The plan in use. A page that was opened on another one is told so, and nothing is mixed (p5)."""
+    site = Site.objects.select_related("active").get(pk=1)
+    if revision is not None and whole(revision, "revision", 0, 10**9) != site.revision:
+        raise stale(site.revision)
+    if site.active is None:
+        raise Stop(404, "no_plan", "No plan has been published yet.")
+    return site
+
+
+def csrf_failed(request: HttpRequest, reason: str = "") -> JsonResponse:
+    return JsonResponse({"code": "form", "message": "This page is out of date. Open it again."}, status=403)
+
+
+CSP = (
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "
+    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+)
+
+
+class Headers:
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]):
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        response = self.get_response(request)
+        response.headers.setdefault("Content-Security-Policy", CSP)
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        return response

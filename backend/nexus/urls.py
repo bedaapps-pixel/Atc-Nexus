@@ -1,0 +1,23 @@
+from django.urls import path, re_path
+
+from planning import views
+
+urlpatterns = [
+    path("api/me", views.me),
+    path("api/sign-in", views.sign_in),
+    path("api/sign-out", views.sign_out),
+    path("api/password", views.password),
+    path("api/revision", views.revision),
+    path("api/data", views.data),
+    path("api/uploads", views.upload),
+    path("api/uploads/<int:pk>/publish", views.publish),
+    path("api/uploads/<int:pk>/withdraw", views.withdraw),
+    path("api/plans/<int:pk>/use", views.use_again),
+    path("api/findings", views.findings),
+    path("api/materials", views.materials),
+    path("api/materials.xlsx", views.materials_excel),
+    path("api/materials/<int:n>", views.material),
+    path("api/health", views.health),
+    re_path(r"^api/(?P<rest>.*)$", views.unknown),
+    re_path(r"^.*$", views.page),
+]

@@ -1,0 +1,27 @@
+# Added to compose.yaml on a server whose Traefik already answers on ports 80 and 443 (COMPOSE_FILE in .env).
+services:
+  app:
+    ports: !reset []
+    networks: [default, proxy]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-coolify}
+      traefik.http.middlewares.nexus-https.redirectscheme.scheme: https
+      traefik.http.routers.nexus-http.entrypoints: http
+      traefik.http.routers.nexus-http.rule: Host(`${NEXUS_DOMAIN}`)
+      traefik.http.routers.nexus-http.middlewares: nexus-https
+      traefik.http.routers.nexus-http.service: nexus
+      traefik.http.routers.nexus.entrypoints: https
+      traefik.http.routers.nexus.rule: Host(`${NEXUS_DOMAIN}`)
+      # Above the first Nexus while it still runs; when this one is taken away, that one answers again.
+      traefik.http.routers.nexus.priority: "1000"
+      traefik.http.routers.nexus-http.priority: "1000"
+      traefik.http.routers.nexus.tls: "true"
+      traefik.http.routers.nexus.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.nexus.service: nexus
+      traefik.http.services.nexus.loadbalancer.server.port: "8000"
+
+networks:
+  proxy:
+    external: true
+    name: ${TRAEFIK_NETWORK:-coolify}

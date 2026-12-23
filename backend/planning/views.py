@@ -1,0 +1,314 @@
+"""The addresses the pages call. They check, then hand over: the figures come from `store`, the work from `jobs`."""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+from django.conf import settings
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.http import FileResponse, HttpRequest, HttpResponse
+from django.middleware.csrf import get_token
+from django.utils import timezone
+from django.views.decorators.http import require_safe
+
+from engine.rules import MAX_MONTHS
+from engine.workbooks import MAX_FILE
+
+from . import store
+from .excel import materials_book
+from .models import Batch, Finding, SignInTry, Site, SourceFile
+from .web import Stop, active, address, body, call, note, stale, too_many_tries, whole
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+FINDINGS_SHOWN = 500
+
+# ------------------------------------------------------------------ the person
+
+
+def _me(request: HttpRequest) -> dict[str, Any]:
+    user = request.user
+    return {
+        "csrf": get_token(request),
+        "user": {
+            "name": user.username,
+            "fullName": user.first_name or user.username,
+            "mustChange": user.must_change,
+            "mayPublish": user.may_publish,
+        }
+        if user.is_authenticated
+        else None,
+    }
+
+
+@call("GET", open_to_all=True)
+def me(request):
+    return _me(request)
+
+
+@call("POST", open_to_all=True)
+def sign_in(request):
+    data = body(request)
+    name, password = str(data.get("name", "")).strip()[:150], str(data.get("password", ""))
+    where = address(request)
+    if too_many_tries(name, where):
+        raise Stop(429, "wait", "Too many tries. Wait a quarter of an hour, then try again.")
+    user = authenticate(request, username=name, password=password)
+    if user is None:
+        SignInTry.objects.create(name=name, address=where)
+        raise Stop(401, "wrong", "The name or the password is wrong.")
+    SignInTry.objects.filter(name=name, address=where).delete()
+    login(request, user)
+    note(user.username, "signed_in")
+    return _me(request)
+
+
+@call("POST", open_to_all=True)
+def sign_out(request):
+    logout(request)
+    return _me(request)
+
+
+@call("POST", new_password=True)
+def password(request):
+    data, user = body(request), request.user
+    old, new = str(data.get("old", "")), str(data.get("new", ""))
+    where = address(request)
+    if too_many_tries(user.username, where):
+        raise Stop(429, "wait", "Too many tries. Wait a quarter of an hour, then try again.")
+    if not user.check_password(old):
+        SignInTry.objects.create(name=user.username, address=where)
+        raise Stop(400, "old", "The present password is wrong.")
+    if old == new:
+        raise Stop(400, "new", "Choose a password you have not used here.")
+    try:
+        validate_password(new, user)
+    except ValidationError as e:
+        raise Stop(400, "new", " ".join(e.messages)) from None
+    user.set_password(new)  # every other session of the account ends with this
+    user.must_change = False
+    user.save(update_fields=["password", "must_change"])
+    update_session_auth_hash(request, user)
+    note(user.username, "changed_password")
+    return _me(request)
+
+
+# ------------------------------------------------------------------ the data
+
+
+def _batch(b: Batch, site: Site) -> dict[str, Any]:
+    return {
+        "id": b.pk,
+        "state": b.state,
+        "cutoff": b.cutoff,
+        "uploadedBy": b.uploaded_by.first_name or b.uploaded_by.username,
+        "uploadedAt": b.uploaded_at,
+        "publishedBy": (b.published_by.first_name or b.published_by.username) if b.published_by else None,
+        "publishedAt": b.published_at,
+        "inUse": b.pk == site.active_id,
+        "problems": b.problems,
+        "summary": b.summary,
+        "files": [
+            {"role": f.role, "name": f.name, "rows": f.rows, "kept": f.kept}
+            for f in b.files.defer("data").order_by("pk")
+        ],
+    }
+
+
+@call("GET")
+def revision(request):
+    return {"revision": Site.objects.values_list("revision", flat=True).get(pk=1)}
+
+
+@call("GET")
+def data(request):
+    site = Site.objects.get(pk=1)
+    batches = Batch.objects.select_related("uploaded_by", "published_by")
+    upload = batches.exclude(state=Batch.State.PUBLISHED).order_by("-pk").first()
+    seen = site.worker_seen
+    return {
+        "revision": site.revision,
+        "today": timezone.localdate(),
+        "upload": upload and _batch(upload, site),
+        "published": [
+            _batch(b, site) for b in batches.filter(state=Batch.State.PUBLISHED).order_by("-published_at")[:11]
+        ],
+        "working": bool(seen and seen > timezone.now() - timedelta(minutes=5)),
+    }
+
+
+@call("POST", publish=True)
+def upload(request):
+    files = request.FILES.getlist("files")
+    try:
+        cutoff = date.fromisoformat(request.POST.get("cutoff", ""))
+    except ValueError:
+        raise Stop(400, "cutoff", "Choose the day the files were taken from Odoo.") from None
+    if cutoff > timezone.localdate():
+        raise Stop(400, "cutoff", "The day of the files cannot be after today.")
+    if not 4 <= len(files) <= settings.FILES_MAX:
+        raise Stop(400, "files", "Four files are needed, and a fifth only when the classification changed.")
+    if any(f.size > MAX_FILE for f in files):
+        raise Stop(400, "files", "A file is larger than 32 MB.")
+    site = Site.objects.select_related("active").get(pk=1)
+    if site.active and cutoff < site.active.cutoff:
+        raise Stop(400, "cutoff", f"The plan in use is of {site.active.cutoff:%d %b %Y}. These files are older.")
+    read = [(f.name[:255], f.read()) for f in files]
+    digests = {hashlib.sha256(d).hexdigest() for _, d in read}
+    if site.active and site.active.cutoff == cutoff:
+        same = set(site.active.files.filter(kept=False).values_list("digest", flat=True))
+        if same == digests:
+            raise Stop(409, "same", "These files are the plan in use already.")
+    try:
+        with transaction.atomic():
+            # An upload that was not published makes room. One that is being worked out does not.
+            Batch.objects.filter(state=Batch.State.READY).delete()
+            batch = Batch.objects.create(cutoff=cutoff, uploaded_by=request.user)
+            for name, content in read:
+                SourceFile.objects.create(
+                    batch=batch, name=name, data=content, digest=hashlib.sha256(content).hexdigest()
+                )
+            note(request.user.username, "uploaded", str(batch.pk), cutoff=str(cutoff), files=[n for n, _ in read])
+    except IntegrityError:
+        raise Stop(409, "busy", "Another upload is being worked out. Wait until it is done.") from None
+    return {"id": batch.pk}
+
+
+def _locked(request: HttpRequest) -> Site:
+    """The one place where the plan in use changes. Two people cannot change it at once."""
+    site = Site.objects.select_for_update().get(pk=1)
+    if whole(body(request).get("revision"), "revision", 0, 10**9) != site.revision:
+        raise stale(site.revision)
+    return site
+
+
+@call("POST", publish=True)
+def publish(request, pk: int):
+    with transaction.atomic():
+        site = _locked(request)
+        batch = Batch.objects.select_for_update().filter(pk=pk, state=Batch.State.READY).first()
+        if batch is None:
+            raise Stop(409, "gone", "This upload is no longer waiting. It was published, or its hour has passed.")
+        batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
+        batch.save(update_fields=["state", "published_by", "published_at"])
+        return _use(request, site, batch, "published")
+
+
+@call("POST", publish=True)
+def use_again(request, pk: int):
+    """Goes back to a plan that was published before. Accounts and history are not touched (p5)."""
+    with transaction.atomic():
+        site = _locked(request)
+        batch = Batch.objects.filter(pk=pk, state=Batch.State.PUBLISHED).first()
+        if batch is None:
+            raise Stop(404, "gone", "That plan is no longer kept.")
+        if batch.pk == site.active_id:
+            raise Stop(409, "same", "That plan is in use already.")
+        return _use(request, site, batch, "used_again")
+
+
+def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str, Any]:
+    before = site.active_id
+    site.active, site.revision = batch, site.revision + 1
+    site.save(update_fields=["active", "revision"])
+    note(request.user.username, what, str(batch.pk), before=before, revision=site.revision)
+    return {"revision": site.revision}
+
+
+@call("POST", publish=True)
+def withdraw(request, pk: int):
+    """Drops an upload that was not published."""
+    droppable = [Batch.State.READY, Batch.State.REFUSED, Batch.State.FAILED]
+    if not Batch.objects.filter(pk=pk, state__in=droppable).delete()[0]:
+        raise Stop(409, "gone", "This upload cannot be dropped now.")
+    note(request.user.username, "withdrew", str(pk))
+    return {}
+
+
+@call("GET")
+def findings(request):
+    site = active(request.GET.get("revision"))
+    rows = Finding.objects.filter(batch=site.active_id, kind=request.GET.get("kind", "")).order_by("n")
+    return {
+        "total": rows.count(),
+        "rows": list(rows.values("n", "role", "row", "ref", "code", "detail")[:FINDINGS_SHOWN]),
+    }
+
+
+# ------------------------------------------------------------------ the materials
+
+
+@call("GET")
+def materials(request):
+    site = active(request.GET.get("revision"))
+    months = whole(request.GET.get("months", store.DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    return {
+        "revision": site.revision,
+        "cutoff": site.active.cutoff,
+        "publishedAt": site.active.published_at,
+        "months": [m.first for m in store.lines(site.active_id, months)[0].advice.months]
+        if store.lines(site.active_id, months)
+        else [],
+        "rows": store.material_rows(site.active_id, months),
+    }
+
+
+@call("GET")
+def material(request, n: int):
+    site = active(request.GET.get("revision"))
+    months = whole(request.GET.get("months", store.DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    detail = store.material_detail(site.active, n, months)
+    if detail is None:
+        raise Stop(404, "gone", "This material is not in the plan.")
+    return detail
+
+
+@call("POST")
+def materials_excel(request):
+    """The rows on the screen, in the order they stand there, from the same figures."""
+    data = body(request)
+    site = active(data.get("revision", -1))
+    months = whole(data.get("months"), "months", 1, MAX_MONTHS)
+    wanted = data.get("rows")
+    by_n = {x.n: x for x in store.lines(site.active_id, months)}
+    good = isinstance(wanted, list) and all(type(n) is int and n in by_n for n in wanted)
+    if not good or len(set(wanted)) != len(wanted):
+        raise Stop(400, "bad_request", "The list of materials could not be read.")
+    shown = str(data.get("shown", ""))[:300]
+    content = materials_book([by_n[n] for n in wanted], site, months, shown, request.user)
+    note(request.user.username, "exported", "materials", revision=site.revision, rows=len(wanted), shown=shown)
+    response = HttpResponse(content, content_type=XLSX)
+    response["Content-Disposition"] = f'attachment; filename="Nexus materials {site.active.cutoff}.xlsx"'
+    return response
+
+
+# ------------------------------------------------------------------ the rest
+
+
+@call("GET", open_to_all=True)
+def health(request):
+    """For the server that watches: the database answers, and the worker was seen."""
+    seen = Site.objects.values_list("worker_seen", flat=True).get(pk=1)
+    alive = bool(seen and seen > timezone.now() - timedelta(minutes=5))
+    return {"ok": True, "worker": "ok" if alive else "silent"}
+
+
+@call("GET", open_to_all=True)
+def unknown(request, rest: str = ""):
+    raise Stop(404, "unknown", "There is nothing at this address.")
+
+
+@require_safe
+def page(request):
+    """Every address that is not the API is a page of the application."""
+    index = Path(settings.SITE) / "index.html"
+    if not index.is_file():
+        return HttpResponse("The pages are not built.", status=503, content_type="text/plain")
+    response = FileResponse(index.open("rb"), content_type="text/html; charset=utf-8")
+    response["Cache-Control"] = "no-cache"
+    return response

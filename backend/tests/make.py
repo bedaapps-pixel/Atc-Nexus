@@ -1,4 +1,5 @@
 """Small made-up plans for the tests. No name or figure here is the company's."""
+
 from __future__ import annotations
 
 import io
@@ -25,7 +26,16 @@ def line(qty, code="RM-01", uom="KG", category=WIRE, row=None, bom=None) -> Comp
     return Component(row or next(_row), code, f"Name of {code}", category, uom, d(qty), code if bom is None else bom)
 
 
-def order(ref, start, *lines, state="Confirmed", category="Finished Good / TX", product="[FG-X] Test assembly", so="S-1", source="") -> Order:
+def order(
+    ref,
+    start,
+    *lines,
+    state="Confirmed",
+    category="Finished Good / TX",
+    product="[FG-X] Test assembly",
+    so="S-1",
+    source="",
+) -> Order:
     lines = [line(x) if isinstance(x, (int, float, str)) else x for x in lines]
     return Order(next(_row), ref, category, product, start, state, d(1), "PC", so, source, lines)
 
@@ -34,8 +44,32 @@ def stock(on_hand, held=0, incoming=None, code="RM-01", uom="KG") -> Stock:
     return Stock(next(_row), code, f"Name of {code}", WIRE, uom, d(on_hand), d(incoming), d(held))
 
 
-def receipt(qty, scheduled, code="RM-01", uom="KG", status="Ready", source="Partner Locations/Vendors", to="RM01/Input", ref="IN/1") -> Receipt:
-    return Receipt(next(_row), ref, source, to, "PO-01", scheduled, status, "Test Vendor", "Saudi Arabia", WIRE, code, f"Name of {code}", d(qty), uom)
+def receipt(
+    qty,
+    scheduled,
+    code="RM-01",
+    uom="KG",
+    status="Ready",
+    source="Partner Locations/Vendors",
+    to="RM01/Input",
+    ref="IN/1",
+) -> Receipt:
+    return Receipt(
+        next(_row),
+        ref,
+        source,
+        to,
+        "PO-01",
+        scheduled,
+        status,
+        "Test Vendor",
+        "Saudi Arabia",
+        WIRE,
+        code,
+        f"Name of {code}",
+        d(qty),
+        uom,
+    )
 
 
 def run(orders, stocks, receipts=(), cutoff=CUTOFF, references=()):
@@ -104,30 +138,84 @@ def book(columns, rows, name="Sheet1", formula=None) -> bytes:
     return out.getvalue()
 
 
-def order_row(ref=None, start=None, qty=None, code="RM-01", uom="KG", category=WIRE, state="Confirmed", so="S-A", product="[FG-X] Test assembly", kind="Finished Good / TX", source=None):
+def order_row(
+    ref=None,
+    start=None,
+    qty=None,
+    code="RM-01",
+    uom="KG",
+    category=WIRE,
+    state="Confirmed",
+    so="S-A",
+    product="[FG-X] Test assembly",
+    kind="Finished Good / TX",
+    source=None,
+):
     r = {}
     if ref:
-        r |= {"Reference": ref, "Product Category": kind, "Product": product, "Start": start, "State": state, "SO Line Serial No": so, "Quantity To Produce": 1, "Product Unit of Measure": "PC", "Source": source}
+        r |= {
+            "Reference": ref,
+            "Product Category": kind,
+            "Product": product,
+            "Start": start,
+            "State": state,
+            "SO Line Serial No": so,
+            "Quantity To Produce": 1,
+            "Product Unit of Measure": "PC",
+            "Source": source,
+        }
     if code is not None or qty is not None:
-        r |= {"Components/Product/Product Category": category, "Components/Product/Internal Reference": code, "Components/Product/Name": "Test wire", "Components/Real Quantity": qty, "Components/UoM": uom}
+        r |= {
+            "Components/Product/Product Category": category,
+            "Components/Product/Internal Reference": code,
+            "Components/Product/Name": "Test wire",
+            "Components/Real Quantity": qty,
+            "Components/UoM": uom,
+        }
     return r
 
 
 def stock_row(code, qty, incoming=0, uom="KG", free=0):
-    return {"Product Category": WIRE, "Internal Reference": code, "Name": "Test wire", "Quantity On Hand": qty, "Unit of Measure": uom, "Incoming": incoming, "Free To Use Quantity": free}
+    return {
+        "Product Category": WIRE,
+        "Internal Reference": code,
+        "Name": "Test wire",
+        "Quantity On Hand": qty,
+        "Unit of Measure": uom,
+        "Incoming": incoming,
+        "Free To Use Quantity": free,
+    }
 
 
 def receipt_row(ref=None, scheduled=None, qty=0, code="RM-01", uom="KG", status="Ready"):
-    r = {"Operations/Product Category": WIRE, "Operations/Product/Internal Reference": code, "Operations/Product/Name": "Test wire", "Operations/Quantity": qty, "Operations/Unit of Measure": uom}
+    r = {
+        "Operations/Product Category": WIRE,
+        "Operations/Product/Internal Reference": code,
+        "Operations/Product/Name": "Test wire",
+        "Operations/Quantity": qty,
+        "Operations/Unit of Measure": uom,
+    }
     if ref:
-        r |= {"Reference": ref, "Source Location": "Partner Locations/Vendors", "Destination Location": "RM01/Input", "Source Document": "PO-01", "Scheduled Date": scheduled, "Status": status, "Contact": "Test Vendor", "Contact/Country": "Saudi Arabia"}
+        r |= {
+            "Reference": ref,
+            "Source Location": "Partner Locations/Vendors",
+            "Destination Location": "RM01/Input",
+            "Source Document": "PO-01",
+            "Scheduled Date": scheduled,
+            "Status": status,
+            "Contact": "Test Vendor",
+            "Contact/Country": "Saudi Arabia",
+        }
     return r
 
 
 def fixture(**change) -> dict[str, bytes]:
     """The example of page 41, as files. A key replaces the rows of one file."""
     rows = {
-        "orders": [order_row("P/PCON/00001", date(2026, 12, 3), 8, so="S-A"), order_row("P/MO/00002", date(2026, 12, 5), 7, so="S-B")],
+        "orders": [
+            order_row("P/PCON/00001", date(2026, 12, 3), 8, so="S-A"),
+            order_row("P/MO/00002", date(2026, 12, 5), 7, so="S-B"),
+        ],
         "stock": [stock_row("RM-01", 12, 6), stock_row("RM-02", 0, 0)],
         "hold": [stock_row("RM-01", 2)],
         "receipts": [receipt_row("TEST/IN/01", date(2026, 12, 6), 4), receipt_row(None, None, 2)],

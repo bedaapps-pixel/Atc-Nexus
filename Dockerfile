@@ -1,0 +1,23 @@
+# One image: the pages are built first, then served by the same program that answers them.
+FROM node:22-alpine AS pages
+WORKDIR /pages
+COPY frontend/package.json frontend/package-lock.json ./
+COPY frontend/vendor vendor
+RUN npm ci --no-audit --no-fund
+COPY frontend .
+RUN npm run build
+
+FROM python:3.13-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 NEXUS_SITE=/app/site
+WORKDIR /app
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
+ && useradd --system --no-create-home --shell /usr/sbin/nologin nexus
+COPY backend/manage.py .
+COPY backend/engine engine
+COPY backend/nexus nexus
+COPY backend/planning planning
+COPY --from=pages /pages/dist site
+USER nexus
+EXPOSE 8000
+CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--timeout", "60", "--access-logfile", "-"]

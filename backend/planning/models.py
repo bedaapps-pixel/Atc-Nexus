@@ -1,0 +1,200 @@
+"""What is kept. A batch is one upload with everything worked out from it; it never changes after it is ready.
+
+The rows of a batch are found by (batch, n). `n` is the row's place in its own list, given by the calculation, so the
+whole batch is written in one go and points to itself without looking anything up.
+"""
+
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class User(AbstractUser):
+    must_change = models.BooleanField(default=True)  # a temporary password, good for one thing only
+
+    @property
+    def may_publish(self) -> bool:
+        return self.is_superuser
+
+
+class SignInTry(models.Model):
+    name = models.CharField(max_length=150)
+    address = models.CharField(max_length=45)
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class Batch(models.Model):
+    class State(models.TextChoices):
+        WAITING = "waiting"
+        WORKING = "working"
+        REFUSED = "refused"  # the files have to be put right
+        FAILED = "failed"  # the fault is ours
+        READY = "ready"  # worked out, and waiting for a person to look
+        PUBLISHED = "published"
+
+    state = models.CharField(max_length=10, choices=State, default=State.WAITING)
+    cutoff = models.DateField()
+    uploaded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    ready_at = models.DateTimeField(null=True)
+    published_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", null=True)
+    published_at = models.DateTimeField(null=True, db_index=True)
+    tries = models.PositiveSmallIntegerField(default=0)
+    problems = models.JSONField(default=list)
+    summary = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [  # noqa: RUF012
+            # Two uploads at once would each be compared with the same plan, and the second would hide the first.
+            models.UniqueConstraint(
+                models.Value(1), condition=models.Q(state__in=["waiting", "working", "ready"]), name="one_open_batch"
+            )
+        ]
+
+
+class SourceFile(models.Model):
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="files")
+    role = models.CharField(max_length=10, blank=True)
+    name = models.CharField(max_length=255)
+    digest = models.CharField(max_length=64)
+    rows = models.PositiveIntegerField(null=True)
+    data = models.BinaryField()
+    kept = models.BooleanField(default=False)  # the classification of the batch before, not a file of this upload
+
+
+class Site(models.Model):
+    """One row. `active` is the plan everyone sees, and the revision grows with every change of it."""
+
+    active = models.ForeignKey(Batch, on_delete=models.PROTECT, null=True, related_name="+")
+    revision = models.PositiveIntegerField(default=0)
+    worker_seen = models.DateTimeField(null=True)
+
+
+class Event(models.Model):
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+    who = models.CharField(max_length=150)
+    what = models.CharField(max_length=40)
+    target = models.CharField(max_length=200, blank=True)
+    detail = models.JSONField(default=dict)
+
+
+def quantity(**more) -> models.DecimalField:
+    return models.DecimalField(max_digits=40, decimal_places=20, **more)
+
+
+class Row(models.Model):
+    pk = models.CompositePrimaryKey("batch_id", "n")
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="+", db_index=False)
+    n = models.PositiveIntegerField()
+
+    class Meta:
+        abstract = True
+
+
+class Material(Row):
+    """One code in one unit, with its twelve months."""
+
+    code = models.TextField()
+    uom = models.TextField()
+    name = models.TextField()
+    category = models.TextField()
+    fault = models.CharField(max_length=12, blank=True)
+    unread = models.PositiveIntegerField()
+    on_hand = quantity(null=True)
+    held = quantity(null=True)
+    opening = quantity(null=True)
+    control = quantity(null=True)
+    received = quantity()
+    months = models.JSONField()
+
+
+class Order(Row):
+    """`n` is the row of the order in the workbook."""
+
+    ref = models.TextField()
+    start = models.DateField(null=True)
+    state = models.TextField()
+    category = models.TextField()
+    product = models.TextField()
+    qty = quantity(null=True)
+    uom = models.TextField()
+    so_line = models.TextField()
+    source = models.TextField()
+    sec = models.TextField()
+    sec_from = models.CharField(max_length=12)
+    group = models.TextField()
+    status = models.CharField(max_length=8)
+    reasons = models.JSONField()
+    ready = models.DateField(null=True)
+    late_days = models.IntegerField(null=True)
+
+
+class Need(Row):
+    """One component line. `n` is its row in the workbook, `place` its turn among those who ask for the material."""
+
+    material_n = models.PositiveIntegerField()
+    order_n = models.PositiveIntegerField()
+    place = models.PositiveIntegerField()
+    qty = quantity()
+    from_stock = quantity()
+    from_overdue = quantity()
+    from_dated = quantity()
+    late = quantity()
+    uncovered = quantity()
+    status = models.CharField(max_length=8)
+    reason = models.CharField(max_length=20)
+    last_usable = models.DateField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["batch", "material_n", "place"])]  # noqa: RUF012
+
+
+class Receipt(Row):
+    """One line of a transfer, counted or not. `n` is its row in the workbook."""
+
+    material_n = models.PositiveIntegerField(null=True)
+    ref = models.TextField()
+    po = models.TextField()
+    supplier = models.TextField()
+    country = models.TextField()
+    destination = models.TextField()
+    status = models.TextField()
+    scheduled = models.DateField(null=True)
+    usable = models.DateField(null=True)
+    overdue = models.BooleanField()
+    counted = models.BooleanField()
+    why_not = models.CharField(max_length=12, blank=True)
+    code = models.TextField()
+    name = models.TextField()
+    uom = models.TextField()
+    qty = quantity(null=True)
+    left = quantity()
+
+    class Meta:
+        indexes = [models.Index(fields=["batch", "material_n"])]  # noqa: RUF012
+
+
+class Take(Row):
+    """How much of a receipt went to a need: the ledger between supply and demand."""
+
+    material_n = models.PositiveIntegerField()
+    need_n = models.PositiveIntegerField()
+    receipt_n = models.PositiveIntegerField()
+    qty = quantity()
+
+    class Meta:
+        indexes = [models.Index(fields=["batch", "material_n"])]  # noqa: RUF012
+
+
+class Finding(Row):
+    kind = models.CharField(max_length=24)
+    role = models.CharField(max_length=10)
+    row = models.PositiveIntegerField(null=True)
+    ref = models.TextField()
+    code = models.TextField()
+    detail = models.TextField()
+
+    class Meta:
+        indexes = [models.Index(fields=["batch", "kind"])]  # noqa: RUF012
+
+
+BATCH_TABLES = (Take, Need, Receipt, Material, Order, Finding)

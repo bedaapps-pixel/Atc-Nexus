@@ -1,0 +1,102 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const samples = process.env.NEXUS_SAMPLES!;
+const files = readdirSync(samples).map((f) => join(samples, f));
+const password = "Ann-chose-this-2030";
+
+const picture = (page: Page, name: string) => page.screenshot({ path: `pictures/${name}.png` });
+async function readable(page: Page, where: string) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+}
+async function theme(page: Page, name: "Light" | "Dark") {
+  await page.getByRole("button", { name: /Account of/ }).click();
+  await page.getByRole("menuitem", { name }).click();
+}
+
+test.describe.configure({ mode: "serial" });
+let page: Page;
+const faults: string[] = [];
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage();
+  page.on("pageerror", (e) => faults.push(e.message));
+  page.on("console", (m) => m.type() === "error" && !m.text().includes("status of 4") && faults.push(m.text()));
+});
+test.afterAll(() => expect(faults).toEqual([]));
+
+test("signs in and chooses a password of one's own", async () => {
+  await page.goto("/");
+  await picture(page, "1-sign-in");
+  await page.getByLabel(/name/i).first().fill("ann");
+  await page.locator('input[type="password"]').fill("not-this-one");
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await expect(page.getByText(/not right|wrong/i)).toBeVisible();
+  await page.locator('input[type="password"]').fill("Try-Nexus-2030");
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await page.getByLabel("The password you were given").fill("Try-Nexus-2030");
+  await page.getByLabel("New password", { exact: true }).fill(password);
+  await page.getByLabel("New password again").fill(password);
+  await page.getByRole("button", { name: "Save the password" }).click();
+  await expect(page.getByText("No plan yet")).toBeVisible();
+});
+
+test("takes the files, shows what they say, and publishes", async () => {
+  await page.getByRole("link", { name: "Upload the Odoo files" }).click();
+  await page.locator('input[type="file"]').setInputFiles(files);
+  await picture(page, "2-data-upload");
+  await page.getByRole("button", { name: "Check the files" }).click();
+  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 30_000 });
+  await picture(page, "3-data-preview");
+  await page.getByRole("button", { name: "Publish the new plan" }).click();
+  await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
+  await page.getByText("Receipts and stock report differ").click();
+  await expect(page.getByRole("complementary").getByText("PRESSBOARD-3").first()).toBeVisible();
+  await picture(page, "4-data-findings");
+  await readable(page, "data");
+});
+
+test("shows what runs short, why, and what to do", async () => {
+  await page.getByRole("link", { name: "Materials" }).first().click();
+  await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
+  await picture(page, "5-materials");
+  await readable(page, "materials");
+  await page.getByRole("table").getByText(/^[A-Z]+-/).first().click();
+  await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
+  await picture(page, "6-material");
+  await readable(page, "material");
+  await theme(page, "Dark");
+  await picture(page, "7-material-dark");
+  await readable(page, "material, dark");
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "What to do" })).toBeHidden();
+});
+
+test("gives the same rows to Excel", async () => {
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Excel" }).click();
+  expect((await saved).suggestedFilename()).toMatch(/\.xlsx$/);
+});
+
+test("finds a material from the keyboard", async () => {
+  await page.keyboard.press("Control+K");
+  await page.keyboard.type("bushing, 36");
+  await expect(page.getByRole("option", { name: /BUSH-MV-36/ })).toBeVisible();
+  await picture(page, "8-search-dark");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "BUSH-MV-36" })).toBeVisible();
+});
+
+test("works on a phone", async () => {
+  await theme(page, "Light");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/materials");
+  await expect(page.getByRole("table").or(page.getByRole("list")).first()).toBeVisible();
+  await picture(page, "9-phone-materials");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByText(/^[A-Z]+-[A-Z0-9.-]+$/).first().click();
+  await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
+  await picture(page, "10-phone-material");
+});

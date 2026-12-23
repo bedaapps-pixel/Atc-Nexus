@@ -1,0 +1,73 @@
+# Nexus: the database, the application, and the worker that works files out. Only the application can be reached.
+name: nexus
+
+x-app: &app
+  image: nexus:${NEXUS_VERSION:-local}
+  build: .
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging: &logs
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+  environment:
+    NEXUS_DOMAIN: ${NEXUS_DOMAIN:?set NEXUS_DOMAIN in .env}
+    NEXUS_SECRET_KEY: ${NEXUS_SECRET_KEY:?set NEXUS_SECRET_KEY in .env}
+    NEXUS_HTTPS: ${NEXUS_HTTPS:-1}
+    NEXUS_PROXIES: ${NEXUS_PROXIES:-1}
+    POSTGRES_HOST: nexus-db
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: nexus
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Riyadh
+    volumes: ["data:/var/lib/postgresql/data"]
+    networks:
+      default: { aliases: [nexus-db] }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus"]
+      interval: 5s
+      retries: 20
+    mem_limit: 768m
+    restart: unless-stopped
+    logging: *logs
+
+  # Brings the tables up to this version, then ends. The others wait for it.
+  prepare:
+    <<: *app
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    <<: *app
+    ports: ["127.0.0.1:${NEXUS_PORT:-8010}:8000"]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen(r.Request('http://127.0.0.1:8000/api/health', headers={'X-Forwarded-Proto': 'https'}), timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 6
+    mem_limit: 768m
+
+  worker:
+    <<: *app
+    command: ["python", "manage.py", "work"]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    mem_limit: 1536m
+    cpus: 1.5
+
+volumes:
+  data:

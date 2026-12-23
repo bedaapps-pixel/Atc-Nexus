@@ -2,6 +2,7 @@
 
 A test carries the number of its scenario. What belongs to a later batch is listed in docs/tests.md.
 """
+
 from datetime import date, datetime, timedelta
 from decimal import Decimal as D
 
@@ -45,7 +46,9 @@ def months(p, code="RM-01", uom="KG", n=6):
 
 def advice(p, code="RM-01", uom="KG", n=6):
     x = pool(p, code, uom)
-    return advise(totals(ledger(x, p.cutoff, n)), fault=x.fault or "", unread=x.unread, held=x.stock.held if x.stock else None)
+    return advise(
+        totals(ledger(x, p.cutoff, n)), fault=x.fault or "", unread=x.unread, held=x.stock.held if x.stock else None
+    )
 
 
 def test_a1_a9_original_shortage_stays_after_a_later_receipt():
@@ -167,7 +170,9 @@ def test_a19_all_of_it_held():
 
 
 def test_a21_the_category_of_the_component_decides():
-    p = run([order("MO/1", day(3), line(1, category="Raw Material / Insulation"), category="Semi-FG / Winding")], [stock(1)])
+    p = run(
+        [order("MO/1", day(3), line(1, category="Raw Material / Insulation"), category="Semi-FG / Winding")], [stock(1)]
+    )
     assert result(p, "MO/1").status is Status.READY
 
 
@@ -210,7 +215,11 @@ def test_a34_a35_what_counts_as_incoming():
     assert months(p)[0].dated == 10 and not [f for f in p.findings if f.kind == "receipt_not_ready"]
     p = run([order("MO/1", day(5), 50)], [stock(0)], [receipt(10, day(4)), receipt(20, day(4), code="")])
     assert months(p)[0].dated == 10 and [f.kind for f in p.findings if f.role == "receipts"] == ["receipt_no_code"]
-    p = run([order("MO/1", day(5), 50)], [stock(0)], [receipt(10, day(4), source="RM01/Stock"), receipt(5, day(4), status="Odd")])
+    p = run(
+        [order("MO/1", day(5), 50)],
+        [stock(0)],
+        [receipt(10, day(4), source="RM01/Stock"), receipt(5, day(4), status="Odd")],
+    )
     assert months(p)[0].dated == 0
     assert {f.kind for f in p.findings if f.role == "receipts"} == {"receipt_not_vendor", "receipt_not_ready"}
     p = run([order("MO/1", day(5), 50)], [stock(0)], [receipt(10, day(4), to="RM02/Input")])
@@ -234,7 +243,12 @@ def test_a38_the_parts_order_counts_under_its_parent():
             setattr(child, k, v)
         other = run([parent, child], [stock(1), stock(0, code="CU")])
         assert result(other, "MO/1").status is Status.READY, change
-        child.so_line, child.source, child.product, child.category = "S-1", "MO/1", "[WI-1] Winding", "Semi-FG / Winding"
+        child.so_line, child.source, child.product, child.category = (
+            "S-1",
+            "MO/1",
+            "[WI-1] Winding",
+            "Semi-FG / Winding",
+        )
     parent.source, parent.category, parent.product = "MO/2", "Semi-FG / Winding", "[WI-2] Winding"
     child.components.append(line(1, "WI-2", category="Semi-FG / Winding"))
     round_trip = run([parent, child], [stock(1), stock(0, code="CU")])
@@ -287,7 +301,10 @@ def test_a46_bad_data_stands_first_and_the_shortage_is_kept():
     assert r.status is Status.DATA and r.reasons == ["no_stock", "uncovered"]
 
 
-@pytest.mark.parametrize(("incoming", "status"), [(257.6, Status.DATA), (267.4, Status.COVERED), (267.4005, Status.COVERED), (300, Status.COVERED)])
+@pytest.mark.parametrize(
+    ("incoming", "status"),
+    [(257.6, Status.DATA), (267.4, Status.COVERED), (267.4005, Status.COVERED), (300, Status.COVERED)],
+)
 def test_a50_the_control_column_never_adds_supply(incoming, status):
     p = run([order("MO/1", day(20), 2405.1)], [stock(2140.4, incoming=incoming)], [receipt(267.4, day(4))])
     assert months(p)[0].closing == D("2.7")
@@ -303,7 +320,10 @@ def test_a50_fewer_receipts_than_the_control_touches_only_who_is_short():
 
 
 def test_a51_the_bom_columns_are_only_compared():
-    p = run([order("MO/1", day(3), line(200, "X", bom="OTHER"), line(18, "Y", bom=""))], [stock(200, code="X"), stock(18, code="Y")])
+    p = run(
+        [order("MO/1", day(3), line(200, "X", bom="OTHER"), line(18, "Y", bom=""))],
+        [stock(200, code="X"), stock(18, code="Y")],
+    )
     assert result(p, "MO/1").status is Status.READY
     assert {f.kind for f in p.findings} == {"bom_other", "bom_none"}
 
@@ -318,7 +338,12 @@ def test_a53_nothing_is_rounded_before_the_end():
 
 
 def test_page_16_one_receipt_serves_orders_at_different_times():
-    orders = [order("MO/1", day(8), 40), order("MO/2", day(10), 20), order("MO/3", day(10), 32), order("MO/4", day(30), 8)]
+    orders = [
+        order("MO/1", day(8), 40),
+        order("MO/2", day(10), 20),
+        order("MO/3", day(10), 32),
+        order("MO/4", day(30), 8),
+    ]
     p = run(orders, [stock(56)], [receipt(40, day(15))], cutoff=day(8))
     rows = [(n.from_stock, n.dated_by(n.start), n.late, n.uncovered) for n in pool(p).needs]
     assert rows == [(40, 0, 0, 0), (16, 0, 4, 0), (0, 0, 32, 0), (0, 4, 0, 4)]
@@ -375,8 +400,14 @@ def test_sec_item_direct_through_the_sales_line_or_not_at_all():
     part = order("MO/2", day(3), 1, so="S-1", category="Semi-FG / Core", product="[SF-1] Core")
     lone = order("MO/3", day(3), 1, so="", product="[SF-1] Core", category="Semi-FG / Core")
     p = run([fg, part, lone], [stock(9)], references=[ref(sec="7019/7023"), ref("SF-1", "-", "TX")])
-    assert [(r.sec, r.sec_from) for r in p.orders] == [("7019/7023", "direct"), ("7019/7023", "sales_line"), ("", "unassigned")]
-    p = run([fg, order("MO/4", day(3), 1, product="[FG-Y] B"), part], [stock(9)], references=[ref(), ref("FG-Y", "TEST-02")])
+    assert [(r.sec, r.sec_from) for r in p.orders] == [
+        ("7019/7023", "direct"),
+        ("7019/7023", "sales_line"),
+        ("", "unassigned"),
+    ]
+    p = run(
+        [fg, order("MO/4", day(3), 1, product="[FG-Y] B"), part], [stock(9)], references=[ref(), ref("FG-Y", "TEST-02")]
+    )
     assert p.orders[2].sec_from == "ambiguous"
 
 
@@ -396,7 +427,13 @@ def refused(files) -> str:
 def test_the_files_are_known_by_what_is_in_them():
     files = fixture()
     batch = read_batch([type(u)("same name.xlsx", u.data) for u in uploads(files)][::-1], CUTOFF)
-    assert {s.role: s.rows for s in batch.sources} == {"orders": 2, "stock": 2, "hold": 1, "receipts": 2, "reference": 1}
+    assert {s.role: s.rows for s in batch.sources} == {
+        "orders": 2,
+        "stock": 2,
+        "hold": 1,
+        "receipts": 2,
+        "reference": 1,
+    }
 
 
 def test_a22_free_to_use_has_no_effect():
@@ -446,21 +483,42 @@ def test_columns_formulas_and_categories():
     from tests.make import ORDER_COLUMNS, STOCK_COLUMNS, book
 
     rows = [order_row("P/MO/1", day(3), 1)]
-    assert "“Start” is missing" in refused(fixture() | {"orders": book([c for c in ORDER_COLUMNS if c != "Start"], rows)})
-    assert "“Name” is there twice" in refused(fixture() | {"stock": book([*STOCK_COLUMNS, "Name"], [stock_row("RM-01", 1), stock_row("RM-02", 1)])})
+    assert "“Start” is missing" in refused(
+        fixture() | {"orders": book([c for c in ORDER_COLUMNS if c != "Start"], rows)}
+    )
+    assert "“Name” is there twice" in refused(
+        fixture() | {"stock": book([*STOCK_COLUMNS, "Name"], [stock_row("RM-01", 1), stock_row("RM-02", 1)])}
+    )
     assert "has formulas" in refused(fixture() | {"orders": book(ORDER_COLUMNS, rows, formula="H2")})
-    assert "two categories" in refused(fixture(orders=[order_row("P/MO/1", day(3), 1), order_row("P/MO/2", day(4), 1, category="Consumables / Tape")]))
+    assert "two categories" in refused(
+        fixture(orders=[order_row("P/MO/1", day(3), 1), order_row("P/MO/2", day(4), 1, category="Consumables / Tape")])
+    )
 
 
 def test_codes_stay_text_and_hours_do_not_count():
-    rows = [order_row("P/MO/1", datetime(2026, 12, 3, 23, 59), 1, code="0012.50"), order_row("P/MO/2", datetime(2026, 12, 3, 0, 1), 1, code="0012.50")]
-    p = plan(read(fixture(orders=rows, stock=[stock_row("0012.50", 1), stock_row("RM-01", 5)], hold=[stock_row("RM-01", 1)])))
+    rows = [
+        order_row("P/MO/1", datetime(2026, 12, 3, 23, 59), 1, code="0012.50"),
+        order_row("P/MO/2", datetime(2026, 12, 3, 0, 1), 1, code="0012.50"),
+    ]
+    p = plan(
+        read(fixture(orders=rows, stock=[stock_row("0012.50", 1), stock_row("RM-01", 5)], hold=[stock_row("RM-01", 1)]))
+    )
     assert need(p, "P/MO/1", "0012.50").from_stock == 1 and need(p, "P/MO/2", "0012.50").uncovered == 1
     p = plan(read(fixture(orders=[order_row("P/MO/1", day(3), 60.00000000000001)])))
     assert need(p, "P/MO/1").qty == 60
 
 
 def test_a_transfer_row_without_its_header_belongs_to_the_one_before():
-    p = plan(read(fixture(receipts=[receipt_row("IN/1", day(6), 4), receipt_row(None, None, 2, code="RM-02"), receipt_row("IN/2", day(7), 1)])))
+    p = plan(
+        read(
+            fixture(
+                receipts=[
+                    receipt_row("IN/1", day(6), 4),
+                    receipt_row(None, None, 2, code="RM-02"),
+                    receipt_row("IN/2", day(7), 1),
+                ]
+            )
+        )
+    )
     assert [(r.ref, r.code) for r in p.receipts] == [("IN/1", "RM-01"), ("IN/1", "RM-02"), ("IN/2", "RM-01")]
     assert p.receipts[0].category == WIRE

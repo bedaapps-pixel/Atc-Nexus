@@ -1,0 +1,369 @@
+"""The road of a batch from the upload to the Excel file, and everything that must not happen on it."""
+
+import io
+import json
+from datetime import date, timedelta
+from decimal import Decimal
+
+import openpyxl
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
+from django.utils import timezone
+
+from planning import jobs, store
+from planning.models import Batch, Event, Need, SignInTry, Site, User
+from tests.make import fixture, order_row, receipt_row, stock_row
+
+pytestmark = pytest.mark.django_db
+PASSWORD = "A-long-enough-one"
+DAY = "2026-12-01"
+
+
+@pytest.fixture(autouse=True)
+def fresh():
+    store.lines.cache_clear()
+
+
+def person(name="planner", *, publish=True, must_change=False) -> Client:
+    User.objects.create_user(name, password=PASSWORD, is_superuser=publish, must_change=must_change, first_name="Pat")
+    c = Client(headers={"host": "localhost"})
+    assert post(c, "/api/sign-in", name=name, password=PASSWORD).status_code == 200
+    return c
+
+
+def post(c, url, **data):
+    return c.post(url, json.dumps(data), content_type="application/json")
+
+
+def send(c, files=None, cutoff=DAY):
+    files = files or fixture()
+    return c.post(
+        "/api/uploads", {"cutoff": cutoff, "files": [SimpleUploadedFile(f"{k}.xlsx", v) for k, v in files.items()]}
+    )
+
+
+def work():
+    batch = jobs.next_batch()
+    jobs.work_out(batch)
+    batch.refresh_from_db()
+    return batch
+
+
+def publish(c, files=None, cutoff=DAY):
+    r = send(c, files, cutoff)
+    assert r.status_code == 200, r.json()
+    batch = work()
+    assert batch.state == "ready", batch.problems
+    r = post(c, f"/api/uploads/{batch.pk}/publish", revision=Site.objects.get().revision)
+    assert r.status_code == 200, r.json()
+    return batch
+
+
+def more(n) -> dict:
+    """The same files with another quantity, so that they are other files."""
+    return fixture(
+        orders=[
+            order_row("P/PCON/00001", date(2026, 12, 3), 8, so="S-A"),
+            order_row("P/MO/00002", date(2026, 12, 5), n, so="S-B"),
+        ]
+    )
+
+
+# ------------------------------------------------------------ from the files to the page
+
+
+def test_page_41_from_the_upload_to_the_page_and_the_excel_file():
+    c = person()
+    publish(c)
+    r = c.get("/api/materials?months=6").json()
+    assert r["revision"] == 1 and r["cutoff"] == DAY and r["months"][0] == DAY and len(r["rows"]) == 1
+    row = r["rows"][0]
+    assert (row["code"], row["opening"], row["balances"][0], row["waiting"]) == ("RM-01", 10, 1, 1)
+    assert row["actions"][0] == {"kind": "advance", "qty": 5} and row["conditions"] == ["enough"]
+    d = c.get(f"/api/materials/{row['n']}?months=6&revision=1").json()
+    second = d["needs"][1]
+    assert (second["order"], second["fromStock"], second["fromDated"], second["late"], second["sec"]) == (
+        "P/MO/00002",
+        2,
+        5,
+        5,
+        "TEST-01",
+    )
+    assert [(x["qty"], x["usable"], x["askFor"], x["spare"], x["origin"]) for x in d["receipts"]] == [
+        (4, "2026-12-07", "2026-12-04", 0, "local"), (2, "2026-12-07", "2026-12-04", 1, "local"),
+    ]  # fmt: skip
+    assert d["months"][0]["opening"] == 10 and d["months"][0]["closing"] == 1
+
+    x = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="Everything")
+    book = openpyxl.load_workbook(io.BytesIO(x.content))
+    sheet = book["Materials"]
+    head = [h.value for h in sheet[1]]
+    assert head[:7] == [
+        "Material code",
+        "Material description",
+        "On hand",
+        "QC hold qty",
+        "Dec 2026 demand + backlog",
+        "Dec 2026 incoming",
+        "Dec 2026 balance",
+    ]
+    values = [v.value for v in sheet[2]]
+    assert values[:7] == ["RM-01", "Test wire", 12, 2, 15, 6, 1] and values[6] == values[9] == 1
+    notes = {r[0].value: r[1].value for r in book["Report notes"].iter_rows()}
+    assert notes["Snapshot date"] == "01 Dec 2026" and notes["Shown"] == "Everything" and notes["Plan revision"] == "1"
+    assert Event.objects.filter(what="exported").count() == 1
+
+
+def test_the_files_keep_every_digit():
+    c = person()
+    publish(c, fixture(stock=[stock_row("RM-01", 12.123456789012, 6), stock_row("RM-02", 0)]))
+    assert Need.objects.get(place=2).from_stock == Decimal("2.123456789012")
+    assert c.get("/api/materials").json()["rows"][0]["onHand"] == 12.123456789012
+
+
+def test_text_that_looks_like_a_formula_stays_text():
+    c = person()
+    bad = "=HYPERLINK(1)"
+    publish(
+        c,
+        fixture(
+            orders=[order_row("P/MO/1", date(2026, 12, 3), 1, code=bad)],
+            stock=[stock_row(bad, 1), stock_row("RM-01", 5)],
+            hold=[stock_row("RM-01", 1)],
+        ),
+    )
+    x = post(c, "/api/materials.xlsx", revision=1, months=1, rows=[1], shown="=1+1")
+    cell = openpyxl.load_workbook(io.BytesIO(x.content))["Materials"]["A2"]
+    assert (cell.value, cell.data_type) == (bad, "s")
+
+
+# ------------------------------------------------------------ what must not happen
+
+
+def test_a10_a45_files_that_are_refused_leave_the_plan_alone():
+    c = person()
+    publish(c)
+    files = more(9)
+    files["receipts"] = b"broken"
+    assert send(c, files).status_code == 200
+    batch = work()
+    assert batch.state == "refused" and "receipts.xlsx is not an Excel file" in batch.problems[0]
+    assert post(c, f"/api/uploads/{batch.pk}/publish", revision=1).status_code == 409
+    assert c.get("/api/materials").json()["rows"][0]["balances"][0] == 1
+    assert Site.objects.get().revision == 1
+    assert c.get("/api/data").json()["upload"]["problems"] == batch.problems
+
+
+def test_a_fault_of_ours_is_told_and_leaves_the_plan_alone(monkeypatch):
+    c = person()
+    publish(c)
+    monkeypatch.setattr(store, "summarise", lambda *a: 1 / 0)
+    send(c, more(9))
+    batch = work()
+    assert batch.state == "failed" and "was not touched" in batch.problems[0]
+    assert Need.objects.filter(batch=batch).count() == 0  # nothing half written
+
+
+def test_i02_two_people_cannot_publish_over_each_other():
+    a, b = person("a"), person("b")
+    publish(a)
+    send(b, more(9))
+    batch = work()
+    assert post(b, f"/api/uploads/{batch.pk}/publish", revision=0).json()["code"] == "stale"
+    assert post(b, f"/api/uploads/{batch.pk}/publish", revision=1).json() == {"revision": 2}
+    assert post(a, f"/api/uploads/{batch.pk}/publish", revision=2).json()["code"] == "gone"  # pressed twice
+    assert Site.objects.get().revision == 2
+    for url in ("/api/materials?revision=1", "/api/materials/1?revision=1", "/api/findings?revision=1&kind=x"):
+        r = a.get(url)
+        assert r.status_code == 409 and r.json()["code"] == "stale" and r.json()["revision"] == 2
+    assert post(a, "/api/materials.xlsx", revision=1, months=6, rows=[1]).status_code == 409
+
+
+def test_i03_ten_publications_are_kept_and_an_older_one_can_be_used_again():
+    c = person()
+    batches = [publish(c, more(n)) for n in range(1, 12)]
+    jobs.clean_up()
+    assert list(Batch.objects.order_by("pk").values_list("pk", flat=True)) == [b.pk for b in batches[1:]]
+    r = post(c, f"/api/plans/{batches[1].pk}/use", revision=11)
+    assert r.json() == {"revision": 12} and Batch.objects.count() == 10
+    assert Site.objects.get().active_id == batches[1].pk
+    assert [b["inUse"] for b in c.get("/api/data").json()["published"]].count(True) == 1
+    assert post(c, f"/api/plans/{batches[1].pk}/use", revision=12).json()["code"] == "same"
+    publish(c, more(50))
+    publish(c, more(51))
+    post(c, f"/api/plans/{batches[2].pk}/use", revision=14)
+    publish(c, more(52))
+    jobs.clean_up()
+    assert Batch.objects.filter(state="published").count() == 10
+
+
+def test_what_an_upload_may_not_be():
+    c = person()
+    tomorrow = str(timezone.localdate() + timedelta(days=1))
+    assert send(c, cutoff=tomorrow).json()["message"] == "The day of the files cannot be after today."
+    assert send(c, cutoff="").status_code == 400
+    assert send(c, {"orders": b"x"}).json()["code"] == "files"
+    publish(c)
+    assert send(c).json()["code"] == "same"
+    assert send(c, more(9), cutoff="2026-11-30").json()["message"].startswith("The plan in use is of 01 Dec 2026")
+    assert send(c, more(9)).status_code == 200
+    assert send(c, more(8)).json()["code"] == "busy"
+    first = work()
+    assert send(c, more(8)).status_code == 200  # a preview nobody published makes room
+    assert not Batch.objects.filter(pk=first.pk).exists()
+
+
+def test_a_preview_lasts_an_hour():
+    c = person()
+    send(c)
+    batch = work()
+    jobs.clean_up()
+    assert Batch.objects.filter(pk=batch.pk).exists()
+    Batch.objects.filter(pk=batch.pk).update(ready_at=timezone.now() - timedelta(minutes=61))
+    jobs.clean_up()
+    assert not Batch.objects.exists()
+
+
+def test_a_worker_that_stopped_takes_the_upload_up_again_once():
+    c = person()
+    send(c)
+    for state in ("waiting", "failed"):
+        assert jobs.next_batch() is not None and jobs.next_batch() is None
+        jobs.take_up_again()
+        assert Batch.objects.get().state == state
+
+
+def test_the_classification_is_kept_for_the_next_upload():
+    c = person()
+    publish(c)
+    files = more(9)
+    del files["reference"]
+    batch = publish(c, files)
+    assert c.get("/api/materials/1").json()["needs"][0]["sec"] == "TEST-01"
+    assert batch.files.filter(kept=True, role="reference").count() == 1
+    del (again := more(9))["reference"]
+    assert send(c, again).json()["code"] == "same"
+
+
+def test_the_summary_says_what_changes():
+    c = person()
+    publish(c)
+    send(c, more(900))
+    s = work().summary
+    assert (
+        s["conditions"]["short"] == 1 and s["against"]["newlyShort"] == 1 and s["against"]["conditions"]["short"] == 0
+    )
+
+
+# ------------------------------------------------------------ who may do what (I08)
+
+
+def test_i08_nothing_is_open_without_a_sign_in():
+    c = Client(headers={"host": "localhost"})
+    for url in ("/api/materials", "/api/materials/1", "/api/data", "/api/revision", "/api/findings"):
+        assert c.get(url).status_code == 401, url
+    for url in (
+        "/api/uploads",
+        "/api/uploads/1/publish",
+        "/api/uploads/1/withdraw",
+        "/api/plans/1/use",
+        "/api/materials.xlsx",
+        "/api/password",
+    ):
+        assert post(c, url).status_code == 401, url
+    assert c.get("/api/me").json()["user"] is None and c.get("/api/health").json()["ok"]
+
+
+def test_i08_an_account_without_the_right_cannot_change_the_plan():
+    publish(person())
+    c = person("viewer", publish=False)
+    assert c.get("/api/materials").status_code == 200
+    assert send(c, more(9)).status_code == 403
+    for url in ("/api/uploads/1/publish", "/api/uploads/1/withdraw", "/api/plans/1/use"):
+        assert post(c, url, revision=1).json()["code"] == "not_allowed"
+
+
+def test_a_closed_account_is_out_at_once():
+    c = person()
+    User.objects.update(is_active=False)
+    assert c.get("/api/data").status_code == 401
+
+
+def test_a_temporary_password_opens_only_the_change_of_it():
+    c = person(must_change=True)
+    other = Client(headers={"host": "localhost"})
+    post(other, "/api/sign-in", name="planner", password=PASSWORD)
+    assert c.get("/api/data").json()["code"] == "new_password"
+    assert post(c, "/api/password", old="wrong", new="Another-good-one").json()["code"] == "old"
+    assert post(c, "/api/password", old=PASSWORD, new=PASSWORD).json()["code"] == "new"
+    assert post(c, "/api/password", old=PASSWORD, new="short").json()["code"] == "new"
+    assert post(c, "/api/password", old=PASSWORD, new="Another-good-one").status_code == 200
+    assert c.get("/api/data").status_code == 200
+    assert other.get("/api/data").status_code == 401  # every other session ended
+
+
+def test_too_many_wrong_passwords():
+    User.objects.create_user("planner", password=PASSWORD)
+    c = Client(headers={"host": "localhost"})
+    for _ in range(5):
+        assert post(c, "/api/sign-in", name="planner", password="no").json()["code"] == "wrong"
+    assert post(c, "/api/sign-in", name="planner", password=PASSWORD).json()["code"] == "wait"
+    away = {"X-Forwarded-For": "1.1.1.1, 9.9.9.9"}
+    r = c.post(
+        "/api/sign-in",
+        json.dumps({"name": "planner", "password": PASSWORD}),
+        content_type="application/json",
+        headers=away,
+    )
+    assert r.status_code == 200
+    SignInTry.objects.update(at=timezone.now() - timedelta(minutes=16))
+    assert post(c, "/api/sign-in", name="planner", password=PASSWORD).status_code == 200
+
+
+def test_a_copy_of_the_sessions_signs_nobody_in():
+    from django.contrib.sessions.models import Session
+
+    c = person()
+    stored = Session.objects.get().session_key
+    assert stored != c.cookies["nexus_session"].value
+    thief = Client(headers={"host": "localhost"})
+    thief.cookies["nexus_session"] = stored
+    assert thief.get("/api/data").status_code == 401
+    post(c, "/api/sign-out")
+    assert not Session.objects.exists()
+
+
+def test_a_change_needs_the_token_of_the_page():
+    c = Client(enforce_csrf_checks=True, headers={"host": "localhost"})
+    User.objects.create_user("planner", password=PASSWORD)
+    assert post(c, "/api/sign-in", name="planner", password=PASSWORD).json()["code"] == "form"
+    token = c.get("/api/me").json()["csrf"]
+    r = c.post(
+        "/api/sign-in",
+        json.dumps({"name": "planner", "password": PASSWORD}),
+        content_type="application/json",
+        headers={"X-CSRFToken": token},
+    )
+    assert r.status_code == 200
+
+
+def test_odd_requests_get_an_answer():
+    c = person()
+    assert c.get("/api/materials").json()["code"] == "no_plan"
+    publish(c)
+    for url in ("/api/materials?months=13", "/api/materials?months=x", "/api/materials?revision=x"):
+        assert c.get(url).status_code == 400, url
+    assert c.get("/api/materials/99").status_code == 404 and c.get("/api/nothing").status_code == 404
+    assert c.get("/api/uploads").status_code == 405
+    for rows in (None, [99], [1, 1], ["1"], [[1]]):
+        assert post(c, "/api/materials.xlsx", revision=1, months=6, rows=rows).status_code == 400, rows
+    assert c.post("/api/sign-in", "[", content_type="application/json").status_code == 400
+    assert "default-src 'self'" in c.get("/api/me").headers["Content-Security-Policy"]
+
+
+def test_findings_are_listed_by_kind():
+    c = person()
+    publish(c, fixture(receipts=[receipt_row("IN/1", date(2026, 12, 6), 4), receipt_row(None, None, 2, code=None)]))
+    r = c.get("/api/findings?kind=receipt_no_code&revision=1").json()
+    assert r["total"] == 1 and r["rows"][0]["row"] == 3 and r["rows"][0]["ref"] == "IN/1"

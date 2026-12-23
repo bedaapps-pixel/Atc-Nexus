@@ -1,0 +1,238 @@
+import { Badge, Button, DataAge, DataTable, DateInput, Facts, Failed, Field, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Page } from "hadi-ui/templates";
+import { useState } from "react";
+import { Link } from "react-router";
+import { publish, upload, publishAgain, withdraw, type ApiError, type Batch, type Condition, type Data, type Finding, type User } from "../api";
+import { useLoad, useWhileSeen } from "../hooks";
+import { CONDITION, FINDING, MATERIALS, ORDERS, ROLE } from "../words";
+import { STALE_AFTER } from "./MaterialsView";
+
+interface Props {
+  plan: Data;
+  user: User;
+  onStop: (e: ApiError) => void;
+  onChange: () => void;
+}
+const WORKING = ["waiting", "working"];
+
+export function DataView({ plan, user, onStop, onChange }: Props) {
+  const [kind, setKind] = useState<string | null>(null);
+  const [fault, setFault] = useState("");
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const active = plan.published.find((b) => b.inUse);
+  const waits = !!plan.upload && WORKING.includes(plan.upload.state);
+  useWhileSeen(onChange, waits ? 1500 : null);
+
+  const act = (what: () => Promise<unknown>, said: string) => {
+    setBusy(true);
+    setFault("");
+    what()
+      .then(() => toast(said), (e: ApiError) => { setFault(e.message); onStop(e); })
+      .finally(() => { setBusy(false); onChange(); });
+  };
+  return (
+    <Page>
+      <h1 className="hd-sr">Data</h1>
+      <Beside panel={kind && <Findings kind={kind} revision={plan.revision} onStop={onStop} onClose={() => setKind(null)} />}>
+        <div className="nx-page">
+          {fault && <Notice tone="danger">{fault}</Notice>}
+          {active && <InUse b={active} today={plan.today} />}
+          {user.mayPublish && (
+            <NewFiles
+              plan={plan}
+              busy={busy}
+              onSend={(files, cutoff) => act(() => upload(files, cutoff), "The files are there. Nexus works them out.")}
+              onPublish={(b) => act(() => publish(b.id, plan.revision), "The new plan is in use.")}
+              onDrop={(b) => act(() => withdraw(b.id), "The upload is dropped. The plan in use did not change.")}
+            />
+          )}
+          {active && <Checks found={active.summary.findings} open={kind} onOpen={setKind} />}
+          <Earlier plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision), "The earlier plan is in use again.")} />
+        </div>
+      </Beside>
+    </Page>
+  );
+}
+
+function InUse({ b, today }: { b: Batch; today: string }) {
+  const { format } = useHadi();
+  return (
+    <Section title="The plan in use" end={<DataAge date={b.cutoff} today={today} staleAfter={STALE_AFTER} />}>
+      <Facts
+        items={[
+          { label: "Files taken from Odoo", value: format.date(b.cutoff) },
+          { label: "Published", value: `${format.date(b.publishedAt)} ${format.time(b.publishedAt)}, ${b.publishedBy}` },
+          { label: "Open orders", value: format.number(b.summary.orders) },
+          { label: "Materials", value: format.number(b.summary.materials) },
+        ]}
+      />
+    </Section>
+  );
+}
+
+interface NewProps {
+  plan: Data;
+  busy: boolean;
+  onSend: (files: File[], cutoff: string) => void;
+  onPublish: (b: Batch) => void;
+  onDrop: (b: Batch) => void;
+}
+function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [cutoff, setCutoff] = useState<string | null>(plan.today);
+  const b = plan.upload;
+  if (b && WORKING.includes(b.state))
+    return (
+      <Section title="New files">
+        <Job title="Nexus works the files out" state="running" words="It takes less than a minute. You can go on working." />
+        {!plan.working && <Notice tone="warning">The part of Nexus that works files out does not answer. Tell whoever looks after the server.</Notice>}
+      </Section>
+    );
+  if (b?.state === "ready") return <Preview b={b} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
+  return (
+    <Section title="New files" note="The plan in use stays as it is until you publish the new one.">
+      {b && (
+        <Notice tone="danger" action={<Button onClick={() => onDrop(b)} busy={busy}>Close</Button>}>
+          {b.state === "refused" ? "The last files were not taken. Put this right in them, then upload them again:" : "The last files could not be worked out."}
+          <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        </Notice>
+      )}
+      <form className="nx-form" onSubmit={(e) => { e.preventDefault(); if (cutoff) onSend(files, cutoff); }}>
+        <FileUpload
+          label="Odoo files"
+          files={files}
+          onChange={setFiles}
+          multiple
+          accept=".xlsx"
+          maxBytes={32 * 1024 * 1024}
+          hint="Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. Add the classification only when it changed."
+        />
+        <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
+          <DateInput label="Day the files were taken from Odoo" value={cutoff} onChange={setCutoff} max={plan.today} />
+        </Field>
+        <Button variant="main" type="submit" busy={busy} disabled={files.length < 4 || files.length > 5 || !cutoff}>Check the files</Button>
+      </form>
+    </Section>
+  );
+}
+
+const CONDITIONS: Condition[] = ["short", "risk", "check", "enough"];
+
+function Preview({ b, busy, onPublish, onDrop }: { b: Batch; busy: boolean; onPublish: () => void; onDrop: () => void }) {
+  const { format } = useHadi();
+  const { conditions, against } = b.summary;
+  const plain = { filterable: false, sortable: false };
+  const columns: Column<Condition>[] = [
+    { id: "state", header: "Materials in six months", value: (c) => CONDITION[c].label, width: 240, ...plain },
+    ...(against
+      ? [{ id: "old", header: `Plan of ${format.date(against.cutoff)}`, kind: "number" as const, value: (c: Condition) => against.conditions[c], width: 170, ...plain }]
+      : []),
+    { id: "new", header: "New plan", kind: "number", value: (c) => conditions[c], cell: (c) => <b>{format.number(conditions[c])}</b>, width: 130, ...plain },
+  ];
+  return (
+    <Section
+      title={`The files of ${format.date(b.cutoff)} are good`}
+      note="Look at what changes, then publish. The upload waits for an hour."
+      end={
+        <span className="hd-row">
+          <Button onClick={onDrop} busy={busy}>Drop it</Button>
+          <Button variant="main" onClick={onPublish} busy={busy}>Publish the new plan</Button>
+        </span>
+      }
+    >
+      <DataTable label="What changes" columns={columns} rows={CONDITIONS} rowKey={(c) => c} zoom={false} />
+      {against && (
+        <p>
+          {format.count(against.newlyShort, MATERIALS)} run short that did not before, and {format.count(against.noLongerShort, MATERIALS)} no longer do.
+        </p>
+      )}
+      <Facts
+        items={b.files.map((f) => ({
+          label: ROLE[f.role] ?? f.role,
+          value: f.kept ? "Kept from the plan before" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}`,
+        }))}
+      />
+    </Section>
+  );
+}
+
+function Checks({ found, open, onOpen }: { found: Record<string, number>; open: string | null; onOpen: (kind: string) => void }) {
+  const rows = Object.entries(found)
+    .map(([kind, count]) => ({ kind, count, ...(FINDING[kind] ?? { label: kind, means: "", matters: true }) }))
+    .sort((a, b) => Number(b.matters) - Number(a.matters) || b.count - a.count);
+  type Check = (typeof rows)[number];
+  const columns: Column<Check>[] = [
+    { id: "label", header: "What was found", value: (r) => r.label, cell: (r) => <strong>{r.label}</strong>, width: 270, pinned: true, filterable: false },
+    { id: "count", header: "How many", kind: "number", value: (r) => r.count, width: 100, filterable: false },
+    { id: "matters", header: "Changes the plan", value: (r) => (r.matters ? "Yes" : "No"), cell: (r) => (r.matters ? <Badge tone="unknown">Yes</Badge> : "No"), width: 140 },
+    { id: "means", header: "What Nexus does with it", value: (r) => r.means, width: 420, filterable: false },
+  ];
+  if (!rows.length) return null;
+  return (
+    <Section title="What to put right in Odoo" note="Open a line to see where it stands in the files.">
+      <DataTable label="Findings in the files" columns={columns} rows={rows} rowKey={(r) => r.kind} onOpen={(r) => onOpen(r.kind)} openKey={open} zoom={false} />
+    </Section>
+  );
+}
+
+function Findings({ kind, revision, onStop, onClose }: { kind: string; revision: number; onStop: (e: ApiError) => void; onClose: () => void }) {
+  const { data, error, again } = useLoad<{ total: number; rows: Finding[] }>(`/api/findings?kind=${kind}&revision=${revision}`, onStop);
+  const columns: Column<Finding>[] = [
+    { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 70, filterable: false },
+    { id: "ref", header: "Order or transfer", value: (f) => f.ref, width: 160 },
+    { id: "code", header: "Material", value: (f) => f.code, width: 150 },
+    { id: "detail", header: "In the file", value: (f) => f.detail, width: 220 },
+  ];
+  const used = columns.filter((c) => data?.rows.some((r) => c.value(r)));
+  return (
+    <SidePanel title={FINDING[kind]?.label ?? kind} sub={data && ROLE[data.rows[0]?.role ?? ""]} onClose={onClose} panelKey={kind}>
+      {error ? (
+        <Failed title="The findings could not be read" onRetry={again}>{error.message}</Failed>
+      ) : data ? (
+        <DataTable
+          label={FINDING[kind]?.label ?? kind}
+          columns={used}
+          rows={data.rows}
+          rowKey={(f) => String(f.n)}
+          pageSize={50}
+          zoom={false}
+          note={data.total > data.rows.length ? `The first ${data.rows.length} of ${data.total}` : undefined}
+        />
+      ) : (
+        <Loading />
+      )}
+    </SidePanel>
+  );
+}
+
+function Earlier({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boolean; busy: boolean; onUse: (b: Batch) => void }) {
+  const { format } = useHadi();
+  const [confirm, dialog] = useConfirm();
+  const rows = plan.published.filter((b) => !b.inUse);
+  if (!rows.length) return plan.published.length ? null : <Notice>There is no plan yet. When you publish the first one, <Link to="/materials">Materials</Link> shows what runs short.</Notice>;
+  const ask = async (b: Batch) => {
+    const yes = await confirm({
+      title: `Use the plan of ${format.date(b.cutoff)} again?`,
+      body: "Everyone sees it in place of the present one. The present plan stays in this list.",
+      confirm: "Use this plan",
+    });
+    if (yes) onUse(b);
+  };
+  const columns: Column<Batch>[] = [
+    { id: "cutoff", header: "Files of", kind: "date", value: (b) => b.cutoff, width: 130, filterable: false },
+    { id: "published", header: "Published", value: (b) => b.publishedAt, cell: (b) => `${format.date(b.publishedAt)} ${format.time(b.publishedAt)}`, width: 190, filterable: false },
+    { id: "by", header: "By", value: (b) => b.publishedBy, width: 140, filterable: false },
+    { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 100, filterable: false },
+    { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 110, filterable: false },
+    ...(mayPublish
+      ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button variant="quiet" disabled={busy} onClick={() => void ask(b)}>Use again</Button>, width: 110, filterable: false, sortable: false }]
+      : []),
+  ];
+  return (
+    <Section title="Earlier plans" note={`The last ten are kept, with ${ORDERS.other} and files.`}>
+      {dialog}
+      <DataTable label="Earlier plans" columns={columns} rows={rows} rowKey={(b) => String(b.id)} zoom={false} />
+    </Section>
+  );
+}
