@@ -106,8 +106,8 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
             filters={
               <>
                 <SearchInput label="Search the materials" placeholder="Code or name" value={text} onChange={(q) => set({ q })} />
-                <Select aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
-                <Select aria-label="Period" value={String(months)} onChange={(e) => set({ months: e.target.value === "6" ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
+                <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
+                <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: e.target.value === "6" ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
               </>
             }
             actions={
@@ -142,7 +142,7 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
           }
           onOpen={(r) => set({ open: String(r.n) }, !open)}
           openKey={open ? String(open) : null}
-          note={view === "short" ? "First what runs short first, then what holds back the most orders." : view === "all" ? undefined : CONDITION[view].means}
+          note={view === "short" ? "What runs short first comes first, then what the most orders wait for." : view === "all" ? undefined : CONDITION[view].means}
         />
       }
       panel={open && <MaterialPanel key={open} n={open} months={months} revision={plan.revision} onStop={stop} onClose={() => set({ open: null })} />}
@@ -152,9 +152,9 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
 
 function columnsOf(months: string[], month: (iso: string) => string): Column<MaterialRow>[] {
   return [
-    { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: 190, pinned: true, filterable: false },
-    { id: "name", header: "Description", value: (r) => r.name, width: 250, filterable: false },
-    { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: 105 },
+    { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: 185, pinned: true, filterable: false },
+    { id: "name", header: "Description", value: (r) => r.name, width: 180, filterable: false },
+    { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: 90 },
     {
       id: "do",
       header: "What to do",
@@ -169,13 +169,13 @@ function columnsOf(months: string[], month: (iso: string) => string): Column<Mat
           ))}
         </span>
       ),
-      width: 300,
+      width: 200,
       filterable: false,
       sortable: false,
     },
-    { id: "waiting", header: "Orders waiting", kind: "number", value: (r) => r.waiting, width: 115 },
-    { id: "uom", header: "Unit", value: (r) => r.uom, width: 70 },
-    { id: "opening", header: "Usable now", kind: "number", value: (r) => r.opening, cell: (r) => quantity(r.opening), width: 110, filterable: false },
+    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, width: 75 },
+    { id: "uom", header: "Unit", value: (r) => r.uom, width: 55 },
+    { id: "opening", header: "Usable now", kind: "number", value: (r) => r.opening, cell: (r) => quantity(r.opening), width: 95, filterable: false },
     ...months.map((m, i): Column<MaterialRow> => ({
       id: `m${i}`,
       header: month(m),
@@ -183,7 +183,7 @@ function columnsOf(months: string[], month: (iso: string) => string): Column<Mat
       kind: "number",
       value: (r) => r.balances[i],
       cell: (r) => <span className={(r.balances[i] ?? 0) < 0 ? "nx-below" : undefined}>{quantity(r.balances[i])}</span>,
-      width: 110,
+      width: 82,
       filterable: false,
     })),
   ];

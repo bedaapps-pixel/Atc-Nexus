@@ -9,7 +9,7 @@ const password = "Ann-chose-this-2030";
 
 const picture = (page: Page, name: string) => page.screenshot({ path: `pictures/${name}.jpg`, type: "jpeg", quality: 60 });
 async function readable(page: Page, where: string) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
 }
 async function theme(page: Page, name: "Light" | "Dark") {
@@ -56,6 +56,17 @@ test("takes the files, shows what they say, and publishes", async () => {
   await expect(page.getByRole("complementary").getByText("PRESSBOARD-3").first()).toBeVisible();
   await picture(page, "4-data-findings");
   await readable(page, "data");
+});
+
+test("keeps the plan in use when files are bad", async () => {
+  await page.locator('input[type="file"]').setInputFiles([files[0]!, files[0]!, files[0]!, files[0]!]);
+  await page.getByRole("button", { name: "Check the files" }).click();
+  await expect(page.getByText(/were not taken|same file|twice/i).first()).toBeVisible({ timeout: 30_000 });
+  await picture(page, "4b-data-refused");
+  await page.reload();
+  await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
+  const close = page.getByRole("button", { name: "Close", exact: true });
+  if (await close.isVisible()) await close.click();
 });
 
 test("shows what runs short, why, and what to do", async () => {

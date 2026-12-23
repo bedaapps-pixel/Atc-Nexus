@@ -1,5 +1,4 @@
-import { Copy } from "lucide-react";
-import { Badge, DataTable, Explained, Failed, Fold, IconButton, Loading, Notice, Section, SidePanel, Status, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, useHadi, type Column } from "hadi-ui";
 import type { ReactNode } from "react";
 import type { ApiError, MaterialDetail, MonthLine, NeedLine, ReceiptLine } from "../api";
 import { useLoad } from "../hooks";
@@ -16,7 +15,6 @@ interface Props {
 
 export function MaterialPanel({ n, months, revision, onStop, onClose }: Props) {
   const { data, error, again } = useLoad<MaterialDetail>(`/api/materials/${n}?months=${months}&revision=${revision}`, onStop);
-  const toast = useToast();
   if (!data)
     return (
       <SidePanel title="Material" onClose={onClose} panelKey={String(n)}>
@@ -29,9 +27,6 @@ export function MaterialPanel({ n, months, revision, onStop, onClose }: Props) {
       sub={data.name}
       onClose={onClose}
       panelKey={data.code}
-      actions={
-        <IconButton label="Copy the code" icon={<Copy />} onClick={() => void navigator.clipboard.writeText(data.code).then(() => toast("The code is copied."))} />
-      }
     >
       <Story m={data} />
       <WhatToDo m={data} />
@@ -112,9 +107,9 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
 function Months({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 90 },
-    { id: "need", header: "Needed", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 85 },
-    { id: "coming", header: "Coming", kind: "number", value: (t) => t.dated + t.credit, cell: (t) => quantity(t.dated + t.credit), width: 85 },
+    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 70 },
+    { id: "need", header: "Needed", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 95 },
+    { id: "coming", header: "Coming", kind: "number", value: (t) => t.dated + t.credit, cell: (t) => quantity(t.dated + t.credit), width: 95 },
     { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 100 },
   ];
   return (

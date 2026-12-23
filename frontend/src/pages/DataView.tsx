@@ -32,10 +32,10 @@ export function DataView({ plan, user, onStop, onChange }: Props) {
       .finally(() => { setBusy(false); onChange(); });
   };
   return (
-    <Page>
+    <Page fill>
       <h1 className="hd-sr">Data</h1>
       <Beside panel={kind && <Findings kind={kind} revision={plan.revision} onStop={onStop} onClose={() => setKind(null)} />}>
-        <div className="nx-page">
+        <div className="nx-page nx-scroll">
           {fault && <Notice tone="danger">{fault}</Notice>}
           {active && <InUse b={active} today={plan.today} />}
           {user.mayPublish && (
@@ -62,7 +62,7 @@ function InUse({ b, today }: { b: Batch; today: string }) {
       <Facts
         items={[
           { label: "Files taken from Odoo", value: format.date(b.cutoff) },
-          { label: "Published", value: `${format.date(b.publishedAt)} ${format.time(b.publishedAt)}, ${b.publishedBy}` },
+          { label: "Published", value: `${format.time(b.publishedAt)}, ${b.publishedBy}` },
           { label: "Open orders", value: format.number(b.summary.orders) },
           { label: "Materials", value: format.number(b.summary.materials) },
         ]}
@@ -79,8 +79,6 @@ interface NewProps {
   onDrop: (b: Batch) => void;
 }
 function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [cutoff, setCutoff] = useState<string | null>(plan.today);
   const b = plan.upload;
   if (b && WORKING.includes(b.state))
     return (
@@ -98,22 +96,30 @@ function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
           <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>
         </Notice>
       )}
-      <form className="nx-form" onSubmit={(e) => { e.preventDefault(); if (cutoff) onSend(files, cutoff); }}>
-        <FileUpload
-          label="Odoo files"
-          files={files}
-          onChange={setFiles}
-          multiple
-          accept=".xlsx"
-          maxBytes={32 * 1024 * 1024}
-          hint="Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. Add the classification only when it changed."
-        />
-        <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
-          <DateInput label="Day the files were taken from Odoo" value={cutoff} onChange={setCutoff} max={plan.today} />
-        </Field>
-        <Button variant="main" type="submit" busy={busy} disabled={files.length < 4 || files.length > 5 || !cutoff}>Check the files</Button>
-      </form>
+      <Upload today={plan.today} busy={busy} onSend={onSend} />
     </Section>
+  );
+}
+
+function Upload({ today, busy, onSend }: { today: string; busy: boolean; onSend: (files: File[], cutoff: string) => void }) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [cutoff, setCutoff] = useState<string | null>(today);
+  return (
+    <form className="nx-form" onSubmit={(e) => { e.preventDefault(); if (cutoff) onSend(files, cutoff); }}>
+      <FileUpload
+        label="Odoo files"
+        files={files}
+        onChange={setFiles}
+        multiple
+        accept=".xlsx"
+        maxBytes={32 * 1024 * 1024}
+        hint="Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. Add the classification only when it changed."
+      />
+      <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
+        <DateInput label="Day the files were taken from Odoo" value={cutoff} onChange={setCutoff} max={today} />
+      </Field>
+      <Button variant="main" type="submit" busy={busy} disabled={files.length < 4 || files.length > 5 || !cutoff}>Check the files</Button>
+    </form>
   );
 }
 
@@ -141,6 +147,7 @@ function Preview({ b, busy, onPublish, onDrop }: { b: Batch; busy: boolean; onPu
         </span>
       }
     >
+      <div className="nx-gap">
       <DataTable label="What changes" columns={columns} rows={CONDITIONS} rowKey={(c) => c} zoom={false} />
       {against && (
         <p>
@@ -148,11 +155,12 @@ function Preview({ b, busy, onPublish, onDrop }: { b: Batch; busy: boolean; onPu
         </p>
       )}
       <Facts
-        items={b.files.map((f) => ({
+        items={Object.keys(ROLE).flatMap((role) => b.files.filter((f) => f.role === role)).map((f) => ({
           label: ROLE[f.role] ?? f.role,
           value: f.kept ? "Kept from the plan before" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}`,
         }))}
       />
+      </div>
     </Section>
   );
 }
@@ -164,8 +172,8 @@ function Checks({ found, open, onOpen }: { found: Record<string, number>; open: 
   type Check = (typeof rows)[number];
   const columns: Column<Check>[] = [
     { id: "label", header: "What was found", value: (r) => r.label, cell: (r) => <strong>{r.label}</strong>, width: 270, pinned: true, filterable: false },
-    { id: "count", header: "How many", kind: "number", value: (r) => r.count, width: 100, filterable: false },
-    { id: "matters", header: "Changes the plan", value: (r) => (r.matters ? "Yes" : "No"), cell: (r) => (r.matters ? <Badge tone="unknown">Yes</Badge> : "No"), width: 140 },
+    { id: "count", header: "Lines", kind: "number", value: (r) => r.count, width: 80, filterable: false },
+    { id: "matters", header: "Matters", value: (r) => (r.matters ? "Yes" : "No"), cell: (r) => (r.matters ? <Badge tone="unknown">Yes</Badge> : "No"), width: 100 },
     { id: "means", header: "What Nexus does with it", value: (r) => r.means, width: 420, filterable: false },
   ];
   if (!rows.length) return null;
@@ -179,7 +187,7 @@ function Checks({ found, open, onOpen }: { found: Record<string, number>; open: 
 function Findings({ kind, revision, onStop, onClose }: { kind: string; revision: number; onStop: (e: ApiError) => void; onClose: () => void }) {
   const { data, error, again } = useLoad<{ total: number; rows: Finding[] }>(`/api/findings?kind=${kind}&revision=${revision}`, onStop);
   const columns: Column<Finding>[] = [
-    { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 70, filterable: false },
+    { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 80, filterable: false },
     { id: "ref", header: "Order or transfer", value: (f) => f.ref, width: 160 },
     { id: "code", header: "Material", value: (f) => f.code, width: 150 },
     { id: "detail", header: "In the file", value: (f) => f.detail, width: 220 },
@@ -210,7 +218,7 @@ function Earlier({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: bo
   const { format } = useHadi();
   const [confirm, dialog] = useConfirm();
   const rows = plan.published.filter((b) => !b.inUse);
-  if (!rows.length) return plan.published.length ? null : <Notice>There is no plan yet. When you publish the first one, <Link to="/materials">Materials</Link> shows what runs short.</Notice>;
+  if (!rows.length) return plan.published.length || plan.upload ? null : <Notice>There is no plan yet. When you publish the first one, <Link to="/materials">Materials</Link> shows what runs short.</Notice>;
   const ask = async (b: Batch) => {
     const yes = await confirm({
       title: `Use the plan of ${format.date(b.cutoff)} again?`,
@@ -221,7 +229,7 @@ function Earlier({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: bo
   };
   const columns: Column<Batch>[] = [
     { id: "cutoff", header: "Files of", kind: "date", value: (b) => b.cutoff, width: 130, filterable: false },
-    { id: "published", header: "Published", value: (b) => b.publishedAt, cell: (b) => `${format.date(b.publishedAt)} ${format.time(b.publishedAt)}`, width: 190, filterable: false },
+    { id: "published", header: "Published", value: (b) => b.publishedAt, cell: (b) => format.time(b.publishedAt), width: 190, filterable: false },
     { id: "by", header: "By", value: (b) => b.publishedBy, width: 140, filterable: false },
     { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 100, filterable: false },
     { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 110, filterable: false },

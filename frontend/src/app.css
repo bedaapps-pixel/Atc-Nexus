@@ -12,6 +12,25 @@ body {
   gap: 4px;
   overflow: hidden;
 }
+.nx-scroll {
+  flex: 1;
+  align-content: start;
+  overflow: auto;
+  padding: var(--hd-space-5) var(--hd-gutter) var(--hd-space-6);
+}
+.nx-gap {
+  display: grid;
+  gap: var(--hd-space-4);
+}
+.nx-gap p {
+  margin: 0;
+}
+@media (min-width: 901px) {
+  .nx-pick {
+    inline-size: auto;
+    max-inline-size: 190px;
+  }
+}
 .nx-list {
   display: grid;
   gap: var(--hd-space-3);
