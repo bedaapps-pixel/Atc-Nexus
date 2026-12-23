@@ -63,6 +63,8 @@ Repaired in [T049](../tasks/T049-what-the-second-look-found.md), which also name
 
 ## The last check, of commit `ac43216`: only T049
 
+Its checks: the server and the pages green; the third job stopped at `try-worker.sh`, by a fault of that script and not of the program (it closed a pipe too early). Put right in `34a44dc`, where all are green: 201 server, 73 page and 11 browser tests, none skipped, and the four trials of release, worker, backup and limits.
+
 [One reader](3-last.md), who had not seen it before: all of the server holds, with five people at once for 48 seconds, 173 clean-ups and a worker killed midway; one sentence in the wrong place still came (a stop “by the letter only”), and six small things. The sentence and four of the six are repaired with a test each. Left: with the stock file missing a hold without rows is called empty; three files of the kind of the stock are counted as “Stock on hand: 3 files”. Both are refusals that end when the right files are sent.
 
 What the rounds cost and gave: round 1, five readers, 7 stops; round 2, four readers, 5 stops, two of them made by the repairs; last check, one reader, 1.

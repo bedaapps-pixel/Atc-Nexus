@@ -14,3 +14,6 @@ After: T046. Piece: 1. Effect: heavy. Found by: the coordinator's comparison of 
 
 ## Test
 `test_t048_…` in `test_review.py`; “T048” in `pages.test.tsx`
+
+## Built
+The words in the cell and the way to the upload each have a page test that failed before. The two at the same moment passed on the version before too: the lock was right, and is held by a test now.

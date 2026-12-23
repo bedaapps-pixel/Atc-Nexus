@@ -43,7 +43,7 @@ Found by the check of the whole piece, by two readers who built none of it (`che
 ## What I did wrong as the builder
 
 - Piece 1 was built in one go, without a list of tasks. The method asks for one. The owner noticed.
-- `build-line` and `arrange-screens` of the method were opened only after the pages were written, and `arrange-screens` again, whole, only before T038; `plan-app` and `plan-system` were not opened. `hadi` and `hadi-look` were read at the start.
+- `build-line` and `arrange-screens` of the method were opened only after the pages were written, and `arrange-screens` again, whole, only before T038; `plan-app` was not opened, `plan-system` only for T042. `hadi` and `hadi-look` were read at the start.
 - No drawing was shown before the code.
 - Twice a task was recorded while a test was red, because the script that ran them did not stop. It does now.
 - The tests on the server read a setting from my own shell and passed or failed with it. The tests now set it themselves.
