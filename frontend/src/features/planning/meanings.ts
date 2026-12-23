@@ -1,5 +1,7 @@
 import type { Action, Counted, Status } from "./api";
 
+const OVERDUE_RULE = "A period that starts later than the snapshot month counts only the receipts its orders count on.";
+
 /**
  * What a count counts, in the words of docs/BUSINESS_RULES.md. Written once: the card beside a number on the Overview
  * and the hint of a count above a table read the same text.
@@ -20,7 +22,7 @@ export const STATUS_MEANING: Record<Status, Meaning> = {
 };
 
 export const ACTION_MEANING: Record<Action, Meaning> = {
-  late: { counts: "Materials with an open receipt whose scheduled date passed before the snapshot date.", rule: "Counted in the snapshot month, because there is no new date yet." },
+  late: { counts: "Materials with an open receipt whose scheduled date passed before the snapshot date.", rule: OVERDUE_RULE },
   purchase: { counts: "Materials that orders need and that neither stock nor open receipts cover.", rule: "Need, less usable stock, overdue supply and dated receipts." },
   expedite: { counts: "Materials with a receipt that becomes usable only after an order that needs it should start." },
   qc_review: { counts: "Materials with stock on QC hold that are also to buy, late or to expedite.", rule: "Held stock never counts as available." },
@@ -42,7 +44,7 @@ export const ORDER_MEANING = {
   awaiting: { counts: "Orders that count on overdue supply, in any state.", rule: "Overdue supply is counted once, in the snapshot month, without a confirmed date." },
 } satisfies Record<string, Meaning>;
 
-export const OVERDUE_RECEIPTS: Meaning = { counts: "Open receipts, one for each line, whose scheduled date passed before the snapshot date.", rule: "One material can have several receipts." };
+export const OVERDUE_RECEIPTS: Meaning = { counts: "Open receipts, one for each line, whose scheduled date passed before the snapshot date.", rule: `One material can have several receipts. ${OVERDUE_RULE}` };
 
 export const SUPPLIER_ORDERS: Meaning = { counts: "Orders that count on overdue receipts of the supplier.", rule: "One order can wait for several suppliers, so the numbers overlap." };
 

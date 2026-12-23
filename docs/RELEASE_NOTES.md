@@ -1,9 +1,10 @@
 # Release Notes
 
-## Hadi 0.5.1
+## Hadi 0.5.2
 - The look follows the newest Hadi: rounder corners, softer shadows, a blurred ground behind dialogs, and a menu on the ground of the page with the open page raised. Movement is short, and there is none when the computer asks for less.
 - **Every count on the Overview explains itself**: rest the mouse on the sign beside it, or press it, to read what it counts, the rule and the source. The counts above the tables of Material Plan, MO Readiness and Shortage Analysis have the same words as a hint.
 - While a screen loads, quiet lines stand where the rows will be.
+- Corrected: for a period that starts after the snapshot month, the Overview said that overdue deliveries are outside the period, while it did count the ones that orders of the period depend on. It now shows the next step, and says so only when there are none.
 - No change to figures, order of rows, addresses or files.
 
 ## The order of the screens

@@ -1,6 +1,6 @@
 # Design System
 
-Nexus wears **Hadi**, Beda's own design system, in its `modern` look and compact density. The package is `frontend/vendor/hadi-ui-*.tgz`; `docs/guide.md` and `docs/components.md` inside it are the truth for names. To take a newer version, put its file there and install it.
+Nexus wears **Hadi**, Beda's own design system, in compact density. The package is `frontend/vendor/hadi-ui-*.tgz`; `docs/guide.md` and `docs/components.md` inside it are the truth for names. To take a newer version, put its file there and install it.
 
 Nexus has screens of its own, so it imports `hadi-ui/adopt.css`: the tokens and the `hd-*` classes, without scripts. `<html>` carries `class="hd-root" data-density="compact"`, and the class `dark` for the dark theme. Hadi stands in the cascade layer `hadi`, under Tailwind's utilities, so a screen can still place a component.
 

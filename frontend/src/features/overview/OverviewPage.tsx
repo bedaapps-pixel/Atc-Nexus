@@ -40,11 +40,12 @@ interface Props {
   range: RangeValue;
 }
 
-/** Counted in the snapshot month only, so a later period shows none of it. */
-const OUTSIDE = "Counted in the snapshot month, outside this period";
+/** A later period has only the overdue receipts its orders count on, so its 0 does not mean that nothing is overdue. */
+const nextStep = (step: string, count: number, overdue: boolean | undefined, range: RangeValue) =>
+  count ? step : overdue && range.first > 0 ? "None that orders in this period count on" : "Nothing to do now";
 
-const STEPS: { label: string; step: string; unit: string; count: (o: Overview) => number; path: string; query: Record<string, string>; meaning: Meaning; snapshotMonth?: boolean }[] = [
-  { label: "Late delivery", step: "Get a new date for what is overdue", unit: "material", count: (o) => o.material_counts.late, path: "/shortages", query: { action: "late" }, meaning: ACTION_MEANING.late, snapshotMonth: true },
+const STEPS: { label: string; step: string; unit: string; count: (o: Overview) => number; path: string; query: Record<string, string>; meaning: Meaning; overdue?: boolean }[] = [
+  { label: "Late delivery", step: "Get a new date for what is overdue", unit: "material", count: (o) => o.material_counts.late, path: "/shortages", query: { action: "late" }, meaning: ACTION_MEANING.late, overdue: true },
   { label: "Purchase required", step: "Buy what neither stock nor deliveries cover", unit: "material", count: (o) => o.material_counts.purchase, path: "/shortages", query: { action: "purchase" }, meaning: ACTION_MEANING.purchase },
   { label: "Expedite delivery", step: "Ask for an earlier delivery", unit: "material", count: (o) => o.material_counts.expedite, path: "/shortages", query: { action: "expedite" }, meaning: ACTION_MEANING.expedite },
   { label: "One blocking material", step: "Clear the only material each order waits for", unit: "order", count: (o) => o.one_blocker, path: "/mo-readiness", query: { one_blocker: "1" }, meaning: ORDER_MEANING.one_blocker },
@@ -67,7 +68,7 @@ function Steps({ data, range }: Props) {
               {formatCount(s.value)}{" "}
               <span className="text-xs font-normal tracking-normal text-muted">{s.value === 1 ? s.unit : `${s.unit}s`}</span>
             </span>{" "}
-            <span className="pr-6 text-xs text-muted">{s.snapshotMonth && range.first > 0 ? OUTSIDE : s.value ? s.step : "Nothing to do now"}</span>
+            <span className="pr-6 text-xs text-muted">{nextStep(s.step, s.value, s.overdue, range)}</span>
           </Link>
           <Explain label={s.label} {...s.meaning} className="absolute bottom-2 right-2" />
         </li>
@@ -82,7 +83,7 @@ function Readiness({ data, range }: Props) {
   const share = (count: number) => shareText(data.orders_total ? (count / data.orders_total) * 100 : 0);
   return (
     <Card className="px-4 py-3">
-      <ul aria-label="Orders by readiness" className="flex flex-wrap items-baseline gap-x-1 gap-y-1 text-[13px]">
+      <ul aria-label="Orders by readiness" className="flex flex-wrap items-baseline gap-x-1 gap-y-1 text-[13px] print:gap-x-6">
         {rows.map((s) => (
           <li key={s.key} className={cn("hd-fig flex items-center gap-0.5 px-0", s.key === "ready_now" && "flex-1 whitespace-nowrap text-sm max-[93rem]:basis-full")}>
             <Link to={s.to} className="inline-flex items-center gap-1.5 rounded hover:underline pointer-coarse:min-h-8">
@@ -137,9 +138,7 @@ function FollowUp({ data, range }: Props) {
         {[...QUICK_FILTERS, QC_REVIEW].map((f) => {
           if (!f.todo) return null;
           const count = f.count(data);
-          const outside = f.snapshotMonth && range.first > 0;
-          const step = outside ? OUTSIDE : count ? f.todo.step : "Nothing to do now";
-          return <Todo key={f.label} label={f.label} step={step} color={f.todo.color} meaning={f.todo.meaning} count={count} to={f.to(range)} />;
+          return <Todo key={f.label} label={f.label} step={nextStep(f.todo.step, count, f.overdue, range)} color={f.todo.color} meaning={f.todo.meaning} count={count} to={f.to(range)} />;
         })}
       </ul>
       {data.causes.length > 0 && (
@@ -206,7 +205,7 @@ const SUPPLIERS = 8;
 
 function Suppliers({ data, range }: Props) {
   const top = data.suppliers.slice(0, SUPPLIERS);
-  const none = range.first > 0 ? "Overdue deliveries are counted in the snapshot month, which is not in this period." : "No overdue deliveries in this period.";
+  const none = range.first > 0 ? "No order in this period counts on an overdue delivery." : "No overdue deliveries in this period.";
   const chase = (origin: string, action: "late" | "expedite", count: number) => <Link className="link" to={listUrl("/procurement", range, { origin, action })} aria-label={`${origin}, ${action}: ${count}`}>{formatCount(count)}</Link>;
   return (
     <Panel title="Overdue suppliers" note="By waiting orders" meaning={SUPPLIER_ORDERS} className="@container h-full">

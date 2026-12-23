@@ -31,21 +31,25 @@ export function useFreshness() {
 /** The last snapshot this tab showed. Kept outside the menu, which pages such as Change password remove. */
 const useShown = create<{ snapshot: ActiveSnapshot | null }>(() => ({ snapshot: null }));
 
+/** The snapshot of the numbers on screen. While newer data waits behind the refresh banner, that is still the earlier one. */
+export function useShownSnapshot() {
+  const { active, viewing } = useFreshness();
+  const last = useShown((s) => s.snapshot);
+  const current = active && (viewing === null || active.revision === viewing) ? active : null;
+  useEffect(() => {
+    if (current) useShown.setState({ snapshot: current });
+  }, [current]);
+  return current ?? (last?.revision === viewing ? last : null);
+}
+
 type ActiveBatch = NonNullable<ActiveSnapshot["batch"]>;
 const publishedText = (batch: ActiveBatch) => `published ${formatDateTime(batch.published_at)}`;
 const byText = (batch: ActiveBatch) => (batch.published_by ? ` by ${batch.published_by}` : "");
 
 /** The data on screen: when it was taken, which revision it is, and who published it when. */
 export function Freshness({ narrow, className }: { narrow?: boolean; className?: string }) {
-  const { active, viewing } = useFreshness();
   const mayImport = useMe().data?.capabilities.includes("publish_data");
-  const last = useShown((s) => s.snapshot);
-  const current = active && (viewing === null || active.revision === viewing) ? active : null;
-  useEffect(() => {
-    if (current) useShown.setState({ snapshot: current });
-  }, [current]);
-  // While newer data waits behind the refresh banner, this keeps describing the data still on screen.
-  const shown = current ?? (last?.revision === viewing ? last : null);
+  const shown = useShownSnapshot();
   if (!shown) return null;
   const batch = shown.batch;
   if (!batch) return <p className={cn("text-xs text-muted", narrow && "text-center", className)}>No published data</p>;
