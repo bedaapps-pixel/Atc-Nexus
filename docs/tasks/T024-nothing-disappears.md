@@ -14,4 +14,4 @@ A component line without a category left no trace on the material, which stayed 
 ## Built
 Before: all four as the reviewers said. After: a line without a category counts as unread on its material and marks its order; a material whose lines all miss something has its row; a quantity in another unit is “unknown”; a fault does not hide the deliveries.
 
-Five tests failed before and pass now. The comparison with the old results shows one difference that is meant: the incoming of C-ALB-080X08, counted in another unit than its orders, is now “unknown” where the old one said 0.
+Five tests failed before and pass now. The comparison with the old results shows one difference that is meant: the incoming of one material, counted in another unit than its orders, is now “unknown” where the old one said 0.

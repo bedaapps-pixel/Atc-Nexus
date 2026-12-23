@@ -1,16 +1,17 @@
 import { Button, Dialog, Field, Notice, TextInput } from "hadi-ui";
-import { Page } from "hadi-ui/templates";
-import { useState } from "react";
-import { newPassword, type User } from "../api";
+import { useState, type ReactNode } from "react";
+import { newPassword, signOut, type User } from "../api";
 import { useAct } from "../hooks";
 
 interface Props {
   /** The temporary password of a new account: nothing else opens before it is changed. */
   first?: boolean;
+  /** The mark of the program, on the page that has no menu yet. */
+  brand?: ReactNode;
   onDone: (user: User | null) => void;
   onClose?: () => void;
 }
-export function PasswordForm({ first, onDone, onClose }: Props) {
+export function PasswordForm({ first, brand, onDone, onClose }: Props) {
   const [old, setOld] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
@@ -41,11 +42,16 @@ export function PasswordForm({ first, onDone, onClose }: Props) {
       </Dialog>
     );
   return (
-    <Page>
-      <div className="nx-page">
-        <h1 className="hd-title-2">Choose your own password</h1>
+    <main className="hd-signin">
+      <div className="hd-signin-box">
+        {brand}
+        <div>
+          <h1>Choose your own password</h1>
+          <p className="hd-soft">Then Nexus opens.</p>
+        </div>
         {form}
+        <Button variant="quiet" onClick={() => void act(signOut, onDone)}>Sign out</Button>
       </div>
-    </Page>
+    </main>
   );
 }

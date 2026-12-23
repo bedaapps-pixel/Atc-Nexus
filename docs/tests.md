@@ -22,6 +22,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 |---|---|---|
 | `backend/tests/test_acceptance.py` | The calculation and the reading of the files | `python -m pytest` in `backend` |
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
+| `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/e2e/nexus.spec.ts` | The whole, in a browser: 1440 wide, light and dark, a phone, readable by WCAG 2.2 AA | the job `whole` of the checks |
@@ -123,7 +124,8 @@ P is the line in `product.md`.
 | | − 100 % +; the button beside it | The table alone changes; it takes the whole width | P13 |
 | Panel of a material | Read it from top to bottom | Opening + deliveries − needs is the balance, for each month. What an action says is the sum of its steps | P8 |
 | | The four figures that open a sum; the orders; the deliveries; the cross; Back | Each closes and opens; Back closes the panel once | P8 |
-| Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages | P11 |
+| Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages; on Materials with “Upload new files” | P11 |
+| Materials | A material that is enough only with a late delivery | “if it comes” under the balance of those months, in the list and in the panel | P20 |
 | | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
 | | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
 | | Preview: Drop the upload; Publish the new plan | The plan in use stays; the new one is on the pages at once | P3, P4 |
@@ -137,15 +139,15 @@ P is the line in `product.md`.
 
 | What | What it says |
 |---|---|
-| Three files, six files, the same file twice | The button waits and says why; the server refuses it too |
-| Not an Excel file, a damaged one, one with formulas, with #N/A, with two sheets, larger than 32 MB | The file by its name |
+| Three files, six files, no day | The button waits and says why; the server refuses it too. A second file with the same name takes the place of the first |
+| Not an Excel file, a damaged one, one with a formula, with #N/A, with two sheets, larger than 32 MB | The file by its name, and the row of the formula or the #N/A; what is wrong in the other files beside it |
 | A column that is missing; a file that is none of the five; two of one kind; one of the four missing | The column, the file or the kind |
 | A day or number badly written, below zero, too large to be true; a row before the first order; an order there twice | The file, the row and what stands there. Up to 40 at once |
 | A hold line without a code, or whose code is not in the stock; stock and hold that look alike | The row, or both files |
-| A day of the files after today, or before the plan in use | One sentence |
+| A day of the files after today, or before the plan in use | One sentence. The files of the plan in use itself are taken with another day |
 | The files that are in use already | “These files are the plan in use already.” |
 | A second upload while one is worked out | “Another upload is being worked out.” |
-| Publishing after the hour, or after someone else published | It is told, and compared again in the second case |
+| Publishing after the hour, or after someone else published | It is told, and compared again in the second case, by itself |
 | Any change by an account that only reads | 403, also without the page |
 | Anything without a sign-in | 401 |
 

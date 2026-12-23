@@ -495,7 +495,7 @@ def test_columns_formulas_and_categories():
     assert "“Name” is there twice" in refused(
         fixture() | {"stock": book([*STOCK_COLUMNS, "Name"], [stock_row("RM-01", 1), stock_row("RM-02", 1)])}
     )
-    assert "has formulas" in refused(fixture() | {"orders": book(ORDER_COLUMNS, rows, formula="H2")})
+    assert "row 2: a formula" in refused(fixture() | {"orders": book(ORDER_COLUMNS, rows, formula="H2")})
     assert "two categories" in refused(
         fixture(orders=[order_row("P/MO/1", day(3), 1), order_row("P/MO/2", day(4), 1, category="Consumables / Tape")])
     )
@@ -663,7 +663,7 @@ def test_t029_a_damaged_file_and_a_file_with_formulas_are_named_and_not_called_m
         read_batch(
             uploads(files | {"orders": book(["Reference", "Components/Real Quantity"], [{}, {}], formula="A3")}), DEC
         )
-    assert [p for p in e.value.problems if "missing" in p] == []
+    assert [p for p in e.value.problems if "file is missing" in p] == []
 
 
 def test_t029_numbers_and_days_that_cannot_be_are_refused_with_their_row():
@@ -956,7 +956,7 @@ def test_t037_files_that_are_refused_each_with_its_reason(monkeypatch):
             z.writestr(k, v)
     good = fixture()
     assert "has 2 sheets" in refused(good | {"orders": two.getvalue()})
-    assert "has a cell with an error" in refused(good | {"orders": error.getvalue()})
+    assert "row 2: a cell with an error" in refused(good | {"orders": error.getvalue()})
     twice = [stock_row("RM-01", 12, 6), stock_row("RM-01", 3), stock_row("RM-02", 0)]
     assert "stock.xlsx, row 3: the material RM-01 is there twice" in refused(fixture(stock=twice))
     held = [stock_row("RM-01", 1), stock_row("RM-01", 1)]

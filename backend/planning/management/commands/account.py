@@ -30,7 +30,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, name: str, full_name: str, may_publish: bool | None, close: bool, hashed: bool, **options):
-        user = User.objects.filter(username=name).first()
+        user = User.objects.filter(username__iexact=name).first()
         if close:
             if not user:
                 raise CommandError(f"There is no account {name}.")

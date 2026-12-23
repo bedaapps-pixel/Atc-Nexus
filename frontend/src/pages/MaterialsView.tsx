@@ -6,7 +6,7 @@ import { keyOf, materials, materialsExcel, type ApiError, type Condition, type D
 import { useAct, useLoad, useTable, useTyped } from "../hooks";
 import { inList } from "../quantity";
 import { finder } from "../search";
-import { ACTION, MATERIALS, TABS } from "../words";
+import { ACTION, HANGS, MATERIALS, TABS } from "../words";
 import { MaterialPanel } from "./MaterialPanel";
 
 const MONTHS = [3, 6, 9, 12];
@@ -24,7 +24,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   const go = useNavigate();
   const { state } = useLocation();
   const { busy: writing, fault, act } = useAct(onStop);
-  const [table, setTable] = useTable("materials");
+  const [table, setTable] = useTable("materials", plan.revision);
   const phone = useMedia("(max-width: 640px)");
   const tab = TABS.find((t) => t.id === at.get("view")) ?? TABS[0]!;
   const view = tab.id;
@@ -65,9 +65,11 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
       <DataPage
         title="Materials"
         table={
-          <Empty title="No plan yet" action={mayPublish && <Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
-            {mayPublish ? "Nexus works out what runs short from four files of Odoo." : "What runs short shows here when a plan is published."}
-          </Empty>
+          <div className="nx-scroll">
+            <Empty title="No plan yet" action={mayPublish && <Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
+              {mayPublish ? "Nexus works out what runs short from four files of Odoo." : "What runs short shows here when a plan is published."}
+            </Empty>
+          </div>
         }
       />
     );
@@ -79,12 +81,19 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
     category && `category ${category}`,
     text && `“${text}”`,
   ].filter(Boolean).join(", ");
+  /** The ticks in the heads of the table, in words: the Excel file says which rows it holds. */
+  const ticks = Object.entries(table.filters)
+    .filter(([, of]) => of.length)
+    .map(([id, of]) => `${columns.find((c) => c.id === id)?.header ?? id}: ${of.map((v) => (/^\d{4}-\d\d-\d\d$/.test(v) ? format.monthShort(v) : v)).join(" or ")}`);
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
-  const excel = (list: MaterialRow[]) =>
-    writing || void act(
-      () => materialsExcel(data?.revision ?? 0, months, list.map((r) => r.n), shown + (list.length < rows.length ? ", filtered by column" : "")),
+  const excel = (list: MaterialRow[]) => {
+    if (writing) return;
+    if (!list.length) return toast("No material is on the page, so there is nothing to write.");
+    void act(
+      () => materialsExcel(data?.revision ?? 0, months, list.map((r) => r.n), [shown, ...ticks].join(", ")),
       () => toast(`${format.count(list.length, MATERIALS)} written to Excel.`),
     );
+  };
 
   return (
     <DataPage
@@ -110,7 +119,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
                 <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
               </>
             }
-            actions={<DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} />}
+            actions={<DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} action={mayPublish && <Link to="/data">Upload new files</Link>} />}
           />
           {fault && <Notice tone="danger">{fault}</Notice>}
         </>
@@ -175,7 +184,7 @@ function columnsOf(months: string[], month: (iso: string) => string, todo: strin
   return [
     code,
     ...(phone ? [short, act, name] : [name, short, act]),
-    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, width: 90 },
+    { id: "waiting", header: "Waiting", kind: "number", value: (r) => r.waiting, width: 90 },
     { id: "uom", header: "Unit", value: (r) => r.uom, width: 74, filterable: false, sortable: false },
     { id: "opening", header: "Usable", kind: "number", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 88, filterable: false },
     ...months.map((m, i): Column<MaterialRow> => ({
@@ -184,7 +193,12 @@ function columnsOf(months: string[], month: (iso: string) => string, todo: strin
       group: "Balance at the end of the month",
       kind: "number",
       value: (r) => r.balances[i],
-      cell: (r) => <span data-tone={(r.balances[i] ?? 0) < 0 ? "danger" : undefined}>{inList(r.balances[i])}</span>,
+      cell: (r) =>
+        r.hangs[i] ? (
+          <span className="nx-two" title={HANGS.means}><span>{inList(r.balances[i])}</span><small className="hd-note">{HANGS.short}</small></span>
+        ) : (
+          <span data-tone={(r.balances[i] ?? 0) < 0 ? "danger" : undefined}>{inList(r.balances[i])}</span>
+        ),
       width: 84,
       filterable: false,
     })),

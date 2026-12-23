@@ -152,13 +152,13 @@ def read_batch(files: list[Upload], cutoff: date, reference: Upload | None = Non
         if sum(o.digest == s.digest for o in sheets) > 1:
             problems.say(f"{s.name} is there twice.")
     roles = _roles(sheets, problems)
-    _stop(problems)
-    if REFERENCE not in roles and reference and (kept := _open(reference, problems)):
+    if REFERENCE not in roles and reference and not problems and (kept := _open(reference, problems)):
         roles[REFERENCE] = kept
+    # A file that is missing or cannot be opened does not hide what is wrong in the others (p5: all at once).
     findings: list[Finding] = []
-    orders = _orders(roles[ORDERS])
-    stock = _stock(roles[STOCK], roles[HOLD], findings)
-    receipts = _receipts(roles[RECEIPTS])
+    orders = _orders(roles[ORDERS]) if ORDERS in roles else []
+    stock = _stock(roles[STOCK], roles.get(HOLD), findings) if STOCK in roles else []
+    receipts = _receipts(roles[RECEIPTS]) if RECEIPTS in roles else []
     references = _references(roles[REFERENCE]) if REFERENCE in roles else []
     _categories(orders, problems)
     _stop(problems)
@@ -175,6 +175,17 @@ def _stop(problems: Problems) -> None:
 
 _FORMULA = re.compile(rb"<f[ >/]")
 _ERROR = re.compile(rb'<c [^>]*t="e"')
+_CELL = re.compile(rb'<c [^>]*?r="[A-Z]+(\d+)"')
+
+
+def _where_in(texts: list[bytes], what: re.Pattern[bytes]) -> str | None:
+    """“, row 12” of the first cell that has it. None when no cell has; empty when the file does not name its cells."""
+    for t in texts:
+        if m := what.search(t):
+            start = m.start() if m.group().startswith(b"<c ") else t.rfind(b"<c ", 0, m.start())
+            cell = _CELL.match(t, start) if start >= 0 else None
+            return f", row {int(cell.group(1))}" if cell else ""
+    return None
 
 
 def _open(f: Upload, problems: Problems) -> Sheet | None:
@@ -188,7 +199,7 @@ def _open(f: Upload, problems: Problems) -> Sheet | None:
                 return None
             pages = [i for i in z.infolist() if re.fullmatch(r"xl/worksheets/[^/]+\.xml", i.filename)]
             texts = [z.read(i) for i in pages]
-            formula, error = (any(p.search(t) for t in texts) for p in (_FORMULA, _ERROR))
+            formula, error = (_where_in(texts, p) for p in (_FORMULA, _ERROR))
             del texts
         book = CalamineWorkbook.from_filelike(io.BytesIO(f.data))
         if len(book.sheet_names) != 1:
@@ -198,12 +209,10 @@ def _open(f: Upload, problems: Problems) -> Sheet | None:
     except (zipfile.BadZipFile, zlib.error, CalamineError, KeyError, ValueError, OSError, EOFError, RuntimeError):
         problems.say(f"{f.name} is not an Excel file (.xlsx) that can be opened.")
         return None
-    if formula:
-        problems.say(f"{f.name} has formulas. Send the file as Odoo exported it.")
-        return None
-    if error:
-        problems.say(f"{f.name} has a cell with an error in it, such as #N/A.")
-        return None
+    if formula is not None:
+        problems.say(f"{f.name}{formula}: a formula. Send the file as Odoo exported it.")
+    if error is not None:
+        problems.say(f"{f.name}{error}: a cell with an error in it, such as #N/A.")
     if not table:
         problems.say(f"{f.name} is empty.")
         return None
@@ -263,15 +272,20 @@ def _text(v: Any) -> str:
     return str(v).strip()
 
 
+def _empty(v: Any) -> bool:
+    """A cell with nothing but blanks in it looks empty, so it is."""
+    return v is None or (isinstance(v, str) and not v.strip())
+
+
 def _number(s: Sheet, row: int, head: str, v: Any, *, negative: bool = False) -> Decimal | None:
     """None when the cell is empty. A word in place of a number stops the file."""
-    if v == "" or v is None:
+    if _empty(v):
         return None
     try:
         # Fifteen digits is all that Excel keeps. What stands after them (60.00000000000001) is the noise of a
         # binary number, not a quantity of Odoo's, and it would make a shortage out of nothing.
         q = Decimal(format(v, ".15g") if isinstance(v, float) else str(v).strip())
-        if not q.is_finite() or isinstance(v, bool) or abs(q) > MOST:
+        if not q.is_finite() or isinstance(v, bool) or abs(q) > MOST or "_" in str(v):
             raise InvalidOperation
     except InvalidOperation:
         s.problems.say(f"{s.where(row)}: “{v}” in “{head}” is not a number that can be used.")
@@ -284,7 +298,7 @@ def _number(s: Sheet, row: int, head: str, v: Any, *, negative: bool = False) ->
 
 def _day(s: Sheet, row: int, head: str, v: Any) -> date | None:
     """None when the cell is empty. The hour is dropped (C17)."""
-    if v == "" or v is None:
+    if _empty(v):
         return None
     try:
         day = v if isinstance(v, date) else datetime.fromisoformat(str(v).strip())
@@ -302,7 +316,7 @@ def _rows(s: Sheet, columns: dict[str, int]) -> Iterator[tuple[int, dict[str, An
 
 
 def _blank(r: dict[str, Any], heads: Iterable[str]) -> bool:
-    return all(r[h] == "" or r[h] is None for h in heads)
+    return all(_empty(r[h]) for h in heads)
 
 
 # ------------------------------------------------------------------ the five files
@@ -356,13 +370,11 @@ def _orders(s: Sheet) -> list[Order]:
     return out
 
 
-def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
+def _stock(s: Sheet, hold: Sheet | None, findings: list[Finding]) -> list[Stock]:
     columns = s.columns([*STOCK_HEAD.values(), *STOCK_INCOMING.values()])
-    held_columns = hold.columns(STOCK_HEAD.values())
-    if columns is None or held_columns is None:
-        return []
+    held_columns = hold and hold.columns(STOCK_HEAD.values())
     out: dict[str, Stock] = {}
-    for n, r in _rows(s, columns):
+    for n, r in _rows(s, columns) if columns else ():
         if _blank(r, columns):
             continue
         code = _text(r["Internal Reference"])
@@ -385,6 +397,8 @@ def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
             findings.append(Finding("stock_no_incoming", STOCK, n, "", code, line.name))
         if line.on_hand is not None and line.on_hand < 0:  # C29
             findings.append(Finding("stock_negative", STOCK, n, "", code, f"{line.on_hand} {line.uom}"))
+    if not hold or not held_columns:
+        return list(out.values())
     seen: set[str] = set()
     for n, r in _rows(hold, held_columns):
         if _blank(r, held_columns):
@@ -398,12 +412,15 @@ def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
         seen.add(code)
         line = out.get(code)
         if line is None:
-            hold.problems.say(f"{hold.where(n)}: {code} is held, and is not in the stock file.")
+            if columns:  # otherwise nothing of the stock could be read, and that is told already
+                hold.problems.say(f"{hold.where(n)}: {code} is held, and is not in the stock file.")
             continue
         if uom and line.uom and uom != line.uom:
             hold.problems.say(f"{hold.where(n)}: {code} is in {uom} here and in {line.uom} in the stock file.")
         line.hold_row = n
         line.held = _number(hold, n, "Quantity On Hand", r["Quantity On Hand"])
+        if not uom:  # so much of what is not said, and nobody guesses it (p7): usable is not known
+            line.held = None
         if line.held is not None and line.on_hand is not None and line.held > max(line.on_hand, Decimal(0)):
             findings.append(Finding("hold_above_stock", HOLD, n, "", code, f"{line.held} of {line.on_hand} {line.uom}"))
     return list(out.values())

@@ -31,6 +31,8 @@ export interface MaterialHead {
 export interface MaterialRow extends MaterialHead {
   category: string;
   balances: (number | null)[];
+  /** Month by month: not below zero, but only if a late delivery without a new date still comes. */
+  hangs: boolean[];
 }
 /** What a material is called from one plan to the next. Its number `n` holds only inside one revision (p23). */
 export const keyOf = (m: { code: string; uom: string }) => `${m.code}|${m.uom}`;
@@ -51,6 +53,7 @@ export interface MonthLine {
   /** What its own orders still miss at the end of the month. */
   gap: number | null;
   closing: number | null;
+  hangs: boolean;
 }
 export type LineStatus = "data" | "short" | "late" | "covered" | "ready";
 export interface NeedLine {
@@ -83,6 +86,7 @@ export interface ReceiptLine {
   counted: boolean;
   whyNot: string;
   qty: number | null;
+  uom: string;
   spare: number | null;
   serves: number;
   used: number;
@@ -123,6 +127,8 @@ export interface Batch {
   id: number;
   state: "waiting" | "working" | "refused" | "failed" | "ready" | "published";
   cutoff: string;
+  uploadedBy: string;
+  uploadedAt: string;
   publishedBy: string | null;
   publishedAt: string | null;
   /** Until when a preview waits to be published. */

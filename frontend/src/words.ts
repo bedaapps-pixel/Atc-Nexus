@@ -36,7 +36,7 @@ export const REASON: Record<string, string> = {
 export const FAULT: Record<string, string> = {
   no_stock: "This material is not in the stock file, so nobody can say how much there is.",
   unit: "The orders ask for it in another unit than the stock file counts it in.",
-  stock_value: "The stock file has no quantity or no unit for it.",
+  stock_value: "The stock file or the quality hold has no quantity or no unit for it.",
   same_rank: "Two orders of the same day have the same number, so who comes first is not known.",
   no_rank: "An order that asks for it has no number at its end, so its turn is not known.",
 };
@@ -74,7 +74,7 @@ export const FINDING: Record<string, { label: string; means: string; matters: bo
   no_category: { label: "Component without a category", means: "It cannot be told whether it is a material, so its order is marked.", matters: true },
   no_stock: { label: "Material not in the stock file", means: "Its cover is not known.", matters: true },
   unit: { label: "Unit differs from the stock", means: "Its cover is not known. Nexus never converts units.", matters: true },
-  stock_value: { label: "Stock without a quantity or unit", means: "Its cover is not known.", matters: true },
+  stock_value: { label: "Stock or hold without a quantity or unit", means: "Its cover is not known.", matters: true },
   same_rank: { label: "Two orders with the same turn", means: "Who gets the material first is not known.", matters: true },
   no_rank: { label: "Order number that cannot be read", means: "Its turn is not known.", matters: true },
   receipt_unit: { label: "Delivery in another unit", means: "It is not counted.", matters: true },
@@ -109,6 +109,9 @@ export const TABS = [
   ...GROUPS.slice(0, 3),
   { id: "all", of: ["short", "risk", "wait", "check", "enough"] as Condition[], label: "All", means: "What runs short first, then what the most orders wait for.", none: () => "No open order asks for a material" },
 ];
+
+/** Beside a balance that is not below zero only because it counts a late delivery without a new date. */
+export const HANGS = { short: "if it comes", means: "Only if a late delivery without a new date still comes" };
 
 export const MATERIALS = { one: "material", other: "materials" };
 export const ORDERS = { one: "order", other: "orders" };

@@ -94,9 +94,15 @@ export function useTyped(there: string, put: (text: string) => void): [string, (
 }
 
 /** Widths, order and hidden columns are the person's own and stay. A sort or a filter of last week would hide rows, so it ends with the page. */
-export function useTable(name: string): [TableState, (next: TableState) => void] {
+export function useTable(name: string, plan: number): [TableState, (next: TableState) => void] {
   const [kept, keep] = useStored<Partial<TableState>>(`table.${name}`, {});
   const [now, setNow] = useState<TableState>({ ...emptyState, ...kept, sort: [], filters: {}, page: 1 });
+  const [of, setOf] = useState(plan);
+  if (of !== plan) {
+    // And with the plan: a tick from the one before could hide what is new and most urgent in this one.
+    setOf(plan);
+    setNow({ ...now, sort: [], filters: {}, page: 1 });
+  }
   return [
     now,
     (next) => {

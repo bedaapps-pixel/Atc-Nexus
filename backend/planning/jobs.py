@@ -6,14 +6,13 @@ import logging
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from engine.allocate import plan
 from engine.workbooks import REFERENCE, Refused, Upload, read_batch
 
 from . import store
-from .models import Batch, SignInTry, Site, SourceFile
+from .models import Batch, Event, SignInTry, Site, SourceFile
 from .sessions import SessionStore
 
 log = logging.getLogger("nexus.work")
@@ -84,19 +83,19 @@ def _end(batch: Batch, state: str, problems: list[str]) -> None:
 
 
 def clean_up() -> None:
-    """Uploads nobody published within the hour, and publications older than the last ten."""
+    """Uploads nobody published within the hour, and publications older than the last ten. Never the plan in use, nor
+    the one that was in use before it: whoever changed the plan can take that step back."""
     now = timezone.now()
-    Batch.objects.filter(state=Batch.State.READY, ready_at__lt=now - PREVIEW_LASTS).delete()
-    Batch.objects.filter(
-        state__in=(Batch.State.REFUSED, Batch.State.FAILED), uploaded_at__lt=now - timedelta(days=1)
-    ).delete()
-    kept = list(
-        Batch.objects.filter(state=Batch.State.PUBLISHED)
-        .order_by("-published_at")
-        .values_list("pk", flat=True)[:PUBLICATIONS_KEPT]
-    )
     with transaction.atomic():
-        active = Site.objects.select_for_update().get(pk=1).active_id
-        Batch.objects.filter(state=Batch.State.PUBLISHED).exclude(Q(pk__in=kept) | Q(pk=active)).delete()
+        active = Site.objects.select_for_update().get(pk=1).active_id  # nobody publishes while this looks
+        Batch.objects.filter(state=Batch.State.READY, ready_at__lt=now - PREVIEW_LASTS).delete()
+        Batch.objects.filter(
+            state__in=(Batch.State.REFUSED, Batch.State.FAILED), uploaded_at__lt=now - timedelta(days=1)
+        ).delete()
+        published = Batch.objects.filter(state=Batch.State.PUBLISHED)
+        kept = list(published.order_by("-published_at").values_list("pk", flat=True)[:PUBLICATIONS_KEPT])
+        change = Event.objects.filter(what__in=("published", "used_again")).order_by("-pk").first()
+        before = change and change.detail.get("before")
+        published.exclude(pk__in=[p for p in (*kept, active, before) if p]).delete()
     SignInTry.objects.filter(at__lt=now - timedelta(days=1)).delete()
     SessionStore.clear_expired()

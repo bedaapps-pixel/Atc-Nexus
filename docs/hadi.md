@@ -30,5 +30,6 @@
 - The filter of “Short from” says “1 Feb 2030” where the cell says “Feb”: a column gives one value for sorting and for its filter. Proposed to Hadi.
 - The sentences of the pages in one place, so that Arabic can be added: before the first Arabic page.
 - A temporary password that ends by itself: with the accounts, piece 4.
+- For Hadi from review 1: the count on a tab has no comma of the thousands; the foot of a small table says “6 rows”; a table head takes three stops of Tab; the heading of a group of columns leaves when the table is moved; Ctrl C on a cell copies its plain value and not what it shows.
 - The table's own bar and the filters in one row: proposed to Hadi, not built here.
 - A word to the owner when the backup of the night fails: with the notices, piece 4. Until then `journalctl -u nexus-backup`.

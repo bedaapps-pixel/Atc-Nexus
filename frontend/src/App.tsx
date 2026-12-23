@@ -67,8 +67,8 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
         onSignIn={(name, password) => void act(() => signIn(name, password), setUser)}
       />
     );
-  if (user.mustChange) return <PasswordForm first onDone={setUser} />;
-  return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in to go on where you were."); }} />;
+  if (user.mustChange) return <PasswordForm first brand={<Mark />} onDone={setUser} />;
+  return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} />;
 }
 
 const PAGES = [
@@ -137,10 +137,11 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     const old = before.current;
     before.current = upload;
     if (!old || !user.mayPublish) return;
+    if (upload && upload.id !== old.id && upload.uploadedBy !== user.fullName) toast(`${upload.uploadedBy} uploaded other files. They took the place of the ones before.`);
     if (upload?.state === "ready" && old.state !== "ready" && !pathname.startsWith("/data")) toast("The new files are worked out. See them on the page Data, then publish.");
     if (upload?.state === "refused" && old.state !== "refused" && !pathname.startsWith("/data")) toast("The new files were not taken. The page Data says why.");
     if (!upload && old.state === "ready" && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
-  }, [upload, user.mayPublish, pathname, toast]);
+  }, [upload, user, pathname, toast]);
 
   const items = PAGES.map((p) => ({ ...p, current: pathname.startsWith(p.href), count: p.href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
@@ -182,7 +183,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             "line",
-            { label: "Search", icon: <Search />, keys: "Ctrl K", onSelect: () => setSearching(true) },
+            { label: "Search", icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
             { label: "Change my password", icon: <KeyRound />, onSelect: () => setPassword(true) },
             { label: "Sign out", icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
           ]}
@@ -206,7 +207,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       ) : plan.error && !plan.busy ? (
         <Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed>
       ) : (
-        <Loading rows={12} />
+        <div className="nx-scroll"><Loading rows={12} /></div>
       )}
     </AppShell>
   );

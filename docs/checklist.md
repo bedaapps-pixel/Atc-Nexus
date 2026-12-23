@@ -43,7 +43,7 @@ This piece began at 16:13 (Riyadh) on 23 December, before the list existed. Wher
 | 108 | Four special reviewers | `review/` | cannot see from here: review/ is not in this commit | |
 | 109 | Architecture, ERD, PRD | `product.md`, `system.md`; drawings **late** (T042) | ok: product.md, system.md with its drawings; late as said | |
 | 110 | One checklist that everybody walks | This page | ok: this page, every row walked | |
-| 111 | The company's data never on GitHub or in public | No code, supplier or figure of the plant in the repository; the comparison is described without them | in part: searched files and history: no code, no supplier, no Excel file. But numbers of its orders and materials stand in compare.md and tasks/ (finding 16) | |
+| 111 | The company's data never on GitHub or in public | The repository is private. No supplier and no quantity of the plant. **One material code stood in `tasks/T024`; it is out since review 1, and stays in the history of the branch: taking it out there needs his yes.** Counts (how many orders and materials) stand in `compare.md` | in part: searched files and history: no code, no supplier, no Excel file. But numbers of its orders and materials stand in compare.md and tasks/ (finding 16) | |
 | 112 | The name “Nexus” alone | `App.tsx`; pictures 1 and 5 | in part: App.tsx and picture 33 show “Nexus” alone; picture 1 shows only grey bars | |
 | 113 | No navy | `look.ts` | in part: look.ts holds only corners and margins; the colours come from the library. Pictures: green, no navy, but for the broken 26 | |
 | 114 | No bar on top at a desk, no title of the page | Picture 5 | ok: picture 5 | |

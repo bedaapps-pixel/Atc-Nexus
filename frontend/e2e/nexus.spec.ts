@@ -41,6 +41,13 @@ async function picture(page: Page, name: string) {
   await whole(page, name);
   await inside(page, name);
 }
+/** Nobody fills the day in for the person. */
+async function today(page: Page) {
+  if (!(await page.getByText("Choose a date").count())) return;
+  await page.getByText("Choose a date").click();
+  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date());
+  await page.getByRole("grid").getByRole("button", { name: day, exact: true }).click();
+}
 /** What waits in the corner for a moment stands over nothing that is looked at here. */
 async function quiet(page: Page) {
   for (const close of await page.locator(".hd-toast button").all()) await close.click().catch(() => undefined);
@@ -79,6 +86,7 @@ test.afterAll(() => expect(faults).toEqual([]));
 
 test("signs in and chooses a password of one's own", async () => {
   await page.goto("/");
+  await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
   await picture(page, "1-sign-in");
   await readable(page, "sign-in");
   await page.getByLabel(/name/i).first().fill("ann");
@@ -103,6 +111,7 @@ test("takes the files, shows what they say, and publishes", async () => {
   await page.getByRole("link", { name: "Upload the Odoo files" }).click();
   await page.locator('input[type="file"]').setInputFiles(files);
   await picture(page, "2-data-upload");
+  await today(page);
   await page.getByRole("button", { name: "Check the files" }).click();
   await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "What was found in the new files" })).toBeVisible();
@@ -121,6 +130,7 @@ test("takes the files, shows what they say, and publishes", async () => {
 
 test("keeps the plan in use when files are bad", async () => {
   await page.locator('input[type="file"]').setInputFiles(["a", "b", "c", "d"].map((n) => ({ name: `${n}.xlsx`, mimeType: "application/octet-stream", buffer: readFileSync(files[0]!) })));
+  await today(page);
   await page.getByRole("button", { name: "Check the files" }).click();
   await expect(page.getByText(/were not taken|same file|twice/i).first()).toBeVisible({ timeout: 30_000 });
   await picture(page, "4b-data-refused");
@@ -222,6 +232,7 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/data");
   await page.locator('input[type="file"]').setInputFiles(readdirSync(many).map((f) => join(many, f)));
+  await today(page);
   await page.getByRole("button", { name: "Check the files" }).click();
   await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 45_000 });
   await quiet(page);
@@ -291,6 +302,7 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await expect(page.getByText(/^The plan of .* is in use\.$/)).toBeVisible();
   await quiet(page);
   await page.locator('input[type="file"]').setInputFiles(readdirSync(many).map((f) => join(many, f)));
+  await today(page);
   await page.getByRole("button", { name: "Check the files" }).click();
   await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 45_000 });
   await quiet(page);

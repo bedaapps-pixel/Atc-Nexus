@@ -24,11 +24,14 @@ from engine.workbooks import MAX_FILE, REFERENCE
 from . import store
 from .excel import materials_book
 from .jobs import PREVIEW_LASTS, PUBLICATIONS_KEPT
-from .models import Batch, Finding, SignInTry, Site, SourceFile
+from .models import Batch, Finding, SignInTry, Site, SourceFile, User
 from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 5000
+COMPARE = (
+    "Another plan came into use after this was compared, so it was not published. Look at the new comparison first."
+)
 
 # ------------------------------------------------------------------ the person
 
@@ -57,6 +60,8 @@ def sign_in(request):
     data = body(request)
     name, password = str(data.get("name", "")).strip()[:150], str(data.get("password", ""))
     where = address(request)
+    # “Ann” and “ann” are one person, for the door and for the count of wrong tries.
+    name = User.objects.filter(username__iexact=name).values_list("username", flat=True).first() or name.lower()
     let_try(name, where)
     user = authenticate(request, username=name, password=password)
     if user is None:
@@ -104,6 +109,8 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
         "id": b.pk,
         "state": b.state,
         "cutoff": b.cutoff,
+        "uploadedBy": b.uploaded_by.shown,
+        "uploadedAt": b.uploaded_at,
         "publishedBy": b.published_by and b.published_by.shown,
         "publishedAt": b.published_at,
         "until": b.ready_at + PREVIEW_LASTS if b.state == Batch.State.READY else None,
@@ -121,8 +128,9 @@ def revision(request):
 @call("GET")
 def data(request):
     site = Site.objects.get(pk=1)
-    batches = Batch.objects.select_related("published_by")
-    upload = batches.exclude(state=Batch.State.PUBLISHED).first()
+    batches = Batch.objects.select_related("published_by", "uploaded_by")
+    # Whoever only reads hears of a plan when it is published.
+    upload = batches.exclude(state=Batch.State.PUBLISHED).first() if request.user.may_publish else None
     return {
         "revision": site.revision,
         "today": timezone.localdate(),
@@ -154,15 +162,12 @@ def upload(request):
     if any(f.size > MAX_FILE for f in files):
         raise Stop(400, "files", "A file is larger than 32 MB.")
     site = Site.objects.select_related("active").get(pk=1)
-    if site.active and cutoff < site.active.cutoff:
-        raise Stop(400, "cutoff", f"The plan in use is of {site.active.cutoff:%d %b %Y}. These files are older.")
     digests = [hashlib.file_digest(f, "sha256").hexdigest() for f in files]
-    if site.active and site.active.cutoff == cutoff:
-        # The classification may be left out: the one of the plan in use is taken then.
-        in_use = dict(site.active.files.values_list("digest", "role"))
-        sent = set(digests)
-        if sent <= in_use.keys() and all(role == REFERENCE for d, role in in_use.items() if d not in sent):
+    if site.active and _same_files(site.active, set(digests)):
+        if site.active.cutoff == cutoff:
             raise Stop(409, "same", "These files are the plan in use already.")
+    elif site.active and cutoff < site.active.cutoff:
+        raise Stop(400, "cutoff", _older(site.active))
     try:
         with transaction.atomic():
             Site.objects.select_for_update().get(pk=1)  # one after the other: two at once do not fit into memory
@@ -187,6 +192,17 @@ def upload(request):
     return {"id": batch.pk}
 
 
+def _same_files(active: Batch, sent: set[str]) -> bool:
+    """The files of the plan in use once more. With another day they put a wrong day right, also to an earlier one.
+    The classification may be left out: the one of the plan in use is taken then."""
+    in_use = dict(active.files.values_list("digest", "role"))
+    return sent <= in_use.keys() and all(role == REFERENCE for d, role in in_use.items() if d not in sent)
+
+
+def _older(active: Batch) -> str:
+    return f"The plan in use is of {active.cutoff:%d %b %Y}. These files are older."
+
+
 def _locked(request: HttpRequest) -> Site:
     """The one place where the plan in use changes. Two people cannot change it at once."""
     site = Site.objects.select_for_update().get(pk=1)
@@ -199,23 +215,32 @@ def publish(request, pk: int):
     """What is published is what the person saw: a fresh preview, compared with the plan in use (p5)."""
     with transaction.atomic():
         site = _locked(request)
-        batch = Batch.objects.select_for_update().filter(pk=pk, state=Batch.State.READY).first()
-        if batch is None or not batch.ready_at or batch.ready_at < timezone.now() - PREVIEW_LASTS:
-            raise Stop(409, "gone", "This upload is no longer waiting. It was published, or its hour has passed.")
+        batch = Batch.objects.select_for_update().filter(pk=pk).first()
+        if batch and batch.state in (Batch.State.WAITING, Batch.State.WORKING):
+            raise Stop(409, "compare", COMPARE)
+        if (
+            batch is None
+            or batch.state != Batch.State.READY
+            or not batch.ready_at
+            or batch.ready_at < timezone.now() - PREVIEW_LASTS
+        ):
+            raise Stop(
+                409,
+                "gone",
+                "This upload no longer waits: it was published or dropped, another one took its place, "
+                "or its hour has passed. Look at what stands here now.",
+            )
         if site.active and batch.cutoff < site.active.cutoff:
-            raise Stop(409, "cutoff", f"The plan in use is of {site.active.cutoff:%d %b %Y}. These files are older.")
+            sent = set(batch.files.filter(kept=False).values_list("digest", flat=True))
+            if not _same_files(site.active, sent):
+                raise Stop(409, "cutoff", _older(site.active))
         if batch.compared_with == site.revision:
             batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
             batch.save(update_fields=["state", "published_by", "published_at"])
             return _use(request, site, batch, "published")
         batch.state, batch.tries = Batch.State.WAITING, 0
         batch.save(update_fields=["state", "tries"])
-    raise Stop(
-        409,
-        "compare",
-        "Another plan came into use after this was compared, so it was not published. "
-        "Look at the new comparison first.",
-    )
+    raise Stop(409, "compare", COMPARE)
 
 
 @call("POST", publish=True)
@@ -235,6 +260,8 @@ def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str,
     before = site.active_id
     site.active, site.revision = batch, site.revision + 1
     site.save(update_fields=["active", "revision"])
+    # A preview that still waits speaks of the plan before this one: it is compared again.
+    Batch.objects.filter(state=Batch.State.READY).update(state=Batch.State.WAITING, tries=0)
     note(request.user.username, what, str(batch.pk), before=before, revision=site.revision)
     return {"revision": site.revision}
 

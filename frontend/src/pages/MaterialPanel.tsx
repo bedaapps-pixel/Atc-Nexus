@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { get, type ApiError, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api";
 import { useLoad } from "../hooks";
 import { quantity } from "../quantity";
-import { ACTION, DAYS, FAULT, LINE, NOT_COUNTED, ORDERS, REASON } from "../words";
+import { ACTION, DAYS, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, REASON } from "../words";
 
 interface Props {
   n: number;
@@ -59,6 +59,14 @@ function Story({ m }: { m: MaterialDetail }) {
   return <p>Enough {through}.{orders}</p>;
 }
 
+/** A delivery that may well be this material, and does not count. Buying past it could be buying twice. */
+const SEE_FIRST: Record<string, string> = {
+  not_ready: "which is not Ready in Odoo",
+  unit: "which is in another unit than the stock",
+  no_quantity: "which has no quantity or no unit",
+  no_date: "which has no date",
+};
+
 /** Each action with whom, how much and by when, so that nobody has to look for it. */
 function WhatToDo({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
@@ -76,7 +84,7 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
             The deliveries that count add up to {quantity(m.received)} {u}, and the stock report says {quantity(m.control)} {u} is coming. See in Odoo which is right.
           </span>
         )}
-        {m.unread > 0 && <span>{m.unread} of its order lines {m.unread === 1 ? "has" : "have"} no quantity, unit or start date.</span>}
+        {m.unread > 0 && <span>{m.unread} of its order lines {m.unread === 1 ? "has" : "have"} no quantity, unit, category or start date.</span>}
         {m.fault && <span>Put it right in Odoo, then upload the files again.</span>}
       </>
     ),
@@ -96,8 +104,8 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
     buy: (
       <>
         <span>No delivery that counts covers this. {first && <>The first order that needs it starts {format.date(first.start)}.</>}</span>
-        {m.receipts.filter((r) => r.whyNot === "not_ready").map((r) => (
-          <span key={r.n}>{quantity(r.qty)} {u} is on {r.po || r.ref}, which is not Ready in Odoo. See that first.</span>
+        {m.receipts.filter((r) => r.whyNot in SEE_FIRST).map((r) => (
+          <span key={r.n}>{quantity(r.qty)} {r.uom} is on {r.po || r.ref}, {SEE_FIRST[r.whyNot]}. See that first.</span>
         ))}
       </>
     ),
@@ -155,16 +163,20 @@ function Balance({ t, first }: { t: MonthLine; first: boolean }) {
           { label: "Orders that start this month", value: `− ${quantity(t.demand - t.backlog)}` },
           ...(t.backlog ? [{ label: "Orders from before", value: `− ${quantity(t.backlog)}` }] : []),
           { label: "Balance", value: quantity(t.closing) },
-          ...(t.gap ? [{ label: "Still missing for the orders of this month alone", value: quantity(t.gap) }] : []),
         ]}
         rule={
-          t.nextMonth
-            ? `${quantity(t.nextMonth)} is due on day 25 or later, so it counts from the first of the next month.`
-            : "A delivery is usable the day after it is due. From day 25 it counts from the first of the next month."
+          <>
+            {t.hangs && `${HANGS.means}. `}
+            {t.gap ? `The orders of this month alone still miss ${quantity(t.gap)}. ` : ""}
+            {t.nextMonth
+              ? `${quantity(t.nextMonth)} is due on day 25 or later, so it counts from the first of the next month.`
+              : "A delivery is usable the day after it is due. From day 25 it counts from the first of the next month."}
+          </>
         }
       >
         {quantity(t.closing)}
       </Explained>
+      {t.hangs && <small className="hd-note nx-under">{HANGS.short}</small>}
     </span>
   );
 }
@@ -189,15 +201,17 @@ function Opening({ m }: { m: MaterialDetail }) {
 function Deliveries({ m }: { m: MaterialDetail }) {
   const counted = m.receipts.filter((r) => r.counted);
   const rest = m.receipts.filter((r) => !r.counted);
+  const differs = !m.disputed && !m.fault && m.control !== null && Math.abs(m.control - m.received) > 0.001;
   return (
     <Section title={counted.length ? `Deliveries (${counted.length})` : rest.length ? "No delivery that counts" : "No delivery is open"} level={3}>
+      {differs && <p>They add up to {quantity(m.received)} {m.uom}, and the stock report says {quantity(m.control)} is coming. No order of these months hangs on the difference.</p>}
       {counted.length > 0 && <ul className="hd-lines nx-lines">{counted.map((r) => <Delivery key={r.n} r={r} uom={m.uom} />)}</ul>}
       {rest.length > 0 && (
         <Fold title="Not counted" count={rest.length}>
           <ul className="hd-lines nx-lines">
             {rest.map((r) => (
               <li key={r.n}>
-                <span>{r.po || r.ref}, {quantity(r.qty)} {m.uom}</span>
+                <span>{r.po || r.ref}, {quantity(r.qty)} {r.uom}</span>
                 <span className="hd-note">{NOT_COUNTED[r.whyNot]}</span>
               </li>
             ))}
@@ -259,9 +273,13 @@ function Needs({ m }: { m: MaterialDetail }) {
             { label: "From late deliveries, no date yet", value: quantity(n.fromOverdue) },
             { label: n.lastUsable ? `From deliveries, the last on ${format.date(n.lastUsable)}` : "From deliveries", value: quantity(n.fromDated) },
             { label: "Not covered", value: quantity(n.uncovered) },
-            ...(n.gapAtStart !== null ? [{ label: "Missing on the day it starts", value: quantity(n.gapAtStart) }] : []),
           ]}
-          rule={m.fault ? FAULT[m.fault] : "The order that starts first is served first, then the lower number."}
+          rule={
+            <>
+              {n.gapAtStart !== null && `Missing on the day it starts: ${quantity(n.gapAtStart)}. `}
+              {m.fault ? FAULT[m.fault] : "The order that starts first is served first, then the lower number."}
+            </>
+          }
         >
           <Status tone={LINE[n.status].tone}>{REASON[n.reason] ?? LINE[n.status].label}</Status>
         </Explained>

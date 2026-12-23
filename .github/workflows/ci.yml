@@ -75,7 +75,7 @@ jobs:
         env: { NEXUS_DOMAIN: x, NEXUS_SECRET_KEY: x, POSTGRES_PASSWORD: x }
       # Made-up data only. In the log too, for a reader who cannot open the archive.
       - if: always() && github.ref != 'refs/heads/main'
-        run: cd frontend/pictures && for f in *.jpg; do base64 -w 4000 "$f" | sed "s/^/PIC $f /"; sleep 0.1; done
+        run: cd frontend/pictures && for f in *.jpg; do echo "SUM $f $(sha256sum < "$f")"; base64 -w 4000 "$f" | sed "s/^/PIC $f /"; sleep 0.1; done
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: pictures, path: "frontend/pictures/\nfrontend/test-results/", retention-days: 3 }

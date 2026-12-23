@@ -10,14 +10,14 @@ import { inList, quantity } from "./quantity";
 
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
 const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
-const batch = { id: 1, state: "published", cutoff: "2030-01-10", publishedBy: "Ann", publishedAt: "2030-01-10T08:05:00Z", inUse: true, problems: [], summary, files: [] };
-const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, opening: 10, balances: [10, -40, -40, -40, -40, -40] };
+const batch = { id: 1, state: "published", cutoff: "2030-01-10", uploadedBy: "Ann Planner", uploadedAt: "2030-01-10T08:00:00Z", publishedBy: "Ann", publishedAt: "2030-01-10T08:05:00Z", inUse: true, problems: [], summary, files: [] };
+const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, opening: 10, balances: [10, -40, -40, -40, -40, -40], hangs: [false, false, false, false, false, false] };
 const months = ["2030-01-01", "2030-02-01", "2030-03-01", "2030-04-01", "2030-05-01", "2030-06-01"];
 
-const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, spare: 0, serves: 1, used: 4, late: 0, lateFor: null, askFor: null };
+const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, uom: "KG", spare: 0, serves: 1, used: 4, late: 0, lateFor: null, askFor: null };
 const detail = {
   ...row, fault: "", onHand: 10, held: 0, unread: 0, control: 4, received: 4, disputed: false, lowest: -40,
-  months: months.map((first, i) => ({ first, opening: 10, demand: 10, backlog: 0, incoming: 0, dated: 0, credit: 0, nextMonth: 0, closing: row.balances[i] })),
+  months: months.map((first, i) => ({ first, opening: 10, demand: 10, backlog: 0, incoming: 0, dated: 0, credit: 0, nextMonth: 0, closing: row.balances[i], hangs: false })),
   needs: [{ n: 5, order: "P/MO/00005", start: "2030-02-03", sec: "", product: "Type 1", qty: 50, fromStock: 6, fromOverdue: 0, fromDated: 4, uncovered: 40, status: "short", reason: "uncovered", lastUsable: null }],
   laterNeeds: 0, receipts: [delivery],
 };
@@ -36,6 +36,11 @@ beforeEach(() => {
     return new Response(JSON.stringify(body), { status });
   }));
 });
+/** The day of the files. Nobody fills it in for the person, so every upload says it. */
+const pickDay = async (day: string) => {
+  await userEvent.click(screen.getByText("Choose a date"));
+  await userEvent.click(within(await screen.findByRole("grid")).getAllByRole("button").find((b) => b.getAttribute("aria-label")!.startsWith(`${day} `))!);
+};
 const open = (at: string) => render(<MemoryRouter initialEntries={[at]}><App /></MemoryRouter>);
 
 describe("quantity", () => {
@@ -124,7 +129,8 @@ it("T011: speaks of the two reports only when the calculation held its advice ba
   answers["/api/materials/1"] = [200, { ...detail, control: 9, actions: [{ kind: "check", qty: null }], unread: 2 }];
   open("/materials?open=RM-1|KG");
   expect(await screen.findByText(/2 of its order lines/)).toBeTruthy();
-  expect(screen.queryByText(/the stock report says/)).toBeNull();
+  expect(screen.queryByText(/See in Odoo which is right/)).toBeNull();
+  expect(screen.getByText(/the stock report says 9 is coming. No order of these months hangs on the difference/)).toBeTruthy();
 });
 
 /** Somebody else publishes while the page is open: whatever is asked with revision 1 is stale from then on. */
@@ -183,15 +189,15 @@ it("T016: writes to Excel exactly the rows that are on the screen, in their orde
   open("/materials?view=all");
   const asked = () => JSON.parse(String(vi.mocked(fetch).mock.calls.filter(([u]) => u === "/api/materials.xlsx").at(-1)?.[1]?.body));
   await screen.findByText("RM-2");
-  await userEvent.click(screen.getByTitle("Orders")); // the fewest first, as the person sorts it
+  await userEvent.click(screen.getByTitle("Waiting")); // the fewest first, as the person sorts it
   await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
   await waitFor(() => expect(asked()).toEqual({ revision: 1, months: 6, rows: [2, 1], shown: "All" }));
-  await userEvent.click(screen.getByRole("button", { name: "Filter: Orders" }));
+  await userEvent.click(screen.getByRole("button", { name: "Filter: Waiting" }));
   await userEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox", { name: /^2/ }));
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
   await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
-  await waitFor(() => expect(asked()).toMatchObject({ rows: [1], shown: "All, filtered by column" }));
+  await waitFor(() => expect(asked()).toMatchObject({ rows: [1], shown: "All, Waiting: 2" }));
 });
 
 it("T017: finds the same with Ctrl and K as on the page", async () => {
@@ -269,16 +275,19 @@ it("T029: keeps the chosen day and files when the files were refused", async () 
   at({ ...mine, state: "refused", problems: ["Row 7 has no code."] });
   answers["/api/uploads"] = [200, { id: 3 }];
   open("/data");
-  expect(await screen.findByText("9 Jan 2030")).toBeTruthy(); // the day of the refused files, not today
+  await screen.findByText("Row 7 has no code.");
   const names = ["a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"];
   await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, names.map((n) => new File(["x"], n)));
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Check the files" }).disabled).toBe(true); // the day is not said yet
+  expect(screen.getByText("Choose the day too.")).toBeTruthy();
+  await pickDay("5");
   at({ ...mine, state: "working", problems: [] });
   await userEvent.click(screen.getByRole("button", { name: "Check the files" }));
   expect(await screen.findByText("Nexus works the files out")).toBeTruthy();
   at({ ...mine, state: "refused", problems: ["Row 8 has no code."] });
   expect(await screen.findByText("Row 8 has no code.", undefined, { timeout: 4000 })).toBeTruthy();
   for (const n of names) expect(screen.getByText(n)).toBeTruthy();
-  expect(screen.getByText("9 Jan 2030")).toBeTruthy();
+  expect(screen.getByText(/^5 \w+ \d{4}$/)).toBeTruthy();
 });
 
 describe("T030: the table shows what the person came for", () => {
@@ -342,7 +351,7 @@ describe("T031: the pages keep up with the person", () => {
     at({ ...mine, state: "ready", until: "2030-01-12T09:40:00Z" });
     expect(await screen.findByText(/The new files are worked out/, undefined, { timeout: 4000 })).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: /Data.*1/ }));
-    expect(await screen.findByText(/The upload waits until/)).toBeTruthy();
+    expect(await screen.findByText(/They wait until/)).toBeTruthy();
   });
   it("says why an upload is gone", async () => {
     at({ ...mine, state: "ready", until: "2020-01-12T09:40:00Z" });
@@ -385,13 +394,14 @@ describe("T031: the pages keep up with the person", () => {
     await userEvent.keyboard("plate");
     expect(await screen.findByText(/could not be searched/)).toBeTruthy();
   });
-  it("says why the button waits when a file is there twice or there are too many", async () => {
+  it("keeps the newest of two files with one name, and says when there are too many", async () => {
     open("/data");
     await screen.findByText("Odoo files");
     const put = (...n: string[]) => userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, n.map((x) => new File(["x"], x)));
-    await put("a.xlsx", "b.xlsx", "a.xlsx");
-    expect(screen.getByText(/a.xlsx is there twice/)).toBeTruthy();
-    await put("c.xlsx", "d.xlsx", "e.xlsx");
+    await put("a.xlsx", "b.xlsx");
+    await put("a.xlsx");
+    expect(screen.getAllByText("a.xlsx")).toHaveLength(1);
+    await put("c.xlsx", "d.xlsx", "e.xlsx", "f.xlsx");
     expect(screen.getByText(/Five files at most/)).toBeTruthy();
   });
   it("says why it asks for the password again", async () => {
@@ -498,11 +508,12 @@ describe("T038: every page in every state", () => {
     fireEvent.focus(window);
     expect(await screen.findByText("Nexus answers again.")).toBeTruthy();
   });
-  it("keeps the chosen files over a look at another page, and the day follows the calendar", async () => {
+  it("keeps the chosen files and the day over a look at another page", async () => {
     open("/data");
     await screen.findByText("Odoo files");
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, ["a.xlsx", "b.xlsx", "c.xlsx"].map((n) => new File(["x"], n)));
     expect(screen.getByText("One more file is needed.")).toBeTruthy();
+    await pickDay("5");
     await userEvent.click(screen.getByRole("link", { name: /Materials/ }));
     await screen.findByText("RM-1");
     at({ today: "2030-01-13" });
@@ -510,7 +521,7 @@ describe("T038: every page in every state", () => {
     fireEvent.focus(window);
     await userEvent.click(screen.getByRole("link", { name: /Data/ }));
     expect(await screen.findByText("b.xlsx")).toBeTruthy();
-    expect(await screen.findByText("13 Jan 2030")).toBeTruthy();
+    expect(screen.getByText(/^5 \w+ \d{4}$/)).toBeTruthy();
   });
   it("names a file that was saved again, and lets the new one take its place", async () => {
     open("/data");
@@ -526,6 +537,7 @@ describe("T038: every page in every state", () => {
     open("/data");
     await screen.findByText("Odoo files");
     await userEvent.upload(input(), [...others, old]);
+    await pickDay("5");
     await userEvent.click(screen.getByRole("button", { name: "Check the files" }));
     expect(await screen.findByText("stock.xlsx was saved again after you chose it. Choose it once more.")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText("stock.xlsx")).toBeNull());
@@ -588,7 +600,7 @@ describe("T038: every page in every state", () => {
     answers["/api/materials/1"] = [200, { ...detail, waiting: null, unread: 1, conditions: ["check"], shortFrom: null, lowest: null, actions: [{ kind: "check", qty: null }], needs: [], months: detail.months.map((m) => ({ ...m, demand: null, closing: null, gap: null })) }];
     open("/materials?open=RM-1|KG");
     expect(await screen.findByText(/None of the order lines that ask for it can be read/)).toBeTruthy();
-    expect(screen.getByText("1 of its order lines has no quantity, unit or start date.")).toBeTruthy();
+    expect(screen.getByText("1 of its order lines has no quantity, unit, category or start date.")).toBeTruthy();
     expect(cells(screen.getByRole("table", { name: "RM-1 month by month" }))[0]!.slice(1)).toEqual(["—", "0", "—"]);
   });
   it.each([[4, false], [5, true]])("P11: files of %i days ago are called old: %s", async (days, old) => {
@@ -596,5 +608,88 @@ describe("T038: every page in every state", () => {
     open("/materials");
     const age = await screen.findByText(new RegExp(`${days} days`));
 expect(age.getAttribute("data-tone")).toBe(old ? "warning" : null);
+  });
+});
+
+describe("Review 1", () => {
+  const at = (data: object) => (answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null, published: [batch], working: true, ...data }]);
+  const mine = { ...batch, id: 2, inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 0, noLongerShort: 0 } } };
+
+  it("T048: says in the cell that a balance hangs on a late delivery", async () => {
+    answers["/api/materials"] = [200, { revision: 1, months, rows: [{ ...row, balances: [10, 3, -40, -40, -40, -40], hangs: [false, true, false, false, false, false] }] }];
+    answers["/api/materials/1"] = [200, { ...detail, months: detail.months.map((m, i) => ({ ...m, hangs: i === 1, credit: 6 })) }];
+    open("/materials?open=RM-1|KG");
+    const said = await screen.findAllByText("if it comes");
+    expect(said[0]!.parentElement!.textContent).toBe("3if it comes");
+    await waitFor(() => expect(screen.getAllByText("if it comes")).toHaveLength(2)); // in the list, and in the panel
+  });
+  it("T048: whoever may upload finds the way from old data to the upload", async () => {
+    at({ today: "2030-01-15" });
+    open("/materials");
+    expect((await screen.findByRole("link", { name: "Upload new files" })).getAttribute("href")).toBe("/data");
+    cleanup();
+    at({ today: "2030-01-14" }); // four days: not old yet
+    open("/materials");
+    await screen.findByText("RM-1");
+    expect(screen.queryByRole("link", { name: "Upload new files" })).toBeNull();
+  });
+  it("T044: names a delivery in another unit before it says buy", async () => {
+    answers["/api/materials/1"] = [200, { ...detail, receipts: [{ ...delivery, counted: false, whyNot: "unit", uom: "M", serves: 0, used: 0 }] }];
+    open("/materials?open=RM-1|KG");
+    expect(await screen.findByText("4 M is on PO-9, which is in another unit than the stock. See that first.")).toBeTruthy();
+    expect(screen.queryByText("No delivery is open")).toBeNull();
+    expect(screen.getByText("PO-9, 4 M")).toBeTruthy();
+  });
+  it("T046: a balance is the last line of its own sum", async () => {
+    answers["/api/materials/1"] = [200, { ...detail, months: detail.months.map((m) => ({ ...m, gap: 5 })) }];
+    open("/materials?open=RM-1|KG");
+    const table = await screen.findByRole("table", { name: /month by month/ });
+    await userEvent.click(within(table).getAllByRole("button", { name: "−40" })[0]!);
+    const card = await screen.findByRole("dialog");
+    expect(within(card).getByText(/still miss 5/)).toBeTruthy();
+    expect([...card.querySelectorAll("dt, li, tr")].at(-1)?.textContent).toMatch(/^Balance/);
+  });
+  it("T045: says whose files wait, and hears when somebody else's took their place", async () => {
+    at({ upload: { ...mine, state: "ready", until: "2030-01-12T09:00:00Z" } });
+    open("/data");
+    expect(await screen.findByText(/Ann Planner uploaded them/)).toBeTruthy();
+    at({ upload: { ...mine, id: 3, state: "ready", uploadedBy: "Omar", until: "2030-01-12T09:30:00Z" } });
+    answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
+    fireEvent.focus(window);
+    expect(await screen.findByText(/^Omar uploaded other files/)).toBeTruthy();
+    expect(await screen.findByText(/Omar uploaded them/)).toBeTruthy();
+  });
+  it("T045: a refusal has the focus, and goes when the plan it speaks of has gone", async () => {
+    at({ upload: { ...mine, state: "ready", until: "2030-01-12T09:00:00Z" } });
+    answers["/api/uploads/2/publish"] = [409, { code: "gone", message: "This upload no longer waits." }];
+    open("/data");
+    await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
+    const said = await screen.findByText("This upload no longer waits.");
+    expect(document.activeElement?.contains(said)).toBe(true);
+    at({ revision: 2 });
+    answers["/api/revision"] = [200, { revision: 2, today: "2030-01-12" }];
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.queryByText("This upload no longer waits.")).toBeNull());
+  });
+  it("T046: no tick of the plan before hides what is new in this one", async () => {
+    open("/materials?view=all");
+    await screen.findByText("RM-2");
+    await userEvent.click(screen.getByRole("button", { name: "Filter: Waiting" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox", { name: /^2/ }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
+    at({ revision: 2 });
+    answers["/api/revision"] = [200, { revision: 2, today: "2030-01-12" }];
+    fireEvent.focus(window);
+    expect(await screen.findByText("RM-2")).toBeTruthy();
+  });
+  it("T046: the page of the first password has the mark, and a way out", async () => {
+    answers["/api/me"] = [200, { csrf: "t", user: { ...user, mustChange: true } }];
+    answers["/api/sign-out"] = [200, { csrf: "t", user: null }];
+    open("/materials");
+    await screen.findByText("Choose your own password");
+    expect(screen.getByAltText("Nexus")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
   });
 });

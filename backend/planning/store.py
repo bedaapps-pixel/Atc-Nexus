@@ -28,6 +28,9 @@ def save(batch: Batch, plan: Plan) -> None:
     for table in BATCH_TABLES:
         table.objects.filter(batch=batch).delete()
     places = {key: n for n, key in enumerate(sorted(plan.pools), start=1)}
+    by_code: dict[str, int] = {}
+    for (code, _), n in places.items():
+        by_code.setdefault(code, n)
     pools = sorted(plan.pools.items())
 
     _copy(
@@ -107,7 +110,8 @@ def save(batch: Batch, plan: Plan) -> None:
             (
                 batch.pk,
                 r.row,
-                places.get((r.code, r.uom)),
+                # One in another unit does not count, and is shown at its material: somebody may buy what is ordered.
+                places.get((r.code, r.uom), by_code.get(r.code)),
                 r.ref,
                 r.po,
                 r.supplier,
@@ -193,6 +197,12 @@ class Line:
         return bool(self.unread) and self.advice.months[0].demand is None
 
     @property
+    def hangs(self) -> list[bool]:
+        """Month by month: not below zero, but only if a late delivery without a new date still comes."""
+        credit = self.advice.months[0].credit or 0
+        return [m.closing is not None and m.closing >= 0 and m.closing < credit for m in self.advice.months]
+
+    @property
     def waiting(self) -> int | None:
         return None if self.blind else self.advice.waiting
 
@@ -240,7 +250,7 @@ def _head(x: Line) -> dict[str, Any]:
 
 def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
     return [
-        _head(x) | {"category": x.category, "balances": [number(m.closing) for m in x.advice.months]}
+        _head(x) | {"category": x.category, "balances": [number(m.closing) for m in x.advice.months], "hangs": x.hangs}
         for x in lines(batch_id, months)
     ]
 
@@ -306,7 +316,7 @@ def _turn(r: Receipt) -> tuple:
 
 def _months(line: Line) -> list[dict[str, Any]]:
     out, before = [], line.opening
-    for m in line.advice.months:
+    for m, hangs in zip(line.advice.months, line.hangs, strict=True):
         out.append(
             {
                 "first": m.first,
@@ -319,6 +329,7 @@ def _months(line: Line) -> list[dict[str, Any]]:
                 "nextMonth": number(m.next_month),
                 "gap": number(m.gap),
                 "closing": number(m.closing),
+                "hangs": hangs,
             }
         )
         before = m.closing
@@ -340,6 +351,7 @@ def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date, toda
         "counted": r.counted,
         "whyNot": r.why_not,
         "qty": number(r.qty),
+        "uom": r.uom,
         "spare": number(r.left) if r.counted else None,
         "serves": len({o.n for o, _ in serves}),
         "used": number(sum((q for _, q in serves), Decimal(0))),

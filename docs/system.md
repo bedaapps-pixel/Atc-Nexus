@@ -7,10 +7,10 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | No. | Rule | Example |
 |---|---|---|
 | R001 | Only orders Confirmed, In Progress or To Close ask (C10) | Six orders of 5, one in each state: 15 |
-| R002 | Usable now = on hand less quality hold, once for each material and unit, never below zero (C36, C29) | 100 with 40 held: 60. −2 on hand: 0 |
+| R002 | Usable now = on hand less quality hold, once for each material and unit, never below zero (C36, C29). A hold without a unit or a quantity makes it unknown | 100 with 40 held: 60. −2 on hand: 0 |
 | R003 | What Odoo reserved and “Free To Use” count for nothing (C15, C16) | 10 on hand, 2 “Free To Use”: 10 can be used |
 | R004 | Stock and then deliveries go to the orders by start day, then by order number, never by the hour (C35). Overdue deliveries are given out before those with a day to come | Stock 100 for 60, 30 and 60 on one day: 60, 30, 10 |
-| R005 | A delivery counts when it is Ready, from a vendor, with a code, a quantity, a day, and the unit of the stock file (C27) | Draft 10, Ready 5, Ready without a code 20: 5 |
+| R005 | A delivery counts when it is Ready, from a vendor, with a code, a quantity, a day, and the unit of the stock file (C27). One that does not count is still shown at its material, with the reason | Draft 10, Ready 5, Ready without a code 20: 5 |
 | R006 | It is usable the day after its day; from the 25th on, on the first of the next month (C19) | 21 December: 22 December. 25 December: 1 January |
 | R007 | A delivery is overdue when its day is before the day of the files. Without a new date it covers a need, but promises no day (C45) | 12 needed, 12 overdue: 0 to buy, and the order is a data issue |
 | R008 | Deliveries and the stock report's “Incoming” may differ by 0.001 (C43). More deliveries: whoever hangs on one is to check. Fewer: whoever is short, late or waits for an overdue one. While they differ, nothing is said about buying or bringing forward | Deliveries 10, stock report 9.9995: the same. 9.998: differs |
@@ -257,7 +257,7 @@ Why the ties are so:
 
 | What | Unique | May be empty | Deleted |
 |---|---|---|---|
-| Batch | One that is not published, at most (the database holds this) | Who published, when | Refused or failed after a day, a preview after an hour, published after the ten newest, never the one in use. Any that is not published: also when a person drops it, or anyone sends a new upload |
+| Batch | One that is not published, at most (the database holds this) | Who published, when | Refused or failed after a day, a preview after an hour, published after the ten newest, never the one in use nor the one that was in use before it. Any that is not published: also when a person drops it, or anyone sends a new upload |
 | Material | Code and unit in a batch | Quantities that the files do not say: empty and not 0 | With its batch |
 | Order, need, receipt | The row in its file | Start, quantity, day | With its batch |
 | Event | | | Never |
@@ -266,11 +266,11 @@ Why the ties are so:
 
 | Step | It stops here, or comes twice |
 |---|---|
-| 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. While one is worked out a second is refused by the database. A preview that still waits is thrown away for the new one, whoever sent it, and `Event` does not say so. Files older than the plan in use are refused |
+| 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. While one is worked out a second is refused by the database. A preview that still waits is thrown away for the new one, whoever sent it, and `Event` does not say so. Files older than the plan in use are refused, but not the very files of that plan: with another day they put a wrong day right |
 | 2. The worker takes it: `working` | The worker starts again and takes it up once more; after the second time it is `failed` |
-| 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written. The files are wrong: `refused`, with all reasons at once. The fault is ours: `failed`. The plan in use stays in both |
+| 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written. The files are wrong: `refused`, with all reasons at once, also those of the other files when one cannot be opened. The fault is ours: `failed`. The plan in use stays in both |
 | 4. The person looks. An hour | It is dropped, and the page says so |
-| 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that the plan changed, and nothing is done twice. Another plan came between: the first press is told so, and the next one has the preview compared again before anything is published |
+| 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that the plan changed, and nothing is done twice. Another plan came between: the first press is told so, and the preview is compared again by itself before anything can be published |
 | 6. Every open page that is in sight learns of the new revision within a minute, another when it is looked at again | A page that asks with the old one is told to read again |
 
 ## The protections
@@ -279,7 +279,7 @@ Why the ties are so:
 |---|---|
 | Decimals drift | D005 |
 | Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file. Accounts made on the server do not stand there |
-| The same files twice | The same files for the same day as the plan in use are known by their content and refused. With another day they are a new plan |
+| The same files twice | The same files for the same day as the plan in use are known by their content and refused. With another day they are a new plan: that is how a wrong day is put right |
 | Two people publish | A lock, the revision, and one upload at a time |
 | A bad file takes the place of the plan | It never becomes `ready` |
 | Another system is slow or calls twice | Not needed: Nexus speaks to no other system |

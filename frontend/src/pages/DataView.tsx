@@ -1,6 +1,6 @@
 import { Badge, Button, DataAge, DataTable, DateInput, Facts, Failed, Field, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { canBeRead, get, publish, upload, publishAgain, withdraw, type ApiError, type Batch, type Data, type Finding, type User } from "../api";
 import { useAct, useLoad } from "../hooks";
@@ -22,26 +22,46 @@ const MOST = 5;
 
 export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft }: Props) {
   const [kind, setKind] = useState<string | null>(null);
-  const { busy, fault, act: run } = useAct(onStop);
+  const { busy, fault, setFault, act: run } = useAct(onStop);
   const toast = useToast();
   const { format } = useHadi();
   const active = plan.published.find((b) => b.inUse);
   const ready = user.mayPublish && plan.upload?.state === "ready" ? plan.upload : null;
-  const cutoff = draft.cutoff === undefined ? (plan.upload?.cutoff ?? plan.today) : draft.cutoff;
+  const cutoff = draft.cutoff ?? null;
 
-  const act = (what: () => Promise<unknown>, said: string) => void run(what, () => toast(said)).finally(onChange);
+  // A refusal is brought into sight, since the button may stand far below it, and goes when what it speaks of has changed.
+  const told = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (fault) told.current?.focus();
+  }, [fault]);
+  const now = `${plan.revision} ${plan.upload?.id} ${plan.upload?.state}`;
+  const [toldOf, setToldOf] = useState<string | null>(null);
+  const [read, setRead] = useState(plan);
+  if (read !== plan) {
+    setRead(plan);
+    if (fault && toldOf === null) setToldOf(now); // the first reading after it: what the person sees beside it
+    else if (toldOf !== null && toldOf !== now) {
+      setToldOf(null);
+      setFault("");
+    }
+  }
+
+  const act = (what: () => Promise<unknown>, said?: string) => {
+    setToldOf(null);
+    void run(what, () => said && toast(said)).finally(onChange);
+  };
   const send = async () => {
     const good = await Promise.all(draft.files.map(canBeRead));
     // Out of the list as well, so that choosing it once more does not make it stand there twice.
     if (good.includes(false)) onDraft({ ...draft, files: draft.files.filter((_, i) => good[i]) });
-    await upload(draft.files, cutoff ?? plan.today);
+    if (cutoff) await upload(draft.files, cutoff);
   };
   return (
     <Page fill>
       <h1 className="hd-sr">Data</h1>
       <Beside panel={kind && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
-          {fault && <Notice tone="danger">{fault}</Notice>}
+          {fault && <div ref={told} tabIndex={-1}><Notice tone="danger">{fault}</Notice></div>}
           {active && <InUse b={active} plan={plan} />}
           {user.mayPublish && (
             <NewFiles
@@ -50,9 +70,9 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
               draft={draft}
               day={cutoff}
               onDraft={onDraft}
-              onSend={() => act(send, "The files are there. Nexus works them out.")}
+              onSend={() => act(send)}
               onPublish={(b) => act(() => publish(b.id, plan.revision).then((r) => { onMine(r); onDraft({ files: [] }); }), "The new plan is in use.")}
-              onDrop={(b) => act(() => withdraw(b.id), `The upload is dropped.${active ? " The plan in use did not change." : ""}`)}
+              onDrop={(b) => act(() => withdraw(b.id).then(() => setKind(null)), `The upload is dropped.${active ? " The plan in use did not change." : ""}`)}
             />
           )}
           {ready ? (
@@ -112,7 +132,7 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
           <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>
         </Notice>
       )}
-      <Upload draft={draft} day={day} onDraft={onDraft} today={plan.today} busy={busy} onSend={onSend} />
+      <Upload draft={draft} day={day} onDraft={onDraft} today={plan.today} first={!plan.published.length} busy={busy} onSend={onSend} />
       </div>
     </Section>
   );
@@ -121,46 +141,40 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
 /** What the person has put together. It stands above the pages of an upload, so a refusal takes nothing away. */
 export interface Draft {
   files: File[];
-  /** Not there: the day that Nexus proposes. null: taken out by the person. */
+  /** Only a person knows it (C38): the day of today would pass old files off as new ones. */
   cutoff?: string | null;
 }
 interface DraftProps {
   draft: Draft;
-  /** The day in the box: chosen, or proposed. */
   day: string | null;
   onDraft: (d: Draft) => void;
 }
-function Upload({ draft, day, onDraft, today, busy, onSend }: DraftProps & { today: string; busy: boolean; onSend: () => void }) {
+function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps & { today: string; first: boolean; busy: boolean; onSend: () => void }) {
   const { files } = draft;
   const missing = LEAST - files.length;
-  /** A file that was put right and chosen once more takes the place of the old one, which no browser would send any more. */
-  const choose = async (next: File[]) => {
-    onDraft({ ...draft, files: next });
-    const again = next.filter((f, i) => next.slice(i + 1).some((g) => g.name === f.name));
-    if (!again.length) return;
-    const good = await Promise.all(again.map(canBeRead));
-    if (good.includes(false)) onDraft({ ...draft, files: next.filter((f) => good[again.indexOf(f)] !== false) });
+  /** A file that was put right and chosen once more, from any folder, takes the place of the old one of its name. */
+  const choose = (next: File[]) => {
+    const last = new Map(next.map((f) => [f.name, f]));
+    onDraft({ ...draft, files: next.filter((f) => last.get(f.name) === f) });
   };
-  const twice = files.length > MOST ? undefined : files.find((f, i) => files.slice(0, i).some((g) => g.name === f.name && g.size === f.size));
   return (
     <form className="nx-form" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
       <FileUpload
         label="Odoo files"
         files={files}
-        onChange={(files) => void choose(files)}
+        onChange={choose}
         multiple
         accept=".xlsx"
         maxBytes={32 * 1024 * 1024}
-        hint="Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. Add the classification only when it changed."
+        hint={`Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. ${first ? "Add the classification as the fifth, this first time." : "Add the classification only when it changed."}`}
       />
       <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
         <DateInput label="Day the files were taken from Odoo" value={day} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
       </Field>
-      {(twice || files.length > MOST) && (
-        <Notice tone="warning">{twice ? `${twice.name} is there twice. Take one out.` : `Five files at most. Take ${files.length - MOST} out.`}</Notice>
-      )}
+      {files.length > MOST && <Notice tone="warning">{`Five files at most. Take ${files.length - MOST} out.`}</Notice>}
       {files.length > 0 && missing > 0 && <p className="hd-note">{missing === 1 ? "One more file is needed." : `${missing} more files are needed.`}</p>}
-      <Button variant="main" type="submit" busy={busy} disabled={missing > 0 || files.length > MOST || !!twice || !day}>Check the files</Button>
+      {files.length > 0 && missing <= 0 && !day && <p className="hd-note">Choose the day too.</p>}
+      <Button variant="main" type="submit" busy={busy} disabled={missing > 0 || files.length > MOST || !day}>Check the files</Button>
     </form>
   );
 }
@@ -179,7 +193,7 @@ function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: num
   return (
     <Section
       title={`The files of ${format.date(b.cutoff)} can be read`}
-      note={`Look at what changes and at what was found, then publish. The upload waits until ${format.time(b.until)}.`}
+      note={`Look at what changes and at what was found, then publish. ${b.uploadedBy} uploaded them, ${format.time(b.uploadedAt)}. They wait until ${format.time(b.until)}.`}
       end={
         <span className="hd-row">
           <Button onClick={onDrop} busy={busy}>Drop the upload</Button>
@@ -188,17 +202,19 @@ function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: num
       }
     >
       <div className="nx-gap">
-      <DataTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} zoom={false} />
+      <div className="nx-close">
+        <DataTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} zoom={false} />
+      </div>
       {against && (
         <p>
           Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
         </p>
       )}
       <Facts
-        items={Object.keys(ROLE).flatMap((role) => (b.files ?? []).filter((f) => f.role === role)).map((f) => ({
-          label: ROLE[f.role] ?? f.role,
-          value: f.kept ? "Kept from the plan before" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}`,
-        }))}
+        items={Object.entries(ROLE).map(([role, label]) => {
+          const f = b.files?.find((f) => f.role === role);
+          return { label, value: !f ? "Not sent" : f.kept ? "Kept from the plan before" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}` };
+        })}
       />
       </div>
     </Section>
@@ -283,7 +299,7 @@ function Others({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boo
   if (!rows.length) return null;
   const ask = async (b: Batch) => {
     const yes = await confirm({
-      title: `Use the plan of ${format.date(b.cutoff)}?`,
+      title: `Use the plan of ${format.date(b.cutoff)}, published ${format.time(b.publishedAt)}?`,
       body: "Everyone sees it in place of the present one. The present plan stays in this list.",
       confirm: "Use this plan",
     });
@@ -296,7 +312,7 @@ function Others({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boo
     { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 100, filterable: false },
     { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 122, filterable: false },
     ...(mayPublish
-      ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button variant="quiet" disabled={busy} onClick={() => void ask(b)}>Use this plan</Button>, width: 130, filterable: false, sortable: false }]
+      ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button disabled={busy} onClick={() => void ask(b)}>Use this plan</Button>, width: 130, filterable: false, sortable: false }]
       : []),
   ];
   return (

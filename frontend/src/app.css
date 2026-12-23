@@ -64,10 +64,31 @@ body {
 .nx-two {
   display: grid;
 }
+.nx-under {
+  display: block;
+}
 /* What the files say, whole: its end is often the figure that matters. */
 .nx-words {
   overflow-wrap: anywhere;
   white-space: normal;
+}
+/* The owner wants no navy: what can be brought forward stands on grey in the dark. */
+.hd-root[data-theme="dark"] {
+  --hd-info-tint: var(--hd-quiet);
+}
+/* What runs short stays red when its sum is looked at. */
+[data-tone="danger"] > .hd-open:hover {
+  color: inherit;
+}
+/* A few figures side by side, close enough to be compared. */
+.nx-close {
+  max-inline-size: 560px;
+}
+@media (max-width: 640px) {
+  /* The button of a notice goes under its words. */
+  .hd-notice > .hd-grow {
+    flex-basis: calc(100% - 40px);
+  }
 }
 /* On a phone the account's menu opens out of the drawer, and hadi-ui 0.10.2 draws it behind (also 0.12.0; told to Hadi).
    So theme, password and signing out could not be pressed. Take this out when the library puts menus over dialogs. */

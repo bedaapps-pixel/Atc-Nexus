@@ -197,6 +197,10 @@ def test_i03_ten_publications_are_kept_and_an_older_one_can_be_used_again():
     post(c, f"/api/plans/{batches[2].pk}/use", revision=14)
     publish(c, more(52))
     jobs.clean_up()
+    # The one that was in use until now stays too, although ten newer ones exist: this step can be taken back.
+    assert Batch.objects.filter(state="published").count() == 11 and Batch.objects.filter(pk=batches[2].pk).exists()
+    publish(c, more(53))
+    jobs.clean_up()
     assert Batch.objects.filter(state="published").count() == 10
 
 
@@ -581,8 +585,9 @@ def test_t023_files_older_than_the_plan_in_use_are_not_published():
     later = publish(c, more(900), cutoff="2026-12-10")
     post(c, f"/api/plans/{first.pk}/use", revision=2)
     send(c, more(20), cutoff="2026-12-05")
-    batch = work()
+    work()
     post(c, f"/api/plans/{later.pk}/use", revision=3)
+    batch = work()
     assert post(c, f"/api/uploads/{batch.pk}/publish", revision=4).json()["code"] == "cutoff"
     assert Site.objects.get().active_id == later.pk
 
