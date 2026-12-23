@@ -45,6 +45,7 @@ class Batch(models.Model):
     uploaded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
     uploaded_at = models.DateTimeField(auto_now_add=True)
     ready_at = models.DateTimeField(null=True)
+    compared_with = models.PositiveIntegerField(null=True)  # the revision its summary speaks of
     published_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", null=True)
     published_at = models.DateTimeField(null=True, db_index=True)
     tries = models.PositiveSmallIntegerField(default=0)

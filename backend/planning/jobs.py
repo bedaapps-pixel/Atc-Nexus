@@ -54,7 +54,8 @@ def work_out(batch: Batch) -> None:
 
 
 def _work_out(batch: Batch) -> None:
-    active = Site.objects.select_related("active").get(pk=1).active
+    site = Site.objects.select_related("active").get(pk=1)
+    active = site.active
     files = list(batch.files.filter(kept=False))
     kept = active and active.files.filter(role=REFERENCE).first()
     reference = Upload(kept.name, bytes(kept.data)) if kept else None
@@ -74,7 +75,8 @@ def _work_out(batch: Batch) -> None:
         store.save(batch, result)
         batch.summary = store.summarise(result, active)
         batch.state, batch.ready_at, batch.problems = Batch.State.READY, timezone.now(), []
-        batch.save(update_fields=["summary", "state", "ready_at", "problems"])
+        batch.compared_with = site.revision
+        batch.save(update_fields=["summary", "state", "ready_at", "problems", "compared_with"])
 
 
 def _end(batch: Batch, state: str, problems: list[str]) -> None:

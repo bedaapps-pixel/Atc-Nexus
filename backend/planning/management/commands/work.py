@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from django.core.management.base import BaseCommand
-from django.db import OperationalError, close_old_connections
+from django.db import DatabaseError, close_old_connections
 from django.utils import timezone
 
 from planning import jobs
@@ -17,6 +17,38 @@ SAY_SO_EVERY, CLEAN_EVERY = 30, 300
 ALIVE = Path("/tmp/alive")  # noqa: S108  read by the check of the container (compose.yaml)
 
 
+class Worker:
+    """One round after another. Whatever the database does in between, the next round starts from what it holds."""
+
+    def __init__(self) -> None:
+        self.said = self.cleaned = float("-inf")
+        self.lost = True  # nobody knows yet what was being worked out when the program or the database stopped
+
+    def round(self) -> None:
+        now = time.monotonic()
+        try:
+            if self.lost:
+                jobs.take_up_again()
+                self.lost = False
+            if now - self.said > SAY_SO_EVERY:
+                Site.objects.filter(pk=1).update(worker_seen=timezone.now())
+                ALIVE.touch()
+                self.said = now
+            if batch := jobs.next_batch():
+                log.info("working out batch %s", batch.pk)
+                jobs.work_out(batch)
+                return
+            if now - self.cleaned > CLEAN_EVERY:
+                jobs.clean_up()
+                self.cleaned = now
+        except DatabaseError:
+            log.warning("the database did not answer as it should, trying again", exc_info=True)
+            self.lost = True
+            close_old_connections()
+            time.sleep(4)
+        time.sleep(1)
+
+
 class Command(BaseCommand):
     help = "Works out uploads until it is stopped"
 
@@ -24,24 +56,6 @@ class Command(BaseCommand):
         stop = []
         for s in (signal.SIGTERM, signal.SIGINT):
             signal.signal(s, lambda *_: stop.append(True))
-        jobs.take_up_again()
-        said = cleaned = float("-inf")
+        worker = Worker()
         while not stop:
-            try:
-                now = time.monotonic()
-                if now - said > SAY_SO_EVERY:
-                    Site.objects.filter(pk=1).update(worker_seen=timezone.now())
-                    ALIVE.touch()
-                    said = now
-                if batch := jobs.next_batch():
-                    log.info("working out batch %s", batch.pk)
-                    jobs.work_out(batch)
-                    continue
-                if now - cleaned > CLEAN_EVERY:
-                    jobs.clean_up()
-                    cleaned = now
-            except OperationalError:
-                log.warning("the database does not answer, trying again")
-                close_old_connections()
-                time.sleep(4)
-            time.sleep(1)
+            worker.round()

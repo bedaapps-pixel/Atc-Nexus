@@ -187,6 +187,7 @@ class Migration(migrations.Migration):
                 ("cutoff", models.DateField()),
                 ("uploaded_at", models.DateTimeField(auto_now_add=True)),
                 ("ready_at", models.DateTimeField(null=True)),
+                ("compared_with", models.PositiveIntegerField(null=True)),
                 ("published_at", models.DateTimeField(db_index=True, null=True)),
                 ("tries", models.PositiveSmallIntegerField(default=0)),
                 ("problems", models.JSONField(default=list)),

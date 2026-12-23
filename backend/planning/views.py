@@ -22,6 +22,7 @@ from engine.workbooks import MAX_FILE
 
 from . import store
 from .excel import materials_book
+from .jobs import PREVIEW_LASTS
 from .models import Batch, Finding, SignInTry, Site, SourceFile
 from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
 
@@ -184,14 +185,21 @@ def _locked(request: HttpRequest) -> Site:
 
 @call("POST", publish=True)
 def publish(request, pk: int):
+    """What is published is what the person saw: a fresh preview, compared with the plan in use (p5)."""
     with transaction.atomic():
         site = _locked(request)
         batch = Batch.objects.select_for_update().filter(pk=pk, state=Batch.State.READY).first()
-        if batch is None:
+        if batch is None or not batch.ready_at or batch.ready_at < timezone.now() - PREVIEW_LASTS:
             raise Stop(409, "gone", "This upload is no longer waiting. It was published, or its hour has passed.")
-        batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
-        batch.save(update_fields=["state", "published_by", "published_at"])
-        return _use(request, site, batch, "published")
+        if site.active and batch.cutoff < site.active.cutoff:
+            raise Stop(409, "cutoff", f"The plan in use is of {site.active.cutoff:%d %b %Y}. These files are older.")
+        if batch.compared_with == site.revision:
+            batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
+            batch.save(update_fields=["state", "published_by", "published_at"])
+            return _use(request, site, batch, "published")
+        batch.state, batch.tries = Batch.State.WAITING, 0
+        batch.save(update_fields=["state", "tries"])
+    raise Stop(409, "compare", "Another plan is in use since this was compared. Nexus compares it again.")
 
 
 @call("POST", publish=True)
@@ -218,8 +226,11 @@ def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str,
 @call("POST", publish=True)
 def withdraw(request, pk: int):
     """Drops an upload that was not published."""
-    if not Batch.objects.filter(pk=pk, state__in=Batch.DROPPABLE).delete()[0]:
-        raise Stop(409, "gone", "This upload cannot be dropped now.")
+    with transaction.atomic():
+        batch = Batch.objects.select_for_update().filter(pk=pk).first()
+        if batch is None or batch.state not in (*Batch.DROPPABLE, Batch.State.WAITING):
+            raise Stop(409, "gone", "This upload cannot be dropped now.")
+        batch.delete()
     note(request.user.username, "withdrew", str(pk))
     return {}
 

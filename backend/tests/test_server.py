@@ -447,3 +447,73 @@ def test_t018_the_excel_file_and_the_page_use_the_same_words():
     words = (Path(__file__).parents[2] / "frontend/src/words.ts").read_text(encoding="utf-8")
     for said in (*CONDITIONS.values(), *NAMES.values()):
         assert f'"{said}"' in words, said
+
+
+def test_t023_the_worker_takes_an_upload_up_again_after_an_outage(monkeypatch):
+    from django.db import OperationalError
+
+    from planning.management.commands import work as program
+
+    c = person()
+    send(c)
+    real, monkeypatched = jobs.work_out, []
+
+    def cut_off(batch):
+        monkeypatched.append(batch.pk)
+        if len(monkeypatched) == 1:
+            raise OperationalError("the connection is gone")  # also for whoever would write down that it failed
+        real(batch)
+
+    monkeypatch.setattr(jobs, "work_out", cut_off)
+    monkeypatch.setattr(program.time, "sleep", lambda _: None)
+    monkeypatch.setattr(program, "close_old_connections", lambda: None)  # the test runs inside one connection
+    worker = program.Worker()
+    for _ in range(4):
+        worker.round()
+    assert Batch.objects.get().state == "ready" and len(monkeypatched) == 2
+
+
+def test_t023_an_upload_that_waits_can_be_dropped_and_one_in_work_cannot():
+    c = person()
+    pk = send(c).json()["id"]
+    assert post(c, f"/api/uploads/{pk}/withdraw").status_code == 200 and not Batch.objects.exists()
+    pk = send(c).json()["id"]
+    Batch.objects.update(state="working")
+    assert post(c, f"/api/uploads/{pk}/withdraw").json()["code"] == "gone" and Batch.objects.exists()
+
+
+def test_t023_a_preview_older_than_an_hour_is_not_published():
+    c = person()
+    send(c)
+    batch = work()
+    Batch.objects.update(ready_at=timezone.now() - timedelta(minutes=61))
+    assert post(c, f"/api/uploads/{batch.pk}/publish", revision=0).json()["code"] == "gone"
+    assert Site.objects.get().active is None
+
+
+def test_t023_a_preview_is_worked_out_again_when_the_plan_in_use_changed():
+    c = person()
+    first = publish(c, cutoff="2026-12-01")
+    publish(c, more(900), cutoff="2026-12-03")
+    post(c, f"/api/plans/{first.pk}/use", revision=2)
+    send(c, more(20), cutoff="2026-12-05")
+    batch = work()
+    assert batch.summary["against"]["cutoff"] == "2026-12-01"
+    post(c, f"/api/plans/{Batch.objects.get(cutoff='2026-12-03').pk}/use", revision=3)
+    assert post(c, f"/api/uploads/{batch.pk}/publish", revision=4).json()["code"] == "compare"
+    assert Site.objects.get().active.cutoff == date(2026, 12, 3)
+    batch = work()
+    assert batch.summary["against"]["cutoff"] == "2026-12-03"
+    assert post(c, f"/api/uploads/{batch.pk}/publish", revision=4).status_code == 200
+
+
+def test_t023_files_older_than_the_plan_in_use_are_not_published():
+    c = person()
+    first = publish(c, cutoff="2026-12-01")
+    later = publish(c, more(900), cutoff="2026-12-10")
+    post(c, f"/api/plans/{first.pk}/use", revision=2)
+    send(c, more(20), cutoff="2026-12-05")
+    batch = work()
+    post(c, f"/api/plans/{later.pk}/use", revision=3)
+    assert post(c, f"/api/uploads/{batch.pk}/publish", revision=4).json()["code"] == "cutoff"
+    assert Site.objects.get().active_id == later.pk

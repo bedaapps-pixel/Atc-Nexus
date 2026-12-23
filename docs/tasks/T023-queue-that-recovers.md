@@ -13,4 +13,6 @@ The database went away for six seconds in the middle of a calculation, and every
 `test_t023_…` in `test_server.py`
 
 ## Built
-Not yet.
+Before: all five were as the reviewers said. After: the worker starts each round from what the database holds, and a publish is checked against the plan that is in use at that moment.
+
+Five tests, all of which failed before and pass now.

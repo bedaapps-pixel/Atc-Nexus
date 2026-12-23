@@ -76,7 +76,7 @@ function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
     return (
       <Section title="New files">
         <Job title="Nexus works the files out" state="running" words="It takes less than a minute. You can go on working." />
-        {!plan.working && <Notice tone="warning">The part of Nexus that works files out does not answer. Tell whoever looks after the server.</Notice>}
+        {!plan.working && <Notice tone="warning" action={b.state === "waiting" && <Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>The part of Nexus that works files out does not answer. Tell whoever looks after the server.</Notice>}
       </Section>
     );
   if (b?.state === "ready") return <Preview b={b} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
