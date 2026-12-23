@@ -65,6 +65,14 @@ Repaired in [T049](../tasks/T049-what-the-second-look-found.md), which also name
 
 Its checks: the server and the pages green; the third job stopped at `try-worker.sh`, by a fault of that script and not of the program (it closed a pipe too early). Put right in `34a44dc`, where all are green: 201 server, 73 page and 11 browser tests, none skipped, and the four trials of release, worker, backup and limits.
 
-[One reader](3-last.md), who had not seen it before: all of the server holds, with five people at once for 48 seconds, 173 clean-ups and a worker killed midway; one sentence in the wrong place still came (a stop “by the letter only”), and six small things. The sentence and four of the six are repaired with a test each. Left: with the stock file missing a hold without rows is called empty; three files of the kind of the stock are counted as “Stock on hand: 3 files”. Both are refusals that end when the right files are sent.
+[One reader](3-last.md), who had not seen it before: all of the server holds, with five people at once for 48 seconds, 173 clean-ups and a worker killed midway; one sentence in the wrong place still came (a stop “by the letter only”), and six small things. The sentence and four of the six are repaired; all but one with a test. The one without: the rows of the preview's table lose their tick with the files. Left: with the stock file missing a hold without rows is called empty; three files of the kind of the stock are counted as “Stock on hand: 3 files”. Both are refusals that end when the right files are sent.
 
-What the rounds cost and gave: round 1, five readers, 7 stops; round 2, four readers, 5 stops, two of them made by the repairs; last check, one reader, 1.
+## The last lines, of commit `2d3cb73`: what changed after the last check
+
+Its checks: https://github.com/bedaapps-pixel/Atc-Nexus/commit/2d3cb73/checks, all green: 201 server, 73 page and 10 browser tests, none skipped, and the four trials.
+
+[One reader](4-last-lines.md), new to it, looked at the last repairs and at the removal of the two looks that he did not choose: **yes, the owner may be asked to publish**. No stop, five things for the list. Three are put right in the commit after it, `7120652`: the test that did not always see its fault waits now, the browser test measures the whole “+1”, a comment and two sentences of the records say what is so. Left: a page opened in the seconds of a second comparison hears once more that the files are worked out; with no upload in sight, the findings stay open when the plan changes. Both are harmless.
+
+**The commit he is asked about: `7120652`.** Its checks: https://github.com/bedaapps-pixel/Atc-Nexus/commit/7120652/checks. What comes after it are only documents.
+
+What the rounds cost and gave: round 1, five readers, 7 stops; round 2, four readers, 5 stops, two of them made by the repairs; last check, one reader, 1; the last lines, one reader, 0.
