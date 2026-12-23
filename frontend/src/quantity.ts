@@ -7,5 +7,5 @@ export function quantity(q: number | null | undefined): string {
   return nf.format(q).replace("-", "−");
 }
 
-/** In a list a six-figure quantity goes without its decimals, so that it is never cut. The exact one is in the details. */
-export const inList = (q: number | null | undefined): string => quantity(q != null && Math.abs(q) >= 100_000 ? Math.round(q) : q);
+/** In a list a quantity of four figures or more goes without its decimals, so that it is never cut. The exact one is in the details. */
+export const inList = (q: number | null | undefined): string => quantity(q != null && Math.abs(q) >= 1_000 ? Math.round(q) : q);

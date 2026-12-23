@@ -1,9 +1,9 @@
-import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, SidePanel, Tabs, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, SidePanel, Tabs, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { keyOf, materials, materialsExcel, type ApiError, type Condition, type Data, type MaterialRow } from "../api";
-import { useAct, useLoad } from "../hooks";
+import { useAct, useLoad, useTable } from "../hooks";
 import { inList } from "../quantity";
 import { finder } from "../search";
 import { ACTION, MATERIALS, TABS } from "../words";
@@ -21,6 +21,8 @@ export function MaterialsView({ plan, onStop }: Props) {
   const toast = useToast();
   const [at, setAt] = useSearchParams();
   const { fault, act } = useAct(onStop);
+  const [table, setTable] = useTable("materials");
+  const phone = useMedia("(max-width: 640px)");
   const tab = TABS.find((t) => t.id === at.get("view")) ?? TABS[0]!;
   const view = tab.id;
   const months = MONTHS.find((m) => String(m) === at.get("months")) ?? plan.defaultMonths;
@@ -50,7 +52,7 @@ export function MaterialsView({ plan, onStop }: Props) {
   const has = (r: MaterialRow, of: Condition[]) => r.conditions.some((c) => of.includes(c));
   const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
   const categories = useMemo(() => [...new Set(data?.rows.map((r) => r.category))].sort(), [data]);
-  const columns = useMemo(() => columnsOf(data?.months ?? [], format.monthShort), [data?.months, format]);
+  const columns = useMemo(() => columnsOf(data?.months ?? [], format.monthShort, todo, phone), [data?.months, format, todo, phone]);
 
   if (!active)
     return (
@@ -117,6 +119,8 @@ export function MaterialsView({ plan, onStop }: Props) {
           fill
           label={`Materials: ${tab.label}`}
           name="materials"
+          state={table}
+          onState={setTable}
           columns={columns}
           rows={rows}
           rowKey={keyOf}
@@ -151,32 +155,26 @@ export function MaterialsView({ plan, onStop }: Props) {
   );
 }
 
-function columnsOf(months: string[], month: (iso: string) => string): Column<MaterialRow>[] {
+/** Six months stand in sight on a screen of 1440. On a phone the month and what to do come right after the code. */
+function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean): Column<MaterialRow>[] {
+  const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 130 : 160, pinned: true, filterable: false };
+  const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, width: 148, filterable: false };
+  const short: Column<MaterialRow> = { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 70 : 90 };
+  const act: Column<MaterialRow> = {
+    id: "do",
+    header: "What to do",
+    value: (r) => r.actions.map((a) => ACTION[a.kind].label).join(", "),
+    cell: (r) => <Actions of={r.actions} first={todo} />,
+    width: 186,
+    filterable: false,
+    sortable: false,
+  };
   return [
-    { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: 180, pinned: true, filterable: false },
-    { id: "name", header: "Description", value: (r) => r.name, width: 200, filterable: false },
-    { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: 110 },
-    {
-      id: "do",
-      header: "What to do",
-      value: (r) => r.actions.map((a) => ACTION[a.kind].label).join(", "),
-      cell: (r) => (
-        <span className="nx-actions">
-          {r.actions.map((a) => (
-            <Badge key={a.kind} tone={ACTION[a.kind].tone}>
-              {ACTION[a.kind].label}
-              {a.qty !== null ? ` ${inList(a.qty)}` : ""}
-            </Badge>
-          ))}
-        </span>
-      ),
-      width: 250,
-      filterable: false,
-      sortable: false,
-    },
-    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, width: 90 },
-    { id: "uom", header: "Unit", value: (r) => r.uom, width: 60, filterable: false, sortable: false },
-    { id: "opening", header: "Usable now", kind: "number", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 125, filterable: false },
+    code,
+    ...(phone ? [short, act, name] : [name, short, act]),
+    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, width: 80 },
+    { id: "uom", header: "Unit", value: (r) => r.uom, width: 64, filterable: false, sortable: false },
+    { id: "opening", header: "Usable now", kind: "number", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 96, filterable: false },
     ...months.map((m, i): Column<MaterialRow> => ({
       id: `m${i}`,
       header: month(m),
@@ -184,8 +182,23 @@ function columnsOf(months: string[], month: (iso: string) => string): Column<Mat
       kind: "number",
       value: (r) => r.balances[i],
       cell: (r) => <span data-tone={(r.balances[i] ?? 0) < 0 ? "danger" : undefined}>{inList(r.balances[i])}</span>,
-      width: 95,
+      width: 88,
       filterable: false,
     })),
   ];
+}
+
+/** One in full and the count of the others: a second one that is cut off looks as if it were not there. */
+function Actions({ of, first }: { of: MaterialRow["actions"]; first: string }) {
+  const [a, ...rest] = [...of].sort((x, y) => Number(y.kind === first) - Number(x.kind === first));
+  if (!a) return null;
+  return (
+    <span className="nx-actions">
+      <Badge tone={ACTION[a.kind].tone}>
+        {ACTION[a.kind].label}
+        {a.qty !== null ? ` ${inList(a.qty)}` : ""}
+      </Badge>
+      {rest.length > 0 && <span title={rest.map((r) => ACTION[r.kind].label).join(", ")}>+{rest.length}</span>}
+    </span>
+  );
 }

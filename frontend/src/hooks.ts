@@ -1,3 +1,4 @@
+import { emptyState, useStored, type TableState } from "hadi-ui";
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { ApiError } from "./api";
 
@@ -69,4 +70,17 @@ export function useWhileSeen(run: () => void, every: number | null): void {
       window.removeEventListener("focus", now);
     };
   }, [every]);
+}
+
+/** Widths, order and hidden columns are the person's own and stay. A sort or a filter of last week would hide rows, so it ends with the page. */
+export function useTable(name: string): [TableState, (next: TableState) => void] {
+  const [kept, keep] = useStored<Partial<TableState>>(`table.${name}`, {});
+  const [now, setNow] = useState<TableState>({ ...emptyState, ...kept, sort: [], filters: {}, page: 1 });
+  return [
+    now,
+    (next) => {
+      setNow(next);
+      keep({ widths: next.widths, order: next.order, hidden: next.hidden });
+    },
+  ];
 }

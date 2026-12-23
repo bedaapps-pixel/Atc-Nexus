@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { lookFaults } from "hadi-ui";
 import { MemoryRouter } from "react-router";
@@ -268,4 +268,38 @@ it("T029: keeps the chosen day and files when the files were refused", async () 
   expect(await screen.findByText("Row 8 has no code.", undefined, { timeout: 4000 })).toBeTruthy();
   for (const n of names) expect(screen.getByText(n)).toBeTruthy();
   expect(screen.getByText("9 Jan 2030")).toBeTruthy();
+});
+
+describe("T030: the table shows what the person came for", () => {
+  const two = [{ kind: "confirm", qty: 40 }, { kind: "buy", qty: 5 }];
+  it("counts the actions that do not fit, and puts the one that was asked for first", async () => {
+    answers["/api/materials"] = [200, { revision: 1, months: ["2030-01-01"], rows: [{ ...row, actions: two }] }];
+    open("/materials");
+    expect((await screen.findByText("+1")).previousElementSibling?.textContent).toMatch(/ 40$/);
+    cleanup();
+    open("/materials?do=buy");
+    expect((await screen.findByText("+1")).previousElementSibling?.textContent).toBe("Buy 5");
+  });
+  it("has six months in sight on a screen of 1440", async () => {
+    open("/materials");
+    await screen.findByText("RM-1");
+    const widths = [...document.querySelectorAll("col")].map((c) => parseFloat(c.style.width || c.style.inlineSize));
+    expect(widths.length).toBeGreaterThan(12);
+    expect(widths.reduce((a, b) => a + (b || 0), 0)).toBeLessThanOrEqual(1440 - 88);
+  });
+  it("puts the month and what to do beside the code on a phone", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));
+    open("/materials");
+    await screen.findByText("RM-1");
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).filter(Boolean).slice(-15).join("|")).toMatch(/Material.*Short from.*What to do.*Description/);
+    vi.unstubAllGlobals();
+  });
+  it("forgets the sorting of last time, and keeps the widths", async () => {
+    localStorage.setItem("hadi.table.materials", JSON.stringify({ sort: [{ id: "code", desc: true }], filters: { short: ["x"] }, hidden: { uom: true }, order: [], widths: {}, page: 1 }));
+    answers["/api/materials"] = [200, { revision: 1, months: ["2030-01-01"], rows: [row] }];
+    open("/materials");
+    expect(await screen.findByText(row.code)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /clear/i })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: /Unit/ })).toBeNull();
+  });
 });

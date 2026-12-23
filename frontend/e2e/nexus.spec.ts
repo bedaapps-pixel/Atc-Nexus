@@ -73,6 +73,9 @@ test("shows what runs short, why, and what to do", async () => {
   await page.getByRole("link", { name: "Materials" }).first().click();
   await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
   await picture(page, "5-materials");
+  const last = page.getByRole("columnheader").last();
+  expect((await last.boundingBox())!.x + (await last.boundingBox())!.width).toBeLessThanOrEqual(1440);
+  for (const head of await page.getByRole("columnheader").all()) expect(await head.evaluate((h) => [...h.querySelectorAll("*")].every((n) => n.scrollWidth <= n.clientWidth + 1 || getComputedStyle(n).display === "inline"))).toBe(true);
   await readable(page, "materials");
   await page.getByRole("table").getByText(/^[A-Z]+-/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
@@ -117,6 +120,8 @@ test("works on a phone", async () => {
   await page.goto("/materials");
   await expect(page.getByRole("table").or(page.getByRole("list")).first()).toBeVisible();
   await picture(page, "9-phone-materials");
+  const does = (await page.getByRole("columnheader", { name: "What to do" }).boundingBox())!;
+  expect(does.x + does.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByText(/^[A-Z]+-[A-Z0-9.-]+$/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
