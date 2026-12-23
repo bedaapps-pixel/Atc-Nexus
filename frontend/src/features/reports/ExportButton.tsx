@@ -7,7 +7,7 @@ import { type ReportConfig, useExport } from "./api";
 function ExcelButton({ busy, ready, children, ...props }: { busy: boolean; ready: boolean } & React.ComponentProps<typeof Button>) {
   return (
     <Button variant="secondary" loading={busy} disabled={!ready} title="Export all matching records to Excel" {...props}>
-      {!busy && <FileSpreadsheet className="text-success" />} Excel{children}
+      {!busy && <FileSpreadsheet className="text-success" />} <span className="max-sm:sr-only">Excel</span>{children}
     </Button>
   );
 }

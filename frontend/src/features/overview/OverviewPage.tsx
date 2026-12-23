@@ -1,9 +1,8 @@
-import { CircleCheck, CircleX, Clock, type LucideIcon, ShieldQuestion, ShoppingCart, Zap } from "lucide-react";
 import { Link } from "react-router";
 import { Card, Spinner } from "@/components/ui/states";
 import { ACTION_LABEL, formatCount, READINESS } from "@/features/datacenter/api";
 import { favoriteUrl, useFavorites } from "@/features/favorites/api";
-import { MOST_ORDERS, rangeOf, type RangeValue, type Status, useFilters } from "@/features/planning/api";
+import { MOST_ORDERS, rangeOf, type RangeValue, useFilters } from "@/features/planning/api";
 import { usePanel } from "@/features/planning/panel";
 import { ActionBadge, LinkButton, MiniTable, PlanError, QtyButton, QtyText, RangePicker, StatusBadge, StatusIcon } from "@/features/planning/parts";
 import { ExportButton } from "@/features/reports/ExportButton";
@@ -12,7 +11,7 @@ import { formatDate, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { listUrl, type Overview, useOverview } from "./api";
 import { STATUS_COLOR } from "./colors";
-import { QUICK_FILTERS } from "./quickFilters";
+import { QC_REVIEW, QUICK_FILTERS } from "./quickFilters";
 import { ReadinessChart } from "./ReadinessChart";
 
 /** Never rounds a few orders to 0% or almost all of them to 100%. */
@@ -39,29 +38,64 @@ interface Props {
   range: RangeValue;
 }
 
-function Kpis({ data, range }: Props) {
-  const order = (status: Status) => ({ value: data.status_counts[status] ?? 0, unit: "order", to: listUrl("/mo-readiness", range, { status }) });
-  const material = (action: keyof Overview["material_counts"]) => ({ value: data.material_counts[action], unit: "material", to: listUrl("/shortages", range, { action }) });
-  const items: { label: string; icon: LucideIcon; color: string; value: number; unit: string; to: string }[] = [
-    { label: "Ready now", icon: CircleCheck, color: "text-success", ...order("ready_now") },
-    { label: "Uncovered shortage", icon: CircleX, color: "text-danger", ...order("uncovered_shortage") },
-    { label: "Purchase required", icon: ShoppingCart, color: "text-danger", ...material("purchase") },
-    { label: "Expedite delivery", icon: Zap, color: "text-covered", ...material("expedite") },
-    { label: "Late delivery", icon: Clock, color: "text-warning", ...material("late") },
-    { label: "QC hold review", icon: ShieldQuestion, color: "text-neutral", ...material("qc_review") },
-  ];
+/** Counted in the snapshot month only, so a later period shows none of it. */
+const OUTSIDE = "Counted in the snapshot month, outside this period";
+
+const STEPS: { label: string; step: string; unit: string; count: (o: Overview) => number; path: string; query: Record<string, string>; snapshotMonth?: boolean }[] = [
+  { label: "Late delivery", step: "Get a new date for what is overdue", unit: "material", count: (o) => o.material_counts.late, path: "/shortages", query: { action: "late" }, snapshotMonth: true },
+  { label: "Purchase required", step: "Buy what neither stock nor deliveries cover", unit: "material", count: (o) => o.material_counts.purchase, path: "/shortages", query: { action: "purchase" } },
+  { label: "Expedite delivery", step: "Ask for an earlier delivery", unit: "material", count: (o) => o.material_counts.expedite, path: "/shortages", query: { action: "expedite" } },
+  { label: "One blocking material", step: "Clear the only material each order waits for", unit: "order", count: (o) => o.one_blocker, path: "/mo-readiness", query: { one_blocker: "1" } },
+];
+
+/** The day's work in order. The first step with something to do is marked. */
+function Steps({ data, range }: Props) {
+  const steps = STEPS.map((s) => ({ ...s, value: s.count(data) }));
+  const first = steps.find((s) => s.value > 0);
   return (
-    <ul aria-label="Key figures" className="grid h-full grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3 xl:grid-cols-6">
-      {items.map(({ icon: Icon, ...k }) => (
-        <li key={k.label}>
-          <Link to={k.to} className="block h-full bg-surface px-4 py-2.5 -outline-offset-2 hover:bg-surface-2">
-            <span className="flex items-center gap-1.5 text-[13px] text-muted"><Icon className={cn("size-3.5 shrink-0", k.color)} strokeWidth={2.25} aria-hidden />{k.label}</span>
-            <span className="num text-[26px] font-semibold leading-8 tracking-[-0.03em]">{formatCount(k.value)}</span>{" "}
-            <span className="text-xs text-muted">{k.value === 1 ? k.unit : `${k.unit}s`}</span>
+    <ol aria-label="What to do first" className="hd-steps h-full max-sm:grid-cols-2">
+      {steps.map((s, i) => (
+        <li key={s.label} aria-current={s === first ? "step" : undefined} className="block p-0">
+          <Link to={listUrl(s.path, range, s.query)} className="flex size-full flex-col rounded-[inherit] px-4 py-3 hover:bg-text/3">
+            <span className="flex items-center justify-between gap-2 text-[13px] font-medium">
+              <span><span className="num text-muted" aria-hidden>{i + 1}. </span>{s.label}</span>{" "}
+              {s === first && <span className="whitespace-nowrap text-xs text-warning max-sm:hidden">Start here</span>}
+            </span>{" "}
+            <span className={cn("num text-[26px] font-semibold leading-8 tracking-[-0.03em]", !s.value && "text-muted")}>
+              {formatCount(s.value)}{" "}
+              <span className="text-xs font-normal tracking-normal text-muted">{s.value === 1 ? s.unit : `${s.unit}s`}</span>
+            </span>{" "}
+            <span className="text-xs text-muted">{s.snapshotMonth && range.first > 0 ? OUTSIDE : s.value ? s.step : "Nothing to do now"}</span>
           </Link>
         </li>
       ))}
-    </ul>
+    </ol>
+  );
+}
+
+/** How many orders can start, and what holds the others. */
+function Readiness({ data, range }: Props) {
+  const rows = READINESS.map((s) => ({ ...s, count: data.status_counts[s.key] ?? 0, to: listUrl("/mo-readiness", range, { status: s.key }) }));
+  const share = (count: number) => shareText(data.orders_total ? (count / data.orders_total) * 100 : 0);
+  return (
+    <Card className="px-4 py-3">
+      <ul aria-label="Orders by readiness" className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-[13px]">
+        {rows.map((s) => (
+          <li key={s.key} className={cn(s.key === "ready_now" && "flex-1 whitespace-nowrap text-sm max-[93rem]:basis-full")}>
+            <Link to={s.to} className="inline-flex items-center gap-1.5 rounded hover:underline pointer-coarse:min-h-8">
+              <StatusIcon status={s.key} />
+              {s.key === "ready_now"
+                ? <span><b className="num font-semibold">{formatCount(s.count)}</b> of {plural(data.orders_total, "order")} ready now</span>
+                : <span>{s.label} <b className="num font-semibold">{formatCount(s.count)}</b></span>}{" "}
+              <span className="num text-xs text-muted">{share(s.count)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div aria-hidden className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded">
+        {rows.map((s) => s.count > 0 && <span key={s.key} className="min-w-1" style={{ flex: `${s.count} 0 0px`, background: STATUS_COLOR[s.key] }} />)}
+      </div>
+    </Card>
   );
 }
 
@@ -72,14 +106,13 @@ interface TodoProps {
   color: string;
   count: number;
   to: string;
-  className?: string;
 }
 
-function Todo({ label, hint, step, color, count, to, className }: TodoProps) {
+function Todo({ label, hint, step, color, count, to }: TodoProps) {
   return (
     <li className="flex flex-1">
-      <Link to={to} title={hint} className={cn("flex min-h-16 flex-1 items-center gap-3 px-4 py-2 -outline-offset-2 hover:bg-surface-2", className)}>
-        <span aria-hidden className="h-9 w-1 shrink-0 rounded-full" style={{ background: count ? color : "var(--border)" }} />
+      <Link to={to} title={hint} className="flex min-h-13 flex-1 items-center gap-3 px-4 py-1.5 -outline-offset-2 hover:bg-surface-2">
+        <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ background: count ? color : "var(--border)" }} />
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-medium leading-[18px]">{label}</span>{" "}
           <span className="block text-xs leading-4 text-muted">{step}</span>
@@ -90,25 +123,25 @@ function Todo({ label, hint, step, color, count, to, className }: TodoProps) {
   );
 }
 
-/** The open issues someone can act on today, each with the next step and the list behind its number. */
-function ActionCenter({ data, range }: Props) {
+/** What else is open, each with the next step and the list behind its number. */
+function FollowUp({ data, range }: Props) {
   return (
-    <Panel title="Action center" className="pb-0 xl:flex-1">
-      <ul aria-label="Action center" className="-mx-4 flex flex-1 flex-col divide-y divide-border border-t border-border">
-        {QUICK_FILTERS.map((f) => {
+    <Panel title="Also to follow up" className="pb-0">
+      <ul aria-label="Also to follow up" className="-mx-4 flex flex-1 flex-col divide-y divide-border border-t border-border">
+        {[...QUICK_FILTERS, QC_REVIEW].map((f) => {
           if (!f.todo) return null;
           const count = f.count(data);
           const outside = f.snapshotMonth && range.first > 0;
-          const step = outside ? "Counted in the snapshot month, outside this period" : count ? f.todo.step : "Nothing to do now";
+          const step = outside ? OUTSIDE : count ? f.todo.step : "Nothing to do now";
           return <Todo key={f.label} label={f.label} hint={f.hint} step={step} color={f.todo.color} count={count} to={f.to(range)} />;
         })}
       </ul>
       {data.causes.length > 0 && (
         <>
-          <h3 className="-mx-4 flex items-baseline justify-between gap-3 border-t border-border bg-surface-2 px-4 py-1.5 text-[13px] font-medium">Data issue orders, by cause <span className="num">{formatCount(data.status_counts.data_issue ?? 0)}</span></h3>
-          <ul aria-label="Data issue orders, by cause" className="-mx-4 flex flex-col divide-y divide-border border-t border-border">
+          <h3 className="-mx-4 border-t border-border bg-surface-2 px-4 py-1.5 text-[13px] font-medium">Data issue orders, by cause</h3>
+          <ul aria-label="Data issue orders, by cause" className="-mx-4 flex flex-1 flex-col divide-y divide-border border-t border-border">
             {data.causes.map((c) => (
-              <Todo key={c.key} className="min-h-12 py-1.5" label={c.label} step={c.next_step} color="var(--fill-issue)" count={c.count} to={listUrl("/mo-readiness", range, { status: "data_issue", cause: c.key })}
+              <Todo key={c.key} label={c.label} step={c.next_step} color="var(--fill-issue)" count={c.count} to={listUrl("/mo-readiness", range, { status: "data_issue", cause: c.key })}
                 hint={c.also_blocked ? `${formatCount(c.also_blocked)} of these orders also wait for material that is short or late` : undefined} />
             ))}
           </ul>
@@ -162,41 +195,19 @@ function CriticalMaterials({ data, range }: Props) {
   );
 }
 
-function Distribution({ data, range }: Props) {
-  const rows = READINESS.map((s) => ({ ...s, count: data.status_counts[s.key] ?? 0 }));
-  return (
-    <Panel title="Readiness distribution" note={plural(data.orders_total, "order")}>
-      <div aria-hidden className="mb-2 flex h-4 gap-0.5 overflow-hidden rounded">
-        {rows.map((s) => s.count > 0 && <span key={s.key} className="min-w-1" style={{ flex: `${s.count} 0 0px`, background: STATUS_COLOR[s.key] }} />)}
-      </div>
-      <ul className="-mx-2">
-        {rows.map((s) => (
-          <li key={s.key}>
-            <Link to={listUrl("/mo-readiness", range, { status: s.key })} className="flex items-center gap-2 rounded px-2 py-1 text-[13px] hover:bg-surface-2 pointer-coarse:py-2">
-              <StatusIcon status={s.key} />
-              <span className="flex-1">{s.label}</span>{" "}
-              <span className="num font-semibold">{formatCount(s.count)}</span>{" "}
-              <span className="num w-10 text-right text-xs text-muted">{shareText(data.orders_total ? (s.count / data.orders_total) * 100 : 0)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Panel>
-  );
-}
-
 const SUPPLIERS = 8;
 
 function Suppliers({ data, range }: Props) {
   const top = data.suppliers.slice(0, SUPPLIERS);
   const none = range.first > 0 ? "Overdue deliveries are counted in the snapshot month, which is not in this period." : "No overdue deliveries in this period.";
+  const chase = (origin: string, action: "late" | "expedite", count: number) => <Link className="link" to={listUrl("/procurement", range, { origin, action })} aria-label={`${origin}, ${action}: ${count}`}>{formatCount(count)}</Link>;
   return (
-    <Panel title="Overdue suppliers" note="By waiting orders" className="xl:flex-1">
+    <Panel title="Overdue suppliers" note="By waiting orders" className="@container h-full">
       {top.length === 0 ? <p className="text-[13px] text-muted">{none}</p> : (
-        <ol className="-mx-2 flex flex-1 flex-col">
+        <ol className="-mx-2 grid flex-1 auto-rows-fr @2xl:grid-cols-2 @5xl:grid-cols-4">
           {top.map((s) => (
-            <li key={s.supplier} className="flex max-h-16 flex-1">
-              <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier, sort: MOST_ORDERS })} className="grid w-full content-center grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded px-2 py-0.5 text-[13px] hover:bg-surface-2">
+            <li key={s.supplier} className="flex">
+              <Link to={listUrl("/procurement", range, { action: "late", group: s.supplier, sort: MOST_ORDERS })} className="grid w-full content-center grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded px-2 py-1 text-[13px] hover:bg-surface-2">
                 <span className="truncate" title={s.supplier}>{s.supplier}</span>{" "}
                 <span className="num font-semibold" title={`${plural(s.orders, "order")} waiting`}>{formatCount(s.orders)}</span>{" "}
                 <span className="num col-span-2 text-xs text-muted">{plural(s.receipts, "late receipt")}, up to {plural(s.max_days, "day")}</span>
@@ -206,27 +217,14 @@ function Suppliers({ data, range }: Props) {
         </ol>
       )}
       {data.supplier_count > top.length && <Link className="link mt-1.5 w-fit text-[13px]" to={listUrl("/procurement", range, { action: "late", sort: MOST_ORDERS })}>See all {formatCount(data.supplier_count)} suppliers</Link>}
-    </Panel>
-  );
-}
-
-function Exposure({ data, range }: Props) {
-  const cell = (origin: string, action: "late" | "expedite", count: number) => <Link className="link" to={listUrl("/procurement", range, { origin, action })} aria-label={`${origin}, ${action}: ${count}`}>{formatCount(count)}</Link>;
-  return (
-    <Panel title="Local and import exposure" note="Receipts to chase">
-      <div className="-mx-2.5">
-        <MiniTable
-          bare
-          caption="Receipts to chase by origin"
-          rows={data.exposure}
-          rowKey={(x) => x.origin}
-          columns={[
-            { header: "Origin", cell: (x) => <Link className="link" to={listUrl("/procurement", range, { origin: x.origin })}>{x.origin}</Link> },
-            { header: "Late", right: true, cell: (x) => cell(x.origin, "late", x.late) },
-            { header: "Expedite", right: true, cell: (x) => cell(x.origin, "expedite", x.expedite) },
-          ]}
-        />
-      </div>
+      <ul aria-label="Receipts to chase by origin" className="-mx-4 mt-3 flex flex-wrap gap-x-6 gap-y-1 border-t border-border px-4 pt-2 text-[13px]">
+        {data.exposure.map((x) => (
+          <li key={x.origin} className="num">
+            <Link className="link" to={listUrl("/procurement", range, { origin: x.origin })}>{x.origin}</Link>{" "}
+            {chase(x.origin, "late", x.late)} late, {chase(x.origin, "expedite", x.expedite)} to expedite
+          </li>
+        ))}
+      </ul>
     </Panel>
   );
 }
@@ -261,7 +259,7 @@ export function OverviewPage() {
   return (
     <PageBody className="flex flex-1 flex-col gap-3">
       <div className="flex shrink-0 gap-3 max-xl:flex-col">
-        <div {...busy} className={cn("min-w-0 flex-1 max-xl:order-last", busy.className)}>{data && <Kpis data={data} range={range} />}</div>
+        <div {...busy} className={cn("min-w-0 flex-1 max-xl:order-last", busy.className)}>{data && <Steps data={data} range={range} />}</div>
         <div className="flex flex-wrap items-center justify-center gap-2 xl:w-36 xl:flex-col xl:flex-nowrap xl:items-stretch xl:*:w-full max-xl:justify-start">
           <RangePicker range={chosen} filters={filters} granularity={false} />
           <div className="flex items-center gap-1 *:first:flex-1">
@@ -272,21 +270,16 @@ export function OverviewPage() {
       </div>
       {query.isPending ? <Spinner label="Calculating this period" /> : !data ? <PlanError error={query.error} onRetry={() => query.refetch()} /> : (
         <div {...busy} className={cn("flex flex-1 flex-col gap-3", busy.className)}>
-          <div className="grid gap-3 lg:grid-cols-2 xl:flex-1 xl:grid-cols-[17rem_minmax(0,1fr)] min-[93rem]:grid-cols-[17rem_minmax(0,1fr)_18rem] min-[112.5rem]:grid-cols-[21rem_minmax(0,1fr)_22rem]">
-            <div className="flex min-w-0 flex-col gap-3">
-              <ActionCenter data={data} range={range} />
-              <Exposure data={data} range={range} />
-            </div>
-            <div className="flex min-w-0 flex-col gap-3 lg:max-xl:order-first lg:max-xl:col-span-2">
+          <Readiness data={data} range={range} />
+          <div className="grid gap-3 lg:grid-cols-2 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_19rem] min-[93rem]:grid-cols-[minmax(0,1fr)_20rem_19rem] min-[112.5rem]:grid-cols-[minmax(0,1fr)_22rem_22rem]">
+            <div className="flex min-w-0 flex-col gap-3 lg:max-xl:col-span-2">
               <CriticalMaterials data={data} range={range} />
-              <Panel title="Monthly material readiness" note="Orders by Start month. Past or missing dates count in the snapshot month." className="xl:flex-1">
+              <Panel title="Monthly material readiness" note="Orders by Start month. Past or missing dates count in the snapshot month." className="flex-1">
                 <ReadinessChart months={data.months} />
               </Panel>
             </div>
-            <div className="flex min-w-0 flex-col gap-3 xl:max-[93rem]:col-span-2 xl:max-[93rem]:grid xl:max-[93rem]:grid-cols-2">
-              <Distribution data={data} range={range} />
-              <Suppliers data={data} range={range} />
-            </div>
+            <FollowUp data={data} range={range} />
+            <div className="xl:max-[93rem]:col-span-2"><Suppliers data={data} range={range} /></div>
           </div>
           <MyFavorites />
         </div>

@@ -135,7 +135,6 @@ export function MaterialPlanPage() {
       <Workspace>
         <FilterBar
           {...bar}
-          full
           more={!stockOnly && (
             <>
               <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />

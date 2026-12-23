@@ -322,7 +322,7 @@ describe("Global exclusions", () => {
   it("is read-only without the permission", async () => {
     serve();
     renderApp("/exclusions");
-    expect(await screen.findByText("Nothing is excluded")).toBeInTheDocument();
+    expect(await screen.findByText(/^Nothing is excluded/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Exclude materials" })).not.toBeInTheDocument();
     expect(screen.queryByText("Not reviewed yet")).not.toBeInTheDocument();
   });

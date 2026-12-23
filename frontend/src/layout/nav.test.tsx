@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUi } from "@/theme/theme";
 import { admin, mockFetch, renderApp } from "@/test/utils";
-import { findNav, NAV, visibleNav } from "./nav";
+import { findNav, NAV, navGroups, visibleNav } from "./nav";
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -24,7 +24,28 @@ describe("Menu", () => {
   });
 
   it("shows only what the user may open", () => {
-    expect(visibleNav(["participate_tasks"]).map((i) => i.label)).toEqual(["My Tasks", "Data Center", "Team Tasks", "Settings"]);
+    expect(visibleNav(["participate_tasks"]).map((i) => i.label)).toEqual(["My Tasks", "Team Tasks", "Data Center", "Settings"]);
+  });
+
+  it("lets the first page a user may open lead its group", () => {
+    const groups = navGroups(visibleNav(["view_plan", "view_audit"]));
+    expect(groups.map((g) => g.head.label)).toEqual(["Overview", "Material Plan", "Shortage Analysis", "MO Readiness", "Procurement Follow-up", "Data Center", "Activity Log", "Settings"]);
+    expect(groups.filter((g) => g.line).map((g) => g.rail)).toEqual(["Data"]);
+    expect(groups.flatMap((g) => [g.head, ...g.rest])).toHaveLength(visibleNav(["view_plan", "view_audit"]).length);
+  });
+
+  it("shows the pages under an entry after its arrow, and while one of them is open", async () => {
+    mockFetch((url) => (url.endsWith("/auth/me") ? { status: 200, body: admin } : url.endsWith("/rules") ? { status: 200, body: { rule_version: "1", rules: [] } } : undefined));
+    const { router } = renderApp("/settings");
+    const menu = within(await screen.findByRole("navigation", { name: "Main" }));
+    expect(menu.queryByRole("link", { name: "Data Quality" })).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(menu.getByRole("button", { name: "Data Quality, Global Exclusions, Snapshot History" }));
+    await user.click(menu.getByRole("link", { name: "Data Quality" }));
+    expect(router.state.location.pathname).toBe("/data-center/quality");
+    expect(menu.getByRole("link", { name: "Data Quality" })).toHaveAttribute("aria-current", "page");
+    expect(menu.getByRole("link", { name: "Snapshot History" })).toBeInTheDocument();
+    expect(menu.queryByRole("button", { name: /^Data Quality/ })).not.toBeInTheDocument();
   });
 });
 

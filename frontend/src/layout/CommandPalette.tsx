@@ -8,7 +8,7 @@ import { QUICK_FILTERS } from "@/features/overview/quickFilters";
 import { usePlan } from "@/features/planning/api";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/theme/theme";
-import { visibleNav } from "./nav";
+import { navGroups, visibleNav } from "./nav";
 
 type RecordKind = "material" | "order" | "po" | "sec_item" | "supplier" | "so_line";
 interface Found { kind: RecordKind; more: boolean; results: { ref?: string; code?: string; uom?: string; note: string }[] }
@@ -81,12 +81,12 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   const groups = useMemo<Group[]>(() => {
     const has = (text: string) => text.toLowerCase().includes(q.toLowerCase());
-    const pages = visibleNav(me?.capabilities ?? []).filter((i) => has(`${i.label} ${i.section} ${i.keywords ?? ""}`));
+    const pages = navGroups(visibleNav(me?.capabilities ?? [])).flatMap(({ head, rest }) => [{ ...head, under: "" }, ...rest.map((i) => ({ ...i, under: head.label }))]).filter((i) => has(`${i.label} ${i.under} ${i.keywords ?? ""}`));
     const quick = canPlan ? QUICK_FILTERS.filter((f) => has(f.label)) : [];
     const stars = (favorites ?? []).filter((f) => f.available && has(`${f.label} ${f.note}`)).slice(0, q ? 5 : 8);
     return [
       { title: "Favorites", items: stars.map((f) => ({ id: `f${f.id}`, label: f.label, note: f.note, to: favoriteUrl(f), icon: Star })) },
-      { title: "Pages", items: pages.map((i) => ({ id: i.to, label: i.label, note: i.section, to: i.to, icon: i.icon })) },
+      { title: "Pages", items: pages.map((i) => ({ id: i.to, label: i.label, note: i.under, to: i.to, icon: i.icon })) },
       { title: "Quick filters", items: quick.map((f) => ({ id: f.label, label: f.label, note: f.hint, to: f.to(RANGE), icon: Filter })) },
       ...(found?.groups ?? []).map((g) => ({
         title: RECORDS[g.kind].title, more: g.more,

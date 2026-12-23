@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { ScrollRegion } from "@/components/ui/scroll-region";
-import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { Card, ErrorState, Spinner } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, PLANT_TIME_ZONE } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -78,7 +78,7 @@ export function ImportPage() {
         ) : imports.isError ? (
           <ErrorState message={(imports.error as Error).message} onRetry={() => imports.refetch()} />
         ) : imports.data.length === 0 ? (
-          <EmptyState title="No open uploads">Published batches are listed under Snapshot History.</EmptyState>
+          <p className="px-4 py-3 text-[13px] text-muted">No open uploads. Published ones are in Snapshot History.</p>
         ) : (
           <ul className="divide-y divide-border">
             {imports.data.map((b) => (

@@ -388,21 +388,21 @@ export function MaterialCell({ row, onOpen }: { row: MaterialBase; onOpen: () =>
 }
 
 /**
- * Search, period and filters above a table. Where the bar is narrow, on a phone or beside open details, `more` waits
+ * Search, period and filters above a table. Where they do not fit in the same row, `more` waits
  * behind a button so the table keeps its height; `used` says how many of those filters are on.
  */
-export function FilterBar({ children, more, used, active, onClear, full }: { children: React.ReactNode; more: React.ReactNode; used: number; active: boolean; onClear: () => void; /** The row has many controls, so the filters unfold on wide screens only. */ full?: boolean }) {
+export function FilterBar({ children, more, used, active, onClear, few }: { children: React.ReactNode; more: React.ReactNode; used: number; active: boolean; onClear: () => void; /** Two or three short filters, which fit beside the search on a laptop too. */ few?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <Toolbar>
       {children}
       {more && (
-        <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)} className={full ? "@7xl:hidden" : "@4xl:hidden"}>
-          <SlidersHorizontal /> Filters{used > 0 && <span className="num rounded-full bg-action px-1.5 text-xs leading-[18px] text-action-fg">{used}</span>}
+        <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)} className={few ? "@4xl:hidden" : "@7xl:hidden"}>
+          <SlidersHorizontal /> <span className="max-sm:sr-only">Filters</span>{used > 0 && <span className="num rounded-full bg-action px-1.5 text-xs leading-[18px] text-action-fg">{used}</span>}
         </Button>
       )}
-      <div className={cn("w-full flex-wrap items-center gap-2", full ? "@7xl:contents" : "@4xl:contents", open ? "flex" : "hidden")}>{more}</div>
-      {active && <Button variant="ghost" onClick={onClear} aria-label="Clear filters" title="Clear filters"><X /> <span className={cn(full && "@max-7xl:hidden")}>Clear filters</span></Button>}
+      <div className={cn("order-last w-full flex-wrap items-center gap-2", few ? "@4xl:contents" : "@7xl:contents", open ? "flex" : "hidden")}>{more}</div>
+      {active && <Button variant="ghost" onClick={onClear} aria-label="Clear filters" title="Clear filters"><X /> <span className={cn(!few && "@max-7xl:hidden")}>Clear filters</span></Button>}
     </Toolbar>
   );
 }

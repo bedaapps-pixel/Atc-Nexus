@@ -61,7 +61,7 @@ docker compose up -d --build --wait
 docker compose ps                       # all services healthy
 docker compose exec backend python manage.py create_owner --username owner --full-name "Planning Owner"
 ```
-`create_owner` asks for the password on the console; it is never passed on the command line. Sign in at `https://nexus.plant.local` and create the other accounts from **Administration → Users**. New accounts get a temporary password that must be changed at first sign-in.
+`create_owner` asks for the password on the console; it is never passed on the command line. Sign in at `https://nexus.plant.local` and create the other accounts from **Users & Permissions**. New accounts get a temporary password that must be changed at first sign-in.
 
 ## 5. Backup
 PostgreSQL and the uploaded workbooks hold everything that matters; Redis holds nothing permanent. `scripts/backup.sh` writes both, encrypted (AES-256), and never puts unencrypted data on the disk. Exports are left out: they are removed after a day anyway.

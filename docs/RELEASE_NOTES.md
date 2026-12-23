@@ -1,5 +1,13 @@
 # Release Notes
 
+## The order of the screens
+- **Overview** starts with four steps: late delivery, purchase required, expedite delivery and one blocking material. The first one with something to do is marked. One line then says how many orders are ready and what holds the others. Each number stands once, and no number or link was removed.
+- **Menu**: ten entries instead of seventeen, the day's work first and data and administration below a line. The other pages stand under the entry they belong to: Overlap Review under MO Readiness, Team Tasks under My Tasks, Saved Reports under Reports, Data Quality, Global Exclusions and Snapshot History under Data Center, Activity Log under Users & Permissions. Addresses, favorites and `Ctrl+K` are unchanged.
+- **Filters** of MO Readiness, Shortage Analysis and Reports fold behind one button when they do not fit in one row, as on Material Plan, so more rows are in view.
+- Data Quality: select Critical or Warnings to see only those.
+- Phone: Columns, Filters and Excel are signs, so the tables start higher.
+- No change to figures, the order of rows or files.
+
 ## The Hadi look
 - Colours, type, buttons, fields, menus, dialogs, tables and states now come from Hadi, the design library shared by the company's applications (`hadi-ui` 0.3.1, kept in `frontend/vendor`). The brand green stays.
 - Light and dark have the same source. Paper is always light, also when printing from the dark theme.

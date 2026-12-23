@@ -58,16 +58,32 @@ describe("Overview", () => {
   it("labels what each figure counts and links it to the same records", async () => {
     serve();
     renderApp("/?last=2");
-    const figures = await screen.findByRole("list", { name: "Key figures" });
-    const cards = within(figures).getAllByRole("link");
-    expect(cards.map((c) => c.textContent)).toEqual(["Ready now1,790 orders", "Uncovered shortage1 order", "Purchase required350 materials", "Expedite delivery67 materials", "Late delivery271 materials", "QC hold review1 material"]);
-    expect(query(cards[0]!)).toEqual({ first: "0", last: "2", status: "ready_now" });
-    expect(cards[2]).toHaveAttribute("href", "/shortages?first=0&last=2&action=purchase");
+    const steps = within(await screen.findByRole("list", { name: "What to do first" })).getAllByRole("link");
+    expect(steps.map((c) => c.textContent)).toEqual([
+      "1. Late delivery Start here 271 materials Get a new date for what is overdue",
+      "2. Purchase required  350 materials Buy what neither stock nor deliveries cover",
+      "3. Expedite delivery  67 materials Ask for an earlier delivery",
+      "4. One blocking material  8 orders Clear the only material each order waits for",
+    ]);
+    expect(steps[1]).toHaveAttribute("href", "/shortages?first=0&last=2&action=purchase");
+    expect(query(steps[3]!)).toEqual({ first: "0", last: "2", one_blocker: "1" });
+    const parts = within(screen.getByRole("list", { name: "Orders by readiness" })).getAllByRole("link");
+    expect(parts.map((c) => c.textContent)).toEqual(expect.arrayContaining(["1,790 of 1,791 orders ready now >99%", "Uncovered shortage 1 <1%"]));
+    expect(query(parts[0]!)).toEqual({ first: "0", last: "2", status: "ready_now" });
+    expect(query(screen.getByRole("link", { name: /^QC hold review/ }))).toMatchObject({ action: "qc_review" });
     expect(query(screen.getByRole("link", { name: "Jan 2027, ready now: 790 of 790 orders" }))).toEqual({ first: "1", last: "1", status: "ready_now" });
     expect(query(screen.getByRole("link", { name: /^Vendor A/ }))).toMatchObject({ action: "late", group: "Vendor A" });
     expect(query(screen.getByRole("link", { name: "Import, late: 4" }))).toMatchObject({ origin: "Import", action: "late" });
     expect(query(screen.getByRole("link", { name: /^Awaiting delivery confirmation.* 6$/ }))).toMatchObject({ awaiting: "1" });
     expect(screen.getByRole("button", { name: "Excel" })).toBeInTheDocument();
+  });
+
+  it("marks the first step that has something to do, and says when late supply is outside the period", async () => {
+    serve({ "/plan/overview": { ...overview, material_counts: { ...overview.material_counts, late: 0 } } });
+    renderApp("/?first=1&last=2");
+    const steps = within(await screen.findByRole("list", { name: "What to do first" })).getAllByRole("listitem");
+    expect(steps.map((s) => s.getAttribute("aria-current"))).toEqual([null, "step", null, null]);
+    expect(steps[0]).toHaveTextContent("Counted in the snapshot month, outside this period");
   });
 
   it("splits the data issue orders by cause, each with its own next step", async () => {

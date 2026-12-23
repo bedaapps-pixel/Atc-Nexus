@@ -12,7 +12,7 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 ## Screens
 | Screen | Use it to |
 |---|---|
-| Overview | See what needs attention. Every number opens its list |
+| Overview | See what to do first: four steps, the one to start with marked. Then how many orders can start and what holds the others. Every number opens its list |
 | Material Plan | See which materials are short, from which month, and what to do about them. Study one material: stock, hold, receipts, and which order took what |
 | MO Readiness | See which orders can start and what blocks the others |
 | Shortage Analysis | List materials that need action, with quantities per month |
@@ -22,7 +22,11 @@ Nexus reads Odoo Excel exports and answers four questions: what is in stock, wha
 | Data Center | Upload exports, check data quality and see earlier snapshots |
 | Settings | Your profile and photo, light or dark appearance, and the planning rules |
 
-`Ctrl+K` finds materials, orders, purchase orders, SEC Items, suppliers and sales lines. Click any balance to see how it was calculated and from which Excel rows. On a wide screen the details stay beside the table; select another row to go on, or press Escape to close them.
+The menu has the day's work first and, below the line, the data and administration. An arrow beside an entry shows the pages that belong to it, for example Overlap Review under MO Readiness.
+
+Where a table has many filters, they are behind **Filters**. The number on the button says how many are on.
+
+`Ctrl+K` finds every page, materials, orders, purchase orders, SEC Items, suppliers and sales lines. Click any balance to see how it was calculated and from which Excel rows. On a wide screen the details stay beside the table; select another row to go on, or press Escape to close them.
 
 ## Material Plan
 Short materials come first, by the first short month, then the ones that are not confirmed, then the unknown ones. Materials with more demand lines come before the others.
