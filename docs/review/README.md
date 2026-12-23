@@ -37,7 +37,7 @@ The plant's own files were worked out again after them: 9,231 orders and 1,669 m
 |---|---|
 | Code 3 and 4: the state of an order whose part has a fault of its own; covered and late at once | States of orders are first seen in piece 2. They stand in `product.md` as the first work of it |
 | Look 7: the difference between the plans has no sign; look 16: the first entry of the phone's menu touches the mark; look 20: letters that run together in the pictures | The two figures stand beside each other; the menu is the library's; the letters are of the machine that takes the pictures |
-| Look 1: the drawings | Not a thing of the program. He is shown them with his own figures before he is asked to publish |
+| Look 1: the drawings | Not a thing of the program. He was shown three looks with his own figures, and chose the first |
 | Look 2, 11, 12, 13, 18; use 16: the bar and the table of the library | For Hadi: `hadi.md` |
 | Look 3, 8; general 9: long codes and descriptions | Six months stay in sight at 1440. The panel has the whole text |
 | Look 4: the list on a phone starts at a third of the screen | Five materials are in sight. The bar is the library's |

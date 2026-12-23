@@ -25,8 +25,8 @@ The plan the owner said yes to on 23 December 2026 has four pieces. Each line be
 | P14 | Works on a phone | The month and what to do stand beside the code without moving sideways |
 | P16 | Whoever opens it knows what is short without anyone explaining (plan, “What it is for”) | The owner opens it with his own figures and says it. No test can say this for him |
 | P17 | The words of the pages in one place, so that Arabic can be added | **In part.** States, actions, faults and findings are in `words.ts`; the sentences stand in the pages. Before the first Arabic page |
-| P18 | Two or three drawings of the page before it is built | **Not kept.** He sees the page itself, with a choice of looks, before he is asked to publish |
-| P19 | Pictures with his own figures, then one question: publish? | They are made outside this repository, since the figures are the plant's |
+| P18 | Two or three drawings of the page before it is built | **Not kept before building.** He saw the page itself with his own figures and three looks, and chose the first, Hadi’s, on 23 December |
+| P19 | Pictures with his own figures, then one question: publish? | A preview he can press, private to him, since the figures are the plant's. The question comes after it |
 | P15 | Releases itself after the owner's yes, and can go back | `release.md` |
 
 The words of the pages are English, as in the specification.

@@ -269,39 +269,6 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await picture(page, "20-nothing-found");
 });
 
-// Until the owner has chosen: every page in each look he may choose, so that he is shown nothing that nobody has seen.
-test("can be read in each look he may choose", async () => {
-  test.setTimeout(240_000);
-  const pages = [
-    ["materials", "/materials"],
-    ["waits", "/materials?view=wait"],
-    ["material", "/materials?view=all&q=x-0200"],
-    ["data", "/data"],
-  ] as const;
-  for (const [size, width, height] of [["desk", 1440, 900], ["phone", 390, 844]] as const) {
-    for (const dark of [false, true]) {
-      await page.setViewportSize({ width, height });
-      await page.goto("/materials");
-      await theme(page, dark ? "Dark" : "Light");
-      for (const look of [1, 2, 3]) {
-        for (const [name, address] of pages) {
-          await page.goto(address);
-          if (look > 1) await page.addStyleTag({ path: `e2e/looks/${look}.css` });
-          await expect(page.getByRole("table").first()).toBeVisible();
-          if (name === "material") {
-            await page.getByText("X-0200", { exact: true }).first().click();
-            await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
-          }
-          await quiet(page);
-          await picture(page, `look-${look}-${size}-${dark ? "dark" : "light"}-${name}`);
-          if (name !== "waits") await readable(page, `look ${look}, ${size}, ${dark ? "dark" : "light"}, ${name}`);
-        }
-      }
-    }
-  }
-  await theme(page, "Light");
-});
-
 test("is whole in the dark, in what opens over a page, and at the door", async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/materials?view=all&q=x-0004");
@@ -351,6 +318,10 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   expect(news.x + news.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Drop the upload" }).click();
+  await page.goto("/materials?view=wait");
+  await expect(page.getByText("+1", { exact: true }).first()).toBeVisible();
+  expect((await page.getByText("+1", { exact: true }).first().boundingBox())!.height).toBeLessThan(26); // one line
+  await picture(page, "30b-phone-waits-dark");
   await page.goto("/materials");
   await page.getByRole("button", { name: /filter/i }).first().click();
   await picture(page, "31-phone-filters-dark");

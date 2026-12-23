@@ -20,6 +20,10 @@ body {
   gap: 6px;
   overflow: hidden;
 }
+/* How many more there are stays one word, also on a phone. */
+.nx-more {
+  flex: none;
+}
 .nx-scroll {
   flex: 1;
   align-content: start;

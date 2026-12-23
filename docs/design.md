@@ -35,3 +35,5 @@ States, actions and faults are in `frontend/src/words.ts`. The sentences of the 
 ## Not shown before it was built
 
 The method asks for a drawing of the page before the code. Here the owner had chosen the shape in December and saw no drawing of this piece first. See `build-log.md`.
+
+He chose the look on 23 December from three, on a preview with his own figures: Hadi’s, a light menu, and green for what can be pressed. The others were a dark green menu, and all white with straight corners.

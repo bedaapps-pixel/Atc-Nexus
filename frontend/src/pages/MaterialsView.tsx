@@ -217,7 +217,7 @@ function Actions({ of, first }: { of: MaterialRow["actions"]; first: string }) {
         {ACTION[a.kind].label}
         {a.qty !== null ? ` ${inList(a.qty)}` : ""}
       </Badge>
-      {rest.length > 0 && <span title={rest.map((r) => ACTION[r.kind].label).join(", ")}>+{rest.length}</span>}
+      {rest.length > 0 && <span className="nx-more" title={rest.map((r) => ACTION[r.kind].label).join(", ")}>+{rest.length}</span>}
     </span>
   );
 }
