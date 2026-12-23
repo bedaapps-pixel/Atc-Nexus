@@ -19,7 +19,7 @@ export function sourceText(s: Source): string {
 export function Notes({ items, title, step }: { items: string[]; title: string; step?: string | null }) {
   if (items.length === 0 && !step) return null;
   return (
-    <div className="mt-3 rounded-lg border border-data-issue/30 bg-data-issue/10 px-3 py-2 text-sm">
+    <div className="mt-3 rounded-md border border-data-issue/30 bg-data-issue/10 px-3 py-2 text-sm">
       <p className="font-medium">{title}</p>
       {items.length > 0 && <ul className="mt-1 list-disc pl-5">{items.map((i) => <li key={i}>{i}</li>)}</ul>}
       {step && <p className="mt-1">Next step: {step}.</p>}

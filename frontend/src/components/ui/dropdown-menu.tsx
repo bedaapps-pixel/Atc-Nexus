@@ -12,7 +12,7 @@ export function DropdownMenuContent({ className, ...props }: React.ComponentProp
       <Menu.Content
         sideOffset={6}
         align="end"
-        className={cn("z-50 min-w-48 rounded-lg border border-border bg-surface p-1 text-[13px] shadow-pop", className)}
+        className={cn("hd-float hd-menu z-50", className)}
         {...props}
       />
     </Menu.Portal>
@@ -20,7 +20,7 @@ export function DropdownMenuContent({ className, ...props }: React.ComponentProp
 }
 
 const itemClass =
-  "flex cursor-default select-none items-center gap-2 rounded px-2 py-1.5 outline-none data-[highlighted]:bg-surface-2 data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted";
+  "hd-menu-item select-none [&_svg]:size-4 [&_svg]:text-muted";
 
 export function DropdownMenuItem({ className, ...props }: React.ComponentProps<typeof Menu.Item>) {
   return <Menu.Item className={cn(itemClass, className)} {...props} />;
@@ -40,5 +40,5 @@ export function DropdownMenuLabel({ className, ...props }: React.ComponentProps<
 }
 
 export function DropdownMenuSeparator() {
-  return <Menu.Separator className="my-1 h-px bg-border" />;
+  return <Menu.Separator className="hd-menu-line" />;
 }

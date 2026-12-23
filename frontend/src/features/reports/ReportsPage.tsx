@@ -117,7 +117,7 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
       <PageHeader
         description="Choose a report, adjust it, and download every matching record."
         actions={
-          <Button variant="excel" loading={excel.busy} disabled={!excel.ready} onClick={() => void excel.start(report.id, config, title)}>
+          <Button variant="secondary" loading={excel.busy} disabled={!excel.ready} onClick={() => void excel.start(report.id, config, title)}>
             {!excel.busy && <FileSpreadsheet />} Excel
           </Button>
         }

@@ -41,7 +41,7 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
     <ScrollRegion label={caption}>
       <table className="w-full border-collapse text-[13px]">
         <caption className="sr-only">{caption}</caption>
-        <thead className="sticky top-0 z-10 bg-surface">
+        <thead className="sticky top-0 z-10 bg-surface-2">
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id}>
               {hg.headers.map((header) => {
@@ -52,7 +52,7 @@ export function DataTable<T>({ data, columns, empty, caption, rowClassName }: Pr
                     key={header.id}
                     scope="col"
                     aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                    className={cn("whitespace-nowrap border-b border-border-strong px-3 py-2 text-xs font-medium text-muted first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5", header.column.columnDef.meta?.align === "right" ? "text-right" : "text-left")}
+                    className={cn("whitespace-nowrap border-b border-border px-3 py-2 text-xs font-medium text-muted first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5", header.column.columnDef.meta?.align === "right" ? "text-right" : "text-left")}
                   >
                     {sortable ? (
                       <button type="button" onClick={header.column.getToggleSortingHandler()} className="group/sort inline-flex items-center gap-1 hover:text-text">

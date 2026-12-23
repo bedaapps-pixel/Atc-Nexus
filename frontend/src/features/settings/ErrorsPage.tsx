@@ -113,7 +113,7 @@ function Details({ id, onDone }: { id: number; onDone: () => void }) {
   });
   const e = detail.data;
   return (
-    <DialogContent title={e?.kind ?? "Error"} description={e ? `${e.source_label}${e.location ? `, ${e.location}` : ""}` : undefined} className="max-w-3xl">
+    <DialogContent title={e?.kind ?? "Error"} description={e ? `${e.source_label}${e.location ? `, ${e.location}` : ""}` : undefined} wide>
       {detail.isPending ? <Spinner /> : !e ? <ErrorState message={(detail.error as Error).message} onRetry={() => detail.refetch()} /> : (
         <>
           <p className="mb-4 whitespace-pre-wrap break-words text-sm">{e.message}</p>

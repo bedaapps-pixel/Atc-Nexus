@@ -76,7 +76,7 @@ export function ProcurementPage() {
         id: "task", header: "Task", width: 170,
         cell: (x) => x.task
           ? <LinkButton title={`Pending with ${x.task.assignee}`} onClick={() => open({ kind: "task", id: x.task!.id, title: x.code })}>With {x.task.assignee}</LinkButton>
-          : <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => setTask(taskFor(x))} aria-label={`Create task for ${x.code} ${x.po ?? ""}`.trim()}><ListPlus /> Create task</Button>,
+          : <Button variant="ghost" size="row" onClick={() => setTask(taskFor(x))} aria-label={`Create task for ${x.code} ${x.po ?? ""}`.trim()}><ListPlus /> Create task</Button>,
       },
       when("scheduled", "Scheduled", (x) => x.scheduled),
       when("usable", "Usable", (x) => x.usable),

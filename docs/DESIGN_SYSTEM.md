@@ -1,30 +1,16 @@
 # Design System
 
-Colours follow the company website: white, near-black and green. A screen is light everywhere or dark everywhere. Green marks the brand and the current place; the other colours only ever carry a status.
+Nexus wears **Hadi**, Beda's own design system, in its `modern` look and compact density. The package is `frontend/vendor/hadi-ui-*.tgz`; `docs/guide.md` and `docs/components.md` inside it are the truth for names. To take a newer version, put its file there and install it.
 
-| Token | Light | Dark |
-|---|---|---|
-| Brand green, selected menu entry | `#1a8150` | `#1a8150` |
-| Links and selected rows | `#167347` | `#5cc78f` |
-| Main button | `#151a18` | `#e8ecea` |
-| Background | `#f5f7f6` | `#0e1110` |
-| Surface | `#ffffff` | `#151918` |
-| Text | `#161b19` | `#e8ecea` |
-| Secondary text | `#5b6662` | `#9ba6a1` |
-| Border | `#e2e7e4` | `#29302d` |
-| Success / Ready now | `#046b4e` | `#34d399` |
-| Covered by incoming | `#1f5bdd` | `#60a5fa` |
-| Warning / Late material | `#a84d08` | `#fbbf24` |
-| Danger / Uncovered shortage | `#bd1b1b` | `#f98080` |
-| Data issue | `#6d32d6` | `#b197fc` |
-| No material lines, QC hold | `#64706b` | `#94a09b` |
-| Readiness fills in charts: ready / covered / late / uncovered / data issue | `#059669` / `#2563eb` / `#d98a00` / `#c81e1e` / `#7c3aed` | `#10a070` / `#3b82f6` / `#cf9010` / `#d94141` / `#9b7bf5` |
-| Chart: confirmed / conditional incoming / demand | `#2563eb` / `#b45309` / `#0d9488` | `#3b82f6` / `#d97706` / `#0d9488` |
+Nexus has screens of its own, so it imports `hadi-ui/adopt.css`: the tokens and the `hd-*` classes, without scripts. `<html>` carries `class="hd-root" data-profile="modern" data-density="compact"`, and the class `dark` for the dark theme. Hadi stands in the cascade layer `hadi`, under Tailwind's utilities, so a screen can still place a component.
 
-Tokens live in `frontend/src/styles.css` as CSS variables mapped to Tailwind colours; components never use raw hex values. Text keeps at least 4.5:1 contrast on every surface it is used on.
+- **Tokens.** `frontend/src/styles.css` gives Hadi's tokens the names the application uses (`surface`, `muted`, `danger`, …). A component uses those names or an `hd-*` class, never a colour value. A screen is light everywhere or dark everywhere, and paper is always light.
+- **Brand.** `#1a8150`, the green of the company website, which is also Hadi's own. It marks the main button, the open page and the chosen row. The other colours only ever carry a status.
+- **One main action on a page** is green. Everything else, Excel included, is a plain button.
+- **Status colours:** success is ready, info is covered by incoming, warning is late or not confirmed, danger is short, and "unknown" (violet) is a data issue.
 
 ## Typography
-Inter, served by the application itself, with tabular numerals for every quantity and date. 14 px base, 13 px in tables, 12 px for notes. Table rows are 32 px high, or 40 px with the Comfortable setting; rows with a second line (`tall`) are 44 or 52 px.
+Archivo, served by the application itself in the file without the width axis, which this look does not use. Tabular numerals for every quantity and date. 14 px base, 13 px in tables, 12 px for notes. Table rows are 34 px high, or 40 px with the Comfortable setting; rows with a second line (`tall`) are 44 or 52 px.
 
 ## Meaning
 - A state (readiness of an order) is a coloured sign with its name. A thing to do (purchase, expedite) is a filled badge.
@@ -65,7 +51,7 @@ The snapshot date and its age stand in one place: the sidebar, or the bar on a s
 The Data Center shows an import as seven steps: snapshot date, upload, identify types, validate, calculate, review, publish (`ImportSteps`). Every state says in words whether the import is published, and which snapshot everyone sees now (`ActiveData`).
 
 ## Small screens and touch
-Every screen fits 390 px without sideways page scrolling. Tables scroll inside their own region (`ScrollRegion`, `DataGrid`) with the first column in place. Checkboxes grow to 24 px for a finger; controls are at least 24 px high.
+Every screen fits 390 px without sideways page scrolling. Tables scroll inside their own region (`ScrollRegion`, `DataGrid`) with the first column in place. Checkboxes grow to 24 px for a finger; buttons and fields to 44 px.
 
 ## Shared parts
 `components/ui`: `DataGrid` (frozen, resizable and hideable columns, selection, copy), `StatFilter` (counts that filter; with `lead`, a second row that splits one of them), `Toolbar`, `ScrollRegion`, `SideListItem`, `Figures`, `MultiSelect`. `features/planning/parts.tsx`: `StatusBadge`, `ActionBadge`, `QtyText`, `QtyButton` (a quantity that opens its explanation), `BalanceButton`, `MiniTable`, `Section`, `Stats`, `RangePicker`, `FilterBar`, `OrderLinks`, `ReceiptsLink`, `SupplyBadge`, `UsableDate`.

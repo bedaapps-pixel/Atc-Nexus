@@ -59,6 +59,10 @@
 - Phase 3 done: Material Explorer merged into Material Plan; `/explorer` redirects with its search and scope, `/explorer/material` stays.
 - Tests: 321 backend, 80 frontend unit, 121-check browser e2e.
 
+## 2026-12-23
+- GitHub issue 28, part 1 done: the Hadi look on every screen, from `hadi-ui` 0.3.1 in `frontend/vendor`. The version before it is commit `2d4beac`.
+- Tests: 86 frontend unit, 123-check browser e2e. No backend change.
+
 ## Open items
 - Opening a report in Microsoft Excel.
 - What `RELEASE_NOTES.md` lists under known limitations.

@@ -45,7 +45,7 @@ export function Providers({ children, client }: { children: React.ReactNode; cli
       <TooltipProvider delayDuration={300}>
         <PreferenceSync />
         {children}
-        <Toaster position="bottom-right" richColors closeButton theme={theme} />
+        <Toaster position="bottom-right" richColors closeButton theme={theme} style={{ fontFamily: "inherit" }} toastOptions={{ style: { borderRadius: "var(--hd-radius-control)" } }} />
       </TooltipProvider>
     </QueryClientProvider>
   );

@@ -7,5 +7,5 @@ export const STATUS_COLOR: Record<Status, string> = {
   late_material: "var(--fill-late)",
   uncovered_shortage: "var(--fill-uncovered)",
   data_issue: "var(--fill-issue)",
-  no_material_lines: "var(--neutral)",
+  no_material_lines: "var(--fill-none)",
 };

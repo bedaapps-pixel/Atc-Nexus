@@ -1,87 +1,57 @@
+@layer theme, base, hadi, components, utilities;
 @import "tailwindcss";
-@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/archivo/wght.css";
+@import "hadi-ui/adopt.css" layer(hadi);
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens (docs/DESIGN_SYSTEM.md). Components use only these names. */
+/*
+ * The look is Hadi's (docs/DESIGN_SYSTEM.md). These are the application's own names for its tokens, so light, dark and
+ * print come from one place. Components use only these names or the hd-* classes, never a value.
+ */
 :root {
-  color-scheme: light;
-  --action: #151a18;
-  --action-hover: #343b38;
-  --action-fg: #ffffff;
-  --primary: #167347;
-  --brand: #1a8150;
-  --brand-fg: #ffffff;
-  --bg: #f5f7f6;
-  --surface: #ffffff;
-  --surface-2: #f5f7f6;
-  --text: #161b19;
-  --muted: #5b6662;
-  --border: #e2e7e4;
-  --border-strong: #c3cbc7;
-  --ring: #1a8150;
-  --success: #046b4e;
-  --covered: #1f5bdd;
-  --warning: #a84d08;
-  --danger: #bd1b1b;
-  --data-issue: #6d32d6;
-  --neutral: #64706b;
-  --chart-incoming: #2563eb;
-  --chart-conditional: #b45309;
-  --chart-demand: #0d9488;
-  --fill-ready: #059669;
-  --fill-covered: #2563eb;
-  --fill-late: #d98a00;
-  --fill-uncovered: #c81e1e;
-  --fill-issue: #7c3aed;
-  --excel: #107c41;
-  --scrim: rgb(14 20 17 / 0.45);
-  --shadow-popover: 0 1px 2px rgb(14 20 17 / 0.08), 0 8px 24px -4px rgb(14 20 17 / 0.18);
-}
-
-.dark {
-  color-scheme: dark;
-  --action: #e8ecea;
-  --action-hover: #ffffff;
-  --action-fg: #121614;
-  --primary: #5cc78f;
-  --bg: #0e1110;
-  --surface: #151918;
-  --surface-2: #1d2220;
-  --text: #e8ecea;
-  --muted: #9ba6a1;
-  --border: #29302d;
-  --border-strong: #46504b;
-  --ring: #5cc78f;
-  --success: #34d399;
-  --covered: #60a5fa;
-  --warning: #fbbf24;
-  --danger: #f98080;
-  --data-issue: #b197fc;
-  --neutral: #94a09b;
-  --chart-incoming: #3b82f6;
-  --chart-conditional: #d97706;
-  --chart-demand: #0d9488;
-  --fill-ready: #10a070;
-  --fill-covered: #3b82f6;
-  --fill-late: #cf9010;
-  --fill-uncovered: #d94141;
-  --fill-issue: #9b7bf5;
-  --excel: #1a8048;
-  --scrim: rgb(0 0 0 / 0.6);
-  --shadow-popover: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -4px rgb(0 0 0 / 0.6);
+  --primary: var(--hd-link);
+  --action: var(--hd-action);
+  --action-fg: var(--hd-on-action);
+  --brand: var(--hd-brand);
+  --brand-fg: var(--hd-on-brand);
+  --bg: var(--hd-bg);
+  --surface: var(--hd-surface);
+  --surface-2: var(--hd-quiet);
+  --chosen: var(--hd-brand-tint);
+  --text: var(--hd-text);
+  --muted: var(--hd-muted);
+  --border: var(--hd-border);
+  --border-strong: var(--hd-edge);
+  --ring: var(--hd-brand);
+  --success: var(--hd-success);
+  --covered: var(--hd-info);
+  --warning: var(--hd-warning);
+  --danger: var(--hd-danger);
+  --data-issue: var(--hd-unknown);
+  --neutral: var(--hd-muted);
+  --chart-incoming: var(--hd-info-fill);
+  --chart-conditional: var(--hd-warning-fill);
+  --chart-demand: var(--hd-hue-4);
+  --fill-ready: var(--hd-success-fill);
+  --fill-covered: var(--hd-info-fill);
+  --fill-late: var(--hd-warning-fill);
+  --fill-uncovered: var(--hd-danger-fill);
+  --fill-issue: var(--hd-unknown-fill);
+  --fill-none: var(--hd-edge);
+  --scrim: var(--hd-scrim);
 }
 
 @theme inline {
   --color-primary: var(--primary);
   --color-action: var(--action);
-  --color-action-hover: var(--action-hover);
   --color-action-fg: var(--action-fg);
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-chosen: var(--chosen);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-border: var(--border);
@@ -93,13 +63,19 @@
   --color-danger: var(--danger);
   --color-data-issue: var(--data-issue);
   --color-neutral: var(--neutral);
-  --color-excel: var(--excel);
   --color-scrim: var(--scrim);
-  --shadow-pop: var(--shadow-popover);
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --shadow-pop: var(--m-high);
+  --radius-md: var(--hd-radius-control);
+  --radius-lg: var(--hd-radius-block);
+  --radius-xl: var(--hd-radius-dialog);
+  --font-sans: var(--hd-font-latin), var(--hd-font-arabic), var(--hd-tail);
 }
 
 @layer base {
+  /* The dark theme and paper have their own rule in Hadi; without this one the computer's setting would choose. */
+  :root {
+    color-scheme: light;
+  }
   html,
   body,
   #root {
@@ -131,7 +107,7 @@
     font-variant-numeric: tabular-nums;
   }
   input[type="checkbox"] {
-    accent-color: var(--action);
+    accent-color: var(--brand);
   }
 }
 
@@ -153,14 +129,6 @@
     color: var(--primary);
     text-decoration-color: currentColor;
   }
-}
-
-/* Native select with the same chevron on every system. */
-@utility select-chevron {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7671' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.5rem center;
 }
 
 @media (prefers-reduced-motion: reduce) {

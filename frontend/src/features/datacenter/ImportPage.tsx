@@ -37,7 +37,7 @@ import { ActiveData } from "./Freshness";
 import { batchSteps, ImportSteps, uploadSteps } from "./ImportSteps";
 import { IssueChips, IssuesTable, SEVERITY_TONE, useIssueParams } from "./IssuesTable";
 
-export const STATUS_TONE: Record<BatchStatus, "neutral" | "info" | "success" | "warning" | "danger" | "issue"> = {
+export const STATUS_TONE: Record<BatchStatus, "neutral" | "info" | "success" | "warning" | "danger" | "unknown"> = {
   processing: "info",
   preview: "info",
   failed: "danger",
@@ -87,7 +87,7 @@ export function ImportPage() {
                   type="button"
                   onClick={() => select(b.id)}
                   aria-current={selected === b.id || undefined}
-                  className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface-2", selected === b.id && "bg-neutral/12")}
+                  className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface-2", selected === b.id && "bg-chosen")}
                 >
                   <FileSpreadsheet className="size-4 shrink-0 text-muted" aria-hidden />
                   <span className="min-w-0 flex-1">
@@ -187,7 +187,7 @@ function UploadCard({ onUploaded }: { onUploaded: (b: Batch) => void }) {
             }}
             className={cn(
               "flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center text-sm transition-colors",
-              dragging ? "border-primary bg-primary/5" : "border-border-strong bg-surface-2",
+              dragging ? "border-brand bg-chosen" : "border-border-strong bg-surface-2",
             )}
           >
             <Upload className="size-5 text-muted" aria-hidden />
@@ -465,7 +465,7 @@ function ChangesCard({ batch: b }: { batch: BatchDetail }) {
       <ScrollRegion label="Active compared with proposed">
         <table className="w-full text-[13px]">
           <caption className="sr-only">Active compared with proposed</caption>
-          <thead className="border-b border-border-strong text-left text-xs text-muted">
+          <thead className="border-b border-border bg-surface-2 text-left text-xs text-muted">
             <tr>
               <th className="px-4 py-2 font-medium">Measure</th>
               <th className="px-4 py-2 text-right font-medium">Active</th>

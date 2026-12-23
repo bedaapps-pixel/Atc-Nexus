@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, CircleArrowDown, CircleCheck, CircleHelp, CircleMinus, CircleX, Clock, Copy, ListFilter, type LucideIcon, SlidersHorizontal, X } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type Tone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GridColumn } from "@/components/ui/data-grid";
 import { Input, Select } from "@/components/ui/input";
@@ -39,13 +39,13 @@ export function StatusBadge({ status }: { status: Status }) {
   );
 }
 
-const ACTION_TONE: Record<Action, "danger" | "warning" | "info" | "issue" | "neutral"> = {
+const ACTION_TONE: Record<Action, Tone> = {
   purchase: "danger",
   late: "warning",
   expedite: "info",
   qc_review: "neutral",
-  verify: "issue",
-  data_issue: "issue",
+  verify: "unknown",
+  data_issue: "unknown",
 };
 
 export function ActionBadge({ action }: { action: Action }) {
@@ -181,7 +181,7 @@ export function Section({ title, note, children, id }: { title: string; note?: R
 
 export function Stats({ items }: { items: { label: string; value: React.ReactNode }[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-surface sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
       {items.map((i) => (
         <div key={i.label} className="px-3 py-2 shadow-[0_0_0_1px_var(--border)]">
           <dt className="text-xs text-muted">{i.label}</dt>
@@ -205,13 +205,13 @@ export interface Col<T> {
 export function MiniTable<T>({ caption, rows, columns, rowKey, empty = "None", bare, detail }: { bare?: boolean; detail?: (row: T) => React.ReactNode; caption: string; rows: T[]; columns: Col<T>[]; rowKey: (row: T, index: number) => string; empty?: string }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <ScrollRegion label={caption} className={cn(!bare && "rounded-lg border border-border")}>
+    <ScrollRegion label={caption} className={cn(!bare && "rounded-md border border-border")}>
       <table className="w-full text-[13px]">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.header} scope="col" className={cn("whitespace-nowrap border-b border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-muted first:sticky first:left-0 first:z-[1]", c.right ? "text-right" : "text-left")}>{c.header}</th>
+              <th key={c.header} scope="col" className={cn("whitespace-nowrap border-b border-border bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-muted first:sticky first:left-0 first:z-[1]", c.right ? "text-right" : "text-left")}>{c.header}</th>
             ))}
           </tr>
         </thead>
@@ -381,7 +381,7 @@ export function MaterialCell({ row, onOpen }: { row: MaterialBase; onOpen: () =>
   return (
     <span className="flex items-center gap-1.5">
       <LinkButton onClick={onOpen} title={row.code}>{row.code}</LinkButton>
-      {row.status !== "ok" && <Badge tone="issue" title={row.reasons.join("\n")}>Unknown</Badge>}
+      {row.status !== "ok" && <Badge tone="unknown" title={row.reasons.join("\n")}>Unknown</Badge>}
       {row.excluded && <Badge title="Globally excluded from readiness and actions">Excluded</Badge>}
     </span>
   );
@@ -398,7 +398,7 @@ export function FilterBar({ children, more, used, active, onClear, full }: { chi
       {children}
       {more && (
         <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)} className={full ? "@7xl:hidden" : "@4xl:hidden"}>
-          <SlidersHorizontal /> Filters{used > 0 && <span className="num rounded bg-action px-1.5 text-xs leading-[18px] text-action-fg">{used}</span>}
+          <SlidersHorizontal /> Filters{used > 0 && <span className="num rounded-full bg-action px-1.5 text-xs leading-[18px] text-action-fg">{used}</span>}
         </Button>
       )}
       <div className={cn("w-full flex-wrap items-center gap-2", full ? "@7xl:contents" : "@4xl:contents", open ? "flex" : "hidden")}>{more}</div>
@@ -410,9 +410,9 @@ export function FilterBar({ children, more, used, active, onClear, full }: { chi
 /** One choice out of a few, always visible. */
 export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex w-fit rounded-md bg-neutral/12 p-0.5">
+    <div role="group" aria-label={label} className="hd-segmented">
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => value !== o.value && onChange(o.value)} className={cn("h-7 whitespace-nowrap rounded px-2.5 text-[13px] pointer-coarse:h-9", value === o.value ? "bg-surface font-medium text-text shadow-[0_1px_2px_rgb(14_20_17/0.18)]" : "text-muted hover:text-text")}>
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => value !== o.value && onChange(o.value)} className="whitespace-nowrap pointer-coarse:min-h-11">
           {o.label}
         </button>
       ))}

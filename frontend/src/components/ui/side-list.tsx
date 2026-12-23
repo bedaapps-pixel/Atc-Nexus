@@ -6,7 +6,7 @@ export function SideListItem({ on, count, className, children, ...props }: { on:
     <button
       type="button"
       aria-current={on || undefined}
-      className={cn("flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-[13px] leading-5 -outline-offset-2 hover:bg-surface-2 pointer-coarse:py-2", on && "bg-neutral/12 font-medium", className)}
+      className={cn("flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[13px] leading-5 -outline-offset-2 hover:bg-surface-2 pointer-coarse:py-2", on && "bg-chosen font-medium text-primary", className)}
       {...props}
     >
       <span className="truncate">{children}</span>
