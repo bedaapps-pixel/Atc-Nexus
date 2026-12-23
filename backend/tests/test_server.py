@@ -680,3 +680,146 @@ def test_t021_the_password_of_the_nexus_before_goes_on_working():
 def test_t021_the_version_that_runs_can_be_asked_for(settings):
     settings.VERSION = "0123456789ab"
     assert Client().get("/api/health").json()["version"] == "0123456789ab"
+
+
+# ------------------------------------------------------------ T037
+
+
+def sheets(c, months=6, **more):
+    data = c.get(f"/api/materials?months={months}").json()
+    rows = [r["n"] for r in data["rows"]]
+    r = post(c, "/api/materials.xlsx", revision=data["revision"], months=months, rows=rows, shown="Runs short", **more)
+    book = openpyxl.load_workbook(io.BytesIO(r.content))
+    heads, *lines = [[x.value for x in row] for row in book["Materials"].iter_rows()]
+    return data, [dict(zip(heads, x, strict=True)) for x in lines], dict(book["Report notes"].values), heads
+
+
+def everything():
+    """One material with a figure of its own in every column, one that nobody can work out, one that is enough."""
+    return fixture(
+        orders=[
+            order_row("P/MO/00001", date(2026, 11, 3), 3),  # from before
+            order_row("P/MO/00002", date(2026, 12, 10), 40),
+            order_row("P/MO/00003", date(2027, 1, 10), 50),
+            order_row("P/MO/00004", date(2027, 2, 10), 200),
+            order_row("P/MO/00005", date(2027, 2, 11), 9, code="RM-09"),  # not in the stock file
+            order_row("P/MO/00006", date(2027, 2, 12), 1, code="RM-02"),
+        ],
+        stock=[stock_row("RM-01", 20, 98), stock_row("RM-02", 5)],
+        hold=[stock_row("RM-01", 7)],
+        receipts=[
+            receipt_row("IN/00", date(2026, 11, 2), 17),
+            receipt_row("IN/01", date(2026, 12, 26), 21),  # usable on 1 January
+            receipt_row("IN/02", date(2027, 1, 20), 60),
+        ],
+    )
+
+
+def test_t037_each_column_of_the_excel_file_holds_its_own_figure():
+    c = person()
+    publish(c, everything())
+    data, lines, notes, heads = sheets(c)
+    by_code = {x["Material code"]: x for x in lines}
+    assert [x["Material code"] for x in lines] == [r["code"] for r in data["rows"]]
+    assert heads[:7] == [
+        "Material code", "Material description", "On hand", "QC hold qty",
+        "Dec 2026 demand + backlog", "Dec 2026 incoming", "Dec 2026 balance",
+    ]  # fmt: skip
+    assert heads[7:10] == ["Jan 2027 demand", "Jan 2027 incoming", "Jan 2027 balance"]
+    x = by_code["RM-01"]
+    # 13 can be used. 43 are asked for in December and 17 are overdue; 50 in January, and 21 and 60 come; 200 in February.
+    assert [x[h] for h in heads[2:13]] == [20, 7, 43, 17, -13, 50, 81, 18, 200, 0, -182]
+    # The order of 10 December gets 10 of the stock, the 17 and 13 that come on 1 January. The one of January gets 8 in
+    # time and 42 on the 21st. The one of February gets 18 and misses 182.
+    assert heads[22:] == [
+        "UoM", "Category", "Usable at the start", "State", "Short from", "Orders waiting",
+        "To confirm", "To bring forward", "To buy", "Overdue, no new date", "Hold that would cover it",
+    ]  # fmt: skip
+    assert [x[h] for h in heads[22:]] == [
+        "KG", "Raw Material / Wire", 13, "Runs short", datetime(2026, 12, 1), 3, 17, 13 + 42, 182, 17, 7,
+    ]  # fmt: skip
+    y = by_code["RM-09"]
+    assert [y[h] for h in ("On hand", "QC hold qty", "Dec 2026 balance", "Usable at the start")] == ["unknown"] * 4
+    assert y["Feb 2027 demand"] == 9 and y["State"] == "To check" and y["Short from"] is None
+    z = by_code["RM-02"]
+    assert (z["State"], z["Orders waiting"], z["To buy"], z["Overdue, no new date"]) == ("Enough", 0, None, None)
+    assert notes["Shown"] == "Runs short" and notes["Snapshot date"] == "01 Dec 2026" and notes["Rows"] == "3"
+    assert notes["Period"] == "Dec 2026 to May 2027" and notes["Plan revision"] == "1"
+
+
+def test_t037_the_list_starts_with_what_runs_short_first_and_then_with_what_holds_back_most():
+    c = person()
+    codes = {
+        "B": (1, 2),
+        "A": (1, 1),
+        "D": (2, 1),
+        "C": (2, 1),
+        "E": (12, 1),
+        "F": (12, 3),
+        "G": (0, 0),
+    }  # month, orders
+    lines, n = [], 0
+    for code, (month, orders) in codes.items():
+        for _ in range(orders or 1):
+            n += 1
+            when = date(2027, month, 3) if 0 < month < 12 else date(2026, 12, 3)
+            lines.append(order_row(f"P/MO/{n:05}", when, 1 if orders else 0, code=code))
+    publish(c, fixture(orders=lines, stock=[stock_row(x, 0) for x in codes] + [stock_row("RM-01", 1)], receipts=[
+        receipt_row("IN/01", date(2027, 1, 2), 0)
+    ]))  # fmt: skip
+    assert [r["code"] for r in c.get("/api/materials").json()["rows"]] == ["F", "E", "B", "A", "C", "D", "G"]
+
+
+def test_t037_how_late_a_delivery_is_counts_to_the_day_of_the_files():
+    c = person()
+    _, d = one(c, everything())
+    assert [(r["overdue"], r["daysOverdue"]) for r in d["receipts"]] == [(True, 29), (False, None), (False, None)]
+
+
+def test_t037_who_did_what_stays_written_down():
+    c = person("ann")
+    publish(c)
+    publish(c, more(9))
+    first = Batch.objects.order_by("pk").first()
+    post(c, f"/api/plans/{first.pk}/use", revision=2)
+    send(c, more(11))
+    post(c, f"/api/uploads/{work().pk}/withdraw")
+    sheets(c)
+    assert list(Event.objects.order_by("pk").values_list("who", "what")) == [
+        ("ann", x)
+        for x in (
+            "signed_in",
+            "uploaded",
+            "published",
+            "uploaded",
+            "published",
+            "used_again",
+            "uploaded",
+            "withdrew",
+            "exported",
+        )
+    ]
+
+
+def test_t037_a_sign_in_lasts_eight_hours(settings):
+    assert settings.SESSION_COOKIE_AGE == 8 * 3600
+    c = person()
+    from django.contrib.sessions.models import Session
+
+    from planning.sessions import SessionStore
+
+    assert SessionStore.get_model_class() is Session
+    left = Session.objects.get().expire_date - timezone.now()
+    assert timedelta(hours=7, minutes=59) < left <= timedelta(hours=8)
+    Session.objects.update(expire_date=timezone.now() - timedelta(seconds=1))
+    assert c.get("/api/materials").status_code == 401
+
+
+@pytest.mark.parametrize("days", [4, 5])
+def test_t037_p11_the_page_is_given_what_it_needs_to_say_that_the_files_are_old(days):
+    c = person()
+    day = timezone.localdate() - timedelta(days=days)
+    publish(c, cutoff=day.isoformat())
+    d = c.get("/api/data").json()
+    old = (date.fromisoformat(d["today"]) - date.fromisoformat(d["published"][0]["cutoff"])).days > d["staleAfter"]
+    assert old is (days > 4)

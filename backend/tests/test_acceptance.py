@@ -3,10 +3,14 @@
 A test carries the number of its scenario. What belongs to a later batch is listed in docs/tests.md.
 """
 
+import io
+import re
+import zipfile
 from datetime import date, datetime, timedelta
 from decimal import Decimal as D
 
 import pytest
+import xlsxwriter
 
 from engine.advice import Action, Condition, advice_of
 from engine.allocate import plan
@@ -925,3 +929,61 @@ def test_t036_every_overdue_delivery_is_asked_about_also_when_nobody_needs_it_ye
     """Page 14, “Late delivery”: open lots may have no allocation in the period."""
     p = run([order("MO/1", day(5), 10)], [stock(10)], [receipt(4, day(20, 11))])
     assert advice(p).conditions == [Condition.ENOUGH] and advice(p).actions == [(Action.CONFIRM, None)]
+
+
+# ------------------------------------------------------------ T037
+
+
+def test_t037_files_that_are_refused_each_with_its_reason(monkeypatch):
+    from tests.make import ORDER_COLUMNS, RECEIPT_COLUMNS, book
+
+    two = io.BytesIO()
+    w = xlsxwriter.Workbook(two)
+    w.add_worksheet().write(0, 0, "Reference")
+    w.add_worksheet()
+    w.close()
+    error = io.BytesIO()
+    w = xlsxwriter.Workbook(error)
+    s = w.add_worksheet()
+    s.write_row(0, 0, ORDER_COLUMNS)
+    s.write_formula(1, 0, "=NA()", None, "#N/A")
+    w.close()
+    with zipfile.ZipFile(io.BytesIO(error.getvalue())) as z:  # the value alone, as Odoo's own export would have it
+        parts = {i.filename: z.read(i) for i in z.infolist()}
+    parts = {k: re.sub(rb"<f>.*?</f>", b"", v) for k, v in parts.items()}
+    with zipfile.ZipFile(error := io.BytesIO(), "w") as z:
+        for k, v in parts.items():
+            z.writestr(k, v)
+    good = fixture()
+    assert "has 2 sheets" in refused(good | {"orders": two.getvalue()})
+    assert "has a cell with an error" in refused(good | {"orders": error.getvalue()})
+    twice = [stock_row("RM-01", 12, 6), stock_row("RM-01", 3), stock_row("RM-02", 0)]
+    assert "stock.xlsx, row 3: the material RM-01 is there twice" in refused(fixture(stock=twice))
+    held = [stock_row("RM-01", 1), stock_row("RM-01", 1)]
+    more = [stock_row("RM-01", 12, 6), stock_row("RM-02", 0), stock_row("RM-03", 0)]
+    assert "hold.xlsx, row 3: the material RM-01 is there twice" in refused(fixture(stock=more, hold=held))
+    again = [receipt_row("IN/01", day(6), 4), receipt_row("IN/02", day(6), 1), receipt_row("IN/01", day(7), 2)]
+    assert "row 4: the transfer IN/01 is there twice" in refused(fixture(receipts=again))
+    headless = book(RECEIPT_COLUMNS, [receipt_row(None, None, 4)])
+    assert "row 2: a material before the first transfer" in refused(good | {"receipts": headless})
+    lost = book(RECEIPT_COLUMNS, [receipt_row("IN/1", day(6), 4), receipt_row(None, None, 4) | {"Status": "Ready"}])
+    assert "row 3: details of a transfer without its Reference" in refused(good | {"receipts": lost})
+    monkeypatch.setattr("engine.workbooks.MAX_FILE", len(good["orders"]) - 1)
+    assert "orders.xlsx is larger than 32 MB" in refused(good)
+    monkeypatch.setattr("engine.workbooks.MAX_FILE", 32 * 1024 * 1024)
+    with zipfile.ZipFile(io.BytesIO(good["orders"])) as z:
+        opened = sum(i.file_size for i in z.infolist())
+    monkeypatch.setattr("engine.workbooks.MAX_OPENED", opened)
+    assert "orders.xlsx is too large when opened" in refused(good)
+
+
+def test_t037_the_limits_themselves():
+    from engine import workbooks
+
+    assert (workbooks.MAX_FILE, workbooks.MAX_OPENED) == (32 * 1024 * 1024, 300 * 1024 * 1024)
+
+
+def test_t037_a_group_that_is_not_certain_stays_empty():
+    two = [ref(group="TX"), ref(group="LV")]
+    p = run([order("MO/1", day(5), 1)], [stock(1)], references=two)
+    assert result(p, "MO/1").group == "" and result(p, "MO/1").sec == "TEST-01"

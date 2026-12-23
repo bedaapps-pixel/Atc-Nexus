@@ -9,6 +9,7 @@ import xlsxwriter
 from django.utils import timezone
 
 from engine.advice import Action, Condition
+from engine.model import ZERO
 from engine.rules import months_from
 
 from .models import Site, User
@@ -47,7 +48,7 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         columns += [f"{month} demand{' + backlog' if i == 0 else ''}", f"{month} incoming", f"{month} balance"]
     columns += [
         "UoM", "Category", "Usable at the start", "State", "Short from", "Orders waiting",
-        "To confirm", "To bring forward", "To buy",
+        "To confirm", "To bring forward", "To buy", "Overdue, no new date", "Hold that would cover it",
     ]  # fmt: skip
     for c, name in enumerate(columns):
         sheet.write_string(0, c, name, head)
@@ -80,6 +81,10 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         for i, action in enumerate((Action.CONFIRM, Action.ADVANCE, Action.BUY)):
             if q := done.get(action):
                 put(r, c + 6 + i, q)
+        if (credit := x.advice.months[0].credit) != 0:
+            put(r, c + 9, credit)
+        if Action.HOLD in done:
+            put(r, c + 10, done[Action.HOLD] or ZERO)
 
     sheet.freeze_panes(1, 2)
     sheet.set_row(0, 32)
@@ -110,8 +115,13 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
             (
                 "Incoming",
                 "Deliveries usable in the month. The first month also holds overdue deliveries once: "
-                "they are expected and have no confirmed date.",
+                "they are expected and have no confirmed date. “Overdue, no new date” shows how much of it they are.",
             ),
+            (
+                "To confirm",
+                "What the orders of these months take from overdue deliveries. Ask for a new date of each of them.",
+            ),
+            ("Hold that would cover it", "What of the quality hold would cover the lowest balance, if it is released."),
             ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that month."),
             ("Unknown", "The figures of this material cannot be worked out until its data is put right."),
             ("Adding up", "Balances are carried from month to month, so they are never added together."),
