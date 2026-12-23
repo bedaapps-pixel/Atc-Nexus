@@ -6,3 +6,6 @@ export function quantity(q: number | null | undefined): string {
   if (q !== 0 && Math.abs(q) < 0.005) return q < 0 ? "> −0.01" : "< 0.01";
   return nf.format(q).replace("-", "−");
 }
+
+/** In a list a six-figure quantity goes without its decimals, so that it is never cut. The exact one is in the details. */
+export const inList = (q: number | null | undefined): string => quantity(q != null && Math.abs(q) >= 100_000 ? Math.round(q) : q);

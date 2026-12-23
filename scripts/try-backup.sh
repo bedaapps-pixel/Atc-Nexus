@@ -15,7 +15,7 @@ COUNTS="select (select count(*) from planning_user), (select count(*) from plann
 BEFORE=$(sql "$COUNTS")
 SAVED=$(./scripts/backup.sh | tail -1)
 if grep -aq PGDMP "$SAVED"; then echo "The backup is not encrypted." >&2; exit 1; fi
-sql "update planning_site set active_id = null; delete from planning_need; delete from planning_event; delete from planning_user;"
+sql "update planning_site set active_id = null; truncate planning_user, planning_need cascade;"
 ./scripts/restore.sh "$SAVED" --yes
 [ "$(sql "$COUNTS")" = "$BEFORE" ] || { echo "The restore did not bring everything back." >&2; exit 1; }
 echo "Backup and restore: everything is back ($BEFORE)."

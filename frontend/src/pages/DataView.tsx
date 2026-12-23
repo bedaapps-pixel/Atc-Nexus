@@ -90,6 +90,7 @@ function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
   if (b?.state === "ready") return <Preview b={b} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
   return (
     <Section title="New files" note="The plan in use stays as it is until you publish the new one.">
+      <div className="nx-gap">
       {b && (
         <Notice tone="danger" action={<Button onClick={() => onDrop(b)} busy={busy}>Close</Button>}>
           {b.state === "refused" ? "The last files were not taken. Put this right in them, then upload them again:" : "The last files could not be worked out."}
@@ -97,6 +98,7 @@ function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
         </Notice>
       )}
       <Upload today={plan.today} busy={busy} onSend={onSend} />
+      </div>
     </Section>
   );
 }

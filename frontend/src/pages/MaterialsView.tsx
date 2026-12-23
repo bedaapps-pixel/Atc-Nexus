@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { materialsExcel, type ApiError, type Condition, type Data, type MaterialRow, type Materials } from "../api";
 import { useLoad } from "../hooks";
-import { quantity } from "../quantity";
+import { inList, quantity } from "../quantity";
 import { ACTION, CONDITION, MATERIALS } from "../words";
 import { MaterialPanel } from "./MaterialPanel";
 
@@ -31,6 +31,7 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
   const months = MONTHS.find((m) => String(m) === at.get("months")) ?? 6;
   const text = at.get("q") ?? "";
   const category = at.get("category") ?? "";
+  const todo = at.get("do") ?? "";
   const open = Number(at.get("open")) || null;
 
   const stop = (e: ApiError) => (e.code === "stale" ? onStale() : onStop(e));
@@ -53,9 +54,9 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
     return (data?.rows ?? []).filter((r) => {
       const all = `${r.code} ${r.name}`.toLowerCase();
-      return (!category || r.category === category) && words.every((w) => all.includes(w));
+      return (!category || r.category === category) && (!todo || r.actions.some((a) => a.kind === todo)) && words.every((w) => all.includes(w));
     });
-  }, [data, text, category]);
+  }, [data, text, category, todo]);
   const has = (r: MaterialRow, v: View) => v === "all" || r.conditions.includes(v as Condition);
   const rows = useMemo(() => found.filter((r) => has(r, view)), [found, view]);
   const categories = useMemo(() => [...new Set(data?.rows.map((r) => r.category))].sort(), [data]);
@@ -74,8 +75,10 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
     );
 
   const label = (v: View) => (v === "all" ? "All" : CONDITION[v].label);
+  const todos = Object.entries(ACTION).map(([value, a]) => ({ value, label: a.label }));
   const shown = [
     label(view),
+    todo && todos.find((t) => t.value === todo)?.label.toLowerCase(),
     category && `category ${category}`,
     text && `“${text}”`,
   ].filter(Boolean).join(", ");
@@ -102,10 +105,11 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
                 tabs={VIEWS.map((v) => ({ value: v, label: label(v), count: data ? found.filter((r) => has(r, v)).length : undefined }))}
               />
             }
-            on={(category ? 1 : 0) + (text ? 1 : 0) + (months === 6 ? 0 : 1)}
+            on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (months === 6 ? 0 : 1)}
             filters={
               <>
                 <SearchInput label="Search the materials" placeholder="Code or name" value={text} onChange={(q) => set({ q })} />
+                <Select className="nx-pick" aria-label="What to do" placeholder="Anything to do" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
                 <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
                 <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: e.target.value === "6" ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
               </>
@@ -134,10 +138,10 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
           busy={busy}
           error={error && !data ? { title: "The materials could not be read", body: error.message, onRetry: again } : undefined}
           empty={
-            data && data.rows.length > 0 && view === "short" && !text && !category ? (
+            data && data.rows.length > 0 && view === "short" && !text && !category && !todo ? (
               <Empty title={`Nothing runs short in ${months} months`}>Every open order is covered.</Empty>
             ) : (
-              <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, view: "all" })}>Show all materials</Button>} />
+              <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>Show all materials</Button>} />
             )
           }
           onOpen={(r) => set({ open: String(r.n) }, !open)}
@@ -152,9 +156,9 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
 
 function columnsOf(months: string[], month: (iso: string) => string): Column<MaterialRow>[] {
   return [
-    { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: 185, pinned: true, filterable: false },
-    { id: "name", header: "Description", value: (r) => r.name, width: 180, filterable: false },
-    { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: 90 },
+    { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: 180, pinned: true, filterable: false },
+    { id: "name", header: "Description", value: (r) => r.name, width: 200, filterable: false },
+    { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: 110 },
     {
       id: "do",
       header: "What to do",
@@ -164,26 +168,26 @@ function columnsOf(months: string[], month: (iso: string) => string): Column<Mat
           {r.actions.map((a) => (
             <Badge key={a.kind} tone={ACTION[a.kind].tone}>
               {ACTION[a.kind].label}
-              {a.qty !== null && a.qty > 0 && a.kind !== "hold" ? ` ${quantity(a.qty)}` : ""}
+              {a.qty !== null && a.qty > 0 && a.kind !== "hold" ? ` ${inList(a.qty)}` : ""}
             </Badge>
           ))}
         </span>
       ),
-      width: 200,
+      width: 250,
       filterable: false,
       sortable: false,
     },
-    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, width: 75 },
-    { id: "uom", header: "Unit", value: (r) => r.uom, width: 55 },
-    { id: "opening", header: "Usable now", kind: "number", value: (r) => r.opening, cell: (r) => quantity(r.opening), width: 95, filterable: false },
+    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, width: 90 },
+    { id: "uom", header: "Unit", value: (r) => r.uom, width: 60, filterable: false, sortable: false },
+    { id: "opening", header: "Usable now", kind: "number", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 125, filterable: false },
     ...months.map((m, i): Column<MaterialRow> => ({
       id: `m${i}`,
       header: month(m),
       group: "Balance at the end of the month",
       kind: "number",
       value: (r) => r.balances[i],
-      cell: (r) => <span className={(r.balances[i] ?? 0) < 0 ? "nx-below" : undefined}>{quantity(r.balances[i])}</span>,
-      width: 82,
+      cell: (r) => <span className={(r.balances[i] ?? 0) < 0 ? "nx-below" : undefined}>{inList(r.balances[i])}</span>,
+      width: 95,
       filterable: false,
     })),
   ];

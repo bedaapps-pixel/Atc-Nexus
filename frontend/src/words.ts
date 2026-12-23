@@ -6,11 +6,11 @@ type Tone = "success" | "info" | "warning" | "danger" | "unknown" | "neutral";
 export const CONDITION: Record<Condition, { label: string; tone: Tone; means: string }> = {
   short: { label: "Runs short", tone: "danger", means: "The balance falls below zero at the end of a month." },
   risk: {
-    label: "Waits for a late delivery",
+    label: "Late delivery",
     tone: "warning",
     means: "Enough only if a delivery that is already late, and has no new date, still comes.",
   },
-  check: { label: "Data to check", tone: "unknown", means: "Something in the files does not agree. Put it right first." },
+  check: { label: "To check", tone: "unknown", means: "Something in the files does not agree. Put it right first." },
   enough: { label: "Enough", tone: "success", means: "Stock and dated deliveries cover every open order." },
 };
 
@@ -31,8 +31,8 @@ export const LINE: Record<LineStatus, { label: string; tone: Tone }> = {
 };
 /** Why a line is to be checked, where the word above says too little. */
 export const REASON: Record<string, string> = {
-  date_unconfirmed: "Late delivery, no new date",
-  incoming_differs: "Receipts and stock report differ",
+  date_unconfirmed: "No new date",
+  incoming_differs: "Files differ",
 };
 
 export const FAULT: Record<string, string> = {

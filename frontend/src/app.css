@@ -28,7 +28,7 @@ body {
 @media (min-width: 901px) {
   .nx-pick {
     inline-size: auto;
-    max-inline-size: 190px;
+    max-inline-size: 160px;
   }
 }
 .nx-list {

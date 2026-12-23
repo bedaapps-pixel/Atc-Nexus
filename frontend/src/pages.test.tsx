@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { look } from "./look";
-import { quantity } from "./quantity";
+import { inList, quantity } from "./quantity";
 
 const user = { name: "ann", fullName: "Ann Planner", mustChange: false, mayPublish: true };
 const summary = { orders: 3, materials: 2, receipts: 1, overdue: 0, conditions: { short: 1, risk: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
@@ -34,6 +34,7 @@ describe("quantity", () => {
     expect(quantity(0.004)).toBe("< 0.01");
     expect(quantity(0)).toBe("0");
     expect(quantity(null)).toBe("—");
+    expect(inList(-1234567.89)).toBe("−1,234,568");
     expect(quantity(-1234.567)).toBe("−1,234.57");
   });
 });

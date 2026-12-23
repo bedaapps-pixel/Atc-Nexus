@@ -21,7 +21,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 const faults: string[] = [];
 test.beforeAll(async ({ browser }) => {
-  page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh" })).newPage();
+  page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh", reducedMotion: "reduce" })).newPage();
   page.on("pageerror", (e) => faults.push(e.message));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("status of 4") && faults.push(m.text()));
 });
@@ -83,6 +83,17 @@ test("shows what runs short, why, and what to do", async () => {
   await readable(page, "material, dark");
   await page.goBack();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeHidden();
+});
+
+test("narrows by what is to be done, and the address keeps it", async () => {
+  await page.getByRole("combobox", { name: "What to do" }).selectOption({ label: "Buy" });
+  await expect(page).toHaveURL(/do=buy/);
+  const table = page.getByRole("table", { name: "Materials: Runs short" });
+  await expect(table.getByText(/^Buy/).first()).toBeVisible();
+  await expect(table.getByText(/^Bring forward/)).toHaveCount(0);
+  await page.reload();
+  await expect(table.getByText(/^Buy/).first()).toBeVisible();
+  await page.getByRole("combobox", { name: "What to do" }).selectOption("");
 });
 
 test("gives the same rows to Excel", async () => {

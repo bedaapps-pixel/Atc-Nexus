@@ -107,10 +107,10 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
 function Months({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 70 },
-    { id: "need", header: "Needed", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 95 },
-    { id: "coming", header: "Coming", kind: "number", value: (t) => t.dated + t.credit, cell: (t) => quantity(t.dated + t.credit), width: 95 },
-    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 100 },
+    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 85 },
+    { id: "need", header: "Needed", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 90 },
+    { id: "coming", header: "Coming", kind: "number", value: (t) => t.dated + t.credit, cell: (t) => quantity(t.dated + t.credit), width: 90 },
+    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 94 },
   ];
   return (
     <Section title={`Month by month, in ${m.uom}`} level={3} note={<Opening m={m} />}>
@@ -211,22 +211,22 @@ function Delivery({ r, uom }: { r: ReceiptLine; uom: string }) {
 function Needs({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   const columns: Column<NeedLine>[] = [
-    { id: "start", header: "Start", kind: "date", value: (n) => n.start, cell: (n) => format.dateShort(n.start), width: 80 },
+    { id: "start", header: "Start", kind: "date", value: (n) => n.start, cell: (n) => format.dateShort(n.start), width: 72 },
     {
       id: "order",
       header: "Order",
-      value: (n) => `${n.sec} ${n.order}`,
-      cell: (n) => <span title={n.product}>{n.sec ? <><b>{n.sec}</b> {n.order}</> : n.order}</span>,
-      width: 175,
+      value: (n) => n.order,
+      cell: (n) => <span title={[n.sec, n.product].filter(Boolean).join(", ")}>{n.order}</span>,
+      width: 128,
     },
-    { id: "qty", header: "Needs", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: 80 },
+    { id: "qty", header: "Needs", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: 72 },
     {
       id: "status",
-      header: "Its material",
+      header: "Material",
       value: (n) => REASON[n.reason] ?? LINE[n.status].label,
       cell: (n) => (
         <Explained
-          label={n.order}
+          label={[n.order, n.sec].filter(Boolean).join(", ")}
           lines={[
             { label: "Needs", value: quantity(n.qty) },
             { label: "From stock", value: quantity(n.fromStock) },
@@ -239,13 +239,13 @@ function Needs({ m }: { m: MaterialDetail }) {
           <Status tone={LINE[n.status].tone}>{REASON[n.reason] ?? LINE[n.status].label}</Status>
         </Explained>
       ),
-      width: 190,
+      width: 118,
     },
   ];
   return (
     <Section title={`Orders that need it (${m.needs.length})`} level={3} note={m.laterNeeds > 0 ? `${m.laterNeeds} more start after these months` : undefined}>
       {m.needs.length > 0 && (
-        <DataTable label={`Orders that need ${m.code}`} columns={columns} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={25} zoom={false} />
+        <DataTable label={`Orders that need ${m.code}`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={25} zoom={false} />
       )}
     </Section>
   );
