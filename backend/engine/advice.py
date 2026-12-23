@@ -54,17 +54,18 @@ class Advice:
     short_from: date | None
     lowest: Decimal | None
     waiting: int
+    disputed: bool  # the receipts and the stock report differ, and an order of these months hangs on it (C43)
     months: Sequence[Totals] = field(default_factory=list)
 
 
 def advise(months: Sequence[Totals], *, fault: str, unread: int, held: Decimal | None) -> Advice:
     waiting = sum(m.waiting for m in months)
     if fault:
-        return Advice([Condition.CHECK], [(Action.CHECK, None)], None, None, waiting, months)
+        return Advice([Condition.CHECK], [(Action.CHECK, None)], None, None, waiting, False, months)
     closing = [m.closing for m in months if m.closing is not None]
     short_from = next((m.first for m in months if m.closing is not None and m.closing < 0), None)
     lowest = min(closing)
-    disputed = sum(m.disputed for m in months)
+    disputed = any(m.disputed for m in months)
     credit = months[0].credit
     conditions = []
     if short_from:
@@ -90,7 +91,7 @@ def advise(months: Sequence[Totals], *, fault: str, unread: int, held: Decimal |
             actions.append((Action.BUY, buy))
     if held and held > 0 and (buy > 0 or advance > 0 or used > 0):
         actions.append((Action.HOLD, min(held, max(ZERO, -lowest))))
-    return Advice(conditions or [Condition.ENOUGH], actions, short_from, lowest, waiting, months)
+    return Advice(conditions or [Condition.ENOUGH], actions, short_from, lowest, waiting, disputed, months)
 
 
 def totals(months: Sequence) -> list[Totals]:

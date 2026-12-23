@@ -118,6 +118,7 @@ def book(columns, rows, name="Sheet1", formula=None) -> bytes:
     """An .xlsx from dictionaries by column. `formula` puts one in the given cell."""
     out = io.BytesIO()
     w = xlsxwriter.Workbook(out, {"in_memory": True})
+    w.set_properties({"created": datetime(2026, 1, 1)})  # or the same rows a second later are another file
     s = w.add_worksheet(name)
     day = w.add_format({"num_format": "yyyy-mm-dd hh:mm:ss"})
     s.write_row(0, 0, columns)

@@ -13,6 +13,14 @@ const batch = { id: 1, state: "published", cutoff: "2030-01-10", uploadedBy: "An
 const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", fault: "", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, onHand: 10, held: 0, opening: 10, balances: [10, -40, -40, -40, -40, -40] };
 const months = ["2030-01-01", "2030-02-01", "2030-03-01", "2030-04-01", "2030-05-01", "2030-06-01"];
 
+const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", origin: "local", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", status: "Ready", qty: 4, spare: 0, serves: 1, used: 4, late: 0, askFor: null };
+const detail = {
+  ...row, held: 0, unread: 0, control: 4, received: 4, disputed: false, lowest: -40,
+  months: months.map((first, i) => ({ first, opening: 10, demand: 10, backlog: 0, dated: 0, credit: 0, closing: row.balances[i], gap: 0, next_month: 0 })),
+  needs: [{ n: 5, order: "P/MO/00005", state: "Confirmed", start: "2030-02-03", sec: "", secFrom: "unassigned", group: "", product: "Type 1", qty: 50, fromStock: 6, fromOverdue: 0, fromDated: 4, late: 0, uncovered: 40, status: "short", reason: "uncovered", lastUsable: null }],
+  laterNeeds: 0, receipts: [delivery],
+};
+
 let answers: Record<string, [number, unknown]>;
 beforeEach(() => {
   localStorage.clear();
@@ -90,4 +98,18 @@ it("lists what is to be put right in Odoo, the worst first", async () => {
   open("/data");
   const table = await screen.findByRole("table", { name: "Findings in the files" });
   expect(within(table).getByText("Receipts and stock report differ")).toBeTruthy();
+});
+
+it("T011: does not say that nothing is on its way when a delivery is only too small", async () => {
+  answers["/api/materials/1"] = [200, detail];
+  open("/materials?open=1");
+  expect(await screen.findByText(/first order that needs it starts/i)).toBeTruthy();
+  expect(screen.queryByText(/No delivery is open/)).toBeNull();
+});
+
+it("T011: speaks of the two reports only when the calculation held its advice back for that", async () => {
+  answers["/api/materials/1"] = [200, { ...detail, control: 9, actions: [{ kind: "check", qty: null }], unread: 2 }];
+  open("/materials?open=1");
+  expect(await screen.findByText(/2 of its order lines/)).toBeTruthy();
+  expect(screen.queryByText(/the stock report says/)).toBeNull();
 });

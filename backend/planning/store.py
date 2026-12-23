@@ -281,6 +281,7 @@ def material_detail(batch: Batch, n: int, months: int) -> dict[str, Any] | None:
         "actions": [{"kind": a, "qty": number(q)} for a, q in advice.actions],
         "shortFrom": advice.short_from,
         "lowest": number(advice.lowest),
+        "disputed": advice.disputed,
         "waiting": advice.waiting,
         "months": _months(m.opening, series),
         "needs": [

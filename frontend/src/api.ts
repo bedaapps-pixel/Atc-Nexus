@@ -95,6 +95,7 @@ export interface MaterialDetail extends Omit<MaterialRow, "balances"> {
   control: number | null;
   received: number;
   lowest: number | null;
+  disputed: boolean;
   months: MonthLine[];
   needs: NeedLine[];
   laterNeeds: number;

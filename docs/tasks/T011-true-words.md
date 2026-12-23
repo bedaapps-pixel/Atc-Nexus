@@ -15,4 +15,6 @@ The words are changed, and the server says whether a difference holds back an or
 `test_t011_…` in `test_server.py`, and in `pages.test.tsx`
 
 ## Built
-Not yet.
+Before: “No delivery is open” stood above an open delivery, and a difference of the two reports was named where it held nothing back. After: neither.
+
+One server test and two page tests failed before and pass now. On the way: a test that failed about once in ten runs, because the made-up workbooks carried the second they were written in. They no longer do.

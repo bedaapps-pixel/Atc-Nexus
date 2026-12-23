@@ -64,7 +64,7 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
   const lines: Record<string, ReactNode> = {
     check: (
       <>
-        {m.control !== null && Math.abs(m.received - m.control) > 0.001 && (
+        {m.disputed && (
           <span>
             The deliveries add up to {quantity(m.received)} {u}, and the stock report says {quantity(m.control)} {u} is coming. See in Odoo which is right.
           </span>
@@ -84,7 +84,7 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
         Ask {r.supplier || "the supplier"} for {quantity(r.late)} {u} of {r.po || r.ref} by {format.date(r.askFor)}, not {format.date(r.scheduled)}.
       </span>
     )),
-    buy: <span>No delivery is open for it. {first && <>The first order that needs it starts {format.date(first.start)}.</>}</span>,
+    buy: <span>No open delivery covers this. {first && <>The first order that needs it starts {format.date(first.start)}.</>}</span>,
     hold: <span>{quantity(m.held)} {u} is on quality hold. If it is released it can be used at once.</span>,
   };
   return (

@@ -400,3 +400,20 @@ def test_t010_the_steps_belong_to_the_months_on_the_page():
         assert sum(r["used"] for r in d["receipts"] if r["overdue"]) == does.get("confirm", 0), months
     first = c.get(f"/api/materials/{n}?months=1").json()
     assert [r["serves"] for r in first["receipts"]] == [0, 0, 0]
+
+
+def test_t011_the_page_is_told_why_advice_is_withheld():
+    c = person()
+    files = fixture(
+        orders=[order_row("P/MO/00001", date(2026, 12, 3), 5), order_row("P/MO/00002", date(2027, 4, 5), 30)],
+        stock=[stock_row("RM-01", 5, 40), stock_row("RM-02", 0)],  # the control says 40, the delivery 10
+        hold=[stock_row("RM-02", 0)],
+        receipts=[receipt_row("IN/01", date(2027, 3, 1), 10)],
+    )
+    publish(c, files)
+    n = c.get("/api/materials").json()["rows"][0]["n"]
+    # December hangs on stock alone: the difference touches nobody there.
+    near = c.get(f"/api/materials/{n}?months=1").json()
+    assert near["disputed"] is False and near["actions"] == []
+    far = c.get(f"/api/materials/{n}?months=6").json()
+    assert far["disputed"] is True and [a["kind"] for a in far["actions"]] == ["check"]
