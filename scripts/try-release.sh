@@ -39,13 +39,13 @@ git clone --quiet "$AWAY/origin" "$AWAY/work" 2>/dev/null
 cd "$AWAY/work"
 git checkout --quiet -B main
 mkdir scripts
-cp "$HERE/release.sh" scripts/
+cp "$HERE/release.sh" "$HERE/follow.sh" scripts/
 # Their real work is proved by try-backup.sh. Here it matters when they are called, and with what.
 printf '#!/usr/bin/env bash\n[ ! -e "$NOW/no-backup" ] || exit 1\necho backup >>"$NOW/log"\ncp "$NOW/tables" "$NOW/saved"\necho /saved\n' >scripts/backup.sh
 printf '#!/usr/bin/env bash\necho "restore $*" >>"$NOW/log"\ncp "$NOW/saved" "$NOW/tables"\ndocker compose up -d app worker\n' >scripts/restore.sh
 chmod +x scripts/*.sh
 echo .env >.gitignore
-push() { echo "$1" >what; git add -A; git commit --quiet -m "$1"; git push --quiet origin main; git rev-parse --short=12 HEAD; }
+push() { echo "$1" >what; git add -A; git commit --quiet -m "$1"; git push --quiet origin main main:live; git rev-parse --short=12 HEAD; }
 A=$(push a)
 git clone --quiet "$AWAY/origin" "$AWAY/server"
 cd "$AWAY/server"
@@ -81,6 +81,15 @@ if [ "$(id -u)" != 0 ]; then wants "files that cannot be taken out" 1 "$B" "Noth
 bad; go; wants "the same version, put right" 0 "$C" "Nexus runs $C"
 D=$(next d); go; wants "one more" 0 "$D" "Nexus runs $D"
 [ "$(sort "$NOW/images")" = "$(printf '%s\n' "$C" "$D" | sort)" ] || { echo "FAILED: old images stay: $(cat "$NOW/images")"; exit 1; }
-bad "start d" "start c"; : >"$NOW/runs"; E=$(next e); bad "start e" "start d"; go
+# The clock: it brings a new version, leaves the one that runs alone, and does not try a bad one twice.
+follow() { : >"$NOW/log"; : >"$NOW/out"; CODE=0; ./scripts/follow.sh >"$NOW/out" 2>&1 || CODE=$?; }
+bad; follow; [ $CODE = 0 ] && [ ! -s "$NOW/log" ] || { echo "FAILED: the clock released what runs already"; exit 1; }
+(cd "$AWAY/work" && echo unchecked >what && git commit --quiet -am unchecked && git push --quiet origin main)
+follow; [ $CODE = 0 ] && [ ! -s "$NOW/log" ] || { echo "FAILED: the clock took a version whose checks have not passed"; exit 1; }
+F=$(next f); bad "start f"; follow; wants "the clock, with a bad version" 1 "$D" "$D is back"
+follow; [ $CODE = 0 ] && [ ! -s "$NOW/log" ] || { echo "FAILED: the clock tried the bad version again"; exit 1; }
+G=$(next g); bad; follow; wants "the clock, with the version that puts it right" 0 "$G" "Nexus runs $G"
+D=$G
+bad "start d" "start c"; : >"$NOW/runs"; E=$(next e); bad "start e" "start g"; go
 [ $CODE = 2 ] && grep -q "NEXUS IS DOWN" "$NOW/out" || { echo "FAILED: both versions are broken, and it did not say so"; cat "$NOW/out"; exit 1; }
 echo "ok: both versions broken says that Nexus is down ($E, $D)"

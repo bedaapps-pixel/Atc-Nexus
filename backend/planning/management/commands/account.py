@@ -2,10 +2,12 @@
 
 echo 'temporary password' | python manage.py account NAME --full-name "Full Name" [--may-publish]
 python manage.py account NAME --close
+echo 'pbkdf2_sha256$…' | python manage.py account NAME --hashed      the password as another Django kept it
 """
 
 import sys
 
+from django.contrib.auth.hashers import identify_hasher
 from django.contrib.auth.password_validation import validate_password
 from django.core.management.base import BaseCommand, CommandError
 
@@ -23,7 +25,11 @@ class Command(BaseCommand):
         right.add_argument("--may-not-publish", action="store_false", dest="may_publish", help="Only reads")
         parser.add_argument("--close", action="store_true", help="Ends the account. A new password opens it again")
 
-    def handle(self, *args, name: str, full_name: str, may_publish: bool | None, close: bool, **options):
+        parser.add_argument(
+            "--hashed", action="store_true", help="The input is what the Nexus before this one kept: nobody sees a word"
+        )
+
+    def handle(self, *args, name: str, full_name: str, may_publish: bool | None, close: bool, hashed: bool, **options):
         user = User.objects.filter(username=name).first()
         if close:
             if not user:
@@ -38,9 +44,17 @@ class Command(BaseCommand):
         if may_publish is not None:  # the one right there is: without it a person only reads (I08)
             user.is_superuser = may_publish
         password = sys.stdin.readline().rstrip("\n")
-        validate_password(password, user)
-        user.set_password(password)
-        user.must_change = user.is_active = True
+        if hashed:
+            try:
+                identify_hasher(password)
+            except ValueError:
+                raise CommandError("This is not a password as Django keeps it.") from None
+            user.password = password
+        else:
+            validate_password(password, user)
+            user.set_password(password)
+        user.must_change, user.is_active = not hashed, True
         user.save()
         does = "reads, uploads and publishes" if user.may_publish else "only reads"
-        self.stdout.write(f"{name} signs in with this password and is asked for a new one. This account {does}.")
+        way = "with the password they have" if hashed else "with this password and is asked for a new one"
+        self.stdout.write(f"{name} signs in {way}. This account {does}.")

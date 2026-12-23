@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts the newest main branch on this server. It is the one thing the release key may run (docs/release.md).
+# Puts the newest version whose checks have all passed (the branch `live`) on this server (docs/release.md).
 # When the new version does not work, the version before it is put back, with the data as it was if the tables had changed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,8 +34,8 @@ runs() {
 }
 
 main() {
-  git fetch --quiet origin main
-  NEW=$(git rev-parse --short=12 origin/main)
+  git fetch --quiet origin +live:refs/remotes/origin/live
+  NEW=$(git rev-parse --short=12 origin/live)
   OLD=$(version)
   BACKUP=
 
@@ -60,7 +60,7 @@ main() {
   fi
 
   say "$NEW does not work here."
-  # Kept here, and not told: whoever holds the release key may not read what stands in a log.
+  # Kept in the folder: the containers it stands in are gone a moment later.
   docker compose logs --no-color --tail 200 prepare app worker >.git/nexus-release.log 2>&1 || true
   say "What it said is on the server, in .git/nexus-release.log."
   if [ -z "$OLD" ] || [ "$OLD" = "$NEW" ]; then

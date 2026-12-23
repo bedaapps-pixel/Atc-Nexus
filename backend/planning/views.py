@@ -295,7 +295,11 @@ def materials_excel(request):
 @call("GET", open_to_all=True)
 def health(request):
     """For the server that watches: the database answers, and the worker was seen."""
-    return {"ok": True, "worker": "ok" if Site.objects.get(pk=1).worker_alive else "silent"}
+    return {
+        "ok": True,
+        "version": settings.VERSION,
+        "worker": "ok" if Site.objects.get(pk=1).worker_alive else "silent",
+    }
 
 
 @call("GET", open_to_all=True)

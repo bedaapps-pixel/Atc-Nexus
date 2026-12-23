@@ -15,4 +15,8 @@ A key whose only power is to start `scripts/release.sh`. Nothing is released bef
 Tried on the server
 
 ## Built
-Not yet.
+Changed on the way: no key that opens the server is made. GitHub moves the branch `live` when every check of main has passed, and the server looks for it every minute with a key that can only read this repository (`scripts/follow.sh`). A key that starts one command would still have been a door into a server on which the factory's own application runs.
+
+Played with a stand-in for docker: a good version is taken once, a bad one is put back and not tried again, a version whose checks have not passed is left alone. The two clocks were written and taken away again in a folder for trying.
+
+Waits for the owner's yes to this piece: making the reading key, installing on the server, moving `main`.

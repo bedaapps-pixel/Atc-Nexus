@@ -19,6 +19,7 @@ DEBUG = env("NEXUS_DEBUG", "0") == "1"
 SECRET_KEY = env("NEXUS_SECRET_KEY", "only-for-development" if DEBUG else None)
 if not DEBUG and len(SECRET_KEY) < 50:
     raise ImproperlyConfigured("NEXUS_SECRET_KEY needs at least 50 characters")
+VERSION = env("NEXUS_VERSION", "local")
 DOMAIN = env("NEXUS_DOMAIN", "localhost" if DEBUG else None)
 HTTPS = env("NEXUS_HTTPS", "0" if DEBUG else "1") == "1"
 ALLOWED_HOSTS = [DOMAIN, "localhost", "127.0.0.1"]

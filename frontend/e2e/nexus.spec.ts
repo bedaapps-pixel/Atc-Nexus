@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const samples = process.env.NEXUS_SAMPLES!;
@@ -61,7 +61,7 @@ test("takes the files, shows what they say, and publishes", async () => {
 });
 
 test("keeps the plan in use when files are bad", async () => {
-  await page.locator('input[type="file"]').setInputFiles([files[0]!, files[0]!, files[0]!, files[0]!]);
+  await page.locator('input[type="file"]').setInputFiles(["a", "b", "c", "d"].map((n) => ({ name: `${n}.xlsx`, mimeType: "application/octet-stream", buffer: readFileSync(files[0]!) })));
   await page.getByRole("button", { name: "Check the files" }).click();
   await expect(page.getByText(/were not taken|same file|twice/i).first()).toBeVisible({ timeout: 30_000 });
   await picture(page, "4b-data-refused");

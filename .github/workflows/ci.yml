@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   calculation-and-server:
@@ -78,3 +78,25 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: pictures, path: "frontend/pictures/\nfrontend/test-results/", retention-days: 3 }
+
+  # Every check of main has passed: the server follows the branch `live` (docs/release.md) and takes it within a minute or two.
+  live:
+    if: github.ref == 'refs/heads/main'
+    needs: [calculation-and-server, pages, whole]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - run: git push origin "$GITHUB_SHA:refs/heads/live"
+      # Green here means that the new version answers, not that it was sent.
+      - if: vars.NEXUS_DOMAIN != ''
+        env: { WHERE: "https://${{ vars.NEXUS_DOMAIN }}/api/health" }
+        run: |
+          for _ in $(seq 1 80); do
+            if curl -fsS --max-time 10 "$WHERE" | grep -q "\"version\": *\"${GITHUB_SHA:0:12}\""; then echo "It runs."; exit 0; fi
+            sleep 15
+          done
+          echo "The server did not take ${GITHUB_SHA:0:12}. What it said stands there in .git/nexus-release.log." >&2
+          exit 1

@@ -14,6 +14,7 @@ x-app: &app
     driver: json-file
     options: { max-size: "20m", max-file: "5" }
   environment:
+    NEXUS_VERSION: ${NEXUS_VERSION:-local}
     NEXUS_DOMAIN: ${NEXUS_DOMAIN:?set NEXUS_DOMAIN in .env}
     NEXUS_SECRET_KEY: ${NEXUS_SECRET_KEY:?set NEXUS_SECRET_KEY in .env}
     NEXUS_HTTPS: ${NEXUS_HTTPS:-1}

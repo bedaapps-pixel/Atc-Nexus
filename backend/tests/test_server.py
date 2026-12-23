@@ -599,3 +599,18 @@ def test_t020_every_page_has_the_same_protection(tmp_path, settings):
     files = order.index("whitenoise.middleware.WhiteNoiseMiddleware")
     assert order.index("planning.web.Headers") < files
     assert order.index("django.middleware.clickjacking.XFrameOptionsMiddleware") < files
+
+
+def test_t021_the_password_of_the_nexus_before_goes_on_working():
+    from django.contrib.auth.hashers import make_password
+
+    account("beth", "--hashed", "--may-publish", password=make_password("The-Word-Of-Before"))
+    r = post(Client(), "/api/sign-in", name="beth", password="The-Word-Of-Before")
+    assert r.status_code == 200 and r.json()["user"] == {"fullName": "beth", "mustChange": False, "mayPublish": True}
+    with pytest.raises(CommandError):
+        account("beth", "--hashed", password="not a hash")
+
+
+def test_t021_the_version_that_runs_can_be_asked_for(settings):
+    settings.VERSION = "0123456789ab"
+    assert Client().get("/api/health").json()["version"] == "0123456789ab"
