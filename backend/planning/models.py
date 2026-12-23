@@ -12,6 +12,7 @@ from django.utils import timezone
 
 
 class User(AbstractUser):
+    first_name = models.CharField("full name", max_length=150, blank=True)
     must_change = models.BooleanField(default=True)  # a temporary password, good for one thing only
 
     @property

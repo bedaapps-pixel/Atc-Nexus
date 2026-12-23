@@ -29,7 +29,7 @@ export const ACTION: Record<ActionKind, { label: string; tone: Tone }> = {
 
 export const LINE: Record<LineStatus, { label: string; tone: Tone }> = {
   data: { label: "To check", tone: "unknown" },
-  short: { label: "Not ordered", tone: "danger" },
+  short: { label: "Not covered", tone: "danger" },
   late: { label: "Arrives late", tone: "warning" },
   covered: { label: "On its way", tone: "info" },
   ready: { label: "In stock", tone: "success" },
@@ -57,7 +57,8 @@ export const ROLE: Record<string, string> = {
 };
 
 export const NOT_COUNTED: Record<string, string> = {
-  not_ready: "Not in the state Ready",
+  not_ready: "Not Ready in Odoo yet",
+  closed: "Done or cancelled",
   not_vendor: "Not from a supplier",
   no_code: "No material code",
   no_quantity: "No quantity or unit",
@@ -68,8 +69,8 @@ export const NOT_COUNTED: Record<string, string> = {
 /** What was found in the files. `matters`: it changes what can be said about an order or a material. */
 export const FINDING: Record<string, { label: string; means: string; matters: boolean }> = {
   incoming_differs: {
-    label: "Receipts and stock report differ",
-    means: "Nexus counts the receipts. Buying advice waits until the two agree.",
+    label: "Deliveries and stock report differ",
+    means: "Nexus counts the deliveries of the transfers file. Buying advice waits until the two agree.",
     matters: true,
   },
   no_components: { label: "Order without components", means: "What it needs is not known, so it is never ready.", matters: true },

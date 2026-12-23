@@ -133,7 +133,7 @@ export function MaterialsView({ plan, onStop }: Props) {
           onOpen={(r) => set({ open: keyOf(r) }, !open)}
           onExport={rows.length ? excel : undefined}
           openKey={open}
-          note={tab.means ?? "What runs short first comes first, then what the most orders wait for."}
+          note={tab.means ?? "As it opens: what runs short first, then what the most orders wait for."}
         />
       }
       panel={

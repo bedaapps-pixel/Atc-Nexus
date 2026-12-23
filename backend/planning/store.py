@@ -13,7 +13,7 @@ from typing import Any
 
 from django.db import connection
 
-from engine.advice import Advice, Condition, advice_of, advise
+from engine.advice import Advice, Condition, advice_of, advise, freed
 from engine.model import Plan
 from engine.months import Month, ledger
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, next_month
@@ -199,7 +199,7 @@ def lines(batch_id: int, months: int) -> tuple[Line, ...]:
     out = []
     for m in Material.objects.filter(batch_id=batch_id):
         series = [_month_in(x) for x in m.months[:months]]
-        advice = advise(series, fault=m.fault, unread=m.unread, held=m.held)
+        advice = advise(series, fault=m.fault, unread=m.unread, freed=freed(m.on_hand, m.opening))
         out.append(
             Line(m.n, m.code, m.uom, m.name, m.category, m.fault, m.unread, m.on_hand, m.held, m.opening, advice)
         )

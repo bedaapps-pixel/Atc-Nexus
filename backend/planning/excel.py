@@ -109,7 +109,7 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
             ("Demand + backlog", "The first month also holds the open orders whose Start is before it, once."),
             (
                 "Incoming",
-                "Receipts usable in the month. The first month also holds overdue deliveries once: "
+                "Deliveries usable in the month. The first month also holds overdue deliveries once: "
                 "they are expected and have no confirmed date.",
             ),
             ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that month."),

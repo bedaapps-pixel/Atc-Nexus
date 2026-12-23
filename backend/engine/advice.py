@@ -41,7 +41,12 @@ class Advice:
     months: Sequence[Month]
 
 
-def advise(months: Sequence[Month], *, fault: str, unread: int, held: Decimal | None) -> Advice:
+def freed(on_hand: Decimal | None, opening: Decimal | None) -> Decimal | None:
+    """What the release of the quality hold would add. More can be on hold than there is."""
+    return None if on_hand is None or opening is None else max(ZERO, on_hand) - opening
+
+
+def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal | None) -> Advice:
     waiting = sum(m.waiting for m in months)
     if fault:
         return Advice([Condition.CHECK], [(Action.CHECK, None)], None, None, waiting, False, months)
@@ -74,10 +79,15 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, held: Decimal | 
             actions.append((Action.ADVANCE, advance))
         if buy > 0:
             actions.append((Action.BUY, buy))
-    if held and held > 0 and (buy > 0 or advance > 0 or used > 0):
-        actions.append((Action.HOLD, None))
+    if freed and (buy > 0 or advance > 0 or used > 0):
+        actions.append((Action.HOLD, freed))
     return Advice(conditions or [Condition.ENOUGH], actions, short_from, lowest, waiting, disputed, months)
 
 
 def advice_of(pool: Pool, cutoff: date, months: int) -> Advice:
-    return advise(ledger(pool, cutoff, months), fault=pool.fault or "", unread=pool.unread, held=pool.held)
+    return advise(
+        ledger(pool, cutoff, months),
+        fault=pool.fault or "",
+        unread=pool.unread,
+        freed=freed(pool.on_hand, pool.opening),
+    )

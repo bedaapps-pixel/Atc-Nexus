@@ -592,3 +592,17 @@ def test_t026_nobody_is_asked_for_a_day_that_has_passed():
     assert ask_for(day(10), CUTOFF) == day(9)
     assert ask_for(day(2), CUTOFF) is None and ask_for(day(20, 11), CUTOFF) is None
     assert ask_for(day(3), CUTOFF) == day(2)
+
+
+def test_t028_a_hold_offers_what_its_release_adds():
+    p = run([order("MO/1", day(3), 9)], [stock(5, held=20)])
+    assert dict(advice(p).actions)[Action.HOLD] == 5
+    p = run([order("MO/1", day(3), 90)], [stock(50, held=20)])
+    assert dict(advice(p).actions)[Action.HOLD] == 20
+
+
+def test_t028_a_transfer_that_is_over_is_not_called_unready():
+    lots = [receipt(1, day(4), status=s) for s in ("Done", "Cancelled", "Draft", "Waiting", "Odd")]
+    p = run([order("MO/1", day(3), 9)], [stock(0)], lots)
+    assert [r.why_not for r in lots] == ["closed", "closed", "not_ready", "not_ready", "not_ready"]
+    assert [f.detail or f.kind for f in p.findings if f.kind.startswith("receipt")] == ["Name of RM-01"]

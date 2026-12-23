@@ -49,9 +49,11 @@ function Story({ m }: { m: MaterialDetail }) {
         Runs short in <b>{format.month(m.shortFrom)}</b>. The lowest balance is <b data-tone="danger">{quantity(m.lowest)} {m.uom}</b>.{orders}
       </p>
     );
-  if (m.conditions.includes("wait")) return <p>Enough in all through the end of {format.month(last?.first)}, but not in time.{orders}</p>;
-  if (m.conditions.includes("risk")) return <p>Enough until {format.month(last?.first)}, but only if a late delivery without a new date still comes.{orders}</p>;
-  return <p>Enough until {format.month(last?.first)}.{orders}</p>;
+  const through = `through the end of ${format.month(last?.first)}`;
+  if (m.conditions.includes("risk")) return <p>Enough {through}, but only if a late delivery without a new date still comes.{orders}</p>;
+  if (m.conditions.includes("wait")) return <p>Enough in all {through}, but not in time.{orders}</p>;
+  if (m.conditions.includes("check")) return <p>Not certain: something in the files has to be put right first. As they stand, it is enough {through}.{orders}</p>;
+  return <p>Enough {through}.{orders}</p>;
 }
 
 /** Each action with whom, how much and by when, so that nobody has to look for it. */
@@ -67,7 +69,7 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
       <>
         {m.disputed && (
           <span>
-            The deliveries add up to {quantity(m.received)} {u}, and the stock report says {quantity(m.control)} {u} is coming. See in Odoo which is right.
+            The deliveries that count add up to {quantity(m.received)} {u}, and the stock report says {quantity(m.control)} {u} is coming. See in Odoo which is right.
           </span>
         )}
         {m.unread > 0 && <span>{m.unread} of its order lines have no quantity, unit or start date.</span>}
@@ -86,8 +88,15 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
         {r.askFor ? `by ${format.date(r.askFor)}` : `as soon as possible, for an order of ${format.date(r.lateFor)}`}. It is due {format.date(r.scheduled)}.
       </span>
     )),
-    buy: <span>No open delivery covers this. {first && <>The first order that needs it starts {format.date(first.start)}.</>}</span>,
-    hold: <span>{quantity(m.held)} {u} is on quality hold. If it is released it can be used at once.</span>,
+    buy: (
+      <>
+        <span>No delivery that counts covers this. {first && <>The first order that needs it starts {format.date(first.start)}.</>}</span>
+        {m.receipts.filter((r) => r.whyNot === "not_ready").map((r) => (
+          <span key={r.n}>{quantity(r.qty)} {u} is on {r.po || r.ref}, which is not Ready in Odoo. See that first.</span>
+        ))}
+      </>
+    ),
+    hold: <span>{quantity(m.held)} {u} is on quality hold. If it is released, {quantity(m.actions.find((a) => a.kind === "hold")?.qty)} {u} more can be used at once.</span>,
   };
   return (
     <Section title="What to do" level={3}>
@@ -170,7 +179,7 @@ function Deliveries({ m }: { m: MaterialDetail }) {
   const counted = m.receipts.filter((r) => r.counted);
   const rest = m.receipts.filter((r) => !r.counted);
   return (
-    <Section title={counted.length ? `Deliveries (${counted.length})` : "No delivery is open"} level={3}>
+    <Section title={counted.length ? `Deliveries (${counted.length})` : rest.length ? "No delivery that counts" : "No delivery is open"} level={3}>
       {counted.length > 0 && <ul className="hd-lines nx-lines">{counted.map((r) => <Delivery key={r.n} r={r} uom={m.uom} />)}</ul>}
       {rest.length > 0 && (
         <Fold title="Not counted" count={rest.length}>
@@ -224,7 +233,7 @@ function Needs({ m }: { m: MaterialDetail }) {
     { id: "qty", header: "Needs", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: 72 },
     {
       id: "status",
-      header: "Material",
+      header: "State",
       value: (n) => REASON[n.reason] ?? LINE[n.status].label,
       cell: (n) => (
         <Explained
@@ -234,7 +243,7 @@ function Needs({ m }: { m: MaterialDetail }) {
             { label: "From stock", value: quantity(n.fromStock) },
             { label: "From late deliveries, no date yet", value: quantity(n.fromOverdue) },
             { label: n.lastUsable ? `From deliveries, the last on ${format.date(n.lastUsable)}` : "From deliveries", value: quantity(n.fromDated) },
-            { label: "Not ordered", value: quantity(n.uncovered) },
+            { label: "Not covered", value: quantity(n.uncovered) },
           ]}
           rule={m.fault ? FAULT[m.fault] : "The order that starts first is served first, then the lower number."}
         >

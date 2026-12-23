@@ -11,4 +11,6 @@ After: T027. Piece: 1. Found by: the review (T019).
 `pages.test.tsx`
 
 ## Built
-Not yet.
+Before: the sentences the reviewers named were untrue. After: each says what the calculation knows; deliveries are called deliveries everywhere, and a transfer that is over is not called unready.
+
+Two server tests and five page tests failed before and pass now. Left for the next piece: the sentences of the pages stand in the pages, and only the words for states in `words.ts`; the owner wants all in one place for an Arabic version.

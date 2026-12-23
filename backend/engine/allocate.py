@@ -10,6 +10,7 @@ from .rules import (
     CLOSED_STATES,
     KNOWN_ROUTE,
     OPEN_STATES,
+    OVER_STATUSES,
     READY_STATUS,
     TRANSFER_STATUSES,
     VENDORS,
@@ -112,7 +113,7 @@ def _receipts(
     for r in inputs.receipts:
         r.why_not = _why_not(r, stock)
         if r.why_not:
-            if r.why_not != "not_ready" or r.status not in TRANSFER_STATUSES:
+            if r.why_not != "closed" and (r.why_not != "not_ready" or r.status not in TRANSFER_STATUSES):
                 findings.append(Finding(f"receipt_{r.why_not}", "receipts", r.row, r.ref, r.code, r.name or r.status))
             continue
         assert r.scheduled and r.qty is not None
@@ -129,6 +130,8 @@ def _receipts(
 
 
 def _why_not(r: Receipt, stock: dict[str, Stock]) -> str:
+    if r.status in OVER_STATUSES:
+        return "closed"
     if r.status != READY_STATUS:
         return "not_ready"
     if r.source != VENDORS:

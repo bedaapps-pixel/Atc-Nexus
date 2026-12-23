@@ -52,7 +52,7 @@ test("takes the files, shows what they say, and publishes", async () => {
   await picture(page, "3-data-preview");
   await page.getByRole("button", { name: "Publish the new plan" }).click();
   await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
-  await page.getByText("Receipts and stock report differ").click();
+  await page.getByText("Deliveries and stock report differ").click();
   await expect(page.getByRole("complementary").getByText("PRESSBOARD-3").first()).toBeVisible();
   await picture(page, "4-data-findings");
   await readable(page, "data");

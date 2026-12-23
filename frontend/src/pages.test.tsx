@@ -99,7 +99,7 @@ it("publishes only after the preview, with the plan that was on the screen", asy
 it("lists what is to be put right in Odoo, the worst first", async () => {
   open("/data");
   const table = await screen.findByRole("table", { name: "Findings in the files" });
-  expect(within(table).getByText("Receipts and stock report differ")).toBeTruthy();
+  expect(within(table).getByText("Deliveries and stock report differ")).toBeTruthy();
 });
 
 it("T011: does not say that nothing is on its way when a delivery is only too small", async () => {
@@ -131,7 +131,7 @@ it("T015: reads the plan again on the Data page when somebody else published", a
   open("/data");
   const table = await screen.findByRole("table", { name: "Findings in the files" });
   publishedByAnother();
-  await userEvent.click(within(table).getByText("Receipts and stock report differ"));
+  await userEvent.click(within(table).getByText("Deliveries and stock report differ"));
   expect(await screen.findByText("RM-NEW")).toBeTruthy();
 });
 
@@ -217,4 +217,37 @@ it("T026: asks for a day that is still to come, or as soon as possible", async (
   open("/materials?open=RM-1|KG");
   expect(await screen.findByText(/PO-1 by 2 Feb 2030/)).toBeTruthy();
   expect(screen.getByText(/PO-2 as soon as possible, for an order of 20 Dec 2029/)).toBeTruthy();
+});
+
+describe("T028: every sentence is true", () => {
+  const show = async (change: object) => {
+    answers["/api/materials/1"] = [200, { ...detail, ...change }];
+    open("/materials?open=RM-1|KG");
+    await screen.findByRole("heading", { name: "RM-1" });
+  };
+  it("names the delivery that is not counted before it says buy", async () => {
+    await show({ receipts: [{ ...delivery, counted: false, whyNot: "not_ready", qty: 10, serves: 0, used: 0 }] });
+    expect(screen.getByText(/10 KG is on PO-9, which is not Ready in Odoo. See that first/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No delivery that counts" })).toBeTruthy();
+    expect(screen.queryByText("No delivery is open")).toBeNull();
+  });
+  it("does not call a material enough when nobody can be sure", async () => {
+    await show({ conditions: ["check"], shortFrom: null, actions: [{ kind: "check", qty: null }] });
+    expect(screen.getByText(/Not certain/)).toBeTruthy();
+    expect(screen.queryByText(/^Enough/)).toBeNull();
+  });
+  it("says through the end of the month, not until it", async () => {
+    await show({ conditions: ["enough"], shortFrom: null, actions: [] });
+    expect(screen.getByText(/Enough through the end of/)).toBeTruthy();
+  });
+  it("offers of a hold only what its release would really add", async () => {
+    await show({ onHand: 5, held: 20, opening: 0, actions: [{ kind: "hold", qty: 5 }] });
+    expect(screen.getByText(/If it is released, 5 KG more can be used at once/)).toBeTruthy();
+  });
+  it("does not speak of a plan in use when there is none", async () => {
+    answers["/api/data"] = [200, { revision: 0, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null, published: [], working: true }];
+    open("/data");
+    expect(await screen.findByText("Odoo files")).toBeTruthy();
+    expect(screen.queryByText(/The plan in use stays/)).toBeNull();
+  });
 });

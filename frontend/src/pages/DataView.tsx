@@ -81,7 +81,7 @@ function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
     );
   if (b?.state === "ready") return <Preview b={b} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
   return (
-    <Section title="New files" note="The plan in use stays as it is until you publish the new one.">
+    <Section title="New files" note={plan.published.length ? "The plan in use stays as it is until you publish the new one." : undefined}>
       <div className="nx-gap">
       {b && (
         <Notice tone="danger" action={<Button onClick={() => onDrop(b)} busy={busy}>Close</Button>}>
@@ -145,7 +145,7 @@ function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: num
       <DataTable label="What changes" columns={columns} rows={CONDITIONS} rowKey={(c) => c} zoom={false} />
       {against && (
         <p>
-          {format.count(against.newlyShort, MATERIALS)} run short that did not before, and {format.count(against.noLongerShort, MATERIALS)} no longer do.
+Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
         </p>
       )}
       <Facts
@@ -172,7 +172,7 @@ function Checks({ found, open, onOpen }: { found: Record<string, number>; open: 
   ];
   if (!rows.length) return null;
   return (
-    <Section title="What to put right in Odoo" note="Open a line to see where it stands in the files.">
+    <Section title="What was found in the files" note="Open a line to see where it stands in the files.">
       <DataTable label="Findings in the files" columns={columns} rows={rows} rowKey={(r) => r.kind} onOpen={(r) => onOpen(r.kind)} openKey={open} zoom={false} />
     </Section>
   );
