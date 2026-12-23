@@ -4,10 +4,12 @@ import io
 import json
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 import openpyxl
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import CommandError, call_command
 from django.test import Client
 from django.utils import timezone
 
@@ -556,3 +558,44 @@ def test_a9_a_filtered_list_gives_the_figures_of_the_whole_plan():
     later = c.get(f"/api/materials/{n}?months=6&revision=1").json()["needs"][1]
     assert (later["order"], later["fromStock"], later["qty"] - later["fromStock"]) == ("P/MO/2", 2, 5)
     assert not [h for h in all_of_them[0] if "free" in str(h).lower()]  # A22: the ignored field is in no export
+
+
+# ------------------------------------------------------------ what the look at safety asked for (T020)
+
+
+def account(name, *options, password="A-First-Word-2030"):
+    out = io.StringIO()
+    with patch("sys.stdin", io.StringIO(f"{password}\n")):
+        call_command("account", name, *options, stdout=out)
+    return User.objects.get(username=name), out.getvalue()
+
+
+def test_t020_an_account_reads_unless_it_is_given_the_right_to_publish():
+    reader, said = account("sara", "--full-name", "Sara")
+    assert not reader.may_publish and "reads" in said
+    owner, said = account("beth", "--may-publish")
+    assert owner.may_publish and "publishes" in said
+    again, _ = account("beth", password="Another-Word-2031")
+    assert again.may_publish  # a new password alone changes no right
+    lower, _ = account("beth", "--may-not-publish", password="Another-Word-2032")
+    assert not lower.may_publish
+
+
+def test_t020_an_account_can_be_closed_and_is_out_at_once():
+    account("beth", "--may-publish")
+    c = Client()
+    assert post(c, "/api/sign-in", name="beth", password="A-First-Word-2030").status_code == 200
+    out = io.StringIO()
+    call_command("account", "beth", "--close", stdout=out)
+    assert c.get("/api/me").json()["user"] is None and "closed" in out.getvalue()
+    account("beth", password="Another-Word-2031")
+    assert User.objects.get(username="beth").is_active  # a new password opens it again
+    with pytest.raises(CommandError):
+        call_command("account", "nobody", "--close")
+
+
+def test_t020_every_page_has_the_same_protection(tmp_path, settings):
+    order = settings.MIDDLEWARE
+    files = order.index("whitenoise.middleware.WhiteNoiseMiddleware")
+    assert order.index("planning.web.Headers") < files
+    assert order.index("django.middleware.clickjacking.XFrameOptionsMiddleware") < files

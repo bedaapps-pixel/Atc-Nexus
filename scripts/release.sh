@@ -2,17 +2,17 @@
 # Puts the newest main branch on this server. It is the one thing the release key may run (docs/release.md).
 # When the new version does not work, the version before it is put back, with the data as it was if the tables had changed.
 set -euo pipefail
-exec 9>"${TMPDIR:-/tmp}/nexus-release.lock"
-flock -n 9 || { echo "Another release is running." >&2; exit 1; }
 cd "$(dirname "$0")/.."
+exec 9>.git/nexus-release.lock
+flock -n 9 || { echo "Another release is running." >&2; exit 1; }
 say() { echo "$*" >&2; }
 
 # Which version runs is written where compose reads it, so a restore or a restart of the server starts that one and no other.
 version() { sed -n 's/^NEXUS_VERSION=//p' .env; }
 remember() {
-  sed '/^NEXUS_VERSION=/d' .env >.env.new
+  # Never open to others, not for a moment either.
+  (umask 077 && sed '/^NEXUS_VERSION=/d' .env >.env.new)
   [ -z "$1" ] || echo "NEXUS_VERSION=$1" >>.env.new
-  chmod 600 .env.new
   mv .env.new .env
 }
 sql() { docker compose exec -T db psql -qtA -U nexus -d nexus -c "$1"; }
@@ -60,7 +60,9 @@ main() {
   fi
 
   say "$NEW does not work here."
-  docker compose logs --no-color --tail 40 prepare app worker >&2 || true
+  # Kept here, and not told: whoever holds the release key may not read what stands in a log.
+  docker compose logs --no-color --tail 200 prepare app worker >.git/nexus-release.log 2>&1 || true
+  say "What it said is on the server, in .git/nexus-release.log."
   if [ -z "$OLD" ] || [ "$OLD" = "$NEW" ]; then
     say "There is no version before it to put back."
     exit 1

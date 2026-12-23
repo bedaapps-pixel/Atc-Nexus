@@ -4,6 +4,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 AWAY=$(mktemp -d)
 trap 'rm -rf "$AWAY"' EXIT
+umask 022
 export TMPDIR=$AWAY NOW=$AWAY/now GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
 mkdir "$NOW" "$AWAY/bin"
@@ -59,6 +60,8 @@ wants() { # what is played, exit code, version that runs, sentence
   [ "$CODE" = "$2" ] && [ "$(cat "$NOW/runs")" = "$3" ] && [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" = "$3" ] || ok=0
   [ "$(git rev-parse --short=12 HEAD)" = "$3" ] && grep -q "$4" "$NOW/out" && grep -qx "NEXUS_SECRET_KEY=kept" .env || ok=0
   [ $ok = 1 ] || { echo "FAILED: $1 (exit $CODE, runs $(cat "$NOW/runs"), wanted $3)"; cat "$NOW/out" "$NOW/log"; exit 1; }
+  # The image keeps the rights of these files, and does not run as the one who took them out.
+  [ "$(stat -c %a what)" = 644 ] && [ "$(stat -c %a .env)" = 600 ] || { echo "FAILED: $1: rights of the files"; exit 1; }
   echo "ok: $1"
 }
 
