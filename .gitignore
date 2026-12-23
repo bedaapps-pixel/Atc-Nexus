@@ -1,29 +1,16 @@
-# Operational data must never be committed (MASTER_PROMPT §36, §41)
+# Company data never goes into this repository
 *.xlsx
 *.xls
 *.zip
-!backend/tests/**/fixtures/*.xlsx
-data/
-media/
-private/
+*.csv
 
-# Python
 __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
-*.egg-info/
-
-# Node
 node_modules/
-frontend/dist/
-
-# Env
+dist/
 .env
 .env.*
 !.env.example
-!.env.example
-dump.rdb
-frontend/.vitest/

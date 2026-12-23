@@ -1,0 +1,448 @@
+"""Reads the Odoo exports (pages 5 to 8). It says everything that is wrong at once, and never repairs a value."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import re
+import zipfile
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from python_calamine import CalamineError, CalamineWorkbook
+
+from .model import Component, Finding, Inputs, Order, Receipt, Reference, Stock
+from .rules import product_code
+
+MAX_FILE = 32 * 1024 * 1024
+MAX_OPENED = 300 * 1024 * 1024
+MOST_PROBLEMS = 40
+
+ORDERS, STOCK, HOLD, RECEIPTS, REFERENCE = "orders", "stock", "hold", "receipts", "reference"
+ROLES = (ORDERS, STOCK, HOLD, RECEIPTS, REFERENCE)
+NAMES = {
+    ORDERS: "Manufacturing orders",
+    STOCK: "Stock on hand",
+    HOLD: "Quality hold (HM01)",
+    RECEIPTS: "Incoming transfers",
+    REFERENCE: "Classification reference",
+}
+
+ORDER_HEAD = {
+    "ref": "Reference",
+    "category": "Product Category",
+    "product": "Product",
+    "start": "Start",
+    "qty": "Quantity To Produce",
+    "uom": "Product Unit of Measure",
+    "so_line": "SO Line Serial No",
+    "source": "Source",
+    "state": "State",
+}
+# Read only to see that a continuation row does not carry a header of its own.
+ORDER_EXTRA = ("Bill of Material", "End", "Lot/Serial Number", "SO Line Serial No Manual")
+COMPONENT = {
+    "bom": "Components/BoM Line/Component",
+    "c_category": "Components/Product/Product Category",
+    "c_code": "Components/Product/Internal Reference",
+    "c_name": "Components/Product/Name",
+    "c_qty": "Components/Real Quantity",
+    "c_uom": "Components/UoM",
+}
+STOCK_HEAD = {
+    "category": "Product Category",
+    "code": "Internal Reference",
+    "name": "Name",
+    "on_hand": "Quantity On Hand",
+    "uom": "Unit of Measure",
+}
+STOCK_INCOMING = {"incoming": "Incoming"}
+RECEIPT_HEAD = {
+    "ref": "Reference",
+    "source": "Source Location",
+    "destination": "Destination Location",
+    "po": "Source Document",
+    "scheduled": "Scheduled Date",
+    "status": "Status",
+    "supplier": "Contact",
+    "country": "Contact/Country",
+}
+OPERATION = {
+    "category": "Operations/Product Category",
+    "code": "Operations/Product/Internal Reference",
+    "name": "Operations/Product/Name",
+    "qty": "Operations/Quantity",
+    "uom": "Operations/Unit of Measure",
+}
+REFERENCE_HEAD = {"odoo": "Odoo_Category", "code": "Code", "group": "Main Product", "sec": "SEC item"}
+
+
+class Refused(Exception):
+    """The files cannot be taken. Every problem that was found, in the words the person reads."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__(problems[0] if problems else "The files cannot be read.")
+        self.problems = problems
+
+
+@dataclass(slots=True)
+class Upload:
+    name: str
+    data: bytes
+
+
+@dataclass(slots=True)
+class Source:
+    role: str
+    name: str
+    data: bytes
+    digest: str
+    rows: int
+
+
+@dataclass(slots=True)
+class Batch:
+    inputs: Inputs
+    sources: list[Source]
+
+
+class Problems(list[str]):
+    def say(self, text: str) -> None:
+        if len(self) < MOST_PROBLEMS:
+            self.append(text)
+        elif len(self) == MOST_PROBLEMS:
+            self.append("There are more problems of this kind. Put these right first.")
+
+
+@dataclass(slots=True)
+class Sheet:
+    name: str
+    digest: str
+    data: bytes
+    heads: list[str]
+    rows: list[list[Any]]
+    problems: Problems
+
+    def where(self, row: int) -> str:
+        return f"{self.name}, row {row}"
+
+    def columns(self, wanted: Iterable[str]) -> dict[str, int]:
+        out = {}
+        for head in wanted:
+            n = self.heads.count(head)
+            if n != 1:
+                self.problems.say(f"{self.name}: the column “{head}” is {'missing' if n == 0 else 'there twice'}.")
+            else:
+                out[head] = self.heads.index(head)
+        return out
+
+
+def read_batch(files: list[Upload], cutoff: date, reference: Upload | None = None) -> Batch:
+    """Four exports, and a fifth file when the classification changed. `reference` is the one kept from before."""
+    problems = Problems()
+    sheets = [s for f in files if (s := _open(f, problems))]
+    for s in sheets:
+        if sum(o.digest == s.digest for o in sheets) > 1:
+            problems.say(f"{s.name} is there twice.")
+    roles = _roles(sheets, problems)
+    _stop(problems)
+    if REFERENCE not in roles and reference and (kept := _open(reference, problems)):
+        roles[REFERENCE] = kept
+    findings: list[Finding] = []
+    orders = _orders(roles[ORDERS], findings)
+    stock = _stock(roles[STOCK], roles[HOLD], findings)
+    receipts = _receipts(roles[RECEIPTS], findings)
+    references = _references(roles[REFERENCE]) if REFERENCE in roles else []
+    _categories(orders, problems)
+    _stop(problems)
+    sources = [Source(role, s.name, s.data, s.digest, len(s.rows)) for role, s in roles.items()]
+    return Batch(Inputs(cutoff, orders, stock, receipts, references, findings), sources)
+
+
+def _stop(problems: Problems) -> None:
+    if problems:
+        raise Refused(list(dict.fromkeys(problems)))
+
+
+# ------------------------------------------------------------------ the file
+
+_FORMULA = re.compile(rb"<f[ >/]")
+
+
+def _open(f: Upload, problems: Problems) -> Sheet | None:
+    if len(f.data) > MAX_FILE:
+        problems.say(f"{f.name} is larger than 32 MB.")
+        return None
+    try:
+        with zipfile.ZipFile(io.BytesIO(f.data)) as z:
+            if sum(i.file_size for i in z.infolist()) >= MAX_OPENED:
+                problems.say(f"{f.name} is too large when opened.")
+                return None
+            pages = [i for i in z.infolist() if re.fullmatch(r"xl/worksheets/[^/]+\.xml", i.filename)]
+            formula = any(_FORMULA.search(z.read(i)) for i in pages)
+        book = CalamineWorkbook.from_filelike(io.BytesIO(f.data))
+        if len(book.sheet_names) != 1:
+            problems.say(f"{f.name} has {len(book.sheet_names)} sheets. An Odoo export has one.")
+            return None
+        table = book.get_sheet_by_index(0).to_python(skip_empty_area=False)
+    except (zipfile.BadZipFile, CalamineError, KeyError, ValueError, OSError):
+        problems.say(f"{f.name} is not an Excel file (.xlsx) that can be opened.")
+        return None
+    if formula:
+        problems.say(f"{f.name} has formulas. Send the file as Odoo exported it.")
+        return None
+    if len(table) < 2:
+        problems.say(f"{f.name} is empty.")
+        return None
+    heads = [" ".join(str(h).split()) for h in table[0]]
+    return Sheet(f.name, hashlib.sha256(f.data).hexdigest(), f.data, heads, table[1:], problems)
+
+
+def _roles(sheets: list[Sheet], problems: Problems) -> dict[str, Sheet]:
+    """By what is in them, never by their names (p5)."""
+    found: dict[str, list[Sheet]] = {r: [] for r in ROLES}
+    for s in sheets:
+        heads = set(s.heads)
+        if "Components/Real Quantity" in heads:
+            found[ORDERS].append(s)
+        elif "Operations/Quantity" in heads:
+            found[RECEIPTS].append(s)
+        elif {"Code", "SEC item", "Odoo_Category"} <= heads:
+            found[REFERENCE].append(s)
+        elif {"Internal Reference", "Quantity On Hand"} <= heads:
+            found[STOCK].append(s)
+        else:
+            problems.say(f"{s.name} is not one of the five files. Its columns are not known.")
+    pair = found[STOCK]
+    if len(pair) == 2:
+        codes = [set(_codes(s)) for s in pair]
+        if codes[1] < codes[0]:
+            found[STOCK], found[HOLD] = [pair[0]], [pair[1]]
+        elif codes[0] < codes[1]:
+            found[STOCK], found[HOLD] = [pair[1]], [pair[0]]
+        else:
+            problems.say(
+                f"{pair[0].name} and {pair[1].name} look alike, and neither holds only a part of the other’s "
+                "materials. One must be the whole stock and the other only the quality hold (HM01)."
+            )
+            return {}
+    for role in ROLES:
+        if len(found[role]) > 1:
+            problems.say(f"{NAMES[role]}: {len(found[role])} files. Send one.")
+        elif not found[role] and role != REFERENCE:
+            problems.say(f"{NAMES[role]}: the file is missing.")
+    return {role: s[0] for role, s in found.items() if s}
+
+
+def _codes(s: Sheet) -> Iterator[str]:
+    i = s.heads.index("Internal Reference")
+    return (c for r in s.rows if (c := _text(r[i])))
+
+
+# ------------------------------------------------------------------ the values
+
+
+def _text(v: Any) -> str:
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return str(v).strip()
+
+
+def _number(s: Sheet, row: int, head: str, v: Any, *, negative: bool = False) -> Decimal | None:
+    """None when the cell is empty. A word in place of a number stops the file."""
+    if v == "" or v is None:
+        return None
+    try:
+        # Fifteen digits is all that Excel keeps. What stands after them (60.00000000000001) is the noise of a
+        # binary number, not a quantity of Odoo's, and it would make a shortage out of nothing.
+        q = Decimal(format(v, ".15g") if isinstance(v, float) else str(v).strip())
+        if not q.is_finite() or isinstance(v, bool):
+            raise InvalidOperation
+    except InvalidOperation:
+        s.problems.say(f"{s.where(row)}: “{v}” in “{head}” is not a number.")
+        return None
+    if q < 0 and not negative:
+        s.problems.say(f"{s.where(row)}: “{head}” is below zero ({v}).")
+        return None
+    return q
+
+
+def _day(s: Sheet, row: int, head: str, v: Any) -> date | None:
+    """None when the cell is empty. The hour is dropped (C17)."""
+    if v == "" or v is None:
+        return None
+    if isinstance(v, datetime):
+        return v.date()
+    if isinstance(v, date):
+        return v
+    try:
+        return datetime.fromisoformat(str(v).strip()).date()
+    except ValueError:
+        s.problems.say(f"{s.where(row)}: “{v}” in “{head}” is not a date.")
+        return None
+
+
+def _rows(s: Sheet, columns: dict[str, int]) -> Iterator[tuple[int, dict[str, Any]]]:
+    for n, r in enumerate(s.rows, start=2):
+        yield n, {k: r[i] for k, i in columns.items()}
+
+
+def _blank(r: dict[str, Any], heads: Iterable[str]) -> bool:
+    return all(r[h] == "" or r[h] is None for h in heads)
+
+
+# ------------------------------------------------------------------ the five files
+
+
+def _orders(s: Sheet, findings: list[Finding]) -> list[Order]:
+    columns = s.columns([*ORDER_HEAD.values(), *ORDER_EXTRA, *COMPONENT.values()])
+    _stop(s.problems)
+    head_cells = [*(h for k, h in ORDER_HEAD.items() if k != "ref"), *ORDER_EXTRA]
+    out: list[Order] = []
+    seen: set[str] = set()
+    for n, r in _rows(s, columns):
+        ref = _text(r["Reference"])
+        if ref:
+            if ref in seen:
+                s.problems.say(f"{s.where(n)}: the order {ref} is there twice.")
+            seen.add(ref)
+            out.append(
+                Order(
+                    n,
+                    ref,
+                    _text(r["Product Category"]),
+                    _text(r["Product"]),
+                    _day(s, n, "Start", r["Start"]),
+                    _text(r["State"]),
+                    _number(s, n, "Quantity To Produce", r["Quantity To Produce"]),
+                    _text(r["Product Unit of Measure"]),
+                    _text(r["SO Line Serial No"]),
+                    _text(r["Source"]),
+                )
+            )
+        elif not _blank(r, head_cells):
+            s.problems.say(f"{s.where(n)}: details of an order without its Reference.")
+        if _blank(r, COMPONENT.values()):
+            continue
+        if not out:
+            s.problems.say(f"{s.where(n)}: a component before the first order.")
+            continue
+        bom = _text(r[COMPONENT["bom"]])
+        out[-1].components.append(
+            Component(
+                n,
+                _text(r[COMPONENT["c_code"]]),
+                _text(r[COMPONENT["c_name"]]),
+                _text(r[COMPONENT["c_category"]]),
+                _text(r[COMPONENT["c_uom"]]),
+                _number(s, n, COMPONENT["c_qty"], r[COMPONENT["c_qty"]]),
+                product_code(bom) or bom,
+            )
+        )
+    return out
+
+
+def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
+    columns = s.columns([*STOCK_HEAD.values(), *STOCK_INCOMING.values()])
+    held_columns = hold.columns(STOCK_HEAD.values())
+    _stop(s.problems)
+    out: dict[str, Stock] = {}
+    for n, r in _rows(s, columns):
+        if _blank(r, columns):
+            continue
+        code = _text(r["Internal Reference"])
+        line = Stock(
+            n,
+            code,
+            _text(r["Name"]),
+            _text(r["Product Category"]),
+            _text(r["Unit of Measure"]),
+            _number(s, n, "Quantity On Hand", r["Quantity On Hand"], negative=True),
+            _number(s, n, "Incoming", r["Incoming"], negative=True),
+        )
+        if not code:  # C28
+            findings.append(Finding("stock_no_code", STOCK, n, "", "", line.name))
+            continue
+        if code in out:
+            s.problems.say(f"{s.where(n)}: the material {code} is there twice.")
+        out[code] = line
+        if line.on_hand is not None and line.on_hand < 0:  # C29
+            findings.append(Finding("stock_negative", STOCK, n, "", code, f"{line.on_hand} {line.uom}"))
+    seen: set[str] = set()
+    for n, r in _rows(hold, held_columns):
+        if _blank(r, held_columns):
+            continue
+        code, uom = _text(r["Internal Reference"]), _text(r["Unit of Measure"])
+        if not code:
+            hold.problems.say(f"{hold.where(n)}: a held quantity without a material code.")
+            continue
+        if code in seen:
+            hold.problems.say(f"{hold.where(n)}: the material {code} is there twice.")
+        seen.add(code)
+        line = out.get(code)
+        if line is None:
+            hold.problems.say(f"{hold.where(n)}: {code} is held, and is not in the stock file.")
+            continue
+        if uom and line.uom and uom != line.uom:
+            hold.problems.say(f"{hold.where(n)}: {code} is in {uom} here and in {line.uom} in the stock file.")
+        line.held = _number(hold, n, "Quantity On Hand", r["Quantity On Hand"])
+        if line.held is not None and line.on_hand is not None and line.held > max(line.on_hand, Decimal(0)):
+            findings.append(Finding("hold_above_stock", HOLD, n, "", code, f"{line.held} of {line.on_hand} {line.uom}"))
+    return list(out.values())
+
+
+def _receipts(s: Sheet, findings: list[Finding]) -> list[Receipt]:
+    columns = s.columns([*RECEIPT_HEAD.values(), *OPERATION.values()])
+    _stop(s.problems)
+    head: dict[str, Any] = {}
+    seen: set[str] = set()
+    out: list[Receipt] = []
+    for n, r in _rows(s, columns):
+        ref = _text(r["Reference"])
+        if ref:
+            if ref in seen:
+                s.problems.say(f"{s.where(n)}: the transfer {ref} is there twice.")
+            seen.add(ref)
+            head = {k: _text(r[h]) for k, h in RECEIPT_HEAD.items() if k != "scheduled"}
+            head["scheduled"] = _day(s, n, "Scheduled Date", r["Scheduled Date"])
+        elif not _blank(r, (h for k, h in RECEIPT_HEAD.items() if k != "ref")):
+            s.problems.say(f"{s.where(n)}: details of a transfer without its Reference.")
+        if _blank(r, OPERATION.values()):
+            continue
+        if not head:
+            s.problems.say(f"{s.where(n)}: a material before the first transfer.")
+            continue
+        out.append(
+            Receipt(
+                n,
+                **head,
+                category=_text(r[OPERATION["category"]]),
+                code=_text(r[OPERATION["code"]]),
+                name=_text(r[OPERATION["name"]]),
+                qty=_number(s, n, OPERATION["qty"], r[OPERATION["qty"]]),
+                uom=_text(r[OPERATION["uom"]]),
+            )
+        )
+    return out
+
+
+def _references(s: Sheet) -> list[Reference]:
+    columns = s.columns(REFERENCE_HEAD.values())
+    _stop(s.problems)
+    return [
+        Reference(code, _text(r["SEC item"]), _text(r["Main Product"]))
+        for _, r in _rows(s, columns)
+        if (code := _text(r["Code"]))
+    ]
+
+
+def _categories(orders: list[Order], problems: Problems) -> None:
+    """One material stands in one category, or it could be counted in one order and left out in another (p8)."""
+    seen: dict[tuple[str, str], str] = {}
+    for o in orders:
+        for c in o.components:
+            if c.code and c.category and seen.setdefault((c.code, c.uom), c.category) != c.category:
+                problems.say(f"{c.code} is in two categories: “{seen[c.code, c.uom]}” and “{c.category}”.")

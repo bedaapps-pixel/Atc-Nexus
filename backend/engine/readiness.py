@@ -1,0 +1,154 @@
+"""Is the material there? One state for each line, the most severe of them for the order (p12)."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date
+
+from .model import SEVERITY, Finding, Inputs, Need, Order, OrderResult, Pool, Status
+from .rules import FINISHED, OPEN_STATES, SEMI_FINISHED, TOLERANCE, is_material, plain, product_code, root
+
+
+def judge(
+    inputs: Inputs,
+    orders: list[Order],
+    pools: dict[tuple[str, str], Pool],
+    needs: dict[int, list[Need]],
+    findings: list[Finding],
+) -> list[OrderResult]:
+    for pool in pools.values():
+        gap = pool.gap_to_control
+        if gap is not None and abs(gap) > TOLERANCE:
+            findings.append(
+                Finding(
+                    "incoming_differs", "receipts", pool.stock.row if pool.stock else None, "", pool.code, plain(gap)
+                )
+            )
+        for need in pool.needs:
+            need.status, need.reason = judge_line(pool, need)
+    children = linked(orders)
+    results = []
+    for o in orders:
+        family = family_of(o, children)
+        own = [n for member in family for n in needs.get(member.row, [])]
+        results.append(_order(o, family, own, inputs.cutoff, findings))
+    _identify(inputs, results)
+    return results
+
+
+def judge_line(pool: Pool, need: Need) -> tuple[Status, str]:
+    if pool.fault:
+        return Status.DATA, pool.fault
+    if need.qty <= 0:
+        return Status.READY, "zero"
+    if differs(pool, need):
+        return Status.DATA, "incoming_differs"
+    if need.overdue and need.uncovered <= 0:
+        return Status.DATA, "date_unconfirmed"  # C45
+    if need.uncovered > 0:
+        return Status.SHORT, "uncovered"
+    if need.late > 0:
+        return Status.LATE, "late"
+    if need.dated:
+        return Status.COVERED, "covered"
+    return Status.READY, "stock"
+
+
+def differs(pool: Pool, need: Need) -> bool:
+    """C43, both directions (the owner, 19 December 2026).
+
+    More receipts than the control: whoever counts on a receipt. Fewer: whoever is short, late or waits for an
+    overdue one, because the missing part may be theirs.
+    """
+    gap = pool.gap_to_control
+    if gap is None or abs(gap) <= TOLERANCE:
+        return False
+    if gap > 0:
+        return bool(need.overdue or need.dated)
+    return bool(need.uncovered > 0 or need.late > 0 or need.overdue)
+
+
+def linked(orders: list[Order]) -> dict[int, list[Order]]:
+    """The orders that make a part for another one (p13). The sales line alone is no proof."""
+    by_ref = {o.ref: o for o in orders}
+    children: dict[int, list[Order]] = defaultdict(list)
+    for child in orders:
+        parent = by_ref.get(child.source)
+        if parent is None or parent is child or root(child.category) != SEMI_FINISHED:
+            continue
+        if not child.so_line or child.so_line != parent.so_line:
+            continue
+        code = product_code(child.product)
+        if code and any(
+            c.code == code and root(c.category) == SEMI_FINISHED and (c.qty or 0) > 0 for c in parent.components
+        ):
+            children[parent.row].append(child)
+    return children
+
+
+def family_of(order: Order, children: dict[int, list[Order]]) -> list[Order]:
+    """The order, then every order below it, each once even when the links go round."""
+    out, seen = [order], {order.row}
+    for member in out:
+        for child in children.get(member.row, ()):
+            if child.row not in seen:
+                seen.add(child.row)
+                out.append(child)
+    return out
+
+
+def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findings: list[Finding]) -> OrderResult:
+    """The materials of the order and of the parts that are made for it. Each keeps its own Start."""
+    if not o.components:  # C11
+        findings.append(Finding("no_components", "orders", o.row, o.ref, detail=o.product))
+        return OrderResult(o, Status.DATA, needs, reasons=["no_components"])
+    if o.start is None:
+        return OrderResult(o, Status.DATA, needs, reasons=["no_start"])
+    asked = [n for n in needs if n.qty > 0]
+    lost = any(
+        is_material(c.category) and (m.start is None or c.qty is None or not c.code or not c.uom)
+        for m in family
+        for c in m.components
+    )
+    if not asked and not lost:
+        return OrderResult(o, Status.NONE, needs)
+    status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)
+    reasons = sorted({n.reason for n in asked if n.status not in (Status.READY, Status.COVERED)})
+    if lost:
+        status, reasons = Status.DATA, ["line_unread", *reasons]
+    r = OrderResult(o, status, needs, reasons=reasons)
+    # A date is promised only when every line has one (p12, "Readiness dates").
+    if status in (Status.READY, Status.COVERED, Status.LATE):
+        r.ready = max((n.last_usable or cutoff for n in asked), default=cutoff)
+        # A past Start that stock covers today: how late it was is not known.
+        past_from_stock = o.start < cutoff and not any(n.dated for n in asked)
+        r.late_days = None if past_from_stock else max(0, (r.ready - o.start).days)
+    return r
+
+
+def _identify(inputs: Inputs, results: list[OrderResult]) -> None:
+    """SEC item and product group (p13). They name an order and never change a quantity."""
+    secs: dict[str, set[str]] = defaultdict(set)
+    groups: dict[str, set[str]] = defaultdict(set)
+    for ref in inputs.references:
+        if ref.sec and ref.sec != "-":
+            secs[ref.code].add(ref.sec)
+        if ref.group and ref.group != "-":
+            groups[ref.code].add(ref.group)
+    by_line: dict[str, set[str]] = defaultdict(set)
+    groups_by_line: dict[str, set[str]] = defaultdict(set)
+    for r in results:
+        if r.order.so_line and root(r.order.category) == FINISHED and r.order.state in OPEN_STATES:
+            code = product_code(r.order.product)
+            by_line[r.order.so_line] |= secs.get(code, set())
+            groups_by_line[r.order.so_line] |= groups.get(code, set())
+    for r in results:
+        code = product_code(r.order.product)
+        direct = secs.get(code, set())
+        found = direct or by_line.get(r.order.so_line, set())
+        if len(found) == 1:
+            r.sec, r.sec_from = next(iter(found)), "direct" if direct else "sales_line"
+        elif found:
+            r.sec_from = "ambiguous"
+        group = groups.get(code) or groups_by_line.get(r.order.so_line, set())
+        r.group = next(iter(group)) if len(group) == 1 else ""

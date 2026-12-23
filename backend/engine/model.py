@@ -1,0 +1,223 @@
+"""What the calculation reads and what it gives back. Quantities are always Decimal, as Odoo exported them."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+from enum import StrEnum
+
+ZERO = Decimal(0)
+
+
+class Status(StrEnum):
+    """The state of a line or an order, the most severe first (p12)."""
+
+    DATA = "data"
+    SHORT = "short"
+    LATE = "late"
+    COVERED = "covered"
+    READY = "ready"
+    NONE = "none"  # the order has components, but none that is a raw material or a consumable
+
+
+SEVERITY = {s: i for i, s in enumerate(Status)}
+
+
+class Fault(StrEnum):
+    """Why the coverage of one material cannot be worked out."""
+
+    NO_STOCK = "no_stock"
+    UNIT = "unit"
+    STOCK_VALUE = "stock_value"
+    SAME_RANK = "same_rank"
+    NO_RANK = "no_rank"
+
+
+@dataclass(slots=True)
+class Finding:
+    """Something in the files a person should know. `row` is the row in the workbook."""
+
+    kind: str
+    role: str
+    row: int | None = None
+    ref: str = ""
+    code: str = ""
+    detail: str = ""
+
+
+@dataclass(slots=True)
+class Component:
+    row: int
+    code: str
+    name: str
+    category: str
+    uom: str
+    qty: Decimal | None
+    bom: str = ""  # the code in the BoM columns: compared, never used
+
+
+@dataclass(slots=True)
+class Order:
+    row: int
+    ref: str
+    category: str
+    product: str
+    start: date | None
+    state: str
+    qty: Decimal | None
+    uom: str
+    so_line: str
+    source: str
+    components: list[Component] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class Stock:
+    row: int
+    code: str
+    name: str
+    category: str
+    uom: str
+    on_hand: Decimal | None
+    incoming: Decimal | None
+    held: Decimal | None = ZERO  # None: the hold file names the code without a quantity
+
+
+@dataclass(slots=True)
+class Receipt:
+    row: int
+    ref: str
+    source: str
+    destination: str
+    po: str
+    scheduled: date | None
+    status: str
+    supplier: str
+    country: str
+    category: str
+    code: str
+    name: str
+    qty: Decimal | None
+    uom: str
+    # Worked out by the calculation
+    usable: date | None = None
+    overdue: bool = False
+    counted: bool = False
+    why_not: str = ""
+    left: Decimal = ZERO
+
+
+@dataclass(slots=True)
+class Reference:
+    code: str
+    sec: str
+    group: str
+
+
+@dataclass(slots=True)
+class Inputs:
+    cutoff: date
+    orders: list[Order]
+    stock: list[Stock]
+    receipts: list[Receipt]
+    references: list[Reference] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class Need:
+    """One component line of one open order, after the supply was given out."""
+
+    order: Order
+    component: Component
+    from_stock: Decimal = ZERO
+    overdue: list[tuple[Receipt, Decimal]] = field(default_factory=list)
+    dated: list[tuple[Receipt, Decimal]] = field(default_factory=list)
+    uncovered: Decimal = ZERO
+    status: Status = Status.DATA
+    reason: str = ""
+
+    @property
+    def qty(self) -> Decimal:
+        return self.component.qty or ZERO
+
+    @property
+    def start(self) -> date:
+        assert self.order.start
+        return self.order.start
+
+    @property
+    def from_overdue(self) -> Decimal:
+        return sum((q for _, q in self.overdue), ZERO)
+
+    @property
+    def from_dated(self) -> Decimal:
+        return sum((q for _, q in self.dated), ZERO)
+
+    @property
+    def last_usable(self) -> date | None:
+        return max((r.usable for r, _ in self.dated if r.usable), default=None)
+
+    def dated_by(self, day: date) -> Decimal:
+        return sum((q for r, q in self.dated if r.usable and r.usable <= day), ZERO)
+
+    @property
+    def late(self) -> Decimal:
+        """The part that has a date, and the date is after the Start: what is to be brought forward (p14)."""
+        return self.from_dated - self.dated_by(self.start)
+
+
+@dataclass(slots=True)
+class Pool:
+    """One material in one unit: its stock, its receipts and everyone who asks for it, in the order they are served."""
+
+    code: str
+    uom: str
+    name: str = ""
+    category: str = ""
+    stock: Stock | None = None
+    fault: Fault | None = None
+    needs: list[Need] = field(default_factory=list)
+    receipts: list[Receipt] = field(default_factory=list)
+    unread: int = 0  # lines of this code whose quantity, unit or Start is missing
+
+    @property
+    def opening(self) -> Decimal | None:
+        """Usable stock at the cutoff: on hand less held, never below zero (C14, C29)."""
+        if self.fault in (Fault.NO_STOCK, Fault.UNIT, Fault.STOCK_VALUE) or not self.stock:
+            return None
+        return max(ZERO, (self.stock.on_hand or ZERO) - (self.stock.held or ZERO))
+
+    @property
+    def received(self) -> Decimal:
+        return sum((r.qty or ZERO for r in self.receipts), ZERO)
+
+    @property
+    def gap_to_control(self) -> Decimal | None:
+        """Receipts less the Incoming column of the stock report. A check only, never supply (C43)."""
+        if not self.stock or self.stock.incoming is None:
+            return None
+        return self.received - self.stock.incoming
+
+
+@dataclass(slots=True)
+class OrderResult:
+    order: Order
+    status: Status
+    needs: list[Need]
+    ready: date | None = None
+    late_days: int | None = None
+    reasons: list[str] = field(default_factory=list)
+    sec: str = ""
+    sec_from: str = "unassigned"  # direct, sales_line, ambiguous, unassigned
+    group: str = ""
+
+
+@dataclass(slots=True)
+class Plan:
+    cutoff: date
+    pools: dict[tuple[str, str], Pool]
+    orders: list[OrderResult]
+    receipts: list[Receipt]
+    findings: list[Finding]
