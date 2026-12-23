@@ -187,10 +187,10 @@ try {
 
   console.log("Overview");
   await owner.getByRole("link", { name: "Overview" }).click();
-  const figures = owner.getByRole("list", { name: "Key figures" });
-  await see(figures, "the key figures are listed");
+  const figures = owner.getByRole("list", { name: "Orders by readiness" });
+  await see(owner.getByRole("list", { name: "What to do first" }), "the first steps are listed");
   await owner.screenshot({ path: `${SHOTS}/overview-light.png`, fullPage: true });
-  const figure = figures.getByRole("link", { name: /Ready now/ });
+  const figure = figures.getByRole("link", { name: /ready now/ });
   const readyOrders = Number((await figure.innerText()).match(/\d+/)[0]);
   await figure.click();
   await owner.waitForURL(/mo-readiness.*status=ready_now/);
@@ -198,7 +198,7 @@ try {
   await owner.locator("tbody tr").first().waitFor();
   ok(readyOrders > 0 && (await owner.locator("tbody tr").count()) === readyOrders, `the figure opens exactly its ${readyOrders} orders`);
   await eng.goto(`${BASE}/`);
-  await see(eng.getByRole("list", { name: "Key figures" }), "every user has the Overview");
+  await see(eng.getByRole("list", { name: "What to do first" }), "every user has the Overview");
   await eng.screenshot({ path: `${SHOTS}/overview-dark.png`, fullPage: true });
 
   console.log("Search, favorites and quick filters");
@@ -226,8 +226,8 @@ try {
   await owner.keyboard.press("Escape");
   await owner.goto(`${BASE}/`);
   await see(owner.getByRole("heading", { name: "My favorites" }), "and listed on the Overview");
-  const quick = owner.getByRole("list", { name: "Action center" }).getByRole("link", { name: /^One blocking material/ });
-  const waiting = Number((await quick.innerText()).match(/\d+/)[0]);
+  const quick = owner.getByRole("list", { name: "What to do first" }).getByRole("link", { name: /One blocking material/ });
+  const waiting = Number((await quick.innerText()).match(/(\d+)\s+orders?/)[1]);
   await quick.click();
   await owner.waitForURL(/one_blocker=1/);
   await owner.getByRole("columnheader", { name: /Remaining material/ }).waitFor();
@@ -384,6 +384,7 @@ try {
   ok(true, "deactivated user is returned to sign-in");
 
   console.log("Activity log");
+  await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Users & Permissions" }).click();
   await owner.getByRole("link", { name: "Activity Log" }).click();
   await owner.getByRole("cell", { name: "Account deactivated" }).waitFor();
   await see(owner.getByRole("cell", { name: "Sign in" }).first(), "sign-ins are recorded");
@@ -437,7 +438,7 @@ try {
   await owner.getByRole("dialog").getByRole("button", { name: "Create task" }).click();
   await owner.getByRole("dialog", { name: "New task" }).waitFor();
   await owner.goBack();
-  await owner.getByRole("list", { name: "Key figures" }).waitFor();
+  await owner.getByRole("list", { name: "What to do first" }).waitFor();
   await owner.goForward();
   await owner.locator("tbody button").first().click();
   await owner.getByRole("dialog").getByRole("button", { name: "Create task" }).waitFor();
@@ -461,7 +462,7 @@ try {
   await mobile.screenshot({ path: `${SHOTS}/data-center-mobile.png`, fullPage: true });
 
   await mobile.goto(`${BASE}/`);
-  await see(mobile.getByRole("list", { name: "Key figures" }), "the Overview works on a phone");
+  await see(mobile.getByRole("list", { name: "What to do first" }), "the Overview works on a phone");
   ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and fits its width");
   await mobile.screenshot({ path: `${SHOTS}/overview-mobile.png`, fullPage: true });
   for (const path of ["material-plan", "overlap-review", "shortages", "procurement", "tasks", "reports", "material-plan?scope=stock_only", "data-center", "data-center/quality", "data-center/history", "exclusions", "admin/users", "admin/activity", "settings", "settings/errors"]) {
@@ -521,6 +522,7 @@ try {
   await owner.goto(`${BASE}/settings`);
   await owner.route(/assets\/ActivityPage/, (r) => r.fulfill({ status: 404, body: "" }), { times: 1 });
   await owner.route("**/index.html", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<script src=/assets/index-newer.js>" }), { times: 1 });
+  await owner.getByRole("button", { name: "Activity Log" }).click();
   await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Activity Log" }).click();
   await see(owner.getByRole("cell", { name: "Error resolved" }), "a screen whose file is gone loads after one reload");
 

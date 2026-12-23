@@ -100,6 +100,7 @@ export function ProcurementPage() {
       <Workspace>
         <FilterBar
           {...filters.bar(KEYS, MORE)}
+          few
           more={
             <>
               <MultiSelect label="Category" options={facets.data?.categories ?? []} value={filters.all("category")} onChange={(category) => filters.set({ category })} />

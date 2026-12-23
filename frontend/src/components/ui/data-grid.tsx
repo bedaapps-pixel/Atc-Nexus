@@ -400,7 +400,7 @@ function ColumnMenu<T>({ columns, isHidden, saved, save }: { columns: GridColumn
     <Popover.Root>
       <Popover.Trigger asChild>
         <Button variant="ghost">
-          <Columns3 /> Columns
+          <Columns3 /> <span className="max-sm:sr-only">Columns</span>
         </Button>
       </Popover.Trigger>
       <Popover.Portal>

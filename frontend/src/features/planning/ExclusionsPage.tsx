@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
-import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { Card, ErrorState, Spinner } from "@/components/ui/states";
 import { PageBody, PageHeader } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
 import { type Exclusion, type Method, useAddExclusions, useCandidates, useExclusions, useFacets, useRemoveExclusion } from "./api";
@@ -48,7 +48,7 @@ export function ExclusionsPage() {
       )}
       <Card>
         <h2 className="px-4 pb-2 pt-3 text-sm font-semibold">Excluded now ({active.length})</h2>
-        {active.length === 0 ? <EmptyState title="Nothing is excluded">Every planned material counts towards readiness.</EmptyState> : (
+        {active.length === 0 ? <p className="px-4 pb-3 text-[13px] text-muted">Nothing is excluded: every planned material counts towards readiness.</p> : (
           <MiniTable<Exclusion> bare caption="Excluded now" rows={active} rowKey={(e) => String(e.id)} columns={[
             { header: "Material", cell: (e) => <>{e.code}<p className="text-xs text-muted">{e.name}</p></> },
             { header: "Category", cell: (e) => e.category || "—" },

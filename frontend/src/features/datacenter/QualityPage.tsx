@@ -17,6 +17,7 @@ export function QualityPage() {
   if (active.isPending || viewing === null) return <Card><Spinner /></Card>;
   if (viewing === 0 || !active.data?.batch) return <NoData title="No published data" />;
   const counts = summary.data?.summary ?? [];
+  const severity = (key: string) => ({ on: filters.severity === key, onToggle: () => onChange("severity", filters.severity === key ? "" : key) });
 
   return (
     <div className="space-y-4">
@@ -26,8 +27,8 @@ export function QualityPage() {
       </p>
       <Figures
         items={[
-          { label: "Critical", value: countIssues(counts, "critical"), tone: "text-danger" },
-          { label: "Warnings", value: countIssues(counts, "warning"), tone: "text-warning" },
+          { label: "Critical", value: countIssues(counts, "critical"), tone: "text-danger", ...severity("critical") },
+          { label: "Warnings", value: countIssues(counts, "warning"), tone: "text-warning", ...severity("warning") },
           { label: "Line data issues", value: active.data.batch.summary.line_issues ?? 0 },
           { label: "Receipt issues", value: active.data.batch.summary.receipt_issues ?? 0 },
         ]}
