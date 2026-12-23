@@ -51,7 +51,15 @@ async function account(page: Page) {
 async function theme(page: Page, name: "Light" | "Dark") {
   await account(page);
   await page.getByRole("menuitem", { name }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", name.toLowerCase());
+  await closed(page);
 }
+/** The menu of a phone. The first Escape closes the hint of the button that has the focus. */
+const closed = (page: Page) =>
+  expect(async () => {
+    if (await page.locator(".hd-drawer").count()) await page.keyboard.press("Escape");
+    expect(await page.locator(".hd-drawer").count()).toBe(0);
+  }).toPass({ timeout: 8000 });
 
 test.describe.configure({ mode: "serial" });
 let page: Page;
@@ -187,14 +195,15 @@ test("works on a phone", async () => {
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
   await picture(page, "10-phone-material");
   await theme(page, "Dark");
-  if (await page.getByRole("dialog").isVisible()) await page.keyboard.press("Escape");
+  console.log(`${Date.now() % 1e6} before 11-phone-material-dark`);
   await picture(page, "11-phone-material-dark");
   await readable(page, "phone, dark");
   await page.goto("/data");
   await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
+  console.log(`${Date.now() % 1e6} before 12-phone-data-dark`);
   await picture(page, "12-phone-data-dark");
   await theme(page, "Light");
-  if (await page.getByRole("dialog").isVisible()) await page.keyboard.press("Escape");
+  console.log(`${Date.now() % 1e6} before 13-phone-data`);
   await picture(page, "13-phone-data");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/materials");
