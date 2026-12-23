@@ -320,7 +320,10 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await page.getByRole("button", { name: "Drop the upload" }).click();
   await page.goto("/materials?view=wait");
   await expect(page.getByText("+1", { exact: true }).first()).toBeVisible();
-  expect((await page.getByText("+1", { exact: true }).first().boundingBox())!.height).toBeLessThan(26); // one line
+  const more = page.getByText("+1", { exact: true }).first();
+  const [sign, cell] = [(await more.boundingBox())!, (await page.locator("td, [role=cell], [role=gridcell]").filter({ has: more }).first().boundingBox())!];
+  expect(sign.height).toBeLessThan(26); // one line
+  expect(sign.x + sign.width).toBeLessThanOrEqual(cell.x + cell.width + 0.5); // and whole
   await picture(page, "30b-phone-waits-dark");
   await page.goto("/materials");
   await page.getByRole("button", { name: /filter/i }).first().click();

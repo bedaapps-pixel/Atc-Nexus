@@ -28,7 +28,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   const active = plan.published.find((b) => b.inUse);
   const ready = user.mayPublish && plan.upload?.state === "ready" ? plan.upload : null;
   const cutoff = draft.cutoff ?? null;
-  // What is open belongs to these files, and closes with them, whoever took them away.
+  // What is open closes when the upload in sight goes or another takes its place, whoever did it.
   const [filesOf, setFilesOf] = useState(ready?.id);
   if (filesOf !== ready?.id) {
     setFilesOf(ready?.id);

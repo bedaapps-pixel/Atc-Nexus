@@ -760,6 +760,7 @@ describe("Review 1", () => {
     at({ upload: { ...mine, state: "ready", until } });
     fireEvent.focus(window);
     await screen.findByText("1", { selector: "nav *" });
+    await new Promise((r) => setTimeout(r, 150)); // a message comes a moment after the count
     expect(screen.queryByText(/new files are worked out/)).toBeNull();
   });
   it("T049: with a plan in use too, the findings and their filter end with the files", async () => {
