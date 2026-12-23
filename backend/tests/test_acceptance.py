@@ -17,6 +17,7 @@ from engine.workbooks import Refused, read_batch
 from tests.make import (
     CUTOFF,
     WIRE,
+    book,
     fixture,
     line,
     need,
@@ -606,3 +607,64 @@ def test_t028_a_transfer_that_is_over_is_not_called_unready():
     p = run([order("MO/1", day(3), 9)], [stock(0)], lots)
     assert [r.why_not for r in lots] == ["closed", "closed", "not_ready", "not_ready", "not_ready"]
     assert [f.detail or f.kind for f in p.findings if f.kind.startswith("receipt")] == ["Name of RM-01"]
+
+
+def why_not_taken(**change) -> str:
+    with pytest.raises(Refused) as e:
+        read_batch(uploads(fixture(**change)), DEC)
+    return "\n".join(e.value.problems)
+
+
+def test_t029_nothing_on_quality_hold_is_a_good_hold_file():
+    p = plan(read_batch(uploads(fixture(hold=[])), DEC).inputs)
+    assert pool(p).opening == 12
+    assert "orders.xlsx is empty" in why_not_taken(orders=[])
+
+
+def test_t029_everything_that_is_wrong_is_said_at_once():
+    said = why_not_taken(
+        orders=[order_row("P/MO/1", "soon", 5)],
+        stock=[stock_row("RM-01", "many", 6), stock_row("RM-02", 0)],
+        receipts=[receipt_row("IN/1", "never", 5)],
+    )
+    for part in ("“soon” in “Start”", "“many” in “Quantity On Hand”", "“never” in “Scheduled Date”"):
+        assert part in said, said
+
+
+def test_t029_a_held_code_that_is_not_in_stock_is_named():
+    stocks = [stock_row("RM-01", 12, 6), stock_row("RM-02", 0), stock_row("RM-03", 0)]
+    said = why_not_taken(stock=stocks, hold=[stock_row("RM-01", 2), stock_row("RM-77", 1)])
+    assert said == "hold.xlsx, row 3: RM-77 is held, and is not in the stock file."
+
+
+def test_t029_a_damaged_file_and_a_file_with_formulas_are_named_and_not_called_missing():
+    files = fixture()
+    data = bytearray(files["orders"])
+    middle = data.index(b"xl/worksheets/sheet1.xml") + 60
+    data[middle : middle + 40] = bytes(40)
+    with pytest.raises(Refused) as e:
+        read_batch(uploads(files | {"orders": bytes(data)}), DEC)
+    assert e.value.problems == ["orders.xlsx is not an Excel file (.xlsx) that can be opened."]
+    with pytest.raises(Refused) as e:
+        read_batch(
+            uploads(files | {"orders": book(["Reference", "Components/Real Quantity"], [{}, {}], formula="A3")}), DEC
+        )
+    assert [p for p in e.value.problems if "missing" in p] == []
+
+
+def test_t029_numbers_and_days_that_cannot_be_are_refused_with_their_row():
+    assert "orders.xlsx, row 2" in why_not_taken(orders=[order_row("P/MO/1", day(3), 1e20)])
+    assert "receipts.xlsx, row 2" in why_not_taken(receipts=[receipt_row("IN/1", date(9999, 12, 28), 5)])
+    assert "orders.xlsx, row 2: “#N/A”" in why_not_taken(orders=[order_row("P/MO/1", day(3), "#N/A")])
+
+
+def test_t029_an_orders_file_without_its_quantity_column_is_known_as_the_orders_file():
+    from tests.make import ORDER_COLUMNS
+
+    files = fixture()
+    files["orders"] = book(
+        [c for c in ORDER_COLUMNS if c != "Components/Real Quantity"], [order_row("P/MO/1", day(3), 5)]
+    )
+    with pytest.raises(Refused) as e:
+        read_batch(uploads(files), DEC)
+    assert e.value.problems == ["orders.xlsx: the column “Components/Real Quantity” is missing."]

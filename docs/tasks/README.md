@@ -31,8 +31,8 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T026](T026-no-day-in-the-past.md) | Nobody is asked for a day that has passed | Done | Before: the day asked for could be long past. After: a day only when it is still to come, and otherwise “as soon as possible, for an order of …”. |
 | [T027](T027-same-material.md) | An address means the same material tomorrow | Done | Before: after a plan with one code more, another material stood in the open panel. After: the address holds the code and the unit, a material that is gone says so, and nothing old stands under a period that could not be read. |
 | [T028](T028-words.md) | Every sentence is true, and one thing has one name | Done | Before: the sentences the reviewers named were untrue. After: each says what the calculation knows; deliveries are called deliveries everywhere, and a transfer that is over is not called unready. |
-| [T029](T029-files-that-say-what-is-wrong.md) | Files that are refused say what to put right, all at once | Ready | |
-| [T030](T030-table-that-fits.md) | The table shows what the person came for | Waits for T029 | |
+| [T029](T029-files-that-say-what-is-wrong.md) | Files that are refused say what to put right, all at once | Done | Before: a hold file with nothing in it stopped every upload, and the other faults were as the reviewers said. After: everything that is wrong is said in one answer, with the file and the row; numbers above 1,000,000,000,000, days outside 2000 to 2099 and cells with an error are refused by their row or file. |
+| [T030](T030-table-that-fits.md) | The table shows what the person came for | Ready | |
 | [T031](T031-pages-that-keep-up.md) | The pages keep up with the person | Waits for T030 | |
 | [T032](T032-release-that-tells-the-truth.md) | The release tells the truth, and the way back is real | Waits for T031 | |
 | [T033](T033-tests-that-test.md) | The tests test what their names say | Waits for T032 | |

@@ -13,4 +13,6 @@ A hold file with nothing on hold stopped every upload. Some faults came to light
 `test_t029_…`, `pages.test.tsx`
 
 ## Built
-Not yet.
+Before: a hold file with nothing in it stopped every upload, and the other faults were as the reviewers said. After: everything that is wrong is said in one answer, with the file and the row; numbers above 1,000,000,000,000, days outside 2000 to 2099 and cells with an error are refused by their row or file.
+
+Seven server tests and one page test failed before and pass now. The company's own files read as before, and every figure is the same.

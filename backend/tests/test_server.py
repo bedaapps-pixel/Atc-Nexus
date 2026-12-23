@@ -517,3 +517,10 @@ def test_t023_files_older_than_the_plan_in_use_are_not_published():
     post(c, f"/api/plans/{later.pk}/use", revision=3)
     assert post(c, f"/api/uploads/{batch.pk}/publish", revision=4).json()["code"] == "cutoff"
     assert Site.objects.get().active_id == later.pk
+
+
+def test_t029_more_files_than_five_get_an_answer():
+    c = person()
+    files = {f"{k}{i}": v for i in range(3) for k, v in fixture().items()}
+    r = send(c, files)
+    assert r.status_code == 400 and r.json()["code"] == "files"

@@ -6,6 +6,7 @@ import hashlib
 import io
 import re
 import zipfile
+import zlib
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -20,6 +21,8 @@ from .rules import product_code
 MAX_FILE = 32 * 1024 * 1024
 MAX_OPENED = 300 * 1024 * 1024
 MOST_PROBLEMS = 40
+MOST = Decimal(10) ** 12  # no factory orders more of anything: it is a slip or a damaged cell
+YEARS = range(2000, 2100)
 
 ORDERS, STOCK, HOLD, RECEIPTS, REFERENCE = "orders", "stock", "hold", "receipts", "reference"
 ROLES = (ORDERS, STOCK, HOLD, RECEIPTS, REFERENCE)
@@ -129,15 +132,16 @@ class Sheet:
     def where(self, row: int) -> str:
         return f"{self.name}, row {row}"
 
-    def columns(self, wanted: Iterable[str]) -> dict[str, int]:
-        out = {}
+    def columns(self, wanted: Iterable[str]) -> dict[str, int] | None:
+        """Where each stands. None when one is not there, so that the other files are still read and told about."""
+        wanted, out = list(wanted), {}
         for head in wanted:
             n = self.heads.count(head)
             if n != 1:
                 self.problems.say(f"{self.name}: the column “{head}” is {'missing' if n == 0 else 'there twice'}.")
             else:
                 out[head] = self.heads.index(head)
-        return out
+        return out if len(out) == len(wanted) else None
 
 
 def read_batch(files: list[Upload], cutoff: date, reference: Upload | None = None) -> Batch:
@@ -170,6 +174,7 @@ def _stop(problems: Problems) -> None:
 # ------------------------------------------------------------------ the file
 
 _FORMULA = re.compile(rb"<f[ >/]")
+_ERROR = re.compile(rb'<c [^>]*t="e"')
 
 
 def _open(f: Upload, problems: Problems) -> Sheet | None:
@@ -182,19 +187,24 @@ def _open(f: Upload, problems: Problems) -> Sheet | None:
                 problems.say(f"{f.name} is too large when opened.")
                 return None
             pages = [i for i in z.infolist() if re.fullmatch(r"xl/worksheets/[^/]+\.xml", i.filename)]
-            formula = any(_FORMULA.search(z.read(i)) for i in pages)
+            texts = [z.read(i) for i in pages]
+            formula, error = (any(p.search(t) for t in texts) for p in (_FORMULA, _ERROR))
+            del texts
         book = CalamineWorkbook.from_filelike(io.BytesIO(f.data))
         if len(book.sheet_names) != 1:
             problems.say(f"{f.name} has {len(book.sheet_names)} sheets. An Odoo export has one.")
             return None
         table = book.get_sheet_by_index(0).to_python(skip_empty_area=False)
-    except (zipfile.BadZipFile, CalamineError, KeyError, ValueError, OSError):
+    except (zipfile.BadZipFile, zlib.error, CalamineError, KeyError, ValueError, OSError, EOFError, RuntimeError):
         problems.say(f"{f.name} is not an Excel file (.xlsx) that can be opened.")
         return None
     if formula:
         problems.say(f"{f.name} has formulas. Send the file as Odoo exported it.")
         return None
-    if len(table) < 2:
+    if error:
+        problems.say(f"{f.name} has a cell with an error in it, such as #N/A.")
+        return None
+    if not table:
         problems.say(f"{f.name} is empty.")
         return None
     heads = [" ".join(str(h).split()) for h in table[0]]
@@ -202,44 +212,46 @@ def _open(f: Upload, problems: Problems) -> Sheet | None:
 
 
 def _roles(sheets: list[Sheet], problems: Problems) -> dict[str, Sheet]:
-    """By what is in them, never by their names (p5)."""
+    """By what is in them, never by their names (p5). A missing column is told later, with the file it is missing in."""
     found: dict[str, list[Sheet]] = {r: [] for r in ROLES}
+    known = not problems  # a file that could not be opened may be the one that seems to be missing
     for s in sheets:
-        heads = set(s.heads)
-        if "Components/Real Quantity" in heads:
+        if any(h.startswith("Components/") for h in s.heads):
             found[ORDERS].append(s)
-        elif "Operations/Quantity" in heads:
+        elif any(h.startswith("Operations/") for h in s.heads):
             found[RECEIPTS].append(s)
-        elif {"Code", "SEC item", "Odoo_Category"} <= heads:
+        elif {"SEC item", "Odoo_Category"} & set(s.heads):
             found[REFERENCE].append(s)
-        elif {"Internal Reference", "Quantity On Hand"} <= heads:
+        elif {"Internal Reference", "Quantity On Hand"} & set(s.heads):
             found[STOCK].append(s)
         else:
+            known = False
             problems.say(f"{s.name} is not one of the five files. Its columns are not known.")
-    pair = found[STOCK]
-    if len(pair) == 2:
-        codes = [set(_codes(s)) for s in pair]
-        if codes[1] < codes[0]:
-            found[STOCK], found[HOLD] = [pair[0]], [pair[1]]
-        elif codes[0] < codes[1]:
-            found[STOCK], found[HOLD] = [pair[1]], [pair[0]]
-        else:
+    if len(pair := found[STOCK]) == 2:
+        # The hold is a part of the stock. A held code that the stock does not have is told by its row (_stock).
+        whole, part = sorted(pair, key=lambda s: -len(_codes(s)))
+        if len(_codes(whole)) == len(_codes(part)):
             problems.say(
-                f"{pair[0].name} and {pair[1].name} look alike, and neither holds only a part of the other’s "
-                "materials. One must be the whole stock and the other only the quality hold (HM01)."
+                f"{pair[0].name} and {pair[1].name} look alike: they hold the same number of materials. "
+                "One must be the whole stock and the other only the quality hold (HM01)."
             )
             return {}
+        found[STOCK], found[HOLD] = [whole], [part]
     for role in ROLES:
         if len(found[role]) > 1:
             problems.say(f"{NAMES[role]}: {len(found[role])} files. Send one.")
-        elif not found[role] and role != REFERENCE:
+        elif not found[role] and role != REFERENCE and known:
             problems.say(f"{NAMES[role]}: the file is missing.")
+        elif found[role] and role != HOLD and not found[role][0].rows:
+            problems.say(f"{found[role][0].name} is empty.")
     return {role: s[0] for role, s in found.items() if s}
 
 
-def _codes(s: Sheet) -> Iterator[str]:
+def _codes(s: Sheet) -> set[str]:
+    if "Internal Reference" not in s.heads:
+        return set()
     i = s.heads.index("Internal Reference")
-    return (c for r in s.rows if (c := _text(r[i])))
+    return {c for r in s.rows if (c := _text(r[i]))}
 
 
 # ------------------------------------------------------------------ the values
@@ -259,10 +271,10 @@ def _number(s: Sheet, row: int, head: str, v: Any, *, negative: bool = False) ->
         # Fifteen digits is all that Excel keeps. What stands after them (60.00000000000001) is the noise of a
         # binary number, not a quantity of Odoo's, and it would make a shortage out of nothing.
         q = Decimal(format(v, ".15g") if isinstance(v, float) else str(v).strip())
-        if not q.is_finite() or isinstance(v, bool):
+        if not q.is_finite() or isinstance(v, bool) or abs(q) > MOST:
             raise InvalidOperation
     except InvalidOperation:
-        s.problems.say(f"{s.where(row)}: “{v}” in “{head}” is not a number.")
+        s.problems.say(f"{s.where(row)}: “{v}” in “{head}” is not a number that can be used.")
         return None
     if q < 0 and not negative:
         s.problems.say(f"{s.where(row)}: “{head}” is below zero ({v}).")
@@ -274,15 +286,14 @@ def _day(s: Sheet, row: int, head: str, v: Any) -> date | None:
     """None when the cell is empty. The hour is dropped (C17)."""
     if v == "" or v is None:
         return None
-    if isinstance(v, datetime):
-        return v.date()
-    if isinstance(v, date):
-        return v
     try:
-        return datetime.fromisoformat(str(v).strip()).date()
+        day = v if isinstance(v, date) else datetime.fromisoformat(str(v).strip())
+        if day.year not in YEARS:
+            raise ValueError
     except ValueError:
-        s.problems.say(f"{s.where(row)}: “{v}” in “{head}” is not a date.")
+        s.problems.say(f"{s.where(row)}: “{v}” in “{head}” is not a date that can be used.")
         return None
+    return day.date() if isinstance(day, datetime) else day
 
 
 def _rows(s: Sheet, columns: dict[str, int]) -> Iterator[tuple[int, dict[str, Any]]]:
@@ -298,8 +309,8 @@ def _blank(r: dict[str, Any], heads: Iterable[str]) -> bool:
 
 
 def _orders(s: Sheet) -> list[Order]:
-    columns = s.columns([*ORDER_HEAD.values(), *ORDER_EXTRA, *COMPONENT.values()])
-    _stop(s.problems)
+    if (columns := s.columns([*ORDER_HEAD.values(), *ORDER_EXTRA, *COMPONENT.values()])) is None:
+        return []
     head_cells = [*(h for k, h in ORDER_HEAD.items() if k != "ref"), *ORDER_EXTRA]
     out: list[Order] = []
     seen: set[str] = set()
@@ -348,7 +359,8 @@ def _orders(s: Sheet) -> list[Order]:
 def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
     columns = s.columns([*STOCK_HEAD.values(), *STOCK_INCOMING.values()])
     held_columns = hold.columns(STOCK_HEAD.values())
-    _stop(s.problems)
+    if columns is None or held_columns is None:
+        return []
     out: dict[str, Stock] = {}
     for n, r in _rows(s, columns):
         if _blank(r, columns):
@@ -396,8 +408,8 @@ def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
 
 
 def _receipts(s: Sheet) -> list[Receipt]:
-    columns = s.columns([*RECEIPT_HEAD.values(), *OPERATION.values()])
-    _stop(s.problems)
+    if (columns := s.columns([*RECEIPT_HEAD.values(), *OPERATION.values()])) is None:
+        return []
     head: dict[str, Any] = {}
     seen: set[str] = set()
     out: list[Receipt] = []
@@ -431,8 +443,8 @@ def _receipts(s: Sheet) -> list[Receipt]:
 
 
 def _references(s: Sheet) -> list[Reference]:
-    columns = s.columns(REFERENCE_HEAD.values())
-    _stop(s.problems)
+    if (columns := s.columns(REFERENCE_HEAD.values())) is None:
+        return []
     return [
         Reference(code, _text(r["SEC item"]), _text(r["Main Product"]))
         for _, r in _rows(s, columns)

@@ -17,6 +17,7 @@ const WORKING = ["waiting", "working"];
 export function DataView({ plan, user, onStop, onChange }: Props) {
   const [kind, setKind] = useState<string | null>(null);
   const { busy, fault, act: run } = useAct(onStop);
+  const [draft, setDraft] = useState<Draft>({ files: [], cutoff: plan.upload?.cutoff ?? plan.today });
   const toast = useToast();
   const active = plan.published.find((b) => b.inUse);
   const waits = !!plan.upload && WORKING.includes(plan.upload.state);
@@ -34,8 +35,10 @@ export function DataView({ plan, user, onStop, onChange }: Props) {
             <NewFiles
               plan={plan}
               busy={busy}
-              onSend={(files, cutoff) => act(() => upload(files, cutoff), "The files are there. Nexus works them out.")}
-              onPublish={(b) => act(() => publish(b.id, plan.revision), "The new plan is in use.")}
+              draft={draft}
+              onDraft={setDraft}
+              onSend={() => act(() => upload(draft.files, draft.cutoff ?? plan.today), "The files are there. Nexus works them out.")}
+              onPublish={(b) => act(() => publish(b.id, plan.revision).then(() => setDraft({ files: [], cutoff: plan.today })), "The new plan is in use.")}
               onDrop={(b) => act(() => withdraw(b.id), "The upload is dropped. The plan in use did not change.")}
             />
           )}
@@ -63,14 +66,14 @@ function InUse({ b, plan }: { b: Batch; plan: Data }) {
   );
 }
 
-interface NewProps {
+interface NewProps extends DraftProps {
   plan: Data;
   busy: boolean;
-  onSend: (files: File[], cutoff: string) => void;
+  onSend: () => void;
   onPublish: (b: Batch) => void;
   onDrop: (b: Batch) => void;
 }
-function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
+function NewFiles({ plan, draft, onDraft, busy, onSend, onPublish, onDrop }: NewProps) {
   const b = plan.upload;
   if (b && WORKING.includes(b.state))
     return (
@@ -89,28 +92,36 @@ function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
           <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>
         </Notice>
       )}
-      <Upload today={plan.today} busy={busy} onSend={onSend} />
+      <Upload draft={draft} onDraft={onDraft} today={plan.today} busy={busy} onSend={onSend} />
       </div>
     </Section>
   );
 }
 
-function Upload({ today, busy, onSend }: { today: string; busy: boolean; onSend: (files: File[], cutoff: string) => void }) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [cutoff, setCutoff] = useState<string | null>(today);
+/** What the person has put together. It stands above the pages of an upload, so a refusal takes nothing away. */
+interface Draft {
+  files: File[];
+  cutoff: string | null;
+}
+interface DraftProps {
+  draft: Draft;
+  onDraft: (d: Draft) => void;
+}
+function Upload({ draft, onDraft, today, busy, onSend }: DraftProps & { today: string; busy: boolean; onSend: () => void }) {
+  const { files, cutoff } = draft;
   return (
-    <form className="nx-form" onSubmit={(e) => { e.preventDefault(); if (cutoff) onSend(files, cutoff); }}>
+    <form className="nx-form" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
       <FileUpload
         label="Odoo files"
         files={files}
-        onChange={setFiles}
+        onChange={(files) => onDraft({ ...draft, files })}
         multiple
         accept=".xlsx"
         maxBytes={32 * 1024 * 1024}
         hint="Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. Add the classification only when it changed."
       />
       <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
-        <DateInput label="Day the files were taken from Odoo" value={cutoff} onChange={setCutoff} max={today} />
+        <DateInput label="Day the files were taken from Odoo" value={cutoff} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
       </Field>
       <Button variant="main" type="submit" busy={busy} disabled={files.length < 4 || files.length > 5 || !cutoff}>Check the files</Button>
     </form>

@@ -251,3 +251,21 @@ describe("T028: every sentence is true", () => {
     expect(screen.queryByText(/The plan in use stays/)).toBeNull();
   });
 });
+
+it("T029: keeps the chosen day and files when the files were refused", async () => {
+  const at = (upload: unknown) => (answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload, published: [batch], working: true }]);
+  const mine = { ...batch, id: 2, inUse: false, cutoff: "2030-01-09" };
+  at({ ...mine, state: "refused", problems: ["Row 7 has no code."] });
+  answers["/api/uploads"] = [200, { id: 3 }];
+  open("/data");
+  expect(await screen.findByText("9 Jan 2030")).toBeTruthy(); // the day of the refused files, not today
+  const names = ["a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"];
+  await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, names.map((n) => new File(["x"], n)));
+  at({ ...mine, state: "working", problems: [] });
+  await userEvent.click(screen.getByRole("button", { name: "Check the files" }));
+  expect(await screen.findByText("Nexus works the files out")).toBeTruthy();
+  at({ ...mine, state: "refused", problems: ["Row 8 has no code."] });
+  expect(await screen.findByText("Row 8 has no code.", undefined, { timeout: 4000 })).toBeTruthy();
+  for (const n of names) expect(screen.getByText(n)).toBeTruthy();
+  expect(screen.getByText("9 Jan 2030")).toBeTruthy();
+});

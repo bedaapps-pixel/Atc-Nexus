@@ -84,7 +84,7 @@ SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W008", "security.W021"]
 
 # Five workbooks of at most 32 MB. Larger parts go to a temporary file, not to memory.
 FILES_MAX = 5
-DATA_UPLOAD_MAX_NUMBER_FILES = FILES_MAX
+DATA_UPLOAD_MAX_NUMBER_FILES = 20  # one more than five gets a sentence, a flood gets nothing
 DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 
 LANGUAGE_CODE = "en"

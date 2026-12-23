@@ -10,6 +10,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
+from django.core.exceptions import SuspiciousOperation
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils import timezone
 
@@ -51,6 +52,8 @@ def call(method: str, *, open_to_all: bool = False, new_password: bool = False, 
                 response = answer if isinstance(answer, HttpResponse) else JsonResponse(answer, safe=False)
             except Stop as e:
                 response = JsonResponse(e.body, status=e.status)
+            except SuspiciousOperation:
+                response = JsonResponse({"code": "bad_request", "message": "The request is too large."}, status=400)
             except Exception:
                 log.exception("%s %s", request.method, request.path)
                 response = JsonResponse({"code": "fault", "message": "Nexus could not do that. Try again."}, status=500)
