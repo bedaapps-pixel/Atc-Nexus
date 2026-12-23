@@ -65,8 +65,8 @@ jobs:
       - working-directory: frontend
         run: |
           npm ci --no-audit --no-fund
-          npx playwright install --only-shell chromium # the runner has the libraries, and its mirror once took ten minutes
-          NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" npx playwright test
+          timeout 4m npx playwright install --only-shell chromium # the runner has the libraries, and its mirror once took ten minutes
+          NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test
       - run: ./scripts/try-worker.sh
       - run: ./scripts/try-backup.sh
       - if: always()
