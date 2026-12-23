@@ -147,3 +147,13 @@ P is the line in `product.md`.
 | Publishing after the hour, or after someone else published | It is told, and compared again in the second case |
 | Any change by an account that only reads | 403, also without the page |
 | Anything without a sign-in | 401 |
+
+## Not tested, or not by a machine
+
+| What | Why | When |
+|---|---|---|
+| Anything on the plant's server: the clocks, the certificate, a restart, how fast it opens there | Nothing is installed before the owner's yes | On the first day, with the old Nexus still there to go back to |
+| The check `live` | The branch does not exist before the first merge | The same day |
+| A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
+| That he knows what is short without anyone explaining | Only he can say it | With the preview |
+| A14, A43, A47, A48, A49, I06, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |
