@@ -5,6 +5,7 @@ set -Eeuo pipefail
 FROM=$(realpath "${1:?Usage: scripts/restore.sh BACKUP --yes}")
 [ "${2:-}" = "--yes" ] || { echo "This replaces ALL the data of Nexus. Run it again with --yes." >&2; exit 1; }
 cd "$(dirname "$0")/.."
+. scripts/lock.sh
 KEY=${NEXUS_BACKUP_KEY:-/etc/nexus/backup.key}
 open() { gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$KEY" --decrypt "$FROM"; }
 

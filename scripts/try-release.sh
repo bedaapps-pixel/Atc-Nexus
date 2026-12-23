@@ -14,7 +14,12 @@ cat >"$AWAY/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$NOW/log"
 was() { grep -qx "$1" "$NOW/bad" 2>/dev/null; }
-V=$(sed -n 's/^NEXUS_VERSION=//p' .env)
+V=${NEXUS_VERSION:-$(sed -n 's/^NEXUS_VERSION=//p' .env)}
+# A restart of the server, in the middle of whatever this call belongs to.
+if [ -s "$NOW/cut" ]; then
+  LEFT=$(($(cat "$NOW/cut") - 1)); echo "$LEFT" >"$NOW/cut"
+  if [ "$LEFT" -lt 1 ]; then rm "$NOW/cut"; : >"$NOW/was-cut"; [ "$V" = "" ] || true; kill -9 0; fi
+fi
 case "$*" in
   "build "*) T=${*: -2:1}; T=${T#nexus:}; was "build $(cat what)" && exit 1; grep -qx "$T" "$NOW/images" || echo "$T" >>"$NOW/images" ;;
   "compose up"*" db") [ ! -e "$NOW/no-db" ] ;;
@@ -39,7 +44,7 @@ git clone --quiet "$AWAY/origin" "$AWAY/work" 2>/dev/null
 cd "$AWAY/work"
 git checkout --quiet -B main
 mkdir scripts
-cp "$HERE/release.sh" "$HERE/follow.sh" scripts/
+cp "$HERE/release.sh" "$HERE/follow.sh" "$HERE/lock.sh" scripts/
 # Their real work is proved by try-backup.sh. Here it matters when they are called, and with what.
 printf '#!/usr/bin/env bash\n[ ! -e "$NOW/no-backup" ] || exit 1\necho backup >>"$NOW/log"\ncp "$NOW/tables" "$NOW/saved"\necho /saved\n' >scripts/backup.sh
 printf '#!/usr/bin/env bash\necho "restore $*" >>"$NOW/log"\ncp "$NOW/saved" "$NOW/tables"\ndocker compose up -d app worker\n' >scripts/restore.sh
@@ -68,6 +73,7 @@ wants() { # what is played, exit code, version that runs, sentence
 bad; go; wants "the first release, with nothing before it" 0 "$A" "Nexus runs $A"
 B=$(next b); go; wants "a good release" 0 "$B" "Nexus runs $B"
 grep -qx backup "$NOW/log" || { echo "FAILED: no backup before a release"; exit 1; }
+grep -q -- "--no-recreate.* db$" "$NOW/log" || { echo "FAILED: the database was replaced before it was backed up"; exit 1; }
 C=$(next c); bad "start c"; go; wants "a version that does not start" 1 "$B" "$B is back"
 if grep -q "^restore" "$NOW/log"; then echo "FAILED: the data was put back without need"; exit 1; fi
 bad "start c" "tables c"; go; wants "one that changed the tables and does not start" 1 "$B" "$B is back"
@@ -91,5 +97,37 @@ follow; [ $CODE = 0 ] && [ ! -s "$NOW/log" ] || { echo "FAILED: the clock tried 
 G=$(next g); bad; follow; wants "the clock, with the version that puts it right" 0 "$G" "Nexus runs $G"
 D=$G
 bad "start d" "start c"; : >"$NOW/runs"; E=$(next e); bad "start e" "start g"; go
-[ $CODE = 2 ] && grep -q "NEXUS IS DOWN" "$NOW/out" || { echo "FAILED: both versions are broken, and it did not say so"; cat "$NOW/out"; exit 1; }
+[ $CODE = 2 ] && [ -s .git/nexus-begun ] && grep -q "NEXUS IS DOWN" "$NOW/out" || { echo "FAILED: both versions are broken, and it did not say so"; cat "$NOW/out"; exit 1; }
 echo "ok: both versions broken says that Nexus is down ($E, $D)"
+
+# Cut off at every single call of docker, with a version that works and with one that does not and changes the tables.
+# Afterwards the clock alone has to bring it to the end, and what stands in .env has to be what runs.
+: >"$NOW/bad"; rm -f .git/nexus-*; ./scripts/release.sh >/dev/null 2>&1
+GOOD=$E
+for kind in good bad; do
+  n=0
+  while :; do
+    n=$((n + 1))
+    V=$(next "$kind-$n"); : >"$NOW/bad"
+    [ $kind = good ] || bad "tables bad-$n" "start bad-$n"
+    echo "$n" >"$NOW/cut"; rm -f "$NOW/was-cut"; : >"$NOW/log"
+    { setsid ./scripts/follow.sh >"$NOW/out" 2>&1; } 2>/dev/null || true
+    [ -e "$NOW/was-cut" ] || break
+    rm -f "$NOW/cut"
+    for _ in 1 2 3 4 5; do ./scripts/follow.sh >>"$NOW/out" 2>&1 || true; done
+    [ $kind = bad ] || GOOD=$V
+    [ "$(cat "$NOW/runs")" = "$GOOD" ] && [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" = "$GOOD" ] && [ ! -e .git/nexus-begun ] && [ "$(cat "$NOW/tables")" = 1 ] ||
+      { echo "FAILED: cut off at call $n of a $kind version: runs $(cat "$NOW/runs"), wanted $GOOD"; cat "$NOW/out" .env; exit 1; }
+  done
+  rm -f "$NOW/cut"
+  [ $kind = bad ] || GOOD=$V
+  echo "ok: cut off at each of $((n - 1)) places, a $kind version"
+done
+
+# A disk that is full: nothing can be written, and the secrets stay.
+cp .env "$AWAY/env"
+if (trap '' XFSZ; ulimit -f 0; eval "$(sed -n '/^remember()/,/^}/p' scripts/release.sh)"; remember 0123456789ab) 2>/dev/null; then echo "FAILED: a full disk was not noticed"; exit 1; fi
+cmp -s .env "$AWAY/env" || { echo "FAILED: a full disk took the secrets"; exit 1; }
+F=$(next room); NEXUS_ROOM_MB=999999999 ./scripts/follow.sh >"$NOW/out" 2>&1 && { echo "FAILED: released without room"; exit 1; }
+grep -q "nothing was changed" "$NOW/out"; ./scripts/follow.sh >/dev/null 2>&1; [ "$(cat "$NOW/runs")" = "$F" ] || { echo "FAILED: not taken when there was room again"; exit 1; }
+echo "ok: a full disk changes nothing, and the version comes when there is room"

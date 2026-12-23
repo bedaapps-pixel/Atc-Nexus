@@ -18,6 +18,8 @@ trap 'rm -f "$TO.partial"' EXIT
 docker compose exec -T db pg_dump -U nexus -d nexus -Fc |
   gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$KEY" --symmetric --cipher-algo AES256 --output "$TO.partial"
 mv "$TO.partial" "$TO"
+# The secrets beside it, as well locked: without them the data comes back and nobody can start it.
+[ ! -s .env ] || gpg --batch --quiet --yes --pinentry-mode loopback --passphrase-file "$KEY" --symmetric --cipher-algo AES256 --output "${TO%.dump.gpg}.env.gpg" .env
 (cd "$DIR" && sha256sum "$(basename "$TO")" >"$TO.sha256")
 find "$DIR" -maxdepth 1 -type f -name 'nexus-*' -mtime "+${NEXUS_BACKUP_DAYS:-14}" -delete
 echo "$TO"

@@ -6,8 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 git fetch --quiet origin +live:refs/remotes/origin/live
 NEW=$(git rev-parse --short=12 origin/live)
-[ "$NEW" != "$(sed -n 's/^NEXUS_VERSION=//p' .env)" ] || exit 0
-# One that did not work here is not tried again and again. A newer one is, and so is `scripts/release.sh` by hand.
-[ "$NEW" != "$(cat .git/nexus-tried 2>/dev/null)" ] || exit 0
-echo "$NEW" >.git/nexus-tried
+if [ ! -s .git/nexus-begun ]; then # one that was cut off is always finished first
+  [ "$NEW" != "$(sed -n 's/^NEXUS_VERSION=//p' .env)" ] || exit 0
+  # One that did not work here is not tried again and again. A newer one is, and so is `scripts/release.sh` by hand.
+  [ "$NEW" != "$(cat .git/nexus-tried 2>/dev/null)" ] || exit 0
+fi
 exec ./scripts/release.sh

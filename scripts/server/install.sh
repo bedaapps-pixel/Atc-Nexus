@@ -11,7 +11,7 @@ if [ "${1:-}" = --take-away ]; then
   exit 0
 fi
 unit() { # name, what it is, script, when
-  printf '[Unit]\nDescription=Nexus: %s\nAfter=docker.service network-online.target\n\n[Service]\nType=oneshot\nWorkingDirectory=%s\nExecStart=%s/scripts/%s\nTimeoutStartSec=30min\n' \
+  printf '[Unit]\nDescription=Nexus: %s\nAfter=docker.service network-online.target\n\n[Service]\nType=oneshot\nWorkingDirectory=%s\nExecStart=%s/scripts/%s\nTimeoutStartSec=60min\n' \
     "$2" "$PWD" "$PWD" "$3" >"$UNITS/$1.service"
   printf '[Unit]\nDescription=Nexus: %s\n\n[Timer]\n%s\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' "$2" "$4" >"$UNITS/$1.timer"
 }
