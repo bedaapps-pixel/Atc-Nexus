@@ -53,6 +53,10 @@ Found by the check of the whole piece, by two readers who built none of it (`che
 - On a phone the page Data was wider than the screen, and “Publish” stood out of sight. The test asked only whether the window could be moved sideways, and there the page moves inside a box of its own. I had the picture and did not look at it until the pictures of all states were looked at one by one. The test now measures the box.
 - Columns were made narrower by arithmetic, and their headings were cut. Only the picture showed it.
 
+- A real code of a material went into a task file, as an example. A search for them before each commit would have caught it.
+- A test for a rule was called done when it passed. Whether it fails without the rule was tried for the calculation only after a reader broke 27 rules and nothing noticed.
+- Nothing asked what one person without an account can do to the whole server.
+
 ## What helped
 
 - The comparison with the old results on the plant's own files after every change of the calculation: no figure moved without being meant to.

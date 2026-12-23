@@ -260,6 +260,10 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await picture(page, "18-long-words-1920");
   await page.setViewportSize({ width: 1280, height: 900 });
   await picture(page, "19-long-words-1280");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/materials?view=wait");
+  await expect(page.getByText("if it comes").first()).toBeVisible();
+  await picture(page, "19b-waits-for-a-delivery");
   await page.goto("/materials?view=all&q=nothing-is-called-this");
   await expect(page.getByText("No material fits")).toBeVisible();
   await picture(page, "20-nothing-found");
