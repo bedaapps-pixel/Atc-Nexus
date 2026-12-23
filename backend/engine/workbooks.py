@@ -388,6 +388,7 @@ def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
             continue
         if uom and line.uom and uom != line.uom:
             hold.problems.say(f"{hold.where(n)}: {code} is in {uom} here and in {line.uom} in the stock file.")
+        line.hold_row = n
         line.held = _number(hold, n, "Quantity On Hand", r["Quantity On Hand"])
         if line.held is not None and line.on_hand is not None and line.held > max(line.on_hand, Decimal(0)):
             findings.append(Finding("hold_above_stock", HOLD, n, "", code, f"{line.held} of {line.on_hand} {line.uom}"))

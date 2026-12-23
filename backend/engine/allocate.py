@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from decimal import Decimal
 
 from .model import ZERO, Component, Fault, Finding, Inputs, Need, Order, Plan, Pool, Receipt, Stock
@@ -44,31 +43,35 @@ def _open_orders(orders: list[Order], findings: list[Finding]) -> list[Order]:
 
 def _pools(orders: list[Order], stock: dict[str, Stock], findings: list[Finding]) -> dict[tuple[str, str], Pool]:
     pools: dict[tuple[str, str], Pool] = {}
-    missing: Counter[str] = Counter()
     for order in orders:
         if order.start is None:
             findings.append(Finding("no_start", "orders", order.row, order.ref))
         for c in order.components:
             _compare_bom(order, c, findings)
-            if not is_material(c.category):
-                if not c.category:
-                    findings.append(Finding("no_category", "orders", c.row, order.ref, c.code, c.name))
+            if c.category and not is_material(c.category):
                 continue
+            for bad, kind in (
+                (not c.category, "no_category"),
+                (not c.code, "no_code"),
+                (c.qty is None, "no_quantity"),
+                (not c.uom, "no_unit"),
+            ):
+                if bad:
+                    findings.append(Finding(kind, "orders", c.row, order.ref, c.code, c.name))
+            own = stock.get(c.code)
+            if not c.code or not (c.category or own):
+                continue  # nobody can say which material it is, or that it is one: only its order is marked
+            uom = c.uom or (own.uom if own else "")
+            category = c.category or (own.category if own else "")
+            pool = pools.setdefault((c.code, uom), Pool(c.code, uom, c.name, category, own))
             if order.unread(c):
-                missing[c.code] += 1
-                for bad, kind in ((not c.code, "no_code"), (c.qty is None, "no_quantity"), (not c.uom, "no_unit")):
-                    if bad:
-                        findings.append(Finding(kind, "orders", c.row, order.ref, c.code, c.name))
-                continue
-            pool = pools.setdefault((c.code, c.uom), Pool(c.code, c.uom, c.name, c.category, stock.get(c.code)))
-            pool.needs.append(Need(order, c))
-    for (code, _), pool in pools.items():
-        pool.unread = missing.get(code, 0)
-        pool.fault, order = _fault(pool)
-        if order:
-            findings.append(Finding(pool.fault or "", "orders", order.row, order.ref, code, pool.uom))
-        elif pool.fault:
-            findings.append(Finding(pool.fault, "stock", pool.stock.row if pool.stock else None, "", code, pool.uom))
+                pool.unread += 1  # what it asks for is not known, so the material says so (A40)
+            else:
+                pool.needs.append(Need(order, c))
+    for pool in pools.values():
+        if found := _fault(pool):
+            pool.fault = Fault(found.kind)
+            findings.append(found)
     return pools
 
 
@@ -80,24 +83,27 @@ def _compare_bom(order: Order, c: Component, findings: list[Finding]) -> None:
         findings.append(Finding("bom_other", "orders", c.row, order.ref, c.code, c.bom))
 
 
-def _fault(pool: Pool) -> tuple[Fault | None, Order | None]:
-    """What is wrong, and in which order when it is not the stock."""
-    if not pool.stock:
-        return Fault.NO_STOCK, None
-    if not pool.stock.uom or pool.stock.on_hand is None or pool.stock.held is None:
-        return Fault.STOCK_VALUE, None
-    if pool.stock.uom != pool.uom:
-        return Fault.UNIT, None
+def _fault(pool: Pool) -> Finding | None:
+    """Why its coverage cannot be worked out, with the file and the row it stands in."""
+    s = pool.stock
+    if not s:
+        return Finding(Fault.NO_STOCK, "stock", None, "", pool.code, pool.uom)
+    if s.held is None:
+        return Finding(Fault.STOCK_VALUE, "hold", s.hold_row, "", pool.code, pool.uom)
+    if not s.uom or s.on_hand is None:
+        return Finding(Fault.STOCK_VALUE, "stock", s.row, "", pool.code, pool.uom)
+    if s.uom != pool.uom:
+        return Finding(Fault.UNIT, "stock", s.row, "", pool.code, f"{pool.uom} in the orders, {s.uom} in the stock")
     seen: dict[tuple, str] = {}
     for need in pool.needs:
         if need.qty <= 0:
             continue
-        r = rank(need.order.ref)
+        o, r = need.order, rank(need.order.ref)
         if r is None:
-            return Fault.NO_RANK, need.order
-        if seen.setdefault((need.start, r), need.order.ref) != need.order.ref:
-            return Fault.SAME_RANK, need.order
-    return None, None
+            return Finding(Fault.NO_RANK, "orders", o.row, o.ref, pool.code)
+        if (first := seen.setdefault((need.start, r), o.ref)) != o.ref:
+            return Finding(Fault.SAME_RANK, "orders", o.row, o.ref, pool.code, f"same number and day as {first}")
+    return None
 
 
 def _receipts(

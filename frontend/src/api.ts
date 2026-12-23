@@ -40,10 +40,10 @@ export interface MonthLine {
   opening: number | null;
   demand: number;
   backlog: number;
-  incoming: number;
-  dated: number;
-  credit: number;
-  nextMonth: number;
+  incoming: number | null;
+  dated: number | null;
+  credit: number | null;
+  nextMonth: number | null;
   closing: number | null;
 }
 export type LineStatus = "data" | "short" | "late" | "covered" | "ready";

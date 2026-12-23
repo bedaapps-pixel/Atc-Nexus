@@ -73,7 +73,7 @@ class Order:
 
     def unread(self, c: Component) -> bool:
         """This line of the order cannot be given supply: the file does not say how much, of what or when."""
-        return c.qty is None or not c.code or not c.uom or self.start is None
+        return c.qty is None or not c.code or not c.uom or not c.category or self.start is None
 
 
 @dataclass(slots=True)
@@ -86,6 +86,7 @@ class Stock:
     on_hand: Decimal | None
     incoming: Decimal | None
     held: Decimal | None = ZERO  # None: the hold file names the code without a quantity
+    hold_row: int | None = None  # its row in the hold file
 
 
 @dataclass(slots=True)
@@ -187,11 +188,29 @@ class Pool:
     unread: int = 0  # lines of this code whose quantity, unit or Start is missing
 
     @property
+    def _own(self) -> Stock | None:
+        """The stock, when it is counted in the unit of this pool. A quantity in another unit says nothing here."""
+        return self.stock if self.stock and self.stock.uom in ("", self.uom) else None
+
+    @property
+    def on_hand(self) -> Decimal | None:
+        return self._own.on_hand if self._own else None
+
+    @property
+    def held(self) -> Decimal | None:
+        return self._own.held if self._own else None
+
+    @property
+    def control(self) -> Decimal | None:
+        """The Incoming column of the stock report: a check only, never supply (C43)."""
+        return self._own.incoming if self._own else None
+
+    @property
     def opening(self) -> Decimal | None:
         """Usable stock at the cutoff: on hand less held, never below zero (C14, C29)."""
-        if self.fault in (Fault.NO_STOCK, Fault.UNIT, Fault.STOCK_VALUE) or not self.stock:
+        if self.on_hand is None or self.held is None:
             return None
-        return max(ZERO, (self.stock.on_hand or ZERO) - (self.stock.held or ZERO))
+        return max(ZERO, self.on_hand - self.held)
 
     @property
     def received(self) -> Decimal:
@@ -199,10 +218,7 @@ class Pool:
 
     @property
     def gap_to_control(self) -> Decimal | None:
-        """Receipts less the Incoming column of the stock report. A check only, never supply (C43)."""
-        if not self.stock or self.stock.incoming is None:
-            return None
-        return self.received - self.stock.incoming
+        return None if self.control is None else self.received - self.control
 
 
 @dataclass(slots=True)

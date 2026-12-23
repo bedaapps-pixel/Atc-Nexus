@@ -42,10 +42,10 @@ def save(batch: Batch, plan: Plan) -> None:
                 p.category,
                 p.fault or "",
                 p.unread,
-                p.stock.on_hand if p.stock else None,
-                p.stock.held if p.stock else None,
+                p.on_hand,
+                p.held,
                 p.opening,
-                p.stock.incoming if p.stock else None,
+                p.control,
                 p.received,
                 json.dumps([_month_out(t) for t in ledger(p, plan.cutoff, MAX_MONTHS)]),
             )

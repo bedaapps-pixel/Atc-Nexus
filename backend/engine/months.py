@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from .model import ZERO, Need, Pool, Status
+from .model import ZERO, Fault, Need, Pool, Status
 from .readiness import differs
 from .rules import month_end, month_of, months_from
 
@@ -18,8 +18,8 @@ class Month:
     first: date
     demand: Decimal = ZERO
     backlog: Decimal = ZERO  # the part of the demand whose Start was before the month of the cutoff
-    dated: Decimal = ZERO  # receipts usable in this month, wanted or not
-    credit: Decimal = ZERO  # overdue receipts, counted once in the first month, without a date (C24)
+    dated: Decimal | None = ZERO  # receipts usable in this month, wanted or not
+    credit: Decimal | None = ZERO  # overdue receipts, counted once in the first month, without a date (C24)
     closing: Decimal | None = None  # None: the coverage is unknown
     gap: Decimal | None = None  # what this month's own demand misses at its end
     buy: Decimal = ZERO
@@ -27,11 +27,11 @@ class Month:
     credit_used: Decimal = ZERO
     disputed: int = 0  # lines that hang on a difference between the receipts and the control
     waiting: int = 0  # orders this material holds back
-    next_month: Decimal = ZERO  # scheduled in this month, usable only in the next one (day 25)
+    next_month: Decimal | None = ZERO  # scheduled in this month, usable only in the next one (day 25)
 
     @property
-    def incoming(self) -> Decimal:
-        return self.dated + self.credit
+    def incoming(self) -> Decimal | None:
+        return None if self.dated is None or self.credit is None else self.dated + self.credit
 
 
 def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
@@ -58,19 +58,23 @@ def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
             m.disputed += 1
     for m in months:
         m.waiting = len(waiting[m.first])
-    if pool.fault:
+    if pool.fault is Fault.UNIT:  # its deliveries are in the unit of the stock, not in the one of the orders
+        for m in months:
+            m.dated = m.credit = m.next_month = None
         return months
     for r in pool.receipts:
         if r.overdue:
-            first.credit += r.qty or ZERO
+            first.credit = (first.credit or ZERO) + (r.qty or ZERO)
         elif r.usable and r.scheduled:
             if m := index.get(month_of(r.usable)):
-                m.dated += r.qty or ZERO
+                m.dated = (m.dated or ZERO) + (r.qty or ZERO)
             if month_of(r.usable) != month_of(r.scheduled) and (m := index.get(month_of(r.scheduled))):
-                m.next_month += r.qty or ZERO
+                m.next_month = (m.next_month or ZERO) + (r.qty or ZERO)
+    if pool.fault:
+        return months
     balance = pool.opening or ZERO
     for m in months:
-        balance += m.incoming - m.demand
+        balance += (m.incoming or ZERO) - m.demand
         m.closing, m.gap = balance, m.gap or ZERO
     return months
 

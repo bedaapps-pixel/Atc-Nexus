@@ -72,7 +72,7 @@ export const FINDING: Record<string, { label: string; means: string; matters: bo
   no_code: { label: "Component without a code", means: "The line is left out and its order is marked.", matters: true },
   no_quantity: { label: "Component without a quantity", means: "The line is left out and its order is marked.", matters: true },
   no_unit: { label: "Component without a unit", means: "The line is left out and its order is marked.", matters: true },
-  no_category: { label: "Component without a category", means: "It cannot be told whether it is a material.", matters: true },
+  no_category: { label: "Component without a category", means: "It cannot be told whether it is a material, so its order is marked.", matters: true },
   no_stock: { label: "Material not in the stock file", means: "Its cover is not known.", matters: true },
   unit: { label: "Unit differs from the stock", means: "Its cover is not known. Nexus never converts units.", matters: true },
   stock_value: { label: "Stock without a quantity or unit", means: "Its cover is not known.", matters: true },

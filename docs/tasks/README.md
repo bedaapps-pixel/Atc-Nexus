@@ -26,8 +26,8 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T018](T018-simplify.md) | Simpler code, the same behaviour and figures | Done | The same 45 tests of the calculation, 32 of the server and 16 of the pages, and the comparison with the old results: 9,231 orders, 1,669 materials over six months and 111,153 lines, no difference. |
 | [T019](T019-review.md) | Someone who did not build it looks for what is wrong | Done | Two reviewers who had not built it, one for the calculation and the server, one for the pages and the release: 12 and 26 findings, some of them the same. The arithmetic held: 4,000 made-up plans against a calculation of their own, no difference. |
 | [T023](T023-queue-that-recovers.md) | An upload cannot get stuck, and only a fresh preview is published | Done | Before: all five were as the reviewers said. After: the worker starts each round from what the database holds, and a publish is checked against the plan that is in use at that moment. |
-| [T024](T024-nothing-disappears.md) | What is asked for never disappears | Ready | |
-| [T025](T025-enough-is-enough.md) | “Enough” means that no order waits | Waits for T024 | |
+| [T024](T024-nothing-disappears.md) | What is asked for never disappears | Done | Before: all four as the reviewers said. After: a line without a category counts as unread on its material and marks its order; a material whose lines all miss something has its row; a quantity in another unit is “unknown”; a fault does not hide the deliveries. |
+| [T025](T025-enough-is-enough.md) | “Enough” means that no order waits | Ready | |
 | [T026](T026-no-day-in-the-past.md) | Nobody is asked for a day that has passed | Waits for T025 | |
 | [T027](T027-same-material.md) | An address means the same material tomorrow | Waits for T026 | |
 | [T028](T028-words.md) | Every sentence is true, and one thing has one name | Waits for T027 | |

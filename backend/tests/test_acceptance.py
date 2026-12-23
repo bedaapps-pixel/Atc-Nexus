@@ -535,3 +535,44 @@ def test_t013_a_fault_of_the_orders_names_the_orders_file():
         assert f.row == next(r.order.row for r in p.orders if r.order.ref == name)
     missing = run([order("P/MO/1", day(3), 5)], [stock(6, code="RM-02")])
     assert [(f.role, f.code) for f in missing.findings if f.kind == "no_stock"] == [("stock", "RM-01")]
+
+
+def test_t024_a_line_without_a_category_is_not_lost():
+    p = run([order("MO/1", day(3), 5), order("MO/2", day(4), line(50, category=""))], [stock(10)], [receipt(6, day(2))])
+    assert pool(p).unread == 1 and Condition.CHECK in advice(p).conditions
+    assert Action.CHECK in dict(advice(p).actions)
+    assert result(p, "MO/2").status is Status.DATA and result(p, "MO/1").status is Status.READY
+
+
+def test_t024_a_material_with_no_line_that_can_be_read_is_shown_as_unknown():
+    """A40: the third code. The report and the export keep it, and say that it is not known."""
+    p = run([order("MO/1", day(3), line(None, code="U-9"))], [stock(10, code="U-9")])
+    a = advice(p, "U-9")
+    assert pool(p, "U-9").unread == 1 and not pool(p, "U-9").needs
+    assert a.conditions == [Condition.CHECK] and a.months[0].demand == 0
+    nowhere = run([order("MO/1", day(3), line(5, uom=""))], [stock(10)])  # without a unit: the unit of the stock
+    assert pool(nowhere).unread == 1
+
+
+def test_t024_a_fault_does_not_turn_a_delivery_into_zero():
+    p = run([order("A/00007", day(3), 5), order("B/00007", day(3), 5)], [stock(6)], [receipt(100, day(4))])
+    first = months(p)[0]
+    assert pool(p).fault is Fault.SAME_RANK
+    assert (first.incoming, first.closing, first.demand) == (100, None, 10)
+
+
+def test_t024_a_quantity_in_another_unit_is_not_shown_as_if_it_were_in_this_one():
+    p = run([order("MO/1", day(3), 5)], [stock(9, uom="M", incoming=7)], [receipt(4, day(4))])
+    x = pool(p)
+    assert x.fault is Fault.UNIT and x.opening is None and x.on_hand is None and x.held is None
+    assert x.gap_to_control is None and not [f for f in p.findings if f.kind == "incoming_differs"]
+
+
+def test_t024_findings_about_the_stock_and_the_hold_name_their_own_file():
+    p = run([order("MO/1", day(3), 5)], [stock(9, incoming=7)], [receipt(4, day(4))])
+    (f,) = (f for f in p.findings if f.kind == "incoming_differs")
+    assert (f.role, f.row, f.detail) == ("stock", pool(p).stock.row, "deliveries 4, stock report 7")
+    stocks = [stock_row("RM-01", 12, 6), stock_row("RM-02", 0), stock_row("RM-03", 0)]
+    files = fixture(stock=stocks, hold=[stock_row("RM-02", 0), stock_row("RM-01", None)])
+    p = plan(read_batch(uploads(files), DEC).inputs)
+    assert [(f.role, f.row) for f in p.findings if f.kind == "stock_value"] == [("hold", 3)]

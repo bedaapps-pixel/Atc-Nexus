@@ -18,12 +18,9 @@ def judge(
 ) -> list[OrderResult]:
     for pool in pools.values():
         gap = pool.gap_to_control
-        if gap is not None and abs(gap) > TOLERANCE:
-            findings.append(
-                Finding(
-                    "incoming_differs", "receipts", pool.stock.row if pool.stock else None, "", pool.code, plain(gap)
-                )
-            )
+        if gap is not None and abs(gap) > TOLERANCE and pool.stock and pool.control is not None:
+            said = f"deliveries {plain(pool.received)}, stock report {plain(pool.control)}"
+            findings.append(Finding("incoming_differs", "stock", pool.stock.row, "", pool.code, said))
         for need in pool.needs:
             need.status, need.reason = judge_line(pool, need)
     children = linked(orders)
@@ -105,7 +102,7 @@ def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findi
     if o.start is None:
         return OrderResult(o, Status.DATA, needs, reasons=["no_start"])
     asked = [n for n in needs if n.qty > 0]
-    lost = any(is_material(c.category) and m.unread(c) for m in family for c in m.components)
+    lost = any((not c.category or is_material(c.category)) and m.unread(c) for m in family for c in m.components)
     if not asked and not lost:
         return OrderResult(o, Status.NONE, needs)
     status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)

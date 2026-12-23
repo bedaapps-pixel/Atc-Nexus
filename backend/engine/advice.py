@@ -48,7 +48,7 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, held: Decimal | 
     short_from = next((m.first for m in months if m.closing is not None and m.closing < 0), None)
     lowest = min(closing)
     disputed = any(m.disputed for m in months)
-    credit = months[0].credit
+    credit = months[0].credit or ZERO
     conditions = []
     if short_from:
         conditions.append(Condition.SHORT)
@@ -77,5 +77,4 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, held: Decimal | 
 
 
 def advice_of(pool: Pool, cutoff: date, months: int) -> Advice:
-    held = pool.stock.held if pool.stock else None
-    return advise(ledger(pool, cutoff, months), fault=pool.fault or "", unread=pool.unread, held=held)
+    return advise(ledger(pool, cutoff, months), fault=pool.fault or "", unread=pool.unread, held=pool.held)
