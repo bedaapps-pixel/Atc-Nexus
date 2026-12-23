@@ -84,7 +84,7 @@ def clean_up() -> None:
     now = timezone.now()
     Batch.objects.filter(state=Batch.State.READY, ready_at__lt=now - PREVIEW_LASTS).delete()
     Batch.objects.filter(
-        state__in=[Batch.State.REFUSED, Batch.State.FAILED], uploaded_at__lt=now - timedelta(days=1)
+        state__in=(Batch.State.REFUSED, Batch.State.FAILED), uploaded_at__lt=now - timedelta(days=1)
     ).delete()
     kept = list(
         Batch.objects.filter(state=Batch.State.PUBLISHED)

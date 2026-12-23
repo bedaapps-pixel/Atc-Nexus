@@ -15,4 +15,6 @@ There is one place for an upload that is not published. A new one takes it, what
 `test_t012_…` in `test_server.py`
 
 ## Built
-Not yet.
+Before: the refused files stood on the page again after better ones were published. After: one place for an upload, held by the database too.
+
+`test_t012_a_refused_upload_does_not_come_back` failed before and passes now; the one about an upload in work passed before and after.

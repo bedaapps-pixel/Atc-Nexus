@@ -31,6 +31,8 @@ class Batch(models.Model):
         READY = "ready"  # worked out, and waiting for a person to look
         PUBLISHED = "published"
 
+    DROPPABLE = (State.READY, State.REFUSED, State.FAILED)  # not published, and nobody is working on it
+
     state = models.CharField(max_length=10, choices=State, default=State.WAITING)
     cutoff = models.DateField()
     uploaded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
@@ -44,10 +46,8 @@ class Batch(models.Model):
 
     class Meta:
         constraints = [  # noqa: RUF012
-            # Two uploads at once would each be compared with the same plan, and the second would hide the first.
-            models.UniqueConstraint(
-                models.Value(1), condition=models.Q(state__in=["waiting", "working", "ready"]), name="one_open_batch"
-            )
+            # One upload at a time. Two would each be compared with the same plan, and the second would hide the first.
+            models.UniqueConstraint(models.Value(1), condition=~models.Q(state="published"), name="one_upload")
         ]
 
 

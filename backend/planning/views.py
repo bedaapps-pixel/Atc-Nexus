@@ -129,7 +129,7 @@ def revision(request):
 def data(request):
     site = Site.objects.get(pk=1)
     batches = Batch.objects.select_related("uploaded_by", "published_by")
-    upload = batches.exclude(state=Batch.State.PUBLISHED).order_by("-pk").first()
+    upload = batches.exclude(state=Batch.State.PUBLISHED).first()
     seen = site.worker_seen
     return {
         "revision": site.revision,
@@ -167,7 +167,7 @@ def upload(request):
     try:
         with transaction.atomic():
             # An upload that was not published makes room. One that is being worked out does not.
-            Batch.objects.filter(state=Batch.State.READY).delete()
+            Batch.objects.filter(state__in=Batch.DROPPABLE).delete()
             batch = Batch.objects.create(cutoff=cutoff, uploaded_by=request.user)
             for name, content in read:
                 SourceFile.objects.create(
@@ -223,8 +223,7 @@ def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str,
 @call("POST", publish=True)
 def withdraw(request, pk: int):
     """Drops an upload that was not published."""
-    droppable = [Batch.State.READY, Batch.State.REFUSED, Batch.State.FAILED]
-    if not Batch.objects.filter(pk=pk, state__in=droppable).delete()[0]:
+    if not Batch.objects.filter(pk=pk, state__in=Batch.DROPPABLE).delete()[0]:
         raise Stop(409, "gone", "This upload cannot be dropped now.")
     note(request.user.username, "withdrew", str(pk))
     return {}

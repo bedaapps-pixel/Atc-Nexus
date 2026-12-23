@@ -17,8 +17,8 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | T009 | The image, a backup that comes back, the checks | Done, after the fact | The job `whole` of the checks: start, use, back up, spoil, restore. That a dead worker stops a release had none: T014 |
 | [T010](T010-steps-of-the-period.md) | The steps under an action belong to the months on the page | Done | Before: at one month the action said nothing, and the delivery under it said 30 late. After: equal for 1, 2, 3, 5 and 12 months. |
 | [T011](T011-true-words.md) | What the page says about buying and checking is true | Done | Before: “No delivery is open” stood above an open delivery, and a difference of the two reports was named where it held nothing back. After: neither. |
-| [T012](T012-one-upload.md) | A refused upload does not come back | Ready | |
-| [T013](T013-finding-in-its-file.md) | A finding names the file and the order it stands in | Waits for T012 | |
+| [T012](T012-one-upload.md) | A refused upload does not come back | Done | Before: the refused files stood on the page again after better ones were published. After: one place for an upload, held by the database too. |
+| [T013](T013-finding-in-its-file.md) | A finding names the file and the order it stands in | Ready | |
 | [T014](T014-dead-worker.md) | A release with a dead worker is a failed release | Waits for T013 | |
 | [T015](T015-plan-changed.md) | When the plan changed, every page reads it again | Waits for T014 | |
 | [T016](T016-excel-is-the-screen.md) | The Excel file holds the rows on the screen | Waits for T015 | |

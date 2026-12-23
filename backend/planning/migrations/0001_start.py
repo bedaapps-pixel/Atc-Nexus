@@ -514,8 +514,8 @@ class Migration(migrations.Migration):
             model_name="batch",
             constraint=models.UniqueConstraint(
                 models.Value(1),
-                condition=models.Q(("state__in", ["waiting", "working", "ready"])),
-                name="one_open_batch",
+                condition=models.Q(("state", "published"), _negated=True),
+                name="one_upload",
             ),
         ),
         migrations.AddIndex(

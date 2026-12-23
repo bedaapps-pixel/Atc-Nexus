@@ -417,3 +417,23 @@ def test_t011_the_page_is_told_why_advice_is_withheld():
     assert near["disputed"] is False and near["actions"] == []
     far = c.get(f"/api/materials/{n}?months=6").json()
     assert far["disputed"] is True and [a["kind"] for a in far["actions"]] == ["check"]
+
+
+def test_t012_a_refused_upload_does_not_come_back():
+    c = person()
+    bad = fixture() | {"stock": fixture()["receipts"]}
+    send(c, bad)
+    assert work().state == "refused"
+    publish(c)
+    assert c.get("/api/data").json()["upload"] is None
+    assert Batch.objects.count() == 1
+
+
+def test_t012_an_upload_that_is_being_worked_out_is_not_pushed_aside():
+    c = person()
+    for state in ("waiting", "working"):
+        Batch.objects.all().delete()
+        assert send(c).status_code == 200
+        Batch.objects.update(state=state)
+        assert send(c, more(9)).json()["code"] == "busy"
+        assert Batch.objects.count() == 1
