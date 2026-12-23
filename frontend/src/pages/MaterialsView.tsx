@@ -160,15 +160,15 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
 
 /** Six months stand in sight on a screen of 1440. On a phone the month and what to do come right after the code. */
 function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean): Column<MaterialRow>[] {
-  const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 130 : 156, pinned: true, filterable: false };
+  const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 126 : 156, pinned: true, filterable: false };
   const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <span className="nx-one" title={r.name}>{r.name}</span>, width: 140, filterable: false };
-  const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 84 : 110 };
+  const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 110 };
   const act: Column<MaterialRow> = {
     id: "do",
     header: "What to do",
     value: (r) => r.actions.map((a) => ACTION[a.kind].label).join(", "),
     cell: (r) => <Actions of={r.actions} first={todo} />,
-    width: 190,
+    width: phone ? 184 : 190,
     filterable: false,
     sortable: false,
   };
