@@ -6,11 +6,9 @@ import { materials, materialsExcel, type ApiError, type Condition, type Data, ty
 import { useAct, useLoad } from "../hooks";
 import { inList } from "../quantity";
 import { finder } from "../search";
-import { ACTION, CONDITION, MATERIALS } from "../words";
+import { ACTION, MATERIALS, TABS } from "../words";
 import { MaterialPanel } from "./MaterialPanel";
 
-const VIEWS = ["short", "risk", "check", "all"] as const;
-type View = (typeof VIEWS)[number];
 const MONTHS = [3, 6, 9, 12];
 
 interface Props {
@@ -23,7 +21,8 @@ export function MaterialsView({ plan, onStop }: Props) {
   const toast = useToast();
   const [at, setAt] = useSearchParams();
   const { fault, act } = useAct(onStop);
-  const view = VIEWS.find((v) => v === at.get("view")) ?? "short";
+  const tab = TABS.find((t) => t.id === at.get("view")) ?? TABS[0]!;
+  const view = tab.id;
   const months = MONTHS.find((m) => String(m) === at.get("months")) ?? plan.defaultMonths;
   const text = at.get("q") ?? "";
   const category = at.get("category") ?? "";
@@ -48,8 +47,8 @@ export function MaterialsView({ plan, onStop }: Props) {
     const fits = finder(text);
     return (data?.rows ?? []).filter((r) => (!category || r.category === category) && (!todo || r.actions.some((a) => a.kind === todo)) && fits(r));
   }, [data, text, category, todo]);
-  const has = (r: MaterialRow, v: View) => v === "all" || r.conditions.includes(v as Condition);
-  const rows = useMemo(() => found.filter((r) => has(r, view)), [found, view]);
+  const has = (r: MaterialRow, of: Condition[]) => r.conditions.some((c) => of.includes(c));
+  const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
   const categories = useMemo(() => [...new Set(data?.rows.map((r) => r.category))].sort(), [data]);
   const columns = useMemo(() => columnsOf(data?.months ?? [], format.monthShort), [data?.months, format]);
 
@@ -65,10 +64,9 @@ export function MaterialsView({ plan, onStop }: Props) {
       />
     );
 
-  const label = (v: View) => (v === "all" ? "All" : CONDITION[v].label);
   const todos = Object.entries(ACTION).map(([value, a]) => ({ value, label: a.label }));
   const shown = [
-    label(view),
+    tab.label,
     todo && todos.find((t) => t.value === todo)?.label.toLowerCase(),
     category && `category ${category}`,
     text && `“${text}”`,
@@ -91,14 +89,14 @@ export function MaterialsView({ plan, onStop }: Props) {
                 label="Materials by what they need"
                 value={view}
                 onChange={(v) => set({ view: v === "short" ? null : v, open: null })}
-                tabs={VIEWS.map((v) => ({ value: v, label: label(v), count: data ? found.filter((r) => has(r, v)).length : undefined }))}
+                tabs={TABS.map((t) => ({ value: t.id, label: t.label, count: data ? found.filter((r) => has(r, t.of)).length : undefined }))}
               />
             }
             on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
             filters={
               <>
                 <SearchInput label="Search the materials" placeholder="Code or name" value={text} onChange={(q) => set({ q })} />
-                <Select className="nx-pick" aria-label="What to do" placeholder="Anything to do" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
+                <Select className="nx-pick" aria-label="What to do" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
                 <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
                 <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
               </>
@@ -116,7 +114,7 @@ export function MaterialsView({ plan, onStop }: Props) {
         <DataTable
           key={view}
           fill
-          label={`Materials: ${label(view)}`}
+          label={`Materials: ${tab.label}`}
           name="materials"
           columns={columns}
           rows={rows}
@@ -127,7 +125,7 @@ export function MaterialsView({ plan, onStop }: Props) {
           error={error && !data ? { title: "The materials could not be read", body: error.message, onRetry: again } : undefined}
           empty={
             data && data.rows.length > 0 && view === "short" && !text && !category && !todo ? (
-              <Empty title={`Nothing runs short in ${months} months`}>Every open order is covered.</Empty>
+              <Empty title={`Nothing runs short in ${months} months`}>See also what waits for a delivery.</Empty>
             ) : (
               <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>Show all materials</Button>} />
             )
@@ -135,7 +133,7 @@ export function MaterialsView({ plan, onStop }: Props) {
           onOpen={(r) => set({ open: String(r.n) }, !open)}
           onExport={rows.length ? excel : undefined}
           openKey={open ? String(open) : null}
-          note={view === "short" ? "What runs short first comes first, then what the most orders wait for." : view === "all" ? undefined : CONDITION[view].means}
+          note={tab.means ?? "What runs short first comes first, then what the most orders wait for."}
         />
       }
       panel={open && <MaterialPanel key={open} n={open} months={months} revision={plan.revision} onStop={onStop} onClose={() => set({ open: null })} />}

@@ -12,4 +12,6 @@ After: T024. Piece: 1. Found by: the review (T019).
 `test_t025_…`, `pages.test.tsx`
 
 ## Built
-Not yet.
+Before: a material with 5 to bring forward was “Enough”. After: “Waits for a delivery”, with a tab that also holds what hangs on a late one.
+
+One server test and one page test, both failed before and pass now. The comparison with the old results is as before.

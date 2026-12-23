@@ -27,9 +27,9 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T019](T019-review.md) | Someone who did not build it looks for what is wrong | Done | Two reviewers who had not built it, one for the calculation and the server, one for the pages and the release: 12 and 26 findings, some of them the same. The arithmetic held: 4,000 made-up plans against a calculation of their own, no difference. |
 | [T023](T023-queue-that-recovers.md) | An upload cannot get stuck, and only a fresh preview is published | Done | Before: all five were as the reviewers said. After: the worker starts each round from what the database holds, and a publish is checked against the plan that is in use at that moment. |
 | [T024](T024-nothing-disappears.md) | What is asked for never disappears | Done | Before: all four as the reviewers said. After: a line without a category counts as unread on its material and marks its order; a material whose lines all miss something has its row; a quantity in another unit is “unknown”; a fault does not hide the deliveries. |
-| [T025](T025-enough-is-enough.md) | “Enough” means that no order waits | Ready | |
-| [T026](T026-no-day-in-the-past.md) | Nobody is asked for a day that has passed | Waits for T025 | |
-| [T027](T027-same-material.md) | An address means the same material tomorrow | Waits for T026 | |
+| [T025](T025-enough-is-enough.md) | “Enough” means that no order waits | Done | Before: a material with 5 to bring forward was “Enough”. After: “Waits for a delivery”, with a tab that also holds what hangs on a late one. |
+| [T026](T026-no-day-in-the-past.md) | Nobody is asked for a day that has passed | Done | Before: the day asked for could be long past. After: a day only when it is still to come, and otherwise “as soon as possible, for an order of …”. |
+| [T027](T027-same-material.md) | An address means the same material tomorrow | Ready | |
 | [T028](T028-words.md) | Every sentence is true, and one thing has one name | Waits for T027 | |
 | [T029](T029-files-that-say-what-is-wrong.md) | Files that are refused say what to put right, all at once | Waits for T028 | |
 | [T030](T030-table-that-fits.md) | The table shows what the person came for | Waits for T029 | |

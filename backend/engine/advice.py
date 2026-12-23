@@ -15,6 +15,7 @@ from .months import Month, ledger
 class Condition(StrEnum):
     SHORT = "short"  # a balance falls below zero
     RISK = "risk"  # it holds only if an overdue delivery without a date still comes
+    WAIT = "wait"  # enough in all, and an order waits for a delivery that is overdue or comes after its Start
     CHECK = "check"  # the figures cannot be trusted before something is put right
     ENOUGH = "enough"
 
@@ -54,13 +55,15 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, held: Decimal | 
         conditions.append(Condition.SHORT)
     elif credit > 0 and lowest - credit < 0:
         conditions.append(Condition.RISK)
-    if disputed or unread:
-        conditions.append(Condition.CHECK)
 
     def total(name: str) -> Decimal:
         return sum((getattr(m, name) for m in months), ZERO)
 
     buy, advance, used = total("buy"), total("advance"), total("credit_used")
+    if not conditions and (used > 0 or advance > 0):
+        conditions.append(Condition.WAIT)
+    if disputed or unread:
+        conditions.append(Condition.CHECK)
     actions: list[tuple[Action, Decimal | None]] = []
     if disputed or unread:
         actions.append((Action.CHECK, None))

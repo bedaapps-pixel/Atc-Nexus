@@ -39,12 +39,12 @@ def usable_on(scheduled: date) -> date:
     return scheduled + timedelta(days=1)
 
 
-def ask_for(start: date) -> date:
-    """The latest schedule that is usable by this Start (p14)."""
+def ask_for(start: date, cutoff: date) -> date | None:
+    """The latest schedule that is usable by this Start. None when that day has passed: never ask for it (p14)."""
     day = start - timedelta(days=1)
     while usable_on(day) > start:
         day -= timedelta(days=1)
-    return day
+    return day if day > cutoff else None
 
 
 def next_month(first: date) -> date:

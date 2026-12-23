@@ -11,4 +11,6 @@ After: T025. Piece: 1. Found by: the review (T019).
 `test_t026_…`, `pages.test.tsx`
 
 ## Built
-Not yet.
+Before: the day asked for could be long past. After: a day only when it is still to come, and otherwise “as soon as possible, for an order of …”.
+
+One server test and one page test, both failed before and pass now.

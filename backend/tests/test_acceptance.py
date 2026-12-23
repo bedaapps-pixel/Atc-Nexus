@@ -376,7 +376,7 @@ def test_page_41_from_the_files_to_the_answer():
     first = months(p)[0]
     assert gap_at_start(b, CUTOFF) == 5 and (first.gap, first.closing) == (0, 1)
     assert advice(p).actions[:1] == [(Action.ADVANCE, 5)] and first.buy == 0 and first.waiting == 1
-    assert ask_for(b.start) == day(4)
+    assert ask_for(b.start, CUTOFF) == day(4)
     assert result(p, "P/MO/00002").sec == "TEST-01" and result(p, "P/MO/00002").group == "TX"
 
 
@@ -576,3 +576,19 @@ def test_t024_findings_about_the_stock_and_the_hold_name_their_own_file():
     files = fixture(stock=stocks, hold=[stock_row("RM-02", 0), stock_row("RM-01", None)])
     p = plan(read_batch(uploads(files), DEC).inputs)
     assert [(f.role, f.row) for f in p.findings if f.kind == "stock_value"] == [("hold", 3)]
+
+
+def test_t025_enough_means_that_no_order_waits():
+    late = run([order("MO/1", day(3), 5)], [stock(0)], [receipt(5, day(10))])  # enough at the end of the month
+    a = advice(late)
+    assert a.waiting == 1 and dict(a.actions) == {Action.ADVANCE: 5} and a.conditions == [Condition.WAIT]
+    undated = run([order("MO/1", day(20), 5)], [stock(0)], [receipt(4, day(20, 11)), receipt(9, day(5))])
+    a = advice(undated)  # the balance would hold without the overdue one, and the order still counts on it
+    assert Action.CONFIRM in dict(a.actions) and a.conditions == [Condition.WAIT]
+    assert advice(run([order("MO/1", day(3), 5)], [stock(5)])).conditions == [Condition.ENOUGH]
+
+
+def test_t026_nobody_is_asked_for_a_day_that_has_passed():
+    assert ask_for(day(10), CUTOFF) == day(9)
+    assert ask_for(day(2), CUTOFF) is None and ask_for(day(20, 11), CUTOFF) is None
+    assert ask_for(day(3), CUTOFF) == day(2)

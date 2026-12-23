@@ -3,17 +3,18 @@ import userEvent from "@testing-library/user-event";
 import { lookFaults } from "hadi-ui";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { forget } from "./api";
 import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";
 
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
-const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
+const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
 const batch = { id: 1, state: "published", cutoff: "2030-01-10", publishedBy: "Ann", publishedAt: "2030-01-10T08:05:00Z", inUse: true, problems: [], summary, files: [] };
 const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, opening: 10, balances: [10, -40, -40, -40, -40, -40] };
 const months = ["2030-01-01", "2030-02-01", "2030-03-01", "2030-04-01", "2030-05-01", "2030-06-01"];
 
-const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, spare: 0, serves: 1, used: 4, late: 0, askFor: null };
+const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, spare: 0, serves: 1, used: 4, late: 0, lateFor: null, askFor: null };
 const detail = {
   ...row, fault: "", onHand: 10, held: 0, unread: 0, control: 4, received: 4, disputed: false, lowest: -40,
   months: months.map((first, i) => ({ first, opening: 10, demand: 10, backlog: 0, incoming: 0, dated: 0, credit: 0, nextMonth: 0, closing: row.balances[i] })),
@@ -23,6 +24,7 @@ const detail = {
 
 let answers: Record<string, [number, unknown]>;
 beforeEach(() => {
+  forget();
   localStorage.clear();
   answers = {
     "/api/me": [200, { csrf: "t", user }],
@@ -173,4 +175,23 @@ it("T017: opens the search on a phone with a press", async () => {
   await userEvent.click(await screen.findByRole("button", { name: /search/i }));
   expect(await screen.findByRole("dialog")).toBeTruthy();
   vi.unstubAllGlobals();
+});
+
+it("T025: a material that orders wait for stands in a tab, and is not called enough", async () => {
+  answers["/api/materials"] = [200, { months, rows: [row, { ...row, n: 2, code: "RM-2", conditions: ["wait"], actions: [{ kind: "advance", qty: 5 }], shortFrom: null }, { ...row, n: 3, code: "RM-3", conditions: ["risk"], shortFrom: null }] }];
+  open("/materials?view=wait");
+  expect(await screen.findByText("RM-2")).toBeTruthy();
+  expect(screen.getByText("RM-3")).toBeTruthy();
+  expect(screen.getByRole("tab", { name: /Waits for a delivery.*2/ })).toBeTruthy();
+});
+
+it("T026: asks for a day that is still to come, or as soon as possible", async () => {
+  const advance = { ...detail, actions: [{ kind: "advance", qty: 6 }], receipts: [
+    { ...delivery, n: 1, po: "PO-1", late: 4, lateFor: "2030-02-03", askFor: "2030-02-02" },
+    { ...delivery, n: 2, po: "PO-2", late: 2, lateFor: "2029-12-20", askFor: null },
+  ] };
+  answers["/api/materials/1"] = [200, advance];
+  open("/materials?open=1");
+  expect(await screen.findByText(/PO-1 by 2 Feb 2030/)).toBeTruthy();
+  expect(screen.getByText(/PO-2 as soon as possible, for an order of 20 Dec 2029/)).toBeTruthy();
 });

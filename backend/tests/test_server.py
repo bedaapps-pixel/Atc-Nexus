@@ -80,7 +80,7 @@ def test_page_41_from_the_upload_to_the_page_and_the_excel_file():
     assert r["months"][0] == DAY and len(r["rows"]) == 1
     row = r["rows"][0]
     assert (row["code"], row["opening"], row["balances"][0], row["waiting"]) == ("RM-01", 10, 1, 1)
-    assert row["actions"][0] == {"kind": "advance", "qty": 5} and row["conditions"] == ["enough"]
+    assert row["actions"][0] == {"kind": "advance", "qty": 5} and row["conditions"] == ["wait"]
     d = c.get(f"/api/materials/{row['n']}?months=6&revision=1").json()
     second = d["needs"][1]
     assert (second["order"], second["fromStock"], second["fromDated"], second["sec"]) == (

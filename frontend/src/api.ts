@@ -1,6 +1,6 @@
 /** Everything that is asked of the server, in one place. */
 
-export type Condition = "short" | "risk" | "check" | "enough";
+export type Condition = "short" | "risk" | "wait" | "check" | "enough";
 export type ActionKind = "check" | "confirm" | "advance" | "buy" | "hold";
 export interface Action {
   kind: ActionKind;
@@ -78,6 +78,9 @@ export interface ReceiptLine {
   serves: number;
   used: number;
   late: number;
+  /** The start of the first order it comes too late for. */
+  lateFor: string | null;
+  /** The day to ask the supplier for. None: that day has passed. */
   askFor: string | null;
 }
 export interface MaterialDetail extends MaterialHead {
@@ -190,8 +193,10 @@ export function materials(revision: number, months: number): Promise<Materials> 
   return found;
 }
 
+/** Nothing of the plan stays in this window after a sign-out. */
+export const forget = () => kept.clear();
 const keep = (me: Me) => {
-  if (!me.user) kept.clear();
+  if (!me.user) forget();
   csrf = me.csrf;
   return me.user;
 };

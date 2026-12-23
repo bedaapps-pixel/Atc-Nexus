@@ -6,12 +6,17 @@ type Tone = "success" | "info" | "warning" | "danger" | "unknown" | "neutral";
 export const CONDITION: Record<Condition, { label: string; tone: Tone; means: string }> = {
   short: { label: "Runs short", tone: "danger", means: "The balance falls below zero at the end of a month." },
   risk: {
-    label: "Late delivery",
+    label: "Hangs on a late delivery",
     tone: "warning",
     means: "Enough only if a delivery that is already late, and has no new date, still comes.",
   },
+  wait: {
+    label: "Waits for a delivery",
+    tone: "warning",
+    means: "Enough in all, but an order needs it before the delivery comes, or the delivery is late and has no new date.",
+  },
   check: { label: "To check", tone: "unknown", means: "Something in the files does not agree. Put it right first." },
-  enough: { label: "Enough", tone: "success", means: "Stock and dated deliveries cover every open order." },
+  enough: { label: "Enough", tone: "success", means: "Every open order has it in stock or gets it in time." },
 };
 
 export const ACTION: Record<ActionKind, { label: string; tone: Tone }> = {
@@ -92,6 +97,14 @@ export const FINDING: Record<string, { label: string; means: string; matters: bo
   bom_other: { label: "Component differs from the BoM", means: "The order’s own component is used.", matters: false },
   bom_none: { label: "Component without a BoM line", means: "The order’s own component is used.", matters: false },
 };
+
+/** The tabs of the materials. Whoever waits for a delivery stands in one, whatever would happen without it. */
+export const TABS: { id: string; label: string; of: Condition[]; means?: string }[] = [
+  { id: "short", label: "Runs short", of: ["short"] },
+  { id: "wait", label: "Waits for a delivery", of: ["risk", "wait"], means: "Enough in all, if every delivery comes, and some of them are late." },
+  { id: "check", label: "To check", of: ["check"], means: CONDITION.check.means },
+  { id: "all", label: "All", of: ["short", "risk", "wait", "check", "enough"] },
+];
 
 export const MATERIALS = { one: "material", other: "materials" };
 export const ORDERS = { one: "order", other: "orders" };

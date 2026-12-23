@@ -117,7 +117,7 @@ function Upload({ today, busy, onSend }: { today: string; busy: boolean; onSend:
   );
 }
 
-const CONDITIONS: Condition[] = ["short", "risk", "check", "enough"];
+const CONDITIONS: Condition[] = ["short", "risk", "wait", "check", "enough"];
 
 function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
   const { format } = useHadi();

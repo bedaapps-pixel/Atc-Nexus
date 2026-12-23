@@ -311,7 +311,7 @@ def _months(line: Line) -> list[dict[str, Any]]:
 
 def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date) -> dict[str, Any]:
     late = [(o, q) for o, q in serves if r.usable and o.start and r.usable > o.start]
-    ask = ask_for(min(o.start for o, _ in late if o.start)) if late else None
+    first = min((o.start for o, _ in late if o.start), default=None)
     return {
         "n": r.n,
         "ref": r.ref,
@@ -328,7 +328,8 @@ def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date) -> d
         "serves": len({o.n for o, _ in serves}),
         "used": number(sum((q for _, q in serves), Decimal(0))),
         "late": number(sum((q for _, q in late), Decimal(0))),
-        "askFor": ask,
+        "lateFor": first,
+        "askFor": ask_for(first, cutoff) if first else None,
     }
 
 

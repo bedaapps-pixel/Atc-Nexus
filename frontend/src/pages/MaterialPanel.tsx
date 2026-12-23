@@ -49,6 +49,7 @@ function Story({ m }: { m: MaterialDetail }) {
         Runs short in <b>{format.month(m.shortFrom)}</b>. The lowest balance is <b data-tone="danger">{quantity(m.lowest)} {m.uom}</b>.{orders}
       </p>
     );
+  if (m.conditions.includes("wait")) return <p>Enough in all through the end of {format.month(last?.first)}, but not in time.{orders}</p>;
   if (m.conditions.includes("risk")) return <p>Enough until {format.month(last?.first)}, but only if a late delivery without a new date still comes.{orders}</p>;
   return <p>Enough until {format.month(last?.first)}.{orders}</p>;
 }
@@ -81,7 +82,8 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
     )),
     advance: slow.map((r) => (
       <span key={r.n}>
-        Ask {r.supplier || "the supplier"} for {quantity(r.late)} {u} of {r.po || r.ref} by {format.date(r.askFor)}, not {format.date(r.scheduled)}.
+        Ask {r.supplier || "the supplier"} for {quantity(r.late)} {u} of {r.po || r.ref}{" "}
+        {r.askFor ? `by ${format.date(r.askFor)}` : `as soon as possible, for an order of ${format.date(r.lateFor)}`}. It is due {format.date(r.scheduled)}.
       </span>
     )),
     buy: <span>No open delivery covers this. {first && <>The first order that needs it starts {format.date(first.start)}.</>}</span>,

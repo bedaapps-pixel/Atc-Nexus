@@ -17,7 +17,8 @@ from .store import Line
 # The words of the page (frontend/src/words.ts). A test holds the two together.
 CONDITIONS = {
     Condition.SHORT: "Runs short",
-    Condition.RISK: "Late delivery",
+    Condition.RISK: "Hangs on a late delivery",
+    Condition.WAIT: "Waits for a delivery",
     Condition.CHECK: "To check",
     Condition.ENOUGH: "Enough",
 }
