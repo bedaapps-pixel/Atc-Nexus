@@ -37,6 +37,7 @@ Found by the check of the whole piece, by two readers who built none of it (`che
 | Unknown shown as 0, in two places | The rule stood in the plan. It was repaired for deliveries (T024) and not looked for anywhere else: when a fault is found, look for its brothers |
 | 22 of 29 faults in the server and the Excel file noticed by no test | I had tested the tests of the calculation only |
 | Cut headings, again, in the panel. The test looked at the large table alone | The same: look for its brothers |
+| On a phone the theme, the password and signing out could not be pressed: the menu lay behind the drawer. A fault of the library. Three readers and I had looked at the phone, and nobody pressed there; the browser test did when it was given the phone in the dark (T038) | The test sheet: “Account, in the menu” had no row for the phone |
 | Sentences untrue in a state I had not looked at | A table of the states of each page, before the sentences are written |
 
 ## What I did wrong as the builder

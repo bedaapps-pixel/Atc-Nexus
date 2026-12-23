@@ -109,6 +109,7 @@ P is the line in `product.md`.
 | Sign-in | Five wrong passwords for one name | “Too many tries”, a quarter of an hour | P10 |
 | First sign-in | The new password equal to the old one; two that differ; a short one | Each is refused with its reason | P10 |
 | Account, in the menu | Light, Dark, As the computer | The whole page follows; it stays after a reload | P13 |
+| | The same on a phone, out of the menu at the top | Each can be pressed | P14 |
 | | Search; Change my password; Sign out | The search; the form; the sign-in, and nothing of the plan is left with Back | P10 |
 | Ctrl K | Part of a code, words of a name in any order, a page | The material or page; Enter opens it | P7 |
 | Materials | Runs short, Waits for a delivery, To check, All | The counts are the rows; what each view means stands at the foot | P7 |

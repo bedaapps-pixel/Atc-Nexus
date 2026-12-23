@@ -62,3 +62,8 @@ body {
   overflow-wrap: anywhere;
   white-space: normal;
 }
+/* On a phone the account's menu opens out of the drawer, and hadi-ui 0.10.2 draws it behind (also 0.12.0; told to Hadi).
+   So theme, password and signing out could not be pressed. Take this out when the library puts menus over dialogs. */
+.hd-root {
+  --hd-z-menu: 55;
+}
