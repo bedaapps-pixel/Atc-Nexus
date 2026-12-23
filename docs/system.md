@@ -2,25 +2,29 @@
 
 ## The rules
 
-The numbers in brackets are of the specification of 17 December 2026: C and A its rules and scenarios, p its pages. Each rule is one place in `backend/engine`.
+The numbers in brackets are of the specification of 17 December 2026: C and A its rules and scenarios, p its pages. Each rule stands in one place, nearly all of them in `backend/engine`; where another part does it, the rule says so. A reader who did not write this page held it against the code on 23 December.
 
 | No. | Rule | Example |
 |---|---|---|
 | R001 | Only orders Confirmed, In Progress or To Close ask (C10) | Six orders of 5, one in each state: 15 |
 | R002 | Usable now = on hand less quality hold, once for each material and unit, never below zero (C36, C29) | 100 with 40 held: 60. −2 on hand: 0 |
 | R003 | What Odoo reserved and “Free To Use” count for nothing (C15, C16) | 10 on hand, 2 “Free To Use”: 10 can be used |
-| R004 | Stock and then deliveries go to the orders by start day, then by order number, never by the hour (C35) | Stock 100 for 60, 30 and 60 on one day: 60, 30, 10 |
-| R005 | A delivery counts when it is Ready, from a vendor, with a code, a quantity and a unit (C27) | Draft 10, Ready 5, Ready without a code 20: 5 |
+| R004 | Stock and then deliveries go to the orders by start day, then by order number, never by the hour (C35). Overdue deliveries are given out before those with a day to come | Stock 100 for 60, 30 and 60 on one day: 60, 30, 10 |
+| R005 | A delivery counts when it is Ready, from a vendor, with a code, a quantity, a day, and the unit of the stock file (C27) | Draft 10, Ready 5, Ready without a code 20: 5 |
 | R006 | It is usable the day after its day; from the 25th on, on the first of the next month (C19) | 21 December: 22 December. 25 December: 1 January |
-| R007 | An overdue delivery without a new date covers a need, but promises no day (C45) | 12 needed, 12 overdue: 0 to buy, and the order is a data issue |
-| R008 | Deliveries and the stock report's “Incoming” may differ by 0.001 (C43). More deliveries: whoever hangs on one is to check. Fewer: whoever is short, late or waits for an overdue one | Deliveries 10, stock report 9.9995: the same. 9.998: differs |
+| R007 | A delivery is overdue when its day is before the day of the files. Without a new date it covers a need, but promises no day (C45) | 12 needed, 12 overdue: 0 to buy, and the order is a data issue |
+| R008 | Deliveries and the stock report's “Incoming” may differ by 0.001 (C43). More deliveries: whoever hangs on one is to check. Fewer: whoever is short, late or waits for an overdue one. While they differ, nothing is said about buying or bringing forward | Deliveries 10, stock report 9.9995: the same. 9.998: differs |
 | R009 | One state for a line: data issue, short, late, covered, ready; the order takes the most severe (p12) | An order with one line in stock and one not covered: short |
 | R010 | The balance of a month = the one before + deliveries usable in it − what its orders need. The first month also holds what is older | Pages 15 and 16 |
-| R011 | Four measures of what is missing (p11), all given: at the Start of the order, at the end of the month for its own orders, the balance carried on, and what no delivery covers | Stock 2 left of 10, 7 needed, 5 usable two days later: 5, 0, 0, 0 |
+| R011 | Four measures of what is missing (p11), side by side in the panel of a material, the last two also in the Excel file: at the Start of the order, at the end of the month for its own orders, the balance carried on, and what no delivery covers. The first is a dash for an order that started before the day of the files | Stock 2 left of 10, 7 needed, 5 usable two days later: 5, 0, 0, 0 |
 | R012 | The day to ask a supplier for is the last one that is usable by the Start, never before today (p14) | Start 5 December: 4 December. Read on the 5th: “as soon as possible” |
-| R013 | Every overdue delivery is asked about, also one that no order needs yet (p14) | Stock 10 for 10 needed, 4 overdue: enough, and still “Confirm delivery” |
-| R014 | What cannot be known is a dash, never 0 (A40): the balance of a material whose lines cannot be read, the shares of a line whose material has a fault | One order line without a quantity: need —, balance —, and not 0 and 5 |
-| R015 | Nothing is rounded before it is shown (C46) | 1.024 + 1.024 is shown as 2.05 |
+| R013 | Every overdue delivery of a material that open orders ask for is asked about, also when they have enough without it (p14). Not while the material has a fault: then its data comes first | Stock 10 for 10 needed, 4 overdue: enough, and still “Confirm delivery” |
+| R014 | What cannot be known is a dash, in Excel “unknown”, never 0 (A40): the balance of a material none of whose lines can be read, the shares of a line whose material has a fault (`planning/store.py`) | One order line without a quantity: need —, balance —, and not 0 and 5 |
+| R015 | Nothing is rounded before it is shown (C46): `quantity.ts` on the page, `excel.py` in the file | 1.024 + 1.024 is shown as 2.05 |
+| R016 | Only materials of the categories Raw Material and Consumables are planned (`engine/rules.py`) | A line of another category does not ask |
+| R017 | Nothing is given out of a material that is not in the stock file, has no quantity or no unit there, is asked for in another unit (nothing is converted), or has an order whose number cannot be read or two orders with the same day and number: it is a data issue, for all its orders | Stock 50 and two orders of 5 with one number and one day: both get nothing, both say why |
+| R018 | An order that waits for the parts of another order takes the state of that one, when it is more severe | A panel whose frame has a short material: the panel is short |
+| R019 | The states of a material: runs short; or, if it does not, waits for an overdue delivery; or waits for a delivery with a day; or enough. “To check” stands beside the first ones when figures do not agree, and alone when nothing is known. “Review hold” names what the held stock would cover (p14) | Short of 30 with 40 held: a hold of 30 to review |
 
 Decided by the owner: the difference in both directions, six months and up to twelve (19 December); lines that miss something are marked (23 December).
 
@@ -33,8 +37,8 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D001 | Python 3.13 for the calculation, by itself, away from pages and database | It is tried on the worked examples alone, and every page and file reads the same result | The calculation in the database: hard to try | Agreed, 23 December, in the plan |
 | D002 | Django 5.2 (long support), PostgreSQL 16 | Agreed on 19 December; the server runs it already. One upload is saved whole or not at all, and that is what a database like this is for | | Agreed |
 | D003 | No Redis, no Celery. The queue is the table of uploads, and one worker takes from it | An upload is worked out in under ten seconds. Two programs less that can fail | Redis and Celery, as on 19 December | Agreed, in the plan |
-| D004 | The plan in use never changes: an upload is written once, and `Site` points to one of them | Going back is moving the pointer. Two people never read a half of each | Changing the rows in place | Agreed: page 5 |
-| D005 | Quantities are exact decimals from the file to the page: `Decimal` and `numeric(40,20)` | 0.1 + 0.2 is 0.3, and nothing is rounded before it is shown (R015) | Floating numbers | Page 17 |
+| D004 | The plan in use never changes: once it is published nothing in it is changed, and `Site` points to one of them | Going back is moving the pointer. Two people never read a half of each | Changing the rows in place | Agreed: page 5 |
+| D005 | Quantities are exact decimals from the file to the answer of the server: `Decimal` and `numeric(40,20)` | 0.1 + 0.2 is 0.3, and nothing is rounded before it is shown (R015). Only the last figure, worked out and ready, goes to the page or into the Excel file as a floating number | Floating numbers | Page 17 |
 | D006 | React 19 with `hadi-ui` 0.10.2, served by the same program | The library of the owner's other applications. One address, one sign-in, one image | A second server for the pages | Agreed |
 | D007 | The session stands in the database as a digest, eight hours; passwords as Django keeps them | A copy of the database signs nobody in | Tokens in the browser: cannot be ended from here | Page 21 |
 | D008 | The files stay in the database, beside what was worked out from them | One backup holds all of it, and an old plan can be worked out again | A folder: a second thing to back up and to lose | Assumed; ten plans of about 5 MB |
@@ -49,6 +53,7 @@ Three drawings, from far to near. They are text, and change with the code.
 
 ```mermaid
 flowchart LR
+  reader([Someone who only looks]) -- "looks, takes the Excel file" --> nexus
   odoo[/Odoo/] -- "a person exports four files, a fifth when the classification changed" --> planner([Planner])
   planner -- "uploads, looks, publishes" --> nexus[Nexus]
   nexus -- "what runs short, when, what to do" --> planner
@@ -66,47 +71,65 @@ flowchart LR
   worker["worker: takes one upload at a time"] -- "files in, results out" --> db
   prepare["prepare: brings the tables up to date, then ends"] --> db
   github[/"GitHub: branch live"/] -- "looked at every minute" --> clock["the server's clock: scripts/follow.sh"]
-  clock -- "backs up, builds, starts, puts back" --> app
+  clock -- "builds, starts, puts back" --> app
   clock --> worker
+  clock -- "backup before, and back if it fails" --> db
+  night["the server's clock: scripts/backup.sh, 01:45 every night"] -- "reads" --> db
+  night -- "encrypted" --> folder[/"backups: a folder on the server"/]
+  clock --> folder
 ```
 
 **The parts inside**, and who asks whom. The arrows only go down: `engine` knows neither the database nor the pages.
 
 ```mermaid
 flowchart TB
-  pages["frontend/src: pages, panel, words"] -- "/api/…" --> views["views: who asks, may they, is the input right"]
-  views --> web["web: errors, address, tries, headers"]
+  pages["frontend/src: pages, panel, words"] -- "/api/…" --> web["web: signed in, may they, the plan still the same, errors, tries"]
+  web --> views["views: is the input right; upload, publish, go back, drop"]
   views --> excel["excel: the file"]
-  views --> store
-  jobs["jobs: the queue, one upload from start to end, the clean-up"] --> store["store: writes a plan at once, reads what a page shows"]
-  jobs --> workbooks["engine/workbooks: reads and refuses the files"]
-  jobs --> allocate["engine/allocate: who gets what"]
+  views --> store["store: writes the results, reads what a page shows"]
+  jobs["jobs: the queue, one upload from start to end, the clean-up"] --> store
   excel --> store
-  store --> advice["engine/advice: what to do"]
-  advice --> months["engine/months: month by month"]
-  allocate --> readiness["engine/readiness: the state of a line and an order"]
-  months --> rules["engine/rules: each fixed rule once"]
-  readiness --> rules
-  allocate --> rules
-  workbooks --> rules
+  jobs --> calc
+  store --> calc
+  views -- "reads the heads of the files" --> calc
+  excel -- "words of the rules" --> calc
   store --> db[("tables: models")]
+  views -- "upload, pointer to the plan in use" --> db
+  jobs -- "states, clean-up" --> db
+  web -- "Event, SignInTry" --> db
+  subgraph calc["backend/engine: knows neither the database nor the pages"]
+    workbooks["workbooks: reads and refuses the files"]
+    allocate["allocate: who gets what"]
+    advice["advice: what to do"]
+    months["months: month by month"]
+    readiness["readiness: the state of a line and an order"]
+    model["model: what an order, a need, a delivery is; usable stock"]
+    rules["rules: each fixed rule once"]
+    advice --> months --> readiness
+    allocate --> readiness
+    readiness --> model --> rules
+    workbooks --> model
+  end
 ```
 
 ```
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel file
-backend/nexus/       settings, all of them from the environment, and the addresses
+backend/nexus/       settings and addresses
 backend/tests/       test_acceptance (the calculation), test_server (the road of an upload), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/, words.ts, api.ts (everything that is asked of the server)
+frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
-scripts/             release, follow, backup, restore, and a try-… for each that proves it
+scripts/             release, follow, backup, restore, lock; try-release, try-backup and try-worker prove them
+scripts/server/      install: what is done once on the server
+.github/workflows/   the checks; on the main branch they move `live` when all are green
 docs/                this
 ```
 
 ## The data
 
-One upload is a *batch*: its files, its findings and every result, written in one go and never changed. `Site` is one row that says which batch is in use; its *revision* grows with every change. Every answer names its revision; a request for another one is refused, and the page reads again.
+One upload is a *batch*: its files, and what was found in them and worked out from them. The files are written when they arrive, the results later by the worker, all in one go; a preview that must be compared again gets new results in place of the old. After publishing nothing of it changes. `Site` is one row that says which batch is in use; its *revision* grows with every change. The pages send the revision they were read at with each question about the plan; when it is another one by now, the answer is a refusal, and the page reads again.
 
 ```mermaid
 erDiagram
@@ -121,6 +144,7 @@ erDiagram
   ORDER ||--o{ NEED : "asks with"
   MATERIAL ||--o{ NEED : "is asked for by"
   MATERIAL |o--o{ RECEIPT : "is brought by"
+  MATERIAL ||--o{ TAKE : "is given out in"
   NEED ||--o{ TAKE : "gets"
   RECEIPT ||--o{ TAKE : "gives"
 
@@ -142,9 +166,11 @@ erDiagram
     string state "waiting, working, refused, failed, ready, published"
     date cutoff "the day of the files"
     int uploaded_by_id FK
-    int published_by_id FK
-    datetime published_at
-    int compared_with "the revision its preview speaks of"
+    int published_by_id FK "may be empty"
+    datetime published_at "may be empty"
+    datetime ready_at "the hour of a preview counts from here; may be empty"
+    int tries "how often the worker took it up"
+    int compared_with "the revision its preview speaks of; may be empty"
     json summary
     json problems
   }
@@ -171,7 +197,7 @@ erDiagram
     int batch_id PK
     int n PK "its row in the file"
     string ref
-    date start
+    date start "may be empty"
     string status
     json reasons
     date ready
@@ -194,8 +220,8 @@ erDiagram
     int batch_id PK
     int n PK "its row in the file"
     int material_n FK "empty when no order asks for it"
-    date scheduled
-    date usable
+    date scheduled "may be empty"
+    date usable "may be empty"
     bool overdue
     bool counted
     string why_not
@@ -215,23 +241,23 @@ erDiagram
     int n PK
     string kind
     string role "which file"
-    int row
+    int row "may be empty"
   }
 ```
 
-Two tables stand by themselves: `SignInTry` (name, address, when: kept a day, for the count of wrong passwords) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more.
+Two tables stand by themselves: `SignInTry` (name, address, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 
 Why the ties are so:
 
-- **A need belongs to one order and one material.** What an order misses is the sum of its needs; what a material misses is the same sum the other way.
-- **A take ties one delivery to one need, with a quantity.** One delivery serves many orders and one order takes from many deliveries, so neither can hold the other. This is what lets a page say which delivery an order waits for, and nothing is given out twice.
-- **A receipt may have no material:** it is a delivery that no open order asks for. It is kept, and not counted.
-- The ties inside a batch go by its number and the row in the file. The program writes them all at once and never changes them, so **the database itself does not watch these ties**, which would cost most of the time of an upload; that every need adds up and no delivery is used twice is held by tests.
-- `months`, `status`, `left` and `summary` can be worked out from the rest. They are stored because a page would otherwise take seconds.
+- **A need belongs to one order and one material.** What an order misses is in its needs, and in those of the orders that make parts for it (R018); what a material misses is the sum of the needs for it.
+- **A take ties one delivery to one need, with a quantity.** One delivery serves many orders and one order takes from many deliveries, so neither can hold the other. It shows that nothing is given out twice. The page says of a delivery how many orders it goes to, and of an order the day of the last one it waits for; the table could answer which one, no page does yet.
+- **A receipt may have no material:** no open order asks for it, or it has no code, or another unit. It is kept with its reason. `counted` says something else: whether R005 lets it count.
+- The ties inside a batch go by its number and the row in the file. The program writes them all at once, so **the database itself does not watch these ties**, which would cost most of the time of an upload; that every need adds up and no delivery is used twice is held by tests.
+- `months`, `status`, `left` and `summary` can be worked out again from the files. They are stored because a page would otherwise take seconds.
 
 | What | Unique | May be empty | Deleted |
 |---|---|---|---|
-| Batch | One that is not published, at most (the database holds this) | Who published, when | Refused or failed after a day, a preview after an hour, published after the ten newest; never the one in use |
+| Batch | One that is not published, at most (the database holds this) | Who published, when | Refused or failed after a day, a preview after an hour, published after the ten newest, never the one in use. Any that is not published: also when a person drops it, or anyone sends a new upload |
 | Material | Code and unit in a batch | Quantities that the files do not say: empty and not 0 | With its batch |
 | Order, need, receipt | The row in its file | Start, quantity, day | With its batch |
 | Event | | | Never |
@@ -240,20 +266,20 @@ Why the ties are so:
 
 | Step | It stops here, or comes twice |
 |---|---|
-| 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. A second upload while one is worked out is refused by the database |
+| 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. While one is worked out a second is refused by the database. A preview that still waits is thrown away for the new one, whoever sent it, and `Event` does not say so. Files older than the plan in use are refused |
 | 2. The worker takes it: `working` | The worker starts again and takes it up once more; after the second time it is `failed` |
-| 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written |
+| 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written. The files are wrong: `refused`, with all reasons at once. The fault is ours: `failed`. The plan in use stays in both |
 | 4. The person looks. An hour | It is dropped, and the page says so |
-| 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that it is gone. Another plan came between: compared again, not published |
-| 6. Every open page learns of the new revision within a minute | A page that asks with the old one is told to read again |
+| 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that the plan changed, and nothing is done twice. Another plan came between: the first press is told so, and the next one has the preview compared again before anything is published |
+| 6. Every open page that is in sight learns of the new revision within a minute, another when it is looked at again | A page that asks with the old one is told to read again |
 
 ## The protections
 
 | What goes wrong | What stops it here |
 |---|---|
 | Decimals drift | D005 |
-| Nobody knows who changed the plan | `Event`: who uploaded, published, went back, took a file out |
-| The same files twice | Known by their content |
+| Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file. Accounts made on the server do not stand there |
+| The same files twice | The same files for the same day as the plan in use are known by their content and refused. With another day they are a new plan |
 | Two people publish | A lock, the revision, and one upload at a time |
 | A bad file takes the place of the plan | It never becomes `ready` |
 | Another system is slow or calls twice | Not needed: Nexus speaks to no other system |
@@ -262,12 +288,14 @@ Why the ties are so:
 
 ## The settings
 
-All from the environment, named in `.env.example`; nobody writes a value into this repository. Limits a person might want to change (four days, an hour, ten plans, the 25th) are in `rules.py` and `jobs.py`: a page for the rules is piece 3.
+What differs from server to server comes from the environment: the address, the keys, the port, the network of the proxy, where backups go, how much room a release wants. Those a person must fill in stand in `.env.example`; the others have a value that works, and stand in `compose.yaml`, `backend/nexus/settings.py` and the scripts that read them. Nobody writes a secret into this repository.
+
+What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour and ten plans in `planning/jobs.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
 
 ## What protects it
 
-- Everything needs a sign-in but the sign-in itself and the health answer. Changing the plan needs the right to publish.
+- No figure is given without a sign-in. Open without one: the empty pages, signing in and out, “who am I”, and the health answer. Changing the plan needs the right to publish.
 - The session is kept as a digest: a copy of the database signs nobody in. It lasts eight hours. Too many wrong passwords wait a quarter of an hour.
-- The container runs without rights of its own, with a disk it cannot write; only the application is on the network of the proxy.
+- The containers of the application run without rights of their own, with a disk they cannot write; that of the database must write. Only the application is on the network of the proxy.
 - Files are read in memory, by what is in them; formulas and errors in cells are refused; text in the Excel file is written as text.
 - Backups are encrypted. Without the key nobody opens one, the owner included.

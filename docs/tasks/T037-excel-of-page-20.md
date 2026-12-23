@@ -12,4 +12,4 @@ Overdue and dated deliveries stood in one column, the hold had none, and 22 of 2
 `test_server.py`
 
 ## Built
-Before: 22 of the 29 faults of the other reader were noticed by nobody. After: those that were named in the report and six more were put in one at a time, 30 in all, and each one makes the tests fail. The Excel file has two more columns at its end, “Overdue, no new date” and “Hold that would cover it”; the first four and the months stand as page 20 wants them, with overdue deliveries counted in the first month.
+Before: 22 of the 29 faults of the other reader were noticed by nobody. After: those that were named in the report, and some more, were put in one at a time, 29 in all, and each one makes the tests fail. The Excel file has two more columns at its end, “Overdue, no new date” and “Hold that would cover it”; the first four and the months stand as page 20 wants them, with overdue deliveries counted in the first month.

@@ -22,7 +22,7 @@ from engine.workbooks import MAX_FILE, REFERENCE
 
 from . import store
 from .excel import materials_book
-from .jobs import PREVIEW_LASTS
+from .jobs import PREVIEW_LASTS, PUBLICATIONS_KEPT
 from .models import Batch, Finding, SignInTry, Site, SourceFile
 from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
 
@@ -131,7 +131,8 @@ def data(request):
         "upload": upload
         and _batch(upload, site) | {"files": list(upload.files.order_by("pk").values("role", "name", "rows", "kept"))},
         "published": [
-            _batch(b, site) for b in batches.filter(state=Batch.State.PUBLISHED).order_by("-published_at")[:11]
+            _batch(b, site)
+            for b in batches.filter(state=Batch.State.PUBLISHED).order_by("-published_at")[: PUBLICATIONS_KEPT + 1]
         ],
         "working": site.worker_alive,
     }
