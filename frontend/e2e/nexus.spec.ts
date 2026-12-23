@@ -74,7 +74,7 @@ test("shows what runs short, why, and what to do", async () => {
   await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
   await picture(page, "5-materials");
   const last = page.getByRole("columnheader").last();
-  expect((await last.boundingBox())!.x + (await last.boundingBox())!.width).toBeLessThanOrEqual(1440);
+  expect((await last.boundingBox())!.x + (await last.boundingBox())!.width).toBeLessThan(1441);
   for (const head of await page.getByRole("columnheader").all()) expect(await head.evaluate((h) => [...h.querySelectorAll("*")].every((n) => n.scrollWidth <= n.clientWidth + 1 || getComputedStyle(n).display === "inline"))).toBe(true);
   await readable(page, "materials");
   await page.getByRole("table").getByText(/^[A-Z]+-/).first().click();

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Plays releases that go wrong, with a stand-in for docker: what release.sh says has to be what then runs.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+AWAY=$(mktemp -d)
+trap 'rm -rf "$AWAY"' EXIT
+export TMPDIR=$AWAY NOW=$AWAY/now GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+mkdir "$NOW" "$AWAY/bin"
+
+# The stand-in: images, what runs, the number of changes to the tables, and what went over the wire, each a file under $NOW.
+cat >"$AWAY/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >>"$NOW/log"
+was() { grep -qx "$1" "$NOW/bad" 2>/dev/null; }
+V=$(sed -n 's/^NEXUS_VERSION=//p' .env)
+case "$*" in
+  "build "*) T=${*: -2:1}; T=${T#nexus:}; was "build $(cat what)" && exit 1; grep -qx "$T" "$NOW/images" || echo "$T" >>"$NOW/images" ;;
+  "compose up"*" db") [ ! -e "$NOW/no-db" ] ;;
+  "compose up"*)
+    grep -qx "$V" "$NOW/images" || { echo "no image $V" >&2; exit 1; }
+    was "tables $(cat what)" && echo 9 >"$NOW/tables"
+    if was "liar $(cat what)"; then exit 0; fi # says yes, and the old containers stay
+    echo "$V" >"$NOW/runs"
+    if was "start $(cat what)"; then exit 1; fi ;;
+  "compose ps -q "*) echo "${*: -1}" ;;
+  "inspect "*) echo "nexus:$(cat "$NOW/runs")" ;;
+  "compose exec"*) cat "$NOW/tables" ;;
+  "image ls"*) cat "$NOW/images" ;;
+  "image rm"*) shift 2; for i in "$@"; do sed -i "/^${i#nexus:}$/d" "$NOW/images"; done ;;
+esac
+STUB
+chmod +x "$AWAY/bin/docker"
+export PATH=$AWAY/bin:$PATH
+
+git init --quiet --bare -b main "$AWAY/origin"
+git clone --quiet "$AWAY/origin" "$AWAY/work" 2>/dev/null
+cd "$AWAY/work"
+git checkout --quiet -B main
+mkdir scripts
+cp "$HERE/release.sh" scripts/
+# Their real work is proved by try-backup.sh. Here it matters when they are called, and with what.
+printf '#!/usr/bin/env bash\n[ ! -e "$NOW/no-backup" ] || exit 1\necho backup >>"$NOW/log"\ncp "$NOW/tables" "$NOW/saved"\necho /saved\n' >scripts/backup.sh
+printf '#!/usr/bin/env bash\necho "restore $*" >>"$NOW/log"\ncp "$NOW/saved" "$NOW/tables"\ndocker compose up -d app worker\n' >scripts/restore.sh
+chmod +x scripts/*.sh
+echo .env >.gitignore
+push() { echo "$1" >what; git add -A; git commit --quiet -m "$1"; git push --quiet origin main; git rev-parse --short=12 HEAD; }
+A=$(push a)
+git clone --quiet "$AWAY/origin" "$AWAY/server"
+cd "$AWAY/server"
+echo "NEXUS_SECRET_KEY=kept" >.env
+echo 1 >"$NOW/tables"; : >"$NOW/images"; echo nothing >"$NOW/runs"
+
+next() { (cd "$AWAY/work" && push "$1"); }
+bad() { printf '%s\n' "$@" >"$NOW/bad"; }
+go() { : >"$NOW/log"; CODE=0; ./scripts/release.sh >"$NOW/out" 2>&1 || CODE=$?; }
+wants() { # what is played, exit code, version that runs, sentence
+  local ok=1
+  [ "$CODE" = "$2" ] && [ "$(cat "$NOW/runs")" = "$3" ] && [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" = "$3" ] || ok=0
+  [ "$(git rev-parse --short=12 HEAD)" = "$3" ] && grep -q "$4" "$NOW/out" && grep -qx "NEXUS_SECRET_KEY=kept" .env || ok=0
+  [ $ok = 1 ] || { echo "FAILED: $1 (exit $CODE, runs $(cat "$NOW/runs"), wanted $3)"; cat "$NOW/out" "$NOW/log"; exit 1; }
+  echo "ok: $1"
+}
+
+bad; go; wants "the first release, with nothing before it" 0 "$A" "Nexus runs $A"
+B=$(next b); go; wants "a good release" 0 "$B" "Nexus runs $B"
+grep -qx backup "$NOW/log" || { echo "FAILED: no backup before a release"; exit 1; }
+C=$(next c); bad "start c"; go; wants "a version that does not start" 1 "$B" "$B is back"
+if grep -q "^restore" "$NOW/log"; then echo "FAILED: the data was put back without need"; exit 1; fi
+bad "start c" "tables c"; go; wants "one that changed the tables and does not start" 1 "$B" "$B is back"
+[ "$(cat "$NOW/tables")" = 1 ] && grep -q "^restore /saved --yes" "$NOW/log" || { echo "FAILED: the tables of $C stayed"; exit 1; }
+bad "liar c"; go; wants "one where the old containers go on running" 1 "$B" "$B is back"
+bad "build c"; go; wants "one that cannot be built" 1 "$B" "Nothing was changed"
+bad; touch "$NOW/no-backup"; go; wants "a backup that fails" 1 "$B" "nothing was changed"; rm "$NOW/no-backup"
+touch "$NOW/no-db"; go; wants "a database that does not start" 1 "$B" "nothing was changed"; rm "$NOW/no-db"
+touch left && chmod a-w . && echo b2 >what; go; chmod u+w .; git checkout --quiet what
+if [ "$(id -u)" != 0 ]; then wants "files that cannot be taken out" 1 "$B" "Nothing was changed"; fi
+bad; go; wants "the same version, put right" 0 "$C" "Nexus runs $C"
+D=$(next d); go; wants "one more" 0 "$D" "Nexus runs $D"
+[ "$(sort "$NOW/images")" = "$(printf '%s\n' "$C" "$D" | sort)" ] || { echo "FAILED: old images stay: $(cat "$NOW/images")"; exit 1; }
+bad "start d" "start c"; : >"$NOW/runs"; E=$(next e); bad "start e" "start d"; go
+[ $CODE = 2 ] && grep -q "NEXUS IS DOWN" "$NOW/out" || { echo "FAILED: both versions are broken, and it did not say so"; cat "$NOW/out"; exit 1; }
+echo "ok: both versions broken says that Nexus is down ($E, $D)"

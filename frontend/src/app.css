@@ -6,6 +6,12 @@ body {
   display: grid;
   gap: var(--hd-space-6);
 }
+.nx-one {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .nx-actions {
   display: flex;
   align-items: center;

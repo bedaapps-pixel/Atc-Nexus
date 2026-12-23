@@ -157,24 +157,24 @@ export function MaterialsView({ plan, onStop }: Props) {
 
 /** Six months stand in sight on a screen of 1440. On a phone the month and what to do come right after the code. */
 function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean): Column<MaterialRow>[] {
-  const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 130 : 160, pinned: true, filterable: false };
-  const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, width: 148, filterable: false };
-  const short: Column<MaterialRow> = { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 70 : 90 };
+  const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 130 : 156, pinned: true, filterable: false };
+  const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <span className="nx-one" title={r.name}>{r.name}</span>, width: 140, filterable: false };
+  const short: Column<MaterialRow> = { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 70 : 110 };
   const act: Column<MaterialRow> = {
     id: "do",
     header: "What to do",
     value: (r) => r.actions.map((a) => ACTION[a.kind].label).join(", "),
     cell: (r) => <Actions of={r.actions} first={todo} />,
-    width: 186,
+    width: 190,
     filterable: false,
     sortable: false,
   };
   return [
     code,
     ...(phone ? [short, act, name] : [name, short, act]),
-    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, width: 80 },
-    { id: "uom", header: "Unit", value: (r) => r.uom, width: 64, filterable: false, sortable: false },
-    { id: "opening", header: "Usable now", kind: "number", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 96, filterable: false },
+    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, width: 90 },
+    { id: "uom", header: "Unit", value: (r) => r.uom, width: 74, filterable: false, sortable: false },
+    { id: "opening", header: "Usable", kind: "number", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 88, filterable: false },
     ...months.map((m, i): Column<MaterialRow> => ({
       id: `m${i}`,
       header: month(m),
@@ -182,7 +182,7 @@ function columnsOf(months: string[], month: (iso: string) => string, todo: strin
       kind: "number",
       value: (r) => r.balances[i],
       cell: (r) => <span data-tone={(r.balances[i] ?? 0) < 0 ? "danger" : undefined}>{inList(r.balances[i])}</span>,
-      width: 88,
+      width: 84,
       filterable: false,
     })),
   ];

@@ -17,4 +17,6 @@ if grep -aq PGDMP "$SAVED"; then echo "The backup is not encrypted." >&2; exit 1
 sql "update planning_site set active_id = null; truncate planning_user, planning_need cascade;"
 ./scripts/restore.sh "$SAVED" --yes
 [ "$(sql "$COUNTS")" = "$BEFORE" ] || { echo "The restore did not bring everything back." >&2; exit 1; }
+# What was there just before the restore is kept too: here, the spoilt state.
+[ "$(ls "$NEXUS_BACKUP_DIR"/*.gpg | wc -l)" = 2 ] || { echo "The restore did not keep what was there." >&2; exit 1; }
 echo "Backup and restore: everything is back ($BEFORE)."
