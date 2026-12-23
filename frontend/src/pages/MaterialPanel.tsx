@@ -128,10 +128,10 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
 function Months({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 85 },
-    { id: "need", header: "Needed", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 90 },
+    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 84 },
+    { id: "need", header: "Need", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 84 },
     { id: "coming", header: "Coming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: 90 },
-    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 94 },
+    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 102 },
   ];
   return (
     <Section title={`Month by month, in ${m.uom}`} level={3} note={<Opening m={m} />}>
@@ -149,7 +149,7 @@ function Balance({ t, first }: { t: MonthLine; first: boolean }) {
       <Explained
         label={`Balance at the end of ${format.month(t.first)}`}
         lines={[
-          { label: first ? "Usable at the start" : "Balance before", value: quantity(t.opening) },
+          { label: first ? "Usable" : "Balance before", value: quantity(t.opening) },
           ...(t.credit ? [{ label: "Late deliveries, no date yet", value: `+ ${quantity(t.credit)}` }] : []),
           { label: "Deliveries usable this month", value: `+ ${quantity(t.dated)}` },
           { label: "Orders that start this month", value: `− ${quantity(t.demand - t.backlog)}` },
@@ -170,18 +170,18 @@ function Balance({ t, first }: { t: MonthLine; first: boolean }) {
 }
 
 function Opening({ m }: { m: MaterialDetail }) {
-  if (m.opening === null) return <>Usable now: not known</>;
+  if (m.opening === null) return <>Usable: not known</>;
   return (
     <Explained
-      label="Usable now"
+      label="Usable on the day of the files"
       lines={[
         { label: "On hand in Odoo", value: quantity(m.onHand) },
         { label: "On quality hold", value: `− ${quantity(m.held)}` },
-        { label: "Usable now", value: quantity(m.opening) },
+        { label: "Usable", value: quantity(m.opening) },
       ]}
       rule="Stock below zero counts as zero."
     >
-      Usable now: {quantity(m.opening)}
+      Usable: {quantity(m.opening)}
     </Explained>
   );
 }
@@ -233,15 +233,19 @@ function Delivery({ r, uom }: { r: ReceiptLine; uom: string }) {
 function Needs({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   const columns: Column<NeedLine>[] = [
-    { id: "start", header: "Start", kind: "date", value: (n) => n.start, cell: (n) => format.dateShort(n.start), width: 72 },
     {
       id: "order",
-      header: "Order",
+      header: "Order, start",
       value: (n) => n.order,
-      cell: (n) => <span title={[n.sec, n.product].filter(Boolean).join(", ")}>{n.order}</span>,
-      width: 128,
+      cell: (n) => (
+        <span className="nx-two" title={[n.sec, n.product].filter(Boolean).join(", ")}>
+          <span>{n.order}</span>
+          <span className="hd-note">{format.date(n.start)}</span>
+        </span>
+      ),
+      width: 138,
     },
-    { id: "qty", header: "Needs", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: 72 },
+    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: 88 },
     {
       id: "status",
       header: "State",
@@ -262,7 +266,7 @@ function Needs({ m }: { m: MaterialDetail }) {
           <Status tone={LINE[n.status].tone}>{REASON[n.reason] ?? LINE[n.status].label}</Status>
         </Explained>
       ),
-      width: 118,
+      width: 134,
     },
   ];
   return (

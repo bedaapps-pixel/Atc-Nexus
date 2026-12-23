@@ -732,14 +732,14 @@ def test_t037_each_column_of_the_excel_file_holds_its_own_figure():
     # The order of 10 December gets 10 of the stock, the 17 and 13 that come on 1 January. The one of January gets 8 in
     # time and 42 on the 21st. The one of February gets 18 and misses 182.
     assert heads[22:] == [
-        "UoM", "Category", "Usable at the start", "State", "Short from", "Orders waiting",
+        "UoM", "Category", "Usable", "State", "Short from", "Orders waiting",
         "To confirm", "To bring forward", "To buy", "Overdue, no new date", "Hold that would cover it",
     ]  # fmt: skip
     assert [x[h] for h in heads[22:]] == [
         "KG", "Raw Material / Wire", 13, "Runs short", datetime(2026, 12, 1), 3, 17, 13 + 42, 182, 17, 7,
     ]  # fmt: skip
     y = by_code["RM-09"]
-    assert [y[h] for h in ("On hand", "QC hold qty", "Dec 2026 balance", "Usable at the start")] == ["unknown"] * 4
+    assert [y[h] for h in ("On hand", "QC hold qty", "Dec 2026 balance", "Usable")] == ["unknown"] * 4
     assert y["Feb 2027 demand"] == 9 and y["State"] == "To check" and y["Short from"] is None
     z = by_code["RM-02"]
     assert (z["State"], z["Orders waiting"], z["To buy"], z["Overdue, no new date"]) == ("Enough", 0, None, None)
@@ -823,3 +823,24 @@ def test_t037_p11_the_page_is_given_what_it_needs_to_say_that_the_files_are_old(
     d = c.get("/api/data").json()
     old = (date.fromisoformat(d["today"]) - date.fromisoformat(d["published"][0]["cutoff"])).days > d["staleAfter"]
     assert old is (days > 4)
+
+
+# ------------------------------------------------------------ T038
+
+
+def test_t038_what_was_found_in_the_new_files_is_open_before_they_are_published():
+    c = person()
+    publish(c)
+    send(c, fixture(stock=[stock_row("RM-01", 12, 9), stock_row("RM-02", 0)]))
+    new = work()
+    url = f"/api/findings?kind=incoming_differs&upload={new.pk}"
+    assert c.get(url).json()["total"] == new.summary["findings"]["incoming_differs"] == 1
+    assert c.get("/api/findings?kind=incoming_differs&revision=1").json()["total"] == 0
+    assert person("reader", publish=False).get(url).status_code == 403
+    assert c.get("/api/findings?kind=incoming_differs&upload=999").status_code == 404
+    old = Batch.objects.get(state="published").pk
+    assert c.get(f"/api/findings?kind=incoming_differs&upload={old}").status_code == 404
+
+
+def test_t038_a_page_left_open_hears_of_the_new_day_too():
+    assert person().get("/api/revision").json() == {"revision": 0, "today": timezone.localdate().isoformat()}

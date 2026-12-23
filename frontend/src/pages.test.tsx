@@ -302,7 +302,7 @@ describe("T030: the table shows what the person came for", () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));
     open("/materials");
     await screen.findByText("RM-1");
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).filter(Boolean).slice(-15).join("|")).toMatch(/Material.*Short from.*What to do.*Description/);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).filter(Boolean).slice(-15).join("|")).toMatch(/Material.*Short.*What to do.*Description/);
     vi.unstubAllGlobals();
   });
   it("forgets the sorting of last time, and keeps the widths", async () => {
@@ -419,4 +419,182 @@ it("T034: does not alarm over a material that is not in the stock file and that 
   answers["/api/materials/1"] = [200, { ...detail, fault: "no_stock", conditions: ["enough"], actions: [], shortFrom: null, waiting: 0, opening: null, onHand: null, needs: [], laterNeeds: 1 }];
   open("/materials?open=RM-1|KG");
   expect(await screen.findByText(/No order asks for it through the end of/)).toBeTruthy();
+});
+
+describe("T038: every page in every state", () => {
+  const base = { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null as unknown, published: [batch] as unknown[], working: true };
+  const at = (change: Partial<typeof base>) => (answers["/api/data"] = [200, { ...base, ...change }]);
+  const mine = { ...batch, id: 2, inUse: false, files: [], until: "2030-01-12T09:40:00Z" };
+  const conditions = { short: 1, risk: 2, wait: 3, check: 4, enough: 5 };
+  const cells = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td, th")].map((c) => c.textContent));
+
+  it("shows what was found in the new files before they are published, and the lines behind it", async () => {
+    at({ upload: { ...mine, state: "ready", summary: { ...summary, findings: { no_components: 12, bom_none: 3 } } } });
+    answers["/api/findings"] = [200, { total: 1, rows: [{ n: 1, role: "orders", row: 8, ref: "P/MO/1", code: "", detail: "Tank" }] }];
+    open("/data");
+    expect(await screen.findByRole("heading", { name: "What was found in the new files" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "What was found in the files" })).toBeNull();
+    const table = screen.getByRole("table", { name: "Findings in the files" });
+    expect(cells(table)[0]!.slice(0, 3)).toEqual(["Order without components", "12", "0"]);
+    await userEvent.click(within(table).getByText("Order without components"));
+    expect(await screen.findByText("P/MO/1")).toBeTruthy();
+    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u) === "/api/findings?kind=no_components&upload=2")).toBe(true);
+  });
+  it("counts before publishing in the same groups as the tabs", async () => {
+    at({ upload: { ...mine, state: "ready", summary: { ...summary, conditions, against: { cutoff: "2030-01-10", conditions: { ...conditions, wait: 0 }, newlyShort: 0, noLongerShort: 0 } } } });
+    open("/data");
+    expect(cells(await screen.findByRole("table", { name: "What changes" }))).toEqual([
+      ["Runs short", "1", "1"], ["Waits for a delivery", "2", "5"], ["To check", "4", "4"], ["Enough", "5", "5"],
+    ]);
+  });
+  it("speaks of the plan in use only when there is one", async () => {
+    at({ revision: 0, published: [], upload: { ...mine, state: "ready" } });
+    answers["/api/uploads/2/withdraw"] = [200, {}];
+    open("/data");
+    await userEvent.click(await screen.findByRole("button", { name: "Drop the upload" }));
+    expect(await screen.findByText("The upload is dropped.")).toBeTruthy();
+  });
+  it("does not send somebody who only reads to the upload, and leaves no page empty", async () => {
+    answers["/api/me"] = [200, { csrf: "t", user: { ...user, mayPublish: false } }];
+    at({ revision: 0, published: [], upload: { ...mine, state: "working" } });
+    open("/materials");
+    expect(await screen.findByText("No plan yet")).toBeTruthy();
+    expect(screen.queryByText("Upload the Odoo files")).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: /Data/ }));
+    expect(await screen.findByText(/There is no plan yet. It shows here/)).toBeTruthy();
+  });
+  it("promises nothing while the worker is silent", async () => {
+    at({ working: false, upload: { ...mine, state: "waiting" } });
+    open("/data");
+    expect(await screen.findByText(/does not answer: tell whoever/)).toBeTruthy();
+    expect(screen.queryByText(/less than a minute/)).toBeNull();
+  });
+  it("says that somebody else changed the plan, whichever page finds it first, and not what the person did", async () => {
+    at({ upload: { ...mine, state: "ready" } });
+    answers["/api/uploads/2/publish"] = [200, { revision: 2 }];
+    open("/data");
+    const button = await screen.findByRole("button", { name: "Publish the new plan" });
+    at({ revision: 2 });
+    await userEvent.click(button);
+    expect(await screen.findByText("The new plan is in use.")).toBeTruthy();
+    expect(screen.queryByText(/Somebody changed/)).toBeNull();
+    cleanup();
+    at({ upload: { ...mine, state: "ready" } });
+    open("/data");
+    await screen.findByRole("button", { name: "Publish the new plan" });
+    at({ revision: 2 });
+    fireEvent.focus(window);
+    expect(await screen.findByText(/Somebody changed the plan in use/)).toBeTruthy();
+  });
+  it("says that Nexus does not answer, and when it does again", async () => {
+    open("/materials");
+    await screen.findByText("RM-1");
+    const quick = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network"); }));
+    fireEvent.focus(window);
+    expect(await screen.findByText(/What you see stays, and may be old/)).toBeTruthy();
+    vi.stubGlobal("fetch", quick);
+    answers["/api/revision"] = [200, { revision: 1, today: "2030-01-12" }];
+    fireEvent.focus(window);
+    expect(await screen.findByText("Nexus answers again.")).toBeTruthy();
+  });
+  it("keeps the chosen files over a look at another page, and the day follows the calendar", async () => {
+    open("/data");
+    await screen.findByText("Odoo files");
+    await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, ["a.xlsx", "b.xlsx", "c.xlsx"].map((n) => new File(["x"], n)));
+    expect(screen.getByText("One more file is needed.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: /Materials/ }));
+    await screen.findByText("RM-1");
+    at({ today: "2030-01-13" });
+    answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
+    fireEvent.focus(window);
+    await userEvent.click(screen.getByRole("link", { name: /Data/ }));
+    expect(await screen.findByText("b.xlsx")).toBeTruthy();
+    expect(await screen.findByText("13 Jan 2030")).toBeTruthy();
+  });
+  it("names a file that was saved again, and lets the new one take its place", async () => {
+    open("/data");
+    await screen.findByText("Odoo files");
+    const input = () => document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const old = new File(["x"], "stock.xlsx");
+    const others = ["a.xlsx", "b.xlsx", "c.xlsx"].map((n) => new File(["x"], n));
+    await userEvent.upload(input(), [...others, old]);
+    old.slice = () => ({ arrayBuffer: () => Promise.reject(new DOMException("changed", "NotReadableError")) }) as unknown as Blob;
+    await userEvent.upload(input(), new File(["put right"], "stock.xlsx")); // chosen once more by itself
+    await waitFor(() => expect(screen.getAllByText("stock.xlsx")).toHaveLength(1));
+    cleanup();
+    open("/data");
+    await screen.findByText("Odoo files");
+    await userEvent.upload(input(), [...others, old]);
+    await userEvent.click(screen.getByRole("button", { name: "Check the files" }));
+    expect(await screen.findByText("stock.xlsx was saved again after you chose it. Choose it once more.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("stock.xlsx")).toBeNull());
+    expect(screen.getByText("a.xlsx")).toBeTruthy();
+  });
+  it("says of each empty view what it means", async () => {
+    answers["/api/materials"] = [200, { revision: 1, months, rows: [] }];
+    for (const [view, says] of [["short", "Nothing runs short in 6 months"], ["wait", "Nothing waits for a delivery in 6 months"], ["check", "Nothing has to be checked"], ["all", "No open order asks for a material"]] as const) {
+      open(`/materials?view=${view}`);
+      expect(await screen.findByText(says)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Show all materials" })).toBeNull();
+      cleanup();
+    }
+  });
+  it("shows a filter that is on, also when no material has it any more", async () => {
+    open("/materials?view=all&category=OLD");
+    expect(await screen.findByText("No material fits")).toBeTruthy();
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Category" }).value).toBe("OLD");
+  });
+  it("tells one code in two units apart in the search, and keeps the period", async () => {
+    answers["/api/materials"] = [200, { revision: 1, months, rows: [row, { ...row, n: 2, uom: "M" }] }];
+    answers["/api/materials/2"] = [200, { ...detail, n: 2, uom: "M" }];
+    const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: ["/materials?months=12"] });
+    render(<RouterProvider router={router} />);
+    await screen.findAllByText("RM-1");
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(await screen.findByRole("combobox", { name: /search/i }), "plate");
+    expect(await screen.findByRole("option", { name: /RM-1.*in KG/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("option", { name: /RM-1.*in M$/ }));
+    await waitFor(() => expect(router.state.location.search).toContain("months=12"));
+  });
+  it("writes one Excel file for two quick presses", async () => {
+    open("/materials");
+    await screen.findByText("RM-1");
+    const quick = globalThis.fetch;
+    const slow = vi.fn(async (url: string) => (await new Promise((r) => setTimeout(r, 150)), quick(url)));
+    vi.stubGlobal("fetch", slow);
+    const button = screen.getByRole("button", { name: /Excel|Export/ });
+    await userEvent.dblClick(button);
+    expect(slow.mock.calls.filter(([u]) => u === "/api/materials.xlsx")).toHaveLength(1);
+  });
+  it("answers in words when something else answers in place of Nexus", async () => {
+    answers["/api/me"] = [200, { csrf: "t", user: null }];
+    open("/");
+    await userEvent.type(await screen.findByLabelText(/name/i), "ann");
+    await userEvent.type(document.querySelector('input[type="password"]')!, "x");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>", { status: 200 })));
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(await screen.findByText(/Nexus does not answer/)).toBeTruthy();
+    expect(screen.queryByText(/JSON|Unexpected/)).toBeNull();
+  });
+  it("says how much of a late delivery the orders use, and asks about one that nobody needs yet", async () => {
+    const late = { ...delivery, scheduled: "2029-12-20", usable: null, overdue: true, daysOverdue: 21, qty: 20 };
+    answers["/api/materials/1"] = [200, { ...detail, actions: [{ kind: "confirm", qty: 12 }], receipts: [{ ...late, used: 12 }, { ...late, n: 10, po: "PO-10", used: 0, serves: 0 }] }];
+    open("/materials?open=RM-1|KG");
+    expect(await screen.findByText(/PO-9: 20 KG was due.*The orders of these months use 12 KG of it/)).toBeTruthy();
+    expect(screen.getByText(/PO-10: 20 KG was due.*No order of these months needs it yet/)).toBeTruthy();
+  });
+  it("shows a dash and not a zero for what is not known", async () => {
+    answers["/api/materials/1"] = [200, { ...detail, waiting: null, unread: 1, conditions: ["check"], shortFrom: null, lowest: null, actions: [{ kind: "check", qty: null }], needs: [], months: detail.months.map((m) => ({ ...m, demand: null, closing: null, gap: null })) }];
+    open("/materials?open=RM-1|KG");
+    expect(await screen.findByText(/None of the order lines that ask for it can be read/)).toBeTruthy();
+    expect(screen.getByText("1 of its order lines has no quantity, unit or start date.")).toBeTruthy();
+    expect(cells(screen.getByRole("table", { name: "RM-1 month by month" }))[0]!.slice(1)).toEqual(["—", "0", "—"]);
+  });
+  it.each([[4, false], [5, true]])("P11: files of %i days ago are called old: %s", async (days, old) => {
+    at({ today: `2030-01-${10 + days}` });
+    open("/materials");
+    const age = await screen.findByText(new RegExp(`${days} days`));
+expect(age.getAttribute("data-tone")).toBe(old ? "warning" : null);
+  });
 });

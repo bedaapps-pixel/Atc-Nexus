@@ -13,16 +13,17 @@ const MONTHS = [3, 6, 9, 12];
 
 interface Props {
   plan: Data;
+  mayPublish: boolean;
   onStop: (e: ApiError) => void;
 }
 
-export function MaterialsView({ plan, onStop }: Props) {
+export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   const { format } = useHadi();
   const toast = useToast();
   const [at, setAt] = useSearchParams();
   const go = useNavigate();
   const { state } = useLocation();
-  const { fault, act } = useAct(onStop);
+  const { busy: writing, fault, act } = useAct(onStop);
   const [table, setTable] = useTable("materials");
   const phone = useMedia("(max-width: 640px)");
   const tab = TABS.find((t) => t.id === at.get("view")) ?? TABS[0]!;
@@ -55,7 +56,8 @@ export function MaterialsView({ plan, onStop }: Props) {
   }, [data, text, category, todo]);
   const has = (r: MaterialRow, of: Condition[]) => r.conditions.some((c) => of.includes(c));
   const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
-  const categories = useMemo(() => [...new Set(data?.rows.map((r) => r.category))].sort(), [data]);
+  // The one of the address stands in the list also when this plan does not have it: a filter that is on is seen.
+  const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...(category ? [category] : [])])].sort(), [data, category]);
   const columns = useMemo(() => columnsOf(data?.months ?? [], format.monthShort, todo, phone), [data?.months, format, todo, phone]);
 
   if (!active)
@@ -63,8 +65,8 @@ export function MaterialsView({ plan, onStop }: Props) {
       <DataPage
         title="Materials"
         table={
-          <Empty title="No plan yet" action={<Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
-            Nexus works out what runs short from four files of Odoo.
+          <Empty title="No plan yet" action={mayPublish && <Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
+            {mayPublish ? "Nexus works out what runs short from four files of Odoo." : "What runs short shows here when a plan is published."}
           </Empty>
         }
       />
@@ -79,7 +81,7 @@ export function MaterialsView({ plan, onStop }: Props) {
   ].filter(Boolean).join(", ");
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const excel = (list: MaterialRow[]) =>
-    void act(
+    writing || void act(
       () => materialsExcel(data?.revision ?? 0, months, list.map((r) => r.n), shown + (list.length < rows.length ? ", filtered by column" : "")),
       () => toast(`${format.count(list.length, MATERIALS)} written to Excel.`),
     );
@@ -128,16 +130,17 @@ export function MaterialsView({ plan, onStop }: Props) {
           loading={busy}
           error={error && !busy ? { title: "The materials could not be read", body: error.message, onRetry: again } : undefined}
           empty={
-            data && data.rows.length > 0 && view === "short" && !text && !category && !todo ? (
-              <Empty title={`Nothing runs short in ${months} months`}>See also what waits for a delivery.</Empty>
+            !text && !category && !todo ? (
+              <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
             ) : (
               <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>Show all materials</Button>} />
             )
           }
           onOpen={(r) => set({ open: keyOf(r) }, !open)}
           onExport={rows.length ? excel : undefined}
+          busy={writing}
           openKey={open}
-          note={tab.means ?? "As it opens: what runs short first, then what the most orders wait for."}
+          note={tab.means}
         />
       }
       panel={
@@ -159,7 +162,7 @@ export function MaterialsView({ plan, onStop }: Props) {
 function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean): Column<MaterialRow>[] {
   const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 130 : 156, pinned: true, filterable: false };
   const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <span className="nx-one" title={r.name}>{r.name}</span>, width: 140, filterable: false };
-  const short: Column<MaterialRow> = { id: "short", header: "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 70 : 110 };
+  const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 84 : 110 };
   const act: Column<MaterialRow> = {
     id: "do",
     header: "What to do",

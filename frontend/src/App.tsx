@@ -7,7 +7,7 @@ import { ApiError, get, keyOf, materials, me, signIn, signOut, type Data, type U
 import { useAct, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
 import { finder } from "./search";
-import { DataView } from "./pages/DataView";
+import { DataView, type Draft } from "./pages/DataView";
 import { MaterialsView } from "./pages/MaterialsView";
 import { PasswordForm } from "./pages/PasswordForm";
 
@@ -68,7 +68,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
       />
     );
   if (user.mustChange) return <PasswordForm first onDone={setUser} />;
-  return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out: a sign-in lasts eight hours. Sign in to go on where you were."); }} />;
+  return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in to go on where you were."); }} />;
 }
 
 const PAGES = [
@@ -85,12 +85,13 @@ interface FrameProps {
   onOut: () => void;
 }
 function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const go = useNavigate();
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
   const [password, setPassword] = useState(false);
+  const [draft, setDraft] = useState<Draft>({ files: [] });
 
   const whoIsIt = (e: ApiError) => {
     if (e.code === "sign_in" || e.code === "new_password") me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
@@ -99,20 +100,33 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { again } = plan;
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
-  const { revision, defaultMonths, upload } = plan.data ?? {};
+  const { revision, defaultMonths, upload, today } = plan.data ?? {};
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
+  const silent = useRef(false);
   useWhileSeen(() => {
-    get<{ revision: number }>("/api/revision").then(
+    get<{ revision: number; today: string }>("/api/revision").then(
       (r) => {
-        if (revision !== undefined && r.revision !== revision) {
-          again();
-          toast("The plan changed. You see the new one.");
-        }
+        if (silent.current) toast("Nexus answers again.");
+        silent.current = false;
+        if (revision !== undefined && (r.revision !== revision || r.today !== today)) again();
       },
-      (e: unknown) => e instanceof ApiError && stop(e),
+      (e: unknown) => {
+        if (!(e instanceof ApiError)) return;
+        if (e.code === "offline" && !silent.current) {
+          silent.current = true;
+          toast("Nexus does not answer. What you see stays, and may be old.");
+        }
+        stop(e);
+      },
     );
   }, 60_000);
+  // Whichever page found it first, the person hears that the plan is another one, unless they changed it here.
+  const shown = useRef(revision);
+  useEffect(() => {
+    if (shown.current !== undefined && revision !== undefined && revision > shown.current) toast("Somebody changed the plan in use. You see the new one.");
+    if (revision !== undefined && revision > (shown.current ?? -1)) shown.current = revision;
+  }, [revision, toast]);
 
   // An upload is followed from here, so that whoever went on to another page hears of its end.
   // A reading that is still on its way is let in: asking again would throw it away, and with a slow server for ever.
@@ -131,17 +145,22 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const items = PAGES.map((p) => ({ ...p, current: pathname.startsWith(p.href), count: p.href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
   useEffect(() => {
-    document.title = `${title} · Nexus`;
+    document.title = title === "Nexus" ? title : `${title} · Nexus`;
   }, [title]);
 
   const find = async (text: string): Promise<Command[]> => {
     if (!revision || !defaultMonths) return [];
     const { rows } = await materials(revision, defaultMonths).catch((e: ApiError) => ({ rows: e.message }));
     if (typeof rows === "string") return [{ id: "fault", label: `The materials could not be searched. ${rows}`, group: "Materials", run: () => undefined }];
-    return rows
-      .filter(finder(text))
-      .slice(0, 20)
-      .map((r) => ({ id: `m${r.n}`, label: `${r.code}  ${r.name}`, group: "Materials", run: () => void go(`/materials?view=all&open=${encodeURIComponent(keyOf(r))}`) }));
+    const found = rows.filter(finder(text)).slice(0, 20);
+    const months = pathname.startsWith("/materials") && new URLSearchParams(search).get("months");
+    return found.map((r) => ({
+      id: `m${r.n}`,
+      // One code in two units is two materials.
+      label: `${r.code}  ${r.name}${found.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}`,
+      group: "Materials",
+      run: () => void go(`/materials?view=all${months ? `&months=${months}` : ""}&open=${encodeURIComponent(keyOf(r))}`),
+    }));
   };
 
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
@@ -180,8 +199,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       {plan.data ? (
         <Routes>
           <Route path="/" element={<Navigate to="/materials" replace />} />
-          <Route path="/materials" element={<MaterialsView plan={plan.data} onStop={stop} />} />
-          <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} />} />
+          <Route path="/materials" element={<MaterialsView plan={plan.data} mayPublish={user.mayPublish} onStop={stop} />} />
+          <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />} />
           <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
         </Routes>
       ) : plan.error && !plan.busy ? (

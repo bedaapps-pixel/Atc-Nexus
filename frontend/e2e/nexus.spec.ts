@@ -6,9 +6,22 @@ import { join } from "node:path";
 
 const samples = process.env.NEXUS_SAMPLES!;
 const files = readdirSync(samples).map((f) => join(samples, f));
+const many = process.env.NEXUS_MANY!;
 const password = "Ann-chose-this-2030";
 
-const picture = (page: Page, name: string) => page.screenshot({ path: `pictures/${name}.jpg`, type: "jpeg", quality: 60 });
+/** Every head of every table on the page is whole, whatever is open beside it. */
+async function whole(page: Page, where: string) {
+  const cut = await page.getByRole("columnheader").evaluateAll((heads) => heads.filter((h) => [...h.querySelectorAll("*")].some((n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== "inline")).map((h) => h.textContent));
+  expect(cut.map((h) => `${where}: “${h}” is cut`)).toEqual([]);
+}
+async function picture(page: Page, name: string) {
+  await page.screenshot({ path: `pictures/${name}.jpg`, type: "jpeg", quality: 60 });
+  await whole(page, name);
+}
+/** What waits in the corner for a moment stands over nothing that is looked at here. */
+async function quiet(page: Page) {
+  for (const close of await page.locator(".hd-toast button").all()) await close.click().catch(() => undefined);
+}
 async function readable(page: Page, where: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
@@ -51,9 +64,13 @@ test("takes the files, shows what they say, and publishes", async () => {
   await picture(page, "2-data-upload");
   await page.getByRole("button", { name: "Check the files" }).click();
   await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "What was found in the new files" })).toBeVisible();
+  await quiet(page);
   await picture(page, "3-data-preview");
   await page.getByRole("button", { name: "Publish the new plan" }).click();
   await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
+  await quiet(page);
+  await picture(page, "3b-data");
   await page.getByText("Deliveries and stock report differ").click();
   await expect(page.getByRole("complementary").getByText("PRESSBOARD-3").first()).toBeVisible();
   await picture(page, "4-data-findings");
@@ -74,10 +91,10 @@ test("keeps the plan in use when files are bad", async () => {
 test("shows what runs short, why, and what to do", async () => {
   await page.getByRole("link", { name: "Materials" }).first().click();
   await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
+  await quiet(page);
   await picture(page, "5-materials");
   const last = page.getByRole("columnheader").last();
   expect((await last.boundingBox())!.x + (await last.boundingBox())!.width).toBeLessThan(1441);
-  for (const head of await page.getByRole("columnheader").all()) expect(await head.evaluate((h) => [...h.querySelectorAll("*")].every((n) => n.scrollWidth <= n.clientWidth + 1 || getComputedStyle(n).display === "inline"))).toBe(true);
   await readable(page, "materials");
   await page.getByRole("table").getByText(/^[A-Z]+-/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
@@ -140,9 +157,56 @@ test("works on a phone", async () => {
   await page.getByText(/^[A-Z]+-[A-Z0-9.-]+$/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
   await picture(page, "10-phone-material");
+  await theme(page, "Dark");
+  await picture(page, "11-phone-material-dark");
+  await readable(page, "phone, dark");
+  await page.goto("/data");
+  await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
+  await picture(page, "12-phone-data-dark");
+  await theme(page, "Light");
+  await picture(page, "13-phone-data");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto("/materials");
+  await expect(page.getByRole("table").first()).toBeVisible();
   await page.getByRole("button", { name: /search/i }).first().click();
   await page.keyboard.type("oil mineral");
   await page.getByRole("option", { name: /OIL-MIN-01/ }).click();
   await expect(page.getByRole("heading", { name: "OIL-MIN-01" })).toBeVisible();
   await readable(page, "phone");
+});
+
+test("holds as many materials as a plant has, with long codes and names, on every width", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/data");
+  await page.locator('input[type="file"]').setInputFiles(readdirSync(many).map((f) => join(many, f)));
+  await page.getByRole("button", { name: "Check the files" }).click();
+  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 45_000 });
+  await quiet(page);
+  await picture(page, "14-preview-against-the-plan-in-use");
+  await page.getByRole("button", { name: "Publish the new plan" }).click();
+  await expect(page.getByRole("heading", { name: "Other plans" })).toBeVisible();
+  await quiet(page);
+  await picture(page, "15-data-two-plans");
+  await page.goto("/materials?view=all");
+  const table = page.getByRole("table", { name: "Materials: All" });
+  await expect(table).toBeVisible();
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await picture(page, `16-many-${width}`);
+  }
+  // Down to the last row: the rows are drawn as they come into sight.
+  await table.locator("tbody tr").first().hover();
+  await page.mouse.wheel(0, 200_000);
+  await page.waitForTimeout(400);
+  await picture(page, "17-many-foot-1920");
+  await readable(page, "many");
+  await page.mouse.wheel(0, -200_000);
+  await table.getByText(/LONG-CODE/).first().click();
+  await expect(page.getByRole("heading", { name: "What to do" }).or(page.getByRole("heading", { name: /Month by month/ })).first()).toBeVisible();
+  await picture(page, "18-long-words-1920");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await picture(page, "19-long-words-1280");
+  await page.goto("/materials?view=all&q=nothing-is-called-this");
+  await expect(page.getByText("No material fits")).toBeVisible();
+  await picture(page, "20-nothing-found");
 });

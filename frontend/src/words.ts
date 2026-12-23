@@ -5,16 +5,9 @@ type Tone = "success" | "info" | "warning" | "danger" | "unknown" | "neutral";
 
 export const CONDITION: Record<Condition, { label: string; tone: Tone; means: string }> = {
   short: { label: "Runs short", tone: "danger", means: "The balance falls below zero at the end of a month." },
-  risk: {
-    label: "Hangs on a late delivery",
-    tone: "warning",
-    means: "Enough only if a delivery that is already late, and has no new date, still comes.",
-  },
-  wait: {
-    label: "Waits for a delivery",
-    tone: "warning",
-    means: "Enough in all, but an order needs it before the delivery comes, or the delivery is late and has no new date.",
-  },
+  // One name for both: enough in all, but not without a delivery that is late. What would happen without it is told in the details.
+  risk: { label: "Waits for a delivery", tone: "warning", means: "Enough in all, if every delivery comes, and some of them are late." },
+  wait: { label: "Waits for a delivery", tone: "warning", means: "Enough in all, if every delivery comes, and some of them are late." },
   check: { label: "To check", tone: "unknown", means: "Something in the files does not agree. Put it right first." },
   enough: { label: "Enough", tone: "success", means: "Every open order has it in stock or gets it in time." },
 };
@@ -104,12 +97,17 @@ export const FINDING: Record<string, { label: string; means: string; matters: bo
   bom_none: { label: "Component without a BoM line", means: "The order’s own component is used.", matters: false },
 };
 
-/** The tabs of the materials. Whoever waits for a delivery stands in one, whatever would happen without it. */
-export const TABS: { id: string; label: string; of: Condition[]; means?: string }[] = [
-  { id: "short", label: "Runs short", of: ["short"] },
-  { id: "wait", label: "Waits for a delivery", of: ["risk", "wait"], means: "Enough in all, if every delivery comes, and some of them are late." },
-  { id: "check", label: "To check", of: ["check"], means: CONDITION.check.means },
-  { id: "all", label: "All", of: ["short", "risk", "wait", "check", "enough"] },
+/** The four groups a person sorts the materials into, on the page and before publishing. */
+export const GROUPS: { id: string; of: Condition[]; label: string; means: string; none: (months: number) => string }[] = [
+  { id: "short", of: ["short"], label: CONDITION.short.label, means: CONDITION.short.means, none: (m) => `Nothing runs short in ${m} months` },
+  { id: "wait", of: ["risk", "wait"], label: CONDITION.wait.label, means: CONDITION.wait.means, none: (m) => `Nothing waits for a delivery in ${m} months` },
+  { id: "check", of: ["check"], label: CONDITION.check.label, means: CONDITION.check.means, none: () => "Nothing has to be checked" },
+  { id: "enough", of: ["enough"], label: CONDITION.enough.label, means: CONDITION.enough.means, none: () => "" },
+];
+/** The tabs: what needs a look, then all. A material can stand in more than one. */
+export const TABS = [
+  ...GROUPS.slice(0, 3),
+  { id: "all", of: ["short", "risk", "wait", "check", "enough"] as Condition[], label: "All", means: "What runs short first, then what the most orders wait for.", none: () => "No open order asks for a material" },
 ];
 
 export const MATERIALS = { one: "material", other: "materials" };

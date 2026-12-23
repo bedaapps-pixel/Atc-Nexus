@@ -106,7 +106,11 @@ def note(who: str, what: str, target: str = "", **detail: Any) -> None:
 def same_plan(site: Site, revision: Any) -> None:
     """A page that was opened on another plan is told so, and nothing is mixed (p5)."""
     if whole(revision, "revision", 0, 10**9) != site.revision:
-        raise Stop(409, "stale", "The plan changed after this page was opened. It has been read again.")
+        raise Stop(
+            409,
+            "stale",
+            "The plan in use changed after this page was opened, so nothing was done. Look at the new one first.",
+        )
 
 
 def active(revision: Any = None) -> Site:

@@ -11,4 +11,8 @@ The preview did not show what was found in the new files. Some words meant two t
 `pages.test.tsx`, `nexus.spec.ts`, the pictures
 
 ## Built
-Not yet.
+Before: of the 18 new tests of the pages, 17 fail on the version before. After: all pass. The browser test now measures every head of every table on every picture, also in the panels and on the phone, and works on 1,200 made-up materials with long codes at 1280, 1440 and 1920.
+
+What was found in the new files stands under the preview, with its lines, beside what the plan in use has. The preview counts in the groups of the tabs. One name for each thing: “Drop the upload”, “Usable”, “Waits for a delivery”.
+
+Left over, light: the filter of “Short from” lists “1 Feb 2030” where the cell says “Feb”. The library takes one value for sorting and for the filter; proposed to Hadi.

@@ -18,7 +18,7 @@ from .store import Line
 # The words of the page (frontend/src/words.ts). A test holds the two together.
 CONDITIONS = {
     Condition.SHORT: "Runs short",
-    Condition.RISK: "Hangs on a late delivery",
+    Condition.RISK: "Waits for a delivery",
     Condition.WAIT: "Waits for a delivery",
     Condition.CHECK: "To check",
     Condition.ENOUGH: "Enough",
@@ -47,7 +47,7 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         month = f"{first:%b %Y}"
         columns += [f"{month} demand{' + backlog' if i == 0 else ''}", f"{month} incoming", f"{month} balance"]
     columns += [
-        "UoM", "Category", "Usable at the start", "State", "Short from", "Orders waiting",
+        "UoM", "Category", "Usable", "State", "Short from", "Orders waiting",
         "To confirm", "To bring forward", "To buy", "Overdue, no new date", "Hold that would cover it",
     ]  # fmt: skip
     for c, name in enumerate(columns):
@@ -110,7 +110,7 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
             ("", ""),
             ("Scope", "Raw materials and consumables of the open orders. Every quantity is in the unit of its row."),
             ("On hand", "As in Odoo, with the held quantity in it. It can be below zero."),
-            ("Usable at the start", "On hand less the quality hold, and never below zero."),
+            ("Usable", "On hand less the quality hold, and never below zero."),
             ("Demand + backlog", "The first month also holds the open orders whose Start is before it, once."),
             (
                 "Incoming",

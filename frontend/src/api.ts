@@ -178,8 +178,11 @@ async function call(url: string, init: RequestInit = {}): Promise<Response> {
   throw new ApiError(body.code ?? "offline", body.message ?? NO_ANSWER);
 }
 
+/** Something between here and Nexus can answer in its place, with a page of its own. */
+const read = <T>(r: Response): Promise<T> => r.json().catch(() => Promise.reject(new ApiError("offline", NO_ANSWER)));
+
 export async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
-  return (await call(url, { signal })).json();
+  return read(await call(url, { signal }));
 }
 
 async function send(url: string, body: FormData | object): Promise<Response> {
@@ -213,20 +216,27 @@ const keep = (me: Me) => {
 };
 export const me = async () => keep(await get<Me>("/api/me"));
 export const signIn = async (name: string, password: string) =>
-  keep(await (await send("/api/sign-in", { name, password })).json());
-export const signOut = async () => keep(await (await send("/api/sign-out", {})).json());
+  keep(await read<Me>(await send("/api/sign-in", { name, password })));
+export const signOut = async () => keep(await read<Me>(await send("/api/sign-out", {})));
 export const newPassword = async (old: string, next: string) =>
-  keep(await (await send("/api/password", { old, new: next })).json());
+  keep(await read<Me>(await send("/api/password", { old, new: next })));
+
+/** A browser does not send a file that was saved again after it was chosen, and says no more than that it failed. */
+export const canBeRead = (f: File) => f.slice(0, 1).arrayBuffer().then(() => true, () => false);
 
 export async function upload(files: File[], cutoff: string): Promise<void> {
+  for (const f of files) {
+    if (!(await canBeRead(f))) throw new ApiError("changed", `${f.name} was saved again after you chose it. Choose it once more.`);
+  }
   const form = new FormData();
   form.set("cutoff", cutoff);
   for (const f of files) form.append("files", f);
   await send("/api/uploads", form);
 }
-export const publish = (id: number, revision: number) => send(`/api/uploads/${id}/publish`, { revision });
+const changed = async (url: string, revision: number) => (await read<{ revision: number }>(await send(url, { revision }))).revision;
+export const publish = (id: number, revision: number) => changed(`/api/uploads/${id}/publish`, revision);
 export const withdraw = (id: number) => send(`/api/uploads/${id}/withdraw`, {});
-export const publishAgain = (id: number, revision: number) => send(`/api/plans/${id}/use`, { revision });
+export const publishAgain = (id: number, revision: number) => changed(`/api/plans/${id}/use`, revision);
 
 export async function materialsExcel(revision: number, months: number, rows: number[], shown: string): Promise<void> {
   const r = await send("/api/materials.xlsx", { revision, months, rows, shown });

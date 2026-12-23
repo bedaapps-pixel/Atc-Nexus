@@ -1,6 +1,6 @@
 """Five made-up workbooks for looking at the pages. No name or figure is the company's.
 
-python -m tools.sample FOLDER [DATE]
+python -m tools.sample FOLDER [DATE] [MATERIALS]     MATERIALS: that many in place of fifteen, some with long names
 """
 
 import random
@@ -38,12 +38,29 @@ MATERIALS = [
 ]
 
 
-def write(folder: Path, today: date) -> None:
+def many(count: int) -> list[tuple[str, str, str, int, int]]:
+    """As large as a plant's: codes and names of every length."""
+    words = (
+        "Insulation",
+        "copper",
+        "bushing",
+        "for the high voltage side",
+        "galvanised",
+        "with washer and spring ring",
+    )
+    return [
+        (f"{'XYZW'[i % 4]}-{i:04d}{'-LONG-CODE-2.5MM' * (i % 40 == 3)}", " ".join(words[: 1 + i % 6]) + f", {i} mm", *x)
+        for i in range(count)
+        for x in [(("KG", 400, 30), ("PC", 90, 5), ("M", 120_000, 9_000))[i % 3]]
+    ]
+
+
+def write(folder: Path, today: date, materials: list[tuple[str, str, str, int, int]] = MATERIALS) -> None:
     r = random.Random(7)  # noqa: S311
-    orders, need = [], dict.fromkeys((m[0] for m in MATERIALS), 0.0)
-    for i in range(1, 61):
+    orders, need = [], dict.fromkeys((m[0] for m in materials), 0.0)
+    for i in range(1, 1 + max(60, len(materials))):
         start = today + timedelta(days=r.randint(-25, 150))
-        for k, (code, name, uom, _, per) in enumerate(r.sample(MATERIALS, r.randint(3, 7))):
+        for k, (code, name, uom, _, per) in enumerate(r.sample(materials, r.randint(3, 7))):
             qty = (
                 round(per * r.uniform(0.6, 1.5), 1) if uom not in ("PC",) else max(1, round(per * r.uniform(0.6, 1.5)))
             )
@@ -56,9 +73,11 @@ def write(folder: Path, today: date) -> None:
             }
             row = order_row(**(head if k == 0 else {}), qty=qty, code=code, uom=uom)
             orders.append(row | {"Components/Product/Name": name})
-    orders.append(order_row("P/MO/00061", today + timedelta(days=9), None, code="PAINT-GREY-7"))
+    orders.append(
+        order_row("P/PCON/00061", today + timedelta(days=9), None, code=materials[min(11, len(materials) - 1)][0])
+    )
     stocks, hold, receipts, n = [], [], [], 0
-    for i, (code, name, uom, base, _) in enumerate(MATERIALS):
+    for i, (code, name, uom, base, _) in enumerate(materials):
         incoming, own = 0.0, []
         for _ in range((0, 2, 3, 1, 2)[i % 5]):
             n += 1
@@ -92,4 +111,5 @@ def write(folder: Path, today: date) -> None:
 
 
 if __name__ == "__main__":
-    write(Path(sys.argv[1]), date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date.today())
+    on = date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date.today()
+    write(Path(sys.argv[1]), on, many(int(sys.argv[3])) if len(sys.argv) > 3 else MATERIALS)

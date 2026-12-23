@@ -54,3 +54,11 @@ body {
   margin: var(--hd-space-2) 0 0;
   padding-inline-start: var(--hd-space-5);
 }
+.nx-two {
+  display: grid;
+}
+/* What the files say, whole: its end is often the figure that matters. */
+.nx-words {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

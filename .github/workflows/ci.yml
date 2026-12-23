@@ -61,12 +61,12 @@ jobs:
       - run: ./scripts/try.sh
       - run: |
           pip install -r backend/requirements-dev.txt
-          cd backend && python -m tools.sample "$RUNNER_TEMP/samples"
+          cd backend && python -m tools.sample "$RUNNER_TEMP/samples" && python -m tools.sample "$RUNNER_TEMP/many" "$(date +%F)" 1200
       - working-directory: frontend
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
-          NEXUS_SAMPLES="$RUNNER_TEMP/samples" npx playwright test
+          NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" npx playwright test
       - run: ./scripts/try-worker.sh
       - run: ./scripts/try-backup.sh
       - if: always()

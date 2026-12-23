@@ -27,7 +27,7 @@ from .models import Batch, Finding, SignInTry, Site, SourceFile
 from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-FINDINGS_SHOWN = 500
+FINDINGS_SHOWN = 5000
 
 # ------------------------------------------------------------------ the person
 
@@ -115,7 +115,7 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
 
 @call("GET")
 def revision(request):
-    return {"revision": Site.objects.values_list("revision", flat=True).get(pk=1)}
+    return {"revision": Site.objects.values_list("revision", flat=True).get(pk=1), "today": timezone.localdate()}
 
 
 @call("GET")
@@ -202,7 +202,12 @@ def publish(request, pk: int):
             return _use(request, site, batch, "published")
         batch.state, batch.tries = Batch.State.WAITING, 0
         batch.save(update_fields=["state", "tries"])
-    raise Stop(409, "compare", "Another plan is in use since this was compared. Nexus compares it again.")
+    raise Stop(
+        409,
+        "compare",
+        "Another plan came into use after this was compared, so it was not published. "
+        "Look at the new comparison first.",
+    )
 
 
 @call("POST", publish=True)
@@ -240,8 +245,19 @@ def withdraw(request, pk: int):
 
 @call("GET")
 def findings(request):
-    site = active(request.GET.get("revision"))
-    rows = Finding.objects.filter(batch=site.active_id, kind=request.GET.get("kind", "")).order_by("n")
+    """Of the plan in use, or of the upload that waits: that is when it is time to look (p5)."""
+    if request.GET.get("upload"):
+        if not request.user.may_publish:
+            raise Stop(403, "not_allowed", "Your account cannot change the plan.")
+        batch = Batch.objects.filter(
+            pk=whole(request.GET["upload"], "upload", 1, 10**9), state=Batch.State.READY
+        ).first()
+        if batch is None:
+            raise Stop(404, "gone", "This upload no longer waits.")
+        of = batch.pk
+    else:
+        of = active(request.GET.get("revision")).active_id
+    rows = Finding.objects.filter(batch=of, kind=request.GET.get("kind", "")).order_by("n")
     return {
         "total": rows.count(),
         "rows": list(rows.values("n", "role", "row", "ref", "code", "detail")[:FINDINGS_SHOWN]),
