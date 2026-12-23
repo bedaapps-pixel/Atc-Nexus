@@ -7,7 +7,7 @@ const samples = process.env.NEXUS_SAMPLES!;
 const files = readdirSync(samples).map((f) => join(samples, f));
 const password = "Ann-chose-this-2030";
 
-const picture = (page: Page, name: string) => page.screenshot({ path: `pictures/${name}.png` });
+const picture = (page: Page, name: string) => page.screenshot({ path: `pictures/${name}.jpg`, type: "jpeg", quality: 60 });
 async function readable(page: Page, where: string) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
@@ -21,7 +21,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 const faults: string[] = [];
 test.beforeAll(async ({ browser }) => {
-  page = await browser.newPage();
+  page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh" })).newPage();
   page.on("pageerror", (e) => faults.push(e.message));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("status of 4") && faults.push(m.text()));
 });

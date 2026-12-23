@@ -71,7 +71,9 @@ jobs:
       - if: always()
         run: docker compose -p nexus-try logs --no-color | tail -200
         env: { NEXUS_DOMAIN: x, NEXUS_SECRET_KEY: x, POSTGRES_PASSWORD: x }
-      # Made-up data only.
+      # Made-up data only. In the log too, for a reader who cannot open the archive.
+      - if: always() && github.ref != 'refs/heads/main'
+        run: tar cz -C frontend pictures | base64 -w 4000 | sed 's/^/PIC /'
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pictures, path: "frontend/pictures/\nfrontend/test-results/", retention-days: 3 }

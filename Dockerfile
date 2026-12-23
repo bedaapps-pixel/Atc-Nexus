@@ -20,4 +20,4 @@ COPY backend/planning planning
 COPY --from=pages /pages/dist site
 USER nexus
 EXPOSE 8000
-CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--timeout", "60", "--access-logfile", "-"]
+CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--timeout", "60", "--access-logfile", "-", "--no-control-socket"]
