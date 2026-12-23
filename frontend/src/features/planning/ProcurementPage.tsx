@@ -6,7 +6,7 @@ import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { SideListItem } from "@/components/ui/side-list";
 import { StatFilter } from "@/components/ui/stat-filter";
-import { EmptyState, Spinner } from "@/components/ui/states";
+import { EmptyState, Loading } from "@/components/ui/states";
 import type { TaskDefaults } from "@/features/tasks/api";
 import { NewTaskDialog } from "@/features/tasks/NewTaskDialog";
 import { ExportButton } from "@/features/reports/ExportButton";
@@ -111,7 +111,7 @@ export function ProcurementPage() {
           <SearchBox label="Search follow-up" placeholder="Material, supplier, PO or order" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} granularity={false} />
         </FilterBar>
-        {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
+        {list.isPending ? <Loading label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <div className="flex shrink-0 flex-col border-b border-border px-4 py-2 md:px-5 lg:w-64 lg:border-b-0 lg:border-r lg:pr-4">
               <Segments label="Group by" value={mode} onChange={(m) => filters.set({ mode: m, group: null })} options={[{ value: "supplier", label: "By supplier" }, { value: "material", label: "By material" }]} />

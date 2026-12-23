@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
 import { SideListItem } from "@/components/ui/side-list";
-import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { useFacets, useFilters } from "@/features/planning/api";
 import { PlanError } from "@/features/planning/parts";
@@ -33,7 +33,7 @@ export function ReportsPage() {
   const url = useFilters();
   const reports = useReports();
   const saved = useSavedReports();
-  if (reports.isPending || saved.isPending) return <Spinner />;
+  if (reports.isPending || saved.isPending) return <Loading />;
   if (reports.isError || saved.isError) return <ErrorState message={((reports.error ?? saved.error) as Error).message} onRetry={() => { void reports.refetch(); void saved.refetch(); }} />;
 
   const savedOnly = url.get("view") === "saved";
@@ -142,7 +142,7 @@ function Builder({ report, saved, menu, onSaved }: { report: Report; saved?: Sav
             </div>
           </div>
           <ReportFilters report={report} config={config} facets={facets.data} onChange={change} />
-          {preview.isPending ? <Spinner label="Preparing the preview" /> : preview.isError ? <PlanError error={preview.error} onRetry={() => preview.refetch()} /> : <PreviewTable preview={preview.data} noun={report.noun} busy={preview.isPlaceholderData} />}
+          {preview.isPending ? <Loading label="Preparing the preview" /> : preview.isError ? <PlanError error={preview.error} onRetry={() => preview.refetch()} /> : <PreviewTable preview={preview.data} noun={report.noun} busy={preview.isPlaceholderData} />}
         </div>
       </Workspace>
       {dialog === "save" && <SaveDialog report={report} saved={saved} config={config} onClose={() => setDialog(null)} onSaved={onSaved} />}

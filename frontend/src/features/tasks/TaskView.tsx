@@ -4,7 +4,7 @@ import { Avatar, PersonName } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Select, Textarea } from "@/components/ui/input";
-import { ErrorState, Spinner } from "@/components/ui/states";
+import { ErrorState, Loading } from "@/components/ui/states";
 import { useActiveSnapshot } from "@/features/datacenter/api";
 import { DEFAULT_RANGE } from "@/features/planning/api";
 import type { PanelEntry } from "@/features/planning/panel";
@@ -15,7 +15,7 @@ import { type HistoryItem, type TaskDetail, useAssign, useComment, useComplete, 
 export function TaskView({ id, go }: { id: number; go: (entry: PanelEntry) => void }) {
   const task = useTask(id);
   const hasData = !!useActiveSnapshot().data?.batch;
-  if (task.isPending) return <Spinner />;
+  if (task.isPending) return <Loading />;
   if (task.isError) return <ErrorState message={(task.error as Error).message} onRetry={() => task.refetch()} />;
   const t = task.data;
   const link = (text: string, entry: PanelEntry) => (hasData ? <LinkButton onClick={() => go(entry)}>{text}</LinkButton> : text);

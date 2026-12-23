@@ -1,4 +1,4 @@
-import { Spinner } from "@/components/ui/states";
+import { Loading } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, formatQty } from "@/lib/format";
 import { type PeriodExplanation, type RangeValue, receiptName, usePlan } from "./api";
@@ -28,7 +28,7 @@ function stepsFor(e: PeriodExplanation, measure: PeriodMeasure): SumStep[] {
 /** How one quantity of a period was made, with the source rows behind it. */
 export function PeriodView({ code, uom, start, range, measure = "closing", go }: { code: string; uom: string; start: string; range: RangeValue; measure?: PeriodMeasure; go: (entry: PanelEntry) => void }) {
   const q = usePlan<PeriodExplanation>("material/period", { code, uom, start, ...range });
-  if (q.isPending) return <Spinner />;
+  if (q.isPending) return <Loading />;
   if (q.isError) return <PlanError error={q.error} onRetry={() => q.refetch()} />;
   const e = q.data;
   const steps = stepsFor(e, measure);

@@ -20,8 +20,9 @@ interface Props {
   onNavigate?: () => void;
 }
 
-const idle = "text-muted hover:bg-surface-2 hover:text-text";
-const chosen = "bg-chosen font-semibold text-primary";
+/** The menu stands on the page's ground, and the open page is raised (Hadi). */
+const idle = "text-muted hover:bg-text/6 hover:text-text";
+const chosen = "bg-surface font-semibold text-primary shadow-[0_0_0_1px_var(--border),var(--m-low)]";
 const LINE = "mt-2 border-t border-border pt-2";
 
 export function Sidebar({ items, collapsed, onToggle, onNavigate }: Props) {
@@ -30,7 +31,7 @@ export function Sidebar({ items, collapsed, onToggle, onNavigate }: Props) {
   const groups = navGroups(items);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   return (
-    <nav aria-label="Main" className="flex h-full flex-col border-r border-border bg-surface">
+    <nav aria-label="Main" className="flex h-full flex-col border-r border-border bg-bg">
       <div className={cn("flex shrink-0 items-center", collapsed ? "flex-col pb-1 pt-4" : "h-14 pl-5 pr-2")}>
         <LogoMark className="h-[22px]" />
         {!collapsed && <span className="ml-2.5 flex-1 text-[17px] font-semibold tracking-[-0.02em]">Nexus</span>}
@@ -103,7 +104,7 @@ function Rail({ groups, current }: { groups: NavGroup[]; current?: NavItem }) {
       {groups.map(({ rail, head: first, rest, line }) => {
         const entries = [first, ...rest];
         const on = !!current && entries.includes(current);
-        const look = cn("flex w-full flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] leading-4 transition-colors", on ? chosen : cn(idle, "data-[state=open]:bg-surface-2 data-[state=open]:text-text"));
+        const look = cn("flex w-full flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] leading-4 transition-colors", on ? chosen : cn(idle, "data-[state=open]:bg-text/6 data-[state=open]:text-text"));
         const face = <><first.icon className="size-[18px]" strokeWidth={1.75} aria-hidden />{rail}</>;
         return (
           <li key={rail} className={cn(line && LINE)}>

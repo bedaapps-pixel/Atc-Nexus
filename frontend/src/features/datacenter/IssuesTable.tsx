@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Pager, TableFooter } from "@/components/ui/data-grid";
 import { DataTable } from "@/components/ui/data-table";
 import { Select } from "@/components/ui/input";
-import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/features/admin/api";
 import { SearchBox } from "@/features/planning/parts";
@@ -128,7 +128,7 @@ export function IssuesTable({ query, filters, onChange, codes, caption }: Props)
         <SearchBox label="Search issues" placeholder="Material, order or text" value={filters.search ?? ""} onChange={(search) => onChange("search", search)} />
       </div>
       {query.isPending ? (
-        <Spinner />
+        <Loading />
       ) : query.isError ? (
         <ErrorState message={(query.error as Error).message} onRetry={() => query.refetch()} />
       ) : (

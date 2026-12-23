@@ -2,7 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router";
 import { useMe } from "@/auth/session";
-import { Spinner } from "@/components/ui/states";
+import { Loading } from "@/components/ui/states";
 import { ToolbarScope } from "@/components/ui/toolbar";
 import { StaleBanner } from "@/features/datacenter/Freshness";
 import { SidePanel } from "@/features/planning/SidePanel";
@@ -86,7 +86,7 @@ export function AppShell() {
           <main id="main" {...scroll} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none lg:min-h-0 lg:overflow-y-auto">
             {desktop && <PageName />}
             <StaleBanner />
-            <ToolbarScope><Suspense fallback={<Spinner />}><Outlet /></Suspense></ToolbarScope>
+            <ToolbarScope><Suspense fallback={<Loading />}><Outlet /></Suspense></ToolbarScope>
           </main>
           <SidePanel />
         </div>

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
-import { Card, EmptyState, Spinner } from "@/components/ui/states";
+import { Card, EmptyState, Loading } from "@/components/ui/states";
 import { PageBody, PageHeader } from "@/layout/Page";
 import { formatDate, formatDateTime, formatQty, plural } from "@/lib/format";
 import { DEFAULT_RANGE, usePlan } from "./api";
@@ -30,7 +30,7 @@ export function OverlapPage() {
   const open = usePanel((s) => s.open);
   const [approving, setApproving] = useState<Start | null>(null);
   const [removing, setRemoving] = useState<Approval | null>(null);
-  if (review.isPending) return <Spinner />;
+  if (review.isPending) return <Loading />;
   if (review.isError) return <PlanError error={review.error} onRetry={() => review.refetch()} />;
   const { groups, approvals } = review.data;
   const current = approvals.filter((a) => !a.removed_at);

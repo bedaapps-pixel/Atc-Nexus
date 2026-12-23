@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { createBrowserRouter, Navigate, type RouteObject, useLocation } from "react-router";
 import { useMe } from "@/auth/session";
 import { GuestOnly, RequireAuth, RequireCapability } from "@/auth/guards";
-import { Spinner } from "@/components/ui/states";
+import { Loading } from "@/components/ui/states";
 import { DataCenterLayout } from "@/features/datacenter/DataCenterLayout";
 import { PlanningLayout } from "@/features/planning/PlanningLayout";
 import { AppShell } from "@/layout/AppShell";
@@ -48,11 +48,11 @@ export const routes: RouteObject[] = [
   {
     errorElement: <ErrorPage />,
     children: [
-      { path: "/login", element: <GuestOnly><Suspense fallback={<Spinner className="h-full" />}>{loginPage.element}</Suspense></GuestOnly>, handle: loginPage.prepare },
+      { path: "/login", element: <GuestOnly><Suspense fallback={<Loading className="h-full" />}>{loginPage.element}</Suspense></GuestOnly>, handle: loginPage.prepare },
       {
         element: <RequireAuth />,
         children: [
-          { path: "/account/password", element: <Suspense fallback={<Spinner className="h-full" />}>{changePasswordPage.element}</Suspense>, handle: changePasswordPage.prepare },
+          { path: "/account/password", element: <Suspense fallback={<Loading className="h-full" />}>{changePasswordPage.element}</Suspense>, handle: changePasswordPage.prepare },
           {
             element: <AppShell />,
             children: [

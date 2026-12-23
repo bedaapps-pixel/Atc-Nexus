@@ -4,13 +4,14 @@ import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { StatFilter } from "@/components/ui/stat-filter";
-import { EmptyState, Spinner } from "@/components/ui/states";
+import { EmptyState, Loading } from "@/components/ui/states";
 import { ACTION_LABEL } from "@/features/datacenter/api";
 import { ExportButton, ExportMenu } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatMonth, UNKNOWN } from "@/lib/format";
 import { useMediaQuery } from "@/lib/media";
 import { COUNTED, type Counted, MATERIAL_FLAGS, materialKey, PAGE_SIZE, type Paged, type PeriodHeader, type PlanRow, rangeOf, useFacets, useFilters, usePlan } from "./api";
+import { CONDITION_MEANING } from "./meanings";
 import { type MaterialFigure, type PeriodMeasure, useIsOpen, usePanel } from "./panel";
 import { ActionBadge, balanceColumns, FilterBar, LinkButton, MaterialCell, PlanError, QtyButton, RangePicker, SearchBox, Segments } from "./parts";
 import { StockOnlyTable } from "./StockOnlyTable";
@@ -127,7 +128,7 @@ export function MaterialPlanPage() {
       {!stockOnly && (
         <StatFilter
           label="Filter by condition"
-          options={COUNTED.map((c) => ({ ...c, count: plan.data?.counts[c.key] }))}
+          options={COUNTED.map((c) => ({ ...c, count: plan.data?.counts[c.key], hint: CONDITION_MEANING[c.key].counts }))}
           isOn={(key) => flags.includes(key)}
           onToggle={(key) => filters.set({ flag: flags.includes(key) ? conditions : [...conditions, key] })}
         />
@@ -147,7 +148,7 @@ export function MaterialPlanPage() {
           <SearchBox wide label="Search materials" placeholder="Code, description, category, order, PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           {!stockOnly && <RangePicker range={range} filters={filters} />}
         </FilterBar>
-        {stockOnly ? <StockOnlyTable filters={filters} range={range} /> : plan.isPending ? <Spinner label="Calculating this period" /> : plan.isError ? <PlanError error={plan.error} onRetry={() => plan.refetch()} /> : (
+        {stockOnly ? <StockOnlyTable filters={filters} range={range} /> : plan.isPending ? <Loading label="Calculating this period" /> : plan.isError ? <PlanError error={plan.error} onRetry={() => plan.refetch()} /> : (
           <DataGrid
             caption="Material plan"
             // Not "material-plan": layouts saved under that name would bring the earlier columns back.

@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router";
-import { Card, Spinner } from "@/components/ui/states";
+import { Card, Loading } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { Figures } from "@/components/ui/figures";
 import { countIssues, useActiveSnapshot, useQualityIssues, useQualitySummary, useViewedRevision } from "./api";
@@ -14,7 +14,7 @@ export function QualityPage() {
   const summary = useQualitySummary(viewing);
   const issues = useQualityIssues(viewing, filters);
 
-  if (active.isPending || viewing === null) return <Card><Spinner /></Card>;
+  if (active.isPending || viewing === null) return <Card><Loading /></Card>;
   if (viewing === 0 || !active.data?.batch) return <NoData title="No published data" />;
   const counts = summary.data?.summary ?? [];
   const severity = (key: string) => ({ on: filters.severity === key, onToggle: () => onChange("severity", filters.severity === key ? "" : key) });

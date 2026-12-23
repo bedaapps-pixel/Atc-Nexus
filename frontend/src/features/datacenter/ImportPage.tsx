@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { ScrollRegion } from "@/components/ui/scroll-region";
-import { Card, ErrorState, Spinner } from "@/components/ui/states";
+import { Card, ErrorState, Loading } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, PLANT_TIME_ZONE } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -74,7 +74,7 @@ export function ImportPage() {
       <Card>
         <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Recent uploads</h2>
         {imports.isPending ? (
-          <Spinner />
+          <Loading />
         ) : imports.isError ? (
           <ErrorState message={(imports.error as Error).message} onRetry={() => imports.refetch()} />
         ) : imports.data.length === 0 ? (
@@ -263,7 +263,7 @@ function BatchPanel({ id, onClose }: { id: number; onClose: () => void }) {
     // Keep the Recent uploads list in step with the batch being watched.
     if (status) void client.invalidateQueries({ queryKey: ["imports"], exact: true });
   }, [status, client]);
-  if (batch.isPending) return <Card><Spinner /></Card>;
+  if (batch.isPending) return <Card><Loading /></Card>;
   if (batch.isError) return <Card><ErrorState message={(batch.error as Error).message} onRetry={() => batch.refetch()} /></Card>;
   const b = batch.data;
   return (

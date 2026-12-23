@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/data-grid";
-import { Spinner } from "@/components/ui/states";
+import { Loading } from "@/components/ui/states";
 import { formatDate, formatQty } from "@/lib/format";
 import { type DemandRow, type Lot, type MaterialDetail, type Paged, type PlanPeriod, type Qty, type RangeValue, receiptName, type Source, usePlan } from "./api";
 import { materialSum } from "./materialSums";
@@ -72,7 +72,7 @@ export function MaterialView({ code, uom, range, figure: asked, visit, go }: Mat
   const detail = usePlan<MaterialDetail>("material", { ...key, ...range });
   const demand = usePlan<Paged<DemandRow>>("material/demand", { ...key, page, page_size: DEMAND_PAGE });
   const show = (id: string) => root.current?.querySelector(`[data-section=${id}]`)?.scrollIntoView?.({ block: "start" });
-  if (detail.isPending) return <Spinner />;
+  if (detail.isPending) return <Loading />;
   if (detail.isError) return <PlanError error={detail.error} onRetry={() => detail.refetch()} />;
   const m = detail.data;
   const known = m.status === "ok";
@@ -155,7 +155,7 @@ export function MaterialView({ code, uom, range, figure: asked, visit, go }: Mat
       </Section>
 
       <Section id="demand" title="Demand" note="In allocation order: earlier Start dates and lower order numbers are served first.">
-        {demand.isPending ? <Spinner /> : demand.isError ? <PlanError error={demand.error} onRetry={() => demand.refetch()} /> : (
+        {demand.isPending ? <Loading /> : demand.isError ? <PlanError error={demand.error} onRetry={() => demand.refetch()} /> : (
           <>
             <MiniTable<DemandRow>
               caption="Demand"

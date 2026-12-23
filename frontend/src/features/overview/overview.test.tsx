@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePanel } from "@/features/planning/panel";
@@ -78,12 +78,47 @@ describe("Overview", () => {
     expect(screen.getByRole("button", { name: "Excel" })).toBeInTheDocument();
   });
 
-  it("marks the first step that has something to do, and says when late supply is outside the period", async () => {
+  it("marks the first step that has something to do, and says what a 0 of a later period means", async () => {
     serve({ "/plan/overview": { ...overview, material_counts: { ...overview.material_counts, late: 0 } } });
     renderApp("/?first=1&last=2");
     const steps = within(await screen.findByRole("list", { name: "What to do first" })).getAllByRole("listitem");
     expect(steps.map((s) => s.getAttribute("aria-current"))).toEqual([null, "step", null, null]);
-    expect(steps[0]).toHaveTextContent("Counted in the snapshot month, outside this period");
+    expect(steps[0]).toHaveTextContent("None that orders in this period count on");
+  });
+
+  it("keeps the next step of overdue supply that a later period counts on", async () => {
+    serve();
+    renderApp("/?first=1&last=2");
+    expect(await screen.findByRole("link", { name: /^Late delivery/ })).toHaveTextContent("Get a new date for what is overdue");
+    expect(screen.getByRole("link", { name: /^Overdue receipts/ })).toHaveTextContent("Ask suppliers for a confirmed date");
+  });
+
+  it("names the snapshot of the numbers on screen while newer data waits", async () => {
+    const newer = { ...active, revision: 5, batch: { ...active.batch, id: 10, snapshot_date: "2026-12-20" } };
+    serve();
+    renderApp("/");
+    await screen.findByRole("list", { name: "What to do first" });
+    serve({ "/snapshots/active": newer });
+    act(() => { window.dispatchEvent(new Event("visibilitychange")); });
+    expect(await screen.findByText(/still shows the earlier data/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "What this counts: Purchase required" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Source: Odoo exports of 16 Dec 2026");
+  });
+
+  it("says what a number counts without opening its list", async () => {
+    serve();
+    const { router } = renderApp("/");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "What this counts: Purchase required" }));
+    const card = await screen.findByRole("dialog", { name: "What this counts: Purchase required" });
+    expect(card).toHaveTextContent("neither stock nor open receipts cover");
+    expect(card).toHaveTextContent("Source: Odoo exports of 16 Dec 2026");
+    expect(router.state.location.pathname).toBe("/");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "What this counts: Purchase required" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "What this counts: Delivery date not confirmed" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("2 of these orders also wait for material that is short or late.");
   });
 
   it("splits the data issue orders by cause, each with its own next step", async () => {

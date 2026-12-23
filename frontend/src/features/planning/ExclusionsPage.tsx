@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
-import { Card, ErrorState, Spinner } from "@/components/ui/states";
+import { Card, ErrorState, Loading } from "@/components/ui/states";
 import { PageBody, PageHeader } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
 import { type Exclusion, type Method, useAddExclusions, useCandidates, useExclusions, useFacets, useRemoveExclusion } from "./api";
@@ -22,7 +22,7 @@ export function ExclusionsPage() {
   const list = useExclusions();
   const [adding, setAdding] = useState<Search | null>(null);
   const [removing, setRemoving] = useState<Exclusion | null>(null);
-  if (list.isPending) return <Spinner />;
+  if (list.isPending) return <Loading />;
   if (list.isError) return <ErrorState message={(list.error as Error).message} onRetry={() => list.refetch()} />;
   const { active, history, to_review } = list.data;
   return (
@@ -134,7 +134,7 @@ function AddDialog({ initial, onClose }: { initial: Search; onClose: () => void 
           </Field>
           <Button type="submit" variant="secondary" disabled={!value.trim()}>Find</Button>
         </form>
-        {search && (found.isPending ? <Spinner /> : found.isError ? <ErrorState message={(found.error as Error).message} /> : found.data.length === 0 ? <p className="mt-4 text-sm text-muted">No planned material matches.</p> : (
+        {search && (found.isPending ? <Loading /> : found.isError ? <ErrorState message={(found.error as Error).message} /> : found.data.length === 0 ? <p className="mt-4 text-sm text-muted">No planned material matches.</p> : (
           <>
             <p className="mb-1 mt-4 text-sm font-medium" aria-live="polite">{chosen.length} of {found.data.length} selected</p>
             <ul className="max-h-64 overflow-y-auto rounded-md border border-border">

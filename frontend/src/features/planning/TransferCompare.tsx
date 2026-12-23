@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useMe } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/states";
+import { Loading } from "@/components/ui/states";
 import { READINESS } from "@/features/datacenter/api";
 import type { TaskDefaults } from "@/features/tasks/api";
 import { NewTaskDialog } from "@/features/tasks/NewTaskDialog";
@@ -106,7 +106,7 @@ function Donors({ orderRef, open }: { orderRef: string; open: (ref: string) => v
   const [picked, setPicked] = useState("");
   const [donor, setDonor] = useState<Donor | null>(null);
   const options = usePlan<Options>("transfer/options", { ref: orderRef, all: all ? "1" : "", search });
-  if (options.isPending) return <Spinner />;
+  if (options.isPending) return <Loading />;
   if (options.isError) return <PlanError error={options.error} onRetry={() => options.refetch()} />;
   const { materials } = options.data;
   const need = materials.find((m) => m.line === picked) ?? materials.find((m) => m.donor_count > 0) ?? materials[0];
@@ -164,7 +164,7 @@ function Result({ need, donor, open }: { need: Need; donor: Donor; open: (ref: s
         </Field>
         <Button type="submit" variant="secondary" className="mb-[1.375rem]" disabled={!valid || text.trim() === quantity}>Update</Button>
       </form>
-      {result.isPending ? <Spinner /> : result.isError ? <PlanError error={result.error} onRetry={() => result.refetch()} /> : (
+      {result.isPending ? <Loading /> : result.isError ? <PlanError error={result.error} onRetry={() => result.refetch()} /> : (
         <>
           <MiniTable<Impact>
             caption="Effect of the transfer"
