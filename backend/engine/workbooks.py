@@ -28,7 +28,7 @@ NAMES = {
     STOCK: "Stock on hand",
     HOLD: "Quality hold (HM01)",
     RECEIPTS: "Incoming transfers",
-    REFERENCE: "Classification reference",
+    REFERENCE: "Classification",
 }
 
 ORDER_HEAD = {
@@ -152,9 +152,9 @@ def read_batch(files: list[Upload], cutoff: date, reference: Upload | None = Non
     if REFERENCE not in roles and reference and (kept := _open(reference, problems)):
         roles[REFERENCE] = kept
     findings: list[Finding] = []
-    orders = _orders(roles[ORDERS], findings)
+    orders = _orders(roles[ORDERS])
     stock = _stock(roles[STOCK], roles[HOLD], findings)
-    receipts = _receipts(roles[RECEIPTS], findings)
+    receipts = _receipts(roles[RECEIPTS])
     references = _references(roles[REFERENCE]) if REFERENCE in roles else []
     _categories(orders, problems)
     _stop(problems)
@@ -297,7 +297,7 @@ def _blank(r: dict[str, Any], heads: Iterable[str]) -> bool:
 # ------------------------------------------------------------------ the five files
 
 
-def _orders(s: Sheet, findings: list[Finding]) -> list[Order]:
+def _orders(s: Sheet) -> list[Order]:
     columns = s.columns([*ORDER_HEAD.values(), *ORDER_EXTRA, *COMPONENT.values()])
     _stop(s.problems)
     head_cells = [*(h for k, h in ORDER_HEAD.items() if k != "ref"), *ORDER_EXTRA]
@@ -394,7 +394,7 @@ def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
     return list(out.values())
 
 
-def _receipts(s: Sheet, findings: list[Finding]) -> list[Receipt]:
+def _receipts(s: Sheet) -> list[Receipt]:
     columns = s.columns([*RECEIPT_HEAD.values(), *OPERATION.values()])
     _stop(s.problems)
     head: dict[str, Any] = {}

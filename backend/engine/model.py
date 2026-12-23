@@ -71,6 +71,10 @@ class Order:
     source: str
     components: list[Component] = field(default_factory=list)
 
+    def unread(self, c: Component) -> bool:
+        """This line of the order cannot be given supply: the file does not say how much, of what or when."""
+        return c.qty is None or not c.code or not c.uom or self.start is None
+
 
 @dataclass(slots=True)
 class Stock:

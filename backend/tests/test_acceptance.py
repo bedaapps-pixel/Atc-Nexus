@@ -8,10 +8,10 @@ from decimal import Decimal as D
 
 import pytest
 
-from engine.advice import Action, Condition, advise, totals
+from engine.advice import Action, Condition, advice_of
 from engine.allocate import plan
 from engine.model import Fault, Status
-from engine.months import gap_at_start, ledger
+from engine.months import ledger
 from engine.rules import ask_for, months_from, usable_on
 from engine.workbooks import Refused, read_batch
 from tests.make import (
@@ -45,10 +45,12 @@ def months(p, code="RM-01", uom="KG", n=6):
 
 
 def advice(p, code="RM-01", uom="KG", n=6):
-    x = pool(p, code, uom)
-    return advise(
-        totals(ledger(x, p.cutoff, n)), fault=x.fault or "", unread=x.unread, held=x.stock.held if x.stock else None
-    )
+    return advice_of(pool(p, code, uom), p.cutoff, n)
+
+
+def gap_at_start(need, cutoff):
+    """Q − S − D(Start): an overdue receipt has no date, so it never closes this one. Unknown for a past Start."""
+    return None if need.start < cutoff else need.qty - need.from_stock - need.dated_by(need.start)
 
 
 def test_a1_a9_original_shortage_stays_after_a_later_receipt():
@@ -373,7 +375,7 @@ def test_page_41_from_the_files_to_the_answer():
     assert [(r.usable, q) for r, q in b.dated] == [(day(7), 4), (day(7), 1)]
     first = months(p)[0]
     assert gap_at_start(b, CUTOFF) == 5 and (first.gap, first.closing) == (0, 1)
-    assert advice(p).actions[:1] == [(Action.ADVANCE, 5)] and first.buy == 0 and first.waiting == {b.order.row}
+    assert advice(p).actions[:1] == [(Action.ADVANCE, 5)] and first.buy == 0 and first.waiting == 1
     assert ask_for(b.start) == day(4)
     assert result(p, "P/MO/00002").sec == "TEST-01" and result(p, "P/MO/00002").group == "TX"
 

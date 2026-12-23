@@ -105,11 +105,7 @@ def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findi
     if o.start is None:
         return OrderResult(o, Status.DATA, needs, reasons=["no_start"])
     asked = [n for n in needs if n.qty > 0]
-    lost = any(
-        is_material(c.category) and (m.start is None or c.qty is None or not c.code or not c.uom)
-        for m in family
-        for c in m.components
-    )
+    lost = any(is_material(c.category) and m.unread(c) for m in family for c in m.components)
     if not asked and not lost:
         return OrderResult(o, Status.NONE, needs)
     status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)

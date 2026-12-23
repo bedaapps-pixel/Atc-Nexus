@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { ApiError, get } from "./api";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { ApiError } from "./api";
 
 export interface Loaded<T> {
   data: T | null;
@@ -8,49 +8,65 @@ export interface Loaded<T> {
   again: () => void;
 }
 
-/** Reads an address, and reads it again when it changes. What was read stays in sight meanwhile. */
-export function useLoad<T>(url: string | null, onStop: (e: ApiError) => void): Loaded<T> {
-  const [state, setState] = useState<{ url: string | null; data: T | null; error: ApiError | null }>({ url: null, data: null, error: null });
+/** Reads what `read` gives, and reads it again when `key` changes. What was read stays in sight meanwhile. */
+export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (e: ApiError) => void): Loaded<T> {
+  const [state, setState] = useState<{ data: T | null; error: ApiError | null; of: string }>({ data: null, error: null, of: "" });
   const [turn, setTurn] = useState(0);
-  const [done, setDone] = useState("");
-  const wanted = `${turn} ${url}`;
+  const wanted = `${turn} ${key}`;
+  const start = useEffectEvent(read);
   const stop = useEffectEvent(onStop);
   useEffect(() => {
-    if (!url) return;
-    const quit = new AbortController();
-    get<T>(url, quit.signal).then(
+    if (!key) return;
+    let gone = false;
+    start().then(
       (data) => {
-        setState({ url, data, error: null });
-        setDone(wanted);
+        if (!gone) setState({ data, error: null, of: wanted });
       },
       (e: unknown) => {
-        if (quit.signal.aborted) return;
-        const error = e instanceof ApiError ? e : new ApiError("fault", "This page could not be read.", 0);
-        setState((s) => ({ ...s, url, error }));
-        setDone(wanted);
+        if (gone) return;
+        const error = e instanceof ApiError ? e : new ApiError("fault", "This page could not be read.");
+        setState((s) => ({ ...s, error, of: wanted }));
         stop(error);
       },
     );
-    return () => quit.abort();
-  }, [url, wanted]);
+    return () => {
+      gone = true;
+    };
+  }, [key, wanted]);
   const again = useCallback(() => setTurn((t) => t + 1), []);
-  return { data: url ? state.data : null, error: state.error, busy: !!url && done !== wanted, again };
+  return { data: key ? state.data : null, error: state.error, busy: !!key && state.of !== wanted, again };
+}
+
+/** One thing a person asked for: it is on its way, it went well, or it says why not. */
+export function useAct(onStop?: (e: ApiError) => void) {
+  const [busy, setBusy] = useState(false);
+  const [fault, setFault] = useState("");
+  const act = <T,>(what: () => Promise<T>, done?: (answer: T) => void) => {
+    setBusy(true);
+    setFault("");
+    return what()
+      .then(done, (e: ApiError) => {
+        setFault(e.message);
+        onStop?.(e);
+      })
+      .finally(() => setBusy(false));
+  };
+  return { busy, fault, setFault, act };
 }
 
 /** Calls again and again while the page is in sight, and at once when it comes back. */
 export function useWhileSeen(run: () => void, every: number | null): void {
-  const latest = useRef(run);
-  useEffect(() => {
-    latest.current = run;
+  const tick = useEffectEvent(() => {
+    if (document.visibilityState === "visible") run();
   });
   useEffect(() => {
     if (every === null) return;
-    const tick = () => document.visibilityState === "visible" && latest.current();
-    const timer = setInterval(tick, every);
-    window.addEventListener("focus", tick);
+    const now = () => tick();
+    const timer = setInterval(now, every);
+    window.addEventListener("focus", now);
     return () => {
       clearInterval(timer);
-      window.removeEventListener("focus", tick);
+      window.removeEventListener("focus", now);
     };
   }, [every]);
 }

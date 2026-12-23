@@ -4,12 +4,19 @@ The rows of a batch are found by (batch, n). `n` is the row's place in its own l
 whole batch is written in one go and points to itself without looking anything up.
 """
 
+from datetime import timedelta
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 
 class User(AbstractUser):
     must_change = models.BooleanField(default=True)  # a temporary password, good for one thing only
+
+    @property
+    def shown(self) -> str:
+        return self.get_full_name() or self.username
 
     @property
     def may_publish(self) -> bool:
@@ -68,6 +75,10 @@ class Site(models.Model):
     revision = models.PositiveIntegerField(default=0)
     worker_seen = models.DateTimeField(null=True)
 
+    @property
+    def worker_alive(self) -> bool:
+        return bool(self.worker_seen and self.worker_seen > timezone.now() - timedelta(minutes=5))
+
 
 class Event(models.Model):
     at = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -108,7 +119,7 @@ class Material(Row):
 
 
 class Order(Row):
-    """`n` is the row of the order in the workbook."""
+    """`n` is the row of the order in the workbook. Its state and dates wait for the orders page of the next piece."""
 
     ref = models.TextField()
     start = models.DateField(null=True)

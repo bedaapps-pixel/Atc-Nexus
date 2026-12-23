@@ -23,8 +23,8 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T015](T015-plan-changed.md) | When the plan changed, every page reads it again | Done | Before: the Data page said that the plan had been read again, and had not read it. After: every page reads it. |
 | [T016](T016-excel-is-the-screen.md) | The Excel file holds the rows on the screen | Done | Before: a table sorted by its orders was written to Excel in the order from before the sorting, and filtered rows stayed in. After: the rows and the order of the screen, and the notes say when a column was filtered. |
 | [T017](T017-one-search.md) | One search, also on a phone | Done | Before: the same words found a material on the page and nothing with Ctrl and K, and a phone had no way to the search. After: one rule, and a button on the small bar. |
-| [T018](T018-simplify.md) | Simpler code, the same behaviour and figures | Ready | |
-| [T019](T019-review.md) | Someone who did not build it looks for what is wrong | Waits for T018 | |
+| [T018](T018-simplify.md) | Simpler code, the same behaviour and figures | Done | The same 45 tests of the calculation, 32 of the server and 16 of the pages, and the comparison with the old results: 9,231 orders, 1,669 materials over six months and 111,153 lines, no difference. |
+| [T019](T019-review.md) | Someone who did not build it looks for what is wrong | Ready | |
 | [T020](T020-security.md) | Sign-in, upload and export are looked at for safety | Waits for T019 | |
 | [T021](T021-release-road.md) | The road to the server, with a key that can only release Nexus | Waits for T020 | |
 | [T022](T022-documents.md) | The documents, the test sheet and the log of what went wrong | Waits for T021 | |

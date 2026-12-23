@@ -9,14 +9,16 @@ import xlsxwriter
 from django.utils import timezone
 
 from engine.advice import Action, Condition
+from engine.rules import months_from
 
 from .models import Site, User
 from .store import Line
 
+# The words of the page (frontend/src/words.ts). A test holds the two together.
 CONDITIONS = {
     Condition.SHORT: "Runs short",
-    Condition.RISK: "Depends on a late delivery",
-    Condition.CHECK: "Data to check",
+    Condition.RISK: "Late delivery",
+    Condition.CHECK: "To check",
     Condition.ENOUGH: "Enough",
 }
 # A whole number stays whole. Excel would write "12." for it with one format for both.
@@ -35,7 +37,9 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
     bold = book.add_format({"bold": True})
 
     sheet = book.add_worksheet("Materials")
-    firsts = [m.first for m in rows[0].advice.months] if rows else []
+    batch = site.active
+    assert batch and batch.published_at
+    firsts = months_from(batch.cutoff, months)
     columns = ["Material code", "Material description", "On hand", "QC hold qty"]
     for i, first in enumerate(firsts):
         month = f"{first:%b %Y}"
@@ -61,7 +65,7 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         c = 4
         for m in x.advice.months:
             put(r, c, m.demand)
-            put(r, c + 1, m.dated + m.credit)
+            put(r, c + 1, m.incoming)
             put(r, c + 2, m.closing)
             c += 3
         sheet.write_string(r, c, x.uom, text)
@@ -87,19 +91,16 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         sheet.autofilter(0, 0, len(rows), len(columns) - 1)
 
     notes = book.add_worksheet("Report notes")
-    batch = site.active
-    assert batch and batch.published_at
-    period = f"{firsts[0]:%b %Y} to {firsts[-1]:%b %Y}" if firsts else f"{months} months"
     for r, (name, value) in enumerate(
         [
             ("Report", "Materials"),
             ("Snapshot date", f"{batch.cutoff:%d %b %Y}"),
-            ("Period", period),
+            ("Period", f"{firsts[0]:%b %Y} to {firsts[-1]:%b %Y}"),
             ("Shown", shown or "All materials"),
             ("Rows", str(len(rows))),
             ("Plan revision", str(site.revision)),
             ("Published", f"{timezone.localtime(batch.published_at):%d %b %Y %H:%M}"),
-            ("Exported", f"{timezone.localtime():%d %b %Y %H:%M} by {user.first_name or user.username}"),
+            ("Exported", f"{timezone.localtime():%d %b %Y %H:%M} by {user.shown}"),
             ("", ""),
             ("Scope", "Raw materials and consumables of the open orders. Every quantity is in the unit of its row."),
             ("On hand", "As in Odoo, with the held quantity in it. It can be below zero."),

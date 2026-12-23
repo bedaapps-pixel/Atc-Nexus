@@ -5,23 +5,20 @@ from __future__ import annotations
 import json
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
-from datetime import date, timedelta
+from dataclasses import asdict, dataclass
+from datetime import date
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
 from django.db import connection
 
-from engine.advice import Advice, Condition, Totals, advise, totals
+from engine.advice import Advice, Condition, advice_of, advise
 from engine.model import Plan
-from engine.months import ledger
-from engine.rules import MAX_MONTHS, ask_for, origin
+from engine.months import Month, ledger
+from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, next_month
 
 from .models import BATCH_TABLES, Batch, Finding, Material, Need, Order, Receipt, Take
-
-DEFAULT_MONTHS = 6
-
 
 # ------------------------------------------------------------------ writing
 
@@ -50,7 +47,7 @@ def save(batch: Batch, plan: Plan) -> None:
                 p.opening,
                 p.stock.incoming if p.stock else None,
                 p.received,
-                json.dumps([_month_out(t) for t in totals(ledger(p, plan.cutoff, MAX_MONTHS))]),
+                json.dumps([_month_out(t) for t in ledger(p, plan.cutoff, MAX_MONTHS)]),
             )
             for key, p in pools
         ),
@@ -157,23 +154,17 @@ def _copy(table: type, rows: Iterable[tuple]) -> None:
             out.write_row(row)
 
 
-_QUANTITIES = ("demand", "backlog", "dated", "credit", "closing", "gap", "buy", "advance", "credit_used", "next_month")
-_COUNTS = ("disputed", "waiting")
+def _month_out(m: Month) -> dict[str, Any]:
+    return {k: str(v) if isinstance(v, date | Decimal) else v for k, v in asdict(m).items() if k != "gap"}
 
 
-def _month_out(t: Totals) -> dict[str, Any]:
-    return {
-        "first": t.first.isoformat(),
-        **{k: None if (v := getattr(t, k)) is None else str(v) for k in _QUANTITIES},
-        **{k: getattr(t, k) for k in _COUNTS},
-    }
-
-
-def _month_in(m: dict[str, Any]) -> Totals:
-    return Totals(
-        first=date.fromisoformat(m["first"]),
-        **{k: None if m[k] is None else Decimal(m[k]) for k in _QUANTITIES},
-        **{k: m[k] for k in _COUNTS},
+def _month_in(m: dict[str, Any]) -> Month:
+    counts = ("disputed", "waiting")
+    return Month(
+        **{
+            k: date.fromisoformat(v) if k == "first" else v if v is None or k in counts else Decimal(v)
+            for k, v in m.items()
+        }
     )
 
 
@@ -197,9 +188,10 @@ class Line:
     advice: Advice
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=2)
 def lines(batch_id: int, months: int) -> tuple[Line, ...]:
-    """A batch never changes once it is ready, so what was worked out for it stays good.
+    """A batch never changes once it is ready, so what was worked out for it stays good. Only the last two are kept:
+    one of them is about 20 MB, and is made again in a tenth of a second.
 
     First what runs short first, then what holds back the most orders. Never by a raw quantity: metres and pieces
     cannot be compared.
@@ -215,115 +207,105 @@ def lines(batch_id: int, months: int) -> tuple[Line, ...]:
     return tuple(out)
 
 
-def counts(batch_id: int, months: int) -> dict[str, int]:
-    found = Counter(c for x in lines(batch_id, months) for c in x.advice.conditions)
-    return {c.value: found[c] for c in Condition}
-
-
 def number(q: Decimal | None) -> float | None:
     return None if q is None else float(q)
 
 
+def _head(x: Line) -> dict[str, Any]:
+    """What the list and the details both say of a material."""
+    return {
+        "n": x.n,
+        "code": x.code,
+        "uom": x.uom,
+        "name": x.name,
+        "conditions": x.advice.conditions,
+        "actions": [{"kind": a, "qty": number(q)} for a, q in x.advice.actions],
+        "shortFrom": x.advice.short_from,
+        "waiting": x.advice.waiting,
+        "opening": number(x.opening),
+    }
+
+
 def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
     return [
-        {
-            "n": x.n,
-            "code": x.code,
-            "uom": x.uom,
-            "name": x.name,
-            "category": x.category,
-            "fault": x.fault,
-            "conditions": x.advice.conditions,
-            "actions": [{"kind": a, "qty": number(q)} for a, q in x.advice.actions],
-            "shortFrom": x.advice.short_from,
-            "waiting": x.advice.waiting,
-            "onHand": number(x.on_hand),
-            "held": number(x.held),
-            "opening": number(x.opening),
-            "balances": [number(m.closing) for m in x.advice.months],
-        }
+        _head(x) | {"category": x.category, "balances": [number(m.closing) for m in x.advice.months]}
         for x in lines(batch_id, months)
     ]
 
 
 def material_detail(batch: Batch, n: int, months: int) -> dict[str, Any] | None:
-    m = Material.objects.filter(batch=batch, n=n).first()
-    if m is None:
+    line = next((x for x in lines(batch.pk, months) if x.n == n), None)
+    if line is None:
         return None
-    series = [_month_in(x) for x in m.months[:months]]
-    advice = advise(series, fault=m.fault, unread=m.unread, held=m.held)
-    until = _month_in(m.months[months]).first if months < len(m.months) else _after(series[-1].first)
-    needs = list(Need.objects.filter(batch=batch, material_n=n).order_by("place"))
-    orders = {o.n: o for o in Order.objects.filter(batch=batch, n__in={x.order_n for x in needs})}
-    shown = [x for x in needs if (s := orders[x.order_n].start) and s < until and x.qty > 0]
-    receipts = {r.n: r for r in Receipt.objects.filter(batch=batch, material_n=n)}
-    takes: dict[int, list[Take]] = {}
-    for t in Take.objects.filter(batch=batch, material_n=n):
-        takes.setdefault(t.need_n, []).append(t)
+    m = Material.objects.only("control", "received").get(batch=batch, n=n)
+    until = next_month(line.advice.months[-1].first)
+    needs = list(Need.objects.filter(batch=batch, material_n=n, qty__gt=0).order_by("place"))
+    orders = {
+        o.n: o
+        for o in Order.objects.filter(batch=batch, n__in={x.order_n for x in needs}).only(
+            "ref", "start", "sec", "product"
+        )
+    }
+    shown = {x.n: x for x in needs if (start := orders[x.order_n].start) and start < until}
     serves: dict[int, list[tuple[Order, Decimal]]] = {}
-    for x in shown:  # only the orders of these months, like the action above the steps
-        for t in takes.get(x.n, ()):
+    for t in Take.objects.filter(batch=batch, material_n=n):
+        if x := shown.get(t.need_n):  # only the orders of these months, like the action above the steps
             serves.setdefault(t.receipt_n, []).append((orders[x.order_n], t.qty))
-    return {
-        "n": m.n,
-        "code": m.code,
-        "uom": m.uom,
-        "name": m.name,
-        "category": m.category,
-        "fault": m.fault,
-        "unread": m.unread,
-        "onHand": number(m.on_hand),
-        "held": number(m.held),
-        "opening": number(m.opening),
+    receipts = sorted(Receipt.objects.filter(batch=batch, material_n=n), key=_turn)
+    return _head(line) | {
+        "fault": line.fault,
+        "unread": line.unread,
+        "disputed": line.advice.disputed,
+        "onHand": number(line.on_hand),
+        "held": number(line.held),
         "control": number(m.control),
         "received": number(m.received),
-        "conditions": advice.conditions,
-        "actions": [{"kind": a, "qty": number(q)} for a, q in advice.actions],
-        "shortFrom": advice.short_from,
-        "lowest": number(advice.lowest),
-        "disputed": advice.disputed,
-        "waiting": advice.waiting,
-        "months": _months(m.opening, series),
+        "lowest": number(line.advice.lowest),
+        "months": _months(line),
         "needs": [
             {
                 "n": x.n,
                 "order": (o := orders[x.order_n]).ref,
-                "state": o.state,
                 "start": o.start,
                 "sec": o.sec,
-                "secFrom": o.sec_from,
-                "group": o.group,
                 "product": o.product,
                 "qty": number(x.qty),
                 "fromStock": number(x.from_stock),
                 "fromOverdue": number(x.from_overdue),
                 "fromDated": number(x.from_dated),
-                "late": number(x.late),
                 "uncovered": number(x.uncovered),
                 "status": x.status,
                 "reason": x.reason,
                 "lastUsable": x.last_usable,
             }
-            for x in shown
+            for x in shown.values()
         ],
-        "laterNeeds": sum(1 for x in needs if x.qty > 0) - len(shown),
-        "receipts": [_receipt(r, serves.get(r.n, []), batch.cutoff) for r in sorted(receipts.values(), key=_turn)],
+        "laterNeeds": len(needs) - len(shown),
+        "receipts": [_receipt(r, serves.get(r.n, []), batch.cutoff) for r in receipts],
     }
-
-
-def _after(first: date) -> date:
-    return (first + timedelta(days=32)).replace(day=1)
 
 
 def _turn(r: Receipt) -> tuple:
     return (not r.counted, not r.overdue, (r.scheduled if r.overdue else r.usable) or date.max, r.n)
 
 
-def _months(opening: Decimal | None, series: list[Totals]) -> list[dict[str, Any]]:
-    out, before = [], opening
-    for t in series:
-        out.append({"first": t.first, "opening": number(before), **{k: number(getattr(t, k)) for k in _QUANTITIES}})
-        before = t.closing
+def _months(line: Line) -> list[dict[str, Any]]:
+    out, before = [], line.opening
+    for m in line.advice.months:
+        out.append(
+            {
+                "first": m.first,
+                "opening": number(before),
+                "demand": number(m.demand),
+                "backlog": number(m.backlog),
+                "incoming": number(m.incoming),
+                "dated": number(m.dated),
+                "credit": number(m.credit),
+                "nextMonth": number(m.next_month),
+                "closing": number(m.closing),
+            }
+        )
+        before = m.closing
     return out
 
 
@@ -335,14 +317,12 @@ def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date) -> d
         "ref": r.ref,
         "po": r.po,
         "supplier": r.supplier,
-        "origin": origin(r.country),
         "scheduled": r.scheduled,
         "usable": r.usable,
         "overdue": r.overdue,
         "daysOverdue": (cutoff - r.scheduled).days if r.overdue and r.scheduled else None,
         "counted": r.counted,
         "whyNot": r.why_not,
-        "status": r.status,
         "qty": number(r.qty),
         "spare": number(r.left) if r.counted else None,
         "serves": len({o.n for o, _ in serves}),
@@ -355,28 +335,23 @@ def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date) -> d
 # ------------------------------------------------------------------ the summary of an upload
 
 
-def summarise(batch: Batch, plan: Plan, before: Batch | None) -> dict[str, Any]:
-    now = {(x.code, x.uom): x for x in lines(batch.pk, DEFAULT_MONTHS)}
+def summarise(plan: Plan, before: Batch | None) -> dict[str, Any]:
+    now = {key: advice_of(p, plan.cutoff, DEFAULT_MONTHS) for key, p in plan.pools.items()}
+    found = Counter(c for a in now.values() for c in a.conditions)
     out: dict[str, Any] = {
         "orders": len(plan.orders),
         "materials": len(plan.pools),
-        "receipts": sum(r.counted for r in plan.receipts),
-        "overdue": sum(r.overdue for r in plan.receipts),
-        "conditions": counts(batch.pk, DEFAULT_MONTHS),
+        "conditions": {c.value: found[c] for c in Condition},
         "findings": dict(Counter(str(f.kind) for f in plan.findings).most_common()),
         "against": None,
     }
     if before:
-        then = {(x.code, x.uom): x for x in lines(before.pk, DEFAULT_MONTHS)}
-        short = {k for k, x in now.items() if x.advice.short_from}
-        was = {k for k, x in then.items() if x.advice.short_from}
+        short = {key for key, a in now.items() if a.short_from}
+        was = {(x.code, x.uom) for x in lines(before.pk, DEFAULT_MONTHS) if x.advice.short_from}
         out["against"] = {
-            "batch": before.pk,
             "cutoff": before.cutoff.isoformat(),
-            "conditions": counts(before.pk, DEFAULT_MONTHS),
+            "conditions": before.summary["conditions"],
             "newlyShort": len(short - was),
             "noLongerShort": len(was - short),
-            "newMaterials": len(now.keys() - then.keys()),
-            "goneMaterials": len(then.keys() - now.keys()),
         }
     return out

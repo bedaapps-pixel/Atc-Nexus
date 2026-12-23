@@ -16,9 +16,8 @@ from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from engine.advice import Action, advise, totals
+from engine.advice import Action, advice_of
 from engine.allocate import plan
-from engine.months import ledger
 from engine.workbooks import Upload, read_batch
 
 NOISE = Decimal("0.000001")
@@ -72,8 +71,8 @@ def main(files: Path, saved: Path, cutoff: date) -> int:
     check("materials", "count", len(old), len(p.pools))
     actions: dict[tuple[str, tuple[str, str]], Decimal] = {}
     for key, pool in p.pools.items():
-        months = ledger(pool, cutoff, 6)
-        for m in months:
+        advice = advice_of(pool, cutoff, 6)
+        for m in advice.months:
             for name, value in (
                 ("demand", m.demand),
                 ("backlog", m.backlog),
@@ -83,8 +82,7 @@ def main(files: Path, saved: Path, cutoff: date) -> int:
                 ("shortage", m.gap),
             ):
                 check(f"month {name}", (key, m.first), number(old[key][f"{m.first}:{name}"]), value)
-        held = pool.stock.held if pool.stock else None
-        for action, quantity in advise(totals(months), fault=pool.fault or "", unread=pool.unread, held=held).actions:
+        for action, quantity in advice.actions:
             if action in (Action.BUY, Action.ADVANCE):
                 actions[action.value, key] = quantity or Decimal(0)
 

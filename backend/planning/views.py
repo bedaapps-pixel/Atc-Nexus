@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -17,13 +17,13 @@ from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.views.decorators.http import require_safe
 
-from engine.rules import MAX_MONTHS
+from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE
 
 from . import store
 from .excel import materials_book
 from .models import Batch, Finding, SignInTry, Site, SourceFile
-from .web import Stop, active, address, body, call, note, stale, too_many_tries, whole
+from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 500
@@ -36,8 +36,7 @@ def _me(request: HttpRequest) -> dict[str, Any]:
     return {
         "csrf": get_token(request),
         "user": {
-            "name": user.username,
-            "fullName": user.first_name or user.username,
+            "fullName": user.shown,
             "mustChange": user.must_change,
             "mayPublish": user.may_publish,
         }
@@ -56,8 +55,7 @@ def sign_in(request):
     data = body(request)
     name, password = str(data.get("name", "")).strip()[:150], str(data.get("password", ""))
     where = address(request)
-    if too_many_tries(name, where):
-        raise Stop(429, "wait", "Too many tries. Wait a quarter of an hour, then try again.")
+    let_try(name, where)
     user = authenticate(request, username=name, password=password)
     if user is None:
         SignInTry.objects.create(name=name, address=where)
@@ -79,8 +77,7 @@ def password(request):
     data, user = body(request), request.user
     old, new = str(data.get("old", "")), str(data.get("new", ""))
     where = address(request)
-    if too_many_tries(user.username, where):
-        raise Stop(429, "wait", "Too many tries. Wait a quarter of an hour, then try again.")
+    let_try(user.username, where)
     if not user.check_password(old):
         SignInTry.objects.create(name=user.username, address=where)
         raise Stop(400, "old", "The present password is wrong.")
@@ -106,17 +103,11 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
         "id": b.pk,
         "state": b.state,
         "cutoff": b.cutoff,
-        "uploadedBy": b.uploaded_by.first_name or b.uploaded_by.username,
-        "uploadedAt": b.uploaded_at,
-        "publishedBy": (b.published_by.first_name or b.published_by.username) if b.published_by else None,
+        "publishedBy": b.published_by and b.published_by.shown,
         "publishedAt": b.published_at,
         "inUse": b.pk == site.active_id,
         "problems": b.problems,
         "summary": b.summary,
-        "files": [
-            {"role": f.role, "name": f.name, "rows": f.rows, "kept": f.kept}
-            for f in b.files.defer("data").order_by("pk")
-        ],
     }
 
 
@@ -128,17 +119,19 @@ def revision(request):
 @call("GET")
 def data(request):
     site = Site.objects.get(pk=1)
-    batches = Batch.objects.select_related("uploaded_by", "published_by")
+    batches = Batch.objects.select_related("published_by")
     upload = batches.exclude(state=Batch.State.PUBLISHED).first()
-    seen = site.worker_seen
     return {
         "revision": site.revision,
         "today": timezone.localdate(),
-        "upload": upload and _batch(upload, site),
+        "staleAfter": STALE_AFTER,
+        "defaultMonths": DEFAULT_MONTHS,
+        "upload": upload
+        and _batch(upload, site) | {"files": list(upload.files.order_by("pk").values("role", "name", "rows", "kept"))},
         "published": [
             _batch(b, site) for b in batches.filter(state=Batch.State.PUBLISHED).order_by("-published_at")[:11]
         ],
-        "working": bool(seen and seen > timezone.now() - timedelta(minutes=5)),
+        "working": site.worker_alive,
     }
 
 
@@ -158,22 +151,25 @@ def upload(request):
     site = Site.objects.select_related("active").get(pk=1)
     if site.active and cutoff < site.active.cutoff:
         raise Stop(400, "cutoff", f"The plan in use is of {site.active.cutoff:%d %b %Y}. These files are older.")
-    read = [(f.name[:255], f.read()) for f in files]
-    digests = {hashlib.sha256(d).hexdigest() for _, d in read}
+    read = [(f.name[:255], content := f.read(), hashlib.sha256(content).hexdigest()) for f in files]
     if site.active and site.active.cutoff == cutoff:
         same = set(site.active.files.filter(kept=False).values_list("digest", flat=True))
-        if same == digests:
+        if same == {digest for _, _, digest in read}:
             raise Stop(409, "same", "These files are the plan in use already.")
     try:
         with transaction.atomic():
             # An upload that was not published makes room. One that is being worked out does not.
             Batch.objects.filter(state__in=Batch.DROPPABLE).delete()
             batch = Batch.objects.create(cutoff=cutoff, uploaded_by=request.user)
-            for name, content in read:
-                SourceFile.objects.create(
-                    batch=batch, name=name, data=content, digest=hashlib.sha256(content).hexdigest()
-                )
-            note(request.user.username, "uploaded", str(batch.pk), cutoff=str(cutoff), files=[n for n, _ in read])
+            for name, content, digest in read:
+                SourceFile.objects.create(batch=batch, name=name, data=content, digest=digest)
+            note(
+                request.user.username,
+                "uploaded",
+                str(batch.pk),
+                cutoff=str(cutoff),
+                files=[name for name, _, _ in read],
+            )
     except IntegrityError:
         raise Stop(409, "busy", "Another upload is being worked out. Wait until it is done.") from None
     return {"id": batch.pk}
@@ -182,8 +178,7 @@ def upload(request):
 def _locked(request: HttpRequest) -> Site:
     """The one place where the plan in use changes. Two people cannot change it at once."""
     site = Site.objects.select_for_update().get(pk=1)
-    if whole(body(request).get("revision"), "revision", 0, 10**9) != site.revision:
-        raise stale(site.revision)
+    same_plan(site, body(request).get("revision"))
     return site
 
 
@@ -245,14 +240,9 @@ def findings(request):
 @call("GET")
 def materials(request):
     site = active(request.GET.get("revision"))
-    months = whole(request.GET.get("months", store.DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
     return {
-        "revision": site.revision,
-        "cutoff": site.active.cutoff,
-        "publishedAt": site.active.published_at,
-        "months": [m.first for m in store.lines(site.active_id, months)[0].advice.months]
-        if store.lines(site.active_id, months)
-        else [],
+        "months": months_from(site.active.cutoff, months),
         "rows": store.material_rows(site.active_id, months),
     }
 
@@ -260,7 +250,7 @@ def materials(request):
 @call("GET")
 def material(request, n: int):
     site = active(request.GET.get("revision"))
-    months = whole(request.GET.get("months", store.DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
     detail = store.material_detail(site.active, n, months)
     if detail is None:
         raise Stop(404, "gone", "This material is not in the plan.")
@@ -292,9 +282,7 @@ def materials_excel(request):
 @call("GET", open_to_all=True)
 def health(request):
     """For the server that watches: the database answers, and the worker was seen."""
-    seen = Site.objects.values_list("worker_seen", flat=True).get(pk=1)
-    alive = bool(seen and seen > timezone.now() - timedelta(minutes=5))
-    return {"ok": True, "worker": "ok" if alive else "silent"}
+    return {"ok": True, "worker": "ok" if Site.objects.get(pk=1).worker_alive else "silent"}
 
 
 @call("GET", open_to_all=True)

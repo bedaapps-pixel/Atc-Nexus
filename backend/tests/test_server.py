@@ -77,21 +77,20 @@ def test_page_41_from_the_upload_to_the_page_and_the_excel_file():
     c = person()
     publish(c)
     r = c.get("/api/materials?months=6").json()
-    assert r["revision"] == 1 and r["cutoff"] == DAY and r["months"][0] == DAY and len(r["rows"]) == 1
+    assert r["months"][0] == DAY and len(r["rows"]) == 1
     row = r["rows"][0]
     assert (row["code"], row["opening"], row["balances"][0], row["waiting"]) == ("RM-01", 10, 1, 1)
     assert row["actions"][0] == {"kind": "advance", "qty": 5} and row["conditions"] == ["enough"]
     d = c.get(f"/api/materials/{row['n']}?months=6&revision=1").json()
     second = d["needs"][1]
-    assert (second["order"], second["fromStock"], second["fromDated"], second["late"], second["sec"]) == (
+    assert (second["order"], second["fromStock"], second["fromDated"], second["sec"]) == (
         "P/MO/00002",
         2,
         5,
-        5,
         "TEST-01",
     )
-    assert [(x["qty"], x["usable"], x["askFor"], x["spare"], x["origin"]) for x in d["receipts"]] == [
-        (4, "2026-12-07", "2026-12-04", 0, "local"), (2, "2026-12-07", "2026-12-04", 1, "local"),
+    assert [(x["qty"], x["usable"], x["askFor"], x["spare"]) for x in d["receipts"]] == [
+        (4, "2026-12-07", "2026-12-04", 0), (2, "2026-12-07", "2026-12-04", 1),
     ]  # fmt: skip
     assert d["months"][0]["opening"] == 10 and d["months"][0]["closing"] == 1
 
@@ -119,7 +118,7 @@ def test_the_files_keep_every_digit():
     c = person()
     publish(c, fixture(stock=[stock_row("RM-01", 12.123456789012, 6), stock_row("RM-02", 0)]))
     assert Need.objects.get(place=2).from_stock == Decimal("2.123456789012")
-    assert c.get("/api/materials").json()["rows"][0]["onHand"] == 12.123456789012
+    assert c.get("/api/materials/1").json()["onHand"] == 12.123456789012
 
 
 def test_text_that_looks_like_a_formula_stays_text():
@@ -176,7 +175,7 @@ def test_i02_two_people_cannot_publish_over_each_other():
     assert Site.objects.get().revision == 2
     for url in ("/api/materials?revision=1", "/api/materials/1?revision=1", "/api/findings?revision=1&kind=x"):
         r = a.get(url)
-        assert r.status_code == 409 and r.json()["code"] == "stale" and r.json()["revision"] == 2
+        assert r.status_code == 409 and r.json()["code"] == "stale"
     assert post(a, "/api/materials.xlsx", revision=1, months=6, rows=[1]).status_code == 409
 
 
@@ -437,3 +436,14 @@ def test_t012_an_upload_that_is_being_worked_out_is_not_pushed_aside():
         Batch.objects.update(state=state)
         assert send(c, more(9)).json()["code"] == "busy"
         assert Batch.objects.count() == 1
+
+
+def test_t018_the_excel_file_and_the_page_use_the_same_words():
+    from pathlib import Path
+
+    from engine.workbooks import NAMES
+    from planning.excel import CONDITIONS
+
+    words = (Path(__file__).parents[2] / "frontend/src/words.ts").read_text(encoding="utf-8")
+    for said in (*CONDITIONS.values(), *NAMES.values()):
+        assert f'"{said}"' in words, said

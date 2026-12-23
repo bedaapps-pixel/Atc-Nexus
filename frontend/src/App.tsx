@@ -1,10 +1,10 @@
 import { Boxes, CircleUserRound, Database, KeyRound, LogOut, Moon, Sun, SunMoon } from "lucide-react";
-import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useToast, type Command, type Theme } from "hadi-ui";
+import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
+import { Component, useEffect, useEffectEvent, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import { ApiError, get, me, signIn, signOut, type Data, type Materials, type User } from "./api";
-import { useLoad, useWhileSeen } from "./hooks";
+import { ApiError, get, materials, me, signIn, signOut, type Data, type User } from "./api";
+import { useAct, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
 import { finder } from "./search";
 import { DataView } from "./pages/DataView";
@@ -14,22 +14,13 @@ import { PasswordForm } from "./pages/PasswordForm";
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
 
-const readTheme = (): Theme => {
-  const t = localStorage.getItem("nexus.theme");
-  return t === "light" || t === "dark" ? t : "system";
-};
-
 export function App() {
-  const [theme, setTheme] = useState<Theme>(readTheme);
-  const choose = (t: Theme) => {
-    localStorage.setItem("nexus.theme", t);
-    setTheme(t);
-  };
+  const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
   return (
     <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link}>
       <Fence>
         <ToastProvider>
-          <Door theme={theme} onTheme={choose} />
+          <Door theme={theme} onTheme={setTheme} />
         </ToastProvider>
       </Fence>
     </HadiProvider>
@@ -54,16 +45,13 @@ type Person = User | null | undefined;
 
 function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void }) {
   const [user, setUser] = useState<Person>(undefined);
-  const [fault, setFault] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [turn, setTurn] = useState(0);
-  useEffect(() => {
-    me().then(setUser, (e: Error) => setFault(e.message));
-  }, [turn]);
+  const { busy, fault, act } = useAct();
+  const ask = useEffectEvent(() => void act(me, setUser));
+  useEffect(() => ask(), []);
 
   if (user === undefined)
     return fault ? (
-      <Failed title="Nexus did not open" onRetry={() => { setFault(""); setTurn((t) => t + 1); }}>{fault}</Failed>
+      <Failed title="Nexus did not open" onRetry={() => void act(me, setUser)}>{fault}</Failed>
     ) : (
       <Loading label="Nexus opens" />
     );
@@ -75,11 +63,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
         sub="What runs short, when, and what to do"
         busy={busy}
         error={fault}
-        onSignIn={(name, password) => {
-          setBusy(true);
-          setFault("");
-          signIn(name, password).then(setUser, (e: Error) => setFault(e.message)).finally(() => setBusy(false));
-        }}
+        onSignIn={(name, password) => void act(() => signIn(name, password), setUser)}
       />
     );
   if (user.mustChange) return <PasswordForm first onDone={setUser} />;
@@ -102,11 +86,11 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
   const whoIsIt = (e: ApiError) => {
     if (e.code === "sign_in" || e.code === "new_password") me().then(onUser, () => undefined);
   };
-  const plan = useLoad<Data>("/api/data", whoIsIt);
+  const plan = useLoad("data", () => get<Data>("/api/data"), whoIsIt);
   const { again } = plan;
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
-  const revision = plan.data?.revision;
+  const { revision, defaultMonths } = plan.data ?? {};
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
   useWhileSeen(() => {
@@ -128,8 +112,8 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
   }, [title]);
 
   const find = async (text: string): Promise<Command[]> => {
-    if (!revision) return [];
-    const { rows } = await get<Materials>(`/api/materials?months=6&revision=${revision}`);
+    if (!revision || !defaultMonths) return [];
+    const { rows } = await materials(revision, defaultMonths);
     return rows
       .filter(finder(text))
       .slice(0, 20)

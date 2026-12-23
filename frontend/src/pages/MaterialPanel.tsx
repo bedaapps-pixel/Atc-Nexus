@@ -1,6 +1,6 @@
 import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, useHadi, type Column } from "hadi-ui";
 import type { ReactNode } from "react";
-import type { ApiError, MaterialDetail, MonthLine, NeedLine, ReceiptLine } from "../api";
+import { get, type ApiError, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api";
 import { useLoad } from "../hooks";
 import { quantity } from "../quantity";
 import { ACTION, DAYS, FAULT, LINE, NOT_COUNTED, ORDERS, REASON } from "../words";
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function MaterialPanel({ n, months, revision, onStop, onClose }: Props) {
-  const { data, error, again } = useLoad<MaterialDetail>(`/api/materials/${n}?months=${months}&revision=${revision}`, onStop);
+  const { data, error, again } = useLoad(`${revision} ${n} ${months}`, () => get<MaterialDetail>(`/api/materials/${n}?months=${months}&revision=${revision}`), onStop);
   if (!data)
     return (
       <SidePanel title="Material" onClose={onClose} panelKey={String(n)}>
@@ -46,7 +46,7 @@ function Story({ m }: { m: MaterialDetail }) {
   if (m.shortFrom)
     return (
       <p>
-        Runs short in <b>{format.month(m.shortFrom)}</b>. The lowest balance is <b className="nx-below">{quantity(m.lowest)} {m.uom}</b>.{orders}
+        Runs short in <b>{format.month(m.shortFrom)}</b>. The lowest balance is <b data-tone="danger">{quantity(m.lowest)} {m.uom}</b>.{orders}
       </p>
     );
   if (m.conditions.includes("risk")) return <p>Enough until {format.month(last?.first)}, but only if a late delivery without a new date still comes.{orders}</p>;
@@ -89,12 +89,12 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
   };
   return (
     <Section title="What to do" level={3}>
-      <ol className="nx-list">
+      <ol className="hd-lines nx-lines">
         {m.actions.map((a) => (
           <li key={a.kind}>
             <span className="hd-row">
               <Badge tone={ACTION[a.kind].tone}>{ACTION[a.kind].label}</Badge>
-              {a.qty !== null && a.qty > 0 && a.kind !== "hold" && <b>{quantity(a.qty)} {u}</b>}
+              {a.qty !== null && <b>{quantity(a.qty)} {u}</b>}
             </span>
             {lines[a.kind]}
           </li>
@@ -109,7 +109,7 @@ function Months({ m }: { m: MaterialDetail }) {
   const columns: Column<MonthLine>[] = [
     { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 85 },
     { id: "need", header: "Needed", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 90 },
-    { id: "coming", header: "Coming", kind: "number", value: (t) => t.dated + t.credit, cell: (t) => quantity(t.dated + t.credit), width: 90 },
+    { id: "coming", header: "Coming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: 90 },
     { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 94 },
   ];
   return (
@@ -124,7 +124,7 @@ function Balance({ t, first }: { t: MonthLine; first: boolean }) {
   const { format } = useHadi();
   if (t.closing === null) return "—";
   return (
-    <span className={t.closing < 0 ? "nx-below" : undefined}>
+    <span data-tone={t.closing < 0 ? "danger" : undefined}>
       <Explained
         label={`Balance at the end of ${format.month(t.first)}`}
         lines={[
@@ -136,8 +136,8 @@ function Balance({ t, first }: { t: MonthLine; first: boolean }) {
           { label: "Balance", value: quantity(t.closing) },
         ]}
         rule={
-          t.next_month
-            ? `${quantity(t.next_month)} is due on day 25 or later, so it counts from the first of the next month.`
+          t.nextMonth
+            ? `${quantity(t.nextMonth)} is due on day 25 or later, so it counts from the first of the next month.`
             : "A delivery is usable the day after it is due. From day 25 it counts from the first of the next month."
         }
       >
@@ -169,10 +169,10 @@ function Deliveries({ m }: { m: MaterialDetail }) {
   const rest = m.receipts.filter((r) => !r.counted);
   return (
     <Section title={counted.length ? `Deliveries (${counted.length})` : "No delivery is open"} level={3}>
-      {counted.length > 0 && <ul className="nx-list">{counted.map((r) => <Delivery key={r.n} r={r} uom={m.uom} />)}</ul>}
+      {counted.length > 0 && <ul className="hd-lines nx-lines">{counted.map((r) => <Delivery key={r.n} r={r} uom={m.uom} />)}</ul>}
       {rest.length > 0 && (
         <Fold title="Not counted" count={rest.length}>
-          <ul className="nx-list">
+          <ul className="hd-lines nx-lines">
             {rest.map((r) => (
               <li key={r.n}>
                 <span>{r.po || r.ref}, {quantity(r.qty)} {m.uom}</span>

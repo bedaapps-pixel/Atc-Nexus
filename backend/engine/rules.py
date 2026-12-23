@@ -18,6 +18,8 @@ TRANSFER_STATUSES = frozenset({"Draft", "Waiting", "Waiting Another Operation", 
 TOLERANCE = Decimal("0.001")  # C43, agreed 19 December 2026
 DEFERRAL_DAY = 25  # C21
 MAX_MONTHS = 12  # agreed 19 December 2026
+DEFAULT_MONTHS = 6
+STALE_AFTER = 4  # days: files are loaded twice a week (the owner, 23 December 2026)
 
 _RANK = re.compile(r"(\d+)(?:-(\d+))?")
 
@@ -75,14 +77,6 @@ def product_code(product: str) -> str:
     if product.startswith("[") and "]" in product:
         return product[1 : product.index("]")]
     return ""
-
-
-def origin(country: str) -> str:
-    """p14: where the supplier is, not where the goods were made."""
-    c = country.strip().casefold()
-    if c in ("", "unknown", "n/a", "-"):
-        return "unknown"
-    return "local" if c == "saudi arabia" else "import"
 
 
 def plain(q: Decimal) -> str:

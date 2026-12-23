@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from .model import ZERO
+from .model import ZERO, Pool
+from .months import Month, ledger
 
 
 class Condition(StrEnum):
@@ -29,36 +30,17 @@ class Action(StrEnum):
 
 
 @dataclass(slots=True)
-class Totals:
-    """One month of one material, as it is kept."""
-
-    first: date
-    demand: Decimal
-    backlog: Decimal
-    dated: Decimal
-    credit: Decimal
-    closing: Decimal | None
-    gap: Decimal | None
-    buy: Decimal
-    advance: Decimal
-    credit_used: Decimal
-    disputed: int
-    waiting: int
-    next_month: Decimal
-
-
-@dataclass(slots=True)
 class Advice:
     conditions: list[Condition]
-    actions: list[tuple[Action, Decimal | None]]
+    actions: list[tuple[Action, Decimal | None]]  # None: there is no quantity to act on
     short_from: date | None
     lowest: Decimal | None
     waiting: int
     disputed: bool  # the receipts and the stock report differ, and an order of these months hangs on it (C43)
-    months: Sequence[Totals] = field(default_factory=list)
+    months: Sequence[Month]
 
 
-def advise(months: Sequence[Totals], *, fault: str, unread: int, held: Decimal | None) -> Advice:
+def advise(months: Sequence[Month], *, fault: str, unread: int, held: Decimal | None) -> Advice:
     waiting = sum(m.waiting for m in months)
     if fault:
         return Advice([Condition.CHECK], [(Action.CHECK, None)], None, None, waiting, False, months)
@@ -90,15 +72,10 @@ def advise(months: Sequence[Totals], *, fault: str, unread: int, held: Decimal |
         if buy > 0:
             actions.append((Action.BUY, buy))
     if held and held > 0 and (buy > 0 or advance > 0 or used > 0):
-        actions.append((Action.HOLD, min(held, max(ZERO, -lowest))))
+        actions.append((Action.HOLD, None))
     return Advice(conditions or [Condition.ENOUGH], actions, short_from, lowest, waiting, disputed, months)
 
 
-def totals(months: Sequence) -> list[Totals]:
-    return [
-        Totals(
-            m.first, m.demand, m.backlog, m.dated, m.credit, m.closing, m.gap, m.buy, m.advance,
-            m.credit_used, m.disputed, len(m.waiting), m.next_month,
-        )
-        for m in months
-    ]  # fmt: skip
+def advice_of(pool: Pool, cutoff: date, months: int) -> Advice:
+    held = pool.stock.held if pool.stock else None
+    return advise(ledger(pool, cutoff, months), fault=pool.fault or "", unread=pool.unread, held=held)

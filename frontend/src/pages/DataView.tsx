@@ -2,10 +2,9 @@ import { Badge, Button, DataAge, DataTable, DateInput, Facts, Failed, Field, Fil
 import { Page } from "hadi-ui/templates";
 import { useState } from "react";
 import { Link } from "react-router";
-import { publish, upload, publishAgain, withdraw, type ApiError, type Batch, type Condition, type Data, type Finding, type User } from "../api";
-import { useLoad, useWhileSeen } from "../hooks";
+import { get, publish, upload, publishAgain, withdraw, type ApiError, type Batch, type Condition, type Data, type Finding, type User } from "../api";
+import { useAct, useLoad, useWhileSeen } from "../hooks";
 import { CONDITION, FINDING, MATERIALS, ORDERS, ROLE } from "../words";
-import { STALE_AFTER } from "./MaterialsView";
 
 interface Props {
   plan: Data;
@@ -17,27 +16,20 @@ const WORKING = ["waiting", "working"];
 
 export function DataView({ plan, user, onStop, onChange }: Props) {
   const [kind, setKind] = useState<string | null>(null);
-  const [fault, setFault] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { busy, fault, act: run } = useAct(onStop);
   const toast = useToast();
   const active = plan.published.find((b) => b.inUse);
   const waits = !!plan.upload && WORKING.includes(plan.upload.state);
   useWhileSeen(onChange, waits ? 1500 : null);
 
-  const act = (what: () => Promise<unknown>, said: string) => {
-    setBusy(true);
-    setFault("");
-    what()
-      .then(() => toast(said), (e: ApiError) => { setFault(e.message); onStop(e); })
-      .finally(() => { setBusy(false); onChange(); });
-  };
+  const act = (what: () => Promise<unknown>, said: string) => void run(what, () => toast(said)).finally(onChange);
   return (
     <Page fill>
       <h1 className="hd-sr">Data</h1>
       <Beside panel={kind && <Findings kind={kind} revision={plan.revision} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
           {fault && <Notice tone="danger">{fault}</Notice>}
-          {active && <InUse b={active} today={plan.today} />}
+          {active && <InUse b={active} plan={plan} />}
           {user.mayPublish && (
             <NewFiles
               plan={plan}
@@ -55,10 +47,10 @@ export function DataView({ plan, user, onStop, onChange }: Props) {
   );
 }
 
-function InUse({ b, today }: { b: Batch; today: string }) {
+function InUse({ b, plan }: { b: Batch; plan: Data }) {
   const { format } = useHadi();
   return (
-    <Section title="The plan in use" end={<DataAge date={b.cutoff} today={today} staleAfter={STALE_AFTER} />}>
+    <Section title="The plan in use" end={<DataAge date={b.cutoff} today={plan.today} staleAfter={plan.staleAfter} />}>
       <Facts
         items={[
           { label: "Files taken from Odoo", value: format.date(b.cutoff) },
@@ -87,7 +79,7 @@ function NewFiles({ plan, busy, onSend, onPublish, onDrop }: NewProps) {
         {!plan.working && <Notice tone="warning">The part of Nexus that works files out does not answer. Tell whoever looks after the server.</Notice>}
       </Section>
     );
-  if (b?.state === "ready") return <Preview b={b} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
+  if (b?.state === "ready") return <Preview b={b} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
   return (
     <Section title="New files" note="The plan in use stays as it is until you publish the new one.">
       <div className="nx-gap">
@@ -127,12 +119,12 @@ function Upload({ today, busy, onSend }: { today: string; busy: boolean; onSend:
 
 const CONDITIONS: Condition[] = ["short", "risk", "check", "enough"];
 
-function Preview({ b, busy, onPublish, onDrop }: { b: Batch; busy: boolean; onPublish: () => void; onDrop: () => void }) {
+function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
   const { format } = useHadi();
   const { conditions, against } = b.summary;
   const plain = { filterable: false, sortable: false };
   const columns: Column<Condition>[] = [
-    { id: "state", header: "Materials in six months", value: (c) => CONDITION[c].label, width: 240, ...plain },
+    { id: "state", header: `Materials in ${months} months`, value: (c) => CONDITION[c].label, width: 240, ...plain },
     ...(against
       ? [{ id: "old", header: `Plan of ${format.date(against.cutoff)}`, kind: "number" as const, value: (c: Condition) => against.conditions[c], width: 170, ...plain }]
       : []),
@@ -157,7 +149,7 @@ function Preview({ b, busy, onPublish, onDrop }: { b: Batch; busy: boolean; onPu
         </p>
       )}
       <Facts
-        items={Object.keys(ROLE).flatMap((role) => b.files.filter((f) => f.role === role)).map((f) => ({
+        items={Object.keys(ROLE).flatMap((role) => (b.files ?? []).filter((f) => f.role === role)).map((f) => ({
           label: ROLE[f.role] ?? f.role,
           value: f.kept ? "Kept from the plan before" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}`,
         }))}
@@ -187,7 +179,7 @@ function Checks({ found, open, onOpen }: { found: Record<string, number>; open: 
 }
 
 function Findings({ kind, revision, onStop, onClose }: { kind: string; revision: number; onStop: (e: ApiError) => void; onClose: () => void }) {
-  const { data, error, again } = useLoad<{ total: number; rows: Finding[] }>(`/api/findings?kind=${kind}&revision=${revision}`, onStop);
+  const { data, error, again } = useLoad(`${revision} ${kind}`, () => get<{ total: number; rows: Finding[] }>(`/api/findings?kind=${kind}&revision=${revision}`), onStop);
   const columns: Column<Finding>[] = [
     { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 80, filterable: false },
     { id: "ref", header: "Order or transfer", value: (f) => f.ref, width: 160 },

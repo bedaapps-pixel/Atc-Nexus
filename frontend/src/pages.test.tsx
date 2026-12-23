@@ -7,17 +7,17 @@ import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";
 
-const user = { name: "ann", fullName: "Ann Planner", mustChange: false, mayPublish: true };
-const summary = { orders: 3, materials: 2, receipts: 1, overdue: 0, conditions: { short: 1, risk: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
-const batch = { id: 1, state: "published", cutoff: "2030-01-10", uploadedBy: "Ann", uploadedAt: "2030-01-10T08:00:00Z", publishedBy: "Ann", publishedAt: "2030-01-10T08:05:00Z", inUse: true, problems: [], summary, files: [] };
-const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", fault: "", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, onHand: 10, held: 0, opening: 10, balances: [10, -40, -40, -40, -40, -40] };
+const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
+const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
+const batch = { id: 1, state: "published", cutoff: "2030-01-10", publishedBy: "Ann", publishedAt: "2030-01-10T08:05:00Z", inUse: true, problems: [], summary, files: [] };
+const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, opening: 10, balances: [10, -40, -40, -40, -40, -40] };
 const months = ["2030-01-01", "2030-02-01", "2030-03-01", "2030-04-01", "2030-05-01", "2030-06-01"];
 
-const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", origin: "local", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", status: "Ready", qty: 4, spare: 0, serves: 1, used: 4, late: 0, askFor: null };
+const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, spare: 0, serves: 1, used: 4, late: 0, askFor: null };
 const detail = {
-  ...row, held: 0, unread: 0, control: 4, received: 4, disputed: false, lowest: -40,
-  months: months.map((first, i) => ({ first, opening: 10, demand: 10, backlog: 0, dated: 0, credit: 0, closing: row.balances[i], gap: 0, next_month: 0 })),
-  needs: [{ n: 5, order: "P/MO/00005", state: "Confirmed", start: "2030-02-03", sec: "", secFrom: "unassigned", group: "", product: "Type 1", qty: 50, fromStock: 6, fromOverdue: 0, fromDated: 4, late: 0, uncovered: 40, status: "short", reason: "uncovered", lastUsable: null }],
+  ...row, fault: "", onHand: 10, held: 0, unread: 0, control: 4, received: 4, disputed: false, lowest: -40,
+  months: months.map((first, i) => ({ first, opening: 10, demand: 10, backlog: 0, incoming: 0, dated: 0, credit: 0, nextMonth: 0, closing: row.balances[i] })),
+  needs: [{ n: 5, order: "P/MO/00005", start: "2030-02-03", sec: "", product: "Type 1", qty: 50, fromStock: 6, fromOverdue: 0, fromDated: 4, uncovered: 40, status: "short", reason: "uncovered", lastUsable: null }],
   laterNeeds: 0, receipts: [delivery],
 };
 
@@ -26,8 +26,8 @@ beforeEach(() => {
   localStorage.clear();
   answers = {
     "/api/me": [200, { csrf: "t", user }],
-    "/api/data": [200, { revision: 1, today: "2030-01-12", upload: null, published: [batch], working: true }],
-    "/api/materials": [200, { revision: 1, cutoff: "2030-01-10", publishedAt: batch.publishedAt, months, rows: [row, { ...row, n: 2, code: "RM-2", conditions: ["enough"], actions: [], shortFrom: null, waiting: 0, balances: [5, 5, 5, 5, 5, 5] }] }],
+    "/api/data": [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null, published: [batch], working: true }],
+    "/api/materials": [200, { months, rows: [row, { ...row, n: 2, code: "RM-2", conditions: ["enough"], actions: [], shortFrom: null, waiting: 0, balances: [5, 5, 5, 5, 5, 5] }] }],
   };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const [status, body] = answers[url.split("?")[0]!] ?? [404, { code: "missing", message: "Not there." }];
@@ -71,20 +71,20 @@ it("opens on what runs short, and shows all when asked", async () => {
 });
 
 it("sends whoever has no plan to the upload", async () => {
-  answers["/api/data"] = [200, { revision: 0, today: "2030-01-12", upload: null, published: [], working: true }];
+  answers["/api/data"] = [200, { revision: 0, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null, published: [], working: true }];
   open("/materials");
   expect(await screen.findByText("Upload the Odoo files")).toBeTruthy();
 });
 
 it("shows why files were refused, and keeps the plan in use in sight", async () => {
-  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", upload: { ...batch, id: 2, state: "refused", inUse: false, problems: ["Row 7 has no code."] }, published: [batch], working: true }];
+  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "refused", inUse: false, problems: ["Row 7 has no code."] }, published: [batch], working: true }];
   open("/data");
   expect(await screen.findByText("Row 7 has no code.")).toBeTruthy();
   expect(screen.getByText("The plan in use")).toBeTruthy();
 });
 
 it("publishes only after the preview, with the plan that was on the screen", async () => {
-  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0, newMaterials: 0, goneMaterials: 0 } } }, published: [batch], working: true }];
+  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0 } } }, published: [batch], working: true }];
   answers["/api/uploads/2/publish"] = [200, {}];
   open("/data");
   await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
@@ -117,7 +117,7 @@ it("T011: speaks of the two reports only when the calculation held its advice ba
 /** Somebody else publishes while the page is open: whatever is asked with revision 1 is stale from then on. */
 function publishedByAnother() {
   const before = vi.mocked(fetch).getMockImplementation()!;
-  answers["/api/data"] = [200, { revision: 2, today: "2030-01-12", upload: null, published: [batch], working: true }];
+  answers["/api/data"] = [200, { revision: 2, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null, published: [batch], working: true }];
   answers["/api/revision"] = [200, { revision: 2 }];
   answers["/api/findings"] = [200, { total: 1, rows: [{ n: 1, role: "receipts", row: 8, ref: "", code: "RM-NEW", detail: "25" }] }];
   vi.mocked(fetch).mockImplementation(async (url, init) =>

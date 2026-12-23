@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -26,14 +26,19 @@ class Month:
     advance: Decimal = ZERO
     credit_used: Decimal = ZERO
     disputed: int = 0  # lines that hang on a difference between the receipts and the control
-    waiting: set[int] = field(default_factory=set)  # orders this material holds back
+    waiting: int = 0  # orders this material holds back
     next_month: Decimal = ZERO  # scheduled in this month, usable only in the next one (day 25)
+
+    @property
+    def incoming(self) -> Decimal:
+        return self.dated + self.credit
 
 
 def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
     months = [Month(m) for m in months_from(cutoff, count)]
     index = {m.first: m for m in months}
     first = months[0]
+    waiting: dict[date, set[int]] = {m.first: set() for m in months}
     for need in pool.needs:
         m = index.get(max(month_of(need.start), first.first))
         if m is None:
@@ -42,7 +47,7 @@ def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
         if month_of(need.start) < first.first:
             m.backlog += need.qty
         if need.qty > 0 and need.status in WAITING:
-            m.waiting.add(need.order.row)
+            waiting[m.first].add(need.order.row)
         if pool.fault:
             continue
         m.gap = (m.gap or ZERO) + gap_at_month_end(need, m.first)
@@ -51,6 +56,8 @@ def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
         m.credit_used += need.from_overdue
         if need.qty > 0 and differs(pool, need):
             m.disputed += 1
+    for m in months:
+        m.waiting = len(waiting[m.first])
     if pool.fault:
         return months
     for r in pool.receipts:
@@ -63,7 +70,7 @@ def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
                 m.next_month += r.qty or ZERO
     balance = pool.opening or ZERO
     for m in months:
-        balance += m.dated + m.credit - m.demand
+        balance += m.incoming - m.demand
         m.closing, m.gap = balance, m.gap or ZERO
     return months
 
@@ -71,10 +78,3 @@ def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
 def gap_at_month_end(need: Need, first: date) -> Decimal:
     """Q − S − C − D(end of the month): a receipt later in the same month closes it (p11)."""
     return need.qty - need.from_stock - need.from_overdue - need.dated_by(month_end(first))
-
-
-def gap_at_start(need: Need, cutoff: date) -> Decimal | None:
-    """Q − S − D(Start): an overdue receipt has no date, so it never closes this one. Unknown for a past Start."""
-    if need.start < cutoff:
-        return None
-    return need.qty - need.from_stock - need.dated_by(need.start)

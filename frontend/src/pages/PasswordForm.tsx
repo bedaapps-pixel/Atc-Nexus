@@ -2,6 +2,7 @@ import { Button, Dialog, Field, Notice, TextInput } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useState } from "react";
 import { newPassword, type User } from "../api";
+import { useAct } from "../hooks";
 
 interface Props {
   /** The temporary password of a new account: nothing else opens before it is changed. */
@@ -13,13 +14,10 @@ export function PasswordForm({ first, onDone, onClose }: Props) {
   const [old, setOld] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
-  const [fault, setFault] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { busy, fault, setFault, act } = useAct();
   const save = () => {
     if (next !== again) return setFault("The two new passwords are not the same.");
-    setBusy(true);
-    setFault("");
-    newPassword(old, next).then(onDone, (e: Error) => setFault(e.message)).finally(() => setBusy(false));
+    void act(() => newPassword(old, next), onDone);
   };
   const form = (
     <form className="nx-form" onSubmit={(e) => { e.preventDefault(); save(); }}>

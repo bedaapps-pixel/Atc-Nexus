@@ -7,7 +7,6 @@ export interface Action {
   qty: number | null;
 }
 export interface User {
-  name: string;
   fullName: string;
   mustChange: boolean;
   mayPublish: boolean;
@@ -16,26 +15,23 @@ export interface Me {
   csrf: string;
   user: User | null;
 }
-export interface MaterialRow {
+/** What the list and the details both say of a material. */
+export interface MaterialHead {
   n: number;
   code: string;
   uom: string;
   name: string;
-  category: string;
-  fault: string;
   conditions: Condition[];
   actions: Action[];
   shortFrom: string | null;
   waiting: number;
-  onHand: number | null;
-  held: number | null;
   opening: number | null;
+}
+export interface MaterialRow extends MaterialHead {
+  category: string;
   balances: (number | null)[];
 }
 export interface Materials {
-  revision: number;
-  cutoff: string;
-  publishedAt: string;
   months: string[];
   rows: MaterialRow[];
 }
@@ -44,27 +40,23 @@ export interface MonthLine {
   opening: number | null;
   demand: number;
   backlog: number;
+  incoming: number;
   dated: number;
   credit: number;
+  nextMonth: number;
   closing: number | null;
-  gap: number | null;
-  next_month: number;
 }
 export type LineStatus = "data" | "short" | "late" | "covered" | "ready";
 export interface NeedLine {
   n: number;
   order: string;
-  state: string;
   start: string;
   sec: string;
-  secFrom: "direct" | "sales_line" | "ambiguous" | "unassigned";
-  group: string;
   product: string;
   qty: number;
   fromStock: number;
   fromOverdue: number;
   fromDated: number;
-  late: number;
   uncovered: number;
   status: LineStatus;
   reason: string;
@@ -75,14 +67,12 @@ export interface ReceiptLine {
   ref: string;
   po: string;
   supplier: string;
-  origin: "local" | "import" | "unknown";
   scheduled: string | null;
   usable: string | null;
   overdue: boolean;
   daysOverdue: number | null;
   counted: boolean;
   whyNot: string;
-  status: string;
   qty: number | null;
   spare: number | null;
   serves: number;
@@ -90,7 +80,10 @@ export interface ReceiptLine {
   late: number;
   askFor: string | null;
 }
-export interface MaterialDetail extends Omit<MaterialRow, "balances"> {
+export interface MaterialDetail extends MaterialHead {
+  fault: string;
+  onHand: number | null;
+  held: number | null;
   unread: number;
   control: number | null;
   received: number;
@@ -105,8 +98,6 @@ export type Conditions = Record<Condition, number>;
 export interface Summary {
   orders: number;
   materials: number;
-  receipts: number;
-  overdue: number;
   conditions: Conditions;
   findings: Record<string, number>;
   against: {
@@ -114,26 +105,26 @@ export interface Summary {
     conditions: Conditions;
     newlyShort: number;
     noLongerShort: number;
-    newMaterials: number;
-    goneMaterials: number;
   } | null;
 }
 export interface Batch {
   id: number;
   state: "waiting" | "working" | "refused" | "failed" | "ready" | "published";
   cutoff: string;
-  uploadedBy: string;
-  uploadedAt: string;
   publishedBy: string | null;
   publishedAt: string | null;
   inUse: boolean;
   problems: string[];
   summary: Summary;
-  files: { role: string; name: string; rows: number | null; kept: boolean }[];
+  /** Only of the upload that waits. */
+  files?: { role: string; name: string; rows: number | null; kept: boolean }[];
 }
 export interface Data {
   revision: number;
   today: string;
+  /** Days after which the files are old. */
+  staleAfter: number;
+  defaultMonths: number;
   upload: Batch | null;
   published: Batch[];
   working: boolean;
@@ -152,7 +143,6 @@ export class ApiError extends Error {
   constructor(
     readonly code: string,
     message: string,
-    readonly status: number,
   ) {
     super(message);
   }
@@ -167,11 +157,11 @@ async function call(url: string, init: RequestInit = {}): Promise<Response> {
     r = await fetch(url, { credentials: "same-origin", ...init });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ApiError("offline", NO_ANSWER, 0);
+    throw new ApiError("offline", NO_ANSWER);
   }
   if (r.ok) return r;
   const body: { code?: string; message?: string } = await r.json().catch(() => ({}));
-  throw new ApiError(body.code ?? "offline", body.message ?? NO_ANSWER, r.status);
+  throw new ApiError(body.code ?? "offline", body.message ?? NO_ANSWER);
 }
 
 export async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -187,7 +177,21 @@ async function send(url: string, body: FormData | object): Promise<Response> {
   });
 }
 
+let kept = new Map<string, Promise<Materials>>();
+/** The materials of one plan and period never change, so they are fetched once. A new plan takes the place of the old. */
+export function materials(revision: number, months: number): Promise<Materials> {
+  const url = `/api/materials?months=${months}&revision=${revision}`;
+  const found = kept.get(url) ?? get<Materials>(url);
+  if (!kept.has(url)) {
+    kept = new Map([...kept].filter(([k]) => k.endsWith(`&revision=${revision}`)));
+    kept.set(url, found);
+    found.catch(() => kept.delete(url));
+  }
+  return found;
+}
+
 const keep = (me: Me) => {
+  if (!me.user) kept.clear();
   csrf = me.csrf;
   return me.user;
 };

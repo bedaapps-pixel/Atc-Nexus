@@ -42,11 +42,6 @@ def _open_orders(orders: list[Order], findings: list[Finding]) -> list[Order]:
     return [o for o in orders if o.state in OPEN_STATES]
 
 
-def unread(order: Order, c: Component) -> bool:
-    """A material line that cannot be given supply, because the file does not say how much, of what or when."""
-    return c.qty is None or not c.code or not c.uom or order.start is None
-
-
 def _pools(orders: list[Order], stock: dict[str, Stock], findings: list[Finding]) -> dict[tuple[str, str], Pool]:
     pools: dict[tuple[str, str], Pool] = {}
     missing: Counter[str] = Counter()
@@ -59,7 +54,7 @@ def _pools(orders: list[Order], stock: dict[str, Stock], findings: list[Finding]
                 if not c.category:
                     findings.append(Finding("no_category", "orders", c.row, order.ref, c.code, c.name))
                 continue
-            if unread(order, c):
+            if order.unread(c):
                 missing[c.code] += 1
                 for bad, kind in ((not c.code, "no_code"), (c.qty is None, "no_quantity"), (not c.uom, "no_unit")):
                     if bad:

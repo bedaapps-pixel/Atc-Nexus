@@ -5,7 +5,6 @@ import signal
 import time
 from pathlib import Path
 
-from django.contrib.sessions.models import Session
 from django.core.management.base import BaseCommand
 from django.db import OperationalError, close_old_connections
 from django.utils import timezone
@@ -14,39 +13,34 @@ from planning import jobs
 from planning.models import Site
 
 log = logging.getLogger("nexus.work")
-CLEAN_EVERY = 300
+SAY_SO_EVERY, CLEAN_EVERY = 30, 300
 ALIVE = Path("/tmp/alive")  # noqa: S108  read by the check of the container (compose.yaml)
 
 
 class Command(BaseCommand):
     help = "Works out uploads until it is stopped"
 
-    def add_arguments(self, parser):
-        parser.add_argument("--once", action="store_true", help="work out what waits now, then end")
-
-    def handle(self, *args, once: bool = False, **options):
-        self.stop = False
+    def handle(self, *args, **options):
+        stop = []
         for s in (signal.SIGTERM, signal.SIGINT):
-            signal.signal(s, lambda *_: setattr(self, "stop", True))
+            signal.signal(s, lambda *_: stop.append(True))
         jobs.take_up_again()
-        cleaned = 0.0
-        while not self.stop:
+        said = cleaned = float("-inf")
+        while not stop:
             try:
-                Site.objects.filter(pk=1).update(worker_seen=timezone.now())
-                ALIVE.touch()
+                now = time.monotonic()
+                if now - said > SAY_SO_EVERY:
+                    Site.objects.filter(pk=1).update(worker_seen=timezone.now())
+                    ALIVE.touch()
+                    said = now
                 if batch := jobs.next_batch():
                     log.info("working out batch %s", batch.pk)
                     jobs.work_out(batch)
                     continue
-                if once:
-                    return
-                if time.monotonic() - cleaned > CLEAN_EVERY:
+                if now - cleaned > CLEAN_EVERY:
                     jobs.clean_up()
-                    Session.objects.filter(expire_date__lt=timezone.now()).delete()
-                    cleaned = time.monotonic()
+                    cleaned = now
             except OperationalError:
-                if once:
-                    raise
                 log.warning("the database does not answer, trying again")
                 close_old_connections()
                 time.sleep(4)

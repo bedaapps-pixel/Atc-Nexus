@@ -14,6 +14,7 @@ from engine.workbooks import REFERENCE, Refused, Upload, read_batch
 
 from . import store
 from .models import Batch, SignInTry, Site, SourceFile
+from .sessions import SessionStore
 
 log = logging.getLogger("nexus.work")
 PREVIEW_LASTS = timedelta(hours=1)  # p5
@@ -23,6 +24,8 @@ TRIES = 2
 
 def next_batch() -> Batch | None:
     """Takes one waiting upload. Two workers never take the same."""
+    if not Batch.objects.filter(state=Batch.State.WAITING).exists():
+        return None
     with transaction.atomic():
         batch = Batch.objects.select_for_update(skip_locked=True).filter(state=Batch.State.WAITING).first()
         if batch:
@@ -69,8 +72,7 @@ def _work_out(batch: Batch) -> None:
                     batch=batch, role=s.role, name=s.name, digest=s.digest, rows=s.rows, data=s.data, kept=True
                 )
         store.save(batch, result)
-        store.lines.cache_clear()  # an attempt before this one may have been read
-        batch.summary = store.summarise(batch, result, active)
+        batch.summary = store.summarise(result, active)
         batch.state, batch.ready_at, batch.problems = Batch.State.READY, timezone.now(), []
         batch.save(update_fields=["summary", "state", "ready_at", "problems"])
 
@@ -95,3 +97,4 @@ def clean_up() -> None:
         active = Site.objects.select_for_update().get(pk=1).active_id
         Batch.objects.filter(state=Batch.State.PUBLISHED).exclude(Q(pk__in=kept) | Q(pk=active)).delete()
     SignInTry.objects.filter(at__lt=now - timedelta(days=1)).delete()
+    SessionStore.clear_expired()

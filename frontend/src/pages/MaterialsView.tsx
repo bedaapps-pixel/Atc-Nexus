@@ -1,9 +1,9 @@
 import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, Tabs, useHadi, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { materialsExcel, type ApiError, type Condition, type Data, type MaterialRow, type Materials } from "../api";
-import { useLoad } from "../hooks";
+import { materials, materialsExcel, type ApiError, type Condition, type Data, type MaterialRow } from "../api";
+import { useAct, useLoad } from "../hooks";
 import { inList } from "../quantity";
 import { finder } from "../search";
 import { ACTION, CONDITION, MATERIALS } from "../words";
@@ -12,8 +12,6 @@ import { MaterialPanel } from "./MaterialPanel";
 const VIEWS = ["short", "risk", "check", "all"] as const;
 type View = (typeof VIEWS)[number];
 const MONTHS = [3, 6, 9, 12];
-/** Files are loaded twice a week, so more than four days is late (the owner, 23 December 2026). */
-export const STALE_AFTER = 4;
 
 interface Props {
   plan: Data;
@@ -24,17 +22,16 @@ export function MaterialsView({ plan, onStop }: Props) {
   const { format } = useHadi();
   const toast = useToast();
   const [at, setAt] = useSearchParams();
-  const [fault, setFault] = useState("");
+  const { fault, act } = useAct(onStop);
   const view = VIEWS.find((v) => v === at.get("view")) ?? "short";
-  const months = MONTHS.find((m) => String(m) === at.get("months")) ?? 6;
+  const months = MONTHS.find((m) => String(m) === at.get("months")) ?? plan.defaultMonths;
   const text = at.get("q") ?? "";
   const category = at.get("category") ?? "";
   const todo = at.get("do") ?? "";
   const open = Number(at.get("open")) || null;
 
   const active = plan.published.find((b) => b.inUse);
-  const url = active ? `/api/materials?months=${months}&revision=${plan.revision}` : null;
-  const { data, error, busy, again } = useLoad<Materials>(url, onStop);
+  const { data, error, busy, again } = useLoad(active ? `${plan.revision} ${months}` : null, () => materials(plan.revision, months), onStop);
 
   /** The address holds everything that is chosen, so a page can be sent to someone, and Back goes one step back. */
   const set = (change: Record<string, string | null>, step = false) =>
@@ -76,11 +73,11 @@ export function MaterialsView({ plan, onStop }: Props) {
     category && `category ${category}`,
     text && `“${text}”`,
   ].filter(Boolean).join(", ");
-  const excel = (list: MaterialRow[]) => {
-    setFault("");
-    materialsExcel(plan.revision, months, list.map((r) => r.n), shown + (list.length < rows.length ? ", filtered by column" : ""))
-      .then(() => toast(`${format.count(list.length, MATERIALS)} written to Excel.`), (e: ApiError) => { setFault(e.message); onStop(e); });
-  };
+  const excel = (list: MaterialRow[]) =>
+    void act(
+      () => materialsExcel(plan.revision, months, list.map((r) => r.n), shown + (list.length < rows.length ? ", filtered by column" : "")),
+      () => toast(`${format.count(list.length, MATERIALS)} written to Excel.`),
+    );
 
   return (
     <DataPage
@@ -97,18 +94,18 @@ export function MaterialsView({ plan, onStop }: Props) {
                 tabs={VIEWS.map((v) => ({ value: v, label: label(v), count: data ? found.filter((r) => has(r, v)).length : undefined }))}
               />
             }
-            on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (months === 6 ? 0 : 1)}
+            on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
             filters={
               <>
                 <SearchInput label="Search the materials" placeholder="Code or name" value={text} onChange={(q) => set({ q })} />
                 <Select className="nx-pick" aria-label="What to do" placeholder="Anything to do" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
                 <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
-                <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: e.target.value === "6" ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
+                <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
               </>
             }
             actions={
               <>
-                <DataAge date={active.cutoff} today={plan.today} staleAfter={STALE_AFTER} />
+                <DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} />
               </>
             }
           />
@@ -160,7 +157,7 @@ function columnsOf(months: string[], month: (iso: string) => string): Column<Mat
           {r.actions.map((a) => (
             <Badge key={a.kind} tone={ACTION[a.kind].tone}>
               {ACTION[a.kind].label}
-              {a.qty !== null && a.qty > 0 && a.kind !== "hold" ? ` ${inList(a.qty)}` : ""}
+              {a.qty !== null ? ` ${inList(a.qty)}` : ""}
             </Badge>
           ))}
         </span>
@@ -178,7 +175,7 @@ function columnsOf(months: string[], month: (iso: string) => string): Column<Mat
       group: "Balance at the end of the month",
       kind: "number",
       value: (r) => r.balances[i],
-      cell: (r) => <span className={(r.balances[i] ?? 0) < 0 ? "nx-below" : undefined}>{inList(r.balances[i])}</span>,
+      cell: (r) => <span data-tone={(r.balances[i] ?? 0) < 0 ? "danger" : undefined}>{inList(r.balances[i])}</span>,
       width: 95,
       filterable: false,
     })),

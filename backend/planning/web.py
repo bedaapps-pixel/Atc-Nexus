@@ -25,13 +25,9 @@ TRIES_FOR_ADDRESS = 20
 class Stop(Exception):
     """An answer that is not the one that was asked for. `code` is for the page, `words` for the person."""
 
-    def __init__(self, status: int, code: str, words: str, **more: Any):
+    def __init__(self, status: int, code: str, words: str):
         super().__init__(words)
-        self.status, self.body = status, {"code": code, "message": words, **more}
-
-
-def stale(revision: int) -> Stop:
-    return Stop(409, "stale", "The plan changed after this page was opened. It has been read again.", revision=revision)
+        self.status, self.body = status, {"code": code, "message": words}
 
 
 def call(method: str, *, open_to_all: bool = False, new_password: bool = False, publish: bool = False):
@@ -94,20 +90,27 @@ def address(request: HttpRequest) -> str:
     return request.META.get("REMOTE_ADDR", "")[:45]
 
 
-def too_many_tries(name: str, where: str) -> bool:
+def let_try(name: str, where: str) -> None:
     recent = SignInTry.objects.filter(at__gt=timezone.now() - SIGN_IN_WINDOW, address=where)
-    return recent.count() >= TRIES_FOR_ADDRESS or recent.filter(name=name).count() >= TRIES_FOR_NAME
+    if recent.count() >= TRIES_FOR_ADDRESS or recent.filter(name=name).count() >= TRIES_FOR_NAME:
+        raise Stop(429, "wait", "Too many tries. Wait a quarter of an hour, then try again.")
 
 
 def note(who: str, what: str, target: str = "", **detail: Any) -> None:
     Event.objects.create(who=who[:150], what=what, target=target[:200], detail=detail)
 
 
+def same_plan(site: Site, revision: Any) -> None:
+    """A page that was opened on another plan is told so, and nothing is mixed (p5)."""
+    if whole(revision, "revision", 0, 10**9) != site.revision:
+        raise Stop(409, "stale", "The plan changed after this page was opened. It has been read again.")
+
+
 def active(revision: Any = None) -> Site:
-    """The plan in use. A page that was opened on another one is told so, and nothing is mixed (p5)."""
+    """The plan in use."""
     site = Site.objects.select_related("active").get(pk=1)
-    if revision is not None and whole(revision, "revision", 0, 10**9) != site.revision:
-        raise stale(site.revision)
+    if revision is not None:
+        same_plan(site, revision)
     if site.active is None:
         raise Stop(404, "no_plan", "No plan has been published yet.")
     return site
