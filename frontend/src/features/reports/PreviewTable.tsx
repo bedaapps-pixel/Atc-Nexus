@@ -25,7 +25,7 @@ export function PreviewTable({ preview, noun, busy }: { preview: Preview; noun: 
           <thead>
             <tr>
               {preview.columns.map((h, i) => (
-                <th key={h.id} scope="col" className={cn("sticky top-0 z-10 whitespace-nowrap border-b border-border-strong bg-surface px-2 py-1.5 align-bottom text-xs font-medium text-muted", right(h) ? "text-right" : "text-left", i === 0 && "left-0 z-20 border-r border-r-border md:pl-5")}>
+                <th key={h.id} scope="col" className={cn("sticky top-0 z-10 whitespace-nowrap border-b border-border bg-surface-2 px-2 py-1.5 align-bottom text-xs font-medium text-muted", right(h) ? "text-right" : "text-left", i === 0 && "left-0 z-20 border-r border-r-border md:pl-5")}>
                   {h.band && <span className="block font-semibold text-text">{h.band}</span>}
                   {h.label}
                 </th>

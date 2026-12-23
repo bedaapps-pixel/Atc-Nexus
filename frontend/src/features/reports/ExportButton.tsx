@@ -6,13 +6,13 @@ import { type ReportConfig, useExport } from "./api";
 
 function ExcelButton({ busy, ready, children, ...props }: { busy: boolean; ready: boolean } & React.ComponentProps<typeof Button>) {
   return (
-    <Button variant="excel" loading={busy} disabled={!ready} title="Export all matching records to Excel" {...props}>
-      {!busy && <FileSpreadsheet />} Excel{children}
+    <Button variant="secondary" loading={busy} disabled={!ready} title="Export all matching records to Excel" {...props}>
+      {!busy && <FileSpreadsheet className="text-success" />} Excel{children}
     </Button>
   );
 }
 
-/** The green Excel button of a screen: every record that matches its current filters, not only the page shown. */
+/** The Excel button of a screen: every record that matches its current filters, not only the page shown. */
 export function ExportButton({ report, title, ...config }: { report: string; title?: string } & Partial<ReportConfig>) {
   const { data: me } = useMe();
   const { start, busy, ready } = useExport();

@@ -11,7 +11,7 @@ export function Tooltip({ content, children, side = "top" }: { content: React.Re
         <T.Content
           side={side}
           sideOffset={6}
-          className="z-50 max-w-80 rounded-md bg-action px-2 py-1 text-xs text-action-fg shadow-pop"
+          className="hd-tip"
         >
           {content}
         </T.Content>

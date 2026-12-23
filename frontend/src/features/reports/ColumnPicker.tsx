@@ -19,7 +19,7 @@ export function ColumnPicker({ columns, chosen, onChange }: { columns: ReportCol
         <Button variant="secondary"><Columns3 /> Columns ({picked.length})</Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={4} aria-label="Report columns" className="z-50 max-h-[70vh] w-80 overflow-y-auto rounded-lg border border-border bg-surface p-2 shadow-pop">
+        <Popover.Content align="end" sideOffset={4} aria-label="Report columns" className="hd-float z-50 max-h-[70vh] w-80 overflow-y-auto p-2">
           {[...picked, ...others].map((c) => {
             const at = chosen.indexOf(c.id);
             return (

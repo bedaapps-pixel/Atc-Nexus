@@ -16,7 +16,7 @@ import { type Action, type Cause, type LastMissing, MOST_ORDERS, type OrderRow, 
 import { useIsOpen, usePanel } from "./panel";
 import { FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, StatusBadge, StatusIcon, Toggle } from "./parts";
 
-const MISSING_KIND = { shortage: { label: "Shortage", tone: "danger" }, timing: { label: "Late supply", tone: "warning" }, uncertain: { label: "Uncertain data", tone: "issue" } } as const;
+const MISSING_KIND = { shortage: { label: "Shortage", tone: "danger" }, timing: { label: "Late supply", tone: "warning" }, uncertain: { label: "Uncertain data", tone: "unknown" } } as const;
 const MORE = ["group", "sec", "state", "material", "awaiting", "one_blocker", "overlap"];
 const KEYS = ["search", "status", "cause", ...MORE];
 const FOLLOW_UP: Partial<Record<Action, string>> = { late: "See the overdue receipts", verify: "See the materials to verify" };

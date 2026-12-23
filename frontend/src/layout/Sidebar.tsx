@@ -20,7 +20,7 @@ interface Props {
 }
 
 const idle = "text-muted hover:bg-surface-2 hover:text-text";
-const chosen = "bg-brand font-medium text-brand-fg";
+const chosen = "bg-chosen font-semibold text-primary";
 
 export function Sidebar({ items, collapsed, onToggle, onNavigate }: Props) {
   const { pathname, search } = useLocation();

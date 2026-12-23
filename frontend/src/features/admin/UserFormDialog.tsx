@@ -98,7 +98,7 @@ export function UserFormDialog({ open, onOpenChange, user, onCreated }: Props) {
       <DialogContent title={user ? `Edit ${user.full_name}` : "New user"} description={user ? `@${user.username}` : "A temporary password is generated. The user must change it at first sign-in."}>
         <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
           {error && (
-            <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger sm:col-span-2">
+            <p role="alert" data-tone="danger" className="hd-notice text-danger sm:col-span-2">
               {error}
             </p>
           )}

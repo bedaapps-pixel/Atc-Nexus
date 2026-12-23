@@ -43,7 +43,7 @@ export function About({ text }: { text: string }) {
         <Info className="size-4" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={6} collisionPadding={8} className="z-50 max-w-80 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] shadow-pop">{text}</Popover.Content>
+        <Popover.Content align="end" sideOffset={6} collisionPadding={8} className="hd-float z-50 max-w-80 px-3 py-2 text-[13px]">{text}</Popover.Content>
       </Popover.Portal>
     </Popover.Root>
   );

@@ -108,7 +108,7 @@ function AddDialog({ initial, onClose }: { initial: Search; onClose: () => void 
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent title="Exclude materials" description="Find materials, review the exact codes, then give a reason. The change applies to everyone." className="max-w-2xl">
+      <DialogContent title="Exclude materials" description="Find materials, review the exact codes, then give a reason. The change applies to everyone." wide>
         <form
           className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end"
           onSubmit={(e) => {

@@ -2,7 +2,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { inputClass } from "./input";
+import { Input } from "./input";
 
 interface Props {
   label: string;
@@ -21,20 +21,20 @@ export function MultiSelect({ label, options, value, onChange }: Props) {
   return (
     <Popover.Root onOpenChange={(open) => !open && setSearch("")}>
       <Popover.Trigger asChild>
-        <button type="button" className={cn(inputClass, "flex w-auto max-w-60 items-center justify-between gap-1.5 pr-2 text-left hover:bg-surface-2", value.length > 0 && "border-action bg-surface-2 font-medium")}>
+        <button type="button" className={cn("hd-input flex w-auto max-w-60 items-center justify-between gap-1.5 pr-2 text-left hover:bg-surface-2", value.length > 0 && "border-brand bg-chosen font-medium")}>
           <span className="truncate">{value.length === 0 ? label : only ? `${label}: ${only}` : `${label} (${value.length})`}</span>
           <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={4} aria-label={label} className="z-50 w-72 rounded-lg border border-border bg-surface p-2 shadow-pop">
+        <Popover.Content align="start" sideOffset={4} aria-label={label} className="hd-float z-50 w-72 p-2">
           {items.length > 8 && (
-            <input
+            <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label={`Search ${label.toLowerCase()}`}
               placeholder="Search"
-              className={cn(inputClass, "mb-2")}
+              className="mb-2"
             />
           )}
           <div className="max-h-64 overflow-y-auto">

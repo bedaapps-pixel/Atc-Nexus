@@ -63,7 +63,7 @@ interface Props<T> {
 
 const never = () => false;
 const VIRTUAL_FROM = 60;
-const ROW_HEIGHT = { compact: 32, comfortable: 40 };
+const ROW_HEIGHT = { compact: 34, comfortable: 40 };
 const TALL_ROW_HEIGHT = { compact: 44, comfortable: 52 };
 const BOX = 32;
 /** Extra room at both ends, so the first and last column line up with the toolbar above. */
@@ -211,7 +211,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
         rowSpan={c.group ? undefined : rowSpan}
         style={style}
         aria-sort={at < 0 ? undefined : desc ? "descending" : "ascending"}
-        className={cn("group relative h-8 border-b border-border-strong bg-surface text-xs font-medium text-muted", c.align === "right" ? "text-right" : "text-left", className, c.pinned && "z-30")}
+        className={cn("group relative h-8 border-b border-border bg-surface-2 text-xs font-medium text-muted", c.align === "right" ? "text-right" : "text-left", className, c.pinned && "z-30")}
       >
         {c.sort && onSort ? (
           <button
@@ -265,7 +265,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
           <thead className="sticky top-0 z-20">
             <tr>
               {selectable && (
-                <th rowSpan={rowSpan} className="sticky left-0 z-30 border-b border-border-strong bg-surface pl-4 text-left md:pl-5">
+                <th rowSpan={rowSpan} className="sticky left-0 z-30 border-b border-border bg-surface-2 pl-4 text-left md:pl-5">
                   <input
                     type="checkbox"
                     aria-label="Select all rows on this page"
@@ -278,13 +278,13 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
                 </th>
               )}
               {expanded && (
-                <th rowSpan={rowSpan} className="sticky z-30 border-b border-border-strong bg-surface" style={{ left: expandAt }}>
+                <th rowSpan={rowSpan} className="sticky z-30 border-b border-border bg-surface-2" style={{ left: expandAt }}>
                   <span className="sr-only">Details</span>
                 </th>
               )}
               {placed.filter((p) => !p.c.group).map(heading)}
               {groups.map((g) => (
-                <th key={g.label} colSpan={g.span} scope="colgroup" className="h-7 border-b border-l border-border bg-surface px-2 text-left text-xs font-semibold">
+                <th key={g.label} colSpan={g.span} scope="colgroup" className="h-7 border-b border-l border-border bg-surface-2 px-2 text-left text-xs font-semibold">
                   <span className="sticky inline-block" style={{ left: left + 8 }}>{g.label}</span>
                 </th>
               ))}
@@ -303,7 +303,7 @@ export function DataGrid<T>({ columns, rows, rowKey, rowLabel = rowKey, caption,
               const key = rowKey(row);
               const isOpen = open.has(key);
               const isChosen = !!selectable && chosen.has(key);
-              const tint = isChosen ? "bg-[color-mix(in_srgb,var(--primary)_9%,var(--surface))]" : "bg-surface group-hover/row:bg-surface-2 group-aria-[current=true]/row:bg-[color-mix(in_srgb,var(--primary)_9%,var(--surface))]";
+              const tint = isChosen ? "bg-chosen" : "bg-surface group-hover/row:bg-surface-2 group-aria-[current=true]/row:bg-chosen";
               return (
                 <Fragment key={key}>
                   <Row id={key} useCurrent={useCurrent}>
@@ -404,7 +404,7 @@ function ColumnMenu<T>({ columns, isHidden, saved, save }: { columns: GridColumn
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={4} aria-label="Columns" className="z-50 max-h-[70vh] w-72 overflow-y-auto rounded-lg border border-border bg-surface p-2 shadow-pop">
+        <Popover.Content align="end" sideOffset={4} aria-label="Columns" className="hd-float z-50 max-h-[70vh] w-72 overflow-y-auto p-2">
           {entries.map((c) => {
             const label = c.family?.label ?? c.header;
             const at = movable.indexOf(c);

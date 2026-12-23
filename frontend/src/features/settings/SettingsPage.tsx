@@ -39,7 +39,7 @@ function Choice<T extends string>({ label, options, value, onChange }: { label: 
           onClick={() => onChange(o.value)}
           className={cn(
             "flex flex-1 flex-col items-center gap-1.5 rounded-md border border-border-strong p-3 text-sm hover:bg-surface-2",
-            value === o.value && "border-primary bg-primary/10 font-medium text-primary hover:bg-primary/10",
+            value === o.value && "border-brand bg-chosen font-medium text-primary hover:bg-chosen",
           )}
         >
           <o.icon className="size-5" aria-hidden />

@@ -41,7 +41,7 @@ export function ChangePasswordForm({ onDone }: { onDone: (me: Me) => void }) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       {error && (
-        <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" data-tone="danger" className="hd-notice text-danger">
           {error}
         </p>
       )}

@@ -63,7 +63,7 @@ export function Freshness({ narrow, className }: { narrow?: boolean; className?:
           <span className="sr-only">Snapshot </span><span className={cn("num font-semibold text-text", narrow && "block")}>{formatDate(batch.snapshot_date)}</span>{!narrow && ", "}<span className={cn(old && "font-medium text-warning")}>{age === 0 ? "taken today" : `${plural(age, "day")} old`}</span>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content sideOffset={6} collisionPadding={8} aria-label="Data on screen" className="z-50 max-w-80 space-y-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-[13px] shadow-pop">
+          <Popover.Content sideOffset={6} collisionPadding={8} aria-label="Data on screen" className="hd-float z-50 max-w-80 space-y-1 px-3 py-2.5 text-[13px]">
             <p>Stock, orders and receipts as they were on <span className="num font-semibold">{formatDate(batch.snapshot_date)}</span>.</p>
             <p className="num text-muted">Revision {shown.revision}, {publishedText(batch)}{by}.</p>
           </Popover.Content>

@@ -54,7 +54,7 @@ export function HistoryPage() {
         <ScrollRegion label="Publications">
           <table className="w-full text-[13px]">
             <caption className="sr-only">Publications</caption>
-            <thead className="border-b border-border-strong text-left text-xs text-muted">
+            <thead className="border-b border-border bg-surface-2 text-left text-xs text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">#</th>
                 <th className="px-4 py-2 font-medium">Snapshot</th>
@@ -66,7 +66,7 @@ export function HistoryPage() {
             </thead>
             <tbody className="divide-y divide-border">
               {results.map((b) => (
-                <tr key={b.id} className={b.is_active ? "bg-success/5" : undefined}>
+                <tr key={b.id} className={b.is_active ? "bg-chosen" : undefined}>
                   <td className="num px-4 py-2">{b.revision}</td>
                   <td className="num whitespace-nowrap px-4 py-2 font-medium">{formatDate(b.snapshot_date)}</td>
                   <td className="px-4 py-2">
