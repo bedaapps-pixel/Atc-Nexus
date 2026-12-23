@@ -50,6 +50,7 @@ Found by the check of the whole piece, by two readers who built none of it (`che
 - Made-up Excel files differed from one second to the next, by their date of making, so a test failed now and then.
 - `umask` in the release would have made the files of the image unreadable to it. The release test caught it in the same minute, because it had just been told to look at the rights of files.
 - One browser test sent the same file four times. After T031 the page rightly refused to send it, and the test hung: I had run the other tests and not this one, which only runs on GitHub.
+- On a phone the page Data was wider than the screen, and “Publish” stood out of sight. The test asked only whether the window could be moved sideways, and there the page moves inside a box of its own. I had the picture and did not look at it until the pictures of all states were looked at one by one. The test now measures the box.
 - Columns were made narrower by arithmetic, and their headings were cut. Only the picture showed it.
 
 ## What helped

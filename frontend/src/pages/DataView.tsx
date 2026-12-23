@@ -172,9 +172,9 @@ function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: num
   type Group = (typeof GROUPS)[number];
   const count = (of: typeof conditions) => (g: Group) => g.of.reduce((n, c) => n + of[c], 0);
   const columns: Column<Group>[] = [
-    { id: "state", header: `Materials in ${months} months`, value: (g) => g.label, width: 240, ...plain },
-    ...(against ? [{ id: "old", header: `Plan of ${format.date(against.cutoff)}`, kind: "number" as const, value: count(against.conditions), width: 170, ...plain }] : []),
-    { id: "new", header: "New plan", kind: "number", value: count(conditions), cell: (g) => <b>{format.number(count(conditions)(g))}</b>, width: 130, ...plain },
+    { id: "state", header: `Materials in ${months} months`, value: (g) => g.label, width: 156, ...plain },
+    ...(against ? [{ id: "old", header: "In use now", kind: "number" as const, value: count(against.conditions), width: 104, ...plain }] : []),
+    { id: "new", header: "New plan", kind: "number", value: count(conditions), cell: (g) => <b>{format.number(count(conditions)(g))}</b>, width: 96, ...plain },
   ];
   return (
     <Section
@@ -294,7 +294,7 @@ function Others({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boo
     { id: "published", header: "Published", value: (b) => b.publishedAt, cell: (b) => format.time(b.publishedAt), width: 190, filterable: false },
     { id: "by", header: "By", value: (b) => b.publishedBy, width: 140, filterable: false },
     { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 100, filterable: false },
-    { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 110, filterable: false },
+    { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 122, filterable: false },
     ...(mayPublish
       ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button variant="quiet" disabled={busy} onClick={() => void ask(b)}>Use this plan</Button>, width: 130, filterable: false, sortable: false }]
       : []),

@@ -11,7 +11,7 @@ This piece began at 16:13 (Riyadh) on 23 December, before the list existed. Wher
 | 2 | What each page is for, with “Done when” | **Late.** `product.md`, `design.md`: written after his yes. The plan Doc he read had the pages and when each piece is finished | | |
 | 3 | Rules numbered, each with a worked example; what is assumed is marked and asked | `system.md`, R001 to R019; numbered **late** (T042). The assumptions stood in the third tab of the plan he read; two of the eight questions concerned this piece's rules, and he took both recommendations | | |
 | 4 | Technical decisions with their reasons | Four in the plan he read; all ten in `system.md` **late** (T042) | | |
-| 5 | Drawing of the parts, and of the tables with their ties, in the page he reads | **Late.** `system.md`, four drawings, T042; then in the plan Doc | | |
+| 5 | Drawing of the parts, and of the tables with their ties, in the page he reads | **Late.** `system.md`, four drawings, T042; two of them in the plan Doc in Arabic, tab “رسمة البرنامج”, 23 December | | |
 | 6 | Pictures of the pages, before and after | **Not kept** before the code (`design.md`, last part). Pictures of the pages as they are: each run of the checks. Before he is asked he gets a preview with a choice of looks (row 134) | | |
 | 7 | Tasks cut, each with Feature, Rules, Effect, “Done when”, Test; a reader says ok | **Late, and in part.** `tasks/README.md`: T001 to T009 written after the fact, the rest before their code. They have “Done when” and Test; they have no “Effect”, and no reader said ok on a task before its code | | |
 | 8 | Old data, way back, what happens to records already there | `release.md`, “Beside the old Nexus, and in its place”. No old data is taken over: he said that nobody uses it | | |

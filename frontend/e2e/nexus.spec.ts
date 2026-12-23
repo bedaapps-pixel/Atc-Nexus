@@ -297,6 +297,8 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await readable(page, "preview, dark");
   await page.setViewportSize({ width: 390, height: 844 });
   await picture(page, "30-phone-preview-dark");
+  const news = (await page.getByRole("columnheader", { name: "New plan" }).boundingBox())!;
+  expect(news.x + news.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Drop the upload" }).click();
   await page.goto("/materials");
