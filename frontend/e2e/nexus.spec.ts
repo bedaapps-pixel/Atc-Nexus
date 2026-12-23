@@ -269,21 +269,37 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await picture(page, "20-nothing-found");
 });
 
-// Until the owner has chosen: the looks of the preview, so that he is shown nothing that nobody has seen.
+// Until the owner has chosen: every page in each look he may choose, so that he is shown nothing that nobody has seen.
 test("can be read in each look he may choose", async () => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  for (const look of [2, 3]) {
-    await page.goto("/materials");
-    await page.addStyleTag({ path: `e2e/looks/${look}.css` });
-    await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
-    await quiet(page);
-    await picture(page, `40-look-${look}`);
-    await readable(page, `look ${look}`);
-    await theme(page, "Dark");
-    await picture(page, `41-look-${look}-dark`);
-    await readable(page, `look ${look}, dark`);
-    await theme(page, "Light");
+  test.setTimeout(240_000);
+  const pages = [
+    ["materials", "/materials"],
+    ["waits", "/materials?view=wait"],
+    ["material", "/materials?view=all&q=x-0200"],
+    ["data", "/data"],
+  ] as const;
+  for (const [size, width, height] of [["desk", 1440, 900], ["phone", 390, 844]] as const) {
+    for (const dark of [false, true]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/materials");
+      await theme(page, dark ? "Dark" : "Light");
+      for (const look of [1, 2, 3]) {
+        for (const [name, address] of pages) {
+          await page.goto(address);
+          if (look > 1) await page.addStyleTag({ path: `e2e/looks/${look}.css` });
+          await expect(page.getByRole("table").first()).toBeVisible();
+          if (name === "material") {
+            await page.getByText("X-0200", { exact: true }).first().click();
+            await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
+          }
+          await quiet(page);
+          await picture(page, `look-${look}-${size}-${dark ? "dark" : "light"}-${name}`);
+          if (name !== "waits") await readable(page, `look ${look}, ${size}, ${dark ? "dark" : "light"}, ${name}`);
+        }
+      }
+    }
   }
+  await theme(page, "Light");
 });
 
 test("is whole in the dark, in what opens over a page, and at the door", async () => {
