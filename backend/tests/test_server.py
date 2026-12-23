@@ -533,3 +533,26 @@ def test_t031_an_upload_says_until_when_it_waits():
     until = c.get("/api/data").json()["upload"]["until"]
     batch = Batch.objects.get()
     assert abs(datetime.fromisoformat(until) - batch.ready_at - timedelta(hours=1)) < timedelta(seconds=1)
+
+
+def test_a9_a_filtered_list_gives_the_figures_of_the_whole_plan():
+    """A1 with a second material: a file of one material has the same row as the file of all."""
+    c = person()
+    orders = [
+        order_row("P/MO/1", date(2026, 12, 1), 8),
+        order_row("P/MO/2", date(2026, 12, 2), 7),
+        order_row(None, None, 3, code="RM-02"),
+    ]
+    publish(c, fixture(orders=orders, hold=[], stock=[stock_row("RM-01", 10, 6), stock_row("RM-02", 0)]))
+    rows = c.get("/api/materials?months=6").json()["rows"]
+    n = next(r["n"] for r in rows if r["code"] == "RM-01")
+
+    def sheet(chosen):
+        x = post(c, "/api/materials.xlsx", revision=1, months=6, rows=chosen, shown="")
+        return [[v.value for v in r] for r in openpyxl.load_workbook(io.BytesIO(x.content))["Materials"].iter_rows()]
+
+    all_of_them, one = sheet([r["n"] for r in rows]), sheet([n])
+    assert len(all_of_them) == 3 and len(one) == 2 and one[1] in all_of_them
+    later = c.get(f"/api/materials/{n}?months=6&revision=1").json()["needs"][1]
+    assert (later["order"], later["fromStock"], later["qty"] - later["fromStock"]) == ("P/MO/2", 2, 5)
+    assert not [h for h in all_of_them[0] if "free" in str(h).lower()]  # A22: the ignored field is in no export

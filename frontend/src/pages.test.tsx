@@ -85,7 +85,14 @@ it("shows why files were refused, and keeps the plan in use in sight", async () 
   expect(screen.getByText("The plan in use")).toBeTruthy();
 });
 
-it("publishes only after the preview, with the plan that was on the screen", async () => {
+it("has nothing to publish while the files are worked out", async () => {
+  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "working", inUse: false }, published: [batch], working: true }];
+  open("/data");
+  expect(await screen.findByText("Nexus works the files out")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Publish/ })).toBeNull();
+});
+
+it("publishes what the preview shows, against the plan that was on the screen", async () => {
   answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0 } } }, published: [batch], working: true }];
   answers["/api/uploads/2/publish"] = [200, {}];
   open("/data");
@@ -97,9 +104,13 @@ it("publishes only after the preview, with the plan that was on the screen", asy
 });
 
 it("lists what is to be put right in Odoo, the worst first", async () => {
+  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null, published: [{ ...batch, summary: { ...summary, findings: { bom_none: 293, no_quantity: 1, incoming_differs: 2 } } }], working: true }];
   open("/data");
   const table = await screen.findByRole("table", { name: "Findings in the files" });
-  expect(within(table).getByText("Deliveries and stock report differ")).toBeTruthy();
+  // Two that matter come before the many that do not, the larger of them first.
+  expect(within(table).getAllByRole("row").slice(1).map((r) => /^[A-Z][^0-9]*/.exec(r.textContent ?? "")?.[0])).toEqual([
+    "Deliveries and stock report differ", "Component without a quantity", "Component without a BoM line",
+  ]);
 });
 
 it("T011: does not say that nothing is on its way when a delivery is only too small", async () => {

@@ -35,7 +35,7 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T030](T030-table-that-fits.md) | The table shows what the person came for | Ready | |
 | [T031](T031-pages-that-keep-up.md) | The pages keep up with the person | Done | Before: nine page tests failed, one for each point the reviewers raised. After: all pass. The menu shows a count at Data, a message says when an upload is ready, refused or gone, and the page names the hour until which it waits. |
 | [T032](T032-release-that-tells-the-truth.md) | The release tells the truth, and the way back is real | Done | Before: with the old script the first release ended in “no image”, and none of the others could be played. After: eleven releases that go well or badly are played with a stand-in for docker, and each ends with the version that the script names: does not start, changed the tables, old containers go on, cannot be built, no backup, no database, both versions broken. |
-| [T033](T033-tests-that-test.md) | The tests test what their names say | Ready | |
+| [T033](T033-tests-that-test.md) | The tests test what their names say | Done | After: the scenarios A2, A9, A15, A22, A23, A35, A39, I01 and I04 are tested as the specification has them. One of them found a fault: a delivery line without a code was kept without its quantity (A35), and is now kept with it. |
 | [T020](T020-security.md) | Sign-in, upload and export are looked at for safety | Ready | |
 | [T021](T021-release-road.md) | The road to the server, with a key that can only release Nexus | Waits for T020 | |
 | [T022](T022-documents.md) | The documents, the test sheet and the log of what went wrong | Waits for T021 | |

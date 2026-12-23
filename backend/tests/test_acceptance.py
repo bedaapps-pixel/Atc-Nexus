@@ -606,7 +606,7 @@ def test_t028_a_transfer_that_is_over_is_not_called_unready():
     lots = [receipt(1, day(4), status=s) for s in ("Done", "Cancelled", "Draft", "Waiting", "Odd")]
     p = run([order("MO/1", day(3), 9)], [stock(0)], lots)
     assert [r.why_not for r in lots] == ["closed", "closed", "not_ready", "not_ready", "not_ready"]
-    assert [f.detail or f.kind for f in p.findings if f.kind.startswith("receipt")] == ["Name of RM-01"]
+    assert [f.detail or f.kind for f in p.findings if f.kind.startswith("receipt")] == ["Name of RM-01, 1 KG"]
 
 
 def why_not_taken(**change) -> str:
@@ -668,3 +668,214 @@ def test_t029_an_orders_file_without_its_quantity_column_is_known_as_the_orders_
     with pytest.raises(Refused) as e:
         read_batch(uploads(files), DEC)
     assert e.value.problems == ["orders.xlsx: the column “Components/Real Quantity” is missing."]
+
+
+# ------------------------------------------------------------ the scenarios as the specification has them (T033)
+
+
+def told(p) -> list:
+    """What everyone got, whatever the row numbers are."""
+    return sorted(
+        (n.order.ref, code, str(n.qty), str(n.from_stock), str(n.dated), str(n.uncovered))
+        for (code, _), x in p.pools.items()
+        for n in x.needs
+    )
+
+
+def test_a2_a_reservation_of_odoo_gives_no_place_in_the_queue():
+    """Opening 12 with 2 held, and 4 that Odoo keeps for the later order: 6 are free to use, and nobody asks."""
+    orders = [order_row("P/MO/3", day(2), 4), order_row("P/MO/9", day(1), 8)]
+    p = plan(read(fixture(orders=orders, stock=[stock_row("RM-01", 12, 6, free=6), stock_row("RM-02", 0)])))
+    a, b = need(p, "P/MO/9"), need(p, "P/MO/3")
+    assert (a.from_stock, b.from_stock, b.qty - b.from_stock) == (8, 2, 2)
+
+
+def test_a15_what_was_consumed_already_does_not_lower_the_need_of_an_order_to_close():
+    row = order_row("P/MO/1", day(3), 10, state="To Close") | {
+        "Components/Quantity To Consume": 10,
+        "Components/Quantity": 10,
+        "Quantity Produced": 10,
+    }
+    p = plan(read(fixture(orders=[row], receipts=[receipt_row("IN/1", day(4), 0.5)])))
+    assert need(p, "P/MO/1").qty == 10 and months(p)[0].demand == 10
+
+
+def test_a22_the_ignored_field_absent_empty_or_different_in_either_file_changes_nothing():
+    from tests.make import STOCK_COLUMNS, book
+
+    without = [c for c in STOCK_COLUMNS if c != "Free To Use Quantity"]
+    rows = {"stock": [stock_row("RM-01", 100, 6), stock_row("RM-02", 0)], "hold": [stock_row("RM-01", 40)]}
+    first = plan(read(fixture(**rows)))
+    assert pool(first).opening == 60
+    for role in rows:
+        for value in (None, 7, -3, "n/a"):
+            changed = rows | {role: [r | {"Free To Use Quantity": value} for r in rows[role]]}
+            assert told(plan(read(fixture(**changed)))) == told(first), (role, value)
+        files = fixture(**rows) | {role: book(without, rows[role])}
+        assert told(plan(read(files))) == told(first), role
+
+
+def test_a23_neither_the_order_of_the_rows_nor_a_reservation_moves_what_is_given():
+    orders = [order_row("P/MO/4", day(4), 50), order_row("P/MO/8", day(8), 30)]
+    hold = [stock_row("RM-01", 40)]
+    for rows in (orders, orders[::-1]):
+        for free in (0, 30, 60):
+            stocks = [stock_row("RM-01", 100, 6, free=free), stock_row("RM-02", 0)]
+            p = plan(read(fixture(orders=rows, stock=stocks, hold=hold)))
+            early, late = need(p, "P/MO/4"), need(p, "P/MO/8")
+            assert (early.from_stock, late.from_stock, late.qty - late.from_stock) == (50, 10, 20)
+
+
+def test_a35_a_line_without_a_code_never_takes_the_code_of_the_one_beside_it_also_when_overdue():
+    for scheduled in (day(4), day(20, 11)):
+        lots = [receipt_row("IN/1", scheduled, 10), receipt_row(None, None, 20, code=None)]
+        p = plan(read(fixture(orders=[order_row("P/MO/1", day(5), 50)], receipts=lots)))
+        assert sum(r.qty for r in pool(p).receipts if r.counted) == 10
+        [f] = [f for f in p.findings if f.kind == "receipt_no_code"]
+        assert f.row == 3 and f.detail == "Test wire, 20 KG"
+
+
+def test_a39_the_parts_of_a_semi_finished_order_are_materials_like_any_other():
+    rows = [
+        order_row("P/MO/SF", day(3), 4, kind="Semi-FG / Core"),
+        order_row(None, None, 1, code="SF-9", category="Semi-FG / Core"),
+    ]
+    p = plan(read(fixture(orders=rows)))
+    assert need(p, "P/MO/SF").qty == 4 and {code for code, _ in p.pools} == {"RM-01"}
+
+
+def test_i01_the_order_of_the_rows_changes_no_order_and_equal_days_follow_the_file():
+    orders = [order(f"MO/{n}", day(n), 7, line(3, "RM-02")) for n in range(2, 9)]
+    stocks = [stock(20), stock(5, code="RM-02")]
+    lots = [receipt(9, day(3)), receipt(9, day(3)), receipt(6, day(6), code="RM-02")]
+    assert told(run(orders, stocks, lots)) == told(run(orders[::-1], stocks[::-1], lots[::-1]))
+    one, two = receipt(9, day(3), ref="IN/B"), receipt(9, day(3), ref="IN/A")
+    p = run([order("MO/1", day(5), 12)], [stock(0)], [two, one])
+    assert [(r.ref, q) for r, q in need(p, "MO/1").dated] == [("IN/B", 9), ("IN/A", 3)]
+
+
+def test_i04_a_line_that_cannot_be_read_leaves_the_others_and_clears_when_it_is_put_right():
+    rows = [order_row("P/MO/1", day(3), 8), order_row(None, None, None, code="RM-02")]
+    p = plan(read(fixture(orders=rows)))
+    assert need(p, "P/MO/1").from_stock == 8 and result(p, "P/MO/1").status is Status.DATA
+    assert "no_quantity" in {f.kind for f in p.findings}
+    rows[1] = order_row(None, None, 5, code="RM-02")
+    stocks = [stock_row("RM-01", 12, 6), stock_row("RM-02", 9)]
+    p = plan(read(fixture(orders=rows, stock=stocks)))
+    assert result(p, "P/MO/1").status is Status.READY and "no_quantity" not in {f.kind for f in p.findings}
+
+
+# ------------------------------------------------------------ the edges: each of these faults was put in, and nobody saw it
+
+
+def test_edge_a_delivery_of_the_day_of_the_files_is_not_late_yet():
+    p = run([order("MO/1", day(3), 5)], [stock(0)], [receipt(5, CUTOFF)])
+    [r] = pool(p).receipts
+    assert not r.overdue and r.usable == day(2) and result(p, "MO/1").status is Status.COVERED
+
+
+def test_edge_deliveries_of_the_last_day_of_a_month_are_named_there_and_counted_in_the_next():
+    lots = [receipt(4, day(31)), receipt(6, day(31)), receipt(5, day(10))]
+    p = run([order("MO/1", day(20, 1, 2027), 12)], [stock(0)], lots)
+    dec, jan = months(p)[:2]
+    assert (dec.dated, dec.next_month, jan.dated, jan.next_month) == (5, 10, 10, 0)
+    lots = [receipt(4, day(20, 11)), receipt(6, day(21, 11))]
+    assert months(run([order("MO/1", day(3), 12)], [stock(0)], lots))[0].credit == 10
+
+
+def test_edge_the_lowest_balance_is_the_lowest_of_the_months():
+    needs = [order("MO/1", day(3), 8), order("MO/2", day(3, 1, 2027), 5)]
+    p = run(needs, [stock(5)], [receipt(1, day(20))])
+    assert [m.closing for m in months(p)][:3] == [-2, -7, -7] and advice(p).lowest == -7
+    p = run([order("MO/1", day(3), 8)], [stock(5)], [receipt(9, day(5, 1, 2027))])
+    assert [m.closing for m in months(p)][:2] == [-3, 6] and advice(p).lowest == -3
+
+
+def test_edge_an_overdue_delivery_is_a_risk_only_when_it_is_needed():
+    late = [receipt(5, day(20, 11))]
+    assert advice(run([order("MO/1", day(3), 6)], [stock(5)], late)).conditions[0].value == "risk"
+    assert advice(run([order("MO/1", day(3), 5)], [stock(5)], late)).conditions[0].value == "enough"
+
+
+def test_edge_the_hold_is_named_only_when_something_waits():
+    held = stock(20, held=15)
+
+    def hold(p):
+        return dict(advice(p).actions).get(Action.HOLD)
+
+    assert hold(run([order("MO/1", day(3), 5)], [held])) is None
+    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)])) == 15  # to buy
+    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9))])) == 15  # to bring forward
+    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9, 11))])) == 15  # to confirm
+
+
+def test_edge_a_difference_as_small_as_the_tolerance_is_none():
+    from engine.rules import TOLERANCE
+
+    def status(gap):
+        p = run([order("MO/1", day(9), 5)], [stock(0, incoming=5 - gap)], [receipt(5, day(3))])
+        return result(p, "MO/1").status, [f.kind for f in p.findings if f.kind == "incoming_differs"]
+
+    assert status(TOLERANCE) == (Status.COVERED, [])
+    assert status(TOLERANCE * 2) == (Status.DATA, ["incoming_differs"])
+
+
+def test_edge_fewer_receipts_than_the_control_leave_alone_who_is_served_in_time():
+    lots = [receipt(5, day(3))]
+    p = run([order("MO/1", day(9), 5), order("MO/2", day(9), 1)], [stock(0, incoming=9)], lots)
+    assert result(p, "MO/1").status is Status.COVERED and result(p, "MO/2").status is Status.DATA
+    p = run([order("MO/1", day(2), 5)], [stock(0, incoming=9)], lots)  # only late
+    assert result(p, "MO/1").status is Status.DATA
+
+
+def test_edge_how_late_an_order_was_is_said_only_when_a_delivery_tells_it():
+    past = run([order("MO/1", day(20, 11), 5)], [stock(5)])
+    assert result(past, "MO/1").late_days is None and result(past, "MO/1").ready == CUTOFF
+    today = run([order("MO/1", CUTOFF, 5)], [stock(5)])
+    assert result(today, "MO/1").late_days == 0
+    told_by = run([order("MO/1", day(20, 11), 5)], [stock(0)], [receipt(5, day(3))])
+    assert result(told_by, "MO/1").late_days == (day(4) - day(20, 11)).days
+
+
+def test_edge_a_line_without_a_category_or_a_unit_takes_what_the_stock_says():
+    p = run([order("MO/1", day(3), line(5, category="", uom=""))], [stock(9)])
+    assert {f.kind for f in p.findings if f.role == "orders"} == {"no_category", "no_unit"}
+    p = run([order("MO/1", day(3), line(5, "RM-X", category=""), 2)], [stock(9)])
+    assert ("RM-X", "KG") not in p.pools and result(p, "MO/1").status is Status.DATA
+
+
+def test_edge_what_is_blank_in_the_file_is_called_blank():
+    p = run([order("MO/1", day(3), 5), order("MO/2", day(3), 5, state="")], [stock(9)], [receipt(1, day(3), to="")])
+    assert {f.kind: f.detail for f in p.findings if f.kind in ("state_unknown", "receipt_new_route")} == {
+        "state_unknown": "blank",
+        "receipt_new_route": "blank",
+    }
+    p = run([order("MO/1", day(3), 5)], [stock(9)], [receipt(1, day(3), uom=""), receipt(None, day(3))])
+    assert [r.why_not for r in p.receipts] == ["no_quantity"] * 2
+
+
+def test_edge_a_line_that_asks_for_nothing_holds_nobody_back():
+    p = run([order("MO/1", day(3), line(0), line(5, "RM-02"))], [stock(0, incoming=9), stock(5, code="RM-02")])
+    assert result(p, "MO/1").status is Status.READY
+    assert advice(p).conditions[0].value == "enough" and not months(p)[0].waiting and not months(p)[0].disputed
+
+
+def test_edge_a_reference_of_another_line_names_nobody():
+    orders = [
+        order("MO/1", day(3), 1, product="[FG-X] A", so=""),
+        order("MO/2", day(3), 1, product="[FG-Y] B", so=""),
+        order("MO/3", day(3), 1, product="[FG-Z] C", so="S-9"),
+    ]
+    p = run(orders, [stock(9)], references=[ref("FG-X", "SEC-1", "TX"), ref("FG-Z", "-", "-")])
+    assert [(r.sec, r.group) for r in p.orders] == [("SEC-1", "TX"), ("", ""), ("", "")]
+
+
+def test_edge_an_order_that_asks_for_nothing_has_no_state_of_its_own():
+    p = run([order("MO/1", day(3), 0)], [stock(0)])
+    assert result(p, "MO/1").status is Status.NONE
+    p = run([order("MO/1", day(3), line(5, category=""))], [stock(9)])
+    assert pool(p).category == WIRE
+    part = order("MO/2", day(2), 5, category="Semi-FG / Winding", product="[WI-1] Winding", source="MO/1")
+    whole = order("MO/1", day(9), line(0, "WI-1", category="Semi-FG / Winding"), line(1, "RM-02"))
+    p = run([whole, part], [stock(0), stock(1, code="RM-02")])
+    assert result(p, "MO/1").status is Status.READY and result(p, "MO/2").status is Status.SHORT

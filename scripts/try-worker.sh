@@ -11,6 +11,9 @@ if docker compose -f compose.yaml -f "$BROKEN" up -d --wait --wait-timeout 60 ap
   echo "A worker that dies at once was taken for a good one." >&2
   exit 1
 fi
+# For that reason and no other: the application itself is well.
+[ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q app)")" = healthy ] || { echo "The application is not well either, so this proves nothing." >&2; exit 1; }
+docker compose logs --no-color worker | grep -q "not-an-option" || { echo "The worker did not fail for the reason that was played." >&2; exit 1; }
 echo "A dead worker fails the start."
 docker compose up -d --wait --wait-timeout 120 app worker
 echo "The real one passes."

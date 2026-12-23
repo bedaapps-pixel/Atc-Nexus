@@ -114,7 +114,11 @@ def _receipts(
         r.why_not = _why_not(r, stock)
         if r.why_not:
             if r.why_not != "closed" and (r.why_not != "not_ready" or r.status not in TRANSFER_STATUSES):
-                findings.append(Finding(f"receipt_{r.why_not}", "receipts", r.row, r.ref, r.code, r.name or r.status))
+                # With its quantity: it is the only place where a delivery that nobody counts is still seen (A35).
+                detail = ", ".join(
+                    x for x in (r.name or r.status, "" if r.qty is None else f"{r.qty:f} {r.uom}".strip()) if x
+                )
+                findings.append(Finding(f"receipt_{r.why_not}", "receipts", r.row, r.ref, r.code, detail))
             continue
         assert r.scheduled and r.qty is not None
         r.counted = True

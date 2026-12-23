@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -30,6 +31,7 @@ test.afterAll(() => expect(faults).toEqual([]));
 test("signs in and chooses a password of one's own", async () => {
   await page.goto("/");
   await picture(page, "1-sign-in");
+  await readable(page, "sign-in");
   await page.getByLabel(/name/i).first().fill("ann");
   await page.locator('input[type="password"]').fill("not-this-one");
   await page.getByRole("button", { name: /sign in/i }).click();
@@ -86,6 +88,13 @@ test("shows what runs short, why, and what to do", async () => {
   await readable(page, "material, dark");
   await page.goBack();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeHidden();
+  await readable(page, "materials, dark");
+  await page.goto("/data");
+  await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
+  await picture(page, "7b-data-dark");
+  await readable(page, "data, dark");
+  await page.goto("/materials");
+  await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
 });
 
 test("narrows by what is to be done, and the address keeps it", async () => {
@@ -102,7 +111,12 @@ test("narrows by what is to be done, and the address keeps it", async () => {
 test("gives the same rows to Excel", async () => {
   const saved = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
-  expect((await saved).suggestedFilename()).toMatch(/\.xlsx$/);
+  const file = await saved;
+  expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
+  const inFile = execFileSync("python3", ["-c", "import sys, openpyxl; print('\\n'.join(r[0].value for r in openpyxl.load_workbook(sys.argv[1])['Materials'].iter_rows(min_row=2)))", (await file.path())!], { encoding: "utf8" });
+  const onScreen = await page.getByRole("table", { name: "Materials: Runs short" }).locator("tbody tr > :first-child").allInnerTexts();
+  expect(inFile.trim().split("\n")).toEqual(onScreen.map((t) => t.trim()).filter(Boolean));
+  expect(onScreen.length).toBeGreaterThan(3);
 });
 
 test("finds a material from the keyboard", async () => {
@@ -130,4 +144,5 @@ test("works on a phone", async () => {
   await page.keyboard.type("oil mineral");
   await page.getByRole("option", { name: /OIL-MIN-01/ }).click();
   await expect(page.getByRole("heading", { name: "OIL-MIN-01" })).toBeVisible();
+  await readable(page, "phone");
 });
