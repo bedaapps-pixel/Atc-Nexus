@@ -8,7 +8,7 @@ The builder repairs, the reader looks again.
 - Each defect of the two checks: gone, or named to the owner.
 
 ## Test
-`docs/check-1-second.md`
+`docs/review/`
 
 ## Built
 Review 2 and the last check: `docs/review/README.md`.
