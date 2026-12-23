@@ -51,7 +51,7 @@ async function account(page: Page) {
 async function theme(page: Page, name: "Light" | "Dark") {
   await account(page);
   await page.getByRole("menuitem", { name }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", name.toLowerCase());
+  await expect(page.locator(".hd-root[data-theme]").first()).toHaveAttribute("data-theme", name.toLowerCase());
   await closed(page);
 }
 /** The menu of a phone. The first Escape closes the hint of the button that has the focus. */
