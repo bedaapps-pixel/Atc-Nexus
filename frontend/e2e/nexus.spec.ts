@@ -278,8 +278,9 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await readable(page, "column filter, dark");
   await page.keyboard.press("Escape");
   await page.getByRole("table").getByText(/^[W-Z]-\d+$/).first().click();
-  const balance = page.getByRole("table", { name: /month by month/ }).getByRole("button").first();
+  const balance = page.getByRole("table", { name: /month by month/ }).locator("tbody").getByRole("button").first();
   await balance.click();
+  await expect(page.getByText("Deliveries usable this month")).toBeVisible();
   await picture(page, "27-a-figure-explains-itself-dark");
   await readable(page, "a figure explains itself, dark");
   await page.goto("/data");
