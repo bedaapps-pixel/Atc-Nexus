@@ -235,11 +235,20 @@ function Checks({ title, found, before, open, onOpen }: ChecksProps) {
 
 function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onStop: (e: ApiError) => void; onClose: () => void }) {
   const { data, error, busy, again } = useLoad(`${of} ${kind}`, () => get<{ total: number; rows: Finding[] }>(`/api/findings?kind=${kind}&${of}`), onStop);
+  // The order over its material, so that all of it stands in the width of the panel.
+  const is = (what: "ref" | "code") => data?.rows.some((r) => r[what]);
+  const whose = is("ref") ? (is("code") ? "Order, material" : "Number") : "Material";
   const columns: Column<Finding>[] = [
-    { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 80, filterable: false },
-    { id: "ref", header: "Order or transfer", value: (f) => f.ref, width: 160 },
-    { id: "code", header: "Material", value: (f) => f.code, width: 150 },
-    { id: "detail", header: "In the file", value: (f) => f.detail, cell: (f) => <span className="nx-words">{f.detail}</span>, width: 220 },
+    { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 74, filterable: false },
+    {
+      id: "of",
+      header: whose,
+      value: (f) => [f.ref, f.code].filter(Boolean).join(", "),
+      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}</span>,
+      width: 145,
+      filterable: false,
+    },
+    { id: "detail", header: "In the file", value: (f) => f.detail, cell: (f) => <span className="nx-words">{f.detail}</span>, width: 140, filterable: false },
   ];
   const used = columns.filter((c) => data?.rows.some((r) => c.value(r)));
   return (

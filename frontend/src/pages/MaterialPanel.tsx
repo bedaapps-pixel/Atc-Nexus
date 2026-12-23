@@ -128,8 +128,8 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
 function Months({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 84 },
-    { id: "need", header: "Need", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 84 },
+    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 88 },
+    { id: "need", header: "Need", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 80 },
     { id: "coming", header: "Coming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: 90 },
     { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 102 },
   ];

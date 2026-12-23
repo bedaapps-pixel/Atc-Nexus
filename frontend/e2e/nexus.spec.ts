@@ -9,10 +9,27 @@ const files = readdirSync(samples).map((f) => join(samples, f));
 const many = process.env.NEXUS_MANY!;
 const password = "Ann-chose-this-2030";
 
-/** Every head of every table on the page is whole, whatever is open beside it. */
+/** Every head of every table on the page is whole, whatever is open beside it. A tenth of a pixel is enough for an “…”. */
 async function whole(page: Page, where: string) {
-  const cut = await page.getByRole("columnheader").evaluateAll((heads) => heads.filter((h) => [...h.querySelectorAll("*")].some((n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== "inline")).map((h) => h.textContent));
+  const cut = await page.getByRole("columnheader").evaluateAll((heads) =>
+    heads.flatMap((h) => {
+      const texts = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+      for (let t = texts.nextNode(); t; t = texts.nextNode()) {
+        const line = document.createRange();
+        line.selectNodeContents(t);
+        let box = t.parentElement!;
+        while (box !== h && getComputedStyle(box).overflowX === "visible") box = box.parentElement!;
+        if (line.getBoundingClientRect().width > box.getBoundingClientRect().width + 0.02) return [h.textContent];
+      }
+      return [];
+    }),
+  );
   expect(cut.map((h) => `${where}: “${h}” is cut`)).toEqual([]);
+}
+/** Nothing in a side panel has to be looked for by moving its table sideways. */
+async function fits(page: Page) {
+  const wide = await page.getByRole("complementary").getByRole("table").evaluateAll((tables) => tables.filter((t) => t.parentElement!.scrollWidth > t.parentElement!.clientWidth + 1).map((t) => t.getAttribute("aria-label") ?? "a table"));
+  expect(wide).toEqual([]);
 }
 async function picture(page: Page, name: string) {
   await page.screenshot({ path: `pictures/${name}.jpg`, type: "jpeg", quality: 60 });
@@ -51,11 +68,16 @@ test("signs in and chooses a password of one's own", async () => {
   await expect(page.getByText(/not right|wrong/i)).toBeVisible();
   await page.locator('input[type="password"]').fill("Try-Nexus-2030");
   await page.getByRole("button", { name: /sign in/i }).click();
+  await expect(page.getByLabel("The password you were given")).toBeVisible();
+  await picture(page, "1b-first-password");
+  await readable(page, "first password");
   await page.getByLabel("The password you were given").fill("Try-Nexus-2030");
   await page.getByLabel("New password", { exact: true }).fill(password);
   await page.getByLabel("New password again").fill(password);
   await page.getByRole("button", { name: "Save the password" }).click();
   await expect(page.getByText("No plan yet")).toBeVisible();
+  await picture(page, "1c-no-plan-yet");
+  await readable(page, "no plan yet");
 });
 
 test("takes the files, shows what they say, and publishes", async () => {
@@ -74,6 +96,7 @@ test("takes the files, shows what they say, and publishes", async () => {
   await page.getByText("Deliveries and stock report differ").click();
   await expect(page.getByRole("complementary").getByText("PRESSBOARD-3").first()).toBeVisible();
   await picture(page, "4-data-findings");
+  await fits(page);
   await readable(page, "data");
 });
 
@@ -99,6 +122,7 @@ test("shows what runs short, why, and what to do", async () => {
   await page.getByRole("table").getByText(/^[A-Z]+-/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
   await picture(page, "6-material");
+  await fits(page);
   await readable(page, "material");
   await theme(page, "Dark");
   await picture(page, "7-material-dark");
@@ -209,4 +233,63 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await page.goto("/materials?view=all&q=nothing-is-called-this");
   await expect(page.getByText("No material fits")).toBeVisible();
   await picture(page, "20-nothing-found");
+});
+
+test("is whole in the dark, in what opens over a page, and at the door", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/materials?view=all&q=x-0004");
+  await expect(page.getByRole("table", { name: "Materials: All" }).getByText("X-0004", { exact: true })).toBeVisible();
+  await picture(page, "21-one-row");
+  await page.goto("/materials");
+  await theme(page, "Dark");
+  await picture(page, "22-materials-dark");
+  await page.getByRole("button", { name: /Account of/ }).click();
+  await picture(page, "23-account-menu-dark");
+  await readable(page, "account menu, dark");
+  await page.getByRole("menuitem", { name: "Change my password" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await picture(page, "24-change-password-dark");
+  await readable(page, "change password, dark");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Columns" }).click();
+  await picture(page, "25-columns-dark");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Filter: Short from" }).click();
+  await picture(page, "26-column-filter-dark");
+  await readable(page, "column filter, dark");
+  await page.keyboard.press("Escape");
+  await page.getByRole("table").getByText(/^[W-Z]-\d+$/).first().click();
+  const balance = page.getByRole("table", { name: /month by month/ }).getByRole("button").first();
+  await balance.click();
+  await picture(page, "27-a-figure-explains-itself-dark");
+  await readable(page, "a figure explains itself, dark");
+  await page.goto("/data");
+  await page.getByRole("button", { name: "Use this plan" }).first().click();
+  await expect(page.getByRole("alertdialog").or(page.getByRole("dialog"))).toBeVisible();
+  await picture(page, "28-use-this-plan-dark");
+  await page.getByRole("button", { name: "Use this plan" }).last().click();
+  await expect(page.getByText(/^The plan of .* is in use\.$/)).toBeVisible();
+  await quiet(page);
+  await page.locator('input[type="file"]').setInputFiles(readdirSync(many).map((f) => join(many, f)));
+  await page.getByRole("button", { name: "Check the files" }).click();
+  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 45_000 });
+  await quiet(page);
+  await picture(page, "29-preview-dark");
+  await readable(page, "preview, dark");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await picture(page, "30-phone-preview-dark");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Drop the upload" }).click();
+  await page.goto("/materials");
+  await page.getByRole("button", { name: /filter/i }).first().click();
+  await picture(page, "31-phone-filters-dark");
+  await page.keyboard.press("Escape");
+  await page.goto("/materials");
+  await page.getByRole("button", { name: /Account of/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
+  await picture(page, "32-phone-sign-in-dark");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await picture(page, "33-sign-in-dark");
+  await readable(page, "sign-in, dark");
 });
