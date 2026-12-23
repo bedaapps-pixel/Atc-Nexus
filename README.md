@@ -9,7 +9,8 @@ This is a new application, written from the specification of 17 December 2026. T
 | `docs/product.md` | What it does, for whom, and when each part counts as right |
 | `docs/design.md` | The pages, the decision each one serves, the words |
 | `docs/system.md` | The rules with their numbers, the parts, the data, what protects it |
-| `docs/tests.md` | Every scenario of the specification, passed or waiting |
+| `docs/tests.md` | How to start a trial copy; every scenario of the specification, passed or waiting |
+| `docs/checklist.md` | The one list that builder, reviewer and coordinator sign |
 | `docs/release.md` | The server, publishing, backup, the way back |
 | `docs/compare.md` | Every difference from the old Nexus, and the rule that decides it |
 | `docs/build-log.md` | What went wrong while building, and what should have caught it |
