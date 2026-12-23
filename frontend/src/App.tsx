@@ -1,7 +1,7 @@
-import { Boxes, CircleUserRound, Database, KeyRound, LogOut, Moon, Sun, SunMoon } from "lucide-react";
+import { Boxes, CircleUserRound, Database, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, useEffect, useEffectEvent, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
+import { Component, useEffect, useEffectEvent, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { ApiError, get, keyOf, materials, me, signIn, signOut, type Data, type User } from "./api";
 import { useAct, useLoad, useWhileSeen } from "./hooks";
@@ -45,6 +45,7 @@ type Person = User | null | undefined;
 
 function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void }) {
   const [user, setUser] = useState<Person>(undefined);
+  const [why, setWhy] = useState("");
   const { busy, fault, act } = useAct();
   const ask = useEffectEvent(() => void act(me, setUser));
   useEffect(() => ask(), []);
@@ -62,12 +63,12 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
         title="Nexus"
         sub="What runs short, when, and what to do"
         busy={busy}
-        error={fault}
+        error={fault || why}
         onSignIn={(name, password) => void act(() => signIn(name, password), setUser)}
       />
     );
   if (user.mustChange) return <PasswordForm first onDone={setUser} />;
-  return <Frame user={user} theme={theme} onTheme={onTheme} onUser={setUser} />;
+  return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out: a sign-in lasts eight hours. Sign in to go on where you were."); }} />;
 }
 
 const PAGES = [
@@ -75,7 +76,15 @@ const PAGES = [
   { href: "/data", label: "Data", icon: <Database /> },
 ];
 
-function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onTheme: (t: Theme) => void; onUser: (u: Person) => void }) {
+interface FrameProps {
+  user: User;
+  theme: Theme;
+  onTheme: (t: Theme) => void;
+  onUser: (u: Person) => void;
+  /** The server does not know this person any more. */
+  onOut: () => void;
+}
+function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { pathname } = useLocation();
   const go = useNavigate();
   const toast = useToast();
@@ -84,13 +93,13 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
   const [password, setPassword] = useState(false);
 
   const whoIsIt = (e: ApiError) => {
-    if (e.code === "sign_in" || e.code === "new_password") me().then(onUser, () => undefined);
+    if (e.code === "sign_in" || e.code === "new_password") me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
   };
   const plan = useLoad("data", () => get<Data>("/api/data"), whoIsIt);
   const { again } = plan;
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
-  const { revision, defaultMonths } = plan.data ?? {};
+  const { revision, defaultMonths, upload } = plan.data ?? {};
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
   useWhileSeen(() => {
@@ -105,7 +114,21 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
     );
   }, 60_000);
 
-  const items = PAGES.map((p) => ({ ...p, current: pathname.startsWith(p.href) }));
+  // An upload is followed from here, so that whoever went on to another page hears of its end.
+  // A reading that is still on its way is let in: asking again would throw it away, and with a slow server for ever.
+  const working = upload?.state === "waiting" || upload?.state === "working";
+  useWhileSeen(() => { if (!plan.busy) again(); }, working ? 1500 : upload?.state === "ready" ? 30_000 : null);
+  const before = useRef(upload);
+  useEffect(() => {
+    const old = before.current;
+    before.current = upload;
+    if (!old || !user.mayPublish) return;
+    if (upload?.state === "ready" && old.state !== "ready" && !pathname.startsWith("/data")) toast("The new files are worked out. See them on the page Data, then publish.");
+    if (upload?.state === "refused" && old.state !== "refused" && !pathname.startsWith("/data")) toast("The new files were not taken. The page Data says why.");
+    if (!upload && old.state === "ready" && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
+  }, [upload, user.mayPublish, pathname, toast]);
+
+  const items = PAGES.map((p) => ({ ...p, current: pathname.startsWith(p.href), count: p.href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
   useEffect(() => {
     document.title = `${title} · Nexus`;
@@ -113,7 +136,8 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
 
   const find = async (text: string): Promise<Command[]> => {
     if (!revision || !defaultMonths) return [];
-    const { rows } = await materials(revision, defaultMonths);
+    const { rows } = await materials(revision, defaultMonths).catch((e: ApiError) => ({ rows: e.message }));
+    if (typeof rows === "string") return [{ id: "fault", label: `The materials could not be searched. ${rows}`, group: "Materials", run: () => undefined }];
     return rows
       .filter(finder(text))
       .slice(0, 20)
@@ -139,6 +163,7 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             "line",
+            { label: "Search", icon: <Search />, keys: "Ctrl K", onSelect: () => setSearching(true) },
             { label: "Change my password", icon: <KeyRound />, onSelect: () => setPassword(true) },
             { label: "Sign out", icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
           ]}
@@ -159,7 +184,7 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
           <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} />} />
           <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
         </Routes>
-      ) : plan.error ? (
+      ) : plan.error && !plan.busy ? (
         <Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed>
       ) : (
         <Loading rows={12} />

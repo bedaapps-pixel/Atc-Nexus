@@ -1,9 +1,9 @@
 import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, SidePanel, Tabs, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { keyOf, materials, materialsExcel, type ApiError, type Condition, type Data, type MaterialRow } from "../api";
-import { useAct, useLoad, useTable } from "../hooks";
+import { useAct, useLoad, useTable, useTyped } from "../hooks";
 import { inList } from "../quantity";
 import { finder } from "../search";
 import { ACTION, MATERIALS, TABS } from "../words";
@@ -20,6 +20,8 @@ export function MaterialsView({ plan, onStop }: Props) {
   const { format } = useHadi();
   const toast = useToast();
   const [at, setAt] = useSearchParams();
+  const go = useNavigate();
+  const { state } = useLocation();
   const { fault, act } = useAct(onStop);
   const [table, setTable] = useTable("materials");
   const phone = useMedia("(max-width: 640px)");
@@ -34,16 +36,18 @@ export function MaterialsView({ plan, onStop }: Props) {
   const active = plan.published.find((b) => b.inUse);
   const { data, error, busy, again } = useLoad(active ? `${plan.revision} ${months}` : null, () => materials(plan.revision, months), onStop);
 
-  /** The address holds everything that is chosen, so a page can be sent to someone, and Back goes one step back. */
-  const set = (change: Record<string, string | null>, step = false) =>
+  /** The address holds everything that is chosen, so a page can be sent to someone. A material that is opened is a step, and Back closes it. */
+  const set = (change: Record<string, string | null>, opens = false) =>
     setAt(
       (old) => {
         const next = new URLSearchParams(old);
         for (const [k, v] of Object.entries(change)) if (v) next.set(k, v); else next.delete(k);
         return next;
       },
-      { replace: !step },
+      { replace: !opens, state: { opens: opens || (state?.opens && "open" in change && Object.keys(change).length === 1 && change.open !== null) } },
     );
+  const close = () => (state?.opens ? void go(-1) : set({ open: null }));
+  const [typed, type] = useTyped(text, (q) => set({ q }));
 
   const found = useMemo(() => {
     const fits = finder(text);
@@ -98,17 +102,13 @@ export function MaterialsView({ plan, onStop }: Props) {
             on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
             filters={
               <>
-                <SearchInput label="Search the materials" placeholder="Code or name" value={text} onChange={(q) => set({ q })} />
+                <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
                 <Select className="nx-pick" aria-label="What to do" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
                 <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
                 <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
               </>
             }
-            actions={
-              <>
-                <DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} />
-              </>
-            }
+            actions={<DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} />}
           />
           {fault && <Notice tone="danger">{fault}</Notice>}
         </>
@@ -143,9 +143,9 @@ export function MaterialsView({ plan, onStop }: Props) {
       panel={
         open && data && !busy && !error && (
           opened ? (
-            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} months={months} revision={data.revision} onStop={onStop} onClose={() => set({ open: null })} />
+            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} months={months} revision={data.revision} onStop={onStop} onClose={close} />
           ) : (
-            <SidePanel title={open.split("|")[0]} onClose={() => set({ open: null })} panelKey={open}>
+            <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
               <p>{open.split("|")[0]} is not in the plan in use. No open order asks for it.</p>
             </SidePanel>
           )

@@ -14,8 +14,9 @@ interface Props {
 }
 
 export function MaterialPanel({ n, months, revision, onStop, onClose }: Props) {
-  const { data, error, again } = useLoad(`${revision} ${n} ${months}`, () => get<MaterialDetail>(`/api/materials/${n}?months=${months}&revision=${revision}`), onStop);
-  if (!data || error)
+  const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months}`, () => get<MaterialDetail>(`/api/materials/${n}?months=${months}&revision=${revision}`), onStop);
+  const error = busy ? null : fault;
+  if (!data || error || (busy && fault))
     return (
       <SidePanel title="Material" onClose={onClose} panelKey={String(n)}>
         {error ? <Failed title="The material could not be read" onRetry={again}>{error.message}</Failed> : <Loading rows={8} />}

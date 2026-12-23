@@ -16,3 +16,4 @@ dist/
 !.env.example
 pictures/
 test-results/
+*.tsbuildinfo

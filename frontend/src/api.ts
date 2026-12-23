@@ -119,6 +119,8 @@ export interface Batch {
   cutoff: string;
   publishedBy: string | null;
   publishedAt: string | null;
+  /** Until when a preview waits to be published. */
+  until: string | null;
   inUse: boolean;
   problems: string[];
   summary: Summary;

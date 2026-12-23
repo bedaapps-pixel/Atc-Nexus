@@ -13,4 +13,6 @@ Fast typing in the search lost letters. Findings of one kind stood under another
 `pages.test.tsx`
 
 ## Built
-Not yet.
+Before: nine page tests failed, one for each point the reviewers raised. After: all pass. The menu shows a count at Data, a message says when an upload is ready, refused or gone, and the page names the hour until which it waits.
+
+Also repaired here: asking again every second and a half threw away every answer that took longer than that, so with a slow server the end of the calculation never showed.

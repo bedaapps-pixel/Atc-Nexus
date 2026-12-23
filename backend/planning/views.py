@@ -106,6 +106,7 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
         "cutoff": b.cutoff,
         "publishedBy": b.published_by and b.published_by.shown,
         "publishedAt": b.published_at,
+        "until": b.ready_at + PREVIEW_LASTS if b.state == Batch.State.READY else None,
         "inUse": b.pk == site.active_id,
         "problems": b.problems,
         "summary": b.summary,

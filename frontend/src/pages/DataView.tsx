@@ -3,7 +3,7 @@ import { Page } from "hadi-ui/templates";
 import { useState } from "react";
 import { Link } from "react-router";
 import { get, publish, upload, publishAgain, withdraw, type ApiError, type Batch, type Condition, type Data, type Finding, type User } from "../api";
-import { useAct, useLoad, useWhileSeen } from "../hooks";
+import { useAct, useLoad } from "../hooks";
 import { CONDITION, FINDING, MATERIALS, ORDERS, ROLE } from "../words";
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
   onChange: () => void;
 }
 const WORKING = ["waiting", "working"];
+const MOST = 5;
 
 export function DataView({ plan, user, onStop, onChange }: Props) {
   const [kind, setKind] = useState<string | null>(null);
@@ -20,14 +21,12 @@ export function DataView({ plan, user, onStop, onChange }: Props) {
   const [draft, setDraft] = useState<Draft>({ files: [], cutoff: plan.upload?.cutoff ?? plan.today });
   const toast = useToast();
   const active = plan.published.find((b) => b.inUse);
-  const waits = !!plan.upload && WORKING.includes(plan.upload.state);
-  useWhileSeen(onChange, waits ? 1500 : null);
 
   const act = (what: () => Promise<unknown>, said: string) => void run(what, () => toast(said)).finally(onChange);
   return (
     <Page fill>
       <h1 className="hd-sr">Data</h1>
-      <Beside panel={kind && <Findings kind={kind} revision={plan.revision} onStop={onStop} onClose={() => setKind(null)} />}>
+      <Beside panel={kind && <Findings key={kind} kind={kind} revision={plan.revision} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
           {fault && <Notice tone="danger">{fault}</Notice>}
           {active && <InUse b={active} plan={plan} />}
@@ -109,6 +108,7 @@ interface DraftProps {
 }
 function Upload({ draft, onDraft, today, busy, onSend }: DraftProps & { today: string; busy: boolean; onSend: () => void }) {
   const { files, cutoff } = draft;
+  const twice = files.length > MOST ? undefined : files.find((f, i) => files.slice(0, i).some((g) => g.name === f.name && g.size === f.size));
   return (
     <form className="nx-form" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
       <FileUpload
@@ -123,7 +123,10 @@ function Upload({ draft, onDraft, today, busy, onSend }: DraftProps & { today: s
       <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
         <DateInput label="Day the files were taken from Odoo" value={cutoff} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
       </Field>
-      <Button variant="main" type="submit" busy={busy} disabled={files.length < 4 || files.length > 5 || !cutoff}>Check the files</Button>
+      {(twice || files.length > MOST) && (
+        <Notice tone="warning">{twice ? `${twice.name} is there twice. Take one out.` : `Five files at most. Take ${files.length - MOST} out.`}</Notice>
+      )}
+      <Button variant="main" type="submit" busy={busy} disabled={files.length < 4 || files.length > MOST || !!twice || !cutoff}>Check the files</Button>
     </form>
   );
 }
@@ -144,7 +147,7 @@ function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: num
   return (
     <Section
       title={`The files of ${format.date(b.cutoff)} are good`}
-      note="Look at what changes, then publish. The upload waits for an hour."
+      note={`Look at what changes, then publish. The upload waits until ${format.time(b.until)}.`}
       end={
         <span className="hd-row">
           <Button onClick={onDrop} busy={busy}>Drop it</Button>
@@ -156,7 +159,7 @@ function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: num
       <DataTable label="What changes" columns={columns} rows={CONDITIONS} rowKey={(c) => c} zoom={false} />
       {against && (
         <p>
-Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
+          Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
         </p>
       )}
       <Facts
@@ -190,7 +193,7 @@ function Checks({ found, open, onOpen }: { found: Record<string, number>; open: 
 }
 
 function Findings({ kind, revision, onStop, onClose }: { kind: string; revision: number; onStop: (e: ApiError) => void; onClose: () => void }) {
-  const { data, error, again } = useLoad(`${revision} ${kind}`, () => get<{ total: number; rows: Finding[] }>(`/api/findings?kind=${kind}&revision=${revision}`), onStop);
+  const { data, error, busy, again } = useLoad(`${revision} ${kind}`, () => get<{ total: number; rows: Finding[] }>(`/api/findings?kind=${kind}&revision=${revision}`), onStop);
   const columns: Column<Finding>[] = [
     { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 80, filterable: false },
     { id: "ref", header: "Order or transfer", value: (f) => f.ref, width: 160 },
@@ -200,7 +203,7 @@ function Findings({ kind, revision, onStop, onClose }: { kind: string; revision:
   const used = columns.filter((c) => data?.rows.some((r) => c.value(r)));
   return (
     <SidePanel title={FINDING[kind]?.label ?? kind} sub={data && ROLE[data.rows[0]?.role ?? ""]} onClose={onClose} panelKey={kind}>
-      {error ? (
+      {error && !busy ? (
         <Failed title="The findings could not be read" onRetry={again}>{error.message}</Failed>
       ) : data ? (
         <DataTable

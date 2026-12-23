@@ -2,7 +2,7 @@
 
 import io
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import openpyxl
@@ -524,3 +524,12 @@ def test_t029_more_files_than_five_get_an_answer():
     files = {f"{k}{i}": v for i in range(3) for k, v in fixture().items()}
     r = send(c, files)
     assert r.status_code == 400 and r.json()["code"] == "files"
+
+
+def test_t031_an_upload_says_until_when_it_waits():
+    c = person()
+    send(c)
+    work()
+    until = c.get("/api/data").json()["upload"]["until"]
+    batch = Batch.objects.get()
+    assert abs(datetime.fromisoformat(until) - batch.ready_at - timedelta(hours=1)) < timedelta(seconds=1)

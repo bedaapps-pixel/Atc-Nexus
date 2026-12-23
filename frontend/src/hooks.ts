@@ -72,6 +72,27 @@ export function useWhileSeen(run: () => void, every: number | null): void {
   }, [every]);
 }
 
+/** Text that is typed into the address. The box keeps the letters itself, since the address takes them a moment later. */
+export function useTyped(there: string, put: (text: string) => void): [string, (text: string) => void] {
+  const [text, setText] = useState(there);
+  const [sent, setSent] = useState(there);
+  if (there !== sent) {
+    // The address changed: by these letters, or by Back, a link or a button.
+    setSent(there);
+    setText(there);
+  }
+  const send = useEffectEvent((next: string) => {
+    setSent(next);
+    put(next);
+  });
+  useEffect(() => {
+    if (text === there) return;
+    const timer = setTimeout(() => send(text), 200);
+    return () => clearTimeout(timer);
+  }, [text, there]);
+  return [text, setText];
+}
+
 /** Widths, order and hidden columns are the person's own and stay. A sort or a filter of last week would hide rows, so it ends with the page. */
 export function useTable(name: string): [TableState, (next: TableState) => void] {
   const [kept, keep] = useStored<Partial<TableState>>(`table.${name}`, {});

@@ -1,7 +1,7 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { lookFaults } from "hadi-ui";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { forget } from "./api";
 import { App } from "./App";
@@ -301,5 +301,105 @@ describe("T030: the table shows what the person came for", () => {
     expect(await screen.findByText(row.code)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /clear/i })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: /Unit/ })).toBeNull();
+  });
+});
+
+describe("T031: the pages keep up with the person", () => {
+  const at = (upload: unknown, revision = 1) => (answers["/api/data"] = [200, { revision, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload, published: [batch], working: true }]);
+  const mine = { ...batch, id: 2, inUse: false, files: [], until: null };
+
+  it("keeps every letter of fast typing, and follows the address", async () => {
+    open("/materials?view=all");
+    await screen.findByText("RM-1");
+    const box = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search the materials" });
+    act(() => {
+      for (const c of "plate 77") {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        set.call(box, box.value + c);
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+    expect(box.value).toBe("plate 77");
+    expect(await screen.findByText("No material fits")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Show all materials" }));
+    await waitFor(() => expect(box.value).toBe(""));
+  });
+  it("tells wherever the person is that an upload is ready, and until when it waits", async () => {
+    at({ ...mine, state: "working" });
+    open("/materials");
+    await screen.findByText("RM-1");
+    at({ ...mine, state: "ready", until: "2030-01-12T09:40:00Z" });
+    expect(await screen.findByText(/The new files are worked out/, undefined, { timeout: 4000 })).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: /Data.*1/ }));
+    expect(await screen.findByText(/The upload waits until/)).toBeTruthy();
+  });
+  it("says why an upload is gone", async () => {
+    at({ ...mine, state: "ready", until: "2020-01-12T09:40:00Z" });
+    open("/data");
+    await screen.findByRole("button", { name: "Publish the new plan" });
+    at(null);
+    fireEvent.focus(window);
+    expect(await screen.findByText(/waited an hour/)).toBeTruthy();
+  });
+  it("lets a slow answer come in while it asks again and again", async () => {
+    at({ ...mine, state: "working" });
+    let asked = 0;
+    const quick = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url === "/api/data" && ++asked > 1) {
+        at({ ...mine, state: "ready", until: "2030-01-12T09:40:00Z" });
+        await new Promise((r) => setTimeout(r, 2200));
+      }
+      return quick(url);
+    }));
+    open("/data");
+    expect(await screen.findByRole("button", { name: "Publish the new plan" }, { timeout: 5500 })).toBeTruthy();
+  }, 8000);
+  it("shows that it tries again", async () => {
+    answers["/api/materials/1"] = [500, { code: "fault", message: "It broke." }];
+    open("/materials?open=RM-1|KG");
+    await screen.findByText("It broke.");
+    answers["/api/materials/1"] = [200, detail];
+    const quick = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (await new Promise((r) => setTimeout(r, 200)), quick(url))));
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(screen.queryByText("It broke.")).toBeNull();
+    expect(await screen.findByRole("heading", { name: "What to do" })).toBeTruthy();
+  });
+  it("says that the search could not be done", async () => {
+    open("/data");
+    await screen.findByText("Odoo files");
+    answers["/api/materials"] = [500, { code: "fault", message: "It broke." }];
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.keyboard("plate");
+    expect(await screen.findByText(/could not be searched/)).toBeTruthy();
+  });
+  it("says why the button waits when a file is there twice or there are too many", async () => {
+    open("/data");
+    await screen.findByText("Odoo files");
+    const put = (...n: string[]) => userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, n.map((x) => new File(["x"], x)));
+    await put("a.xlsx", "b.xlsx", "a.xlsx");
+    expect(screen.getByText(/a.xlsx is there twice/)).toBeTruthy();
+    await put("c.xlsx", "d.xlsx", "e.xlsx");
+    expect(screen.getByText(/Five files at most/)).toBeTruthy();
+  });
+  it("says why it asks for the password again", async () => {
+    open("/materials");
+    await screen.findByText("RM-1");
+    answers["/api/me"] = [200, { csrf: "t", user: null }];
+    answers["/api/revision"] = [403, { code: "sign_in", message: "Sign in first." }];
+    fireEvent.focus(window);
+    expect(await screen.findByText(/You were signed out/)).toBeTruthy();
+  });
+  it("goes back to the list once, and not to the closed material", async () => {
+    answers["/api/materials/1"] = [200, detail];
+    const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: ["/data", "/materials"], initialIndex: 1 });
+    render(<RouterProvider router={router} />);
+    await userEvent.click(await screen.findByText("RM-1"));
+    await screen.findByRole("heading", { name: "RM-1" });
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/data");
   });
 });
