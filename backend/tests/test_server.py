@@ -367,3 +367,36 @@ def test_findings_are_listed_by_kind():
     publish(c, fixture(receipts=[receipt_row("IN/1", date(2026, 12, 6), 4), receipt_row(None, None, 2, code=None)]))
     r = c.get("/api/findings?kind=receipt_no_code&revision=1").json()
     assert r["total"] == 1 and r["rows"][0]["row"] == 3 and r["rows"][0]["ref"] == "IN/1"
+
+
+# ------------------------------------------------------------ the tasks of docs/tasks
+
+
+def two_late_orders():
+    return fixture(
+        orders=[
+            order_row("P/MO/00001", date(2027, 1, 10), 10),
+            order_row("P/MO/00002", date(2027, 4, 5), 30),
+            order_row("P/MO/00003", date(2027, 5, 5), 4),
+        ],
+        stock=[stock_row("RM-01", 0, 44), stock_row("RM-02", 0)],
+        hold=[stock_row("RM-02", 0)],
+        receipts=[
+            receipt_row("IN/00", date(2026, 11, 2), 6),
+            receipt_row("IN/01", date(2027, 1, 20), 8),
+            receipt_row("IN/02", date(2027, 4, 20), 30),
+        ],
+    )
+
+
+def test_t010_the_steps_belong_to_the_months_on_the_page():
+    c = person()
+    publish(c, two_late_orders())
+    n = c.get("/api/materials").json()["rows"][0]["n"]
+    for months in (1, 2, 3, 5, 12):
+        d = c.get(f"/api/materials/{n}?months={months}").json()
+        does = {a["kind"]: a["qty"] for a in d["actions"]}
+        assert sum(r["late"] for r in d["receipts"]) == does.get("advance", 0), months
+        assert sum(r["used"] for r in d["receipts"] if r["overdue"]) == does.get("confirm", 0), months
+    first = c.get(f"/api/materials/{n}?months=1").json()
+    assert [r["serves"] for r in first["receipts"]] == [0, 0, 0]

@@ -201,7 +201,7 @@ function Delivery({ r, uom }: { r: ReceiptLine; uom: string }) {
         <Status tone={r.late > 0 ? "warning" : "info"}>Due {format.date(r.scheduled)}, usable {format.date(r.usable)}</Status>
       )}
       <span className="hd-note">
-        {r.serves ? `Goes to ${format.count(r.serves, ORDERS)}` : "No open order needs it"}
+        {r.serves ? `Goes to ${format.count(r.serves, ORDERS)}` : "No order of these months needs it"}
         {r.serves > 0 && (r.spare ?? 0) > 0 && `, ${quantity(r.spare)} ${uom} to spare`}
       </span>
     </li>

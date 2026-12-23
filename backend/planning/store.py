@@ -261,7 +261,7 @@ def material_detail(batch: Batch, n: int, months: int) -> dict[str, Any] | None:
     for t in Take.objects.filter(batch=batch, material_n=n):
         takes.setdefault(t.need_n, []).append(t)
     serves: dict[int, list[tuple[Order, Decimal]]] = {}
-    for x in needs:
+    for x in shown:  # only the orders of these months, like the action above the steps
         for t in takes.get(x.n, ()):
             serves.setdefault(t.receipt_n, []).append((orders[x.order_n], t.qty))
     return {
@@ -345,6 +345,7 @@ def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date) -> d
         "qty": number(r.qty),
         "spare": number(r.left) if r.counted else None,
         "serves": len({o.n for o, _ in serves}),
+        "used": number(sum((q for _, q in serves), Decimal(0))),
         "late": number(sum((q for _, q in late), Decimal(0))),
         "askFor": ask,
     }

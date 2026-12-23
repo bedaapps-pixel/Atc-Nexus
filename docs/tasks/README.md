@@ -1,0 +1,30 @@
+# The tasks of piece 1
+
+How a task is written and when it is done: Hadi's `build-line`. A task starts only when the evidence of the one before it is written here.
+
+The list was made on 23 December 2026, **after** T001 to T009 were built: piece 1 was built in one go, without tasks, and the owner asked for them. Their evidence is what exists today, and what had no test became a task of its own.
+
+| Task | What it is | State | Evidence |
+|---|---|---|---|
+| T001 | Read the five Odoo files and refuse what cannot be trusted | Done, after the fact | `test_acceptance.py`: the files, 11 tests. The company's own files read whole |
+| T002 | Give stock and deliveries to the orders, in their turn | Done, after the fact | `test_acceptance.py`: A1 to A54 without those in [tests.md](../tests.md); 111,153 lines equal to the old results |
+| T003 | Month by month, and what to do | Done, after the fact | Pages 15, 16 and 41 of the specification; 10,014 months of 1,669 materials equal. The steps under an action had none: T010, T011 |
+| T004 | Keep a plan, publish it, go back to an earlier one | Done, after the fact | `test_server.py`: I02, I03, 9 tests. What is shown after a refused upload had none: T012 |
+| T005 | Sign-in, a password of one's own, who may publish | Done, after the fact | `test_server.py`: I08, 7 tests |
+| T006 | The Excel file of the materials | Done, after the fact | `test_server.py`: cells and notes. That it holds the rows on the screen had none: T016. Real Excel: not run |
+| T007 | The Materials page and a material's details | Done, after the fact | `pages.test.tsx`, `nexus.spec.ts` in light, dark and on a phone |
+| T008 | The Data page | Done, after the fact | `pages.test.tsx`, `nexus.spec.ts` |
+| T009 | The image, a backup that comes back, the checks | Done, after the fact | The job `whole` of the checks: start, use, back up, spoil, restore. That a dead worker stops a release had none: T014 |
+| [T010](T010-steps-of-the-period.md) | The steps under an action belong to the months on the page | Done | Before: at one month the action said nothing, and the delivery under it said 30 late. After: equal for 1, 2, 3, 5 and 12 months. |
+| [T011](T011-true-words.md) | What the page says about buying and checking is true | Ready | |
+| [T012](T012-one-upload.md) | A refused upload does not come back | Waits for T011 | |
+| [T013](T013-finding-in-its-file.md) | A finding names the file and the order it stands in | Waits for T012 | |
+| [T014](T014-dead-worker.md) | A release with a dead worker is a failed release | Waits for T013 | |
+| [T015](T015-plan-changed.md) | When the plan changed, every page reads it again | Waits for T014 | |
+| [T016](T016-excel-is-the-screen.md) | The Excel file holds the rows on the screen | Waits for T015 | |
+| [T017](T017-one-search.md) | One search, also on a phone | Waits for T016 | |
+| [T018](T018-simplify.md) | Simpler code, the same behaviour and figures | Waits for T017 | |
+| [T019](T019-review.md) | Someone who did not build it looks for what is wrong | Waits for T018 | |
+| [T020](T020-security.md) | Sign-in, upload and export are looked at for safety | Waits for T019 | |
+| [T021](T021-release-road.md) | The road to the server, with a key that can only release Nexus | Waits for T020 | |
+| [T022](T022-documents.md) | The documents, the test sheet and the log of what went wrong | Waits for T021 | |

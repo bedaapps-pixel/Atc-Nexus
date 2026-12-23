@@ -86,6 +86,7 @@ export interface ReceiptLine {
   qty: number | null;
   spare: number | null;
   serves: number;
+  used: number;
   late: number;
   askFor: string | null;
 }
