@@ -96,7 +96,7 @@ export function ReadinessPage() {
           </span>
         ),
       },
-      { id: "actions", header: "Details", width: 90, cell: (r) => <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => openOrder(r)} aria-label={`Details for ${r.ref}`}>View</Button> },
+      { id: "actions", header: "Details", width: 90, cell: (r) => <Button variant="ghost" size="row" onClick={() => openOrder(r)} aria-label={`Details for ${r.ref}`}>View</Button> },
     ];
   }, [open, first, last, oneBlocker, byCause]);
 

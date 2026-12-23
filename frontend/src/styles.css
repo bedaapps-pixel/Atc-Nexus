@@ -72,6 +72,10 @@
 }
 
 @layer base {
+  /* The dark theme and paper have their own rule in Hadi; without this one the computer's setting would choose. */
+  :root {
+    color-scheme: light;
+  }
   html,
   body,
   #root {

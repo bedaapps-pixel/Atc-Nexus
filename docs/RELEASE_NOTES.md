@@ -1,5 +1,12 @@
 # Release Notes
 
+## The Hadi look
+- Colours, type, buttons, fields, menus, dialogs, tables and states now come from Hadi, the design library shared by the company's applications (`hadi-ui` 0.3.1, kept in `frontend/vendor`). The brand green stays.
+- Light and dark have the same source. Paper is always light, also when printing from the dark theme.
+- The typeface is Archivo instead of Inter.
+- On touch screens buttons and choices are at least 44 px high. Controls inside table rows are 32 px, so rows keep their height.
+- No change to screens, order, figures or files.
+
 ## Age of the data, and clearer dialogs
 - When the snapshot is more than 3 days old, its age in the menu shows in the warning colour. People who may import see an Import link beside it.
 - Buttons in dialogs name their result, for example "Publish to everyone". In dialogs that change something for others the focus starts on Cancel.

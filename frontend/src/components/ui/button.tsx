@@ -14,7 +14,7 @@ const buttonVariants = cva(
         danger: "hd-btn-danger",
         link: "hd-btn-quiet text-primary underline-offset-4 hover:bg-transparent hover:underline",
       },
-      size: { sm: "pointer-fine:min-h-7 px-2", md: "", icon: "hd-btn-icon" },
+      size: { sm: "pointer-fine:min-h-7 px-2", /** Inside a table row, which keeps its height on touch screens too. */ row: "min-h-7 px-2 pointer-coarse:min-h-8", md: "", icon: "hd-btn-icon" },
     },
     defaultVariants: { variant: "primary", size: "md" },
   },

@@ -412,7 +412,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
   return (
     <div role="group" aria-label={label} className="hd-segmented">
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => value !== o.value && onChange(o.value)} className="whitespace-nowrap">
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => value !== o.value && onChange(o.value)} className="whitespace-nowrap pointer-coarse:min-h-11">
           {o.label}
         </button>
       ))}
