@@ -15,4 +15,6 @@ One rule of what fits, used by both. A button on the small bar.
 `pages.test.tsx`, `nexus.spec.ts`
 
 ## Built
-Not yet.
+Before: the same words found a material on the page and nothing with Ctrl and K, and a phone had no way to the search. After: one rule, and a button on the small bar.
+
+Both page tests failed before and pass now. The browser test does it on a phone too.

@@ -157,3 +157,20 @@ it("T016: writes to Excel exactly the rows that are on the screen, in their orde
   await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
   await waitFor(() => expect(asked()).toMatchObject({ rows: [1], shown: "All, filtered by column" }));
 });
+
+it("T017: finds the same with Ctrl and K as on the page", async () => {
+  open("/materials?view=all&q=plate 2");
+  expect(await screen.findByText("RM-2")).toBeTruthy();
+  expect(screen.queryByText("RM-1")).toBeNull();
+  await userEvent.keyboard("{Control>}k{/Control}");
+  await userEvent.type(await screen.findByRole("combobox", { name: /search/i }), "plate 2");
+  expect(await screen.findByRole("option", { name: /RM-2/ })).toBeTruthy();
+});
+
+it("T017: opens the search on a phone with a press", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} }));
+  open("/materials");
+  await userEvent.click(await screen.findByRole("button", { name: /search/i }));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  vi.unstubAllGlobals();
+});

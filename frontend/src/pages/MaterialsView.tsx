@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { materialsExcel, type ApiError, type Condition, type Data, type MaterialRow, type Materials } from "../api";
 import { useLoad } from "../hooks";
 import { inList } from "../quantity";
+import { finder } from "../search";
 import { ACTION, CONDITION, MATERIALS } from "../words";
 import { MaterialPanel } from "./MaterialPanel";
 
@@ -47,11 +48,8 @@ export function MaterialsView({ plan, onStop }: Props) {
     );
 
   const found = useMemo(() => {
-    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    return (data?.rows ?? []).filter((r) => {
-      const all = `${r.code} ${r.name}`.toLowerCase();
-      return (!category || r.category === category) && (!todo || r.actions.some((a) => a.kind === todo)) && words.every((w) => all.includes(w));
-    });
+    const fits = finder(text);
+    return (data?.rows ?? []).filter((r) => (!category || r.category === category) && (!todo || r.actions.some((a) => a.kind === todo)) && fits(r));
   }, [data, text, category, todo]);
   const has = (r: MaterialRow, v: View) => v === "all" || r.conditions.includes(v as Condition);
   const rows = useMemo(() => found.filter((r) => has(r, view)), [found, view]);

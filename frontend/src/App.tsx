@@ -1,11 +1,12 @@
 import { Boxes, CircleUserRound, Database, KeyRound, LogOut, Moon, Sun, SunMoon } from "lucide-react";
-import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useToast, type Command, type Theme } from "hadi-ui";
+import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { ApiError, get, me, signIn, signOut, type Data, type Materials, type User } from "./api";
 import { useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
+import { finder } from "./search";
 import { DataView } from "./pages/DataView";
 import { MaterialsView } from "./pages/MaterialsView";
 import { PasswordForm } from "./pages/PasswordForm";
@@ -95,6 +96,7 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
   const go = useNavigate();
   const toast = useToast();
   const [searching, setSearching] = useState(false);
+  const small = useMedia("(max-width: 1023px)");
   const [password, setPassword] = useState(false);
 
   const whoIsIt = (e: ApiError) => {
@@ -128,9 +130,8 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
   const find = async (text: string): Promise<Command[]> => {
     if (!revision) return [];
     const { rows } = await get<Materials>(`/api/materials?months=6&revision=${revision}`);
-    const wanted = text.trim().toLowerCase();
     return rows
-      .filter((r) => `${r.code} ${r.name}`.toLowerCase().includes(wanted))
+      .filter(finder(text))
       .slice(0, 20)
       .map((r) => ({ id: `m${r.n}`, label: `${r.code}  ${r.name}`, group: "Materials", run: () => void go(`/materials?view=all&open=${r.n}`) }));
   };
@@ -146,6 +147,8 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
       mark={<Mark />}
       title={title}
       items={items}
+      // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
+      onSearch={small ? () => setSearching(true) : undefined}
       foot={
         <Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<CircleUserRound />} />}

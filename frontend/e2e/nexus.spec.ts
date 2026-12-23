@@ -104,7 +104,7 @@ test("gives the same rows to Excel", async () => {
 
 test("finds a material from the keyboard", async () => {
   await page.keyboard.press("Control+K");
-  await page.keyboard.type("bushing, 36");
+  await page.keyboard.type("bushing 36");
   await expect(page.getByRole("option", { name: /BUSH-MV-36/ })).toBeVisible();
   await picture(page, "8-search-dark");
   await page.keyboard.press("Enter");
@@ -121,4 +121,8 @@ test("works on a phone", async () => {
   await page.getByText(/^[A-Z]+-[A-Z0-9.-]+$/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
   await picture(page, "10-phone-material");
+  await page.getByRole("button", { name: /search/i }).first().click();
+  await page.keyboard.type("oil mineral");
+  await page.getByRole("option", { name: /OIL-MIN-01/ }).click();
+  await expect(page.getByRole("heading", { name: "OIL-MIN-01" })).toBeVisible();
 });
