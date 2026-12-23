@@ -60,3 +60,9 @@ Its checks: https://github.com/bedaapps-pixel/Atc-Nexus/commit/430313a/checks. F
 The stops are five, since two were seen by both: a delivery with a unit that is not its own (code, use); a code asked for in two units (code); a preview beside the plan before when somebody goes back in the very seconds of the working out (code, use); Excel refused when “—” is ticked (use); the stock file twice hides what is wrong in the others (use; on the list of code). **The first and the fourth were made by the repairs of round 1.**
 
 Repaired in [T049](../tasks/T049-what-the-second-look-found.md), which also names what is left. This was the last round.
+
+## The last check, of commit `ac43216`: only T049
+
+[One reader](3-last.md), who had not seen it before: all of the server holds, with five people at once for 48 seconds, 173 clean-ups and a worker killed midway; one sentence in the wrong place still came (a stop “by the letter only”), and six small things. The sentence and four of the six are repaired with a test each. Left: with the stock file missing a hold without rows is called empty; three files of the kind of the stock are counted as “Stock on hand: 3 files”. Both are refusals that end when the right files are sent.
+
+What the rounds cost and gave: round 1, five readers, 7 stops; round 2, four readers, 5 stops, two of them made by the repairs; last check, one reader, 1.

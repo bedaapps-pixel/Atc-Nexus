@@ -1,0 +1,11 @@
+/* Look 3 of the preview: everything white, straight corners, lines instead of grounds. */
+.hd-root {
+  --hd-radius-control: 3px;
+  --hd-radius-block: 3px;
+  --hd-radius-badge: 3px;
+  --hd-radius-dialog: 4px;
+  --hd-bg: var(--hd-surface);
+}
+.hd-shell > .hd-side {
+  border-inline-end: 1px solid var(--hd-edge);
+}

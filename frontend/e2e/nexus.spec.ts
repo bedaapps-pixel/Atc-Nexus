@@ -269,6 +269,23 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await picture(page, "20-nothing-found");
 });
 
+// Until the owner has chosen: the looks of the preview, so that he is shown nothing that nobody has seen.
+test("can be read in each look he may choose", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const look of [2, 3]) {
+    await page.goto("/materials");
+    await page.addStyleTag({ path: `e2e/looks/${look}.css` });
+    await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
+    await quiet(page);
+    await picture(page, `40-look-${look}`);
+    await readable(page, `look ${look}`);
+    await theme(page, "Dark");
+    await picture(page, `41-look-${look}-dark`);
+    await readable(page, `look ${look}, dark`);
+    await theme(page, "Light");
+  }
+});
+
 test("is whole in the dark, in what opens over a page, and at the door", async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/materials?view=all&q=x-0004");

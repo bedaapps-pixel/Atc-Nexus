@@ -743,9 +743,35 @@ describe("Review 1", () => {
     await pickDay("10");
     expect(screen.queryByText("Choose a date")).toBeNull();
     await userEvent.upload(box, [file("a.xlsx", "22")]);
-    expect(screen.getByText(/a\.xlsx was chosen twice/)).toBeTruthy();
+    expect(screen.getByText(/a\.xlsx was there already/)).toBeTruthy();
     expect(screen.queryByText("Choose a date")).toBeNull(); // one was put right: the day still holds
     await userEvent.upload(box, [file("a.xlsx", "333"), file("b.xlsx", "333")]);
     expect(screen.getByText("Choose a date")).toBeTruthy();
+  });
+  it("T049: on another page nobody hears of a comparison as if it were a new upload", async () => {
+    const until = "2030-01-12T09:00:00Z";
+    at({ upload: { ...mine, state: "ready", until } });
+    open("/materials"); // the preview was ready before this page was opened
+    await screen.findByText("RM-1");
+    at({ upload: { ...mine, state: "waiting" } });
+    answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.queryByText("1", { selector: "nav *" })).toBeNull());
+    at({ upload: { ...mine, state: "ready", until } });
+    fireEvent.focus(window);
+    await screen.findByText("1", { selector: "nav *" });
+    expect(screen.queryByText(/new files are worked out/)).toBeNull();
+  });
+  it("T049: with a plan in use too, the findings and their filter end with the files", async () => {
+    at({ upload: { ...mine, state: "ready", until: "2030-01-12T09:00:00Z" } });
+    answers["/api/findings"] = [200, { total: 1, rows: [{ n: 1, role: "stock", row: 2, ref: "", code: "RM-1", detail: "4" }] }];
+    open("/data");
+    await userEvent.click(await screen.findByText("Deliveries and stock report differ"));
+    expect(await screen.findByRole("button", { name: /close/i })).toBeTruthy();
+    at({ upload: null });
+    answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
+    fireEvent.focus(window);
+    await screen.findByText("What was found in the files");
+    expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
   });
 });

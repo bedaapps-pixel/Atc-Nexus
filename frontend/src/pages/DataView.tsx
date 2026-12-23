@@ -28,6 +28,12 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   const active = plan.published.find((b) => b.inUse);
   const ready = user.mayPublish && plan.upload?.state === "ready" ? plan.upload : null;
   const cutoff = draft.cutoff ?? null;
+  // What is open belongs to these files, and closes with them, whoever took them away.
+  const [filesOf, setFilesOf] = useState(ready?.id);
+  if (filesOf !== ready?.id) {
+    setFilesOf(ready?.id);
+    setKind(null);
+  }
 
   // A refusal is brought into sight, since the button may stand far below it, and goes when what it speaks of has changed.
   const told = useRef<HTMLDivElement>(null);
@@ -62,7 +68,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   return (
     <Page fill>
       <h1 className="hd-sr">Data</h1>
-      <Beside panel={kind && (ready || active) && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
+      <Beside panel={kind && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
           {fault && <div ref={told} tabIndex={-1}><Notice tone="danger">{fault}</Notice></div>}
           {active && <InUse b={active} plan={plan} />}
@@ -178,7 +184,7 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
       <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
         <DateInput label="Day the files were taken from Odoo" value={day} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
       </Field>
-      {twice.length > 0 && <p className="hd-note">{`${[...new Set(twice)].join(", ")} was chosen twice: the last one counts. Two different files need two names.`}</p>}
+      {twice.length > 0 && <p className="hd-note">{`${[...new Set(twice)].join(", ")} was there already: the last one counts. Two different files need two names.`}</p>}
       {files.length > MOST && <Notice tone="warning">{`Five files at most. Take ${files.length - MOST} out.`}</Notice>}
       {files.length > 0 && missing > 0 && <p className="hd-note">{missing === 1 ? "One more file is needed." : `${missing} more files are needed.`}</p>}
       {files.length > 0 && missing <= 0 && !day && <p className="hd-note">Choose the day too.</p>}

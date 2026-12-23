@@ -206,6 +206,8 @@ def test_t049_the_same_file_twice_does_not_hide_the_others():
     assert "look alike" in said and "“many”" in said and "is missing" not in said
     said = refused({"orders": bad, "receipts": good["receipts"], "hold": good["hold"]})
     assert "one of the two files is missing. Only hold.xlsx is here" in said
+    said = refused({"receipts": good["receipts"], "hold": good["hold"]})
+    assert "one of the two files" in said and "Manufacturing orders: the file is missing" in said
 
 
 def test_t049_the_plan_before_is_in_the_list_at_once_and_the_plan_in_use_is_never_cleaned_away(monkeypatch):

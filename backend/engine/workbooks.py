@@ -223,6 +223,7 @@ def _open(f: Upload, problems: Problems) -> Sheet | None:
 def _roles(sheets: list[Sheet], problems: Problems) -> dict[str, Sheet]:
     """By what is in them, never by their names (p5). A missing column is told later, with the file it is missing in."""
     found: dict[str, list[Sheet]] = {r: [] for r in ROLES}
+    told: tuple[str, ...] = ()
     known = not problems  # a file that could not be opened may be the one that seems to be missing
     for s in sheets:
         if any(h.startswith("Components/") for h in s.heads):
@@ -250,11 +251,11 @@ def _roles(sheets: list[Sheet], problems: Problems) -> dict[str, Sheet]:
     elif len(pair) == 1 and known:
         # Nobody can say which of the two it is.
         problems.say(f"{NAMES[STOCK]} and {NAMES[HOLD]}: one of the two files is missing. Only {pair[0].name} is here.")
-        known = False
+        told = (STOCK, HOLD)
     for role in ROLES:
         if len(found[role]) > 1:
             problems.say(f"{NAMES[role]}: {len(found[role])} files. Send one.")
-        elif not found[role] and role != REFERENCE and known:
+        elif not found[role] and role != REFERENCE and known and role not in told:
             problems.say(f"{NAMES[role]}: the file is missing.")
         elif found[role] and role != HOLD and not found[role][0].rows:
             problems.say(f"{found[role][0].name} is empty.")

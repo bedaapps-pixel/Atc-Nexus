@@ -18,7 +18,9 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 [ "$STATE" = healthy ] || { echo "The application is not well either ($STATE), so this proves nothing." >&2; exit 1; }
-docker compose logs --no-color worker | grep -q "not-an-option" || { echo "The worker did not fail for the reason that was played." >&2; exit 1; }
+# Read whole first: grep that stops at the first line breaks the pipe, and that counts as a failure here.
+SAID=$(docker compose logs --no-color worker)
+[[ $SAID == *not-an-option* ]] || { echo "The worker did not fail for the reason that was played." >&2; exit 1; }
 echo "A dead worker fails the start."
 docker compose up -d --wait --wait-timeout 120 app worker
 echo "The real one passes."
