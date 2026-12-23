@@ -1,0 +1,146 @@
+# The test sheet of piece 1
+
+What stands here is what the builder ran. Who did not build it fills `check-1.md`: every promise and scenario, what was expected and what was seen.
+
+## Start a trial copy from nothing
+
+With Docker, Python 3.13 and made-up data only. Nothing of the plant is needed.
+
+```
+scripts/try.sh                                   http://localhost:8010, ann / Try-Nexus-2030
+pip install -r backend/requirements-dev.txt
+cd backend && python -m tools.sample /tmp/samples  five made-up Odoo files of today
+```
+
+Sign in, choose a password, upload the files, publish. `python -m tools.sample FOLDER 2030-01-15` makes the files of another day. `scripts/try.sh stop` takes the copy and its data away.
+
+Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then in `backend` with `NEXUS_DEBUG=1`: `python manage.py migrate`, `… account ann --may-publish`, `… runserver`, `… work` beside it; and in `frontend` `npm ci && npm run dev`.
+
+## What runs by itself
+
+| Where | What | How to run it |
+|---|---|---|
+| `backend/tests/test_acceptance.py` | The calculation and the reading of the files | `python -m pytest` in `backend` |
+| `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
+| `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
+| `frontend/e2e/nexus.spec.ts` | The whole, in a browser: 1440 wide, light and dark, a phone, readable by WCAG 2.2 AA | the job `whole` of the checks |
+| `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh` | Releases that go wrong, a dead worker, a backup that brings all back | `scripts/…`, the last two after `try.sh` |
+| `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
+
+## The scenarios of the specification
+
+| | State | Where |
+|---|---|---|
+| A1 | Test | `test_a1_a9_original_shortage_stays_after_a_later_receipt` |
+| A2 | Test | `test_a2_a20_a23_hold_is_taken_off_once_and_odoo_reservations_do_not_count`, `test_a2_a_reservation_of_odoo_gives_no_place_in_the_queue` |
+| A3 | Test | `test_a3_a16_a17_only_open_orders_ask` |
+| A4 | Test | `test_a4_a33_the_open_remainder_is_used_as_it_is` |
+| A5 | Test | `test_a5_a12_a24_a25_same_day_goes_by_number_not_by_row_hour_or_prefix` |
+| A6 | Test | `test_a6_a54_the_day_after_the_schedule` |
+| A7 | Test | `test_a7_the_order_waits_for_its_last_material` |
+| A8 | Test | `test_a8_nothing_is_made_up` |
+| A9 | Test | `test_a1_a9_original_shortage_stays_after_a_later_receipt`, `test_a9_a_filtered_list_gives_the_figures_of_the_whole_plan` |
+| A10 | Test | `test_a10_a45_files_that_are_refused_leave_the_plan_alone` |
+| A11 | Test | `test_a11_a_reservation_is_an_order_like_any_other` |
+| A12 | Test | `test_a5_a12_a24_a25_same_day_goes_by_number_not_by_row_hour_or_prefix` |
+| A13 | Test | `test_a13_equal_lines_are_two_needs` |
+| A14 | Not in this piece | Piece 3: the same need written twice. The Odoo files carry no proof of an overlap, so nothing is taken off today and both needs count in full (page 13) |
+| A15 | Test | `test_a15_what_was_consumed_already_does_not_lower_the_need_of_an_order_to_close` |
+| A16 | Test | `test_a3_a16_a17_only_open_orders_ask` |
+| A17 | Test | `test_a3_a16_a17_only_open_orders_ask` |
+| A18 | Test | `test_a18_no_component_lines_is_a_fault_in_the_data` |
+| A19 | Test | `test_a19_all_of_it_held` |
+| A20 | Test | `test_a2_a20_a23_hold_is_taken_off_once_and_odoo_reservations_do_not_count` |
+| A21 | Test | `test_a21_the_category_of_the_component_decides` |
+| A22 | Test | `test_a22_free_to_use_has_no_effect`, `test_a22_the_ignored_field_absent_empty_or_different_in_either_file_changes_nothing` |
+| A23 | Test | `test_a2_a20_a23_hold_is_taken_off_once_and_odoo_reservations_do_not_count`, `test_a23_neither_the_order_of_the_rows_nor_a_reservation_moves_what_is_given` |
+| A24 | Test | `test_a5_a12_a24_a25_same_day_goes_by_number_not_by_row_hour_or_prefix` |
+| A25 | Test | `test_a5_a12_a24_a25_same_day_goes_by_number_not_by_row_hour_or_prefix` |
+| A26 | Test | `test_a26_a27_a28_a29_when_a_receipt_can_be_used` |
+| A27 | Test | `test_a26_a27_a28_a29_when_a_receipt_can_be_used` |
+| A28 | Test | `test_a26_a27_a28_a29_when_a_receipt_can_be_used` |
+| A29 | Test | `test_a26_a27_a28_a29_when_a_receipt_can_be_used` |
+| A30 | Test | `test_a30_a31_a32_a52_overdue_counts_once_and_promises_no_day` |
+| A31 | Test | `test_a30_a31_a32_a52_overdue_counts_once_and_promises_no_day` |
+| A32 | Test | `test_a30_a31_a32_a52_overdue_counts_once_and_promises_no_day` |
+| A33 | Test | `test_a4_a33_the_open_remainder_is_used_as_it_is` |
+| A34 | Test | `test_a34_a35_what_counts_as_incoming` |
+| A35 | Test | `test_a34_a35_what_counts_as_incoming`, `test_a35_a_line_without_a_code_never_takes_the_code_of_the_one_beside_it_also_when_overdue` |
+| A36 | Test | `test_a36_a_stock_row_without_a_code_is_kept_and_not_used` |
+| A37 | Test | `test_a37_stock_below_zero_is_zero_supply` |
+| A38 | Test | `test_a38_the_parts_order_counts_under_its_parent` |
+| A39 | Test | `test_a39_the_parts_of_a_semi_finished_order_are_materials_like_any_other` |
+| A40 | Test | `test_a40_zero_and_unknown_are_not_the_same` |
+| A41 | Test | `test_a41_backlog_is_served_first_and_shown_once` |
+| A42 | Test | `test_a42_an_old_shortage_is_carried_and_not_added_again` |
+| A43 | Not in this piece | Piece 2: the comparison between two orders |
+| A44 | Test | `test_a44_a_longer_view_changes_nothing_before_it` |
+| A45 | Test | `test_a45_the_cutoff_is_the_date_that_was_typed`, `test_a45_a_file_that_is_missing_or_wrong_stops_everything`, `test_a10_a45_files_that_are_refused_leave_the_plan_alone` |
+| A46 | Test | `test_a46_bad_data_stands_first_and_the_shortage_is_kept` |
+| A47 | Not in this piece | Piece 3: excluded materials |
+| A48 | Not in this piece | Piece 3: excluded materials |
+| A49 | Not in this piece | Piece 3: excluded materials |
+| A50 | Test | `test_a50_the_control_column_never_adds_supply`, `test_a50_fewer_receipts_than_the_control_touches_only_who_is_short` |
+| A51 | Test | `test_a51_the_bom_columns_are_only_compared` |
+| A52 | Test | `test_a30_a31_a32_a52_overdue_counts_once_and_promises_no_day` |
+| A53 | Test | `test_a53_nothing_is_rounded_before_the_end` |
+| A54 | Test | `test_a6_a54_the_day_after_the_schedule` |
+| I01 | Test | `test_i01_the_order_of_the_rows_changes_no_order_and_equal_days_follow_the_file` |
+| I02 | Test | `test_i02_two_people_cannot_publish_over_each_other` |
+| I03 | Test | `test_i03_ten_publications_are_kept_and_an_older_one_can_be_used_again` |
+| I04 | Test | `test_i04_a_line_that_cannot_be_read_leaves_the_others_and_clears_when_it_is_put_right` |
+| I05 | In part | The materials file: passed (A9, T016). By product, country or supplier: piece 3 |
+| I06 | Not in this piece | Piece 3: excluded materials |
+| I07 | Not in this piece | Piece 4: tasks |
+| I08 | Test | `test_i08_nothing_is_open_without_a_sign_in`, `test_i08_an_account_without_the_right_cannot_change_the_plan` |
+| I09 | Not in this piece | Piece 3: half-month and week |
+| I10 | In part | Narrow browser, keyboard and panel: `nexus.spec.ts`. Real Excel: **not run**, the owner is asked to open one file |
+
+Also the worked examples of pages 15, 16 and 41: `test_page_15_cable_by_month`, `test_page_16_one_receipt_serves_orders_at_different_times`, `test_page_41_from_the_files_to_the_answer`, `test_page_41_from_the_upload_to_the_page_and_the_excel_file`.
+
+## Every page, by hand
+
+P is the line in `product.md`.
+
+| Where | What to do | What must be seen | P |
+|---|---|---|---|
+| Sign-in | A wrong name; a wrong password | One and the same sentence for both | P10 |
+| Sign-in | Ten wrong passwords | “Too many tries”, a quarter of an hour | P10 |
+| First sign-in | The new password equal to the old one; two that differ; a short one | Each is refused with its reason | P10 |
+| Account, in the menu | Light, Dark, As the computer | The whole page follows; it stays after a reload | P13 |
+| | Search; Change my password; Sign out | The search; the form; the sign-in, and nothing of the plan is left with Back | P10 |
+| Ctrl K | Part of a code, words of a name in any order, a page | The material or page; Enter opens it | P7 |
+| Materials | Runs short, Waits for a delivery, To check, All | The counts are the rows; what each view means stands at the foot | P7 |
+| | Search box: a code, two words, something that is not there | Rows at once; “No material fits” with a way back | P7 |
+| | All actions: Check data, Confirm delivery, Bring forward, Buy, Review hold | Only rows with it, and it stands first in the row | P7 |
+| | All categories; 3, 6, 9, 12 months | The address changes, a reload keeps it. A longer period changes no month before it | P7 |
+| | A column: sort, filter, wider, hide, move; Views | After a reload widths and order stay, sorting and filter are gone, unless kept as a view | P7 |
+| | Export | The file has the rows, the order and the count of the screen; `Report notes` says of which day, plan and filter | P9 |
+| | Row, arrow keys, Enter, Ctrl C | The panel; the cell is copied | P7 |
+| | − 100 % +, full screen | The table alone changes | P13 |
+| Panel of a material | Read it from top to bottom | Opening + deliveries − needs is the balance, for each month. What an action says is the sum of its steps | P8 |
+| | The four figures that open a sum; the orders; the deliveries; the cross; Back | Each closes and opens; Back closes the panel once | P8 |
+| Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages | P11 |
+| | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
+| | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
+| | Preview: Drop it; Publish the new plan | The plan in use stays; the new one is on the pages at once | P3, P4 |
+| | What was found: open each line | The rows of the file, with their numbers | P2 |
+| | Earlier plans: Use again, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |
+| Two windows | Publish in one | The other says that the plan changed, and shows the new one | P4 |
+| Phone | Materials, a material, the search, an upload | Nothing moves sideways but the table; code, month and what to do are in sight | P14 |
+
+## What must be refused
+
+| What | What it says |
+|---|---|
+| Three files, six files, the same file twice | The button waits and says why; the server refuses it too |
+| Not an Excel file, a damaged one, one with formulas, with #N/A, with two sheets, larger than 32 MB | The file by its name |
+| A column that is missing; a file that is none of the five; two of one kind; one of the four missing | The column, the file or the kind |
+| A day or number badly written, below zero, too large to be true; a row before the first order; an order there twice | The file, the row and what stands there. Up to 40 at once |
+| A hold line without a code, or whose code is not in the stock; stock and hold that look alike | The row, or both files |
+| A day of the files after today, or before the plan in use | One sentence |
+| The files that are in use already | “These files are the plan in use already.” |
+| A second upload while one is worked out | “Another upload is being worked out.” |
+| Publishing after the hour, or after someone else published | It is told, and compared again in the second case |
+| Any change by an account that only reads | 403, also without the page |
+| Anything without a sign-in | 401 |
