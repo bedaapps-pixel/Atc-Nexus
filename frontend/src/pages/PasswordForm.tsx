@@ -50,7 +50,7 @@ export function PasswordForm({ first, brand, onDone, onClose }: Props) {
           <p className="hd-soft">Then Nexus opens.</p>
         </div>
         {form}
-        <Button variant="quiet" onClick={() => void act(signOut, onDone)}>Sign out</Button>
+        <div><Button variant="quiet" onClick={() => void act(signOut, onDone)}>Sign out</Button></div>
       </div>
     </main>
   );

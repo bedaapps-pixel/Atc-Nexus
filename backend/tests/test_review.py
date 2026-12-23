@@ -6,7 +6,8 @@ from datetime import date
 import pytest
 from django.db import connection
 
-from planning.models import Site, User
+from planning import jobs
+from planning.models import Event, Site, User
 from tests.make import ORDER_COLUMNS, book, fixture, order_row, receipt_row, stock_row
 from tests.test_acceptance import refused
 from tests.test_server import DAY, fresh, more, one, person, post, publish, send, work  # noqa: F401
@@ -145,3 +146,95 @@ def test_t048_a_balance_that_needs_a_late_delivery_says_so_month_by_month():
     # Without the late 6: 1, −3, −12. With them: 7, 3, −6. Only January looks safe and hangs on them.
     assert row["balances"] == [7, 3, -6] and row["hangs"] == [False, True, False]
     assert [m["hangs"] for m in d["months"]] == row["hangs"]
+
+
+# ------------------------------------------------------------ T049: what the second look found
+
+
+@pytest.mark.parametrize("in_stock", ["M", None])
+def test_t049_a_delivery_keeps_its_own_unit(in_stock):
+    """The orders ask in KG. The delivery is in the unit of the stock, or its material is not in the stock file."""
+    stock = [stock_row("RM-01", 3, uom=in_stock)] if in_stock else [stock_row("RM-03", 1)]
+    _, d = one(person(), files(stock=stock, receipts=[receipt_row("IN/01", date(2026, 12, 5), 7, uom="M")]))
+    assert d["uom"] == "KG" and [(r["qty"], r["uom"], r["counted"], r["whyNot"]) for r in d["receipts"]] == [
+        (7, "M", False, "unit")
+    ]
+
+
+def test_t049_a_code_in_two_units_shows_the_delivery_at_both():
+    c = person()
+    orders = [order_row("P/MO/00001", date(2026, 12, 9), 7), order_row("P/MO/00002", date(2026, 12, 9), 7, uom="M")]
+    publish(
+        c,
+        files(
+            orders,
+            receipts=[receipt_row("IN/01", date(2026, 12, 5), 7, uom="M")],
+            stock=[stock_row("RM-01", 0, uom="M")],
+        ),
+    )
+    rows = [r for r in c.get("/api/materials?months=6").json()["rows"] if r["code"] == "RM-01"]
+    seen = {
+        r["uom"]: [(x["uom"], x["counted"]) for x in c.get(f"/api/materials/{r['n']}?months=6").json()["receipts"]]
+        for r in rows
+    }
+    assert seen == {"KG": [("M", False)], "M": [("M", True)]}
+
+
+def test_t049_the_plan_changes_while_an_upload_is_worked_out(monkeypatch):
+    c = person()
+    a = publish(c, more(5))
+    publish(c, more(900))
+    send(c, more(7))
+    calculate = jobs.plan
+
+    def and_somebody_goes_back(inputs):
+        monkeypatch.setattr(jobs, "plan", calculate)
+        assert post(c, f"/api/plans/{a.pk}/use", revision=2).status_code == 200
+        return calculate(inputs)
+
+    monkeypatch.setattr(jobs, "plan", and_somebody_goes_back)
+    assert work().state == "waiting"  # never ready with the figures of the plan before
+    batch = work()
+    assert (batch.state, batch.compared_with) == ("ready", 3)
+    assert batch.summary["against"]["conditions"] == a.summary["conditions"]
+
+
+def test_t049_the_same_file_twice_does_not_hide_the_others():
+    good = fixture()
+    bad = book(ORDER_COLUMNS, [order_row("P/MO/1", date(2026, 12, 3), "many")])
+    said = refused({"orders": bad, "receipts": good["receipts"], "stock": good["stock"], "hold": good["stock"]})
+    assert "look alike" in said and "“many”" in said and "is missing" not in said
+    said = refused({"orders": bad, "receipts": good["receipts"], "hold": good["hold"]})
+    assert "one of the two files is missing. Only hold.xlsx is here" in said
+
+
+def test_t049_the_plan_before_is_in_the_list_at_once_and_the_plan_in_use_is_never_cleaned_away(monkeypatch):
+    monkeypatch.setattr(jobs, "PUBLICATIONS_KEPT", 1)
+    c = person()
+    a, _, x = (publish(c, more(n)) for n in (5, 6, 7))
+    post(c, f"/api/plans/{a.pk}/use", revision=3)
+
+    def there():
+        return {p["id"] for p in c.get("/api/data").json()["published"]}
+
+    assert there() == {a.pk, x.pk}  # in use; the one before it, which is the newest as well
+    jobs.clean_up()
+    assert there() == {a.pk, x.pk}
+    y = publish(c, more(8))
+    assert there() == {a.pk, y.pk}
+
+
+def test_t049_only_the_classification_may_be_left_out_of_the_files_of_the_plan_in_use():
+    c = person()
+    publish(c, more(5), cutoff="2026-12-10")
+    for left_out, answer in ("hold", 400), ("reference", 200):
+        four = {k: v for k, v in more(5).items() if k != left_out}
+        assert send(c, four, cutoff="2026-12-01").status_code == answer, left_out
+
+
+def test_t049_long_filters_are_cut_with_a_mark():
+    c = person()
+    row, _ = one(c, files(stock=[stock_row("RM-01", 5)]))
+    r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="x" * 400)
+    assert r.status_code == 200
+    assert Event.objects.filter(what="exported").get().detail["shown"] == "x" * 299 + "…"

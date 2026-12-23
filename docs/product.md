@@ -16,7 +16,7 @@ The plan the owner said yes to on 23 December 2026 has four pieces. Each line be
 | P6 | The whole calculation, on every line of the files | Pages 15, 16 and 41 of the specification come out to the digit. Every difference from the results of the old Nexus has its reason and its page |
 | P7 | The Materials page: what runs short, from which month, what to do | Opens on what runs short, the first short month first, then what most orders wait for. One balance for each month. Six months, up to twelve |
 | P8 | Every figure explains itself | The panel of a material adds up: opening, needs, deliveries, balance, and to how many orders a delivery goes. The figures of the list are explained in the panel, not in the list; the row of Odoo's file is named for what was found wrong, not for each figure (**not in piece 1**) |
-| P20 | What is not certain says so | A month that is not below zero only because it counts a late delivery without a new date has “if it comes” under its balance |
+| P20 | What is not certain says so | A month that is not below zero only because it counts a late delivery without a new date has “if it comes” under its balance. A month that is short with it, or enough without it, does not; “Confirm delivery” names the delivery there |
 | P9 | The list in Excel | The rows and the order of the screen, in the columns of page 20, with notes that say of which day and which plan. Text stays text |
 | P10 | Sign in with an account of one's own | A temporary password opens only the change of it. A person reads, unless given the right to publish. A closed account is out at once |
 | P11 | It says when the data is old | After more than four days, with the way to the upload. The person says of which day the files are; nothing is filled in |
@@ -40,7 +40,7 @@ What he asked for or agreed to that is not in piece 1. Whoever plans a piece tak
    - Orders with a fault in their data, split by its cause, each with its next step. Late deliveries sorted by how many orders wait for them, so that he knows whom to call first (22 December).
    - “Is it still coming?” for a delivery more than 60 days late: a question, and no change to the calculation (his answer to question 6).
    - A final order that waits for its semi-finished part counts under the supplier of that part's material (question 4).
-   - Before the first page of orders: the state of an order whose parts order has a fault of its own, and of one that is covered and late at once (`review/1-code.md`, 3 and 4).
+   - Before the first page of orders: the state of an order whose parts order has a fault of its own, and of one that is covered and late at once (`review/1-code.md`, 3 and 4). Plans kept until then hold the old states and are worked out again, or say so.
    - The question before an order is shown as blocked by a hold; copy buttons for codes.
    - The seven pages he agreed to, in the order of his day: Data, Materials, Today, Orders, Buying and suppliers, Reports, Follow-up; settings by themselves.
 3. **Reports and settings:** three reports first, kept views, excluded materials, the same need written twice, the rules to read, half-month and week. A kept view that holds its filters, not only its columns. A trace from a figure to its line in Odoo's file, and on to the order.

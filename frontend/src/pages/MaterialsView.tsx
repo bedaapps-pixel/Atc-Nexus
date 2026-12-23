@@ -10,6 +10,8 @@ import { ACTION, HANGS, MATERIALS, TABS } from "../words";
 import { MaterialPanel } from "./MaterialPanel";
 
 const MONTHS = [3, 6, 9, 12];
+/** What the table calls a cell with nothing in it. */
+const NONE = "\0";
 
 interface Props {
   plan: Data;
@@ -84,7 +86,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   /** The ticks in the heads of the table, in words: the Excel file says which rows it holds. */
   const ticks = Object.entries(table.filters)
     .filter(([, of]) => of.length)
-    .map(([id, of]) => `${columns.find((c) => c.id === id)?.header ?? id}: ${of.map((v) => (/^\d{4}-\d\d-\d\d$/.test(v) ? format.monthShort(v) : v)).join(" or ")}`);
+    .map(([id, of]) => `${columns.find((c) => c.id === id)?.header ?? id}: ${of.map((v) => (/^\d{4}-\d\d-\d\d$/.test(v) ? format.monthShort(v) : v === NONE ? "—" : v)).join(" or ")}`);
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const excel = (list: MaterialRow[]) => {
     if (writing) return;
@@ -119,7 +121,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
                 <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
               </>
             }
-            actions={<DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} action={mayPublish && <Link to="/data">Upload new files</Link>} />}
+            actions={<DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} action={mayPublish && <Link to="/data" title="Upload new files">Upload</Link>} />}
           />
           {fault && <Notice tone="danger">{fault}</Notice>}
         </>

@@ -61,6 +61,10 @@ def _work_out(batch: Batch) -> None:
     read = read_batch([Upload(f.name, bytes(f.data)) for f in files], batch.cutoff, reference)
     result = plan(read.inputs)
     with transaction.atomic():
+        # Nobody changes the plan while this is written. Who did so since the start: it is compared with theirs.
+        if Site.objects.select_for_update().get(pk=1).revision != site.revision:
+            Batch.objects.filter(pk=batch.pk).update(state=Batch.State.WAITING, tries=0)
+            return
         by_digest = {f.digest: f for f in files}
         batch.files.filter(kept=True).delete()
         for s in read.sources:
@@ -82,9 +86,17 @@ def _end(batch: Batch, state: str, problems: list[str]) -> None:
     Batch.objects.filter(pk=batch.pk).update(state=state, problems=problems)
 
 
+def kept_plans(active: int | None) -> list[int]:
+    """The last ten, the plan in use, and the one that was in use before it: whoever changed the plan can take that
+    step back."""
+    published = Batch.objects.filter(state=Batch.State.PUBLISHED).order_by("-published_at")
+    change = Event.objects.filter(what__in=("published", "used_again")).order_by("-pk").first()
+    before = change and change.detail.get("before")
+    return [p for p in (*published.values_list("pk", flat=True)[:PUBLICATIONS_KEPT], active, before) if p]
+
+
 def clean_up() -> None:
-    """Uploads nobody published within the hour, and publications older than the last ten. Never the plan in use, nor
-    the one that was in use before it: whoever changed the plan can take that step back."""
+    """Uploads nobody published within the hour, and plans that are not kept any more."""
     now = timezone.now()
     with transaction.atomic():
         active = Site.objects.select_for_update().get(pk=1).active_id  # nobody publishes while this looks
@@ -92,10 +104,6 @@ def clean_up() -> None:
         Batch.objects.filter(
             state__in=(Batch.State.REFUSED, Batch.State.FAILED), uploaded_at__lt=now - timedelta(days=1)
         ).delete()
-        published = Batch.objects.filter(state=Batch.State.PUBLISHED)
-        kept = list(published.order_by("-published_at").values_list("pk", flat=True)[:PUBLICATIONS_KEPT])
-        change = Event.objects.filter(what__in=("published", "used_again")).order_by("-pk").first()
-        before = change and change.detail.get("before")
-        published.exclude(pk__in=[p for p in (*kept, active, before) if p]).delete()
+        Batch.objects.filter(state=Batch.State.PUBLISHED).exclude(pk__in=kept_plans(active)).delete()
     SignInTry.objects.filter(at__lt=now - timedelta(days=1)).delete()
     SessionStore.clear_expired()

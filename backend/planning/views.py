@@ -23,12 +23,13 @@ from engine.workbooks import MAX_FILE, REFERENCE
 
 from . import store
 from .excel import materials_book
-from .jobs import PREVIEW_LASTS, PUBLICATIONS_KEPT
+from .jobs import PREVIEW_LASTS, kept_plans
 from .models import Batch, Finding, SignInTry, Site, SourceFile, User
 from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 5000
+SHOWN_MOST = 300
 COMPARE = (
     "Another plan came into use after this was compared, so it was not published. Look at the new comparison first."
 )
@@ -140,7 +141,9 @@ def data(request):
         and _batch(upload, site) | {"files": list(upload.files.order_by("pk").values("role", "name", "rows", "kept"))},
         "published": [
             _batch(b, site)
-            for b in batches.filter(state=Batch.State.PUBLISHED).order_by("-published_at")[: PUBLICATIONS_KEPT + 1]
+            for b in batches.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id)).order_by(
+                "-published_at"
+            )
         ],
         "working": site.worker_alive,
     }
@@ -200,7 +203,10 @@ def _same_files(active: Batch, sent: set[str]) -> bool:
 
 
 def _older(active: Batch) -> str:
-    return f"The plan in use is of {active.cutoff:%d %b %Y}. These files are older."
+    return (
+        f"The plan in use is of {active.cutoff:%d %b %Y}. These files are older. "
+        "If its day is wrong, upload the files of that plan again with the right one."
+    )
 
 
 def _locked(request: HttpRequest) -> Site:
@@ -334,7 +340,8 @@ def materials_excel(request):
     good = isinstance(wanted, list) and all(type(n) is int and n in by_n for n in wanted)
     if not good or len(set(wanted)) != len(wanted):
         raise Stop(400, "bad_request", "The list of materials could not be read.")
-    shown = str(data.get("shown", ""))[:300]
+    shown = str(data.get("shown", ""))
+    shown = shown if len(shown) <= SHOWN_MOST else shown[: SHOWN_MOST - 1] + "…"
     content = materials_book([by_n[n] for n in wanted], site, months, shown, request.user)
     note(request.user.username, "exported", "materials", revision=site.revision, rows=len(wanted), shown=shown)
     response = HttpResponse(content, content_type=XLSX)

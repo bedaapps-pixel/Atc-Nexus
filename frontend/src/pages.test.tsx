@@ -626,17 +626,17 @@ describe("Review 1", () => {
   it("T048: whoever may upload finds the way from old data to the upload", async () => {
     at({ today: "2030-01-15" });
     open("/materials");
-    expect((await screen.findByRole("link", { name: "Upload new files" })).getAttribute("href")).toBe("/data");
+    expect((await screen.findByRole("link", { name: "Upload" })).getAttribute("href")).toBe("/data");
     cleanup();
     at({ today: "2030-01-14" }); // four days: not old yet
     open("/materials");
     await screen.findByText("RM-1");
-    expect(screen.queryByRole("link", { name: "Upload new files" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Upload" })).toBeNull();
   });
   it("T044: names a delivery in another unit before it says buy", async () => {
     answers["/api/materials/1"] = [200, { ...detail, receipts: [{ ...delivery, counted: false, whyNot: "unit", uom: "M", serves: 0, used: 0 }] }];
     open("/materials?open=RM-1|KG");
-    expect(await screen.findByText("4 M is on PO-9, which is in another unit than the stock. See that first.")).toBeTruthy();
+    expect(await screen.findByText("4 M is on PO-9, which is in another unit. See that first.")).toBeTruthy();
     expect(screen.queryByText("No delivery is open")).toBeNull();
     expect(screen.getByText("PO-9, 4 M")).toBeTruthy();
   });
@@ -691,5 +691,61 @@ describe("Review 1", () => {
     expect(screen.getByAltText("Nexus")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
+  });
+
+  it("T049: the empty value of a column goes into the notes of the Excel file as a dash", async () => {
+    answers["/api/materials.xlsx"] = [200, {}];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    open("/materials?view=all");
+    await screen.findByText("RM-2");
+    await userEvent.click(screen.getByRole("button", { name: "Filter: Short from" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox", { name: /^—/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    const sent = await waitFor(() => vi.mocked(fetch).mock.calls.find(([url]) => url === "/api/materials.xlsx")!);
+    expect(JSON.parse(String(sent[1]!.body))).toMatchObject({ rows: [2], shown: "All, Short from: —" });
+  });
+  it("T049: a refusal to publish stays while the files are compared once more, and nobody is told twice", async () => {
+    const until = "2030-01-12T09:00:00Z";
+    at({ upload: { ...mine, state: "ready", until } });
+    answers["/api/uploads/2/publish"] = [409, { code: "compare", message: "Another plan came into use." }];
+    open("/data");
+    await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
+    await screen.findByText("Another plan came into use.");
+    at({ upload: { ...mine, state: "waiting" } });
+    answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
+    fireEvent.focus(window);
+    await screen.findByText("Nexus works the files out");
+    at({ upload: { ...mine, state: "ready", until } });
+    fireEvent.focus(window);
+    await screen.findByRole("button", { name: "Publish the new plan" });
+    expect(screen.getByText("Another plan came into use.")).toBeTruthy();
+    expect(screen.queryByText(/new files are worked out/)).toBeNull();
+  });
+  it("T049: the findings close with the upload they stand in, whoever drops it", async () => {
+    at({ published: [], upload: { ...mine, state: "ready", until: "2030-01-12T09:00:00Z" } });
+    answers["/api/findings"] = [200, { total: 1, rows: [{ n: 1, role: "stock", row: 2, ref: "", code: "RM-1", detail: "4" }] }];
+    open("/data");
+    await userEvent.click(await screen.findByText("Deliveries and stock report differ"));
+    await screen.findByText("Stock on hand", { selector: "[role=complementary] *, aside *" }).catch(() => undefined);
+    expect(await screen.findByRole("button", { name: /close/i })).toBeTruthy();
+    at({ published: [], upload: null });
+    answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /close/i })).toBeNull());
+    expect(screen.queryByText("The findings could not be read")).toBeNull();
+  });
+  it("T049: the day is asked again when all files are other ones, and a name chosen twice is said", async () => {
+    open("/data");
+    const box = (await screen.findByLabelText(/Odoo files/)) as HTMLInputElement;
+    const file = (name: string, text: string) => new File([text], name);
+    await userEvent.upload(box, [file("a.xlsx", "1"), file("b.xlsx", "1")]);
+    await pickDay("10");
+    expect(screen.queryByText("Choose a date")).toBeNull();
+    await userEvent.upload(box, [file("a.xlsx", "22")]);
+    expect(screen.getByText(/a\.xlsx was chosen twice/)).toBeTruthy();
+    expect(screen.queryByText("Choose a date")).toBeNull(); // one was put right: the day still holds
+    await userEvent.upload(box, [file("a.xlsx", "333"), file("b.xlsx", "333")]);
+    expect(screen.getByText("Choose a date")).toBeTruthy();
   });
 });

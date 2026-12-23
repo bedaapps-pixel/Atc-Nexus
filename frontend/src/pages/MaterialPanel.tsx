@@ -62,7 +62,7 @@ function Story({ m }: { m: MaterialDetail }) {
 /** A delivery that may well be this material, and does not count. Buying past it could be buying twice. */
 const SEE_FIRST: Record<string, string> = {
   not_ready: "which is not Ready in Odoo",
-  unit: "which is in another unit than the stock",
+  unit: "which is in another unit",
   no_quantity: "which has no quantity or no unit",
   no_date: "which has no date",
 };

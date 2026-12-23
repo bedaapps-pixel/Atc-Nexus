@@ -28,6 +28,8 @@ States, actions and faults are in `frontend/src/words.ts`. The sentences of the 
 | Runs short | A month ends below zero |
 | Waits for a delivery | Enough in all, but not without a delivery that is late: it comes after an order starts, or is overdue without a new date |
 | To check | The files do not agree, or something in them could not be read |
+| If it comes | This month is not below zero only because a late delivery without a new date is counted |
+| Waiting | Orders that this material holds up, in the months in sight |
 | Usable | On hand less the quality hold, never below zero |
 
 ## Not shown before it was built

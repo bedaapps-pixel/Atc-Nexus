@@ -52,7 +52,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
 
   if (user === undefined)
     return fault ? (
-      <Failed title="Nexus did not open" onRetry={() => void act(me, setUser)}>{fault}</Failed>
+      <div className="nx-scroll"><Failed title="Nexus did not open" onRetry={() => void act(me, setUser)}>{fault}</Failed></div>
     ) : (
       <Loading label="Nexus opens" />
     );
@@ -133,12 +133,15 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const working = upload?.state === "waiting" || upload?.state === "working";
   useWhileSeen(() => { if (!plan.busy) again(); }, working ? 1500 : upload?.state === "ready" ? 30_000 : null);
   const before = useRef(upload);
+  const worked = useRef(upload?.state === "ready" ? upload.id : null);
   useEffect(() => {
     const old = before.current;
     before.current = upload;
     if (!old || !user.mayPublish) return;
     if (upload && upload.id !== old.id && upload.uploadedBy !== user.fullName) toast(`${upload.uploadedBy} uploaded other files. They took the place of the ones before.`);
-    if (upload?.state === "ready" && old.state !== "ready" && !pathname.startsWith("/data")) toast("The new files are worked out. See them on the page Data, then publish.");
+    const again = upload?.id === worked.current; // only compared once more, since the plan in use changed
+    if (upload?.state === "ready") worked.current = upload.id;
+    if (upload?.state === "ready" && old.state !== "ready" && !again && !pathname.startsWith("/data")) toast("The new files are worked out. See them on the page Data, then publish.");
     if (upload?.state === "refused" && old.state !== "refused" && !pathname.startsWith("/data")) toast("The new files were not taken. The page Data says why.");
     if (!upload && old.state === "ready" && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
@@ -205,7 +208,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
           <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
         </Routes>
       ) : plan.error && !plan.busy ? (
-        <Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed>
+        <div className="nx-scroll"><Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed></div>
       ) : (
         <div className="nx-scroll"><Loading rows={12} /></div>
       )}

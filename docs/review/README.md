@@ -36,6 +36,7 @@ The plant's own files were worked out again after them: 9,231 orders and 1,669 m
 | What | Why |
 |---|---|
 | Code 3 and 4: the state of an order whose part has a fault of its own; covered and late at once | States of orders are first seen in piece 2. They stand in `product.md` as the first work of it |
+| Look 7: the difference between the plans has no sign; look 16: the first entry of the phone's menu touches the mark; look 20: letters that run together in the pictures | The two figures stand beside each other; the menu is the library's; the letters are of the machine that takes the pictures |
 | Look 1: the drawings | Not a thing of the program. He is shown them with his own figures before he is asked to publish |
 | Look 2, 11, 12, 13, 18; use 16: the bar and the table of the library | For Hadi: `hadi.md` |
 | Look 3, 8; general 9: long codes and descriptions | Six months stay in sight at 1440. The panel has the whole text |
@@ -44,3 +45,18 @@ The plant's own files were worked out again after them: 9,231 orders and 1,669 m
 | Look 19: Excel is not green; look questions 1 to 4 | The owner's to say |
 | Use 14: a kept view holds the columns only | Piece 3, with the kept reports |
 | General 16: counts in `compare.md` | The repository is private; the checklist says now what stands in it |
+
+## Review 2, of commit `430313a`: only the repairs
+
+Its checks: https://github.com/bedaapps-pixel/Atc-Nexus/commit/430313a/checks. Four readers on new copies.
+
+| Reader | Verdict | Stops | List | What the repairs of round 1 are worth |
+|---|---|---|---|---|
+| [Code](2-code.md) | Must change | 3 | 5 | Eleven of twelve hold; all 22 faults put in by hand are noticed |
+| [Security](2-security.md) | Ok | 0 | 3 | All hold. 400 MB from nobody: refused after 7 MB, memory at 134 of 768 |
+| [Use](2-use.md) | Must change | 4 | 11 | Most hold; of 18 taken out one at a time, 13 are noticed |
+| [Look](2-look.md) | Ok to show to the owner | 0 | 8 | Hold, or left on purpose |
+
+The stops are five, since two were seen by both: a delivery with a unit that is not its own (code, use); a code asked for in two units (code); a preview beside the plan before when somebody goes back in the very seconds of the working out (code, use); Excel refused when “—” is ticked (use); the stock file twice hides what is wrong in the others (use; on the list of code). **The first and the fourth were made by the repairs of round 1.**
+
+Repaired in [T049](../tasks/T049-what-the-second-look-found.md), which also names what is left. This was the last round.

@@ -56,7 +56,7 @@ export const NOT_COUNTED: Record<string, string> = {
   no_code: "No material code",
   no_quantity: "No quantity or unit",
   no_date: "No date",
-  unit: "Another unit than the stock",
+  unit: "In another unit",
 };
 
 /** What was found in the files. `matters`: it changes what can be said about an order or a material. */

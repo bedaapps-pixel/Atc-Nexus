@@ -28,9 +28,6 @@ def save(batch: Batch, plan: Plan) -> None:
     for table in BATCH_TABLES:
         table.objects.filter(batch=batch).delete()
     places = {key: n for n, key in enumerate(sorted(plan.pools), start=1)}
-    by_code: dict[str, int] = {}
-    for (code, _), n in places.items():
-        by_code.setdefault(code, n)
     pools = sorted(plan.pools.items())
 
     _copy(
@@ -110,8 +107,7 @@ def save(batch: Batch, plan: Plan) -> None:
             (
                 batch.pk,
                 r.row,
-                # One in another unit does not count, and is shown at its material: somebody may buy what is ordered.
-                places.get((r.code, r.uom), by_code.get(r.code)),
+                places.get((r.code, r.uom)),
                 r.ref,
                 r.po,
                 r.supplier,
@@ -274,7 +270,12 @@ def material_detail(batch: Batch, n: int, months: int, today: date) -> dict[str,
         if x := shown.get(t.need_n):  # only the orders of these months, like the action above the steps
             serves.setdefault(t.receipt_n, []).append((orders[x.order_n], t.qty))
     known = (lambda q: None) if line.fault else number
-    receipts = sorted(Receipt.objects.filter(batch=batch, material_n=n), key=_turn)
+    receipts = list(Receipt.objects.filter(batch=batch, material_n=n))
+    for r in Receipt.objects.filter(batch=batch, code=line.code).exclude(uom=line.uom):
+        # Of this code in another unit: it does not count here, and is shown, or somebody buys what is ordered already.
+        r.counted, r.why_not = False, r.why_not or "unit"
+        receipts.append(r)
+    receipts.sort(key=_turn)
     return _head(line) | {
         "fault": line.fault,
         "unread": line.unread,

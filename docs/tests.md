@@ -122,10 +122,10 @@ P is the line in `product.md`.
 | | Export | The file has the rows, the order and the count of the screen; `Report notes` says of which day, plan and filter | P9 |
 | | The code of a material; arrow keys, Enter, Ctrl C | The panel; the cell is copied | P7 |
 | | − 100 % +; the button beside it | The table alone changes; it takes the whole width | P13 |
+| Materials | A material that is enough only with a late delivery | “if it comes” under the balance of those months, in the list and in the panel | P20 |
 | Panel of a material | Read it from top to bottom | Opening + deliveries − needs is the balance, for each month. What an action says is the sum of its steps | P8 |
 | | The four figures that open a sum; the orders; the deliveries; the cross; Back | Each closes and opens; Back closes the panel once | P8 |
-| Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages; on Materials with “Upload new files” | P11 |
-| Materials | A material that is enough only with a late delivery | “if it comes” under the balance of those months, in the list and in the panel | P20 |
+| Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages; on Materials with “Upload” beside it | P11 |
 | | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
 | | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
 | | Preview: Drop the upload; Publish the new plan | The plan in use stays; the new one is on the pages at once | P3, P4 |

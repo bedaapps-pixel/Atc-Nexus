@@ -34,7 +34,9 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   useEffect(() => {
     if (fault) told.current?.focus();
   }, [fault]);
-  const now = `${plan.revision} ${plan.upload?.id} ${plan.upload?.state}`;
+  // “Wait until it is done” ends with the state; a refusal to publish stays while the files are compared once more.
+  const [ofState, setOfState] = useState(true);
+  const now = `${plan.revision} ${plan.upload?.id} ${ofState && plan.upload?.state}`;
   const [toldOf, setToldOf] = useState<string | null>(null);
   const [read, setRead] = useState(plan);
   if (read !== plan) {
@@ -46,8 +48,9 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     }
   }
 
-  const act = (what: () => Promise<unknown>, said?: string) => {
+  const act = (what: () => Promise<unknown>, said?: string, stays = false) => {
     setToldOf(null);
+    setOfState(!stays);
     void run(what, () => said && toast(said)).finally(onChange);
   };
   const send = async () => {
@@ -59,7 +62,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   return (
     <Page fill>
       <h1 className="hd-sr">Data</h1>
-      <Beside panel={kind && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
+      <Beside panel={kind && (ready || active) && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
           {fault && <div ref={told} tabIndex={-1}><Notice tone="danger">{fault}</Notice></div>}
           {active && <InUse b={active} plan={plan} />}
@@ -71,14 +74,14 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
               day={cutoff}
               onDraft={onDraft}
               onSend={() => act(send)}
-              onPublish={(b) => act(() => publish(b.id, plan.revision).then((r) => { onMine(r); onDraft({ files: [] }); }), "The new plan is in use.")}
+              onPublish={(b) => act(() => publish(b.id, plan.revision).then((r) => { onMine(r); onDraft({ files: [] }); }), "The new plan is in use.", true)}
               onDrop={(b) => act(() => withdraw(b.id).then(() => setKind(null)), `The upload is dropped.${active ? " The plan in use did not change." : ""}`)}
             />
           )}
           {ready ? (
-            <Checks title="What was found in the new files" found={ready.summary.findings} before={active?.summary.findings} open={kind} onOpen={setKind} />
+            <Checks key={ready.id} title="What was found in the new files" found={ready.summary.findings} before={active?.summary.findings} open={kind} onOpen={setKind} />
           ) : (
-            active && <Checks title="What was found in the files" found={active.summary.findings} open={kind} onOpen={setKind} />
+            active && <Checks key={active.id} title="What was found in the files" found={active.summary.findings} open={kind} onOpen={setKind} />
           )}
           <Others plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`)} />
         </div>
@@ -152,10 +155,14 @@ interface DraftProps {
 function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps & { today: string; first: boolean; busy: boolean; onSend: () => void }) {
   const { files } = draft;
   const missing = LEAST - files.length;
+  const [twice, setTwice] = useState<string[]>([]);
   /** A file that was put right and chosen once more, from any folder, takes the place of the old one of its name. */
   const choose = (next: File[]) => {
     const last = new Map(next.map((f) => [f.name, f]));
-    onDraft({ ...draft, files: next.filter((f) => last.get(f.name) === f) });
+    const kept = next.filter((f) => last.get(f.name) === f);
+    setTwice(next.length > kept.length ? next.filter((f) => last.get(f.name) !== f).map((f) => f.name) : []);
+    // The day was said of the files before. When none of them is left, it is asked again.
+    onDraft({ files: kept, cutoff: files.length && !kept.some((f) => files.includes(f)) ? null : day });
   };
   return (
     <form className="nx-form" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
@@ -171,6 +178,7 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
       <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
         <DateInput label="Day the files were taken from Odoo" value={day} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
       </Field>
+      {twice.length > 0 && <p className="hd-note">{`${[...new Set(twice)].join(", ")} was chosen twice: the last one counts. Two different files need two names.`}</p>}
       {files.length > MOST && <Notice tone="warning">{`Five files at most. Take ${files.length - MOST} out.`}</Notice>}
       {files.length > 0 && missing > 0 && <p className="hd-note">{missing === 1 ? "One more file is needed." : `${missing} more files are needed.`}</p>}
       {files.length > 0 && missing <= 0 && !day && <p className="hd-note">Choose the day too.</p>}

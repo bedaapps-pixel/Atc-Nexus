@@ -457,7 +457,7 @@ def test_a36_a_stock_row_without_a_code_is_kept_and_not_used():
 def test_a45_a_file_that_is_missing_or_wrong_stops_everything():
     files = fixture()
     del files["hold"]
-    assert "Quality hold (HM01): the file is missing" in refused(files)
+    assert "Stock on hand and Quality hold (HM01): one of the two files is missing" in refused(files)
     assert "is not an Excel file" in refused(fixture() | {"orders": b"not a workbook"})
     assert "there twice" in refused(fixture() | {"again": fixture()["orders"]})
 

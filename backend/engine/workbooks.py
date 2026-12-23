@@ -244,8 +244,13 @@ def _roles(sheets: list[Sheet], problems: Problems) -> dict[str, Sheet]:
                 f"{pair[0].name} and {pair[1].name} look alike: they hold the same number of materials. "
                 "One must be the whole stock and the other only the quality hold (HM01)."
             )
-            return {}
-        found[STOCK], found[HOLD] = [whole], [part]
+            found[STOCK], known = [], False  # the other files are still looked at
+        else:
+            found[STOCK], found[HOLD] = [whole], [part]
+    elif len(pair) == 1 and known:
+        # Nobody can say which of the two it is.
+        problems.say(f"{NAMES[STOCK]} and {NAMES[HOLD]}: one of the two files is missing. Only {pair[0].name} is here.")
+        known = False
     for role in ROLES:
         if len(found[role]) > 1:
             problems.say(f"{NAMES[role]}: {len(found[role])} files. Send one.")
