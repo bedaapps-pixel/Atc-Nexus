@@ -239,16 +239,16 @@ function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onS
   const is = (what: "ref" | "code") => data?.rows.some((r) => r[what]);
   const whose = is("ref") ? (is("code") ? "Order, material" : "Number") : "Material";
   const columns: Column<Finding>[] = [
-    { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 74, filterable: false },
+    { id: "row", header: "Row", kind: "number", value: (f) => f.row, width: 88, filterable: false },
     {
       id: "of",
       header: whose,
       value: (f) => [f.ref, f.code].filter(Boolean).join(", "),
       cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}</span>,
-      width: 145,
+      width: 141,
       filterable: false,
     },
-    { id: "detail", header: "In the file", value: (f) => f.detail, cell: (f) => <span className="nx-words">{f.detail}</span>, width: 140, filterable: false },
+    { id: "detail", header: "In the file", value: (f) => f.detail, cell: (f) => <span className="nx-words">{f.detail}</span>, width: 130, filterable: false },
   ];
   const used = columns.filter((c) => data?.rows.some((r) => c.value(r)));
   return (
@@ -292,7 +292,7 @@ function Others({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boo
   const columns: Column<Batch>[] = [
     { id: "cutoff", header: "Files of", kind: "date", value: (b) => b.cutoff, width: 130, filterable: false },
     { id: "published", header: "Published", value: (b) => b.publishedAt, cell: (b) => format.time(b.publishedAt), width: 190, filterable: false },
-    { id: "by", header: "By", value: (b) => b.publishedBy, width: 140, filterable: false },
+    { id: "by", header: "By", value: (b) => b.publishedBy, width: 130, filterable: false },
     { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 100, filterable: false },
     { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 110, filterable: false },
     ...(mayPublish
