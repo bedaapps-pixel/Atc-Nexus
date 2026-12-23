@@ -14,4 +14,6 @@ The answer “stale” is handled in the one place that every page goes through.
 `pages.test.tsx`
 
 ## Built
-Not yet.
+Before: the Data page said that the plan had been read again, and had not read it. After: every page reads it.
+
+The page test for Data failed before and passes now; the one for Materials passed before and after. On the way: the server tests read a setting from the computer they run on, and no longer do.

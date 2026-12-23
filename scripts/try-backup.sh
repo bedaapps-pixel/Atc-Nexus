@@ -11,6 +11,7 @@ sql() { docker compose exec -T db psql -qAt -U nexus -d nexus -c "$1"; }
 COUNTS="select (select count(*) from planning_user), (select count(*) from planning_batch), (select count(*) from planning_need), (select active_id from planning_site)"
 
 BEFORE=$(sql "$COUNTS")
+case $BEFORE in 0*) echo "There is nothing to back up. Sign in and publish a plan first." >&2; exit 1 ;; esac
 SAVED=$(./scripts/backup.sh | tail -1)
 if grep -aq PGDMP "$SAVED"; then echo "The backup is not encrypted." >&2; exit 1; fi
 sql "update planning_site set active_id = null; truncate planning_user, planning_need cascade;"

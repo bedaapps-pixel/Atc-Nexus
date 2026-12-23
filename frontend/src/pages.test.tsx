@@ -113,3 +113,31 @@ it("T011: speaks of the two reports only when the calculation held its advice ba
   expect(await screen.findByText(/2 of its order lines/)).toBeTruthy();
   expect(screen.queryByText(/the stock report says/)).toBeNull();
 });
+
+/** Somebody else publishes while the page is open: whatever is asked with revision 1 is stale from then on. */
+function publishedByAnother() {
+  const before = vi.mocked(fetch).getMockImplementation()!;
+  answers["/api/data"] = [200, { revision: 2, today: "2030-01-12", upload: null, published: [batch], working: true }];
+  answers["/api/revision"] = [200, { revision: 2 }];
+  answers["/api/findings"] = [200, { total: 1, rows: [{ n: 1, role: "receipts", row: 8, ref: "", code: "RM-NEW", detail: "25" }] }];
+  vi.mocked(fetch).mockImplementation(async (url, init) =>
+    /revision=1\b/.test(String(url)) ? new Response(JSON.stringify({ code: "stale", message: "The plan changed." }), { status: 409 }) : before(url, init),
+  );
+}
+
+it("T015: reads the plan again on the Data page when somebody else published", async () => {
+  open("/data");
+  const table = await screen.findByRole("table", { name: "Findings in the files" });
+  publishedByAnother();
+  await userEvent.click(within(table).getByText("Receipts and stock report differ"));
+  expect(await screen.findByText("RM-NEW")).toBeTruthy();
+});
+
+it("T015: reads the plan again on the Materials page when somebody else published", async () => {
+  open("/materials");
+  const code = await screen.findByText("RM-1");
+  answers["/api/materials/1"] = [200, { ...detail, code: "RM-1 of the new plan" }];
+  publishedByAnother();
+  await userEvent.click(code);
+  expect(await screen.findByText("RM-1 of the new plan")).toBeTruthy();
+});

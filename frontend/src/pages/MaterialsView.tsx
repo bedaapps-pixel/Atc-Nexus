@@ -18,10 +18,9 @@ export const STALE_AFTER = 4;
 interface Props {
   plan: Data;
   onStop: (e: ApiError) => void;
-  onStale: () => void;
 }
 
-export function MaterialsView({ plan, onStop, onStale }: Props) {
+export function MaterialsView({ plan, onStop }: Props) {
   const { format } = useHadi();
   const toast = useToast();
   const [at, setAt] = useSearchParams();
@@ -34,10 +33,9 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
   const todo = at.get("do") ?? "";
   const open = Number(at.get("open")) || null;
 
-  const stop = (e: ApiError) => (e.code === "stale" ? onStale() : onStop(e));
   const active = plan.published.find((b) => b.inUse);
   const url = active ? `/api/materials?months=${months}&revision=${plan.revision}` : null;
-  const { data, error, busy, again } = useLoad<Materials>(url, stop);
+  const { data, error, busy, again } = useLoad<Materials>(url, onStop);
 
   /** The address holds everything that is chosen, so a page can be sent to someone, and Back goes one step back. */
   const set = (change: Record<string, string | null>, step = false) =>
@@ -86,7 +84,7 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
     setExporting(true);
     setFault("");
     materialsExcel(plan.revision, months, list.map((r) => r.n), shown)
-      .then(() => toast(`${format.count(list.length, MATERIALS)} written to Excel.`), (e: ApiError) => { setFault(e.message); stop(e); })
+      .then(() => toast(`${format.count(list.length, MATERIALS)} written to Excel.`), (e: ApiError) => { setFault(e.message); onStop(e); })
       .finally(() => setExporting(false));
   };
 
@@ -149,7 +147,7 @@ export function MaterialsView({ plan, onStop, onStale }: Props) {
           note={view === "short" ? "What runs short first comes first, then what the most orders wait for." : view === "all" ? undefined : CONDITION[view].means}
         />
       }
-      panel={open && <MaterialPanel key={open} n={open} months={months} revision={plan.revision} onStop={stop} onClose={() => set({ open: null })} />}
+      panel={open && <MaterialPanel key={open} n={open} months={months} revision={plan.revision} onStop={onStop} onClose={() => set({ open: null })} />}
     />
   );
 }

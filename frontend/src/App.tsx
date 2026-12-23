@@ -1,7 +1,7 @@
 import { Boxes, CircleUserRound, Database, KeyRound, LogOut, Moon, Sun, SunMoon } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, useCallback, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
+import { Component, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { ApiError, get, me, signIn, signOut, type Data, type Materials, type User } from "./api";
 import { useLoad, useWhileSeen } from "./hooks";
@@ -97,14 +97,13 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
   const [searching, setSearching] = useState(false);
   const [password, setPassword] = useState(false);
 
-  const stop = useCallback(
-    (e: ApiError) => {
-      if (e.code === "sign_in" || e.code === "new_password") me().then(onUser, () => undefined);
-    },
-    [onUser],
-  );
-  const plan = useLoad<Data>("/api/data", stop);
+  const whoIsIt = (e: ApiError) => {
+    if (e.code === "sign_in" || e.code === "new_password") me().then(onUser, () => undefined);
+  };
+  const plan = useLoad<Data>("/api/data", whoIsIt);
   const { again } = plan;
+  /** What every page does with an answer that says: not you, or not this plan any more. */
+  const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
   const revision = plan.data?.revision;
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
@@ -169,7 +168,7 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
       {plan.data ? (
         <Routes>
           <Route path="/" element={<Navigate to="/materials" replace />} />
-          <Route path="/materials" element={<MaterialsView plan={plan.data} onStop={stop} onStale={again} />} />
+          <Route path="/materials" element={<MaterialsView plan={plan.data} onStop={stop} />} />
           <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} />} />
           <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
         </Routes>

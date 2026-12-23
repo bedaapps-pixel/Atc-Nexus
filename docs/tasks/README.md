@@ -20,8 +20,8 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T012](T012-one-upload.md) | A refused upload does not come back | Done | Before: the refused files stood on the page again after better ones were published. After: one place for an upload, held by the database too. |
 | [T013](T013-finding-in-its-file.md) | A finding names the file and the order it stands in | Done | Before: both faults named the stock file and no order. After: the orders file, the row and the number. |
 | [T014](T014-dead-worker.md) | A release with a dead worker is a failed release | Done | Before: a worker that ends at once passed, because the one before it was seen a moment ago. After: it stops the start. |
-| [T015](T015-plan-changed.md) | When the plan changed, every page reads it again | Ready | |
-| [T016](T016-excel-is-the-screen.md) | The Excel file holds the rows on the screen | Waits for T015 | |
+| [T015](T015-plan-changed.md) | When the plan changed, every page reads it again | Done | Before: the Data page said that the plan had been read again, and had not read it. After: every page reads it. |
+| [T016](T016-excel-is-the-screen.md) | The Excel file holds the rows on the screen | Ready | |
 | [T017](T017-one-search.md) | One search, also on a phone | Waits for T016 | |
 | [T018](T018-simplify.md) | Simpler code, the same behaviour and figures | Waits for T017 | |
 | [T019](T019-review.md) | Someone who did not build it looks for what is wrong | Waits for T018 | |
