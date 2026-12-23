@@ -17,7 +17,7 @@ Both are made of Hadi's parts (`hadi-ui`, vendored). What stands between the par
 
 ## Data
 
-Upload, preview, publish; what was found in the files; the earlier plans. A count stands at Data in the menu while an upload waits.
+Upload, preview, publish; what was found in the files, and before publishing what was found in the new ones beside it; the other plans. A count stands at Data in the menu while an upload waits.
 
 ## The words
 
@@ -26,8 +26,7 @@ States, actions and faults are in `frontend/src/words.ts`. The sentences of the 
 | Word | Means |
 |---|---|
 | Runs short | A month ends below zero |
-| Hangs on a late delivery | Enough only if an overdue delivery without a new date still comes |
-| Waits for a delivery | Enough by the end of each month, but not on the day an order starts |
+| Waits for a delivery | Enough in all, but not without a delivery that is late: it comes after an order starts, or is overdue without a new date |
 | To check | The files do not agree, or something in them could not be read |
 | Usable | On hand less the quality hold, never below zero |
 

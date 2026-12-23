@@ -11,7 +11,7 @@ The preview did not show what was found in the new files. Some words meant two t
 `pages.test.tsx`, `nexus.spec.ts`, the pictures
 
 ## Built
-Before: of the 18 new tests of the pages, 17 fail on the version before. After: all pass. The browser test now measures every head of every table on every picture, also in the panels and on the phone, and works on 1,200 made-up materials with long codes at 1280, 1440 and 1920.
+Before: of the 18 new tests of the pages, 14 fail on the version before; the other four hold what T036 put right and the age of the files (P11), which had no test. After: all pass. The browser test now measures every head of every table on every picture, also in the panels and on the phone, and works on 1,200 made-up materials with long codes at 1280, 1440 and 1920.
 
 What was found in the new files stands under the preview, with its lines, beside what the plan in use has. The preview counts in the groups of the tabs. One name for each thing: “Drop the upload”, “Usable”, “Waits for a delivery”.
 

@@ -21,11 +21,12 @@
 | Simplified, tests again | Yes: 42 findings, no figure moved, 8 defects found on the way |
 | Read by someone who did not build it | Yes: 38 findings, all repaired |
 | Looked at for safety | Yes: one of medium weight, repaired |
-| Table of every promise against its test, by someone who did not build it | `check-1.md` |
+| Table of every promise against its test, by someone who did not build it | `check-1-figures.md`, `check-1-pages.md`: not ready at first; T035 to T041 |
 | Backup restored once | Yes, on made-up data in the checks |
 
 ## Left over, on purpose
 
+- The filter of “Short from” says “1 Feb 2030” where the cell says “Feb”: a column gives one value for sorting and for its filter. Proposed to Hadi.
 - The sentences of the pages in one place, so that Arabic can be added: before the first Arabic page.
 - A temporary password that ends by itself: with the accounts, piece 4.
 - The table's own bar and the filters in one row: proposed to Hadi, not built here.

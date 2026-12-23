@@ -25,10 +25,24 @@ Found by the look at safety: every account could publish. The rule was in the pl
 
 Found by testing the tests: 43 of 132 small faults put into the calculation were noticed by no test. The calculation was right at each of them.
 
+Found by the check of the whole piece, by two readers who built none of it (`check-1-figures.md`, `check-1-pages.md`; T035 to T039): 9 and 15 findings, two of them heavy. They said “not ready”, after I had said it was done.
+
+| Defect | Should have been caught by |
+|---|---|
+| A release that is cut off leaves Nexus down, and nobody is told | The task of the release. It played failures, and never an interruption. Now it is cut off at each of its steps |
+| A full disk could empty the file with the secrets | The same list of awkward cases: “the disk is full” was not on it |
+| Before publishing nobody saw what was found in the new files | Reading the plan line by line. Page 5 of the specification says “warnings”; my line P3 did not |
+| Two of the four measures of a shortage were not given. The tests worked them out themselves and so passed whatever the program did | A test has to ask the program. A figure worked out inside a test proves nothing |
+| Every overdue delivery was to be asked about, and 67 were not. I had seen it in the comparison, and written it into a comment of the tool only | A difference goes to the document with its rule, or it is a defect |
+| Unknown shown as 0, in two places | The rule stood in the plan. It was repaired for deliveries (T024) and not looked for anywhere else: when a fault is found, look for its brothers |
+| 22 of 29 faults in the server and the Excel file noticed by no test | I had tested the tests of the calculation only |
+| Cut headings, again, in the panel. The test looked at the large table alone | The same: look for its brothers |
+| Sentences untrue in a state I had not looked at | A table of the states of each page, before the sentences are written |
+
 ## What I did wrong as the builder
 
 - Piece 1 was built in one go, without a list of tasks. The method asks for one. The owner noticed.
-- `build-line` and `arrange-screens` of the method were opened only after the pages were written; `plan-app` and `plan-system` were not opened. `hadi` and `hadi-look` were read at the start.
+- `build-line` and `arrange-screens` of the method were opened only after the pages were written, and `arrange-screens` again, whole, only before T038; `plan-app` and `plan-system` were not opened. `hadi` and `hadi-look` were read at the start.
 - No drawing was shown before the code.
 - Twice a task was recorded while a test was red, because the script that ran them did not stop. It does now.
 - The tests on the server read a setting from my own shell and passed or failed with it. The tests now set it themselves.

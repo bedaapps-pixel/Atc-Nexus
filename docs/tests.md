@@ -1,6 +1,6 @@
 # The test sheet of piece 1
 
-What stands here is what the builder ran. Who did not build it fills `check-1.md`: every promise and scenario, what was expected and what was seen.
+What stands here is what the builder ran. Those who did not build it wrote `check-1-figures.md` and `check-1-pages.md`: every promise and scenario, what was expected and what was seen. What they found is T035 to T041; the state after the repairs is in `docs/review`.
 
 ## Start a trial copy from nothing
 
@@ -24,6 +24,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/e2e/nexus.spec.ts` | The whole, in a browser: 1440 wide, light and dark, a phone, readable by WCAG 2.2 AA | the job `whole` of the checks |
+| `python -m tools.sample FOLDER DATE 1200` | A plant of made-up size: 1,200 materials, long names | in `backend` |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh` | Releases that go wrong, a dead worker, a backup that brings all back | `scripts/…`, the last two after `try.sh` |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
@@ -105,7 +106,7 @@ P is the line in `product.md`.
 | Where | What to do | What must be seen | P |
 |---|---|---|---|
 | Sign-in | A wrong name; a wrong password | One and the same sentence for both | P10 |
-| Sign-in | Ten wrong passwords | “Too many tries”, a quarter of an hour | P10 |
+| Sign-in | Five wrong passwords for one name | “Too many tries”, a quarter of an hour | P10 |
 | First sign-in | The new password equal to the old one; two that differ; a short one | Each is refused with its reason | P10 |
 | Account, in the menu | Light, Dark, As the computer | The whole page follows; it stays after a reload | P13 |
 | | Search; Change my password; Sign out | The search; the form; the sign-in, and nothing of the plan is left with Back | P10 |
@@ -116,17 +117,18 @@ P is the line in `product.md`.
 | | All categories; 3, 6, 9, 12 months | The address changes, a reload keeps it. A longer period changes no month before it | P7 |
 | | A column: sort, filter, wider, hide, move; Views | After a reload widths and order stay, sorting and filter are gone, unless kept as a view | P7 |
 | | Export | The file has the rows, the order and the count of the screen; `Report notes` says of which day, plan and filter | P9 |
-| | Row, arrow keys, Enter, Ctrl C | The panel; the cell is copied | P7 |
-| | − 100 % +, full screen | The table alone changes | P13 |
+| | The code of a material; arrow keys, Enter, Ctrl C | The panel; the cell is copied | P7 |
+| | − 100 % +; the button beside it | The table alone changes; it takes the whole width | P13 |
 | Panel of a material | Read it from top to bottom | Opening + deliveries − needs is the balance, for each month. What an action says is the sum of its steps | P8 |
 | | The four figures that open a sum; the orders; the deliveries; the cross; Back | Each closes and opens; Back closes the panel once | P8 |
 | Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages | P11 |
 | | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
 | | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
-| | Preview: Drop it; Publish the new plan | The plan in use stays; the new one is on the pages at once | P3, P4 |
-| | What was found: open each line | The rows of the file, with their numbers | P2 |
-| | Earlier plans: Use again, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |
-| Two windows | Publish in one | The other says that the plan changed, and shows the new one | P4 |
+| | Preview: Drop the upload; Publish the new plan | The plan in use stays; the new one is on the pages at once | P3, P4 |
+| | What was found: open each line, before publishing and after | The rows of the file, with their numbers. Before publishing: those of the new files, beside the count of the plan in use | P2, P3 |
+| | Correct a refused file under its own name, choose it once more | It takes the place of the old one | P1 |
+| | Other plans: Use this plan, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |
+| Two windows | Publish in one | The other says that somebody changed the plan, and shows the new one | P4 |
 | Phone | Materials, a material, the search, an upload | Nothing moves sideways but the table; code, month and what to do are in sight | P14 |
 
 ## What must be refused

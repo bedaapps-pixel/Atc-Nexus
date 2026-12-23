@@ -16,6 +16,10 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | Deliveries and the stock report's “Incoming” may differ by 0.001 (C43). More deliveries: whoever hangs on one is to check. Fewer: whoever is short, late or waits for an overdue one | |
 | One state for a line: data issue, short, late, covered, ready; the order takes the most severe (p12) | |
 | The balance of a month = the one before + deliveries usable in it − what its orders need. The first month also holds what is older | Pages 15 and 16 |
+| Four measures of what is missing (p11), all given: at the Start of the order, at the end of the month for its own orders, the balance carried on, and what no delivery covers | Stock 2 left of 10, 7 needed, 5 usable two days later: 5, 0, 0, 0 |
+| The day to ask a supplier for is the last one that is usable by the Start, never before today (p14) | Start 5 December: 4 December. Read on the 5th: “as soon as possible” |
+| Every overdue delivery is asked about, also one that no order needs yet (p14) | |
+| What cannot be known is a dash, never 0 (A40): the balance of a material whose lines cannot be read, the shares of a line whose material has a fault | |
 | Nothing is rounded before it is shown (C46) | 1.024 + 1.024 is shown as 2.05 |
 
 Decided by the owner: the difference in both directions, six months and up to twelve (19 December); lines that miss something are marked (23 December).
