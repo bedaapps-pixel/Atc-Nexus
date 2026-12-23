@@ -11,7 +11,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Toolbar } from "@/components/ui/toolbar";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { SearchBox, Toggle } from "@/features/planning/parts";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { ApiError } from "@/lib/api";
@@ -153,7 +153,7 @@ export function UsersPage() {
           <span className="num ml-auto text-xs text-muted">{rows.length} of {users.data?.length ?? 0}</span>
         </Toolbar>
         {users.isPending ? (
-          <Spinner />
+          <Loading />
         ) : users.isError ? (
           <ErrorState message={(users.error as Error).message} onRetry={() => users.refetch()} />
         ) : (

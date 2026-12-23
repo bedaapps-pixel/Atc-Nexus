@@ -1,13 +1,16 @@
-import { AlertTriangle, Inbox, Loader2 } from "lucide-react";
+import { AlertTriangle, Inbox } from "lucide-react";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
-export function Spinner({ label = "Loading", className }: { label?: string; className?: string }) {
+const LINES = ["72%", "88%", "64%", "80%", "58%"];
+
+/** Quiet lines where the content will stand. A label says what takes a moment. */
+export function Loading({ label, className }: { label?: string; className?: string }) {
   return (
-    <div role="status" className={cn("flex items-center justify-center gap-2 p-8 text-sm text-muted", className)}>
-      <Loader2 className="size-4 animate-spin" aria-hidden />
-      {label}…
+    <div role="status" className={cn("hd-loading w-full content-start px-4 py-5 md:px-5", className)}>
+      <span className={cn("text-[13px] text-muted", !label && "sr-only")}>{label ?? "Loading"}…</span>
+      {LINES.map((width) => <i key={width} style={{ width }} aria-hidden />)}
     </div>
   );
 }

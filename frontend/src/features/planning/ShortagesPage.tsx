@@ -3,13 +3,14 @@ import { Link } from "react-router";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { StatFilter } from "@/components/ui/stat-filter";
-import { EmptyState, Spinner } from "@/components/ui/states";
+import { EmptyState, Loading } from "@/components/ui/states";
 import { ACTION_LABEL } from "@/features/datacenter/api";
 import { ExportButton } from "@/features/reports/ExportButton";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDate, formatQty } from "@/lib/format";
 import { type Action, materialKey, ORIGINS, PAGE_SIZE, type Paged, type PeriodHeader, rangeOf, type ShortageRow, useFacets, useFilters, usePlan, withNone } from "./api";
 import { useIsOpen, usePanel } from "./panel";
+import { ACTION_MEANING } from "./meanings";
 import { ActionBadge, FilterBar, MaterialCell, OrderLinks, periodColumns, PlanError, QtyText, RangePicker, ReceiptsLink, SearchBox, Toggle } from "./parts";
 
 const MORE = ["category", "group", "sec", "supplier", "origin", "excluded"];
@@ -70,7 +71,7 @@ export function ShortagesPage() {
       <PageHeader description="Materials that need action in the selected period. Quantities are plant-wide even when you filter by order." actions={<ExportButton report="shortages" period={range} sort={sort} filters={filters.pick(KEYS)} />} />
       <StatFilter
         label="Filter by action"
-        options={(Object.keys(ACTION_LABEL) as Action[]).map((a) => ({ key: a, label: ACTION_LABEL[a]!, count: counts[a] ?? 0 }))}
+        options={(Object.keys(ACTION_LABEL) as Action[]).map((a) => ({ key: a, label: ACTION_LABEL[a]!, count: counts[a] ?? 0, hint: ACTION_MEANING[a].counts }))}
         isOn={(a) => actions.includes(a)}
         onToggle={(a) => filters.set({ action: actions.includes(a) ? actions.filter((x) => x !== a) : [...actions, a] })}
       />
@@ -91,7 +92,7 @@ export function ShortagesPage() {
           <SearchBox label="Search materials" placeholder="Material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} />
         </FilterBar>
-        {list.isPending ? <Spinner label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
+        {list.isPending ? <Loading label="Calculating actions for this period" /> : list.isError ? <PlanError error={list.error} onRetry={() => list.refetch()} /> : (
           <DataGrid
               caption="Shortages"
               storageKey="shortages"

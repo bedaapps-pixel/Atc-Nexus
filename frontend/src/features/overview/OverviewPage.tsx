@@ -1,8 +1,10 @@
 import { Link } from "react-router";
-import { Card, Spinner } from "@/components/ui/states";
+import { Card, Loading } from "@/components/ui/states";
 import { ACTION_LABEL, formatCount, READINESS } from "@/features/datacenter/api";
 import { favoriteUrl, useFavorites } from "@/features/favorites/api";
 import { MOST_ORDERS, rangeOf, type RangeValue, useFilters } from "@/features/planning/api";
+import { Explain } from "@/features/planning/Explain";
+import { ACTION_MEANING, CAUSE_MEANING, type Meaning, ORDER_MEANING, STATUS_MEANING, SUPPLIER_ORDERS } from "@/features/planning/meanings";
 import { usePanel } from "@/features/planning/panel";
 import { ActionBadge, LinkButton, MiniTable, PlanError, QtyButton, QtyText, RangePicker, StatusBadge, StatusIcon } from "@/features/planning/parts";
 import { ExportButton } from "@/features/reports/ExportButton";
@@ -21,11 +23,11 @@ function shareText(share: number): string {
   return `${Math.round(share)}%`;
 }
 
-function Panel({ title, note, children, className }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
+function Panel({ title, note, meaning, children, className }: { title: string; note?: string; meaning?: Meaning; children: React.ReactNode; className?: string }) {
   return (
     <Card className={cn("flex min-w-0 flex-col px-4 py-3", className)}>
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="text-sm font-semibold">{title}</h2>
+      <div className="hd-fig mb-2 flex flex-wrap items-center justify-between gap-x-4 px-0">
+        <span className="flex items-center gap-1"><h2 className="text-sm font-semibold">{title}</h2>{meaning && <Explain label={title} {...meaning} />}</span>
         {note && <p className="text-xs text-muted">{note}</p>}
       </div>
       {children}
@@ -41,11 +43,11 @@ interface Props {
 /** Counted in the snapshot month only, so a later period shows none of it. */
 const OUTSIDE = "Counted in the snapshot month, outside this period";
 
-const STEPS: { label: string; step: string; unit: string; count: (o: Overview) => number; path: string; query: Record<string, string>; snapshotMonth?: boolean }[] = [
-  { label: "Late delivery", step: "Get a new date for what is overdue", unit: "material", count: (o) => o.material_counts.late, path: "/shortages", query: { action: "late" }, snapshotMonth: true },
-  { label: "Purchase required", step: "Buy what neither stock nor deliveries cover", unit: "material", count: (o) => o.material_counts.purchase, path: "/shortages", query: { action: "purchase" } },
-  { label: "Expedite delivery", step: "Ask for an earlier delivery", unit: "material", count: (o) => o.material_counts.expedite, path: "/shortages", query: { action: "expedite" } },
-  { label: "One blocking material", step: "Clear the only material each order waits for", unit: "order", count: (o) => o.one_blocker, path: "/mo-readiness", query: { one_blocker: "1" } },
+const STEPS: { label: string; step: string; unit: string; count: (o: Overview) => number; path: string; query: Record<string, string>; meaning: Meaning; snapshotMonth?: boolean }[] = [
+  { label: "Late delivery", step: "Get a new date for what is overdue", unit: "material", count: (o) => o.material_counts.late, path: "/shortages", query: { action: "late" }, meaning: ACTION_MEANING.late, snapshotMonth: true },
+  { label: "Purchase required", step: "Buy what neither stock nor deliveries cover", unit: "material", count: (o) => o.material_counts.purchase, path: "/shortages", query: { action: "purchase" }, meaning: ACTION_MEANING.purchase },
+  { label: "Expedite delivery", step: "Ask for an earlier delivery", unit: "material", count: (o) => o.material_counts.expedite, path: "/shortages", query: { action: "expedite" }, meaning: ACTION_MEANING.expedite },
+  { label: "One blocking material", step: "Clear the only material each order waits for", unit: "order", count: (o) => o.one_blocker, path: "/mo-readiness", query: { one_blocker: "1" }, meaning: ORDER_MEANING.one_blocker },
 ];
 
 /** The day's work in order. The first step with something to do is marked. */
@@ -55,7 +57,7 @@ function Steps({ data, range }: Props) {
   return (
     <ol aria-label="What to do first" className="hd-steps h-full max-sm:grid-cols-2">
       {steps.map((s, i) => (
-        <li key={s.label} aria-current={s === first ? "step" : undefined} className="block p-0">
+        <li key={s.label} aria-current={s === first ? "step" : undefined} className="hd-fig relative block p-0">
           <Link to={listUrl(s.path, range, s.query)} className="flex size-full flex-col rounded-[inherit] px-4 py-3 hover:bg-text/3">
             <span className="flex items-center justify-between gap-2 text-[13px] font-medium">
               <span><span className="num text-muted" aria-hidden>{i + 1}. </span>{s.label}</span>{" "}
@@ -65,8 +67,9 @@ function Steps({ data, range }: Props) {
               {formatCount(s.value)}{" "}
               <span className="text-xs font-normal tracking-normal text-muted">{s.value === 1 ? s.unit : `${s.unit}s`}</span>
             </span>{" "}
-            <span className="text-xs text-muted">{s.snapshotMonth && range.first > 0 ? OUTSIDE : s.value ? s.step : "Nothing to do now"}</span>
+            <span className="pr-6 text-xs text-muted">{s.snapshotMonth && range.first > 0 ? OUTSIDE : s.value ? s.step : "Nothing to do now"}</span>
           </Link>
+          <Explain label={s.label} {...s.meaning} className="absolute bottom-2 right-2" />
         </li>
       ))}
     </ol>
@@ -79,9 +82,9 @@ function Readiness({ data, range }: Props) {
   const share = (count: number) => shareText(data.orders_total ? (count / data.orders_total) * 100 : 0);
   return (
     <Card className="px-4 py-3">
-      <ul aria-label="Orders by readiness" className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-[13px]">
+      <ul aria-label="Orders by readiness" className="flex flex-wrap items-baseline gap-x-1 gap-y-1 text-[13px]">
         {rows.map((s) => (
-          <li key={s.key} className={cn(s.key === "ready_now" && "flex-1 whitespace-nowrap text-sm max-[93rem]:basis-full")}>
+          <li key={s.key} className={cn("hd-fig flex items-center gap-0.5 px-0", s.key === "ready_now" && "flex-1 whitespace-nowrap text-sm max-[93rem]:basis-full")}>
             <Link to={s.to} className="inline-flex items-center gap-1.5 rounded hover:underline pointer-coarse:min-h-8">
               <StatusIcon status={s.key} />
               {s.key === "ready_now"
@@ -89,6 +92,7 @@ function Readiness({ data, range }: Props) {
                 : <span>{s.label} <b className="num font-semibold">{formatCount(s.count)}</b></span>}{" "}
               <span className="num text-xs text-muted">{share(s.count)}</span>
             </Link>
+            <Explain label={s.label} {...STATUS_MEANING[s.key]} />
           </li>
         ))}
       </ul>
@@ -101,17 +105,18 @@ function Readiness({ data, range }: Props) {
 
 interface TodoProps {
   label: string;
-  hint?: string;
   step: string;
   color: string;
+  meaning: Meaning;
+  note?: string;
   count: number;
   to: string;
 }
 
-function Todo({ label, hint, step, color, count, to }: TodoProps) {
+function Todo({ label, step, color, meaning, note, count, to }: TodoProps) {
   return (
-    <li className="flex flex-1">
-      <Link to={to} title={hint} className="flex min-h-13 flex-1 items-center gap-3 px-4 py-1.5 -outline-offset-2 hover:bg-surface-2">
+    <li className="hd-fig relative flex flex-1 px-0">
+      <Link to={to} className="flex min-h-13 min-w-0 flex-1 items-center gap-3 py-1.5 pl-4 pr-9 -outline-offset-2 hover:bg-surface-2">
         <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ background: count ? color : "var(--border)" }} />
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-medium leading-[18px]">{label}</span>{" "}
@@ -119,6 +124,7 @@ function Todo({ label, hint, step, color, count, to }: TodoProps) {
         </span>{" "}
         <span className={cn("num text-[17px] font-semibold", !count && "text-muted")}>{formatCount(count)}</span>
       </Link>
+      <Explain label={label} {...meaning} note={note} className="absolute inset-y-0 right-1.5 my-auto" />
     </li>
   );
 }
@@ -133,7 +139,7 @@ function FollowUp({ data, range }: Props) {
           const count = f.count(data);
           const outside = f.snapshotMonth && range.first > 0;
           const step = outside ? OUTSIDE : count ? f.todo.step : "Nothing to do now";
-          return <Todo key={f.label} label={f.label} hint={f.hint} step={step} color={f.todo.color} count={count} to={f.to(range)} />;
+          return <Todo key={f.label} label={f.label} step={step} color={f.todo.color} meaning={f.todo.meaning} count={count} to={f.to(range)} />;
         })}
       </ul>
       {data.causes.length > 0 && (
@@ -142,7 +148,8 @@ function FollowUp({ data, range }: Props) {
           <ul aria-label="Data issue orders, by cause" className="-mx-4 flex flex-1 flex-col divide-y divide-border border-t border-border">
             {data.causes.map((c) => (
               <Todo key={c.key} label={c.label} step={c.next_step} color="var(--fill-issue)" count={c.count} to={listUrl("/mo-readiness", range, { status: "data_issue", cause: c.key })}
-                hint={c.also_blocked ? `${formatCount(c.also_blocked)} of these orders also wait for material that is short or late` : undefined} />
+                meaning={CAUSE_MEANING[c.key] ?? { counts: c.next_step }}
+                note={c.also_blocked ? `${formatCount(c.also_blocked)} of these orders also wait for material that is short or late.` : undefined} />
             ))}
           </ul>
         </>
@@ -202,7 +209,7 @@ function Suppliers({ data, range }: Props) {
   const none = range.first > 0 ? "Overdue deliveries are counted in the snapshot month, which is not in this period." : "No overdue deliveries in this period.";
   const chase = (origin: string, action: "late" | "expedite", count: number) => <Link className="link" to={listUrl("/procurement", range, { origin, action })} aria-label={`${origin}, ${action}: ${count}`}>{formatCount(count)}</Link>;
   return (
-    <Panel title="Overdue suppliers" note="By waiting orders" className="@container h-full">
+    <Panel title="Overdue suppliers" note="By waiting orders" meaning={SUPPLIER_ORDERS} className="@container h-full">
       {top.length === 0 ? <p className="text-[13px] text-muted">{none}</p> : (
         <ol className="-mx-2 grid flex-1 auto-rows-fr @2xl:grid-cols-2 @5xl:grid-cols-4">
           {top.map((s) => (
@@ -268,7 +275,7 @@ export function OverviewPage() {
           </div>
         </div>
       </div>
-      {query.isPending ? <Spinner label="Calculating this period" /> : !data ? <PlanError error={query.error} onRetry={() => query.refetch()} /> : (
+      {query.isPending ? <Loading label="Calculating this period" /> : !data ? <PlanError error={query.error} onRetry={() => query.refetch()} /> : (
         <div {...busy} className={cn("flex flex-1 flex-col gap-3", busy.className)}>
           <Readiness data={data} range={range} />
           <div className="grid gap-3 lg:grid-cols-2 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_19rem] min-[93rem]:grid-cols-[minmax(0,1fr)_20rem_19rem] min-[112.5rem]:grid-cols-[minmax(0,1fr)_22rem_22rem]">

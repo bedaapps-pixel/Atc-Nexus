@@ -86,6 +86,22 @@ describe("Overview", () => {
     expect(steps[0]).toHaveTextContent("Counted in the snapshot month, outside this period");
   });
 
+  it("says what a number counts without opening its list", async () => {
+    serve();
+    const { router } = renderApp("/");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "What this counts: Purchase required" }));
+    const card = await screen.findByRole("dialog", { name: "What this counts: Purchase required" });
+    expect(card).toHaveTextContent("neither stock nor open receipts cover");
+    expect(card).toHaveTextContent("Source: Odoo exports of 16 Dec 2026");
+    expect(router.state.location.pathname).toBe("/");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "What this counts: Purchase required" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "What this counts: Delivery date not confirmed" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("2 of these orders also wait for material that is short or late.");
+  });
+
   it("splits the data issue orders by cause, each with its own next step", async () => {
     serve();
     renderApp("/?last=2");

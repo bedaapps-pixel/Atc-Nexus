@@ -1,5 +1,11 @@
 # Release Notes
 
+## Hadi 0.5.1
+- The look follows the newest Hadi: rounder corners, softer shadows, a blurred ground behind dialogs, and a menu on the ground of the page with the open page raised. Movement is short, and there is none when the computer asks for less.
+- **Every count on the Overview explains itself**: rest the mouse on the sign beside it, or press it, to read what it counts, the rule and the source. The counts above the tables of Material Plan, MO Readiness and Shortage Analysis have the same words as a hint.
+- While a screen loads, quiet lines stand where the rows will be.
+- No change to figures, order of rows, addresses or files.
+
 ## The order of the screens
 - **Overview** starts with four steps: late delivery, purchase required, expedite delivery and one blocking material. The first one with something to do is marked. One line then says how many orders are ready and what holds the others. Each number stands once, and no number or link was removed.
 - **Menu**: ten entries instead of seventeen, the day's work first and data and administration below a line. The other pages stand under the entry they belong to: Overlap Review under MO Readiness, Team Tasks under My Tasks, Saved Reports under Reports, Data Quality, Global Exclusions and Snapshot History under Data Center, Activity Log under Users & Permissions. Addresses, favorites and `Ctrl+K` are unchanged.

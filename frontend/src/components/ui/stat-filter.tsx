@@ -4,6 +4,8 @@ export interface StatOption {
   /** Undefined while it is not known yet. */
   count: number | undefined;
   icon?: React.ReactNode;
+  /** What it counts. */
+  hint?: string;
 }
 
 interface StatFilterProps {
@@ -26,6 +28,7 @@ export function StatFilter({ label, lead, options, isOn, onToggle }: StatFilterP
             key={o.key}
             type="button"
             aria-pressed={isOn(o.key)}
+            title={o.hint}
             onClick={() => onToggle(o.key)}
           >
             {o.icon}

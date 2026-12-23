@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { StatFilter } from "@/components/ui/stat-filter";
-import { EmptyState, Spinner } from "@/components/ui/states";
+import { EmptyState, Loading } from "@/components/ui/states";
 import { formatCount, READINESS } from "@/features/datacenter/api";
 import { listUrl, type StatusCounts } from "@/features/overview/api";
 import { ExportButton } from "@/features/reports/ExportButton";
@@ -14,6 +14,7 @@ import { formatDate, formatQty } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type Action, type Cause, type LastMissing, MOST_ORDERS, type OrderRow, PAGE_SIZE, type Paged, rangeOf, useFacets, useFilters, usePlan, withNone } from "./api";
 import { useIsOpen, usePanel } from "./panel";
+import { STATUS_MEANING } from "./meanings";
 import { FilterBar, LinkButton, PlanError, QtyText, RangePicker, SearchBox, StatusBadge, StatusIcon, Toggle } from "./parts";
 
 const MISSING_KIND = { shortage: { label: "Shortage", tone: "danger" }, timing: { label: "Late supply", tone: "warning" }, uncertain: { label: "Uncertain data", tone: "unknown" } } as const;
@@ -108,7 +109,7 @@ export function ReadinessPage() {
       <PageHeader description="Which open orders have their materials. Machine, labour and capacity are not evaluated." actions={<ExportButton report={oneBlocker ? "last-missing" : "mo-readiness"} period={range} sort={sort} filters={filters.pick(oneBlocker ? KEYS.filter((k) => k !== "one_blocker") : KEYS)} />} />
       <StatFilter
         label="Filter by readiness"
-        options={READINESS.map((r) => ({ key: r.key, label: r.label, count: counts[r.key] ?? 0, icon: <StatusIcon status={r.key} /> }))}
+        options={READINESS.map((r) => ({ key: r.key, label: r.label, count: counts[r.key] ?? 0, icon: <StatusIcon status={r.key} />, hint: STATUS_MEANING[r.key].counts }))}
         isOn={(key) => statuses.includes(key)}
         // A cause splits one status, so it leaves when the statuses change.
         onToggle={(key) => filters.set({ status: statuses.includes(key) ? statuses.filter((x) => x !== key) : [...statuses, key], cause: null })}
@@ -141,7 +142,7 @@ export function ReadinessPage() {
           <SearchBox label="Search orders" placeholder="Order or product" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
           <RangePicker range={range} filters={filters} granularity={false} />
         </FilterBar>
-        {orders.isPending ? <Spinner /> : orders.isError ? <PlanError error={orders.error} onRetry={() => orders.refetch()} /> : (
+        {orders.isPending ? <Loading /> : orders.isError ? <PlanError error={orders.error} onRetry={() => orders.refetch()} /> : (
           <DataGrid
             caption="Manufacturing orders"
             key={oneBlocker ? "one" : "all"}

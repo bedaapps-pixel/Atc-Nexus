@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Lock, type LucideIcon, Monitor, Moon, Rows2, Rows4, Sun } from "lucide-react";
 import { useMe } from "@/auth/session";
 import type { Theme } from "@/auth/types";
-import { Card, ErrorState, Spinner } from "@/components/ui/states";
+import { Card, ErrorState, Loading } from "@/components/ui/states";
 import { PageBody } from "@/layout/Page";
 import { useSaveTheme } from "@/layout/UserMenu";
 import { api } from "@/lib/api";
@@ -86,7 +86,7 @@ export function SettingsPage() {
           )}
         </div>
         {rules.isPending ? (
-          <Spinner />
+          <Loading />
         ) : rules.isError ? (
           <ErrorState message={(rules.error as Error).message} onRetry={() => rules.refetch()} />
         ) : (

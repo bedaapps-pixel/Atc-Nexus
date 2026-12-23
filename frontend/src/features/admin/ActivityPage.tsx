@@ -9,7 +9,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Toolbar } from "@/components/ui/toolbar";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
-import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { PageHeader, Workspace } from "@/layout/Page";
 import { formatDateTime } from "@/lib/format";
 import { type AuditEvent, useAudit } from "./api";
@@ -139,7 +139,7 @@ export function ActivityPage() {
           <DateField label="To" value={filters.to} onChange={(to) => set("to", to)} />
         </Toolbar>
         {audit.isPending ? (
-          <Spinner />
+          <Loading />
         ) : audit.isError ? (
           <ErrorState message={(audit.error as Error).message} onRetry={() => audit.refetch()} />
         ) : (

@@ -1,4 +1,4 @@
-import { Spinner } from "@/components/ui/states";
+import { Loading } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { type RangeValue, type ReceiptLine, usePlan } from "./api";
 import type { PanelEntry } from "./panel";
@@ -7,7 +7,7 @@ import { LinkButton, MiniTable, PlanError, QtyText, ReceiptsLink, UsableDate } f
 /** Open receipt lines of one purchase order or one supplier. */
 export function ReceiptsView({ by, value, range, go }: { by: "po" | "supplier"; value: string; range: RangeValue; go: (entry: PanelEntry) => void }) {
   const q = usePlan<{ count: number; lines: ReceiptLine[] }>("receipts", { [by]: value });
-  if (q.isPending) return <Spinner />;
+  if (q.isPending) return <Loading />;
   if (q.isError) return <PlanError error={q.error} onRetry={() => q.refetch()} />;
   const { count, lines } = q.data;
   const other = by === "po"

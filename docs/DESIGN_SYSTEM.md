@@ -2,7 +2,7 @@
 
 Nexus wears **Hadi**, Beda's own design system, in its `modern` look and compact density. The package is `frontend/vendor/hadi-ui-*.tgz`; `docs/guide.md` and `docs/components.md` inside it are the truth for names. To take a newer version, put its file there and install it.
 
-Nexus has screens of its own, so it imports `hadi-ui/adopt.css`: the tokens and the `hd-*` classes, without scripts. `<html>` carries `class="hd-root" data-profile="modern" data-density="compact"`, and the class `dark` for the dark theme. Hadi stands in the cascade layer `hadi`, under Tailwind's utilities, so a screen can still place a component.
+Nexus has screens of its own, so it imports `hadi-ui/adopt.css`: the tokens and the `hd-*` classes, without scripts. `<html>` carries `class="hd-root" data-density="compact"`, and the class `dark` for the dark theme. Hadi stands in the cascade layer `hadi`, under Tailwind's utilities, so a screen can still place a component.
 
 - **Tokens.** `frontend/src/styles.css` gives Hadi's tokens the names the application uses (`surface`, `muted`, `danger`, …). A component uses those names or an `hd-*` class, never a colour value. A screen is light everywhere or dark everywhere, and paper is always light.
 - **Brand.** `#1a8150`, the green of the company website, which is also Hadi's own. It marks the main button, the open page and the chosen row. The other colours only ever carry a status.
@@ -25,6 +25,7 @@ Archivo, served by the application itself in the file without the width axis, wh
 - One status can have several causes. Then the screen splits the count by cause, in numbers that add up, and gives each cause the next step of the person who can clear it (`causes`). Advice that fits only some of the records is wrong advice.
 - What needs a person comes first. Quantities in different units (KG, M, PC) are never ranked against each other; ties go to the material with more demand lines.
 - Every calculated number opens its sum (`Sum`), and the last line of the sum is the number that was selected.
+- A count says what it counts: on the Overview in a card beside it (`Explain`), above a table in the hint of the count. The words stand once, in `features/planning/meanings.ts`, and follow `BUSINESS_RULES.md`. The sign stands beside the link of the number, never inside it.
 - A number that opens something has a quiet underline (`QUIET`) in the panel and in summaries. In a large table the underline shows on hover and focus only.
 - Details open in the panel, a decision or a short form in a dialog, and a record with an address of its own on a page.
 - A dialog that decides something names the result on its button ("Publish to everyone", not "OK"). When it affects everyone, the focus starts on Cancel, or on a reason that must be typed first, so a stray Enter changes nothing.
@@ -35,6 +36,8 @@ The snapshot date and its age stand in one place: the sidebar, or the bar on a s
 
 ## Layout
 - Sidebar: about ten entries in two blocks, the day's work and, below a line, data and administration. Entries that share a `rail` name in `frontend/src/layout/nav.ts` belong together: the first one the user may open leads, and the others stand under it while one of them is open or after its arrow. Collapsed, the same groups are a rail of named icons.
+- The menu stands on the ground of the page, and the open page is raised.
+- While something loads, quiet lines stand where it will be, with the reason in words when it takes a moment (`Loading`).
 - There is no top bar on a desktop: the page starts at the top edge. The sidebar holds search, notifications, the data on screen (snapshot date and age; revision and publisher on click) and the account. Its marked entry is the page title, so no screen repeats it; only a record, such as one material, shows its own name (`PageHeader record`).
 - Search opens in the middle of the screen with Ctrl+K, on any keyboard layout, or from the sign in the sidebar.
 - Below 1024 px the sidebar is a drawer, and a slim bar (`MobileBar`) opens it, names the page and holds search, notifications and the account.

@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
-import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { Toolbar } from "@/components/ui/toolbar";
 import type { Page } from "@/features/admin/api";
 import { useFilters } from "@/features/planning/api";
@@ -78,7 +78,7 @@ export function ErrorsPage() {
             options={[{ value: "open", label: `Open errors${list.data ? ` (${list.data.open})` : ""}` }, { value: "resolved", label: "Resolved errors" }]}
           />
         </Toolbar>
-        {list.isPending || gone ? <Spinner /> : list.isError ? <ErrorState message={list.error.message} onRetry={() => list.refetch()} /> : (
+        {list.isPending || gone ? <Loading /> : list.isError ? <ErrorState message={list.error.message} onRetry={() => list.refetch()} /> : (
           <DataGrid
             caption="Errors"
             storageKey="errors"
@@ -114,7 +114,7 @@ function Details({ id, onDone }: { id: number; onDone: () => void }) {
   const e = detail.data;
   return (
     <DialogContent title={e?.kind ?? "Error"} description={e ? `${e.source_label}${e.location ? `, ${e.location}` : ""}` : undefined} wide>
-      {detail.isPending ? <Spinner /> : !e ? <ErrorState message={(detail.error as Error).message} onRetry={() => detail.refetch()} /> : (
+      {detail.isPending ? <Loading /> : !e ? <ErrorState message={(detail.error as Error).message} onRetry={() => detail.refetch()} /> : (
         <>
           <p className="mb-4 whitespace-pre-wrap break-words text-sm">{e.message}</p>
           <dl className="space-y-1.5 text-sm">

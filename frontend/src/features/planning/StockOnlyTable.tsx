@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
-import { EmptyState, Spinner } from "@/components/ui/states";
+import { EmptyState, Loading } from "@/components/ui/states";
 import { type Filters, type MaterialRow, materialKey, PAGE_SIZE, type Paged, type RangeValue, usePlan } from "./api";
 import { useIsOpen, usePanel } from "./panel";
 import { MaterialCell, PlanError, QtyText } from "./parts";
@@ -27,7 +27,7 @@ export function StockOnlyTable({ filters, range }: { filters: Filters; range: Ra
     ];
   }, [open, first, last, granularity]);
 
-  if (list.isPending) return <Spinner />;
+  if (list.isPending) return <Loading />;
   if (list.isError) return <PlanError error={list.error} onRetry={() => list.refetch()} />;
   return (
     <DataGrid

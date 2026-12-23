@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Spinner } from "@/components/ui/states";
+import { Loading } from "@/components/ui/states";
 import { formatDate, formatQty } from "@/lib/format";
 import { type OrderDetail, type OrderLine, type RangeValue, usePlan } from "./api";
 import { Notes, sourceText } from "./MaterialView";
@@ -16,7 +16,7 @@ const BLOCKING = new Set(["data_issue", "uncovered_shortage", "late_material"]);
 export function OrderView({ orderRef, range, go }: { orderRef: string; range: RangeValue; go: (entry: PanelEntry) => void }) {
   const [all, setAll] = useState(false);
   const order = usePlan<OrderDetail>("order", { ref: orderRef });
-  if (order.isPending) return <Spinner />;
+  if (order.isPending) return <Loading />;
   if (order.isError) return <PlanError error={order.error} onRetry={() => order.refetch()} />;
   const o = order.data;
   const blocking = o.lines.filter((l) => !l.excluded && BLOCKING.has(l.status));

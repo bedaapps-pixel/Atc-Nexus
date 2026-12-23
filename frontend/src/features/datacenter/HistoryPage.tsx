@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { ScrollRegion } from "@/components/ui/scroll-region";
-import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { Card, EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { StatusIcon } from "@/features/planning/parts";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { type HistoryBatch, READINESS, formatCount, useHistory, useRestore } from "./api";
@@ -20,7 +20,7 @@ export function HistoryPage() {
   const [target, setTarget] = useState<HistoryBatch | null>(null);
   const canRestore = !!me?.capabilities.includes("restore_snapshots");
 
-  if (history.isPending) return <Card><Spinner /></Card>;
+  if (history.isPending) return <Card><Loading /></Card>;
   if (history.isError) return <Card><ErrorState message={(history.error as Error).message} onRetry={() => history.refetch()} /></Card>;
   const { results, activations, revision } = history.data;
 

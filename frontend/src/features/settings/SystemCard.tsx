@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
-import { Card, ErrorState, Spinner } from "@/components/ui/states";
+import { Card, ErrorState, Loading } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { DetailRow } from "./DetailRow";
@@ -42,7 +42,7 @@ export function SystemCard() {
       <h2 className="font-medium">System</h2>
       <p className="mb-3 text-sm text-muted">Shown to administrators.</p>
       {system.isPending ? (
-        <Spinner />
+        <Loading />
       ) : !s ? (
         <ErrorState message={(system.error as Error).message} onRetry={() => system.refetch()} />
       ) : (

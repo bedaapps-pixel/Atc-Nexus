@@ -63,6 +63,8 @@
 - GitHub issue 28, part 1 done: the Hadi look on every screen, from `hadi-ui` 0.3.1 in `frontend/vendor`. The version before it is commit `2d4beac`.
 - Part 2 done: the order of the screens. Overview starts with four steps, the menu has ten entries in two blocks, long filter rows fold. On the 16 December export every link and number of the earlier Overview, Shortage Analysis and Material Plan is still there, with the same rows.
 - Tests: 89 frontend unit, 123-check browser e2e. No backend change.
+- GitHub issue 31 done: Hadi 0.5.1, and a card beside every count on the Overview that says what it counts. The version before it is commit `b4bf7ce`.
+- Tests: 90 frontend unit, 123-check browser e2e. No backend change.
 
 ## Open items
 - Opening a report in Microsoft Excel.

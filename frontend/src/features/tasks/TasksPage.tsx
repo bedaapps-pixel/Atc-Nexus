@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PersonName } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type GridColumn, Pager } from "@/components/ui/data-grid";
-import { EmptyState, ErrorState, Spinner } from "@/components/ui/states";
+import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { useFreshness } from "@/features/datacenter/Freshness";
 import { useFilters } from "@/features/planning/api";
 import { useIsOpen, usePanel } from "@/features/planning/panel";
@@ -75,7 +75,7 @@ export function TasksPage() {
           />
           <SearchBox wide label="Search tasks" placeholder="Title, person, material, order or PO" value={filters.get("search")} onChange={(search) => filters.set({ search })} />
         </Toolbar>
-        {tasks.isPending ? <Spinner /> : tasks.isError ? <ErrorState message={(tasks.error as Error).message} onRetry={() => tasks.refetch()} /> : (
+        {tasks.isPending ? <Loading /> : tasks.isError ? <ErrorState message={(tasks.error as Error).message} onRetry={() => tasks.refetch()} /> : (
           <DataGrid
             caption="Tasks"
             storageKey={view === "completed" ? "tasks-completed" : "tasks"}
