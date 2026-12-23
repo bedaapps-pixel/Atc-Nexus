@@ -107,6 +107,8 @@ def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findi
         return OrderResult(o, Status.NONE, needs)
     status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)
     reasons = sorted({n.reason for n in asked if n.status not in (Status.READY, Status.COVERED)})
+    if any(n.overdue for n in asked) and "date_unconfirmed" not in reasons:
+        reasons.append("date_unconfirmed")  # said apart from what is short as well (p12)
     if lost:
         status, reasons = Status.DATA, ["line_unread", *reasons]
     r = OrderResult(o, status, needs, reasons=reasons)

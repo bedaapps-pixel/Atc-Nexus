@@ -24,7 +24,8 @@ export interface MaterialHead {
   conditions: Condition[];
   actions: Action[];
   shortFrom: string | null;
-  waiting: number;
+  /** None: no line that asks for it can be read. */
+  waiting: number | null;
   opening: number | null;
 }
 export interface MaterialRow extends MaterialHead {
@@ -41,12 +42,14 @@ export interface Materials {
 export interface MonthLine {
   first: string;
   opening: number | null;
-  demand: number;
+  demand: number | null;
   backlog: number;
   incoming: number | null;
   dated: number | null;
   credit: number | null;
   nextMonth: number | null;
+  /** What its own orders still miss at the end of the month. */
+  gap: number | null;
   closing: number | null;
 }
 export type LineStatus = "data" | "short" | "late" | "covered" | "ready";
@@ -57,10 +60,13 @@ export interface NeedLine {
   sec: string;
   product: string;
   qty: number;
-  fromStock: number;
-  fromOverdue: number;
-  fromDated: number;
-  uncovered: number;
+  /** None: the material has a fault, so nothing was given out. */
+  fromStock: number | null;
+  fromOverdue: number | null;
+  fromDated: number | null;
+  uncovered: number | null;
+  /** What is missing on the day it starts. None: also when that day was before the files. */
+  gapAtStart: number | null;
   status: LineStatus;
   reason: string;
   lastUsable: string | null;

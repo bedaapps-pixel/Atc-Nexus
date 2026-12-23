@@ -43,6 +43,7 @@ function Story({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   if (m.fault && m.conditions.includes("enough")) return <p>No order asks for it through the end of {format.month(m.months[m.months.length - 1]?.first)}. {FAULT[m.fault]}</p>;
   if (m.fault) return <Notice tone="unknown">{FAULT[m.fault]}</Notice>;
+  if (m.waiting === null) return <Notice tone="unknown">None of the order lines that ask for it can be read, so what it needs is not known.</Notice>;
   const orders = m.waiting > 0 && ` ${format.count(m.waiting, ORDERS)} ${m.waiting === 1 ? "waits" : "wait"} for it.`;
   const last = m.months[m.months.length - 1];
   if (m.shortFrom)
@@ -63,9 +64,9 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   if (!m.actions.length) return null;
   const u = m.uom;
-  const late = m.receipts.filter((r) => r.overdue && r.serves > 0);
+  const late = m.receipts.filter((r) => r.counted && r.overdue);
   const slow = m.receipts.filter((r) => r.counted && r.late > 0);
-  const first = m.needs.find((n) => n.uncovered > 0);
+  const first = m.needs.find((n) => (n.uncovered ?? 0) > 0);
   const covers = m.actions.find((a) => a.kind === "hold")?.qty;
   const lines: Record<string, ReactNode> = {
     check: (
@@ -75,14 +76,15 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
             The deliveries that count add up to {quantity(m.received)} {u}, and the stock report says {quantity(m.control)} {u} is coming. See in Odoo which is right.
           </span>
         )}
-        {m.unread > 0 && <span>{m.unread} of its order lines have no quantity, unit or start date.</span>}
+        {m.unread > 0 && <span>{m.unread} of its order lines {m.unread === 1 ? "has" : "have"} no quantity, unit or start date.</span>}
         {m.fault && <span>Put it right in Odoo, then upload the files again.</span>}
       </>
     ),
     confirm: late.map((r) => (
       <span key={r.n}>
         Ask {r.supplier || "the supplier"} for a new date of {r.po || r.ref}: {quantity(r.qty)} {u} was due {format.date(r.scheduled)},{" "}
-        {format.count(r.daysOverdue ?? 0, DAYS)} ago.
+        {format.count(r.daysOverdue ?? 0, DAYS)} ago.{" "}
+        {r.serves === 0 ? "No order of these months needs it yet." : r.used < (r.qty ?? 0) ? `The orders of these months use ${quantity(r.used)} ${u} of it.` : ""}
       </span>
     )),
     advance: slow.map((r) => (
@@ -141,7 +143,7 @@ function Months({ m }: { m: MaterialDetail }) {
 /** The balance, with the sum behind it. */
 function Balance({ t, first }: { t: MonthLine; first: boolean }) {
   const { format } = useHadi();
-  if (t.closing === null) return "—";
+  if (t.closing === null || t.demand === null) return "—";
   return (
     <span data-tone={t.closing < 0 ? "danger" : undefined}>
       <Explained
@@ -153,6 +155,7 @@ function Balance({ t, first }: { t: MonthLine; first: boolean }) {
           { label: "Orders that start this month", value: `− ${quantity(t.demand - t.backlog)}` },
           ...(t.backlog ? [{ label: "Orders from before", value: `− ${quantity(t.backlog)}` }] : []),
           { label: "Balance", value: quantity(t.closing) },
+          ...(t.gap ? [{ label: "Still missing for the orders of this month alone", value: quantity(t.gap) }] : []),
         ]}
         rule={
           t.nextMonth
@@ -252,6 +255,7 @@ function Needs({ m }: { m: MaterialDetail }) {
             { label: "From late deliveries, no date yet", value: quantity(n.fromOverdue) },
             { label: n.lastUsable ? `From deliveries, the last on ${format.date(n.lastUsable)}` : "From deliveries", value: quantity(n.fromDated) },
             { label: "Not covered", value: quantity(n.uncovered) },
+            ...(n.gapAtStart !== null ? [{ label: "Missing on the day it starts", value: quantity(n.gapAtStart) }] : []),
           ]}
           rule={m.fault ? FAULT[m.fault] : "The order that starts first is served first, then the lower number."}
         >

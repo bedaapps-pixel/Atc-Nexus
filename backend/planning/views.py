@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_safe
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
-from engine.workbooks import MAX_FILE
+from engine.workbooks import MAX_FILE, REFERENCE
 
 from . import store
 from .excel import materials_book
@@ -155,8 +155,10 @@ def upload(request):
         raise Stop(400, "cutoff", f"The plan in use is of {site.active.cutoff:%d %b %Y}. These files are older.")
     read = [(f.name[:255], content := f.read(), hashlib.sha256(content).hexdigest()) for f in files]
     if site.active and site.active.cutoff == cutoff:
-        same = set(site.active.files.filter(kept=False).values_list("digest", flat=True))
-        if same == {digest for _, _, digest in read}:
+        # The classification may be left out: the one of the plan in use is taken then.
+        in_use = dict(site.active.files.values_list("digest", "role"))
+        sent = {digest for _, _, digest in read}
+        if sent <= in_use.keys() and all(role == REFERENCE for d, role in in_use.items() if d not in sent):
             raise Stop(409, "same", "These files are the plan in use already.")
     try:
         with transaction.atomic():
@@ -264,7 +266,7 @@ def materials(request):
 def material(request, n: int):
     site = active(request.GET.get("revision"))
     months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
-    detail = store.material_detail(site.active, n, months)
+    detail = store.material_detail(site.active, n, months, timezone.localdate())
     if detail is None:
         raise Stop(404, "gone", "This material is not in the plan.")
     return detail

@@ -16,7 +16,7 @@ from typing import Any
 from python_calamine import CalamineError, CalamineWorkbook
 
 from .model import Component, Finding, Inputs, Order, Receipt, Reference, Stock
-from .rules import product_code
+from .rules import OPEN_STATES, is_material, product_code
 
 MAX_FILE = 32 * 1024 * 1024
 MAX_OPENED = 300 * 1024 * 1024
@@ -381,6 +381,8 @@ def _stock(s: Sheet, hold: Sheet, findings: list[Finding]) -> list[Stock]:
         if code in out:
             s.problems.say(f"{s.where(n)}: the material {code} is there twice.")
         out[code] = line
+        if line.incoming is None:  # its deliveries cannot be held against anything (p7)
+            findings.append(Finding("stock_no_incoming", STOCK, n, "", code, line.name))
         if line.on_hand is not None and line.on_hand < 0:  # C29
             findings.append(Finding("stock_negative", STOCK, n, "", code, f"{line.on_hand} {line.uom}"))
     seen: set[str] = set()
@@ -453,9 +455,12 @@ def _references(s: Sheet) -> list[Reference]:
 
 
 def _categories(orders: list[Order], problems: Problems) -> None:
-    """One material stands in one category, or it could be counted in one order and left out in another (p8)."""
+    """One material stands in one category, or it could be counted in one order and left out in another (p8).
+
+    Only what is planned: a closed order asks for nothing, and parts that are made here are never counted.
+    """
     seen: dict[tuple[str, str], str] = {}
-    for o in orders:
-        for c in o.components:
-            if c.code and c.category and seen.setdefault((c.code, c.uom), c.category) != c.category:
-                problems.say(f"{c.code} is in two categories: “{seen[c.code, c.uom]}” and “{c.category}”.")
+    for c in (c for o in orders if o.state in OPEN_STATES for c in o.components if c.code and c.category):
+        first = seen.setdefault((c.code, c.uom), c.category)
+        if first != c.category and (is_material(first) or is_material(c.category)):
+            problems.say(f"{c.code} is in two categories: “{first}” and “{c.category}”.")

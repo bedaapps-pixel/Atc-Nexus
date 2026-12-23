@@ -41,8 +41,8 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T022](T022-documents.md) | The documents, the test sheet and the log of what went wrong | Done | `product.md`, `design.md`, `system.md`, `tests.md`, `release.md`, `hadi.md` and `build-log.md`. Every scenario A1 to A54 and I01 to I10 stands in `tests.md` with its test or the piece it belongs to. |
 | [T034](T034-hold-and-nobody-asks.md) | What a hold would cover, and a material nobody asks for | Done | Before: 20 of 30 holds had another figure than the old results, and one material that nobody asks for stood under “To check”. After: 29 of 30 are the same, the last one with its rule in `docs/compare.md`, and all five actions are compared. Three server tests and two page tests failed before and pass now. |
 | [T035](T035-release-that-is-cut-off.md) | A release may be cut off anywhere | Done | Before: the two readers saw all three on real Docker. After: a release is cut off at each of its calls of docker, ten with a good version and eleven with one that is broken and changes the tables; each time the clock alone ends it with the version that `.env` names. |
-| [T036](T036-figures-that-are-known.md) | What is not known is not zero, and no day in the past | Ready | |
-| [T037](T037-excel-of-page-20.md) | The Excel file of page 20, and tests that hold it | Waits for T036 | |
+| [T036](T036-figures-that-are-known.md) | What is not known is not zero, and no day in the past | Done | Before: 3 of the new tests failed on wrong figures and the fourth on a wrong edge that an old test held in place. After: all pass, and `compare.py` was widened to everything the old results hold: 46 kinds of figures, 111,153 lines, 9,231 orders. |
+| [T037](T037-excel-of-page-20.md) | The Excel file of page 20, and tests that hold it | Ready | |
 | [T038](T038-pages-in-every-state.md) | Every page in every state | Waits for T037 | |
 | [T039](T039-what-the-documents-leave-out.md) | What the documents leave out | Waits for T038 | |
 | [T040](T040-walk-by-the-method.md) | Every page against the method for pages, whole | Waits for T039 | |

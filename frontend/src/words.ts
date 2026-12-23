@@ -90,6 +90,11 @@ export const FINDING: Record<string, { label: string; means: string; matters: bo
   receipt_new_route: { label: "Delivery to another store", means: "It is counted. See that this store is right.", matters: true },
   receipt_not_ready: { label: "Delivery in an unknown state", means: "It is not counted.", matters: true },
   state_unknown: { label: "Order in an unknown state", means: "It is not planned.", matters: true },
+  stock_no_incoming: {
+    label: "Stock without its Incoming figure",
+    means: "Its deliveries are counted, and cannot be held against the stock report.",
+    matters: true,
+  },
   hold_above_stock: { label: "More on hold than in stock", means: "Nothing of it is usable.", matters: true },
   stock_negative: { label: "Stock below zero", means: "It counts as zero.", matters: true },
   receipt_no_code: { label: "Delivery line without a code", means: "It is not counted. Often a service or a one-off.", matters: false },

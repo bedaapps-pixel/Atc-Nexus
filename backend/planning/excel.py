@@ -75,7 +75,7 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         sheet.write_string(r, c + 3, ", ".join(CONDITIONS[k] for k in x.advice.conditions))
         if x.advice.short_from:
             sheet.write_datetime(r, c + 4, x.advice.short_from, day)
-        sheet.write_number(r, c + 5, x.advice.waiting)
+        put(r, c + 5, x.waiting)
         done = dict(x.advice.actions)
         for i, action in enumerate((Action.CONFIRM, Action.ADVANCE, Action.BUY)):
             if q := done.get(action):

@@ -11,7 +11,7 @@ import pytest
 from engine.advice import Action, Condition, advice_of
 from engine.allocate import plan
 from engine.model import Fault, Status
-from engine.months import ledger
+from engine.months import gap_at_start, ledger
 from engine.rules import ask_for, months_from, usable_on
 from engine.workbooks import Refused, read_batch
 from tests.make import (
@@ -49,16 +49,15 @@ def advice(p, code="RM-01", uom="KG", n=6):
     return advice_of(pool(p, code, uom), p.cutoff, n)
 
 
-def gap_at_start(need, cutoff):
-    """Q − S − D(Start): an overdue receipt has no date, so it never closes this one. Unknown for a past Start."""
-    return None if need.start < cutoff else need.qty - need.from_stock - need.dated_by(need.start)
+def missing_at_start(n, cutoff):
+    return gap_at_start(n, n.start, cutoff)
 
 
 def test_a1_a9_original_shortage_stays_after_a_later_receipt():
     p = run([order("MO/1", day(1), 8), order("MO/2", day(2), 7)], [stock(10)], [receipt(5, day(2))])
     first, second = need(p, "MO/1"), need(p, "MO/2")
     assert (first.from_stock, second.from_stock) == (8, 2)
-    assert gap_at_start(second, CUTOFF) == 5
+    assert missing_at_start(second, CUTOFF) == 5
     assert second.from_dated == 5 and second.late == 5 and second.uncovered == 0
     assert result(p, "MO/2").late_days == 1
     assert months(p)[0].closing == 0
@@ -115,7 +114,7 @@ def test_two_orders_with_the_same_number_leave_the_material_unresolved():
 def test_a6_a54_the_day_after_the_schedule():
     p = run([order("MO/1", day(20), 100)], [stock(0)], [receipt(100, day(20))])
     n = need(p, "MO/1")
-    assert gap_at_start(n, CUTOFF) == 100 and n.last_usable == day(21) and result(p, "MO/1").late_days == 1
+    assert missing_at_start(n, CUTOFF) == 100 and n.last_usable == day(21) and result(p, "MO/1").late_days == 1
     assert usable_on(day(17)) == day(18) and usable_on(day(30)) == day(1, 1, 2027)
 
 
@@ -185,7 +184,7 @@ def test_a26_a27_a28_a29_when_a_receipt_can_be_used():
     assert usable_on(day(28, 2, 2027)) == day(1, 3, 2027) and usable_on(day(29, 2, 2028)) == day(1, 3, 2028)
     p = run([order("MO/1", day(1, 3, 2027), 200)], [stock(0)], [receipt(300, day(3, 3, 2027))])
     n = need(p, "MO/1")
-    assert n.last_usable == day(4, 3, 2027) and gap_at_start(n, CUTOFF) == 200
+    assert n.last_usable == day(4, 3, 2027) and missing_at_start(n, CUTOFF) == 200
     march = months(p)[3]
     assert (march.dated, march.gap, march.closing) == (300, 0, 100)
 
@@ -195,7 +194,7 @@ def test_a30_a31_a32_a52_overdue_counts_once_and_promises_no_day():
     p = run([order("MO/1", day(5), 100)], [stock(0)], [receipt(60, date(2026, 11, 20)), on_time])
     n, r = need(p, "MO/1"), result(p, "MO/1")
     assert (n.from_overdue, n.from_dated, n.uncovered) == (60, 40, 0)
-    assert gap_at_start(n, CUTOFF) == 60
+    assert missing_at_start(n, CUTOFF) == 60
     assert (r.status, r.reasons, r.ready, r.late_days) == (Status.DATA, ["date_unconfirmed"], None, None)
     first, january = months(p)[:2]
     assert (first.credit, first.dated, first.closing, january.credit) == (60, 40, 0, 0)
@@ -204,7 +203,7 @@ def test_a30_a31_a32_a52_overdue_counts_once_and_promises_no_day():
     n = need(p, "MO/1")
     assert (n.from_overdue, n.from_dated, n.late) == (0, 100, 60)
     p = run([order("MO/1", day(5), 12)], [stock(0)], [receipt(12, date(2026, 11, 20))])
-    assert months(p)[0].buy == 0 and gap_at_start(need(p, "MO/1"), CUTOFF) == 12
+    assert months(p)[0].buy == 0 and missing_at_start(need(p, "MO/1"), CUTOFF) == 12
 
 
 def test_part_of_it_overdue_and_part_of_it_not_ordered_is_a_shortage():
@@ -232,7 +231,7 @@ def test_a34_a35_what_counts_as_incoming():
 def test_a37_stock_below_zero_is_zero_supply():
     p = run([order("MO/1", day(5), 236)], [stock(-2)], [receipt(10, day(10))])
     n = need(p, "MO/1")
-    assert pool(p).opening == 0 and gap_at_start(n, CUTOFF) == 236 and n.uncovered == 226
+    assert pool(p).opening == 0 and missing_at_start(n, CUTOFF) == 236 and n.uncovered == 226
 
 
 def test_a38_the_parts_order_counts_under_its_parent():
@@ -271,7 +270,7 @@ def test_a41_backlog_is_served_first_and_shown_once():
     p = run(orders, [stock(1000)], cutoff=day(16))
     first = months(p)[0]
     assert (first.demand, first.backlog, first.gap, first.closing) == (1300, 700, 300, -300)
-    assert need(p, "MO/3").from_stock == 300 and gap_at_start(need(p, "MO/1"), p.cutoff) is None
+    assert need(p, "MO/3").from_stock == 300 and missing_at_start(need(p, "MO/1"), p.cutoff) is None
 
 
 def test_a42_an_old_shortage_is_carried_and_not_added_again():
@@ -352,7 +351,7 @@ def test_page_16_one_receipt_serves_orders_at_different_times():
     assert rows == [(40, 0, 0, 0), (16, 0, 4, 0), (0, 0, 32, 0), (0, 4, 0, 4)]
     first = months(p)[0]
     assert (first.gap, first.advance, first.buy) == (4, 36, 4)
-    assert sum(gap_at_start(n, p.cutoff) for n in pool(p).needs) == 40
+    assert sum(missing_at_start(n, p.cutoff) for n in pool(p).needs) == 40
 
 
 def test_page_15_cable_by_month():
@@ -375,7 +374,7 @@ def test_page_41_from_the_files_to_the_answer():
     assert pool(p).opening == 10 and (a.from_stock, b.from_stock) == (8, 2)
     assert [(r.usable, q) for r, q in b.dated] == [(day(7), 4), (day(7), 1)]
     first = months(p)[0]
-    assert gap_at_start(b, CUTOFF) == 5 and (first.gap, first.closing) == (0, 1)
+    assert missing_at_start(b, CUTOFF) == 5 and (first.gap, first.closing) == (0, 1)
     assert advice(p).actions[:1] == [(Action.ADVANCE, 5)] and first.buy == 0 and first.waiting == 1
     assert ask_for(b.start, CUTOFF) == day(4)
     assert result(p, "P/MO/00002").sec == "TEST-01" and result(p, "P/MO/00002").group == "TX"
@@ -591,7 +590,8 @@ def test_t025_enough_means_that_no_order_waits():
 
 def test_t026_nobody_is_asked_for_a_day_that_has_passed():
     assert ask_for(day(10), CUTOFF) == day(9)
-    assert ask_for(day(2), CUTOFF) is None and ask_for(day(20, 11), CUTOFF) is None
+    assert ask_for(day(2), CUTOFF) == day(1)  # the day itself is still a day
+    assert ask_for(day(1), CUTOFF) is None and ask_for(day(20, 11), CUTOFF) is None
     assert ask_for(day(3), CUTOFF) == day(2)
 
 
@@ -889,3 +889,39 @@ def test_edge_an_order_that_asks_for_nothing_has_no_state_of_its_own():
     whole = order("MO/1", day(9), line(0, "WI-1", category="Semi-FG / Winding"), line(1, "RM-02"))
     p = run([whole, part], [stock(0), stock(1, code="RM-02")])
     assert result(p, "MO/1").status is Status.READY and result(p, "MO/2").status is Status.SHORT
+
+
+# ------------------------------------------------------------ T036
+
+
+def test_t036_a_closed_order_or_a_part_made_here_does_not_stop_an_upload():
+    """Page 8 speaks of what is counted together, and neither of them is counted."""
+    other = "Consumables / Tape"
+    closed = [order_row("P/MO/1", day(3), 1), order_row("P/MO/2", day(3), 1, category=other, state="Done")]
+    assert read(fixture(orders=closed))
+    parts = [
+        order_row("P/MO/1", day(3), 1, code="SF-1", category="Semi-FG / A"),
+        order_row("P/MO/2", day(3), 1, code="SF-1", category="Semi-FG / B"),
+    ]
+    assert read(fixture(orders=parts))
+    mixed = [order_row("P/MO/1", day(3), 1), order_row("P/MO/2", day(3), 1, category="Semi-FG / B")]
+    assert "two categories" in refused(fixture(orders=mixed))
+
+
+def test_t036_a_stock_row_without_its_incoming_is_told_about():
+    batch = read(fixture(stock=[stock_row("RM-01", 12, None), stock_row("RM-02", 0, 0)]))
+    assert [(f.kind, f.row, f.code) for f in batch.findings if f.kind == "stock_no_incoming"] == [
+        ("stock_no_incoming", 2, "RM-01")
+    ]
+
+
+def test_t036_an_order_that_is_short_and_waits_for_an_overdue_one_says_both():
+    p = run([order("MO/1", day(5), 10)], [stock(0)], [receipt(4, day(20, 11))])
+    assert result(p, "MO/1").status is Status.SHORT
+    assert result(p, "MO/1").reasons == ["uncovered", "date_unconfirmed"]
+
+
+def test_t036_every_overdue_delivery_is_asked_about_also_when_nobody_needs_it_yet():
+    """Page 14, “Late delivery”: open lots may have no allocation in the period."""
+    p = run([order("MO/1", day(5), 10)], [stock(10)], [receipt(4, day(20, 11))])
+    assert advice(p).conditions == [Condition.ENOUGH] and advice(p).actions == [(Action.CONFIRM, None)]

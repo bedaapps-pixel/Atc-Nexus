@@ -74,8 +74,8 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal |
     actions: list[tuple[Action, Decimal | None]] = []
     if disputed or unread:
         actions.append((Action.CHECK, None))
-    if used > 0:
-        actions.append((Action.CONFIRM, used))
+    if credit > 0:  # every overdue delivery is asked about, also one that no order needs yet (page 14)
+        actions.append((Action.CONFIRM, used or None))
     if not disputed:  # no order to buy or to hurry on figures that do not agree (C43)
         if advance > 0:
             actions.append((Action.ADVANCE, advance))

@@ -75,7 +75,8 @@ def more(n) -> dict:
 # ------------------------------------------------------------ from the files to the page
 
 
-def test_page_41_from_the_upload_to_the_page_and_the_excel_file():
+def test_page_41_from_the_upload_to_the_page_and_the_excel_file(monkeypatch):
+    monkeypatch.setattr("planning.views.timezone.localdate", lambda: date(2026, 12, 1))
     c = person()
     publish(c)
     r = c.get("/api/materials?months=6").json()
@@ -247,6 +248,71 @@ def test_the_classification_is_kept_for_the_next_upload():
     assert send(c, again).json()["code"] == "same"
 
 
+def test_t036_the_files_in_use_are_known_with_and_without_the_classification():
+    c = person()
+    publish(c)
+    without = fixture()
+    del without["reference"]
+    assert send(c, without).json()["code"] == "same" and send(c).json()["code"] == "same"
+    changed = fixture(reference=[{"Odoo_Category": "Finished Good", "Code": "FG-X", "SEC item": "TEST-02"}])
+    assert send(c, changed).status_code == 200
+
+
+def one(c, files, months=6) -> tuple[dict, dict]:
+    """The first material: its line in the list and its details."""
+    publish(c, files)
+    row = next(r for r in c.get(f"/api/materials?months={months}").json()["rows"] if r["code"] == "RM-01")
+    return row, c.get(f"/api/materials/{row['n']}?months={months}").json()
+
+
+def test_t036_the_four_shortages_of_page_11():
+    """10 on hand; 8 on the 3rd, 7 on the 5th, 5 come usable on the 7th: short at Start, not at the end of the month."""
+    c = person()
+    files = fixture(
+        orders=[order_row("P/MO/00001", date(2026, 12, 3), 8), order_row("P/MO/00002", date(2026, 12, 5), 7),
+                order_row("P/MO/00003", date(2027, 1, 5), 4), order_row("P/MO/00000", date(2026, 11, 5), 0.5)],
+        stock=[stock_row("RM-01", 10.5, 5), stock_row("RM-02", 0)],
+        hold=[stock_row("RM-02", 0)],
+        receipts=[receipt_row("IN/01", date(2026, 12, 6), 5)],
+    )  # fmt: skip
+    _, d = one(c, files)
+    assert [(n["order"][-1], n["gapAtStart"], n["uncovered"]) for n in d["needs"]] == [
+        ("0", None, 0), ("1", 0, 0), ("2", 5, 0), ("3", 4, 4),
+    ]  # fmt: skip
+    assert [(m["gap"], m["closing"]) for m in d["months"][:3]] == [(0, 0), (4, -4), (0, -4)]
+
+
+def test_t036_the_day_to_ask_for_is_measured_from_today(monkeypatch):
+    c = person()
+    files = fixture(
+        orders=[order_row("P/MO/00001", date(2026, 12, 9), 5)],
+        stock=[stock_row("RM-01", 0, 5), stock_row("RM-02", 0)],
+        hold=[stock_row("RM-02", 0)],
+        receipts=[receipt_row("IN/01", date(2026, 12, 15), 5)],
+    )
+    for today, asks in ((date(2026, 12, 8), "2026-12-08"), (date(2026, 12, 9), None)):
+        monkeypatch.setattr("planning.views.timezone.localdate", lambda today=today: today)
+        n = next(iter(c.get("/api/materials").json().get("rows", [])), None)
+        d = c.get(f"/api/materials/{n['n']}").json() if n else one(c, files)[1]
+        assert d["receipts"][0]["askFor"] == asks, today
+
+
+def test_t036_what_is_not_known_is_not_zero():
+    c = person()
+    files = fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), None)])
+    row, d = one(c, files)
+    assert row["waiting"] is None and row["balances"][0] is None and row["conditions"] == ["check"]
+    assert d["months"][0]["demand"] is None and d["lowest"] is None
+    r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="")
+    cells = [x.value for x in openpyxl.load_workbook(io.BytesIO(r.content))["Materials"][2]]
+    assert cells.count("unknown") == 13  # need and balance of six months, and who waits
+
+    row, d = one(c, fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), 9, uom="PC")]))
+    assert [d["needs"][0][k] for k in ("qty", "fromStock", "fromOverdue", "fromDated", "uncovered", "gapAtStart")] == [
+        9, None, None, None, None, None,
+    ]  # fmt: skip
+
+
 def test_the_summary_says_what_changes():
     c = person()
     publish(c)
@@ -398,7 +464,7 @@ def test_t010_the_steps_belong_to_the_months_on_the_page():
         d = c.get(f"/api/materials/{n}?months={months}").json()
         does = {a["kind"]: a["qty"] for a in d["actions"]}
         assert sum(r["late"] for r in d["receipts"]) == does.get("advance", 0), months
-        assert sum(r["used"] for r in d["receipts"] if r["overdue"]) == does.get("confirm", 0), months
+        assert sum(r["used"] for r in d["receipts"] if r["overdue"]) == (does.get("confirm") or 0), months
     first = c.get(f"/api/materials/{n}?months=1").json()
     assert [r["serves"] for r in first["receipts"]] == [0, 0, 0]
 

@@ -16,7 +16,7 @@ WAITING = (Status.DATA, Status.SHORT, Status.LATE)
 @dataclass(slots=True)
 class Month:
     first: date
-    demand: Decimal = ZERO
+    demand: Decimal | None = ZERO  # None: no line that asks for it can be read
     backlog: Decimal = ZERO  # the part of the demand whose Start was before the month of the cutoff
     dated: Decimal | None = ZERO  # receipts usable in this month, wanted or not
     credit: Decimal | None = ZERO  # overdue receipts, counted once in the first month, without a date (C24)
@@ -77,6 +77,15 @@ def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
         balance += (m.incoming or ZERO) - m.demand
         m.closing, m.gap = balance, m.gap or ZERO
     return months
+
+
+def gap_at_start(need, start: date, cutoff: date) -> Decimal | None:
+    """Q − S − D(Start), of a need of the calculation or a stored one: what is missing on the day of the Start (p11).
+
+    An overdue receipt has no date, so it never closes this one, and a receipt that comes later does not either.
+    None for a Start that was before the files: what was there on that day is not known.
+    """
+    return None if start < cutoff else need.qty - need.from_stock - (need.from_dated - need.late)
 
 
 def gap_at_month_end(need: Need, first: date) -> Decimal:

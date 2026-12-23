@@ -40,12 +40,15 @@ def usable_on(scheduled: date) -> date:
     return scheduled + timedelta(days=1)
 
 
-def ask_for(start: date, cutoff: date) -> date | None:
-    """The latest schedule that is usable by this Start. None when that day has passed: never ask for it (p14)."""
+def ask_for(start: date, today: date) -> date | None:
+    """The latest schedule that is usable by this Start. None when that day has passed: never ask for it (p14).
+
+    Passed on the day somebody reads it, not on the day of the files: those are up to four days old.
+    """
     day = start - timedelta(days=1)
     while usable_on(day) > start:
         day -= timedelta(days=1)
-    return day if day > cutoff else None
+    return day if day >= today else None
 
 
 def next_month(first: date) -> date:
