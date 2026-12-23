@@ -1,8 +1,8 @@
-import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, Tabs, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, SidePanel, Tabs, useHadi, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { materials, materialsExcel, type ApiError, type Condition, type Data, type MaterialRow } from "../api";
+import { keyOf, materials, materialsExcel, type ApiError, type Condition, type Data, type MaterialRow } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { inList } from "../quantity";
 import { finder } from "../search";
@@ -27,7 +27,7 @@ export function MaterialsView({ plan, onStop }: Props) {
   const text = at.get("q") ?? "";
   const category = at.get("category") ?? "";
   const todo = at.get("do") ?? "";
-  const open = Number(at.get("open")) || null;
+  const open = at.get("open");
 
   const active = plan.published.find((b) => b.inUse);
   const { data, error, busy, again } = useLoad(active ? `${plan.revision} ${months}` : null, () => materials(plan.revision, months), onStop);
@@ -71,9 +71,10 @@ export function MaterialsView({ plan, onStop }: Props) {
     category && `category ${category}`,
     text && `“${text}”`,
   ].filter(Boolean).join(", ");
+  const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const excel = (list: MaterialRow[]) =>
     void act(
-      () => materialsExcel(plan.revision, months, list.map((r) => r.n), shown + (list.length < rows.length ? ", filtered by column" : "")),
+      () => materialsExcel(data?.revision ?? 0, months, list.map((r) => r.n), shown + (list.length < rows.length ? ", filtered by column" : "")),
       () => toast(`${format.count(list.length, MATERIALS)} written to Excel.`),
     );
 
@@ -118,11 +119,10 @@ export function MaterialsView({ plan, onStop }: Props) {
           name="materials"
           columns={columns}
           rows={rows}
-          rowKey={(r) => String(r.n)}
+          rowKey={keyOf}
           noun={MATERIALS}
-          loading={!data && !error}
-          busy={busy}
-          error={error && !data ? { title: "The materials could not be read", body: error.message, onRetry: again } : undefined}
+          loading={busy}
+          error={error && !busy ? { title: "The materials could not be read", body: error.message, onRetry: again } : undefined}
           empty={
             data && data.rows.length > 0 && view === "short" && !text && !category && !todo ? (
               <Empty title={`Nothing runs short in ${months} months`}>See also what waits for a delivery.</Empty>
@@ -130,13 +130,23 @@ export function MaterialsView({ plan, onStop }: Props) {
               <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>Show all materials</Button>} />
             )
           }
-          onOpen={(r) => set({ open: String(r.n) }, !open)}
+          onOpen={(r) => set({ open: keyOf(r) }, !open)}
           onExport={rows.length ? excel : undefined}
-          openKey={open ? String(open) : null}
+          openKey={open}
           note={tab.means ?? "What runs short first comes first, then what the most orders wait for."}
         />
       }
-      panel={open && <MaterialPanel key={open} n={open} months={months} revision={plan.revision} onStop={onStop} onClose={() => set({ open: null })} />}
+      panel={
+        open && data && !busy && !error && (
+          opened ? (
+            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} months={months} revision={data.revision} onStop={onStop} onClose={() => set({ open: null })} />
+          ) : (
+            <SidePanel title={open.split("|")[0]} onClose={() => set({ open: null })} panelKey={open}>
+              <p>{open.split("|")[0]} is not in the plan in use. No open order asks for it.</p>
+            </SidePanel>
+          )
+        )
+      }
     />
   );
 }

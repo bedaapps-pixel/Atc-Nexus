@@ -77,7 +77,7 @@ def test_page_41_from_the_upload_to_the_page_and_the_excel_file():
     c = person()
     publish(c)
     r = c.get("/api/materials?months=6").json()
-    assert r["months"][0] == DAY and len(r["rows"]) == 1
+    assert r["revision"] == 1 and r["months"][0] == DAY and len(r["rows"]) == 1
     row = r["rows"][0]
     assert (row["code"], row["opening"], row["balances"][0], row["waiting"]) == ("RM-01", 10, 1, 1)
     assert row["actions"][0] == {"kind": "advance", "qty": 5} and row["conditions"] == ["wait"]

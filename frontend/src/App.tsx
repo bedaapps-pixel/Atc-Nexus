@@ -3,7 +3,7 @@ import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loa
 import { SignInPage } from "hadi-ui/templates";
 import { Component, useEffect, useEffectEvent, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import { ApiError, get, materials, me, signIn, signOut, type Data, type User } from "./api";
+import { ApiError, get, keyOf, materials, me, signIn, signOut, type Data, type User } from "./api";
 import { useAct, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
 import { finder } from "./search";
@@ -117,7 +117,7 @@ function Frame({ user, theme, onTheme, onUser }: { user: User; theme: Theme; onT
     return rows
       .filter(finder(text))
       .slice(0, 20)
-      .map((r) => ({ id: `m${r.n}`, label: `${r.code}  ${r.name}`, group: "Materials", run: () => void go(`/materials?view=all&open=${r.n}`) }));
+      .map((r) => ({ id: `m${r.n}`, label: `${r.code}  ${r.name}`, group: "Materials", run: () => void go(`/materials?view=all&open=${encodeURIComponent(keyOf(r))}`) }));
   };
 
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [

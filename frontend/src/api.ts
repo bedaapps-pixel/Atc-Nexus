@@ -31,7 +31,10 @@ export interface MaterialRow extends MaterialHead {
   category: string;
   balances: (number | null)[];
 }
+/** What a material is called from one plan to the next. Its number `n` holds only inside one revision (p23). */
+export const keyOf = (m: { code: string; uom: string }) => `${m.code}|${m.uom}`;
 export interface Materials {
+  revision: number;
   months: string[];
   rows: MaterialRow[];
 }

@@ -29,8 +29,8 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T024](T024-nothing-disappears.md) | What is asked for never disappears | Done | Before: all four as the reviewers said. After: a line without a category counts as unread on its material and marks its order; a material whose lines all miss something has its row; a quantity in another unit is “unknown”; a fault does not hide the deliveries. |
 | [T025](T025-enough-is-enough.md) | “Enough” means that no order waits | Done | Before: a material with 5 to bring forward was “Enough”. After: “Waits for a delivery”, with a tab that also holds what hangs on a late one. |
 | [T026](T026-no-day-in-the-past.md) | Nobody is asked for a day that has passed | Done | Before: the day asked for could be long past. After: a day only when it is still to come, and otherwise “as soon as possible, for an order of …”. |
-| [T027](T027-same-material.md) | An address means the same material tomorrow | Ready | |
-| [T028](T028-words.md) | Every sentence is true, and one thing has one name | Waits for T027 | |
+| [T027](T027-same-material.md) | An address means the same material tomorrow | Done | Before: after a plan with one code more, another material stood in the open panel. After: the address holds the code and the unit, a material that is gone says so, and nothing old stands under a period that could not be read. |
+| [T028](T028-words.md) | Every sentence is true, and one thing has one name | Ready | |
 | [T029](T029-files-that-say-what-is-wrong.md) | Files that are refused say what to put right, all at once | Waits for T028 | |
 | [T030](T030-table-that-fits.md) | The table shows what the person came for | Waits for T029 | |
 | [T031](T031-pages-that-keep-up.md) | The pages keep up with the person | Waits for T030 | |

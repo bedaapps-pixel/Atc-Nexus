@@ -253,6 +253,7 @@ def materials(request):
     site = active(request.GET.get("revision"))
     months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
     return {
+        "revision": site.revision,
         "months": months_from(site.active.cutoff, months),
         "rows": store.material_rows(site.active_id, months),
     }

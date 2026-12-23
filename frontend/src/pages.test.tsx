@@ -29,7 +29,7 @@ beforeEach(() => {
   answers = {
     "/api/me": [200, { csrf: "t", user }],
     "/api/data": [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: null, published: [batch], working: true }],
-    "/api/materials": [200, { months, rows: [row, { ...row, n: 2, code: "RM-2", conditions: ["enough"], actions: [], shortFrom: null, waiting: 0, balances: [5, 5, 5, 5, 5, 5] }] }],
+    "/api/materials": [200, { revision: 1, months, rows: [row, { ...row, n: 2, code: "RM-2", conditions: ["enough"], actions: [], shortFrom: null, waiting: 0, balances: [5, 5, 5, 5, 5, 5] }] }],
   };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const [status, body] = answers[url.split("?")[0]!] ?? [404, { code: "missing", message: "Not there." }];
@@ -104,14 +104,14 @@ it("lists what is to be put right in Odoo, the worst first", async () => {
 
 it("T011: does not say that nothing is on its way when a delivery is only too small", async () => {
   answers["/api/materials/1"] = [200, detail];
-  open("/materials?open=1");
+  open("/materials?open=RM-1|KG");
   expect(await screen.findByText(/first order that needs it starts/i)).toBeTruthy();
   expect(screen.queryByText(/No delivery is open/)).toBeNull();
 });
 
 it("T011: speaks of the two reports only when the calculation held its advice back for that", async () => {
   answers["/api/materials/1"] = [200, { ...detail, control: 9, actions: [{ kind: "check", qty: null }], unread: 2 }];
-  open("/materials?open=1");
+  open("/materials?open=RM-1|KG");
   expect(await screen.findByText(/2 of its order lines/)).toBeTruthy();
   expect(screen.queryByText(/the stock report says/)).toBeNull();
 });
@@ -135,13 +135,36 @@ it("T015: reads the plan again on the Data page when somebody else published", a
   expect(await screen.findByText("RM-NEW")).toBeTruthy();
 });
 
-it("T015: reads the plan again on the Materials page when somebody else published", async () => {
+/** The new plan has one code more, so every place in the list has moved. */
+const newPlan = { revision: 2, months, rows: [{ ...row, n: 1, code: "RM-0" }, { ...row, n: 2 }] };
+const details = (n: number) => ({ ...detail, n, code: newPlan.rows[n - 1]!.code, name: `of the new plan, ${newPlan.rows[n - 1]!.code}` });
+
+it("T015, T027: goes on with the same material when somebody else published", async () => {
+  answers["/api/materials/1"] = [200, detail];
   open("/materials");
-  const code = await screen.findByText("RM-1");
-  answers["/api/materials/1"] = [200, { ...detail, code: "RM-1 of the new plan" }];
+  await userEvent.click(await screen.findByText("RM-1"));
+  expect(await screen.findByRole("heading", { name: "RM-1" })).toBeTruthy();
   publishedByAnother();
-  await userEvent.click(code);
-  expect(await screen.findByText("RM-1 of the new plan")).toBeTruthy();
+  answers["/api/materials"] = [200, newPlan];
+  answers["/api/materials/1"] = [200, details(1)];
+  answers["/api/materials/2"] = [200, details(2)];
+  window.dispatchEvent(new Event("focus"));
+  expect(await screen.findByText("of the new plan, RM-1")).toBeTruthy();
+  expect(screen.queryByText("of the new plan, RM-0")).toBeNull();
+});
+
+it("T027: says so when the material of the address is not in the plan", async () => {
+  open("/materials?open=GONE-1|KG");
+  expect(await screen.findByText(/GONE-1.*is not in the plan in use/)).toBeTruthy();
+});
+
+it("T027: shows no old rows under a new period that could not be read", async () => {
+  open("/materials");
+  await screen.findByText("RM-1");
+  answers["/api/materials"] = [500, { code: "fault", message: "Nexus could not do that. Try again." }];
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Period" }), "12");
+  expect(await screen.findByText("The materials could not be read")).toBeTruthy();
+  expect(screen.queryByText("RM-1")).toBeNull();
 });
 
 it("T016: writes to Excel exactly the rows that are on the screen, in their order", async () => {
@@ -178,7 +201,7 @@ it("T017: opens the search on a phone with a press", async () => {
 });
 
 it("T025: a material that orders wait for stands in a tab, and is not called enough", async () => {
-  answers["/api/materials"] = [200, { months, rows: [row, { ...row, n: 2, code: "RM-2", conditions: ["wait"], actions: [{ kind: "advance", qty: 5 }], shortFrom: null }, { ...row, n: 3, code: "RM-3", conditions: ["risk"], shortFrom: null }] }];
+  answers["/api/materials"] = [200, { revision: 1, months, rows: [row, { ...row, n: 2, code: "RM-2", conditions: ["wait"], actions: [{ kind: "advance", qty: 5 }], shortFrom: null }, { ...row, n: 3, code: "RM-3", conditions: ["risk"], shortFrom: null }] }];
   open("/materials?view=wait");
   expect(await screen.findByText("RM-2")).toBeTruthy();
   expect(screen.getByText("RM-3")).toBeTruthy();
@@ -191,7 +214,7 @@ it("T026: asks for a day that is still to come, or as soon as possible", async (
     { ...delivery, n: 2, po: "PO-2", late: 2, lateFor: "2029-12-20", askFor: null },
   ] };
   answers["/api/materials/1"] = [200, advance];
-  open("/materials?open=1");
+  open("/materials?open=RM-1|KG");
   expect(await screen.findByText(/PO-1 by 2 Feb 2030/)).toBeTruthy();
   expect(screen.getByText(/PO-2 as soon as possible, for an order of 20 Dec 2029/)).toBeTruthy();
 });
