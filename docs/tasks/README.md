@@ -24,7 +24,18 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T016](T016-excel-is-the-screen.md) | The Excel file holds the rows on the screen | Done | Before: a table sorted by its orders was written to Excel in the order from before the sorting, and filtered rows stayed in. After: the rows and the order of the screen, and the notes say when a column was filtered. |
 | [T017](T017-one-search.md) | One search, also on a phone | Done | Before: the same words found a material on the page and nothing with Ctrl and K, and a phone had no way to the search. After: one rule, and a button on the small bar. |
 | [T018](T018-simplify.md) | Simpler code, the same behaviour and figures | Done | The same 45 tests of the calculation, 32 of the server and 16 of the pages, and the comparison with the old results: 9,231 orders, 1,669 materials over six months and 111,153 lines, no difference. |
-| [T019](T019-review.md) | Someone who did not build it looks for what is wrong | Ready | |
-| [T020](T020-security.md) | Sign-in, upload and export are looked at for safety | Waits for T019 | |
+| [T019](T019-review.md) | Someone who did not build it looks for what is wrong | Done | Two reviewers who had not built it, one for the calculation and the server, one for the pages and the release: 12 and 26 findings, some of them the same. The arithmetic held: 4,000 made-up plans against a calculation of their own, no difference. |
+| [T023](T023-queue-that-recovers.md) | An upload cannot get stuck, and only a fresh preview is published | Ready | |
+| [T024](T024-nothing-disappears.md) | What is asked for never disappears | Waits for T023 | |
+| [T025](T025-enough-is-enough.md) | “Enough” means that no order waits | Waits for T024 | |
+| [T026](T026-no-day-in-the-past.md) | Nobody is asked for a day that has passed | Waits for T025 | |
+| [T027](T027-same-material.md) | An address means the same material tomorrow | Waits for T026 | |
+| [T028](T028-words.md) | Every sentence is true, and one thing has one name | Waits for T027 | |
+| [T029](T029-files-that-say-what-is-wrong.md) | Files that are refused say what to put right, all at once | Waits for T028 | |
+| [T030](T030-table-that-fits.md) | The table shows what the person came for | Waits for T029 | |
+| [T031](T031-pages-that-keep-up.md) | The pages keep up with the person | Waits for T030 | |
+| [T032](T032-release-that-tells-the-truth.md) | The release tells the truth, and the way back is real | Waits for T031 | |
+| [T033](T033-tests-that-test.md) | The tests test what their names say | Waits for T032 | |
+| [T020](T020-security.md) | Sign-in, upload and export are looked at for safety | Ready | |
 | [T021](T021-release-road.md) | The road to the server, with a key that can only release Nexus | Waits for T020 | |
 | [T022](T022-documents.md) | The documents, the test sheet and the log of what went wrong | Waits for T021 | |

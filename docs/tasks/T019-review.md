@@ -15,4 +15,6 @@ A reviewer that has the specification, the plan and the code, and not the conver
 The log
 
 ## Built
-Not yet.
+Two reviewers who had not built it, one for the calculation and the server, one for the pages and the release: 12 and 26 findings, some of them the same. The arithmetic held: 4,000 made-up plans against a calculation of their own, no difference.
+
+What they found became T023 to T033.
