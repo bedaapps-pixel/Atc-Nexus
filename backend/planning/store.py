@@ -100,11 +100,12 @@ def save(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> None:
     found.write(batch)
 
 
-def add_steps(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> bool:
+def add_steps(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> dict[str, int] | None:
     """The steps of a plan that is published, worked out from its own files. Its figures stay as they are (D004): only
-    the state of an order is put right by R021 and R022. The caller holds the transaction.
+    the state of an order is put right by R021, R022 and R033. The caller holds the transaction. Gives how many orders
+    went from which state to which, as `ready → late`.
 
-    False, and nothing is written: the files give other figures today than those that were published. Steps that speak
+    None, and nothing is written: the files give other figures today than those that were published. Steps that speak
     of one plan do not stand beside the figures of another.
     """
     places = _places(plan)
@@ -119,10 +120,12 @@ def add_steps(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> bool:
             batch.pk, ("n", "material_n", "order_n", "qty", "from_stock", "from_overdue", "from_dated", "uncovered")
         )
     ):
-        return False
+        return None
+    was = dict(Order.objects.filter(batch=batch).values_list("n", "status"))
+    changed = Counter((was[r.order.row], r.status.value) for r in plan.orders if was[r.order.row] != r.status.value)
     orders.put(batch.pk, ("status", "reasons", "ready", "late_days", "step", "alone", "held"))
     found.write(batch)
-    return True
+    return {f"{a} → {b}": n for (a, b), n in sorted(changed.items())}
 
 
 def _places(plan: Plan) -> dict[tuple[str, str], int]:

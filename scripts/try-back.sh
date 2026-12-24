@@ -37,7 +37,7 @@ PYTHONPATH=backend python3 - "$NEXUS_PORT" "$AWAY" <<'PY'
 import datetime, http.client, json, os, re, subprocess, sys, time
 from pathlib import Path
 
-from tools.sample import write
+from tools.sample import MATERIALS, Size, write
 
 PORT, AWAY, PASSWORD, EDGE = int(sys.argv[1]), Path(sys.argv[2]), "Try-Back-2030", "back-of-the-trial"
 FOLDER = {"before": AWAY / "before", "now": Path.cwd()}  # each with its own compose.yaml
@@ -112,7 +112,7 @@ def looked_at():
 def upload(n):
     """Files of their own for each `n`, of a day after those before it. Gives the number of the upload."""
     day = datetime.date.today() - datetime.timedelta(days=30 - n)
-    write(AWAY / str(n), day)
+    write(AWAY / str(n), day, Size(MATERIALS, orders=60))
     body = f'--{EDGE}\r\nContent-Disposition: form-data; name="cutoff"\r\n\r\n{day}\r\n'.encode()
     for f in sorted((AWAY / str(n)).iterdir()):
         body += f'--{EDGE}\r\nContent-Disposition: form-data; name="files"; filename="{f.name}"\r\n\r\n'.encode()
@@ -190,7 +190,8 @@ for n in range(6, 15):
     publish(upload(n))
 compose("restart", "worker")  # it cleans up as soon as it starts
 until("it cleans up: the plans that had steps are deleted", lambda: sql(f"select count(*) from planning_batch where id in ({first}, {second}, {waiting})") == "0", 60)
-wants("rows of theirs are left, as was to be expected", sql(f"select {LEFT}") != "0")
+if not (FOLDER["before"] / "backend/planning/migrations/0002_steps.py").exists():
+    wants("rows of theirs are left, as was to be expected", sql(f"select {LEFT}") != "0")
 seen, kept = page(), plans()
 
 start("now")

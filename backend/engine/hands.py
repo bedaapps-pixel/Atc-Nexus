@@ -162,9 +162,10 @@ def move(of: Sheet, giver: int, receiver: int, material: Key, qty: Decimal) -> M
     before = list(of.pools([material]))
     if before[0].fault:
         raise Refused(Why.FAULT)
-    if qty > (most := sum((n.from_stock for n in gives), ZERO)):
-        raise Refused(Why.HOLDS, most)
-    if qty > (lacks := _lacks(gets)):
+    holds, lacks = sum((n.from_stock for n in gives), ZERO), _lacks(gets)
+    if qty > holds:
+        raise Refused(Why.HOLDS, min(holds, lacks))
+    if qty > lacks:
         raise Refused(Why.LACKS, lacks)
     after = _copy(before[0])
     for row, more in ((giver, -qty), (receiver, qty)):  # an order with two lines of it: in their turn, as always
@@ -176,9 +177,11 @@ def move(of: Sheet, giver: int, receiver: int, material: Key, qty: Decimal) -> M
 
 
 def givers(of: Sheet, receiver: int, material: Key) -> list[Giver]:
-    """Who has this material from stock and waits for something else. Whoever starts last stands first.
+    """Who has this material from stock and waits for something else. Whoever has all of what is missing stands first,
+    and among those whoever starts last.
 
-    They all come before the receiver: as long as it lacks something, nobody after it has any from stock (R004).
+    They all come before the receiver: as long as it lacks something, nobody after it has any from stock (R004). The
+    orders that make its parts are none of them: it waits for these too, so it would gain nothing (R023).
     """
     lacks = _lacks(_own(of.lines([receiver]).get(receiver, ()), material) or [])
     if lacks <= 0:
@@ -188,6 +191,8 @@ def givers(of: Sheet, receiver: int, material: Key) -> list[Giver]:
         for need in pool.needs:
             if need.from_stock > 0 and need.order.row != receiver:
                 holds[need.order.row] += need.from_stock
+    for row in _families(of, [receiver])[receiver]:
+        holds.pop(row.row, None)
     families = _families(of, holds)
     waits = waits_of(holds, families, of.children, of.lines(families), of.faults)
     found = [
@@ -195,7 +200,7 @@ def givers(of: Sheet, receiver: int, material: Key) -> list[Giver]:
         for row, held in holds.items()
         if any(w.need is None or (w.need.component.code, w.need.component.uom) != material for w in waits[row])
     ]
-    return sorted(found, key=lambda g: turn(g.order), reverse=True)
+    return sorted(found, key=lambda g: (g.could_give >= lacks, turn(g.order)), reverse=True)
 
 
 def _own(lines: Iterable[Line], material: Key) -> list[Need] | None:

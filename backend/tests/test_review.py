@@ -299,6 +299,9 @@ def test_t073_a_preview_without_a_classification_is_told_which_one_it_takes():
     publish_over(c, FIVE | NEW, "2026-12-10", waiting)
     said = c.get("/api/data").json()["upload"]["tooOld"]
     assert "with the classification of that plan" in said and "upload the files again with it" in said
+    before.files.filter(role="reference").delete()
+    said = c.get("/api/data").json()["upload"]["tooOld"]
+    assert "can be published, without a classification. If the one of now is right" in said
     assert before.pk != Site.objects.get().active_id
 
 
@@ -345,7 +348,8 @@ def test_t073_after_going_back_the_page_names_the_plan_with_the_other_classifica
 
 
 def test_t073_every_plan_that_was_left_since_the_last_publication_counts():
-    """Not only the one published last: a plan that was used again and left once more can be older than that."""
+    """Not only the one published last: a plan that was used again and left once more can be older than that. An older
+    classification than the one in use is no news."""
     c, reader = person(), person("reader", publish=False)
 
     def use(plan):
@@ -358,9 +362,22 @@ def test_t073_every_plan_that_was_left_since_the_last_publication_counts():
     z = publish(c, FOUR, cutoff="2026-12-01")
     assert c.get("/api/data").json()["otherClassification"] is None  # asked and answered
     assert use(a) is None  # both have the same
-    assert use(b) == "2026-11-20"
+    assert use(b) is None
     assert use(z) == use(a) == "2026-12-10"
     assert reader.get("/api/data").json()["otherClassification"] is None
+
+
+def test_t073_of_several_plans_that_were_left_the_newest_classification_is_named():
+    """The day of 20 December is wrong. The person goes back too far first, then to the plan that was named."""
+    c = person()
+    third = {
+        "reference": fixture(reference=[{"Code": "FG-X", "SEC item": "TEST-03", "Main Product": "TX"}])["reference"]
+    }
+    first, second = publish(c, FIVE, cutoff="2026-12-01"), publish(c, FOUR | NEW, cutoff="2026-12-03")
+    last = publish(c, FOUR | third, cutoff="2026-12-20")
+    for plan, says in (first, "2026-12-20"), (second, "2026-12-20"), (last, None), (first, "2026-12-20"):
+        post(c, f"/api/plans/{plan.pk}/use", revision=Site.objects.get().revision)
+        assert c.get("/api/data").json()["otherClassification"] == says
 
 
 def test_t073_a_plan_that_never_had_a_classification_asks_for_none():

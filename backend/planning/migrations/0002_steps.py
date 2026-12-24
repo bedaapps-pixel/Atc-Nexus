@@ -93,12 +93,8 @@ class Migration(migrations.Migration):
             ],
             options={"constraints": [models.UniqueConstraint(fields=("kind", "about"), name="one_note")]},
         ),
-        migrations.AddField(
-            model_name="batch", name="rules", field=models.SmallIntegerField(db_default=0, default=0)
-        ),
-        migrations.AddField(
-            model_name="batch", name="begun", field=models.PositiveSmallIntegerField(db_default=0, default=0)
-        ),
+        # The orders before the batches: the worker of the version before takes them in this turn when it writes an
+        # upload, and the other way round each would wait for the other.
         migrations.AddField(
             model_name="order", name="step", field=models.CharField(db_default="", default="", max_length=8)
         ),
@@ -109,5 +105,11 @@ class Migration(migrations.Migration):
         migrations.AddIndex(
             model_name="order",
             index=models.Index(condition=models.Q(("step", "")), fields=["batch"], name="order_without_step"),
+        ),
+        migrations.AddField(
+            model_name="batch", name="rules", field=models.SmallIntegerField(db_default=0, default=0)
+        ),
+        migrations.AddField(
+            model_name="batch", name="begun", field=models.PositiveSmallIntegerField(db_default=0, default=0)
         ),
     ]

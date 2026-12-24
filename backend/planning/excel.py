@@ -105,6 +105,8 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
             ("Shown", shown or "All materials"),
             ("Rows", str(len(rows))),
             ("Plan revision", str(site.revision)),
+            # p23. A plan that could not be worked out again stands as the calculation before the first number left it.
+            ("Calculation", f"Version {max(batch.rules, 0)}"),
             ("Published", f"{timezone.localtime(batch.published_at):%d %b %Y %H:%M}"),
             ("Exported", f"{timezone.localtime():%d %b %Y %H:%M} by {user.shown}"),
             ("", ""),

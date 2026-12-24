@@ -113,7 +113,7 @@ def test_t051_the_giver_goes_from_ready_to_buy_and_the_answer_says_so():
 @pytest.mark.parametrize(
     ("qty", "to", "material", "why", "most"),
     [
-        (11, "MO/2", RM, Why.HOLDS, 10),
+        (11, "MO/2", RM, Why.HOLDS, 8),  # it has 10, and more than 8 would be refused again
         (10, "MO/1", RM, Why.SAME_ORDER, None),
         (10, "MO/3", RM, Why.UNIT, None),
         (10, "MO/3", ("RM-01", "M"), Why.UNIT, None),
@@ -284,6 +284,30 @@ def test_t051_givers_come_before_it_have_it_from_stock_and_wait_for_something_el
     assert [(g.order.ref, g.holds, g.could_give) for g in found] == [("MO/2", 9, 8), ("MO/1", 5, 5)]
     assert steps(moving(p, found[0].could_give, "MO/2", "MO/5").receiver) == (Step.BUY, Step.READY)
     assert givers(sheet(p), row(p, "MO/3"), RM) == [] == givers(sheet(p), row(p, "MO/3"), ("ST", "KG"))
+
+
+def test_t051_whoever_has_all_of_it_stands_before_whoever_starts_later():
+    orders = [order("MO/1", day(2), 8, STEEL), order("MO/2", day(3), 1, STEEL), order("MO/3", day(4), 8)]
+    p = run(orders, [stock(9), stock(0, code="ST")])
+    assert [(g.order.ref, g.could_give) for g in givers(sheet(p), row(p, "MO/3"), RM)] == [("MO/1", 8), ("MO/2", 1)]
+
+
+def test_t051_an_order_that_makes_a_part_of_the_receiver_is_no_giver():
+    """The panel needs 10 and so does its frame, which has them and lacks steel: the panel waits for the frame too."""
+    frame = order("MO/2", day(2), 10, STEEL, category="Semi-FG / Frame", product="[FR-1] Frame", source="MO/1")
+    panel = order("MO/1", day(5), line(1, "FR-1", category="Semi-FG / Frame"), 10)
+    other = order("MO/3", day(3), 4, STEEL)
+    p = run([panel, frame, other], [stock(14), stock(0, code="ST")])
+    assert [g.order.ref for g in givers(sheet(p), row(p, "MO/1"), RM)] == ["MO/3"]
+    p = run([panel, frame], [stock(10), stock(0, code="ST")])
+    assert givers(sheet(p), row(p, "MO/1"), RM) == []
+
+
+def test_t051_a_giver_may_wait_for_a_fault_of_its_own_or_for_the_same_code_in_another_unit():
+    unread = order("MO/1", day(2), 5, line(None, "??", category=""))
+    metres = order("MO/2", day(3), 5, line(5, uom="M"))
+    p = run([unread, metres, order("MO/3", day(4), 10)], [stock(10)])
+    assert [g.order.ref for g in givers(sheet(p), row(p, "MO/3"), RM)] == ["MO/2", "MO/1"]
 
 
 # ---------------------------------------------------------------- the rules of the book, on these answers

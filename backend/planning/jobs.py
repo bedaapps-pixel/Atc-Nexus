@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.db.models import Case, When
 from django.utils import timezone
 
@@ -17,12 +17,14 @@ from engine.workbooks import REFERENCE, Refused, Upload, read_batch
 from . import steps, store
 from .models import Batch, Event, SignInTry, Site, SourceFile
 from .sessions import SessionStore
+from .web import note
 
 log = logging.getLogger("nexus.work")
 PREVIEW_LASTS = timedelta(hours=1)  # p5
 PUBLICATIONS_KEPT = 10  # p5
 TRIES = 2
 PLAN_CHANGES = ("published", "used_again")  # the events after which another plan is in use
+FILLING = 2052  # the lock of whoever fills in steps: any number that nothing else uses
 TRIES_AGAIN = 3  # for a plan that is published: its files are not sent again by themselves, so once more
 
 
@@ -96,7 +98,23 @@ def fill_steps() -> bool:
     """Works out the steps of one published plan that has none, the one in use first (D014). True when there was one.
 
     No figure changes, nor the revision: nobody is told that the plan changed, and a preview can still be published.
+    One worker at a time, or two would count each other's work as a try that failed.
     """
+    with connection.cursor() as c:
+        c.execute("select pg_try_advisory_lock(%s)", [FILLING])
+        if not c.fetchone()[0]:
+            return False
+    try:
+        return _fill_steps()
+    finally:
+        try:
+            with connection.cursor() as c:
+                c.execute("select pg_advisory_unlock(%s)", [FILLING])
+        except DatabaseError:
+            connection.close()  # the lock goes with it
+
+
+def _fill_steps() -> bool:
     with transaction.atomic():
         active = Site.objects.values_list("active", flat=True).get(pk=1)
         first = Case(When(pk=active or 0, then=0), default=1)
@@ -111,7 +129,7 @@ def fill_steps() -> bool:
     log.info("working out the steps of plan %s", batch.pk)
     try:
         with transaction.atomic():
-            # Held until the end: no other worker does the same, and `clean_up` leaves it. Publishing and going back do
+            # Held until the end: `clean_up` leaves it. Publishing and going back do
             # not wait for it, they only point to a plan.
             batch = steps.behind().select_for_update(skip_locked=True, no_key=True).filter(pk=batch.pk).first()
             if batch is None:
@@ -120,7 +138,10 @@ def fill_steps() -> bool:
             read, result = _from_files(
                 batch, [f for f in files if not f.kept], next((f for f in files if f.kept), None)
             )
-            if store.add_steps(batch, result, read.inputs.stock):
+            changed = store.add_steps(batch, result, read.inputs.stock)
+            if changed is not None:
+                # Who looks at an old plan later finds why an order in it stands otherwise than when it was published.
+                note("Nexus", "worked_again", str(batch.pk), rules=[batch.rules, steps.RULES], orders=changed)
                 batch.rules, batch.begun = steps.RULES, 0
                 batch.save(update_fields=["rules", "begun"])
                 return True

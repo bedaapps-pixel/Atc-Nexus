@@ -252,6 +252,20 @@ def test_t052_every_late_delivery_is_counted_and_how_many_are_waited_for_r027():
     assert set(near.orders) == {n["3"]} and near.frees == set() and (len(near.deliveries), len(near.waited)) == (4, 1)
 
 
+def test_t052_a_late_delivery_of_a_material_with_a_fault_is_asked_about_and_the_period_ends_with_its_last_day():
+    files = fixture(
+        orders=[order_row("P/MO/00001", date(2026, 12, 31), 5), order_row("P/MO/00002", date(2027, 1, 1), 5)],
+        stock=[stock_row("RM-01", 0, 0), stock_row("RM-02", 0, 0)],
+        hold=[stock_row("RM-01", 0)],
+        receipts=[receipt_row("IN/01", date(2026, 11, 2), 3, code="RM-09")],  # it is not in the stock file
+    )
+    batch = publish(person(), files)
+    of = steps.answers(batch, 1)
+    assert len(of["supplier:Test Vendor"].deliveries) == 1 and not of["supplier:Test Vendor"].orders
+    first = Order.objects.get(batch=batch, ref="P/MO/00001").n
+    assert set(of["buy:RM-01|KG"].orders) == {first} and len(steps.answers(batch, 2)["buy:RM-01|KG"].orders) == 2
+
+
 def test_t052_an_order_without_a_start_is_in_every_period_and_a_fault_frees_nobody():
     batch = publish(person(), late_ones())
     for months in (1, 12):
@@ -280,10 +294,13 @@ def test_t052_a_plan_from_before_gets_its_steps_and_nothing_else_changes(monkeyp
     assert standing(c) == "pending" and c.get("/api/materials?months=12").json() == page
     events = Event.objects.count()
     round_of_the_worker(monkeypatch)
+    said = Event.objects.order_by("-pk").first()  # p23: which calculation, and how many orders stand otherwise now
+    assert (said.who, said.what, said.target) == ("Nexus", "worked_again", str(batch.pk))
+    assert said.detail == {"rules": [0, steps.RULES], "orders": {"ready → data": 1}}
     assert rows(batch) == right and Order.objects.get(ref="P/MO/00002").reasons == ["no_components"]
     batch.refresh_from_db()
     assert (standing(c), batch.rules, batch.begun) == ("ready", steps.RULES, 0)
-    assert c.get("/api/revision").json()["revision"] == 1 and Event.objects.count() == events
+    assert c.get("/api/revision").json()["revision"] == 1 and Event.objects.count() == events + 1
     assert c.get("/api/materials?months=12").json() == page
     assert jobs.fill_steps() is False
 
@@ -570,9 +587,8 @@ def test_t052_two_workers_never_take_the_same_plan_and_nobody_waits_for_them(two
     for b in (one, two):
         as_the_version_before(b)
     with two_sides(monkeypatch, (jobs, "read_batch")) as other:  # it works on the plan in use
-        assert jobs.fill_steps() is True  # this one takes the next
-        assert dict(Batch.objects.values_list("pk", "rules")) == {one.pk: steps.RULES, two.pk: 0}
-        assert jobs.fill_steps() is False
+        assert jobs.fill_steps() is False  # one at a time: this one does not count the work of the other as a try
+        assert set(Batch.objects.values_list("pk", "rules", "begun")) == {(one.pk, 0, 0), (two.pk, 0, 1)}
         assert standing(c) == "pending"
         # Going back, and forward to the very plan that is being worked on.
         assert post(c, f"/api/plans/{one.pk}/use", revision=2).status_code == 200
@@ -581,6 +597,7 @@ def test_t052_two_workers_never_take_the_same_plan_and_nobody_waits_for_them(two
         assert work().state == "ready"
         jobs.clean_up()
     assert other.said == [True] and standing(c) == "ready"
+    assert jobs.fill_steps() is True  # the next one, and the lock is free again
     assert (rows(one), rows(two)) == right
 
 

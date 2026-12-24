@@ -20,7 +20,9 @@ from . import bulk
 from .models import STEP_TABLES, Batch, Idle, Order, Part, Receipt, Wait
 
 # The version of the calculation. One more whenever `engine` gives other steps than before: the worker then works out
-# those of the published plans again. A plan whose figures would change needs more than that (docs/system.md, D014).
+# those of the published plans again, and `Event` and the notes of every Excel file say so (p23). Compare `Take` in
+# `store.add_steps` too then: which delivery serves whom may have changed with it. A plan whose figures would change
+# needs more than that (docs/system.md, D014).
 RULES = 1
 CANNOT = -1  # it cannot be done from the files kept with the plan. A version that can says so: 0 again, in a migration
 

@@ -229,8 +229,8 @@ def _older(active: Batch, chosen: date, sent: set[str], *, waits: bool = False) 
         )
     plan = f"the plan of {_day(back.cutoff)}, published {_day(at := timezone.localtime(back.published_at))}, {at:%H:%M}"
     # Files without a classification take the one of the plan in use, and that is the older plan by then.
-    now = _classification(active)
-    other = len(sent) <= 4 and now is not None and now != _classification(back)
+    now, then = _classification(active), _classification(back)
+    other = len(sent) <= 4 and now is not None and now != then
     if back.cutoff == chosen and _same_files(back, sent) and not other:
         return said + (
             f"If the day in use is wrong, use {plan}, again: it stands under “Other plans”. It was made from these "
@@ -245,7 +245,8 @@ def _older(active: Batch, chosen: date, sent: set[str], *, waits: bool = False) 
     return said + (
         "These files are then compared once more and can be published"
         + (
-            ", with the classification of that plan. If the one of now is right, upload the files again with it."
+            f", {'with the classification of that plan' if then else 'without a classification'}. If the one of now is "
+            "right, upload the files again with it."
             if other
             else "."
         )
@@ -264,18 +265,21 @@ def _day(d: date) -> str:
 
 def _other_classification(site: Site) -> date | None:
     """After going back, files without a classification take the one of the older plan, or have none. When a plan that
-    was left on the way there has another one, the page says so: the day of that plan."""
+    was left on the way there has a newer one, the page says so: the day of that plan. Newer is what was sent last."""
     if site.active is None:
         return None
-    left = []  # since the last publication, the latest first
+    left = []  # since the last publication
     for what, detail in Event.objects.filter(what__in=PLAN_CHANGES).order_by("-pk").values_list("what", "detail"):
         if what != "used_again":
             break
         left.append(detail["before"])
-    now, there = _classification(site.active), Batch.objects.in_bulk(left)
-    for plan in (there[pk] for pk in left if pk in there):
-        if (has := _classification(plan)) and has != now:
-            return plan.cutoff
+    has = dict(SourceFile.objects.filter(role=REFERENCE, batch__in=left).values_list("digest", "batch__cutoff"))
+    sent = SourceFile.objects.filter(role=REFERENCE, kept=False, batch__state=Batch.State.PUBLISHED)
+    for digest in sent.order_by("-batch__published_at").values_list("digest", flat=True):
+        if digest == _classification(site.active):
+            return None
+        if digest in has:
+            return has[digest]
     return None
 
 
