@@ -1,0 +1,37 @@
+{
+  "piece": "L009",
+  "name": "Going on from the keyboard after an upload",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T20:28:26.936Z",
+  "log": [
+    {
+      "at": "2026-12-24T20:38:05.530Z",
+      "do": "start",
+      "station": 6,
+      "why": "On the page Data the button somebody stands on is gone once it did its work, and the keyboard started again at the top of the page."
+    },
+    {
+      "at": "2026-12-24T20:38:05.576Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Focus goes to the part the button stood in, New files or Other plans, once only, and never from somebody who is elsewhere or was refused. Types, lint and hadi-check clean, 94 page tests of 94, four of them new."
+    },
+    {
+      "at": "2026-12-24T20:38:05.765Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T20:38:05.812Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Fresh copy with made-up files: 12 browser tests of 12. By keyboard in the browser: upload, drop and publish end in New files; use this plan ends in Other plans in sight at 390 and at 1440 by 700."
+    },
+    {
+      "at": "2026-12-24T20:38:06.156Z",
+      "do": "start",
+      "station": 8
+    }
+  ]
+}

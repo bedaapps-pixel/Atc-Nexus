@@ -93,3 +93,56 @@ describe("T073: the day before publishing", () => {
     expect(screen.getByText("1 Dec 2026")).toBeTruthy();
   });
 });
+
+describe("the place of somebody who works from the keyboard", () => {
+  const here = () => (document.activeElement as HTMLElement).textContent;
+  it("goes on from the new files after the upload is dropped", async () => {
+    at({ upload: waits });
+    answers["/api/uploads/2/withdraw"] = [200, {}];
+    open();
+    (await screen.findByRole("button", { name: "Drop the upload" })).focus();
+    await userEvent.keyboard("{Enter}");
+    const sure = within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Drop the upload" });
+    at({});
+    sure.focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("button", { name: "Check the files" });
+    await waitFor(() => expect(here()).toMatch(/^New files/));
+  });
+  it("goes on from the new files after the plan is published", async () => {
+    at({ upload: waits });
+    answers["/api/uploads/2/publish"] = [200, { revision: 2 }];
+    open();
+    (await screen.findByRole("button", { name: /^Publish the plan of/ })).focus();
+    at({ revision: 2, published: [{ ...waits, state: "published", inUse: true, publishedBy: "Ann", publishedAt: "2026-12-25T08:00:00Z" }] });
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("button", { name: "Check the files" });
+    await waitFor(() => expect(here()).toMatch(/^New files/));
+  });
+  const old = { ...inUse, id: 7, cutoff: "2026-12-01", inUse: false };
+  it("goes on from the other plans after one of them is used again", async () => {
+    at({ published: [inUse, old] });
+    answers["/api/plans/7/use"] = [200, { revision: 2 }];
+    open();
+    (await screen.findByRole("button", { name: /^Use this plan/ })).focus();
+    await userEvent.keyboard("{Enter}");
+    const sure = (await within(await screen.findByRole("alertdialog")).findAllByRole("button")).at(-1)!;
+    at({ revision: 2, published: [{ ...old, inUse: true }, { ...inUse, inUse: false }] });
+    sure.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(here()).toMatch(/^Other plans/));
+  });
+  it("is not taken later, when the page reads the plan again after a refusal", async () => {
+    at({ upload: waits });
+    answers["/api/uploads/2/publish"] = [409, { code: "cutoff", message: "Not this one." }];
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
+    const said = await screen.findByText("Not this one.");
+    await waitFor(() => expect(document.activeElement?.contains(said)).toBe(true));
+    (document.activeElement as HTMLElement).blur();
+    at({});
+    window.dispatchEvent(new Event("focus"));
+    await screen.findByRole("button", { name: "Check the files" });
+    expect(document.activeElement).toBe(document.body);
+  });
+});
