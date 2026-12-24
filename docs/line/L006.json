@@ -37,6 +37,28 @@
       "do": "start",
       "station": 6,
       "why": "The reviewer: the word that tells the old one to leave was never taken back, so a cut release followed by a build that fails could take the address down unseen; a docker stop that fails threw the good version out"
+    },
+    {
+      "at": "2026-12-24T16:15:46.154Z",
+      "do": "pass",
+      "station": 6,
+      "note": "tidy before every start; the new one is looked at once more before the old one goes, and from then on nothing about the old one speaks against it; a limit for a change of tables that has to wait; try-gap refuses to run on the server"
+    },
+    {
+      "at": "2026-12-24T16:15:46.388Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T16:15:46.442Z",
+      "do": "pass",
+      "station": 7,
+      "note": "try-release.sh: 25 scenes, cut off at each call for a good, a bad and an unbuilt version; four spoilt copies of release.sh are each noticed. try-gap.sh with real containers, 7 scenes: 12,882 requests in the first three, all answered; cut while the old one leaves and then nothing can be built: answers 40 s later"
+    },
+    {
+      "at": "2026-12-24T16:15:47.298Z",
+      "do": "start",
+      "station": 8
     }
   ],
   "was": [
