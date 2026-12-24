@@ -260,8 +260,8 @@ function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b
   const count = (of: typeof conditions) => (g: Group) => g.of.reduce((n, c) => n + of[c], 0);
   const columns: Column<Group>[] = [
     { id: "state", header: `In ${months} months`, value: (g) => g.label, width: 138, ...plain },
-    ...(against ? [{ id: "old", header: "In use now", kind: "number" as const, value: count(against.conditions), width: 110, ...plain }] : []),
-    { id: "new", header: "New plan", kind: "number", value: count(conditions), cell: (g) => <b>{format.number(count(conditions)(g))}</b>, width: 110, ...plain },
+    ...(against ? [{ id: "old", header: "In use now", kind: "number" as const, value: count(against.conditions), width: 94, ...plain }] : []),
+    { id: "new", header: "New plan", kind: "number", value: count(conditions), cell: (g) => <b>{format.number(count(conditions)(g))}</b>, width: 94, ...plain },
   ];
   return (
     <Section

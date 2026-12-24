@@ -155,7 +155,7 @@ What it costs in presses: a kept report to Excel 2 (view, Export); leaving a mat
 
 | Word | Means |
 |---|---|
-| Data Issue | Something in the files is missing or does not agree, or the order counts on a late delivery without a new date |
+| Data Issue | Something in the files is missing or does not agree, or a material is covered only with a late delivery that has no confirmed date |
 | Overdue Incoming — Delivery Date Unconfirmed | It counts on a late delivery, and the supplier has given no new date (C24). The button of the filter says “Delivery date unconfirmed” |
 | Uncovered Shortage | Something it needs is covered by neither stock nor an open delivery |
 | Late Material | Everything has a date, some of it can be used only after the start |
