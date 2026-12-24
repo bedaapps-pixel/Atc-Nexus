@@ -1,5 +1,5 @@
 # T051 · If material changed hands: the calculation
-State: planned. After: T050. Feature: P024, P025. Rules: R025, R026. Batch: 2.
+State: done. After: T050. Feature: P024, P025. Rules: R025, R026. Batch: 2.
 Release: 4. Book: C3, C16, C17, C18, C35, A43; p3 (nothing is moved by itself), p9, p10.
 
 ## What
@@ -54,13 +54,14 @@ Chosen where the text was open:
 - Any open order can be asked to let go, also one that is ready.
 - More than the receiver has not yet from stock is refused (`lacks`): a share above the need would break need = shares + missing. What it waits for from a delivery can be moved to it. Zero and less, and a material with a fault (R017), are refused too.
 - The giver and the receiver are the orders whose own component it is. If a parts order lacks it, that one is the receiver, and the order above stands in the list.
-- Suggested givers: as the task has them, whoever starts last first, as in the drawing, with the quantity that would help. An order that waits for this material alone is not one. A parts order of the receiver can be one, though the receiver waits for it all the same.
+- Suggested givers: whoever has all that is missing stands first, and among those whoever starts last, with the quantity that would help. An order that waits for this material alone is not one, and the parts orders of the receiver never are: it waits for them too, so it would gain nothing (R023). A refusal for “holds” names what could be moved, never more than the receiver lacks.
 - `same_step`, more than the task asks: orders whose step and day stay but that lack more, or wait for something else. Without it “No other order changes” could be said while 5 to buy become 10.
 
-Run: 35 tests in `test_hands.py`. One takes 500 made-up plans: every order lets go and up to four moves in each; the shares are held against a second calculation that gives out piece by piece, the answer against the whole plan judged again, and the same files with other row numbers give the same answers. One writes 40 plans into the tables and reads them back: the same answers. 32 faults put into `hands.py` one at a time each made a test fail. All 287 tests of the server passed.
+Run: 38 tests in `test_hands.py`. One takes 500 made-up plans: every order lets go and up to four moves in each; the shares are held against a second calculation that gives out piece by piece, the answer against the whole plan judged again, and the same files with other row numbers give the same answers. One writes 40 plans into the tables and reads them back: the same answers. 32 faults put into `hands.py` one at a time each made a test fail. All 287 tests of the server passed.
 
 Time, on a made-up plan of 9,000 orders, 1,700 materials and 99,114 lines, in memory: `let_go` 19 ms in the middle of 400 orders, the longest 204 ms; `move` 4 ms and 21 ms; `givers` 5 ms and 78 ms. A bolt that every order asks for: below 130 ms. Read from the tables with a simple reader: 0.4 s in the middle of 60 orders, 1.6 to 1.9 s for the largest order of all (104 materials), about four fifths of it reading. T065 has to read with care to stay under its 2 seconds. Measured with Python's own clean-up of memory held off: in a process that holds a whole plan of this size, that clean-up can add up to 1.8 s now and then; the server holds none.
 
-Not tried: the plant's own files, and the tables of T052, which are not there yet (links and faults came from the calculation).
+On the plant's files of 16 December (trial copy, wiped afterwards), R025: of 6,001 orders that wait and hold stock, 378 would let at least one other order start by letting go, one of them 26; 101 different orders could start this way.
 
 ## Review
+ok: two readers who did not build it, 24 December 2026. The first, on 80,000 made-up plans, found the calculation right and the parts orders of the receiver wrongly among the givers. Repaired. The second, on 32,621 plans with a calculation of their own: 532,597 questions about givers and 40,744 moves, no difference; 12 faults put in, 11 noticed, the twelfth now has its test (T073).

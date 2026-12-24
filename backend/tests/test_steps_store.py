@@ -1,11 +1,13 @@
 """Where the steps are kept (T052), one test for each line of its “Done when”. The figures are the book's: page 41 (10 to
 use, orders of 8 and 7, 4 and 2 that can be used on the 7th), A10, C3, C5, I01 to I03."""
 
+import io
 import threading
 from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
 
+import openpyxl
 import pytest
 from django.db import IntegrityError, OperationalError, connection, transaction
 from django.utils import timezone
@@ -671,3 +673,13 @@ def test_t052_an_hour_later_a_preview_goes_with_its_steps():
     Batch.objects.update(ready_at=timezone.now() - timedelta(minutes=61))
     jobs.clean_up()
     assert not Batch.objects.exists() and not any(t.objects.exists() for t in STEP_TABLES)
+
+
+def test_t052_every_excel_file_says_which_calculation_it_is_p23():
+    c = person()
+    batch = publish(c)
+    for rules, says in (steps.RULES, f"Version {steps.RULES}"), (0, "Version 0"), (steps.CANNOT, "Not known"):
+        Batch.objects.filter(pk=batch.pk).update(rules=rules)
+        r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[], shown="")
+        notes = openpyxl.load_workbook(io.BytesIO(r.content))["Report notes"]
+        assert {a.value: b.value for a, b in notes.iter_rows(max_col=2)}["Calculation"] == says

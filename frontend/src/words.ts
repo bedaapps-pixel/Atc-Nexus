@@ -80,7 +80,7 @@ export const FINDING: Record<string, { label: string; means: string; matters: bo
   receipt_unit: { label: "Delivery in another unit", means: "It is not counted.", matters: true },
   receipt_no_quantity: { label: "Delivery without a quantity", means: "It is not counted.", matters: true },
   receipt_no_date: { label: "Delivery without a date", means: "It is not counted.", matters: true },
-  receipt_new_route: { label: "Delivery to another store", means: "It is counted. See that this store is right.", matters: true },
+  receipt_new_route: { label: "Delivery to another store", means: "It is counted. A store that was not used before needs the owner’s word: ask whether deliveries to it count.", matters: true },
   receipt_not_ready: { label: "Delivery in an unknown state", means: "It is not counted.", matters: true },
   state_unknown: { label: "Order in an unknown state", means: "It is not planned.", matters: true },
   stock_no_incoming: {

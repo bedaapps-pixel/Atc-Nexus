@@ -11,7 +11,7 @@ In the papers of piece 1 these lines are called P1 to P20 (reviews, checks, test
 | No. | A person can | For whom | Rules | Done when | State |
 |---|---|---|---|---|---|
 | P001 | Upload the four Odoo files, and a fifth when the classification changed | Planner |  | The files are known by what is in them. What cannot be trusted is refused, all of it at once, with the file and the row | built, December 2026 |
-| P002 | A line without a quantity, unit or start is marked and the rest goes on | Planner | R014, R017 | Its order is a data issue, its material says that something could not be read. A missing column, a day or number badly written, or a hold file without a code stops the upload | built, December 2026 |
+| P002 | Files with something missing are refused, and what the book lets through is marked | Planner | R014, R017, R034 | A missing column, quantity or unit, a day or number badly written, or a hold file without a code stops the upload. An order without a start, or a component without a code, is a data issue and the rest goes on | agreed, 24 December 2026, as the book has it |
 | P003 | Look before publishing | Planner |  | The preview says what changes against the plan in use. It shows what was found in the new files, with their lines. It waits an hour | built, December 2026 |
 | P004 | A bad file never takes the place of the plan in use | Planner |  | After every refusal the same plan is on the pages | built, December 2026 |
 | P005 | Go back to an earlier plan | Whoever may publish |  | Ten are kept, and any of them can be used again. Whoever has the right to publish can publish the upload of another; page 5 binds it to its user, which matters only with a second person (piece 4) | built, December 2026 |

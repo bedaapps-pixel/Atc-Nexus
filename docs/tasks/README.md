@@ -63,8 +63,8 @@ Planned on 24 December 2026, before any code. The owner's yes: the same day, 17:
 | Task | What it is | After | Release | Book | State |
 |---|---|---|---|---|---|
 | [T050](T050-step-of-an-order.md) | The step of an order, and what holds it | none | 1 | C1, C2, C11, C23, C24, C30, C39, C43, C45, A7, A11, A12, A18, A30, A32, A38, A46, A50, A52; p12, p13, p14 | done |
-| [T051](T051-material-changes-hands.md) | If material changed hands: the calculation | T050 | 4 | C3, C16, C17, C18, C35, A43; p3 (nothing is moved by itself), p9, p10 | planned |
-| [T052](T052-tables-of-piece-2.md) | Where the steps are kept, also for the plans that are there | T050, T073 | 1 | C3, C5, A10, I01, I02, I03; p5, p13, p23 | planned |
+| [T051](T051-material-changes-hands.md) | If material changed hands: the calculation | T050 | 4 | C3, C16, C17, C18, C35, A43; p3 (nothing is moved by itself), p9, p10 | done |
+| [T052](T052-tables-of-piece-2.md) | Where the steps are kept, also for the plans that are there | T050, T073 | 1 | C3, C5, A10, I01, I02, I03; p5, p13, p23 | done |
 | [T053](T053-orders-answers.md) | The list of orders, from the server | T052 | 1 | C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40; p12, p13, p18 (MO Readiness) | planned |
 | [T054](T054-order-answers.md) | One order, from the server | T052 | 1 | C1, C4, C7, C8, C30, C33, C44, A7, A8, A13, A38, A40, A46; p10 to p14, p18 (MO Readiness) | planned |
 | [T055](T055-buying-answers.md) | Suppliers, buying and quality hold, from the server | T052 | 2 | C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p41 | planned |
@@ -84,7 +84,8 @@ Planned on 24 December 2026, before any code. The owner's yes: the same day, 17:
 | [T069](T069-release-buying.md) | Release 2: Buying and suppliers | T055, T062, T063, T068 | 2 | The lines of the tasks it holds | planned |
 | [T070](T070-release-today.md) | Release 3: Today | T056, T064, T069 | 3 | The lines of the tasks it holds | planned |
 | [T072](T072-materials-by-the-book.md) | Materials: what the book asks and the page does not say yet | T052, T059 | own | C24, C33, C34, A41, A42; p11, p14, p17, p18, p20 | planned |
-| [T073](T073-older-day-is-refused.md) | An older day is always refused | none | own | p5; A45 | planned |
+| [T073](T073-older-day-is-refused.md) | An older day is always refused | none | own | p5; A45 | done |
+| [T100](T100-missing-quantity-is-refused.md) | A file with a missing quantity or unit is refused | none | own | p8; C1, C27, C28, C46, A40, I04 | planned |
 | [T071](T071-piece-2-whole.md) | Piece 2 as a whole, and its papers | T058, T065, T066, T070, T072, T073 | 4 | Every line named in T050 to T066; p24, p40 | planned |
 
 ## What can be built side by side

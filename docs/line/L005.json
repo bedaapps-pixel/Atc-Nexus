@@ -142,6 +142,38 @@
       "do": "task",
       "task": "T050",
       "mark": "7d583faa774d"
+    },
+    {
+      "at": "2026-12-24T17:01:58.676Z",
+      "do": "task",
+      "task": "T051",
+      "mark": "035dad4bf984"
+    },
+    {
+      "at": "2026-12-24T17:02:53.877Z",
+      "do": "task",
+      "task": "T073",
+      "mark": "7d6a988a6cbc"
+    },
+    {
+      "at": "2026-12-24T17:03:13.968Z",
+      "do": "task",
+      "task": "T052",
+      "mark": "d67bb5f1ff8f"
+    },
+    {
+      "at": "2026-12-24T17:04:51.215Z",
+      "do": "decide",
+      "id": "L005-D2",
+      "kind": "rule",
+      "what": "What is refused (R034, p8, p5): files in which a quantity or a unit is missing, where such a line was marked and the rest went on; and files with an earlier day than the plan in use, the same files too"
+    },
+    {
+      "at": "2026-12-24T17:04:51.272Z",
+      "do": "decide",
+      "id": "L005-D3",
+      "kind": "rule",
+      "what": "Which state and which order is shown, as the book has it (p12, p17, p18; C39, C45): the five states of an order in the book's order and no step of their own for unconfirmed dates; critical materials by affected orders, then earliest need; late suppliers by receipt lines"
     }
   ],
   "was": [

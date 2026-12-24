@@ -1,5 +1,5 @@
 # T073 · An older day is always refused
-State: planned. After: none. Feature: P037. Rules: none of its own. Batch: 2.
+State: done. After: none. Feature: P037. Rules: none of its own. Batch: 2.
 Release: own. Book: p5; A45.
 
 ## What
@@ -32,10 +32,11 @@ None.
 
 Different from the plan: when the plan to go back to was made from these very files for this very day, using it again is all, and the message says that. A preview that became the older one says so before anybody presses, and has no button to publish; its files are not uploaded again, only compared. The message also says when the named plan was published, since two kept plans can have one day. The case “the page is told, and the preview stays” of a preview that became older has its own tests.
 
-After going back, the page itself says that the plan which was left has another classification, over the form and in the preview, until the next plan is published (`otherClassification`). Every plan that was left since the last publication is looked at. They are compared by their file: the same classification saved once more in Excel counts as another. The first reader had shown that the plan was published with the old one and nothing said so.
+After going back, the page itself says that the plan which was left has another classification, over the form and in the preview, until the next plan is published (`otherClassification`). Every plan that was left since the last publication is looked at; it is named only when its classification was sent later than the one in use, and of several the one sent last. They are compared by their file: the same classification saved once more in Excel counts as another.
 
-Left: the hour in the message is that of Riyadh, the hour in the list that of the computer; they differ on a computer set to another zone.
+Left: when the upload that brought a classification is no longer kept (more than ten later publications), the page can miss it: 2 of 414 made-up cases. The hour in the message is that of Riyadh, the hour in the list that of the computer; they differ on a computer set to another zone.
 
-Run on 24 December 2026: the whole backend 254 passed, nine of the first new ones seen failing before; `npm run check` 84 passed, `data.test.tsx` new. The preview and the refusal looked at in Chrome with made-up answers at 1440, 1280 and 390, light and dark: nothing moves sideways. The whole on this machine (PostgreSQL 16, gunicorn, the worker): the ten browser tests passed, and a wrong day with a new classification was put right by hand in the browser, by the two steps of the message, at 1440, 1280 and 390, light and dark.
+Run on 24 December 2026: 332 tests of the server and 88 of the pages, nine of the first new ones seen failing before; `data.test.tsx` is new. The twelve browser tests, one of them new, with files of the plant's size. The preview and the refusal looked at in Chrome with made-up answers at 1440, 1280 and 390, light and dark: nothing moves sideways. The whole on this machine (PostgreSQL 16, gunicorn, the worker): a wrong day with a new classification was put right by hand in the browser, by the two steps of the message, at 1440, 1280 and 390, light and dark.
 
 ## Review
+ok: four readings by people who did not build it, 24 December 2026; the first three each found something, and it is repaired. The last: 3,264 states over 181 random histories, never a false warning, and the plan that is named always has the newest classification.

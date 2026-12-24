@@ -316,6 +316,13 @@ def _day(s: Sheet, row: int, head: str, v: Any) -> date | None:
     return day.date() if isinstance(day, datetime) else day
 
 
+def _given(s: Sheet, row: int, r: dict[str, Any], heads: Iterable[str], of: str) -> None:
+    """A quantity or a unit that is not there stops the file: nothing is worked out from what nobody knows (p8)."""
+    for head in heads:
+        if _empty(r[head]):
+            s.problems.say(f"{s.where(row)}: “{head}” is empty for {of}. Fill it in in Odoo and export the file again.")
+
+
 def _rows(s: Sheet, columns: dict[str, int]) -> Iterator[tuple[int, dict[str, Any]]]:
     for n, r in enumerate(s.rows, start=2):
         yield n, {k: r[i] for k, i in columns.items()}
@@ -361,6 +368,8 @@ def _orders(s: Sheet) -> list[Order]:
         if not out:
             s.problems.say(f"{s.where(n)}: a component before the first order.")
             continue
+        of = _text(r[COMPONENT["c_code"]]) or _text(r[COMPONENT["c_name"]]) or "a component"
+        _given(s, n, r, (COMPONENT["c_qty"], COMPONENT["c_uom"]), f"{of} in the order {out[-1].ref}")
         bom = _text(r[COMPONENT["bom"]])
         out[-1].components.append(
             Component(
@@ -398,9 +407,9 @@ def _stock(s: Sheet, hold: Sheet | None, findings: list[Finding]) -> list[Stock]
             continue
         if code in out:
             s.problems.say(f"{s.where(n)}: the material {code} is there twice.")
+        # Without “Incoming” its deliveries cannot be held against anything (p7).
+        _given(s, n, r, ("Quantity On Hand", "Unit of Measure", "Incoming"), code)
         out[code] = line
-        if line.incoming is None:  # its deliveries cannot be held against anything (p7)
-            findings.append(Finding("stock_no_incoming", STOCK, n, "", code, line.name))
         if line.on_hand is not None and line.on_hand < 0:  # C29
             findings.append(Finding("stock_negative", STOCK, n, "", code, f"{line.on_hand} {line.uom}"))
     if not hold or not held_columns:
@@ -416,6 +425,7 @@ def _stock(s: Sheet, hold: Sheet | None, findings: list[Finding]) -> list[Stock]
         if code in seen:
             hold.problems.say(f"{hold.where(n)}: the material {code} is there twice.")
         seen.add(code)
+        _given(hold, n, r, ("Quantity On Hand", "Unit of Measure"), code)
         line = out.get(code)
         if line is None:
             if columns:  # otherwise nothing of the stock could be read, and that is told already
@@ -425,8 +435,6 @@ def _stock(s: Sheet, hold: Sheet | None, findings: list[Finding]) -> list[Stock]
             hold.problems.say(f"{hold.where(n)}: {code} is in {uom} here and in {line.uom} in the stock file.")
         line.hold_row = n
         line.held = _number(hold, n, "Quantity On Hand", r["Quantity On Hand"])
-        if not uom:  # so much of what is not said, and nobody guesses it (p7): usable is not known
-            line.held = None
         if line.held is not None and line.on_hand is not None and line.held > max(line.on_hand, Decimal(0)):
             findings.append(Finding("hold_above_stock", HOLD, n, "", code, f"{line.held} of {line.on_hand} {line.uom}"))
     return list(out.values())
@@ -453,12 +461,15 @@ def _receipts(s: Sheet) -> list[Receipt]:
         if not head:
             s.problems.say(f"{s.where(n)}: a material before the first transfer.")
             continue
+        code = _text(r[OPERATION["code"]])
+        if code:  # a line without a code is left out whole, and stays to be seen (C27)
+            _given(s, n, r, (OPERATION["qty"], OPERATION["uom"]), f"{code} in the transfer {head['ref']}")
         out.append(
             Receipt(
                 n,
                 **head,
                 category=_text(r[OPERATION["category"]]),
-                code=_text(r[OPERATION["code"]]),
+                code=code,
                 name=_text(r[OPERATION["name"]]),
                 qty=_number(s, n, OPERATION["qty"], r[OPERATION["qty"]]),
                 uom=_text(r[OPERATION["uom"]]),

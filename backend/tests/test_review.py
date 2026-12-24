@@ -30,23 +30,19 @@ def files(orders=(), stock=(), receipts=(), hold=()):
 # ------------------------------------------------------------ T044: what stands in the files is said
 
 
-@pytest.mark.parametrize(("uom", "why"), [("M", "unit"), ("", "no_quantity")])
-def test_t044_a_delivery_in_another_unit_stands_at_its_material(uom, why):
+def test_t044_a_delivery_in_another_unit_stands_at_its_material():
     row, d = one(
-        person(), files(stock=[stock_row("RM-01", 0)], receipts=[receipt_row("IN/01", date(2026, 12, 5), 7, uom=uom)])
+        person(), files(stock=[stock_row("RM-01", 0)], receipts=[receipt_row("IN/01", date(2026, 12, 5), 7, uom="M")])
     )
     assert row["shortFrom"] == "2026-12-01"
     assert [(r["ref"], r["counted"], r["whyNot"], r["uom"], r["qty"]) for r in d["receipts"]] == [
-        ("IN/01", False, why, uom, 7)
+        ("IN/01", False, "unit", "M", 7)
     ]
 
 
 def test_t044_a_hold_without_a_unit_is_not_taken_for_the_unit_of_the_stock():
-    c = person()
-    row, d = one(c, files(stock=[stock_row("RM-01", 10)], hold=[stock_row("RM-01", 4, uom="")]))
-    assert row["conditions"] == ["check"] and d["fault"] == "stock_value" and row["opening"] is None
-    found = c.get("/api/findings?kind=stock_value").json()["rows"]
-    assert [(f["role"], f["row"], f["code"]) for f in found] == [("hold", 2, "RM-01")]
+    said = refused(files(stock=[stock_row("RM-01", 10)], hold=[stock_row("RM-01", 4, uom="")]))
+    assert "hold.xlsx, row 2: “Unit of Measure” is empty for RM-01." in said
 
 
 def test_t044_everything_that_is_wrong_is_told_at_once():
@@ -61,8 +57,8 @@ def test_t044_everything_that_is_wrong_is_told_at_once():
 def test_t044_a_cell_with_only_a_blank_is_empty_and_an_underscore_is_no_digit():
     said = refused(fixture(orders=[order_row("P/MO/1", date(2026, 12, 3), "1_000")]))
     assert "“1_000”" in said
-    row, _ = one(person(), files(orders=[order_row("P/MO/1", date(2026, 12, 3), " ")], stock=[stock_row("RM-01", 5)]))
-    assert row["conditions"] == ["check"]
+    said = refused(fixture(orders=[order_row("P/MO/1", date(2026, 12, 3), " ")]))
+    assert "“Components/Real Quantity” is empty" in said
 
 
 # ------------------------------------------------------------ T045: the day, and the way back
@@ -366,6 +362,17 @@ def test_t073_every_plan_that_was_left_since_the_last_publication_counts():
     assert use(b) is None
     assert use(z) == use(a) == "2026-12-10"
     assert reader.get("/api/data").json()["otherClassification"] is None
+
+
+def test_t073_a_preview_that_waits_has_sent_nothing_yet():
+    """It carries the classification in use. That does not make this one newer than the one of the plan that was left."""
+    c = person()
+    first = publish(c, FIVE, cutoff="2026-12-01")
+    publish(c, FOUR | NEW, cutoff="2026-12-03")
+    post(c, f"/api/plans/{first.pk}/use", revision=2)
+    send(c, more(7) | {"reference": FIVE["reference"]}, cutoff="2026-12-04")
+    assert work().state == "ready"
+    assert c.get("/api/data").json()["otherClassification"] == "2026-12-03"
 
 
 def test_t073_of_several_plans_that_were_left_the_newest_classification_is_named():
