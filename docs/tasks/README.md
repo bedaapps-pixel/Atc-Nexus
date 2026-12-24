@@ -103,7 +103,7 @@ No two tasks of one row write the same file. Each answer of the server has its â
 
 # The tasks of piece 3
 
-Planned on 24 December 2026, waits for the owner's yes. Written so that it can be built beside piece 2 where the files differ.
+Planned on 24 December 2026; built after piece 2, as the specification has it (the owner, the same day). Written so that it can be built beside piece 2 where the files differ.
 
 | Task | What it is | After | Release | Specification | State |
 |---|---|---|---|---|---|

@@ -32,7 +32,7 @@ It changes what is bought. So it needs proof, a person, a look before, and a way
 ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
-Who may approve: the specification does not say. Planned: whoever may publish. The owner answers with the plan.
+Who may approve: the specification does not say. Whoever may publish, which today is the owner alone; no new right (24 December). Before its release the number of possible pairs in the plant's files is counted in the trial and told.
 
 ## Built
 
