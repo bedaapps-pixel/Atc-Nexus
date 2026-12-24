@@ -20,7 +20,8 @@ export function spare(edges: number[], room: number, left: number): { cover: num
 
 /**
  * Keeps the figures at the edge of the table inside `within` whole. The browser itself brings the list to rest at the
- * start of a column (`scroll-snap` in app.css); this only covers what is left at the other edge while it rests.
+ * start of a column (`scroll-snap` in app.css); this covers what is left at the other edge while it rests, and helps a
+ * wheel over a column so wide that the browser would always take it back to where it was.
  * The list below stays as wide as it was, so it can be moved and pressed there too.
  */
 export function useWholeColumns(within: RefObject<HTMLElement | null>): void {
@@ -30,40 +31,64 @@ export function useWholeColumns(within: RefObject<HTMLElement | null>): void {
     const table = box?.querySelector("table");
     if (!list || !box || !table) return;
     const say = (name: string, size: number) => list.style.setProperty(name, `${size}px`);
-    let rests = 0;
-    let was = box.scrollLeft;
-    const settle = () => {
+    /** The starts of the columns that move, and the end of the last one, from the start of the table. */
+    const edges = () => {
       const heads = [...table.querySelectorAll<HTMLElement>("thead tr:last-child > *")];
       const stays = table.querySelector<HTMLElement>("tbody [data-pin]");
       const pinned = stays && getComputedStyle(stays).position === "sticky" ? 1 : 0;
-      if (heads.length <= pinned) return;
       const from = table.getBoundingClientRect();
-      const edges = [...heads.slice(pinned).map((h) => h.getBoundingClientRect().left - from.left), from.width];
-      const { cover, tail } = spare(edges, box.clientWidth - edges[0]!, box.scrollLeft);
+      return heads.length > pinned ? [...heads.slice(pinned).map((h) => h.getBoundingClientRect().left - from.left), from.width] : [0, 0];
+    };
+    const settle = () => {
+      const at = edges();
+      const { cover, tail } = spare(at, box.clientWidth - at[0]!, box.scrollLeft);
       const seen = box.getBoundingClientRect();
       const outer = list.getBoundingClientRect();
-      say("--held", edges[0]!);
+      say("--held", at[0]!);
       say("--tail", tail);
       say("--cover", cover);
       say("--cover-top", seen.top - outer.top + box.clientTop);
       say("--cover-end", outer.right - seen.left - box.clientLeft - box.clientWidth);
       say("--cover-high", box.clientHeight);
     };
+    const tells = "onscrollend" in window; // an older Safari does not say when a list has come to rest
+    let timer = 0;
+    let was = box.scrollLeft;
+    let stood = was; // where it rested last
+    let turned = 0; // how far the wheel was turned sideways since
+    const rest = () => {
+      const by = turned;
+      turned = 0;
+      if (Math.abs(by) >= 40 && Math.abs(box.scrollLeft - stood) < 2) {
+        const stops = edges().slice(0, -1).map((e, _, all) => e - all[0]!);
+        const next = by > 0 ? stops.find((e) => e > stood + 2) : stops.findLast((e) => e < stood - 2);
+        if (next !== undefined) box.scrollLeft = next;
+      }
+      stood = box.scrollLeft;
+      settle();
+    };
     const moved = () => {
       if (Math.abs(box.scrollLeft - was) < 1) return;
       was = box.scrollLeft;
       say("--cover", 0);
-      window.clearTimeout(rests);
-      rests = window.setTimeout(settle, 120);
+      window.clearTimeout(timer);
+      if (!tells) timer = window.setTimeout(rest, 400);
+    };
+    const wheel = (e: WheelEvent) => {
+      turned += (e.deltaX || (e.shiftKey ? e.deltaY : 0)) * (e.deltaMode ? 40 : 1); // some browsers count lines
     };
     settle();
     const watch = new ResizeObserver(settle);
     for (const each of [list, box, table]) watch.observe(each);
     box.addEventListener("scroll", moved, { passive: true });
+    box.addEventListener("scrollend", rest);
+    box.addEventListener("wheel", wheel, { passive: true });
     return () => {
-      window.clearTimeout(rests);
+      window.clearTimeout(timer);
       watch.disconnect();
       box.removeEventListener("scroll", moved);
+      box.removeEventListener("scrollend", rest);
+      box.removeEventListener("wheel", wheel);
     };
   });
 }

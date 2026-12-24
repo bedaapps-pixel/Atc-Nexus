@@ -54,7 +54,7 @@ const figures = async (page: Page, where: string) =>
             const cell = /^T[DH]$/.test(box.tagName);
             const moves = /auto|scroll/.test(css.overflowX);
             const left = room.left + box.clientLeft + (cell ? parseFloat(css.paddingLeft) : 0);
-            const covered = moves ? parseFloat(getComputedStyle(box.closest(".nx-list") ?? box).getPropertyValue("--cover")) || 0 : 0; // by whole.ts
+            const covered = moves ? parseFloat(getComputedStyle(box.closest(".nx-list") ?? box, "::after").inlineSize) || 0 : 0; // by whole.ts
             const right = moves ? room.left + box.clientLeft + box.clientWidth - covered : room.right - parseFloat(css.borderRightWidth) - (cell ? parseFloat(css.paddingRight) : 0); // without its scroll bar
             if (css.overflowX !== "visible" && (at.left < left - 0.02 || at.right > right + 0.02) && !(moves && (at.right <= left + 0.5 || at.left >= right - 0.5))) say(`is cut by ${box.tagName}.${box.className}`);
             if (/hidden|clip/.test(css.overflowY) && (at.top < room.top - 1 || at.bottom > room.bottom + 1)) say(`is cut in height by ${box.tagName}.${box.className}`);
@@ -322,6 +322,12 @@ test("holds as many materials as a plant has, with long codes and names, on ever
     await table.locator("tbody tr").first().hover();
     await moves(page, `tons at ${width}`);
   }
+  // Few rows, moved down first: their heads stay in sight, and the list still rests at a column.
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await expect.poll(() => table.evaluate((t) => t.scrollHeight - t.parentElement!.clientHeight)).toBeGreaterThan(100);
+  await page.mouse.wheel(0, 200);
+  await page.waitForTimeout(250);
+  await moves(page, "few rows, moved down");
   // On a phone without the details, and down again from the far edge, where a thumb is: nothing there may stand in the way.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/materials?view=all");

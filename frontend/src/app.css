@@ -71,10 +71,11 @@ body {
 @media screen {
   .nx-list .hd-scroll {
     scroll-snap-type: x mandatory;
-    scroll-padding-inline-start: var(--held, 0);
+    scroll-padding-inline: var(--held, 0) var(--cover, 0);
     padding-inline-end: var(--tail, 0);
   }
-  .nx-list thead tr:last-child > * {
+  /* The rows too: a head that stays in sight counts for the browser as scrolled away with the first rows. */
+  .nx-list :is(thead tr:last-child, tbody tr) > * {
     scroll-snap-align: none start;
   }
   .nx-list::after {

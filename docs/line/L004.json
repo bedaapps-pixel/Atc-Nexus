@@ -87,6 +87,34 @@
       "at": "2026-12-24T14:30:00.859Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T14:40:28.370Z",
+      "do": "start",
+      "station": 6,
+      "why": "The third reviewer: a list of few rows did not rest at a column once it was moved down, a widened column took the wheel back, and a cell in focus could stand under the cover"
+    },
+    {
+      "at": "2026-12-24T14:40:28.447Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The rows count for the rest too; a wheel that was taken back goes on to the next column; the browser keeps a cell in focus clear of the cover; the test measures the cover that is drawn"
+    },
+    {
+      "at": "2026-12-24T14:40:28.689Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:40:28.747Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S04, S06: 40 rows moved down and sideways at 1280 and 390, a column of 338 px by notches of 100 at 600, 300, 150 and 60 ms, every cell by arrow keys and Tab at 1280 and 390, the list of 1,669 as before: every figure whole at rest, none in focus hidden. 81 of 81 pages, 10 of 10 browser on fresh data, none skipped; server unchanged"
+    },
+    {
+      "at": "2026-12-24T14:40:29.236Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
