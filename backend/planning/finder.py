@@ -40,12 +40,12 @@ type First = Callable[[str], tuple]
 
 
 def _exact_first(text: str) -> First:
-    """The one that was typed whole, then what begins with it, then the others, each by its name."""
+    """What begins with the text, then the others, each by its name: so the one that was typed whole is the first."""
     typed = fold(text)
 
     def first(name: str) -> tuple:
         said = fold(name)
-        return said != typed, not said.startswith(typed), said, name
+        return not said.startswith(typed), said, name
 
     return first
 
@@ -116,7 +116,7 @@ def _deliveries(batch: Batch, fits: Callable[..., bool], first: First) -> dict[s
     pos: dict[tuple[str, str], list[Receipt]] = defaultdict(list)
     suppliers: dict[str, list[Receipt]] = defaultdict(list)
     lots = Receipt.objects.filter(batch=batch).order_by("n")
-    for r in lots.only("ref", "po", "supplier", "code", "uom", "counted", "overdue", "material_n"):
+    for r in lots.only("ref", "po", "supplier", "code", "uom", "counted"):
         if r.po and fits(r.po):
             pos[r.po, supplier_key(r)].append(r)
         if r.supplier and fits(r.supplier):
@@ -148,7 +148,7 @@ def _deliveries(batch: Batch, fits: Callable[..., bool], first: First) -> dict[s
 
 def _asked(batch: Batch, keys: set[str]) -> dict[str, int]:
     """By supplier: the shortest period in which Procurement asks something of them. A late delivery is in every one."""
-    late = Receipt.objects.filter(batch=batch, overdue=True, counted=True).only("po", "supplier", "ref")
+    late = Receipt.objects.filter(batch=batch, overdue=True).only("po", "supplier", "ref")
     out = {key: 1 for r in late if (key := supplier_key(r)) in keys}
     waits = Wait.objects.filter(batch=batch, key__in=keys - out.keys(), receipt_n__isnull=False)
     waits = list(waits.values_list("key", "order_n").distinct())

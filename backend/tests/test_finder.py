@@ -68,8 +68,8 @@ def test_t066_part_of_a_number_is_enough_and_the_exact_one_stands_first():
 
 @pytest.mark.django_db
 def test_t066_what_was_typed_whole_stands_first_then_what_begins_with_it():
-    c = open_plan(orders=[order_row(x, day(20), 1, so=x[-3:]) for x in ("A/12-7", "12-7/B", "12-7")])
-    assert names(find(c, "12-7")["orders"]) == ["12-7", "12-7/B", "A/12-7"]
+    c = open_plan(orders=[order_row(x, day(20), 1, so=x[-3:]) for x in ("1/12-7", "12-7/B", "12-7")])
+    assert names(find(c, "12-7")["orders"]) == ["12-7", "12-7/B", "1/12-7"]
 
 
 @pytest.mark.django_db
@@ -138,6 +138,22 @@ def test_t066_a_delivery_leads_to_who_is_asked_for_something_or_to_its_material(
             calls = c.get("/api/buying", {"revision": 1, "months": months}).json()["calls"]
             there = bool(r["months"] and r["months"] <= months)
             assert (r["key"] in {x["key"] for x in calls}) == (asked.status_code == 200) == there, r
+
+
+@pytest.mark.django_db
+def test_t066_a_purchase_order_that_does_not_count_leads_to_its_material_and_not_to_a_panel_without_it():
+    """Its supplier is asked for something else, and the panel of Procurement does not name it."""
+    draft = lot("IN/2", day(18), "RM-01", "Dune", "PO-02", 5) | {"Status": "Draft"}
+    c = open_plan(
+        orders=[order_row("P/MO/1", day(20), 5)],
+        receipts=[lot("IN/1", day(20, 11), "RM-01", "Dune", "PO-01", 5), draft],
+        stock=[stock_row("RM-01", 0, 5), stock_row("ELSE", 0)],
+    )
+    po = {r["po"]: r for r in find(c, "po-0")["purchaseOrders"]["rows"]}
+    assert (po["PO-01"]["months"], po["PO-02"]["months"]) == (1, None)
+    assert po["PO-02"]["material"]["code"] == "RM-01"
+    panel = c.get("/api/buying/supplier", {"key": "supplier:Dune", "revision": 1, "months": 1}).json()
+    assert [d["po"] for d in panel["deliveries"]] == ["PO-01"]
 
 
 @pytest.mark.django_db
