@@ -317,7 +317,20 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   const news = (await page.getByRole("columnheader", { name: "New plan" }).boundingBox())!;
   expect(news.x + news.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole("button", { name: "Drop the upload" }).click();
+  // It asks first: a “no” leaves the upload where it is, a “yes” deletes it and nothing else.
+  const drop = page.getByRole("button", { name: "Drop the upload" });
+  await drop.click();
+  await expect(page.getByRole("alertdialog", { name: "Drop the upload?" })).toBeVisible();
+  await picture(page, "30a-phone-drop-asks-dark");
+  await readable(page, "drop asks, dark");
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible();
+  await drop.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Drop the upload" }).click();
+  await expect(page.getByText("The upload is dropped. The plan in use did not change.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeHidden();
+  await quiet(page);
   await page.goto("/materials?view=wait");
   await expect(page.getByText("+1", { exact: true }).first()).toBeVisible();
   const more = page.getByText("+1", { exact: true }).first();

@@ -462,7 +462,37 @@ describe("T038: every page in every state", () => {
     answers["/api/uploads/2/withdraw"] = [200, {}];
     open("/data");
     await userEvent.click(await screen.findByRole("button", { name: "Drop the upload" }));
+    const asked = await screen.findByRole("alertdialog");
+    expect(within(asked).queryByText(/The plan in use/)).toBeNull();
+    await userEvent.click(within(asked).getByRole("button", { name: "Drop the upload" }));
     expect(await screen.findByText("The upload is dropped.")).toBeTruthy();
+  });
+  it.each([
+    ["ready", { summary }, true],
+    ["refused", { problems: ["Row 7: there is no quantity."] }, true],
+    ["failed", {}, true],
+    ["waiting", {}, false], // the worker is silent
+  ])("asks before an upload that is %s is deleted, and deletes nothing without a yes", async (state, more, working) => {
+    at({ working, upload: { ...mine, state, ...more } });
+    answers["/api/uploads/2/withdraw"] = [200, {}];
+    const sent = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith("/withdraw")).length;
+    open("/data");
+    const drop = await screen.findByRole("button", { name: "Drop the upload" });
+    await userEvent.click(drop);
+    const asked = await screen.findByRole("alertdialog", { name: "Drop the upload?" });
+    expect(within(asked).getByText(/are deleted and not published\..*upload them again\. The plan in use stays as it is\./)).toBeTruthy();
+    expect(!!within(asked).queryByText(/put right/)).toBe(state === "refused");
+    await userEvent.click(within(asked).getByRole("button", { name: "Keep it" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await userEvent.click(drop);
+    await screen.findByRole("alertdialog");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(sent()).toBe(0);
+    await userEvent.click(drop);
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Drop the upload" }));
+    expect(await screen.findByText("The upload is dropped. The plan in use did not change.")).toBeTruthy();
+    expect(sent()).toBe(1);
   });
   it("does not send somebody who only reads to the upload, and leaves no page empty", async () => {
     answers["/api/me"] = [200, { csrf: "t", user: { ...user, mayPublish: false } }];

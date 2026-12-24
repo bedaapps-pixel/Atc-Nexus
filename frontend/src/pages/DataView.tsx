@@ -23,6 +23,7 @@ const MOST = 5;
 export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft }: Props) {
   const [kind, setKind] = useState<string | null>(null);
   const { busy, fault, setFault, act: run } = useAct(onStop);
+  const [confirm, dialog] = useConfirm();
   const toast = useToast();
   const { format } = useHadi();
   const active = plan.published.find((b) => b.inUse);
@@ -65,9 +66,21 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     if (good.includes(false)) onDraft({ ...draft, files: draft.files.filter((_, i) => good[i]) });
     if (cutoff) await upload(draft.files, cutoff);
   };
+  // It stands here and not beside its button, so that the question stays when the upload goes on to its next state.
+  const drop = async (b: Batch) => {
+    const yes = await confirm({
+      title: "Drop the upload?",
+      body: `The files of ${format.date(b.cutoff)} are deleted and not published.${b.problems.length ? " What has to be put right in them is no longer shown." : ""} To have them back, upload them again.${active ? " The plan in use stays as it is." : ""}`,
+      confirm: "Drop the upload",
+      cancel: "Keep it",
+      danger: true,
+    });
+    if (yes) act(() => withdraw(b.id).then(() => setKind(null)), `The upload is dropped.${active ? " The plan in use did not change." : ""}`);
+  };
   return (
     <Page fill>
       <h1 className="hd-sr">Data</h1>
+      {dialog}
       <Beside panel={kind && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
           {fault && <div ref={told} tabIndex={-1}><Notice tone="danger">{fault}</Notice></div>}
@@ -81,7 +94,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
               onDraft={onDraft}
               onSend={() => act(send)}
               onPublish={(b) => act(() => publish(b.id, plan.revision).then((r) => { onMine(r); onDraft({ files: [] }); }), "The new plan is in use.", true)}
-              onDrop={(b) => act(() => withdraw(b.id).then(() => setKind(null)), `The upload is dropped.${active ? " The plan in use did not change." : ""}`)}
+              onDrop={(b) => void drop(b)}
             />
           )}
           {ready ? (

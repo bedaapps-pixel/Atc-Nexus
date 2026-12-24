@@ -128,7 +128,7 @@ P is the line in `product.md`.
 | Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages; on Materials with “Upload” beside it | P11 |
 | | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
 | | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
-| | Preview: Drop the upload; Publish the new plan | The plan in use stays; the new one is on the pages at once | P3, P4 |
+| | Preview: Drop the upload; Publish the new plan | Dropping asks first, and “Keep it” or Escape deletes nothing. The plan in use stays; the new one is on the pages at once | P3, P4 |
 | | What was found: open each line, before publishing and after | The rows of the file, with their numbers. Before publishing: those of the new files, beside the count of the plan in use | P2, P3 |
 | | Correct a refused file under its own name, choose it once more | It takes the place of the old one | P1 |
 | | Other plans: Use this plan, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |

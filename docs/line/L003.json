@@ -9,6 +9,12 @@
       "at": "2026-12-24T13:28:29.322Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-24T13:32:51.913Z",
+      "do": "pass",
+      "station": 6,
+      "note": "“Drop the upload” asks first in each of the four states where it stands; release.md and hadi.md say how a release goes since 24 December"
     }
   ],
   "was": [

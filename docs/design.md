@@ -17,7 +17,7 @@ Both are made of Hadi's parts (`hadi-ui`, vendored). What stands between the par
 
 ## Data
 
-Upload, preview, publish; what was found in the files, and before publishing what was found in the new ones beside it; the other plans. A count stands at Data in the menu while an upload waits.
+Upload, preview, publish; what was found in the files, and before publishing what was found in the new ones beside it; the other plans. A count stands at Data in the menu while an upload waits. Dropping an upload and using an earlier plan ask first.
 
 ## The words
 

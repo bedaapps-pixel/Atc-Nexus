@@ -12,6 +12,8 @@
 | 23 December | An account only reads unless given the right to publish | Found by the look at safety |
 | 24 December | The gates of Hadi 0.16.0 (`hadi-gate`) stand before every merge: `release.md`. The owner has the standing rule to go on, and a merge is the release, so both are set in `.github/hadi-gate.json` | The owner: “ركّبه في الكل” |
 | 24 December, 09:09 UTC | A finished piece is published without waiting for his yes, when it was opened and tried in a temporary copy, every test passed, someone who did not build it reviewed it, there is a version to go back to, and the site is looked at afterwards. He looks at the live site himself. Deleting, permissions, a cost and a changed rule or figure still wait for him | The owner: “نشر تلقائي في الخمسة” |
+| 24 December, 12:41 UTC | Every check comes before the release and none after it. This takes the place of “the site is looked at afterwards” in the line above: only the release itself is followed, that it ended and the site answers | The owner, for all applications |
+| 24 December | What cannot be taken back asks first, “Drop the upload” too, in each state where it stands | The review by S01 to S24 (S22) |
 
 ## The gates of piece 1, as they really went
 
