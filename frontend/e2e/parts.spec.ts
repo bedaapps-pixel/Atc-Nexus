@@ -64,7 +64,7 @@ for (const { name, of } of SCREENS) {
       });
 
     test("every page names its plan in one line, whole and beside its views", async ({ page }) => {
-      const pages = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data"];
+      const pages = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data", "/settings"];
       for (const made of ["", "old"])
         for (const at of pages) {
           await page.goto(`${at}${made && `?made=${made}`}`);
@@ -84,7 +84,7 @@ for (const { name, of } of SCREENS) {
       if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
       const links = page.getByRole("navigation").getByRole("link");
       await expect(links.first()).toBeVisible();
-      expect(await links.allInnerTexts()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Data"]);
+      expect(await links.allInnerTexts()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Data", "Settings"]);
       expect(await links.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
     });
 
