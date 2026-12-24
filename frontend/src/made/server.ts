@@ -6,6 +6,8 @@ import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Reason, There } from "../api/orders";
 import { answers } from "./answers";
+import { found } from "./find";
+import { Hands } from "./hands";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import { Stockroom } from "./stock";
 
@@ -47,6 +49,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: null, published: is("noplan") ? [] : [batch], working: true });
 
   const stock = new Stockroom(plant);
+  const hands = new Hands(plant);
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>): [number, unknown] => {
@@ -76,6 +79,11 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/materials/idle") return [200, { revision, ...stock.idle(ask.get("q") ?? "") }];
     if (path === "/api/orders") return [200, plant.list(months, revision, ask.get("material") ?? "")];
     if (/^\/api\/orders\/\d+$/.test(path)) return ((o) => (o ? [200, o] : refuse("goneOrder")))(plant.one(n, revision)) as [number, unknown];
+    const letGo = /^\/api\/orders\/(\d+)\/let-go$/.exec(path);
+    if (letGo) return ((a) => (a ? [200, a] : refuse("goneOrder")))(hands.letGo(Number(letGo[1]), revision)) as [number, unknown];
+    const from = /^\/api\/orders\/(\d+)\/from\/(\d+)$/.exec(path);
+    if (from) return hands.from(Number(from[1]), Number(from[2]), ask.get("material") ?? "", ask.get("qty") ?? "", revision);
+    if (path === "/api/find") return [200, found(plant, stock, ask.get("q") ?? "", revision)];
     if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];

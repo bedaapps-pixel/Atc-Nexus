@@ -404,6 +404,8 @@ function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: num
 
 function Needs({ m, period }: { m: MaterialDetail; period: number }) {
   const { format } = useHadi();
+  // Those that MO Readiness shows as held by it.
+  const waits = m.needs.some((n) => ["data", "short", "late"].includes(n.status));
   const narrow = useNarrow();
   const columns: Column<NeedLine>[] = [
     {
@@ -449,7 +451,7 @@ function Needs({ m, period }: { m: MaterialDetail; period: number }) {
     },
   ];
   return (
-    <Section title={`Orders that need it (${m.needs.length})`} level={3} note={m.laterNeeds > 0 ? `${m.laterNeeds} more start after these months` : undefined}>
+    <Section title={`Orders that need it (${m.needs.length})`} level={3} note={m.laterNeeds > 0 ? `${m.laterNeeds} more start after these months` : undefined} end={waits && <To href={to.waiting(m, period)}>Orders that wait</To>}>
       {m.needs.length > 0 && (
         <DataTable label={`Orders that need ${m.code}`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={25} zoom={false} />
       )}

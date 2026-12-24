@@ -5,7 +5,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { answers } from "./answers";
+import { found } from "./find";
+import { foundAnswers } from "./found";
+import { Hands } from "./hands";
 import { materialAnswers } from "./materials";
+import { handsAnswers } from "./moves";
 import { MATERIALS, monthsFrom, Plant } from "./plant";
 import { pretend } from "./server";
 import { Stockroom } from "./stock";
@@ -50,6 +54,29 @@ describe("the made-up answers are made as the real ones", () => {
   it.each(Object.keys(pairs) as (keyof typeof pairs)[])("%s", (name) => {
     const [real, made] = pairs[name];
     expect(lines(made)).toEqual(lines(real));
+  });
+});
+
+/** These say less than the server can, and nothing that it never says; and every field is there. */
+describe("the made-up answers of a move and of a search are made as the real ones", () => {
+  const hands = new Hands(plant);
+  const letGo = list.rows.flatMap((r) => hands.letGo(r.n, 1) ?? []);
+  const first = letGo.flatMap((a) => a.takes).find((t) => t.givers.length)!;
+  const pairs = {
+    letGo: [Object.values(handsAnswers.letGo), letGo],
+    from: [Object.values(handsAnswers.from), [hands.from(first.n, first.givers[0]!.n, `${first.code}|${first.uom}`, "", 1)[1]]],
+    refused: [handsAnswers.refused, hands.from(first.n, first.givers[0]!.n, `${first.code}|${first.uom}`, "999999999", 1)[1]],
+    found: [Object.values(foundAnswers), ["26", "a", "i", "p"].map((q) => found(plant, stock, q, 1))],
+  } as const;
+  /** Before or after, of whichever order: it is told in one way. */
+  const stands = (said: string[]) => [...new Set(said.map((at) => at.replace(/^\.(order|starts|others|receiver|giver)\b/, ".change").replace(/\.(before|after)\b/, ".stand")))].sort();
+  const known = new Set(stands(lines([...Object.values(handsAnswers.letGo), ...Object.values(handsAnswers.from)])));
+  const fields = (value: unknown) => stands([...told(value).keys()].map((at) => at.replace(/\(\w+\)/, "")));
+  it.each(Object.keys(pairs) as (keyof typeof pairs)[])("%s", (name) => {
+    const [real, made] = pairs[name];
+    const can = new Set([...stands(lines(real)), ...known]);
+    expect(stands(lines(made)).filter((x) => !can.has(x))).toEqual([]);
+    expect(fields(made)).toEqual(fields(real));
   });
 });
 

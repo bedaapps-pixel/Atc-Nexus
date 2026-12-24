@@ -237,6 +237,11 @@ function scroller(table: HTMLElement | null | undefined): HTMLElement | null {
   while (at && !/auto|scroll/.test(getComputedStyle(at).overflowY)) at = at.parentElement;
   return at;
 }
+/** Moves the box around it, such as a panel, until it stands at the top. `scrollIntoView` would move the page too. */
+export function bring(what: HTMLElement | null | undefined): void {
+  const room = scroller(what);
+  if (what && room) room.scrollTop += what.getBoundingClientRect().top - room.getBoundingClientRect().top;
+}
 
 /** Puts a text on the clipboard. False: the browser refused, so the person has to do it by hand. */
 export const copy = (text: string): Promise<boolean> =>

@@ -132,7 +132,9 @@ export const FILTER = {
   odoo: "Any state in Odoo",
 };
 /** Where a search found nothing. */
-export const NONE_FITS = { title: "No order fits", means: "A component is found by its whole code." };
+export const NONE_FITS = { title: "No order fits", means: "A component is found by a part of its code, from two letters on." };
+/** At the foot of a list that was searched: rows of which nothing in sight says why they are there. */
+export const THROUGH = (orders: string, n: number, code: string) => `${orders} ${n === 1 ? "asks" : "ask"} for a component with “${code}” in its code.`;
 
 /** Writing why orders did not start. The number is said before anything is written. */
 export const REASON_FORM = {

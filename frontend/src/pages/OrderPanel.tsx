@@ -2,11 +2,13 @@ import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Stat
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
-import { useAnswer } from "../hooks";
+import { bring, useAnswer } from "../hooks";
 import { Code, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
+import { isOn } from "../switches";
 import { DAYS, ROLE } from "../words";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_SEC, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
+import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
 
 export interface PanelProps extends PageProps {
@@ -14,8 +16,9 @@ export interface PanelProps extends PageProps {
   n: number;
   /** Another number: a reason was written meanwhile, so it is read again. */
   turn: number;
-  /** The part to begin at: a kind of `TODO`, from the address. */
+  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. */
   part: string;
+  onPart: (part: string) => void;
   /** The months of the list, which the links keep. */
   months: number;
   onClose: () => void;
@@ -25,13 +28,13 @@ export interface PanelProps extends PageProps {
   onReason: (order: Asked) => void;
 }
 
-export function OrderPanel({ n, turn, part, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
+export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
   const body = useRef<HTMLDivElement>(null);
   const there = !!data;
   useEffect(() => {
-    if (there && part) [...(body.current?.querySelectorAll<HTMLElement>("[data-part]") ?? [])].find((e) => e.dataset.part === part)?.scrollIntoView({ block: "start" });
+    if (there && part) bring([...(body.current?.querySelectorAll<HTMLElement>("[data-part]") ?? [])].find((e) => e.dataset.part === part));
   }, [there, part]);
 
   if (!data || (error && !busy))
@@ -57,6 +60,7 @@ export function OrderPanel({ n, turn, part, months, plan, active, user, onStop, 
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
         <Parts title="It is a part of" of={data.partOf ? [data.partOf] : []} onFollow={onFollow} />
+        {isOn("hands") && data.lines.length > 0 && <OrderHands n={n} revision={plan.revision} months={months} open={part === "hands"} onOpen={(open) => onPart(open ? "hands" : "")} onFollow={onFollow} onStop={onStop} />}
         <Section title="More about it" level={3}>
           <Facts
             items={[

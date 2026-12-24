@@ -45,6 +45,8 @@ export interface ShortagesAt {
   action?: Action;
 }
 type Of = { code: string; uom: string };
+/** Before `code|unit`: a `held` that is a material, and no key of an answer. */
+export const OF_MATERIAL = "material:";
 
 const address = (page: string, of: object) => {
   const said = Object.entries(of).flatMap(([k, v]): [string, string][] => (v === undefined || v === "" || v === false ? [] : [[k, v === true ? "1" : String(v)]]));
@@ -59,6 +61,10 @@ export const to = {
   procurement: (of: ProcurementAt = {}) => address("/procurement", of),
   supplier: (key: string, months?: number) => address("/procurement", { months, open: key }),
   material: (of: Of, months?: number) => address("/materials", { view: "all", months, open: `${of.code}|${of.uom}` }),
+  /** What is in stock and no open order asks for, found by its code and opened. */
+  idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
+  /** The orders that wait for a material, whatever is asked about it. */
+  waiting: (of: Of, months?: number) => address("/orders", { months, held: `${OF_MATERIAL}${of.code}|${of.uom}` }),
   /** Material Plan: one material, or the list of all of them. */
   plan: (of?: Of, months?: number) => address("/plan", { months, open: of && `${of.code}|${of.uom}` }),
   shortages: (of: ShortagesAt = {}) => address("/shortages", of),

@@ -2,6 +2,7 @@ import { Button, Checkbox, Combobox, Empty, Field, Popover, SearchInput, Select,
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
+import { OF_MATERIAL } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useTyped, useView } from "../hooks";
 import { Bar, Day, Do, List, MONTHS, Top, Views, useExcel, type PageProps } from "../parts";
@@ -10,19 +11,18 @@ import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { shown } from "../table";
 import { DAYS, ORDERS } from "../words";
-import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, NO_SEC, PART_OF, START, STATE, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
+import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, NO_SEC, PART_OF, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
 import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
 
 /** What can be chosen for “what holds it” besides the keys of the server: a material whatever is asked about it, and a fault wherever it stands. */
-const MATERIAL = "material:";
 const CAUSE = "cause:";
 const NO_GROUP = "-";
 const NO_START = "none";
-const materialOf = (h: Held) => `${MATERIAL}${h.material}|${h.uom}`;
+const materialOf = (h: Held) => `${OF_MATERIAL}${h.material}|${h.uom}`;
 
 const heldBy = (key: string, kind: string) => {
-  if (key.startsWith(MATERIAL)) return (r: OrderRow) => r.held.some((h) => h.material && materialOf(h) === key);
+  if (key.startsWith(OF_MATERIAL)) return (r: OrderRow) => r.held.some((h) => h.material && materialOf(h) === key);
   if (key.startsWith(CAUSE)) return (r: OrderRow) => r.held.some((h) => h.cause && CAUSE + h.cause === key);
   return (r: OrderRow) => holds(r, key, kind);
 };
@@ -41,6 +41,12 @@ function startsIn(which: string, cutoff: string): (r: OrderRow) => boolean {
 }
 /** Its Start has passed, everything is there, and nobody said why it did not start. */
 const wantsReason = (r: OrderRow) => r.status === "ready" && !!r.passed;
+
+/** Whether what was typed stands in the row itself. What it asks for is looked for by the server. */
+const saysOf = (text: string) => {
+  const fits = wordsOf(text);
+  return (r: OrderRow) => fits(r.ref, r.product, r.soLine, r.sec);
+};
 
 /** The months of the address. Overview leads here with one month too, and the rows have to be those it counted. */
 const monthsHere = (there: string, opens: number) => (/^([1-9]|1[0-2])$/.test(there) ? Number(there) : opens);
@@ -75,20 +81,25 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const all = useMemo(() => data?.rows ?? [], [data]);
   /** All that is chosen but what holds it, whose choices are counted from these. */
   const near = useMemo(() => {
-    const fits = wordsOf(text);
+    const says = saysOf(text);
     const asked = new Set(using?.rows.map((r) => r.n));
     const starts = start ? startsIn(start, cutoff) : () => true;
     return all.filter(
-      (r) => (fits(r.ref, r.product, r.soLine, r.sec) || asked.has(r.n)) && starts(r) && (!group || r.group === (group === NO_GROUP ? "" : group)) && (!odoo || r.state === odoo) && (!unconfirmed || r.unconfirmed),
+      (r) => (says(r) || asked.has(r.n)) && starts(r) && (!group || r.group === (group === NO_GROUP ? "" : group)) && (!odoo || r.state === odoo) && (!unconfirmed || r.unconfirmed),
     );
   }, [all, text, using, start, cutoff, group, odoo, unconfirmed]);
   const found = useMemo(() => {
     const by = held ? heldBy(held, kind) : () => true;
-    const answers = held && !held.startsWith(MATERIAL) && !held.startsWith(CAUSE);
+    const answers = held && !held.startsWith(OF_MATERIAL) && !held.startsWith(CAUSE);
     return near.filter((r) => by(r) && (!alone || (answers ? r.alone === held : !!r.alone)));
   }, [near, held, kind, alone]);
   const inTab = (r: OrderRow) => tab.id === "all" || r.status === tab.id;
   const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
+  /** Rows that say nothing of what was typed: they are here for a component. */
+  const through = useMemo(() => {
+    const says = saysOf(text);
+    return text.trim() ? rows.filter((r) => !says(r)).length : 0;
+  }, [rows, text]);
 
   const known = !!data && !answer.old && !asks.busy;
   // Counted for the filter itself: how many rows it leaves, also while it is off.
@@ -214,13 +225,13 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                 <Empty title={tab.none} />
               )
             }
-            note={[tab.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}
+            note={[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}
           />
         }
         panel={
           view.open && data && !answer.error && (
             opened ? (
-              <OrderPanel key={opened.ref} n={opened.n} turn={written} part={view.part} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
+              <OrderPanel key={opened.ref} n={opened.n} turn={written} part={view.part} onPart={(part) => view.show(opened.ref, part)} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
             ) : !beyond.busy && known && (
               <SidePanel title={view.open} onClose={view.close} panelKey={view.open}>
                 {beyond.error ? <p>{beyond.error.message}</p> : <p>It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use.</p>}
@@ -256,7 +267,7 @@ function nameOf(rows: OrderRow[], key: string, kind: string): string {
   const h = rows.flatMap((r) => r.held).find((x) => x.key === key || (x.material && materialOf(x) === key));
   const what = key.slice(key.indexOf(":") + 1);
   if (key.startsWith(CAUSE)) return WHY[what as keyof typeof WHY]?.says ?? what;
-  const name = !h ? what.replace("|", ", ") : key.startsWith(MATERIAL) || key.startsWith("buy:") ? `${h.material} ${h.name}` : h.kind === "check" || h.kind === "start" ? `${WHY[h.cause || "start"].says}${h.material && `: ${h.material}`}` : h.supplier || `${HELD.unnamed}, ${what}`;
+  const name = !h ? what.replace("|", ", ") : key.startsWith(OF_MATERIAL) || key.startsWith("buy:") ? `${h.material} ${h.name}` : h.kind === "check" || h.kind === "start" ? `${WHY[h.cause || "start"].says}${h.material && `: ${h.material}`}` : h.supplier || `${HELD.unnamed}, ${what}`;
   const by = key.startsWith("buy:") ? "buy" : (kind as Kind | "");
   return by ? `${name}: ${(TODO[by]?.label ?? by).toLowerCase()}` : name;
 }

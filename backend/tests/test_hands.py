@@ -10,12 +10,13 @@ import pytest
 
 from engine import hands
 from engine.allocate import plan
-from engine.hands import Refused, Sheet, Why, givers, let_go, move, sheet
-from engine.model import ZERO, Component, Fault, Need, Order, Pool, Receipt, Status, Stock
+from engine.hands import Refused, Why, givers, let_go, move, sheet
+from engine.model import ZERO, Fault, Status
 from engine.readiness import family_of, faults_of, judge_orders, linked
 from engine.steps import Kind, Step, step, waits
 from engine.workbooks import read_batch
 from planning import models as db
+from planning.hands import sheet as kept
 from planning.store import save
 from tests.make import (
     CUTOFF,
@@ -386,63 +387,6 @@ def test_t051_only_what_is_touched_is_read():
     assert asked == {"pools": [RM], "lines": {"MO/1", "MO/2", "MO/4"}}
 
 
-def kept(batch) -> Sheet:
-    """The plan as the tables of today hold it. Links and faults come from `Part` and `Wait` of T052, so from the
-    caller here; an order has no components, and only the first of its faults is known."""
-    orders = {
-        o.n: Order(o.n, o.ref, "", "", o.start, o.state, None, "", "", "") for o in db.Order.objects.filter(batch=batch)
-    }
-    materials = {m.n: m for m in db.Material.objects.filter(batch=batch)}
-    place = {(m.code, m.uom): m.n for m in materials.values()}
-
-    def read(found) -> dict[int, Pool]:
-        """The materials of these needs, each with every delivery that counts."""
-        found = list(found)
-        numbers = {n.material_n for n in found}
-        lots = {
-            r.n: Receipt(
-                *(r.n, r.ref, "", "", r.po, r.scheduled, "", r.supplier),
-                *("", "", r.code, "", r.qty, r.uom, r.usable, r.overdue),
-            )
-            for r in db.Receipt.objects.filter(batch=batch, material_n__in=numbers, counted=True)
-        }
-        takes = {}
-        for t in db.Take.objects.filter(batch=batch, need_n__in=[n.n for n in found]).order_by("n"):
-            takes.setdefault(t.need_n, []).append((lots[t.receipt_n], t.qty))
-        out = {}
-        for n in numbers:
-            m = materials[n]
-            own = Stock(0, m.code, "", "", m.uom, m.on_hand, m.control, m.held)
-            out[n] = Pool(m.code, m.uom, stock=own, fault=Fault(m.fault) if m.fault else None)
-            out[n].receipts = [x for x in lots.values() if (x.code, x.uom) == (m.code, m.uom)]
-        for n in found:
-            m, given = materials[n.material_n], takes.get(n.n, [])
-            out[n.material_n].needs.append(
-                Need(
-                    orders[n.order_n], Component(n.n, m.code, "", "", m.uom, n.qty), n.from_stock,
-                    [x for x in given if x[0].overdue], [x for x in given if not x[0].overdue],
-                    n.uncovered, Status(n.status), n.reason,
-                )
-            )  # fmt: skip
-        return out
-
-    def lines(rows):
-        out = {}
-        for x in read(db.Need.objects.filter(batch=batch, order_n__in=rows)).values():
-            for n in x.needs:
-                out.setdefault(n.order.row, []).append((x, n))
-        return out
-
-    return Sheet(
-        batch.cutoff,
-        orders,
-        {},
-        {},
-        lambda keys: read(db.Need.objects.filter(batch=batch, material_n__in=[place[k] for k in keys])).values(),
-        lines,
-    )
-
-
 def in_words(a):
     """All of an answer that a page can show, without the objects behind it."""
 
@@ -464,17 +408,8 @@ def test_t051_the_answer_is_the_same_from_the_kept_rows():
         p = plan(made_up(random.Random(seed)))
         batch = db.Batch.objects.create(cutoff=CUTOFF, uploaded_by=user, state="published")
         save(batch, p, [])
-        of, orders = sheet(p), {r.order.row: r.order for r in p.orders}
-        back = kept(batch)
-        # As T052 will hold them: pairs of rows, and the first fault of each order among what holds it.
-        links = {up: [back.orders[x.row] for x in parts] for up, parts in linked(list(orders.values())).items()}
-        first = {
-            w.via.row: (w.key.split(":")[1],)
-            for x in waits(p).values()
-            for w in x
-            if w.kind is Kind.CHECK and not w.need
-        }
-        back = replace(back, children=links, faults=first)
+        of, back = sheet(p), kept(batch)
+        orders = [r.order.row for r in p.orders]
         for n in orders:
             assert in_words(let_go(back, n)) == in_words(let_go(of, n)), (seed, n)
         for giver, receiver, key, most in could_move(p):

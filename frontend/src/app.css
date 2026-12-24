@@ -955,3 +955,62 @@ a.nx-over-bar:hover {
   justify-content: space-between;
   gap: var(--hd-space-2);
 }
+
+/* ---------- If material changed hands, in the panel of an order (T065) ---------- */
+.nx-hands {
+  display: grid;
+  gap: var(--hd-space-3);
+  min-inline-size: 0;
+}
+.nx-hands :is(h4, p) {
+  margin: 0;
+}
+.nx-hands h4 {
+  margin-block-start: var(--hd-space-2);
+  font-size: inherit;
+}
+.nx-giver {
+  display: grid;
+  gap: var(--hd-space-3);
+  padding-block-start: var(--hd-space-2);
+  border-block-start: 1px solid var(--hd-rule);
+}
+.nx-qty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--hd-space-2);
+}
+.nx-hands [data-old] {
+  opacity: 0.6;
+}
+.nx-hands .nx-moved {
+  inline-size: 100%;
+  table-layout: fixed;
+}
+.nx-moved tbody tr:first-child > th {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+.nx-moved tbody td {
+  padding-block-start: 2px;
+}
+/* A code goes to the next line whole. One that is longer than the line is broken all the same. */
+.nx-whole {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+.nx-moved :is(th, td) {
+  vertical-align: top;
+}
+.nx-moved :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+.nx-moved :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+.nx-stands {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
