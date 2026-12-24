@@ -5,29 +5,18 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { forget } from "../api/call";
 import { App } from "../App";
+import { book } from "../made/book";
 import { materialAnswers } from "../made/materials";
-import { pretend } from "../made/server";
 
 const { list, detail, idle } = materialAnswers;
-let looked = "";
-/** The frame from the made-up server, and what is said of materials from the real one. */
+const asked: string[] = [];
 beforeEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   forget();
   localStorage.clear();
-  const frame = pretend();
-  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-    const at = new URL(url, "http://made");
-    const n = Number(/^\/api\/materials\/(\d+)$/.exec(at.pathname)?.[1]);
-    looked = at.searchParams.get("q") ?? looked;
-    const said =
-      at.pathname === "/api/materials" ? list
-      : at.pathname === "/api/materials/idle" ? { ...idle, rows: idle.rows.filter((r) => r.code.toLowerCase().includes(at.searchParams.get("q") ?? "")) }
-      : n ? detail.find((d) => d.n === n)
-      : undefined;
-    return said ? new Response(JSON.stringify({ ...said, revision: 7 }), { status: 200 }) : frame(url, init);
-  }));
+  asked.length = 0;
+  vi.stubGlobal("fetch", vi.fn(book(asked)));
 });
 const open = (at: string) => {
   const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: [at] });
@@ -99,7 +88,7 @@ describe("the list", () => {
     await userEvent.click(screen.getByRole("button", { name: "IDLE-1" }));
     expect(within(await panel()).getByText("Not requested")).toBeTruthy();
     await userEvent.type(screen.getByRole("searchbox", { name: "Search the materials" }), "idle-2");
-    await waitFor(() => expect(looked).toBe("idle-2"));
+    await waitFor(() => expect(asked.at(-1)).toMatch(/^\/api\/materials\/idle\?q=idle-2&/));
   });
 });
 

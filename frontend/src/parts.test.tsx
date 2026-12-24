@@ -95,9 +95,12 @@ describe("what is switched on", () => {
     ["/shortages", "Shortage Analysis"], ["/procurement", "Procurement: By Supplier"], ["/procurement?view=material", "Procurement: By Material"],
   ])("opens %s", async (at, name) => {
     switchOn("all");
+    // A long list draws the rows that its height shows, and nothing has a height here.
+    const high = vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(600);
     open(at);
     expect(await screen.findByRole("table", { name: new RegExp(name) })).toBeTruthy();
     await waitFor(() => expect(drawn().length).toBeGreaterThan(1));
+    high.mockRestore();
   });
   it.each([
     ["/buying?months=3&open=supplier:Norrvik+Steel", "/procurement?months=3&open=supplier:Norrvik+Steel", "Procurement: By Supplier"],

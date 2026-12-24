@@ -231,7 +231,7 @@ body {
   padding-inline-end: var(--hd-gutter);
 }
 /* A head names its figure over its month. Sorting stands on it; its menu has no room, and nothing but the same in it. */
-.nx-tight thead .hd-clip {
+:is(.nx-tight, .nx-plain) thead .hd-clip {
   white-space: normal;
   line-height: 1.35;
 }
@@ -338,4 +338,47 @@ body {
   .nx-tight :is(.nx-both, .nx-name) .hd-btn {
     display: none;
   }
+}
+
+/* ---- Material Plan. */
+.nx-choose {
+  flex-wrap: wrap;
+}
+.nx-choose > :first-child {
+  flex: 0 1 420px;
+  min-inline-size: 0;
+}
+/* The material on the left and its figures on the right, or under it. */
+.nx-material {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--hd-space-4) var(--hd-space-6);
+}
+.nx-material > :first-child {
+  flex: 1 1 320px;
+  min-inline-size: 0;
+}
+.nx-material .nx-code > :first-child {
+  overflow-wrap: anywhere;
+}
+.nx-material > .hd-facts {
+  flex: 1 1 730px; /* five beside each other */
+}
+/* Tables that are read and not sorted: nothing stands in the menu of a head, so the words have its room. */
+.nx-plain .hd-th-menu {
+  display: none;
+}
+.nx-plain [data-kind="number"] > .hd-th {
+  text-align: end;
+}
+.nx-plain .hd-table tr > * {
+  padding-inline: 6px;
+}
+.nx-plain .hd-table tr > :first-child {
+  padding-inline-start: var(--hd-gutter);
+}
+.nx-plain .hd-table tr > :last-child {
+  padding-inline-end: var(--hd-gutter);
 }

@@ -21,7 +21,7 @@ export function partOf(text: string): Pressed | null {
   return what && month ? { what: what as Pressed["what"], month } : null;
 }
 /** The month that a day is in, as the months of the server are written. */
-const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
+export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
 
 interface Props {
   n: number;
@@ -121,7 +121,7 @@ function Behind({ m, at, period }: { m: MaterialDetail; at: Pressed; period: num
   );
 }
 /** Open demand of a month before the files keeps that month's name for as long as it is open (C33, C34). */
-const overdue = (month: string, format: Format) => `Overdue ${format.month(month)}`;
+export const overdue = (month: string, format: Format) => `Overdue ${format.month(month)}`;
 
 /** Orders with what each has or needs. Of many the first ten, and the others behind a press. */
 function Rows({ of, uom, period }: { of: { key: number; ref: string; sec: string; start: string; qty: number }[]; uom: string; period: number }) {
@@ -298,19 +298,22 @@ function Balance({ t, first }: { t: MonthLine; first: boolean }) {
 }
 
 /** The older demand by its month, for as long as something of it is open (A42). */
-function Older({ m }: { m: MaterialDetail }) {
+export function Older({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   if (!m.olderDemand.length) return null;
   return (
     <ul className="hd-lines nx-lines">
       {m.olderDemand.map((o) => {
-        // Each month in which it became less, until nothing of it is open.
+        // Each month in which it became less, and that the rest stays open.
         const still = o.left.map((q, i) => ({ q, by: m.months[i]?.first })).filter(({ q }, i) => i === 0 || q !== o.left[i - 1]);
+        const last = still[still.length - 1];
+        const end = m.months[m.months.length - 1]?.first;
+        const stays = last?.q && last.by !== end ? `, and no less by the end of ${format.month(end)}` : "";
         return (
           <li key={o.month}>
             <span className="hd-row"><span className="nx-old">{overdue(o.month, format)}</span><span className="hd-end">{quantity(o.demand)} {m.uom}</span></span>
             <span className="hd-note">
-              {o.left.includes(null) ? "What of it is covered is not known." : `Not covered: ${still.map(({ q, by }) => `${quantity(q)} at the end of ${format.month(by)}`).join(", ")}`}
+              {o.left.includes(null) ? "What of it is covered is not known." : `Not covered: ${still.map(({ q, by }) => `${quantity(q)} at the end of ${format.month(by)}`).join(", ")}${stays}`}
             </span>
           </li>
         );
@@ -360,7 +363,7 @@ function Deliveries({ m, period }: { m: MaterialDetail; period: number }) {
   );
 }
 
-/** Where it stands in the files (p18). */
+/** Where it stands in the files (p18). Material Plan says it too. */
 const from = (r: ReceiptLine) => (r.po && r.ref ? `Transfer ${r.ref}, row ${r.n}` : `Row ${r.n}`) + " of the transfers";
 
 function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: number }) {

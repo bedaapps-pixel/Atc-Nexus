@@ -3,33 +3,8 @@
  * figure is cut, and that each one opens what makes it. It serves the page itself with the answers of src/made, and
  * needs no Nexus. nexus.spec.ts looks at the same page with files of the size of a plant.
  */
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
-import { join } from "node:path";
-import { createServer, type ViteDevServer } from "vite";
-
-let server: ViteDevServer;
-let at = "";
-base.beforeAll(async () => {
-  process.env.VITE_ON = "all";
-  const root = join(import.meta.dirname, "..");
-  server = await createServer({ root, configFile: join(root, "vite.config.ts"), mode: "made", logLevel: "error", server: { port: 0, host: "127.0.0.1", hmr: false, watch: null } });
-  at = (await server.listen()).resolvedUrls!.local[0]!.replace(/\/$/, "");
-});
-base.afterAll(async () => {
-  delete process.env.VITE_ON;
-  await server.close();
-});
-/** Whatever breaks on the way is a fault, also when the page goes on. */
-const test = base.extend({
-  page: async ({ page }, go) => {
-    const faults: string[] = [];
-    page.on("pageerror", (e) => faults.push(e.message));
-    page.on("console", (m) => { if (m.type() === "error" && !/Failed to (load|fetch)/.test(m.text())) faults.push(m.text()); });
-    await go(page);
-    expect(faults).toEqual([]);
-  },
-});
+import { expect, type Page } from "@playwright/test";
+import { BAR, cut, openMenu, readable, test, wider } from "./made";
 
 /** Every quantity of the list as wide as it can be: seven figures, below zero where that can be. */
 const largest = (page: Page) =>
@@ -48,52 +23,12 @@ const largest = (page: Page) =>
     };
     Object.defineProperty(window, "fetch", { get: () => wide, set: (f: typeof fetch) => (made = f) });
   });
-/** On Windows a scroll bar takes 17 of the width; here it is drawn over the list. */
-const BAR = 17;
-/** Another letter than ours is as wide as this one at most, and stands there when ours does not come. */
-const wider = (page: Page) => page.addStyleTag({ content: ".hd-root { --hd-font-latin: system-ui }" });
-
-/** What is cut, half under a column that stays, or half out of sight. Empty when all is well. */
-const cut = (page: Page) =>
-  page.locator(".nx-list").evaluate((list) => {
-    const box = list.querySelector(".hd-scroll")!;
-    const covered = parseFloat(getComputedStyle(list, "::after").inlineSize) || 0;
-    const seen = box.getBoundingClientRect();
-    const right = seen.left + box.clientLeft + box.clientWidth - covered;
-    const out: string[] = [];
-    for (const cell of box.querySelectorAll<HTMLElement>("tr:not([aria-hidden]) > *")) {
-      const at = cell.getBoundingClientRect();
-      const css = getComputedStyle(cell);
-      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-      for (let t = texts.nextNode(); t; t = texts.nextNode()) {
-        if (t.parentElement!.closest(".hd-sr, .nx-name")) continue; // a description is cut on purpose
-        const line = document.createRange();
-        line.selectNodeContents(t);
-        const { left, right: end, width } = line.getBoundingClientRect();
-        if (width && (left < at.left + parseFloat(css.paddingLeft) - 0.05 || end > at.right - parseFloat(css.paddingRight) + 0.05)) out.push(`“${t.nodeValue}” is cut by its cell`);
-      }
-      if (cell.hasAttribute("data-pin")) continue;
-      const still = Math.max(...[...cell.parentElement!.querySelectorAll<HTMLElement>("[data-pin]")].map((p) => (list.hasAttribute("data-one") && p.matches("[data-pin] ~ [data-pin]") ? 0 : p.getBoundingClientRect().right)));
-      if (at.left < still - 1 && at.right > still + 1) out.push(`“${cell.textContent}” is half under a column that stays`);
-      if (at.left < right - 1 && at.right > right + 1) out.push(`“${cell.textContent}” is half out of sight`);
-    }
-    return [...new Set(out)];
-  });
-const readable = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
-};
 const heads = (page: Page) => page.getByRole("columnheader");
-const openMenu = async (page: Page) => {
-  await page.getByRole("button", { name: "Make the menu wide" }).click();
-  await expect.poll(() => page.getByRole("navigation").first().evaluate((n) => n.getBoundingClientRect().width)).toBeGreaterThan(150);
-};
-
 for (const letters of ["ours", "the system's"] as const)
   test(`two columns stand still and three whole months are in sight on 1440 beside the open menu, in letters of ${letters}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440 - BAR, height: 900 });
     await largest(page);
-    await page.goto(`${at}/materials?view=all`);
+    await page.goto("/materials?view=all");
     await expect(heads(page).nth(20)).toBeAttached();
     if (letters !== "ours") await wider(page);
     await openMenu(page);
@@ -113,7 +48,7 @@ for (const letters of ["ours", "the system's"] as const)
 
 test("no figure is cut with 3, 6 and 12 months, at 1280 and 1440, menu open and closed, with a panel and without", async ({ page }) => {
   await largest(page);
-  await page.goto(`${at}/materials?view=all`);
+  await page.goto("/materials?view=all");
   for (const menu of ["closed", "open"]) {
     if (menu === "open") await openMenu(page);
     for (const width of [1280, 1440])
@@ -132,7 +67,7 @@ test("no figure is cut with 3, 6 and 12 months, at 1280 and 1440, menu open and 
 for (const theme of ["light", "dark"] as const)
   test(`each figure opens what makes it, by mouse and by keyboard, and Back closes it, ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto(`${at}/materials?view=all`);
+    await page.goto("/materials?view=all");
     const row = page.locator("tbody tr").filter({ has: page.locator(".nx-old") }).first();
     const demand = row.locator(".nx-fig").first();
     const figure = (await demand.locator("> span").first().innerText()).trim();
@@ -158,7 +93,7 @@ for (const theme of ["light", "dark"] as const)
   });
 
 test("what is in stock and nobody asks for has a view of its own, on a desk and on a phone", async ({ page }) => {
-  await page.goto(`${at}/materials`);
+  await page.goto("/materials");
   await page.getByRole("tab", { name: /Not requested/ }).click();
   await expect(page.getByRole("table", { name: "Material Explorer: Not requested" })).toBeVisible();
   await expect(page).toHaveURL(/view=idle/);
