@@ -35,7 +35,7 @@ None.
 ## Built
 On 24 December 2026. How it runs: `docs/system.md`, “Excluded materials”.
 - **The word on the pages is “Excluded”**, also in the files (“1 material excluded”), as the book says it, where the papers and the drawing have “left out”. So T093 can speak with one word.
-- `readiness.counting()` is the one place that knows which lines judge; `allocate.py` does not know the list. An order without a Start, or with a line that nobody can read, stays Data Issue.
+- `readiness.counting()` is the one place that knows which lines judge; `allocate.py` only marks what is excluded and gives stock and deliveries out as before. An order without a Start, or with a line that nobody can read, stays Data Issue.
 - `jobs._written` is the one road of an upload and of a published plan. `store.judge` changes only what the list can change; no quantity is written again.
 - A preview that waits is compared again with the new list, so “newly short” speaks of the list of now on both sides.
 - The pages ask with the header `Nexus-Written`. When the plan was judged again meanwhile the answer is 409 `stale`, all of the page is read again, and it says so. The line with the day of the files says “being judged again” until then, and so does a file that is taken in between.
