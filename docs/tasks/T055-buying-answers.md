@@ -53,6 +53,16 @@ changed on 24 December 2026 to follow the book; to be read again
 ## Built
 `backend/planning/buying.py` with its three addresses, and `own` in `steps.Answer`: who waits with a component of their own. `in_period` in `steps.py`, `with_steps` and `months_of` in `web.py` are the ones of T053: written twice on two branches, once since they were joined.
 
+**As the book has it, since the evening of 24 December 2026** (p14, p16, p18, p19; it stands above the text before this section):
+- `GET /api/buying` says two things more. `actions`: one row for each action on one line of a delivery, one for each material to purchase, to review on hold and to verify; `ActionRow` in `frontend/src/api/buying.ts` has its fields. `counts`: by action, and for `all`, `{rows, pairs}`; a pair is a material and its unit. `buy`, `hold` and `check` are for the three views of before and go with them.
+- `calls` stands by the number of late deliveries, then the oldest, then the first start, no longer by who frees the most (p17). `actions` follows it, then purchases, holds and totals to verify, each by the first start.
+- `qty`, `orders` and `first` of a row are of the orders of the period and their own components, as on Materials (p14). So a part that starts after the period of the order it is made for brings its delivery into `calls` and the panel, as before, and into no row.
+- Every late delivery that counts is a row. Without a need: `qty` 0. Of a material with a fault: `qty` and `orders` null. `n` null: no open order asks for the material, so it is not among the pairs of Materials either.
+- `target` is null for a late one: no day is promised (p14). For a purchase and a delivery to expedite null is “as soon as possible”.
+- `passed`, also in the panel: to bring forward by the day of the files, and due by the day somebody reads it. The message asks whether it has left. Kinds and counts stay those of the day of the files.
+- `held` of a material to buy is what a release would add (`freed`), as at an order. A hold to review has both: `held` as in Odoo, and `adds`.
+- Held against 120 made-up plans over 1, 3 and 12 months: each action has the quantities and the pairs of Materials, but for the one difference of R033 below.
+
 Chosen where the text left it open:
 - **A part that starts after the period of the order it is made for.** Materials counts only who asks in these months, Orders names everything that holds an order. So `buy` has exactly the rows and quantities of Materials, and a delivery is asked about when Orders names it; its quantity then is more than on Materials by what that part takes, and the part stands in `serves`. Such an order also waits for its two starts to be put right.
 - **One difference to Materials, by R033:** when the stock report has an Incoming below zero and there is no delivery at all, Materials says “Buy” (`engine/advice.py`), and all its orders are to check. Here the material stands under `check` and not under `buy`.
@@ -72,5 +82,7 @@ Run on 24 December 2026: 82 tests in `test_buying.py`, one of them on 120 made-u
 | The material with the most orders (35, 59); again | 266; 80 | 346; 93 |
 
 The first of each is with nothing in memory. The largest answer has 401 KB. Not run: with several people at once, and on the plant's files.
+
+With the rows of actions, on the same made-up plant, in ms: 6 months 556 to 689 the first time, 236 to 545 again, 607 KB; 12 months 1,069 to 1,305 the first time, 395 to 770 again, 1,309 KB (measured while others used the machine too).
 
 ## Review

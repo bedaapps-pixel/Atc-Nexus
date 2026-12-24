@@ -5,7 +5,7 @@
  * answers.test.ts holds it against the real answers in answers.ts.
  */
 import { addDays, daysBetween } from "hadi-ui";
-import type { Buying, BuyDetail, Call, Delivery, Differing, OnHold, Origin, SupplierDetail, ToBuy, Waiting } from "../api/buying";
+import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Differing, Named, OnHold, Origin, SupplierDetail, ToBuy, Waiting } from "../api/buying";
 import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
 import type { Answer, Readiness, Today } from "../api/today";
 import { quantity } from "../quantity";
@@ -465,12 +465,57 @@ export class Plant {
     });
     const check = MATERIALS.filter((m) => differs(m) && waiting(m).orders).map((m): Differing => ({ n: m.n, code: m.code, uom: m.uom, name: m.name, ...TWO, ...waiting(m) }));
     const day = (d: string | null) => d ?? "9999";
-    return {
-      calls: calls.filter((c) => c.dates || c.earlier).sort((a, b) => b.soon - a.soon || b.frees - a.frees || b.orders - a.orders || day(a.first).localeCompare(day(b.first))),
-      buy: buy.sort((a, b) => day(a.first).localeCompare(day(b.first))),
-      hold: hold.sort((a, b) => day(a.first).localeCompare(day(b.first))),
+    const early = (a: { first: string | null }, b: { first: string | null }) => day(a.first).localeCompare(day(b.first));
+    const lists = {
+      calls: calls.filter((c) => c.dates || c.earlier).sort((a, b) => b.dates - a.dates || (b.oldest ?? 0) - (a.oldest ?? 0) || early(a, b)),
+      buy: buy.sort(early),
+      hold: hold.sort(early),
       check,
     };
+    const actions = this.actions(lists, months);
+    const count = (rows: ActionRow[]): Counted => ({ rows: rows.length, pairs: new Set(rows.map((r) => `${r.code}|${r.uom}`)).size });
+    const of = (action: Action) => count(actions.filter((r) => r.action === action));
+    return { actions, counts: { purchase: of("purchase"), expedite: of("expedite"), late: of("late"), hold: of("hold"), verify: of("verify"), all: count(actions) }, ...lists };
+  }
+  /** Each action in a row of its own. Orders that wait only through a part are not counted here. */
+  private actions({ calls, buy, hold, check }: Pick<Buying, "calls" | "buy" | "hold" | "check">, months: number): ActionRow[] {
+    const none = {
+      supplier: null, supplierKey: null, country: null, origin: null, po: null, transfer: null, row: null, open: null, due: null, usable: null, target: null, daysEarlier: null, days: null,
+      still: false, passed: false, hold: null, check: null,
+    };
+    const of = (wanted: (w: Wait) => boolean) => {
+      const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && wanted(w)));
+      return { orders: own.length, first: own.map((o) => o.row.start!).sort()[0] ?? null };
+    };
+    const row = (action: Action, m: Named & { n: number }, qty: number | null, who: Pick<ActionRow, "orders" | "first">): ActionRow => ({
+      key: `${action}:${m.code}|${m.uom}`, action, n: m.n, code: m.code, uom: m.uom, name: m.name, qty, ...who, ...none,
+    });
+    return [
+      ...calls.flatMap((c) => this.supplier(c.key, months)!.deliveries.filter((d) => d.kind !== "other").map((d): ActionRow => {
+        const action = d.kind === "earlier" ? "expedite" : "late";
+        const who = d.needed === null ? { orders: null, first: null } : of((w) => w.delivery?.transfer === d.transfer);
+        const { transfer, po, row: line, open, due, usable, daysEarlier, days, passed } = d;
+        return {
+          ...row(action, find(d.material), d.needed, who), key: `${action}:${line}`, n: d.material === "PW-0001" ? null : find(d.material).n, // no open order asks for it
+          supplier: c.supplier, supplierKey: c.key, country: c.country, origin: c.origin, transfer, po, row: line, open, due, usable, target: days ? null : d.target, daysEarlier, days, still: d.kind === "still", passed,
+        };
+      })),
+      ...buy.map((b): ActionRow => {
+        const who = of((w) => w.key === b.key);
+        return { ...row("purchase", b, b.qty, who), supplier: "Unassigned", target: lastDay(who.first) };
+      }),
+      ...hold.map((h): ActionRow => {
+        const relief = h.relief ?? 0;
+        const month = h.short ? monthsFrom(months).at(-1)! : null;
+        return { ...row("hold", h, relief, of((w) => w.material?.n === h.n)), hold: { held: h.held, adds: h.held, month, short: h.short, relief, rest: h.rest } };
+      }),
+      ...check.map((x): ActionRow => {
+        const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && w.material?.n === x.n));
+        const receipts = DELIVERIES.filter((d) => d.material.n === x.n).map((d) => ({ transfer: d.transfer, po: d.po, row: d.row, open: d.extra, due: d.due }));
+        const orders = own.map((o) => ({ n: o.row.n, ref: o.row.ref, start: o.row.start! }));
+        return { ...row("verify", x, null, of((w) => w.material?.n === x.n)), check: { ...TWO, difference: TWO.deliveries - TWO.stockReport, orders, receipts } };
+      }),
+    ];
   }
   toBuy(m: Material, months: number): number {
     const each = this.in(months).flatMap((o) => o.waits.filter((w) => w.kind === "buy" && w.material === m && w.via === o.row.ref).map((w) => w.qty));
@@ -492,23 +537,25 @@ export class Plant {
         const serves = [...waits.map(({ ref, qty }) => ({ ref, qty, waits: true })), ...(inTime ? [{ ref: inTime.row.ref, qty: Math.min(2, d.extra), waits: false }] : [])];
         return {
           transfer: d.transfer, po: d.po, row: d.row, material: d.material.code, name: d.material.name, uom: d.material.uom, open: round(needed + d.extra), needed: d.material.fault && !differs(d.material) ? null : needed, due: d.due,
-          days: lateBy(d) || null, usable: lateBy(d) ? null : usableOn(d.due), target, daysEarlier: target && !lateBy(d) ? daysBetween(target, d.due) : null, kind, check: differs(d.material) ? TWO : null, serves,
+          days: lateBy(d) || null, usable: lateBy(d) ? null : usableOn(d.due), target, daysEarlier: target && !lateBy(d) ? daysBetween(target, d.due) : null, kind, passed: kind === "earlier" && d.due <= TODAY, check: differs(d.material) ? TWO : null, serves,
         };
       })
       .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || Number(!a.needed) - Number(!b.needed) || a.due.localeCompare(b.due));
+    const partOf = (d: Delivery) => (d.passed ? "passed" : d.kind);
     const line = (d: Delivery) => {
       const what = `- ${d.po || d.transfer}: ${d.material}, ${d.name}, ${quantity(d.open)} ${d.uom}`;
-      if (d.kind !== "earlier") return `${what}, was due ${said(d.due)}`;
+      if (partOf(d) !== "earlier") return `${what}, was due ${said(d.due)}`;
       return `${what}, due ${said(d.due)}, ${d.needed! < d.open ? `${quantity(d.needed)} ${d.uom} of it ` : ""}needed ${by(d.target)}`;
     };
-    const part = (kind: Delivery["kind"], says: string) => {
-      const some = deliveries.filter((d) => d.kind === kind);
+    const part = (name: ReturnType<typeof partOf>, says: string) => {
+      const some = deliveries.filter((d) => partOf(d) === name);
       return some.length ? [[says, ...some.map(line)].join("\n")] : [];
     };
     const message = [
       `Dear ${SUPPLIERS[of[0]!.material.supplier]!.name || "supplier"},`,
       ...part("still", "These are more than 60 days late. Are they still coming, and when?"),
       ...part("date", "Please give us a new delivery date for:"),
+      ...part("passed", "These were due by today. Have they left, and when do they arrive?"),
       ...part("earlier", "Please deliver earlier than planned:"),
       "Thank you.",
     ].join("\n\n");
