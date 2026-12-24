@@ -39,8 +39,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: frontend } }
+    outputs: { release: "${{ steps.touches.outputs.release }}" }
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      # Asked here, in the shortest job, so that `gap` costs nothing when it is not needed. On main it is held against
+      # `live`, not against the commit before: that one may never have passed.
+      - id: touches
+        working-directory: .
+        run: |
+          SINCE=$([ "$GITHUB_REF" = refs/heads/main ] && echo origin/live || git merge-base origin/main HEAD) || true
+          ./scripts/touches-release.sh "$SINCE" | tee "$RUNNER_TEMP/touches"
+          echo "release=$(tail -1 "$RUNNER_TEMP/touches")" >>"$GITHUB_OUTPUT"
       - uses: actions/setup-node@v5
         with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --no-audit --no-fund
@@ -50,33 +60,24 @@ jobs:
   # The real image with its database and worker, used the way a person uses it.
   whole:
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # two images more than the rest of it: the version before, and this one again
+    timeout-minutes: 20
     env: { TZ: Asia/Riyadh } # the day of the plant, as in scripts/try.env
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - uses: actions/setup-node@v5
         with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - run: ./scripts/try-release.sh
-      - run: ./scripts/try.sh
+      # The runner has the libraries of the browser, and its mirror once took ten minutes.
       - run: |
-          pip install -r backend/requirements-dev.txt
-          cd backend && python -m tools.sample "$RUNNER_TEMP/samples" && python -m tools.sample "$RUNNER_TEMP/many" "$(date +%F)" plant
+          ./scripts/together.sh ./scripts/try.sh \
+            'pip install -r backend/requirements-dev.txt; cd backend; python -m tools.sample "$RUNNER_TEMP/samples"; python -m tools.sample "$RUNNER_TEMP/many" "$(date +%F)" plant' \
+            'cd frontend; npm ci --no-audit --no-fund; timeout 4m npx playwright install --only-shell chromium'
       - working-directory: frontend
-        run: |
-          npm ci --no-audit --no-fund
-          timeout 4m npx playwright install --only-shell chromium # the runner has the libraries, and its mirror once took ten minutes
-          NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test
+        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test
       - run: ./scripts/try-worker.sh
       - run: ./scripts/try-backup.sh
       - run: ./scripts/try-limits.sh
-      - run: ./scripts/try-back.sh
-      # About ten minutes with real containers behind a Traefik, so only when something of a release changed.
-      - run: |
-          SINCE=$([ "$GITHUB_REF" = refs/heads/main ] && git rev-parse HEAD^ || git merge-base origin/main HEAD)
-          if git diff --quiet "$SINCE" HEAD -- compose.yaml compose.traefik.yaml Dockerfile scripts .github/workflows/ci.yml; then echo "Nothing of a release changed."; else ./scripts/try-gap.sh; fi
       - if: always()
         run: docker compose -p nexus-try logs --no-color | tail -200
         env: { NEXUS_DOMAIN: x, NEXUS_SECRET_KEY: x, POSTGRES_PASSWORD: x }
@@ -87,10 +88,36 @@ jobs:
         uses: actions/upload-artifact@v5
         with: { name: pictures, path: "frontend/pictures/\nfrontend/test-results/", retention-days: 3 }
 
+  # Releases that go wrong, played with a stand-in for docker, and the version before on the tables of this one.
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: ./scripts/together.sh ./scripts/try-release.sh 'pip install -r backend/requirements-dev.txt; ./scripts/try-back.sh'
+
+  # Releases with real containers behind a Traefik, about eleven minutes. Only when the change can touch the server or a
+  # release (scripts/touches-release.sh); the owner said yes to that on 24 December 2026.
+  gap:
+    needs: pages
+    if: needs.pages.outputs.release != 'no'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./scripts/try-gap.sh
+
   # Every check of main has passed: the server follows the branch `live` (docs/release.md) and takes it within a minute or two.
+  # Each is named with its result: without that one that was skipped, or ran out of time, would pass or stop everything.
   live:
-    if: github.ref == 'refs/heads/main'
-    needs: [calculation-and-server, pages, whole]
+    needs: [calculation-and-server, pages, whole, release, gap]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.calculation-and-server.result == 'success' &&
+      needs.pages.result == 'success' && needs.whole.result == 'success' && needs.release.result == 'success' &&
+      (needs.gap.result == 'success' || (needs.gap.result == 'skipped' && needs.pages.outputs.release == 'no'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions: { contents: write }
