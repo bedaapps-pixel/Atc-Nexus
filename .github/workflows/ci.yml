@@ -51,6 +51,7 @@ jobs:
   whole:
     runs-on: ubuntu-latest
     timeout-minutes: 45 # two images more than the rest of it: the version before, and this one again
+    env: { TZ: Asia/Riyadh } # the day of the plant, as in scripts/try.env
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }

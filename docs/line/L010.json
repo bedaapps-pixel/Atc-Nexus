@@ -1,0 +1,117 @@
+{
+  "piece": "L010",
+  "name": "What a killed release and a full disk leave",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T20:51:17.303Z",
+  "log": [
+    {
+      "at": "2026-12-24T20:52:22.934Z",
+      "do": "start",
+      "station": 6,
+      "why": "The last reader of the release without a gap named rare cases in which releases stop until somebody looks, or nobody answers for want of room."
+    },
+    {
+      "at": "2026-12-24T21:09:08.091Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Locks that a killed git leaves are taken away and half files are put right; when nobody answers and there is no room, the version before starts again from the image it has, and its release is over, so no backup from before is put back over what is entered then."
+    },
+    {
+      "at": "2026-12-24T21:09:08.266Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T21:09:08.313Z",
+      "do": "pass",
+      "station": 7,
+      "note": "try-release.sh: all scenes ok; the two new ones and the note were seen to fail without their repair. try-gap.sh with real containers on the text before the last repair, which touches only the way with no room: nine scenes ok, 30,046 requests counted in the first seven, every one answered."
+    },
+    {
+      "at": "2026-12-24T21:09:08.638Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T21:09:08.872Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Two separate agents that did not build it. The first read the whole of the change with the scripts around it: it may be released, with six points for the list; four of them are repaired. The second looked at that repair, ran all scenes: it may be released, with two small edges left, both only on a full disk.",
+      "mark": "eae91c9dcab8"
+    },
+    {
+      "at": "2026-12-24T21:12:08.142Z",
+      "do": "start",
+      "station": 6,
+      "why": "On GitHub, where the trial does not run as root, files that git cannot put right ended the release with git's own words."
+    },
+    {
+      "at": "2026-12-24T21:20:10.766Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A reset that git cannot do no longer ends the release in the middle, and a backup that does not say where it is counts as none."
+    },
+    {
+      "at": "2026-12-24T21:20:10.936Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T21:20:10.979Z",
+      "do": "pass",
+      "station": 7,
+      "note": "GitHub's own run, which is not root, stopped the first text: files that cannot be taken out. Repaired and played here as an ordinary user too: all 52 scenes ok. The scene of the empty backup was seen to fail without its repair."
+    },
+    {
+      "at": "2026-12-24T21:20:11.287Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T21:20:11.484Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Three separate agents that did not build it. Two said it may be released; the third read the last repair, stopped it because a backup script left empty counted as a backup, and tried the repair that is in now in a copy of its own: it held. Left open: a version refused because files could not be taken out is not tried again by itself; a file that git cannot remove may stay in the folder of the build.",
+      "mark": "785d432ba09e"
+    },
+    {
+      "at": "2026-12-24T21:26:31.470Z",
+      "do": "start",
+      "station": 6,
+      "why": "The long check on main failed after midnight of the plant: a trial sent files of the day of London, one behind the plan in use."
+    },
+    {
+      "at": "2026-12-24T21:28:57.356Z",
+      "do": "pass",
+      "station": 6,
+      "note": "scripts/try.env and the job whole have the plant's zone, and the sample takes its day from it."
+    },
+    {
+      "at": "2026-12-24T21:28:57.549Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T21:28:57.595Z",
+      "do": "pass",
+      "station": 7,
+      "note": "With real containers after midnight of the plant: try-limits.sh failed with the day of UTC, word for word as on GitHub, and passes with the plant's. try-worker.sh passes. try-backup.sh cannot run in this folder, a second worktree; GitHub runs it."
+    },
+    {
+      "at": "2026-12-24T21:28:57.938Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T21:28:58.180Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A separate agent that did not build it looked for other places that take the day from another clock, and looked at the empty backup once more: it may be released.",
+      "mark": "ec1a8cb76465"
+    }
+  ],
+  "was": [
+    "L009"
+  ]
+}
