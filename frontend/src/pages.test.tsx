@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { lookFaults } from "hadi-ui";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { forget } from "./api";
+import { forget } from "./api/call";
 import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";

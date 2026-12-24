@@ -1,6 +1,7 @@
 import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, useHadi, useMedia, type Column } from "hadi-ui";
 import type { ReactNode } from "react";
-import { get, type ApiError, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api";
+import type { ApiError } from "../api/call";
+import { material, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useLoad } from "../hooks";
 import { quantity } from "../quantity";
 import { ACTION, DAYS, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, REASON } from "../words";
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export function MaterialPanel({ n, months, revision, onStop, onClose }: Props) {
-  const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months}`, () => get<MaterialDetail>(`/api/materials/${n}?months=${months}&revision=${revision}`), onStop);
+  const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months}`, () => material(n, revision, months), onStop);
   const error = busy ? null : fault;
   if (!data || error || (busy && fault))
     return (

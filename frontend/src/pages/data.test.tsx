@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { forget } from "../api";
+import { forget } from "../api/call";
 
 const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: {}, against: null };
 const inUse = { id: 1, state: "published", cutoff: "2026-12-08", uploadedBy: "Ann", uploadedAt: "2026-12-08T08:00:00Z", publishedBy: "Ann", publishedAt: "2026-12-08T08:05:00Z", until: null, inUse: true, problems: [], summary };

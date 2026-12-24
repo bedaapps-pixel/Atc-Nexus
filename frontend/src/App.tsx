@@ -1,15 +1,19 @@
-import { Boxes, CircleUserRound, Database, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
+import { Boxes, CalendarCheck2, CircleUserRound, ClipboardList, Database, KeyRound, LogOut, Moon, Search, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, useEffect, useEffectEvent, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useEffectEvent, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import { ApiError, get, keyOf, materials, me, signIn, signOut, type Data, type User } from "./api";
-import { useAct, useLoad, useWhileSeen } from "./hooks";
+import { ApiError, get } from "./api/call";
+import type { Data } from "./api/data";
+import { me, signIn, signOut, type User } from "./api/session";
+import { forgetPlaces, useAct, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
-import { finder } from "./search";
-import { DataView, type Draft } from "./pages/DataView";
-import { MaterialsView } from "./pages/MaterialsView";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, TodayView } from "./pages";
+import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
+import { NoPlan, type PageProps } from "./parts";
+import { search as searchFor } from "./search";
+import { isOn, type Switch } from "./switches";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
@@ -25,6 +29,22 @@ export function App() {
       </Fence>
     </HadiProvider>
   );
+}
+
+/** A page that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
+class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
+  state: { fault: unknown } = { fault: null };
+  static getDerivedStateFromError = (fault: unknown) => ({ fault });
+  render() {
+    const { fault } = this.state;
+    if (!fault) return this.props.children;
+    if (!(fault instanceof NotLoaded)) throw fault;
+    return (
+      <div className="nx-scroll">
+        <Failed title="This page did not open" onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. Your plan and your files are safe.</Failed>
+      </div>
+    );
+  }
 }
 
 /** A fault in a page says so, in place of an empty screen. */
@@ -71,9 +91,29 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
   return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} />;
 }
 
-const PAGES = [
+interface PageEntry {
+  href: string;
+  label: string;
+  /** In the narrow menu, when the name is long. */
+  short?: string;
+  icon: ReactNode;
+}
+interface NewPage extends PageEntry {
+  /** It is released when this is on (switches.ts). */
+  behind: Switch;
+  Page: ComponentType<PageProps>;
+  /** What stands there before the first plan: for whoever uploads, and for whoever only reads. */
+  may: string;
+  reads: string;
+}
+const OLD: PageEntry[] = [
   { href: "/materials", label: "Materials", icon: <Boxes /> },
   { href: "/data", label: "Data", icon: <Database /> },
+];
+const NEW: NewPage[] = [
+  { href: "/today", label: "Today", icon: <CalendarCheck2 />, behind: "today", Page: TodayView, may: "Nexus works out what to do first from four files of Odoo.", reads: "What to do first shows here when a plan is published." },
+  { href: "/orders", label: "Orders", icon: <ClipboardList />, behind: "orders", Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." },
+  { href: "/buying", label: "Buying and suppliers", short: "Buying", icon: <Truck />, behind: "buying", Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." },
 ];
 
 interface FrameProps {
@@ -87,6 +127,9 @@ interface FrameProps {
 function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
+  const released = NEW.filter((p) => isOn(p.behind));
+  const pages: PageEntry[] = [...OLD, ...released];
+  useEffect(() => forgetPlaces, []);
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
@@ -101,6 +144,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
   const { revision, defaultMonths, upload, today } = plan.data ?? {};
+  const active = plan.data?.published.find((b) => b.inUse);
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
   const silent = useRef(false);
@@ -146,7 +190,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (!upload && old.state === "ready" && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
-  const items = PAGES.map((p) => ({ ...p, current: pathname.startsWith(p.href), count: p.href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
+  const items = pages.map(({ href, label, short, icon }) => ({ href, label, short, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
@@ -154,17 +198,9 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
 
   const find = async (text: string): Promise<Command[]> => {
     if (!revision || !defaultMonths) return [];
-    const { rows } = await materials(revision, defaultMonths).catch((e: ApiError) => ({ rows: e.message }));
-    if (typeof rows === "string") return [{ id: "fault", label: `The materials could not be searched. ${rows}`, group: "Materials", run: () => undefined }];
-    const found = rows.filter(finder(text)).slice(0, 20);
-    const months = pathname.startsWith("/materials") && new URLSearchParams(search).get("months");
-    return found.map((r) => ({
-      id: `m${r.n}`,
-      // One code in two units is two materials.
-      label: `${r.code}  ${r.name}${found.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}`,
-      group: "Materials",
-      run: () => void go(`/materials?view=all${months ? `&months=${months}` : ""}&open=${encodeURIComponent(keyOf(r))}`),
-    }));
+    const months = Number(new URLSearchParams(search).get("months")) || undefined;
+    const found = await searchFor(text, revision, defaultMonths, months);
+    return found.map(({ href, ...hit }) => ({ ...hit, run: () => { if (href) void go(href); } }));
   };
 
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
@@ -196,17 +232,26 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       <CommandPalette
         open={searching}
         onOpen={setSearching}
-        commands={PAGES.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href) }))}
+        commands={pages.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href) }))}
         find={find}
       />
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (
-        <Routes>
-          <Route path="/" element={<Navigate to="/materials" replace />} />
-          <Route path="/materials" element={<MaterialsView plan={plan.data} mayPublish={user.mayPublish} onStop={stop} />} />
-          <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />} />
-          <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
-        </Routes>
+        <Arrives key={pathname}>
+          <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
+            <Routes>
+              <Route path="/" element={<Navigate to={active && isOn("today") ? "/today" : "/materials"} replace />} />
+              <Route path="/materials" element={<MaterialsView plan={plan.data} mayPublish={user.mayPublish} onStop={stop} />} />
+              <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />} />
+              {released.map(({ href, Page, may, reads }) => (
+                <Route key={href} path={href} element={active ? <Page plan={plan.data!} active={active} user={user} onStop={stop} /> : <NoPlan mayPublish={user.mayPublish} may={may} reads={reads} />} />
+              ))}
+              {/* Not released yet: its address leads to Materials. */}
+              {NEW.filter((p) => !released.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}
+              <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
+            </Routes>
+          </Suspense>
+        </Arrives>
       ) : plan.error && !plan.busy ? (
         <div className="nx-scroll"><Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed></div>
       ) : (
