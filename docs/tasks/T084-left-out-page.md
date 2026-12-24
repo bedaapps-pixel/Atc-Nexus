@@ -1,5 +1,5 @@
 # T084 · Settings: materials left out
-State: planned. After: T083, T059. Feature: P042, P043. Rules: R042, R043, R044. Batch: 3.
+State: planned. After: T083, T060, T062, T064, T081. Feature: P042, P043. Rules: R042, R043, R044. Batch: 3.
 Release: 2. Book: C41, A48, I08; p13 (Global exclusions), p21.
 
 ## What
@@ -25,7 +25,7 @@ One list for all, that says since when and why.
 - `test_t084_…` in `backend/tests/test_left_out.py`; `frontend/src/pages/settings.test.tsx`; the browser test `leave out`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

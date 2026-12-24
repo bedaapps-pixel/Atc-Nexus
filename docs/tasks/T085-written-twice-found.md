@@ -1,5 +1,5 @@
 # T085 · One need written in an order and in a reservation: found
-State: planned. After: T082. Feature: P044. Rules: R045. Batch: 3.
+State: planned. After: T083. Feature: P044. Rules: R045. Batch: 3.
 Release: 3. Book: C2, C7, A11, A12, A13; p13 (Proven overlap).
 
 ## What
@@ -21,7 +21,7 @@ New file `backend/engine/pairs.py`. By the sales line (not blank) and the code o
 - `test_t085_…` in the new file `backend/tests/test_pairs.py`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

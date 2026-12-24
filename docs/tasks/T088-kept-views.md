@@ -1,5 +1,5 @@
 # T088 · Kept views
-State: planned. After: T082, T059. Feature: P047. Rules: R047. Batch: 3.
+State: planned. After: T082, T060, T062, T063, T081. Feature: P047. Rules: R047. Batch: 3.
 Release: 4. Book: p3, p19, p23.
 
 ## What
@@ -25,7 +25,7 @@ Today a view is kept in one browser and is gone in the next.
 - `test_t088_…` in the new file `backend/tests/test_kept.py`; `frontend/src/kept.test.tsx`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

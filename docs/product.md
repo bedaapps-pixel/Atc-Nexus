@@ -70,7 +70,7 @@ Planned on 24 December 2026, waits for the owner's yes. Drawings: `design.md`. T
 | P042 | Leave materials out of the alerts, for everybody, by code, the beginning of a code or category | Whoever may publish | R042, R044 | It says who, when and why; a new code is not left out by itself (A48) | agreed, 23 December 2026 |
 | P043 | See what is left out wherever it changes a judgement, and take it back in | Everyone; taking back: whoever may publish | R042, R043 | Every quantity is the same before, between and after (A49, I06) | agreed, 23 December 2026 |
 | P044 | See which needs may be written in an order and in a reservation | Planner | R045 | A pair changes no figure (A13) | agreed, 24 December 2026, as the book has it |
-| P045 | Take off what is proven to be written twice, after seeing what it changes | Waits for the owner: who | R046 | 10 and 6 with 4 proven: 12 (A14) | agreed, 24 December 2026; who approves: waits for the owner |
+| P045 | Take off what is proven to be written twice, after seeing what it changes | Planned: whoever may publish | R046 | 10 and 6 with 4 proven: 12 (A14) | agreed, 24 December 2026; who approves: waits for the owner |
 | P046 | Undo it, and see on each figure that something was taken off | As P045 | R046 | Every figure as before, line by line | assumed |
 | P047 | Keep a view by name, and find it on another computer | Everyone, each their own | R047 | It opens on the newest plan (p19) | agreed, 23 December 2026 |
 | P048 | Send one of three reports: to buy, late from suppliers, readiness of orders | Everyone | R048 | Each figure is the one of its page | agreed, 23 December 2026 |

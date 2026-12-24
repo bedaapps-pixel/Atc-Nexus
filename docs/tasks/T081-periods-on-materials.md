@@ -15,6 +15,7 @@ The planner asks for “the first two weeks of January”, not for a month.
 `GET /api/materials?revision=&months=&from=&by=month|half|week`: as today, and each row has `carried` and one figure for each period. 400 for a first month before the files or an end more than 12 months after it.
 
 ## Done when
+- The panel and the Excel file show for each period what was missing on the day of the Start: the week of 1 March says 200 missing on its day, though it ends at 100 (A26).
 - Without the new choices the answer, the page and the Excel file are the same as before.
 - The panel shows need, arrivals and balance for each period, and they add up line by line.
 - The Excel file has the periods of the page, keeps On Hand and hold of the day of the files, and says what was carried in (p20).
@@ -25,7 +26,7 @@ The planner asks for “the first two weeks of January”, not for a month.
 - `test_t081_…` in `backend/tests/test_periods.py`; `frontend/src/pages/periods.test.tsx`; the browser test `by week`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

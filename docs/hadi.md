@@ -23,7 +23,7 @@ Planned on 24 December 2026 by the way for something that exists (`--way existin
 
 ## Piece 3
 
-Planned on 24 December 2026, the same way as piece 2: `product.md` P040 to P050, `system.md` R040 to R049 and D017 to D020, `design.md`, `tasks/README.md` T080 to T096. Waits for the owner's yes, and for one answer: who may approve a deduction. Asked of Hadi: rows under a heading for each group in `DataTable`; nothing waits for it.
+Planned on 24 December 2026, the same way as piece 2: `product.md` P040 to P050, `system.md` R040 to R049 and D017 to D021, `design.md`, `tasks/README.md` T080 to T096. Waits for the owner's yes, and for one answer: who may approve a deduction. Asked of Hadi: rows under a heading for each group in `DataTable`; nothing waits for it.
 
 ## The gates of piece 1, as they really went
 

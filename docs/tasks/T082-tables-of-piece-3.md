@@ -11,9 +11,10 @@ None of it belongs to an upload except the deductions, and those have to be in t
 ## How
 One step in the database that only adds. Drawing in `docs/system.md`.
 - `Excluded`: code, unit, why, by, at, version. One list for all (C41). `Site.exclusions` grows with each change.
+- `Pair` and `Deduction` stand outside `BATCH_TABLES`, which `store.save` empties when a plan is written again; they go only when their plan is deleted.
 - `Pair`: batch, sales line, product, order, reservation, decision (`look`, `both`, `off`), by, at, version.
 - `Deduction`: batch, pair, row that keeps, row that is reduced, quantity, proof, by, at. The database holds: quantity above 0, the two rows differ, one deduction for the same two rows.
-- `KeptView`: user, page, name, state, at. The state is checked against the columns of the page when it is read.
+- `KeptView`: user, page, name, state, `opens` (the one the page opens with, one for each user and page), version, at. The state is checked against the columns of the page when it is read.
 - `Order`: `judged` (the state of `Site.exclusions` its state and step were worked out with), `left_out` (how many of its materials are excluded).
 
 ## Done when
@@ -25,7 +26,7 @@ One step in the database that only adds. Drawing in `docs/system.md`.
 - `test_t082_…` in the new file `backend/tests/test_piece3_store.py`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.
