@@ -1,5 +1,5 @@
-/** What the pages Materials and the panel of a material ask for. */
-import { download, get, once } from "./call";
+/** What Material Explorer, Material Plan, Shortage Analysis and the panel of a material ask for. Every quantity is plant-wide. */
+import { download, get, once, query } from "./call";
 
 export type Condition = "short" | "risk" | "wait" | "check" | "enough";
 export type ActionKind = "check" | "confirm" | "advance" | "buy" | "hold";
@@ -7,7 +7,7 @@ export interface Action {
   kind: ActionKind;
   qty: number | null;
 }
-/** What the list and the details both say of a material. */
+/** What every list and the details say of a material. Null: not known, and never zero. */
 export interface MaterialHead {
   n: number;
   code: string;
@@ -16,13 +16,31 @@ export interface MaterialHead {
   conditions: Condition[];
   actions: Action[];
   shortFrom: string | null;
-  /** None: no line that asks for it can be read. */
+  /** How many orders of these months are affected. None: no line that asks for it can be read. */
   waiting: number | null;
+  /** As in Odoo, with the held quantity in it. It can be below zero. */
+  onHand: number | null;
+  held: number | null;
+  /** What can be used of it: on hand less held, never below zero. */
   opening: number | null;
+  /** How much of the first month's demand is from before it. */
+  older: number | null;
+  /** The earliest Start that is affected. Null also when none is. */
+  first: string | null;
 }
+/** The Explorer and the list of the Plan. One quantity for each month, in the order of `months`. */
 export interface MaterialRow extends MaterialHead {
   category: string;
+  demand: (number | null)[];
+  /** With the late deliveries once, in the first month: `credit` of it. */
+  incoming: (number | null)[];
   balances: (number | null)[];
+  /** The stock that was given to the orders of the month. */
+  fromStock: (number | null)[];
+  /** The monthly shortage: what the orders of the month still miss at its end. */
+  gaps: (number | null)[];
+  /** The open quantity of the late deliveries, which have no day. What orders have of it is the quantity of the action `confirm`. */
+  credit: number | null;
   /** Month by month: not below zero, but only if a late delivery without a new date still comes. */
   hangs: boolean[];
 }
@@ -33,11 +51,47 @@ export interface Materials {
   months: string[];
   rows: MaterialRow[];
 }
+/** In the stock file, and no open order asks for it in this unit. Apart from the materials and from every total. */
+export interface IdleMaterial {
+  code: string;
+  uom: string;
+  name: string;
+  onHand: number | null;
+  held: number | null;
+}
+export interface IdleMaterials {
+  revision: number;
+  /** All that fit. `rows` has the first 200 of them, by code. */
+  total: number;
+  rows: IdleMaterial[];
+}
+/** One code in one unit over the whole period. */
+export interface ShortageRow extends MaterialHead {
+  category: string;
+  demand: number | null;
+  incoming: number | null;
+  /** The part of the incoming that is late and has no day. */
+  credit: number | null;
+  /** The monthly shortages together: each need counts in its own month, so nothing is counted twice. */
+  shortage: number | null;
+  /** The balance at the end of the period. */
+  closing: number | null;
+  /** Who asks for it in these months, by the place in `Shortages.asks`. */
+  asks: number[];
+}
+export interface Shortages {
+  revision: number;
+  months: string[];
+  /** Each product group with each SEC item that asks for something. Empty: not known. For the filters: they choose rows and change no quantity. */
+  asks: { group: string; sec: string }[];
+  rows: ShortageRow[];
+}
 export interface MonthLine {
   first: string;
   opening: number | null;
   demand: number | null;
   backlog: number;
+  fromStock: number | null;
   incoming: number | null;
   dated: number | null;
   credit: number | null;
@@ -48,9 +102,19 @@ export interface MonthLine {
   hangs: boolean;
 }
 export type LineStatus = "data" | "short" | "late" | "covered" | "ready";
+/** The demand of one month before the files, under its own month for as long as it is open: “Overdue November 2026”. */
+export interface OlderDemand {
+  month: string;
+  demand: number;
+  /** At the end of each month of `months`: what of it no supply covers yet. */
+  left: (number | null)[];
+}
 export interface NeedLine {
+  /** Its row in the file of the manufacturing orders. */
   n: number;
   order: string;
+  /** The order's own `n`, to open it. */
+  orderN: number;
   start: string;
   sec: string;
   product: string;
@@ -66,8 +130,20 @@ export interface NeedLine {
   reason: string;
   lastUsable: string | null;
 }
-export interface ReceiptLine {
+/** An order that a delivery goes to. */
+export interface Served {
   n: number;
+  ref: string;
+  sec: string;
+  start: string;
+  qty: number;
+  /** The delivery comes too late for it, or nobody knows when it comes. */
+  waits: boolean;
+}
+export interface ReceiptLine {
+  /** Its row in the file of the incoming transfers. */
+  n: number;
+  /** The transfer. */
   ref: string;
   po: string;
   supplier: string;
@@ -77,11 +153,18 @@ export interface ReceiptLine {
   daysOverdue: number | null;
   counted: boolean;
   whyNot: string;
+  /** What is still open. */
   qty: number | null;
   uom: string;
+  /** What no order has of it: `qty` is `used` + `later` + `spare`. */
   spare: number | null;
+  /** How many orders of these months have of it, and which. */
   serves: number;
+  orders: Served[];
+  /** What they have of it together. Of a late delivery that is the credited quantity. */
   used: number;
+  /** What orders that start after these months have of it. */
+  later: number | null;
   late: number;
   /** The start of the first order it comes too late for. */
   lateFor: string | null;
@@ -90,14 +173,13 @@ export interface ReceiptLine {
 }
 export interface MaterialDetail extends MaterialHead {
   fault: string;
-  onHand: number | null;
-  held: number | null;
   unread: number;
   control: number | null;
   received: number;
   lowest: number | null;
   disputed: boolean;
   months: MonthLine[];
+  olderDemand: OlderDemand[];
   needs: NeedLine[];
   laterNeeds: number;
   receipts: ReceiptLine[];
@@ -106,6 +188,12 @@ export interface MaterialDetail extends MaterialHead {
 /** The materials of one plan and period never change, so they are fetched once. */
 export const materials = (revision: number, months: number) => once<Materials>(`/api/materials?months=${months}&revision=${revision}`, revision);
 export const material = (n: number, revision: number, months: number) => get<MaterialDetail>(`/api/materials/${n}?months=${months}&revision=${revision}`);
+/** Those with every word of the text in their code or name. */
+export const idleMaterials = (text: string, revision: number) => get<IdleMaterials>(`/api/materials/idle?${query({ q: text, revision })}`);
+export const shortages = (revision: number, months: number) => once<Shortages>(`/api/shortages?months=${months}&revision=${revision}`, revision);
 
 export const materialsExcel = (revision: number, months: number, rows: number[], shown: string) =>
-  download("/api/materials.xlsx", { revision, months, rows, shown }, "Nexus materials.xlsx");
+  download("/api/materials.xlsx", { revision, months, rows, shown }, "Nexus Material Explorer.xlsx");
+/** The same file under the name of its page. */
+export const shortagesExcel = (revision: number, months: number, rows: number[], shown: string) =>
+  download("/api/shortages.xlsx", { revision, months, rows, shown }, "Nexus Shortage Analysis.xlsx");

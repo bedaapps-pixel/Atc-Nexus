@@ -4,10 +4,10 @@
  */
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
-import type { ActionKind, Condition, MaterialDetail, MaterialRow } from "../api/materials";
 import type { Reason, There } from "../api/orders";
 import { answers } from "./answers";
-import { CUTOFF, MATERIALS, MONTHS_FROM, Plant, TODAY, monthsFrom, type Material } from "./plant";
+import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
+import { Stockroom } from "./stock";
 
 /** What a page can meet, one or several at once: `?made=slow,reads` in the browser, `pretend("slow", "reads")` in a test. */
 export const SCENES = {
@@ -46,29 +46,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   };
   const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: null, published: is("noplan") ? [] : [batch], working: true });
 
-  const material = (m: Material, months: number): MaterialRow => {
-    const { buy, hold } = plant.buying(months);
-    const row = buy.find((b) => b.n === m.n);
-    const held = hold.find((b) => b.n === m.n);
-    const conditions: Condition[] = m.fault ? ["check"] : row ? ["short"] : m.held ? ["wait"] : ["enough"];
-    const actions: { kind: ActionKind; qty: number | null }[] = m.fault ? [{ kind: "check", qty: null }] : [...(row ? [{ kind: "buy" as const, qty: row.qty }] : []), ...(held ? [{ kind: "hold" as const, qty: held.relief }] : [])];
-    const from = row?.first && row.first > MONTHS_FROM ? `${row.first.slice(0, 7)}-01` : row ? MONTHS_FROM : null;
-    return {
-      n: m.n, code: m.code, uom: m.uom, name: m.name, category: "Raw Material", conditions, actions, shortFrom: from, waiting: row?.orders ?? 0, opening: m.fault ? null : 40,
-      balances: monthsFrom(months).map((first) => (m.fault ? null : from && first >= from ? -row!.qty : 40)), hangs: Array.from({ length: months }, () => false),
-    };
-  };
-  const detail = (m: Material, months: number): MaterialDetail => {
-    const row = material(m, months);
-    return {
-      ...row, fault: m.fault === "incoming_differs" ? "" : m.fault, onHand: m.fault ? null : 40 + m.held, held: m.held, unread: 0, control: null, received: 0, lowest: row.balances.at(-1) ?? null, disputed: m.fault === "incoming_differs",
-      months: row.balances.map((closing, i) => {
-        const opening = i ? row.balances[i - 1]! : row.opening;
-        return { first: monthsFrom(months)[i]!, opening, demand: closing === null || opening === null ? null : opening - closing, backlog: 0, incoming: 0, dated: 0, credit: 0, nextMonth: 0, gap: 0, closing, hangs: false };
-      }),
-      needs: [], laterNeeds: 0, receipts: [],
-    };
-  };
+  const stock = new Stockroom(plant);
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>): [number, unknown] => {
@@ -88,12 +66,14 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (said !== revision) return refuse("stale");
     if (path.endsWith(".xlsx")) return [200, body];
     const n = Number(path.split("/").at(-1));
-    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: plant.orders.length ? MATERIALS.map((m) => material(m, months)) : [] }];
-    if (/^\/api\/materials\/\d+$/.test(path)) return [200, detail(MATERIALS[n - 1]!, months)];
+    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(months) }];
+    if (/^\/api\/materials\/\d+$/.test(path)) return ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(stock.detail(n, months)) as [number, unknown];
+    if (path === "/api/shortages") return [200, { revision, months: monthsFrom(months), ...stock.shortages(months) }];
 
     if (is("pending") && Date.now() - began < 10_000) return refuse("steps_pending");
     if (is("never")) return refuse("steps_never");
     if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again.");
+    if (path === "/api/materials/idle") return [200, { revision, ...stock.idle(ask.get("q") ?? "") }];
     if (path === "/api/orders") return [200, plant.list(months, revision, ask.get("material") ?? "")];
     if (/^\/api\/orders\/\d+$/.test(path)) return ((o) => (o ? [200, o] : refuse("goneOrder")))(plant.one(n, revision)) as [number, unknown];
     if (path === "/api/today") return [200, plant.today(6)];

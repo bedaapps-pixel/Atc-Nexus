@@ -13,7 +13,7 @@ from engine.model import ZERO
 from engine.rules import months_from
 
 from .models import Site, User
-from .store import Line
+from .store import Line, late_since
 
 # The words of the page (frontend/src/words.ts). A test holds the two together.
 CONDITIONS = {
@@ -26,29 +26,33 @@ CONDITIONS = {
 # A whole number stays whole. Excel would write "12." for it with one format for both.
 WHOLE, PART = "#,##0;[Red]-#,##0", "#,##0.00;[Red]-#,##0.00"
 UNKNOWN = "unknown"
+UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed"  # C24
 
 
-def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, user: User) -> bytes:
+def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, user: User, report: str) -> bytes:
     out = io.BytesIO()
     book = xlsxwriter.Workbook(out, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
     head = book.add_format({"bold": True, "text_wrap": True, "valign": "top", "bg_color": "#E4EFE8", "bottom": 1})
     text = book.add_format({"num_format": "@"})
     whole, part = (book.add_format({"num_format": f}) for f in (WHOLE, PART))
     day = book.add_format({"num_format": "mmm yyyy", "align": "left"})
+    date_ = book.add_format({"num_format": "dd mmm yyyy", "align": "left"})
     grey = book.add_format({"font_color": "#8A6100", "align": "right"})
     bold = book.add_format({"bold": True})
 
-    sheet = book.add_worksheet("Materials")
+    sheet = book.add_worksheet("Data")
     batch = site.active
     assert batch and batch.published_at
     firsts = months_from(batch.cutoff, months)
-    columns = ["Material code", "Material description", "On hand", "QC hold qty"]
+    columns = ["Material Code", "Material Description", "On Hand", "QC Hold Qty"]
     for i, first in enumerate(firsts):
         month = f"{first:%b %Y}"
-        columns += [f"{month} demand{' + backlog' if i == 0 else ''}", f"{month} incoming", f"{month} balance"]
+        columns += [f"{month} Demand{' + Backlog' if i == 0 else ''}", f"{month} Incoming", f"{month} Balance"]
+    after = len(columns)
     columns += [
-        "UoM", "Category", "Usable", "State", "Short from", "Orders waiting",
-        "To confirm", "To bring forward", "To buy", "Overdue, no new date", "Hold that would cover it",
+        "UoM", "Category", "Usable Opening", "State", "Short From", "Orders Affected", "First Affected Start",
+        f"Overdue Demand in {firsts[0]:%b %Y}", "Purchase Required", "Expedite Delivery", "Late Delivery", UNCONFIRMED,
+        "Oldest Was Due", "Days Overdue", "QC Hold Review", "Exceptions",
     ]  # fmt: skip
     for c, name in enumerate(columns):
         sheet.write_string(0, c, name, head)
@@ -59,6 +63,7 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         else:
             sheet.write_number(r, c, float(value), whole if value == int(value) else part)
 
+    since = late_since(batch.pk)
     for r, x in enumerate(rows, start=1):
         sheet.write_string(r, 0, x.code, text)
         sheet.write_string(r, 1, x.name, text)
@@ -77,29 +82,37 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         if x.advice.short_from:
             sheet.write_datetime(r, c + 4, x.advice.short_from, day)
         put(r, c + 5, x.waiting)
+        if x.first:
+            sheet.write_datetime(r, c + 6, x.first, date_)
+        put(r, c + 7, x.older)
         done = dict(x.advice.actions)
-        for i, action in enumerate((Action.CONFIRM, Action.ADVANCE, Action.BUY)):
+        for i, action in enumerate((Action.BUY, Action.ADVANCE, Action.CONFIRM), start=8):
             if q := done.get(action):
-                put(r, c + 6 + i, q)
+                put(r, c + i, q)
         if (credit := x.advice.months[0].credit) != 0:
-            put(r, c + 9, credit)
+            put(r, c + 11, credit)
+        if credit:
+            sheet.write_datetime(r, c + 12, since[x.n], date_)
+            put(r, c + 13, (batch.cutoff - since[x.n]).days)
         if Action.HOLD in done:
-            put(r, c + 10, done[Action.HOLD] or ZERO)
+            put(r, c + 14, done[Action.HOLD] or ZERO)
+        if Action.CHECK in done:
+            sheet.write_string(r, c + 15, "Verify Supply" if x.advice.disputed else "Data Issue")
 
     sheet.freeze_panes(1, 2)
-    sheet.set_row(0, 32)
+    sheet.set_row(0, 48)
     sheet.set_column(0, 0, 24)
     sheet.set_column(1, 1, 48)
     sheet.set_column(2, len(columns) - 1, 13)
-    sheet.set_column(4 + 3 * len(firsts) + 1, 4 + 3 * len(firsts) + 1, 26)
-    sheet.set_column(4 + 3 * len(firsts) + 3, 4 + 3 * len(firsts) + 3, 28)
+    for c, width in ((after + 1, 26), (after + 3, 28), (after + 11, 26)):
+        sheet.set_column(c, c, width)
     if rows:
         sheet.autofilter(0, 0, len(rows), len(columns) - 1)
 
-    notes = book.add_worksheet("Report notes")
+    notes = book.add_worksheet("Report Notes")
     for r, (name, value) in enumerate(
         [
-            ("Report", "Materials"),
+            ("Report", report),
             ("Snapshot date", f"{batch.cutoff:%d %b %Y}"),
             ("Period", f"{firsts[0]:%b %Y} to {firsts[-1]:%b %Y}"),
             ("Shown", shown or "All materials"),
@@ -111,20 +124,33 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
             ("Exported", f"{timezone.localtime():%d %b %Y %H:%M} by {user.shown}"),
             ("", ""),
             ("Scope", "Raw materials and consumables of the open orders. Every quantity is in the unit of its row."),
-            ("On hand", "As in Odoo, with the held quantity in it. It can be below zero."),
-            ("Usable", "On hand less the quality hold, and never below zero."),
-            ("Demand + backlog", "The first month also holds the open orders whose Start is before it, once."),
+            ("Quantities", "Plant-wide. A filter chooses which rows are here and never changes a quantity."),
+            ("On Hand", "As in Odoo, with the held quantity in it. It can be below zero."),
+            ("Usable Opening", "On hand less the quality hold, and never below zero. The first month starts with it."),
+            (
+                "Demand + Backlog",
+                "The first month also holds the open orders whose Start is before it, once. "
+                "“Overdue Demand” shows how much of it they are.",
+            ),
             (
                 "Incoming",
-                "Deliveries usable in the month. The first month also holds overdue deliveries once: "
-                "they are expected and have no confirmed date. “Overdue, no new date” shows how much of it they are.",
+                "Deliveries usable in the month. The first month also holds the overdue ones, once: they are expected, "
+                f"and nobody knows the day. “{UNCONFIRMED}” shows how much of it they are, with the day the oldest was "
+                "due.",
             ),
+            ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that month."),
+            ("Orders Affected", "The orders of these months that miss the material, or have no certain day for it."),
+            ("Purchase Required", "What no open delivery covers."),
+            ("Expedite Delivery", "What comes on a known day, and after the Start of its order."),
             (
-                "To confirm",
+                "Late Delivery",
                 "What the orders of these months take from overdue deliveries. Ask for a new date of each of them.",
             ),
-            ("Hold that would cover it", "What of the quality hold would cover the lowest balance, if it is released."),
-            ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that month."),
+            ("QC Hold Review", "What of the quality hold would cover the lowest balance, if it is released."),
+            (
+                "Verify Supply",
+                "The deliveries and the stock report differ, so no purchase and no earlier day is advised.",
+            ),
             ("Unknown", "The figures of this material cannot be worked out until its data is put right."),
             ("Adding up", "Balances are carried from month to month, so they are never added together."),
         ]
@@ -133,6 +159,6 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         notes.write_string(r, 1, value)
     notes.set_column(0, 0, 22)
     notes.set_column(1, 1, 110)
-    book.set_properties({"title": "Nexus materials", "comments": f"Revision {site.revision}"})
+    book.set_properties({"title": f"Nexus {report}", "comments": f"Revision {site.revision}"})
     book.close()
     return out.getvalue()

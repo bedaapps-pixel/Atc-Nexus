@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -34,13 +36,27 @@ class Month:
         return None if self.dated is None or self.credit is None else self.dated + self.credit
 
 
+@dataclass(slots=True)
+class Overdue:
+    """The demand of one month before the files, under its own month for as long as it is open (C34)."""
+
+    month: date
+    demand: Decimal
+    left: list[Decimal]  # at the end of each month of the period: what no supply covers yet
+
+
+def counted_in(start: date, first: date) -> date:
+    """The month a need counts in: that of its Start, and for one from before the files the first of them (C33)."""
+    return max(month_of(start), first)
+
+
 def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
     months = [Month(m) for m in months_from(cutoff, count)]
     index = {m.first: m for m in months}
     first = months[0]
     waiting: dict[date, set[int]] = {m.first: set() for m in months}
     for need in pool.needs:
-        m = index.get(max(month_of(need.start), first.first))
+        m = index.get(counted_in(need.start, first.first))
         if m is None:
             continue
         m.demand += need.qty
@@ -77,6 +93,22 @@ def ledger(pool: Pool, cutoff: date, count: int) -> list[Month]:
         balance += (m.incoming or ZERO) - m.demand
         m.closing, m.gap = balance, m.gap or ZERO
     return months
+
+
+def overdue_demand(needs: Iterable[Need], months: Sequence[date]) -> list[Overdue]:
+    """What was asked for before the first of these months, the oldest first."""
+    old: dict[date, list[Need]] = defaultdict(list)
+    for need in needs:
+        if need.qty > 0 and month_of(need.start) < months[0]:
+            old[month_of(need.start)].append(need)
+    return [
+        Overdue(
+            month,
+            sum((n.qty for n in of), ZERO),
+            [sum((gap_at_month_end(n, first) for n in of), ZERO) for first in months],
+        )
+        for month, of in sorted(old.items())
+    ]
 
 
 def gap_at_start(need, start: date, cutoff: date) -> Decimal | None:

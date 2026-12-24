@@ -25,7 +25,7 @@ from . import steps, store
 from .excel import materials_book
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
-from .web import Stop, active, address, body, call, let_try, months_of, note, same_plan, whole
+from .web import Stop, active, address, body, call, let_try, months_of, note, same_plan, whole, with_steps
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 5000
@@ -401,9 +401,37 @@ def material(request, n: int):
     return detail
 
 
+@call("GET")
+def idle_materials(request):
+    """What nobody asks for, apart from the materials and from every total of them (p17). It was found together with the
+    steps, so it is asked for as they are."""
+    site = with_steps(request.GET.get("revision"))
+    return {"revision": site.revision} | store.not_requested(site.active_id, request.GET.get("q", ""))
+
+
+@call("GET")
+def shortages(request):
+    site = active(request.GET.get("revision"))
+    months = months_of(request)
+    return {
+        "revision": site.revision,
+        "months": months_from(site.active.cutoff, months),
+    } | store.shortages(site.active_id, months)
+
+
 @call("POST")
 def materials_excel(request):
-    """The rows on the screen, in the order they stand there, from the same figures."""
+    return _excel(request, "Material Explorer", "materials")
+
+
+@call("POST")
+def shortages_excel(request):
+    return _excel(request, "Shortage Analysis", "shortages")
+
+
+def _excel(request: HttpRequest, report: str, target: str) -> HttpResponse:
+    """The rows on the screen, in the order they stand there, from the same figures. Both pages give the file of
+    page 20."""
     data = body(request)
     site = active(data.get("revision", -1))
     months = whole(data.get("months"), "months", 1, MAX_MONTHS)
@@ -414,10 +442,10 @@ def materials_excel(request):
         raise Stop(400, "bad_request", "The list of materials could not be read.")
     shown = str(data.get("shown", ""))
     shown = shown if len(shown) <= SHOWN_MOST else shown[: SHOWN_MOST - 1] + "…"
-    content = materials_book([by_n[n] for n in wanted], site, months, shown, request.user)
-    note(request.user.username, "exported", "materials", revision=site.revision, rows=len(wanted), shown=shown)
+    content = materials_book([by_n[n] for n in wanted], site, months, shown, request.user, report)
+    note(request.user.username, "exported", target, revision=site.revision, rows=len(wanted), shown=shown)
     response = HttpResponse(content, content_type=XLSX)
-    response["Content-Disposition"] = f'attachment; filename="Nexus materials {site.active.cutoff}.xlsx"'
+    response["Content-Disposition"] = f'attachment; filename="Nexus {report} {site.active.cutoff}.xlsx"'
     return response
 
 

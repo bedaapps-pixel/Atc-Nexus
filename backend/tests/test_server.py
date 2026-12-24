@@ -99,20 +99,20 @@ def test_page_41_from_the_upload_to_the_page_and_the_excel_file(monkeypatch):
 
     x = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="Everything")
     book = openpyxl.load_workbook(io.BytesIO(x.content))
-    sheet = book["Materials"]
+    sheet = book["Data"]
     head = [h.value for h in sheet[1]]
     assert head[:7] == [
-        "Material code",
-        "Material description",
-        "On hand",
-        "QC hold qty",
-        "Dec 2026 demand + backlog",
-        "Dec 2026 incoming",
-        "Dec 2026 balance",
+        "Material Code",
+        "Material Description",
+        "On Hand",
+        "QC Hold Qty",
+        "Dec 2026 Demand + Backlog",
+        "Dec 2026 Incoming",
+        "Dec 2026 Balance",
     ]
     values = [v.value for v in sheet[2]]
     assert values[:7] == ["RM-01", "Test wire", 12, 2, 15, 6, 1] and values[6] == values[9] == 1
-    notes = {r[0].value: r[1].value for r in book["Report notes"].iter_rows()}
+    notes = {r[0].value: r[1].value for r in book["Report Notes"].iter_rows()}
     assert notes["Snapshot date"] == "01 Dec 2026" and notes["Shown"] == "Everything" and notes["Plan revision"] == "1"
     assert Event.objects.filter(what="exported").count() == 1
 
@@ -136,7 +136,7 @@ def test_text_that_looks_like_a_formula_stays_text():
         ),
     )
     x = post(c, "/api/materials.xlsx", revision=1, months=1, rows=[1], shown="=1+1")
-    cell = openpyxl.load_workbook(io.BytesIO(x.content))["Materials"]["A2"]
+    cell = openpyxl.load_workbook(io.BytesIO(x.content))["Data"]["A2"]
     assert (cell.value, cell.data_type) == (bad, "s")
 
 
@@ -308,8 +308,8 @@ def test_t036_what_is_not_known_is_not_zero():
     assert row["waiting"] is None and row["balances"][0] is None and row["conditions"] == ["check"]
     assert d["months"][0]["demand"] is None and d["lowest"] is None
     r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="")
-    cells = [x.value for x in openpyxl.load_workbook(io.BytesIO(r.content))["Materials"][2]]
-    assert cells.count("unknown") == 13  # need and balance of six months, and who waits
+    cells = [x.value for x in openpyxl.load_workbook(io.BytesIO(r.content))["Data"][2]]
+    assert cells.count("unknown") == 14  # need and balance of six months, who waits, and what is older
 
     row, d = one(c, fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), 9, uom="PC")]))
     assert [d["needs"][0][k] for k in ("qty", "fromStock", "fromOverdue", "fromDated", "uncovered", "gapAtStart")] == [
@@ -622,7 +622,7 @@ def test_a9_a_filtered_list_gives_the_figures_of_the_whole_plan():
 
     def sheet(chosen):
         x = post(c, "/api/materials.xlsx", revision=1, months=6, rows=chosen, shown="")
-        return [[v.value for v in r] for r in openpyxl.load_workbook(io.BytesIO(x.content))["Materials"].iter_rows()]
+        return [[v.value for v in r] for r in openpyxl.load_workbook(io.BytesIO(x.content))["Data"].iter_rows()]
 
     all_of_them, one = sheet([r["n"] for r in rows]), sheet([n])
     assert len(all_of_them) == 3 and len(one) == 2 and one[1] in all_of_them
@@ -695,8 +695,8 @@ def sheets(c, months=6, **more):
     rows = [r["n"] for r in data["rows"]]
     r = post(c, "/api/materials.xlsx", revision=data["revision"], months=months, rows=rows, shown="Runs short", **more)
     book = openpyxl.load_workbook(io.BytesIO(r.content))
-    heads, *lines = [[x.value for x in row] for row in book["Materials"].iter_rows()]
-    return data, [dict(zip(heads, x, strict=True)) for x in lines], dict(book["Report notes"].values), heads
+    heads, *lines = [[x.value for x in row] for row in book["Data"].iter_rows()]
+    return data, [dict(zip(heads, x, strict=True)) for x in lines], dict(book["Report Notes"].values), heads
 
 
 def everything():
@@ -724,30 +724,37 @@ def test_t037_each_column_of_the_excel_file_holds_its_own_figure():
     c = person()
     publish(c, everything())
     data, lines, notes, heads = sheets(c)
-    by_code = {x["Material code"]: x for x in lines}
-    assert [x["Material code"] for x in lines] == [r["code"] for r in data["rows"]]
+    by_code = {x["Material Code"]: x for x in lines}
+    assert [x["Material Code"] for x in lines] == [r["code"] for r in data["rows"]]
     assert heads[:7] == [
-        "Material code", "Material description", "On hand", "QC hold qty",
-        "Dec 2026 demand + backlog", "Dec 2026 incoming", "Dec 2026 balance",
+        "Material Code", "Material Description", "On Hand", "QC Hold Qty",
+        "Dec 2026 Demand + Backlog", "Dec 2026 Incoming", "Dec 2026 Balance",
     ]  # fmt: skip
-    assert heads[7:10] == ["Jan 2027 demand", "Jan 2027 incoming", "Jan 2027 balance"]
+    assert heads[7:10] == ["Jan 2027 Demand", "Jan 2027 Incoming", "Jan 2027 Balance"]
     x = by_code["RM-01"]
     # 13 can be used. 43 are asked for in December and 17 are overdue; 50 in January, and 21 and 60 come; 200 in February.
     assert [x[h] for h in heads[2:13]] == [20, 7, 43, 17, -13, 50, 81, 18, 200, 0, -182]
     # The order of 10 December gets 10 of the stock, the 17 and 13 that come on 1 January. The one of January gets 8 in
     # time and 42 on the 21st. The one of February gets 18 and misses 182.
     assert heads[22:] == [
-        "UoM", "Category", "Usable", "State", "Short from", "Orders waiting",
-        "To confirm", "To bring forward", "To buy", "Overdue, no new date", "Hold that would cover it",
+        "UoM", "Category", "Usable Opening", "State", "Short From", "Orders Affected", "First Affected Start",
+        "Overdue Demand in Dec 2026", "Purchase Required", "Expedite Delivery", "Late Delivery",
+        "Overdue Incoming — Delivery Date Unconfirmed", "Oldest Was Due", "Days Overdue", "QC Hold Review", "Exceptions",
     ]  # fmt: skip
     assert [x[h] for h in heads[22:]] == [
-        "KG", "Raw Material / Wire", 13, "Runs short", datetime(2026, 12, 1), 3, 17, 13 + 42, 182, 17, 7,
+        "KG", "Raw Material / Wire", 13, "Runs short", datetime(2026, 12, 1), 3, datetime(2026, 12, 10),
+        3, 182, 13 + 42, 17, 17, datetime(2026, 11, 2), 29, 7, None,
     ]  # fmt: skip
     y = by_code["RM-09"]
-    assert [y[h] for h in ("On hand", "QC hold qty", "Dec 2026 balance", "Usable")] == ["unknown"] * 4
-    assert y["Feb 2027 demand"] == 9 and y["State"] == "To check" and y["Short from"] is None
+    assert [y[h] for h in ("On Hand", "QC Hold Qty", "Dec 2026 Balance", "Usable Opening")] == ["unknown"] * 4
+    assert (
+        y["Feb 2027 Demand"] == 9
+        and y["State"] == "To check"
+        and y["Short From"] is None
+        and y["Exceptions"] == "Data Issue"
+    )
     z = by_code["RM-02"]
-    assert (z["State"], z["Orders waiting"], z["To buy"], z["Overdue, no new date"]) == ("Enough", 0, None, None)
+    assert (z["State"], z["Orders Affected"], z["Purchase Required"], z["Oldest Was Due"]) == ("Enough", 0, None, None)
     assert notes["Shown"] == "Runs short" and notes["Snapshot date"] == "01 Dec 2026" and notes["Rows"] == "3"
     assert notes["Period"] == "Dec 2026 to May 2027" and notes["Plan revision"] == "1"
 
