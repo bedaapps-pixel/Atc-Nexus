@@ -138,6 +138,8 @@ export interface Batch {
   summary: Summary;
   /** Only of the upload that waits. */
   files?: { role: string; name: string; rows: number | null; kept: boolean }[];
+  /** Its day is earlier than that of the plan in use: why it cannot be published, and what to do. */
+  tooOld?: string | null;
 }
 export interface Data {
   revision: number;
@@ -146,6 +148,8 @@ export interface Data {
   staleAfter: number;
   defaultMonths: number;
   upload: Batch | null;
+  /** The day of the plan that was left for an earlier one, when its classification is another than the one in use. */
+  otherClassification?: string | null;
   published: Batch[];
   working: boolean;
 }

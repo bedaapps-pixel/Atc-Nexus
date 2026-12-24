@@ -22,6 +22,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 |---|---|---|
 | `backend/tests/test_acceptance.py` | The calculation and the reading of the files | `python -m pytest` in `backend` |
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
+| `backend/tests/test_steps.py`, `test_steps_store.py` | What an order waits for; where that is kept, also for the plans that are there, with two workers and a stop in the middle | the same |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
@@ -29,6 +30,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `python -m tools.sample FOLDER DATE plant` | Made-up files with as many rows as the plant's of 16 December 2026: 1,669 materials, 9,231 orders, 112,841 lines, 1,486 deliveries, about as many findings. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
+| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database | `scripts/try-back.sh`, by itself |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
 ## The scenarios of the specification
@@ -74,7 +76,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | A37 | Test | `test_a37_stock_below_zero_is_zero_supply` |
 | A38 | Test | `test_a38_the_parts_order_counts_under_its_parent` |
 | A39 | Test | `test_a39_the_parts_of_a_semi_finished_order_are_materials_like_any_other` |
-| A40 | Test | `test_a40_zero_and_unknown_are_not_the_same` |
+| A40 | Test | `test_a40_zero_and_unknown_are_not_the_same`; in an upload a missing quantity is refused (p8), `test_t100_…` |
 | A41 | Test | `test_a41_backlog_is_served_first_and_shown_once` |
 | A42 | Test | `test_a42_an_old_shortage_is_carried_and_not_added_again` |
 | A43 | Not in this piece | Piece 2: the comparison between two orders |
@@ -129,7 +131,7 @@ P is the line in `product.md`.
 | Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages; on Materials with “Upload” beside it | P11 |
 | | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
 | | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
-| | Preview: Drop the upload; Publish the new plan | Dropping asks first, and “Keep it” or Escape deletes nothing. The plan in use stays; the new one is on the pages at once | P3, P4 |
+| | Preview: the day; Drop the upload; Publish the plan of that day | The day of the new files with its weekday and how long ago, beside the day of the plan in use; the button says the same day. Dropping asks first, and “Keep it” or Escape deletes nothing. The plan in use stays; the new one is on the pages at once | P3, P4 |
 | | What was found: open each line, before publishing and after | The rows of the file, with their numbers. Before publishing: those of the new files, beside the count of the plan in use | P2, P3 |
 | | Correct a refused file under its own name, choose it once more | It takes the place of the old one | P1 |
 | | Other plans: Use this plan, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |
@@ -144,8 +146,10 @@ P is the line in `product.md`.
 | Not an Excel file, a damaged one, one with a formula, with #N/A, with two sheets, larger than 32 MB | The file by its name, and the row of the formula or the #N/A; what is wrong in the other files beside it |
 | A column that is missing; a file that is none of the five; two of one kind; one of the four missing | The column, the file or the kind |
 | A day or number badly written, below zero, too large to be true; a row before the first order; an order there twice | The file, the row and what stands there. Up to 40 at once |
+| A quantity or a unit that is missing beside a code, in any of the four files (p8) | The file, the row, the column, the material and its order or transfer. Up to 40 problems at once |
 | A hold line without a code, or whose code is not in the stock; stock and hold that look alike | The row, or both files |
-| A day of the files after today, or before the plan in use | One sentence. The files of the plan in use itself are taken with another day |
+| A day of the files after today | One sentence |
+| A day of the files before the plan in use, also for the files of that plan, on upload and on publishing (p5) | Both days, which kept plan to use again if the day in use is wrong, and the classification when that plan has another one. If no kept plan is old enough: from which day on can be published |
 | The files that are in use already | “These files are the plan in use already.” |
 | A second upload while one is worked out | “Another upload is being worked out.” |
 | Publishing after the hour, or after someone else published | It is told, and compared again in the second case, by itself |
@@ -176,3 +180,53 @@ Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of th
 | The gate taken out | Waits for the owner; a yes written through Claude does not count, one by his hand does |
 | A changed figure in the example of an agreed rule | Refused until it is said with `decide` and the owner's yes stands beside it |
 | Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |
+
+# The test sheet of piece 2
+
+Written with the plan; the last column is filled by whoever walks the row on the temporary copy. The tests that run by themselves are named in each task.
+
+| Row | Who, where | Does | Must see | Seen, by whom, when |
+|---|---|---|---|---|
+| 1 | Release, on the copy | A published plan on the version of `main`, then this one, then back; on the old one an upload, a publication, a dropped upload, the clean-up; then this one again | Steps there within a minute; before that the pages say so; a waiting preview can be published; the old version works in full; no row without its plan is left | |
+| 2 | Planner, 1280 and 390 | Opens every page of piece 1 with the switches off | Nothing is new, nothing moved | |
+| 3 | Planner, keyboard only | Filters, copies a code, opens and closes a panel | Each has its ring and its name; Escape closes; the place in the list stays | |
+| 4 | Planner | Orders: each view, each filter, 3 and 12 months | The number on the view is the number of rows; a filter changes no figure | |
+| 5 | Planner and a second one | Both write a reason to the same order; one writes to 12 at once | The second sees the first one's; “12 orders” is said before; nothing half written | |
+| 6 | Planner | Opens an order with a parts order, goes to it and back | Everything that holds it is named, with whose component it is; back returns | |
+| 7 | Planner | Copies the message of a supplier into a mail | Every delivery, right days, no order number and no other supplier | |
+| 8 | Someone who only reads | The same pages | Sees all, has no button that writes; the server refuses it as well | |
+| 9 | Purchasing | The first five materials to buy | The quantity on Materials is the same; held stock is asked about first | |
+| 10 | Someone who did not build it | Today, five seconds | Says what to do first and why | |
+| 11 | Planner | Lets a blocked order go; compares two orders | Names the orders that could start; the plan is unchanged after closing | |
+| 12 | A person with Excel on Windows | Opens the three new files | No repair notice, days are days, codes keep their zeros | |
+| 14 | Planner | Today, Readiness: a product group, each bar, the export | Each bar opens as many orders as it says; the rest of the page does not move with the group | |
+| 13 | Planner | Today, material, order, purchase order, and back | Each step as it was left (p24) | |
+
+## The scenarios for piece 2
+
+| | Task | |
+|---|---|---|
+| A7, A11, A12, A18, A30, A32, A38, A46, A50, A52 | T050 | The state of page 12 has its tests; now also the step and what holds the order |
+| A43 | T051, T065 | New |
+| C3, C5, A10, I01, I02, I03 | T052 | On what is kept, `test_steps_store.py`: `test_t052_a_new_upload_has_its_steps_page_41_c3`, `test_c5_…`, `test_a10_…`, `test_i01_…`, `test_i02_…`, `test_i03_p5_…` |
+| I02 | T053, T058 | For the new answers and files |
+| A41, A42 | T072 | Shown on Materials |
+| A9, A17, A18, A39, A40 | T053 | In the list of orders |
+| A8, A13, A38, A40, A46 | T054 | In one order |
+| A19, A28, A30, A31, A32, A34, A35, A50, A52, A54, page 41 | T055 | In the calls and the list to buy |
+| A22, A40, A53, I05 by product, country, supplier | T058 | In the files; the reports of piece 3 again |
+| I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
+| A14, A47, A48, A49, I06, I09 | piece 3 | |
+| I07 | piece 4 | |
+
+## The scenarios for piece 3
+
+| Scenario | Task | Where |
+|---|---|---|
+| C20, A26, A27, A44, I09 | T080, T081 | The ledger, the page and the file |
+| A47, A48, A49, I06 | T083, T084 | The judgement and the list |
+| A13, A14, C7 | T085, T086 | Pairs and deductions |
+| I05 by product, country, supplier; A40, A53 | T089 | The reports |
+| p19, kept views | T088, T090 | Two computers, one name |
+
+A look at a deduction, a change of the list and a publication at the same moment: T083 and T086 hold them against each other. By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with Orders and Buying before and after; one pair taken off and undone; each report opened in Excel by a person.

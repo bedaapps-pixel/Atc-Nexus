@@ -13,7 +13,18 @@
 | 24 December | The gates of Hadi 0.16.0 (`hadi-gate`) stand before every merge: `release.md`. The owner has the standing rule to go on, and a merge is the release, so both are set in `.github/hadi-gate.json` | The owner: “ركّبه في الكل” |
 | 24 December, 09:09 UTC | A finished piece is published without waiting for his yes, when it was opened and tried in a temporary copy, every test passed, someone who did not build it reviewed it, there is a version to go back to, and the site is looked at afterwards. He looks at the live site himself. Deleting, permissions, a cost and a changed rule or figure still wait for him | The owner: “نشر تلقائي في الخمسة” |
 | 24 December, 12:41 UTC | Every check comes before the release and none after it. This takes the place of “the site is looked at afterwards” in the line above: only the release itself is followed, that it ended and the site answers | The owner, for all applications |
+| 24 December, 13:34 UTC | Finish Nexus to the end, by the logic of the specification and held against it, without faults and as fast as possible. No yes to a changed calculation | The owner |
+| 24 December, 13:53 and 13:59 UTC | Go as the specification says: in six open points to the letter, and in general without asking where it gives an answer. What was decided before stays | The owner |
+| 24 December, 17:19 in Riyadh | Yes to the whole plan of piece 2, with the steps of an order in the order of 23 December (1,674 orders stand under “to buy”) and the question “still needed?”. Two points are not counted yet: they are counted on the trial copy, and when they move many orders the number is said before that page goes out | The owner, by the button “الخطة كلها” |
 | 24 December | What cannot be taken back asks first, “Drop the upload” too, in each state where it stands | The review by S01 to S24 (S22) |
+
+## Piece 2
+
+Planned on 24 December 2026 by the way for something that exists (`--way existing`), as batch 2; its number is the next free one when it is opened, and `renumber` before the first merge (the repairs to Materials and Data take numbers too). Papers first: `product.md` P021 to P037, `design.md`, `system.md` R020 to R033 and D011 to D016, `tasks/README.md` T050 to T073, `old-functions.md`. Read by three readers who wrote none of it; their repairs were read by a fourth, whose seven findings are repaired. The owner's yes: 24 December, 17:19 in Riyadh.
+
+## Piece 3
+
+Planned on 24 December 2026, the same way as piece 2: `product.md` P040 to P050, `system.md` R040 to R049 and D017 to D021, `design.md`, `tasks/README.md` T080 to T096. The owner, 24 December, 17:24 in Riyadh, after the question was shown: do anything as the specification has it. So it is built by its plan after piece 2, and a deduction is never made by itself: written proof, its effect shown first, and the yes of whoever may publish, which today is the owner alone. No new right is made. Asked of Hadi: rows under a heading for each group in `DataTable`; nothing waits for it.
 
 ## The gates of piece 1, as they really went
 

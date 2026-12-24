@@ -3,34 +3,64 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 
 from .model import SEVERITY, Finding, Inputs, Need, Order, OrderResult, Pool, Status
 from .rules import FINISHED, OPEN_STATES, SEMI_FINISHED, TOLERANCE, is_material, plain, product_code, root
+
+type Line = tuple[Pool, Need]  # what one component line asks for, with the material it asks of
 
 
 def judge(
     inputs: Inputs,
     orders: list[Order],
     pools: dict[tuple[str, str], Pool],
-    needs: dict[int, list[Need]],
+    lines: Mapping[int, Sequence[Line]],
     findings: list[Finding],
 ) -> list[OrderResult]:
     for pool in pools.values():
-        gap = pool.gap_to_control
-        if gap is not None and abs(gap) > TOLERANCE and pool.stock and pool.control is not None:
+        if disagree(pool) and pool.stock and pool.control is not None:
             said = f"deliveries {plain(pool.received)}, stock report {plain(pool.control)}"
             findings.append(Finding("incoming_differs", "stock", pool.stock.row, "", pool.code, said))
         for need in pool.needs:
             need.status, need.reason = judge_line(pool, need)
     children = linked(orders)
-    results = []
-    for o in orders:
-        family = family_of(o, children)
-        own = [n for member in family for n in needs.get(member.row, [])]
-        results.append(_order(o, family, own, inputs.cutoff, findings))
+    families = {o.row: family_of(o, children) for o in orders}
+    faults = {o.row: faults_of(o) for o in orders}
+    results = judge_orders(families, families, lines, faults, inputs.cutoff, findings)
     _identify(inputs, results)
     return results
+
+
+def judge_orders(
+    wanted: Iterable[int],
+    families: Mapping[int, list[Order]],
+    lines: Mapping[int, Sequence[Line]],
+    faults: Mapping[int, tuple[str, ...]],
+    cutoff: date,
+    findings: list[Finding],
+) -> list[OrderResult]:
+    """The state of the wanted orders, all by their row. `families` has to hold every member of a family too."""
+    asked = {row: [x for m in family for x in lines.get(m.row, ())] for row, family in families.items()}
+    too_late: dict[int, set[str]] = {}
+    for row, family in families.items():
+        after = [pool for pool, n in asked[row] if usable_after(n, family[0].start)]
+        too_late[row] = {"incoming_differs" if disagree(pool) else "late" for pool in after}
+    return [_order(families[row], [n for _, n in asked[row]], too_late, faults, cutoff, findings) for row in wanted]
+
+
+def faults_of(o: Order) -> tuple[str, ...]:
+    """Why nobody knows what the order itself needs, or when. The first is to be put right first."""
+    if not o.components:  # C11
+        return ("no_components",)
+    unread = any((not c.category or is_material(c.category)) and o.unread(c) for c in o.components)
+    return tuple(why for why, found in (("no_start", o.start is None), ("line_unread", unread)) if found)
+
+
+def usable_after(need: Need, start: date | None) -> bool:
+    """R022: a material that can be used only after this Start, also one of a part that starts later itself."""
+    return bool(start and need.qty > 0 and need.last_usable and need.last_usable > start)
 
 
 def judge_line(pool: Pool, need: Need) -> tuple[Status, str]:
@@ -58,11 +88,17 @@ def differs(pool: Pool, need: Need) -> bool:
     overdue one, because the missing part may be theirs.
     """
     gap = pool.gap_to_control
-    if gap is None or abs(gap) <= TOLERANCE:
+    if gap is None or not disagree(pool):
         return False
     if gap > 0:
         return bool(need.overdue or need.dated)
     return bool(need.uncovered > 0 or need.late > 0 or need.overdue)
+
+
+def disagree(pool: Pool) -> bool:
+    """The deliveries of this material and the Incoming column of the stock report are not the same quantity."""
+    gap = pool.gap_to_control
+    return gap is not None and abs(gap) > TOLERANCE
 
 
 def linked(orders: list[Order]) -> dict[int, list[Order]]:
@@ -83,7 +119,7 @@ def linked(orders: list[Order]) -> dict[int, list[Order]]:
     return children
 
 
-def family_of(order: Order, children: dict[int, list[Order]]) -> list[Order]:
+def family_of(order: Order, children: Mapping[int, Sequence[Order]]) -> list[Order]:
     """The order, then every order below it, each once even when the links go round."""
     out, seen = [order], {order.row}
     for member in out:
@@ -94,16 +130,28 @@ def family_of(order: Order, children: dict[int, list[Order]]) -> list[Order]:
     return out
 
 
-def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findings: list[Finding]) -> OrderResult:
+def _order(
+    family: list[Order],
+    needs: list[Need],
+    too_late: Mapping[int, set[str]],
+    faults: Mapping[int, tuple[str, ...]],
+    cutoff: date,
+    findings: list[Finding],
+) -> OrderResult:
     """The materials of the order and of the parts that are made for it. Each keeps its own Start."""
-    if not o.components:  # C11
+    o, *parts = family
+    own = faults.get(o.row, ())
+    if "no_components" in own:
         findings.append(Finding("no_components", "orders", o.row, o.ref, detail=o.product))
         return OrderResult(o, Status.DATA, needs, reasons=["no_components"])
-    if o.start is None:
+    if "no_start" in own:
         return OrderResult(o, Status.DATA, needs, reasons=["no_start"])
     asked = [n for n in needs if n.qty > 0]
-    lost = any((not c.category or is_material(c.category)) and m.unread(c) for m in family for c in m.components)
-    if not asked and not lost:
+    lost = any("line_unread" in faults.get(m.row, ()) for m in family)
+    beneath = {why for m in parts for why in faults.get(m.row, ())}
+    # R021: a part of which nobody knows what it needs, or when
+    empty = [why for why in ("no_components", "no_start") if why in beneath]
+    if not asked and not lost and not empty:
         return OrderResult(o, Status.NONE, needs)
     status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)
     reasons = sorted({n.reason for n in asked if n.status not in (Status.READY, Status.COVERED)})
@@ -111,6 +159,14 @@ def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findi
         reasons.append("date_unconfirmed")  # said apart from what is short as well (p12)
     if lost:
         status, reasons = Status.DATA, ["line_unread", *reasons]
+    if empty:
+        status, reasons = Status.DATA, [*empty, *reasons]
+    after = set().union(*(too_late[m.row] for m in family))  # R022, and R018 for a part of which that is true
+    reasons += sorted(after - set(reasons))
+    if "incoming_differs" in after:
+        status = Status.DATA  # late on figures that do not agree: to check, whichever Start it is late for (C43, R033)
+    elif after and status is Status.COVERED:
+        status = Status.LATE
     r = OrderResult(o, status, needs, reasons=reasons)
     # A date is promised only when every line has one (p12, "Readiness dates").
     if status in (Status.READY, Status.COVERED, Status.LATE):

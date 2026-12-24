@@ -21,7 +21,7 @@ class Worker:
     """One round after another. Whatever the database does in between, the next round starts from what it holds."""
 
     def __init__(self) -> None:
-        self.said = self.cleaned = float("-inf")
+        self.said = self.cleaned = self.fill_from = float("-inf")
         self.lost = True  # nobody knows yet what was being worked out when the program or the database stopped
 
     def round(self) -> None:
@@ -41,9 +41,12 @@ class Worker:
             if now - self.cleaned > CLEAN_EVERY:
                 jobs.clean_up()
                 self.cleaned = now
+            if now > self.fill_from and jobs.fill_steps():  # when nobody waits for anything else
+                return
         except DatabaseError:
             log.warning("the database did not answer as it should, trying again", exc_info=True)
             self.lost = True
+            self.fill_from = now + CLEAN_EVERY  # it is tried three times: not all of them in the same bad moment
             close_old_connections()
             time.sleep(4)
         time.sleep(1)

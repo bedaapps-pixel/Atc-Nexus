@@ -1,10 +1,10 @@
-import { Badge, Button, DataAge, DataTable, DateInput, Facts, Failed, Field, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DataAge, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { canBeRead, get, publish, upload, publishAgain, withdraw, type ApiError, type Batch, type Data, type Finding, type User } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { FINDING, GROUPS, MATERIALS, ROLE } from "../words";
+import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 
 interface Props {
   plan: Data;
@@ -144,7 +144,7 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
         )}
       </Section>
     );
-  if (b?.state === "ready") return <Preview b={b} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
+  if (b?.state === "ready") return <Preview b={b} left={plan.otherClassification} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
   return (
     <Section title="New files" note={plan.published.length ? "The plan in use stays as it is until you publish the new one." : undefined}>
       <div className="nx-gap">
@@ -154,9 +154,20 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
           <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>
         </Notice>
       )}
+      {plan.otherClassification && <OtherClassification day={plan.otherClassification} />}
       <Upload draft={draft} day={day} onDraft={onDraft} today={plan.today} first={!plan.published.length} busy={busy} onSend={onSend} />
       </div>
     </Section>
+  );
+}
+
+/** After going back to an earlier plan: files without a classification take its one, and nobody would notice. */
+function OtherClassification({ day, sent }: { day: string; sent?: boolean }) {
+  const { format } = useHadi();
+  return (
+    <Notice tone="warning">
+      {`The plan of ${format.date(day)} came with a classification that the plan in use does not have. ${sent ? "These files were sent without one. If it is right, upload them again with it as the fifth file." : "If it is right, add it as the fifth file."}`}
+    </Notice>
   );
 }
 
@@ -206,10 +217,13 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
   );
 }
 
-function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
+function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b: Batch; left?: string | null; inUse?: Batch; today: string; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
   const { format } = useHadi();
   const { conditions, against } = b.summary;
   const plain = { filterable: false, sortable: false };
+  /** With its weekday: a slip of a week or a month is seen at once. */
+  const day = (iso: string) => `${format.weekday(iso)} ${format.date(iso)}`;
+  const ago = (iso: string) => (iso === today ? "Today" : `${format.count(daysBetween(iso, today), DAYS)} before today`);
   type Group = (typeof GROUPS)[number];
   const count = (of: typeof conditions) => (g: Group) => g.of.reduce((n, c) => n + of[c], 0);
   const columns: Column<Group>[] = [
@@ -220,15 +234,21 @@ function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: num
   return (
     <Section
       title={`The files of ${format.date(b.cutoff)} can be read`}
-      note={`Look at what changes and at what was found, then publish. ${b.uploadedBy} uploaded them, ${format.time(b.uploadedAt)}. They wait until ${format.time(b.until)}.`}
+      note={`${b.tooOld ? "" : "Look at what changes and at what was found, then publish. "}${b.uploadedBy} uploaded them, ${format.time(b.uploadedAt)}. They wait until ${format.time(b.until)}.`}
       end={
         <span className="hd-row">
           <Button onClick={onDrop} busy={busy}>Drop the upload</Button>
-          <Button variant="main" onClick={onPublish} busy={busy}>Publish the new plan</Button>
+          {!b.tooOld && <Button variant="main" onClick={onPublish} busy={busy}>Publish the plan of {day(b.cutoff)}</Button>}
         </span>
       }
     >
       <div className="nx-gap">
+      <Figures label="The day of the files">
+        <Figure size="large" value={day(b.cutoff)} label="Day of the new files" note={ago(b.cutoff)} />
+        {inUse && <Figure value={day(inUse.cutoff)} label="Day of the plan in use" note={ago(inUse.cutoff)} />}
+      </Figures>
+      {b.tooOld && <Notice tone="warning">{b.tooOld}</Notice>}
+      {left && !b.tooOld && !b.files?.some((f) => f.role === "reference" && !f.kept) && <OtherClassification day={left} sent />}
       <div className="nx-close">
         <DataTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} zoom={false} />
       </div>
@@ -240,7 +260,7 @@ function Preview({ b, months, busy, onPublish, onDrop }: { b: Batch; months: num
       <Facts
         items={Object.entries(ROLE).map(([role, label]) => {
           const f = b.files?.find((f) => f.role === role);
-          return { label, value: !f ? "Not sent" : f.kept ? "Kept from the plan before" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}` };
+          return { label, value: !f ? "Not sent" : f.kept ? "Kept from the plan in use" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}` };
         })}
       />
       </div>

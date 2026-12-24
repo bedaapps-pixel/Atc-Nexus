@@ -114,7 +114,7 @@ def write(folder: Path, today: date, size: Size) -> None:
                 row["Components/BoM Line/Component"] = f"[{code}] {name}"
             orders.append(row | {"Components/Product/Name": name})
     code, _, uom, *_ = materials[11]
-    orders.append(order_row("P/PCON/00061", today + timedelta(days=9), None, code=code, uom=uom))
+    orders.append(order_row("P/PCON/00061", None, 4, code=code, uom=uom))
     stocks, hold, receipts, n = [], [], [], 0
     arrivals = [(0, 2, 3, 1, 2)[i % 5] for i in range(len(materials))]
     if size.receipts:

@@ -123,7 +123,7 @@ it("publishes what the preview shows, against the plan that was on the screen", 
   answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0 } } }, published: [batch], working: true }];
   answers["/api/uploads/2/publish"] = [200, {}];
   open("/data");
-  await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
   await waitFor(() => {
     const sent = vi.mocked(fetch).mock.calls.find(([u]) => u === "/api/uploads/2/publish");
     expect(sent?.[1]?.body).toBe('{"revision":1}');
@@ -378,7 +378,7 @@ describe("T031: the pages keep up with the person", () => {
   it("says why an upload is gone", async () => {
     at({ ...mine, state: "ready", until: "2020-01-12T09:40:00Z" });
     open("/data");
-    await screen.findByRole("button", { name: "Publish the new plan" });
+    await screen.findByRole("button", { name: /^Publish the plan of/ });
     at(null);
     fireEvent.focus(window);
     expect(await screen.findByText(/waited an hour/)).toBeTruthy();
@@ -395,7 +395,7 @@ describe("T031: the pages keep up with the person", () => {
       return quick(url);
     }));
     open("/data");
-    expect(await screen.findByRole("button", { name: "Publish the new plan" }, { timeout: 5500 })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Publish the plan of/ }, { timeout: 5500 })).toBeTruthy();
   }, 8000);
   it("shows that it tries again", async () => {
     answers["/api/materials/1"] = [500, { code: "fault", message: "It broke." }];
@@ -535,7 +535,7 @@ describe("T038: every page in every state", () => {
     at({ upload: { ...mine, state: "ready" } });
     answers["/api/uploads/2/publish"] = [200, { revision: 2 }];
     open("/data");
-    const button = await screen.findByRole("button", { name: "Publish the new plan" });
+    const button = await screen.findByRole("button", { name: /^Publish the plan of/ });
     at({ revision: 2 });
     await userEvent.click(button);
     expect(await screen.findByText("The new plan is in use.")).toBeTruthy();
@@ -543,7 +543,7 @@ describe("T038: every page in every state", () => {
     cleanup();
     at({ upload: { ...mine, state: "ready" } });
     open("/data");
-    await screen.findByRole("button", { name: "Publish the new plan" });
+    await screen.findByRole("button", { name: /^Publish the plan of/ });
     at({ revision: 2 });
     fireEvent.focus(window);
     expect(await screen.findByText(/Somebody changed the plan in use/)).toBeTruthy();
@@ -715,7 +715,7 @@ describe("Review 1", () => {
     at({ upload: { ...mine, state: "ready", until: "2030-01-12T09:00:00Z" } });
     answers["/api/uploads/2/publish"] = [409, { code: "gone", message: "This upload no longer waits." }];
     open("/data");
-    await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
     const said = await screen.findByText("This upload no longer waits.");
     expect(document.activeElement?.contains(said)).toBe(true);
     at({ revision: 2 });
@@ -762,7 +762,7 @@ describe("Review 1", () => {
     at({ upload: { ...mine, state: "ready", until } });
     answers["/api/uploads/2/publish"] = [409, { code: "compare", message: "Another plan came into use." }];
     open("/data");
-    await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
     await screen.findByText("Another plan came into use.");
     at({ upload: { ...mine, state: "waiting" } });
     answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
@@ -770,7 +770,7 @@ describe("Review 1", () => {
     await screen.findByText("Nexus works the files out");
     at({ upload: { ...mine, state: "ready", until } });
     fireEvent.focus(window);
-    await screen.findByRole("button", { name: "Publish the new plan" });
+    await screen.findByRole("button", { name: /^Publish the plan of/ });
     expect(screen.getByText("Another plan came into use.")).toBeTruthy();
     expect(screen.queryByText(/new files are worked out/)).toBeNull();
   });

@@ -212,7 +212,7 @@ def test_what_an_upload_may_not_be():
     assert send(c, {"orders": b"x"}).json()["code"] == "files"
     publish(c)
     assert send(c).json()["code"] == "same"
-    assert send(c, more(9), cutoff="2026-11-30").json()["message"].startswith("The plan in use is of 01 Dec 2026")
+    assert send(c, more(9), cutoff="2026-11-30").json()["message"].startswith("The plan in use is of 1 Dec 2026")
     assert send(c, more(9)).status_code == 200
     assert send(c, more(8)).json()["code"] == "busy"
     first = work()
@@ -303,7 +303,7 @@ def test_t036_the_day_to_ask_for_is_measured_from_today(monkeypatch):
 
 def test_t036_what_is_not_known_is_not_zero():
     c = person()
-    files = fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), None)])
+    files = fixture(orders=[order_row("P/MO/00001", None, 8)])
     row, d = one(c, files)
     assert row["waiting"] is None and row["balances"][0] is None and row["conditions"] == ["check"]
     assert d["months"][0]["demand"] is None and d["lowest"] is None

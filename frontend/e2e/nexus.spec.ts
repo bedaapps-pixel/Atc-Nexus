@@ -103,6 +103,14 @@ async function today(page: Page) {
   const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date());
   await page.getByRole("grid").getByRole("button", { name: day, exact: true }).click();
 }
+/** The day before today, also on the first of a month. */
+async function yesterday(page: Page) {
+  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(Date.now() - 86_400_000);
+  await page.getByText("Choose a date").click();
+  const button = page.getByRole("grid").getByRole("button", { name: day, exact: true });
+  if (!(await button.count())) await page.getByRole("button", { name: "Previous month" }).click();
+  await button.click();
+}
 /** What waits in the corner for a moment stands over nothing that is looked at here. */
 async function quiet(page: Page) {
   for (const close of await page.locator(".hd-toast button").all()) await close.click().catch(() => undefined);
@@ -168,11 +176,16 @@ test("takes the files, shows what they say, and publishes", async () => {
   await picture(page, "2-data-upload");
   await today(page);
   await page.getByRole("button", { name: "Check the files" }).click();
-  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /^Publish the plan of/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "What was found in the new files" })).toBeVisible();
+  // The day stands large before publishing, and on the button too.
+  const day = (await page.getByRole("group", { name: "The day of the files" }).locator(".hd-figure-lg").innerText()).trim();
+  expect(day).toMatch(/^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]+ \d{4}$/);
+  await expect(page.getByText("Today", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: `Publish the plan of ${day}`, exact: true })).toBeVisible();
   await quiet(page);
   await picture(page, "3-data-preview");
-  await page.getByRole("button", { name: "Publish the new plan" }).click();
+  await page.getByRole("button", { name: /^Publish the plan of/ }).click();
   await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
   await quiet(page);
   await picture(page, "3b-data");
@@ -193,6 +206,19 @@ test("keeps the plan in use when files are bad", async () => {
   await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
   const close = page.getByRole("button", { name: "Close", exact: true });
   if (await close.isVisible()) await close.click();
+});
+
+test("refuses files of an earlier day, the same ones too, and says what can be done", async () => {
+  await page.goto("/data");
+  await page.locator('input[type="file"]').setInputFiles(files);
+  await yesterday(page);
+  await page.getByRole("button", { name: "Check the files" }).click();
+  const why = page.getByText(/files of an earlier day are not published/);
+  await expect(why).toContainText("No other plan that is kept is old enough to go back to");
+  await expect(why).toBeInViewport();
+  await picture(page, "4c-data-earlier-day");
+  await page.reload();
+  await expect(page.getByRole("group", { name: "The day of the files" })).toBeHidden(); // nothing waits
 });
 
 test("shows what runs short, why, and what to do", async () => {
@@ -290,10 +316,10 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await page.locator('input[type="file"]').setInputFiles(readdirSync(many).map((f) => join(many, f)));
   await today(page);
   await page.getByRole("button", { name: "Check the files" }).click();
-  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("button", { name: /^Publish the plan of/ })).toBeVisible({ timeout: 45_000 });
   await quiet(page);
   await picture(page, "14-preview-against-the-plan-in-use");
-  await page.getByRole("button", { name: "Publish the new plan" }).click();
+  await page.getByRole("button", { name: /^Publish the plan of/ }).click();
   await expect(page.getByRole("heading", { name: "Other plans" })).toBeVisible();
   await quiet(page);
   await picture(page, "15-data-two-plans");
@@ -429,7 +455,7 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await page.locator('input[type="file"]').setInputFiles(readdirSync(many).map((f) => join(many, f)));
   await today(page);
   await page.getByRole("button", { name: "Check the files" }).click();
-  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("button", { name: /^Publish the plan of/ })).toBeVisible({ timeout: 45_000 });
   await quiet(page);
   await picture(page, "29-preview-dark");
   await readable(page, "preview, dark");
@@ -456,11 +482,11 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await page.unroute("**/api/revision");
   await page.getByRole("button", { name: "Keep it" }).click();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Publish the plan of/ })).toBeVisible();
   await drop.click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Drop the upload" }).click();
   await expect(page.getByText("The upload is dropped. The plan in use did not change.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Publish the new plan" })).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Publish the plan of/ })).toBeHidden();
   await quiet(page);
   await page.goto("/materials?view=wait");
   await expect(page.getByText("+1", { exact: true }).first()).toBeVisible();

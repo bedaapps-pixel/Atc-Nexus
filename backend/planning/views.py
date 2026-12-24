@@ -21,10 +21,10 @@ from psycopg import Cursor
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
 
-from . import store
+from . import steps, store
 from .excel import materials_book
-from .jobs import PREVIEW_LASTS, kept_plans
-from .models import Batch, Finding, SignInTry, Site, SourceFile, User
+from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
+from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
 from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -123,22 +123,31 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
 
 @call("GET")
 def revision(request):
-    return {"revision": Site.objects.values_list("revision", flat=True).get(pk=1), "today": timezone.localdate()}
+    """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
+    site = Site.objects.select_related("active").get(pk=1)
+    out = {"revision": site.revision, "today": timezone.localdate()}
+    return out | {"steps": steps.standing(site.active)} if site.active else out
 
 
 @call("GET")
 def data(request):
-    site = Site.objects.get(pk=1)
+    site = Site.objects.select_related("active").get(pk=1)
     batches = Batch.objects.select_related("published_by", "uploaded_by")
     # Whoever only reads hears of a plan when it is published.
     upload = batches.exclude(state=Batch.State.PUBLISHED).first() if request.user.may_publish else None
+    older = upload and upload.state == Batch.State.READY and site.active and upload.cutoff < site.active.cutoff
     return {
         "revision": site.revision,
         "today": timezone.localdate(),
         "staleAfter": STALE_AFTER,
         "defaultMonths": DEFAULT_MONTHS,
         "upload": upload
-        and _batch(upload, site) | {"files": list(upload.files.order_by("pk").values("role", "name", "rows", "kept"))},
+        and _batch(upload, site)
+        | {
+            "files": list(upload.files.order_by("pk").values("role", "name", "rows", "kept")),
+            "tooOld": _too_old(upload, site.active) if older else None,
+        },
+        "otherClassification": _other_classification(site) if request.user.may_publish else None,
         "published": [
             _batch(b, site)
             for b in batches.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id)).order_by(
@@ -166,11 +175,10 @@ def upload(request):
         raise Stop(400, "files", "A file is larger than 32 MB.")
     site = Site.objects.select_related("active").get(pk=1)
     digests = [hashlib.file_digest(f, "sha256").hexdigest() for f in files]
-    if site.active and _same_files(site.active, set(digests)):
-        if site.active.cutoff == cutoff:
-            raise Stop(409, "same", "These files are the plan in use already.")
-    elif site.active and cutoff < site.active.cutoff:
-        raise Stop(400, "cutoff", _older(site.active))
+    if site.active and cutoff < site.active.cutoff:
+        raise Stop(400, "cutoff", _older(site.active, cutoff, set(digests)))
+    if site.active and cutoff == site.active.cutoff and _same_files(site.active, set(digests)):
+        raise Stop(409, "same", "These files are the plan in use already.")
     try:
         with transaction.atomic():
             Site.objects.select_for_update().get(pk=1)  # one after the other: two at once do not fit into memory
@@ -195,18 +203,84 @@ def upload(request):
     return {"id": batch.pk}
 
 
-def _same_files(active: Batch, sent: set[str]) -> bool:
-    """The files of the plan in use once more. With another day they put a wrong day right, also to an earlier one.
-    The classification may be left out: the one of the plan in use is taken then."""
-    in_use = dict(active.files.values_list("digest", "role"))
-    return sent <= in_use.keys() and all(role == REFERENCE for d, role in in_use.items() if d not in sent)
+def _same_files(plan: Batch, sent: set[str]) -> bool:
+    """The files of this plan once more. The classification may be left out: that of the plan in use is taken then."""
+    has = dict(plan.files.values_list("digest", "role"))
+    return sent <= has.keys() and all(role == REFERENCE for d, role in has.items() if d not in sent)
 
 
-def _older(active: Batch) -> str:
-    return (
-        f"The plan in use is of {active.cutoff:%d %b %Y}. These files are older. "
-        "If its day is wrong, upload the files of that plan again with the right one."
+def _classification(plan: Batch) -> str | None:
+    return plan.files.filter(role=REFERENCE).values_list("digest", flat=True).first()
+
+
+def _older(active: Batch, chosen: date, sent: set[str], *, waits: bool = False) -> str:
+    """Why an earlier day is refused, and the way out when the day in use is the wrong one (p5): back to a plan of the
+    list on the page Data, then the files with the right day. `waits`: they are uploaded already, as a preview."""
+    said = (
+        f"The plan in use is of {_day(active.cutoff)}. You chose {_day(chosen)}, "
+        "and files of an earlier day are not published. "
     )
+    kept = Batch.objects.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(active.pk))
+    back = kept.filter(cutoff__lte=chosen).order_by("-published_at").first()
+    if back is None:
+        return said + (
+            f"No other plan that is kept is old enough to go back to, so only a day from {_day(active.cutoff)} on "
+            "can be published."
+        )
+    plan = f"the plan of {_day(back.cutoff)}, published {_day(at := timezone.localtime(back.published_at))}, {at:%H:%M}"
+    # Files without a classification take the one of the plan in use, and that is the older plan by then.
+    now, then = _classification(active), _classification(back)
+    other = len(sent) <= 4 and now is not None and now != then
+    if back.cutoff == chosen and _same_files(back, sent) and not other:
+        return said + (
+            f"If the day in use is wrong, use {plan}, again: it stands under “Other plans”. It was made from these "
+            "very files, so nothing else has to be done."
+        )
+    said += f"If the day in use is wrong, first use {plan}, again: it stands under “Other plans”. "
+    if not waits:
+        return said + (
+            "Then upload these files with the right day"
+            + (", and the classification with them: that plan does not have it." if other else ".")
+        )
+    return said + (
+        "These files are then compared once more and can be published"
+        + (
+            f", {'with the classification of that plan' if then else 'without a classification'}. If the one of now is "
+            "right, upload the files again with it."
+            if other
+            else "."
+        )
+    )
+
+
+def _too_old(preview: Batch, active: Batch) -> str:
+    sent = set(preview.files.filter(kept=False).values_list("digest", flat=True))
+    return _older(active, preview.cutoff, sent, waits=True)
+
+
+def _day(d: date) -> str:
+    """As the pages write it."""
+    return f"{d.day} {d:%b %Y}"
+
+
+def _other_classification(site: Site) -> date | None:
+    """After going back, files without a classification take the one of the older plan, or have none. When a plan that
+    was left on the way there has a newer one, the page says so: the day of that plan. Newer is what was sent last."""
+    if site.active is None:
+        return None
+    left = []  # since the last publication
+    for what, detail in Event.objects.filter(what__in=PLAN_CHANGES).order_by("-pk").values_list("what", "detail"):
+        if what != "used_again":
+            break
+        left.append(detail["before"])
+    has = dict(SourceFile.objects.filter(role=REFERENCE, batch__in=left).values_list("digest", "batch__cutoff"))
+    sent = SourceFile.objects.filter(role=REFERENCE, kept=False, batch__state=Batch.State.PUBLISHED)
+    for digest in sent.order_by("-batch__published_at").values_list("digest", flat=True):
+        if digest == _classification(site.active):
+            return None
+        if digest in has:
+            return has[digest]
+    return None
 
 
 def _locked(request: HttpRequest) -> Site:
@@ -237,9 +311,7 @@ def publish(request, pk: int):
                 "or its hour has passed. Look at what stands here now.",
             )
         if site.active and batch.cutoff < site.active.cutoff:
-            sent = set(batch.files.filter(kept=False).values_list("digest", flat=True))
-            if not _same_files(site.active, sent):
-                raise Stop(409, "cutoff", _older(site.active))
+            raise Stop(409, "cutoff", _too_old(batch, site.active))
         if batch.compared_with == site.revision:
             batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
             batch.save(update_fields=["state", "published_by", "published_at"])

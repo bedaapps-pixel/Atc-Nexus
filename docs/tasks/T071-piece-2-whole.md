@@ -1,0 +1,33 @@
+# T071 · Piece 2 as a whole, and its papers
+State: planned. After: T058, T065, T066, T070, T072, T073. Feature: P034, P021, P022, P023, P024, P025, P026, P027, P028, P029, P030, P031, P032, P033, P035, P036, P037. Rules: none of its own. Batch: 2.
+Release: 4. Book: Every line named in T050 to T066; p24, p40.
+
+## What
+Release 4 (Excel, material that changes hands, search) is switched on, then the piece is held against everything that was asked.
+
+## Why now
+So that nothing is lost between the tasks.
+
+## How
+The checklist of this piece in `docs/checks/` line by line; every rule and scenario of the book for this piece against its test; every function of the old Nexus in `docs/old-functions.md`; `system.md`, `design.md`, `product.md`, `tests.md` and `release.md` as they are now.
+
+## Done when
+- Release 4 was tried whole on a temporary copy, `scripts/try-back.sh` included, by S01 to S24, by a reader who built none of it; the version to go back to is written down and opens again; nothing is looked at after the merge but that it ended and the site answers.
+- Every line of the checklist has its proof and was opened by someone who built none of it.
+- Each scenario of the book for this piece has a test that fails when its rule is broken.
+- The walk of page 24 is shown on the made-up plant: Today, material, order, purchase order and back, beside the Excel file.
+- The three common tasks take no more presses than `design.md` says.
+- Two rounds with the project Hadi at most, and two lines on what was agreed.
+
+## Test
+- The checklist of this piece in `docs/checks/`; the table of scenarios in `docs/tests.md`.
+
+## Checked by
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
+
+## Questions
+None.
+
+## Built
+
+## Review

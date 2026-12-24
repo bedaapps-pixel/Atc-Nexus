@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+# Proves, with two real images and one database, that the version before this one still runs on the tables of this one:
+# there, back, and there again (docs/tests.md, row 1 of piece 2). What a release adds to the tables must hold this.
+#   scripts/try-back.sh            against `live`, the version that the factory uses
+#   scripts/try-back.sh COMMIT     against another one
+# It has a stack of its own beside that of try.sh, and takes it away at the end. Made-up data only. Python needs
+# backend/requirements-dev.txt, for the files.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 022 # the image keeps the rights of the files
+export COMPOSE_PROJECT_NAME=nexus-back NEXUS_PORT=${NEXUS_BACK_PORT:-8020}
+. scripts/try.env
+OF=${1:-}
+if [ -z "$OF" ]; then
+  git fetch --quiet origin +live:refs/remotes/origin/live
+  OF=origin/live
+fi
+AWAY=$(mktemp -d)
+export NEXUS_VERSION=back-now
+finish() {
+  CODE=$?
+  [ $CODE = 0 ] || docker compose logs --no-color --tail 100 prepare app worker >&2 || true
+  docker compose down --volumes >/dev/null 2>&1 || true
+  docker image rm nexus:back-before nexus:back-now >/dev/null 2>&1 || true
+  rm -rf "$AWAY"
+  exit $CODE
+}
+trap finish EXIT
+
+mkdir "$AWAY/before"
+git archive "$OF" | tar -x -C "$AWAY/before"
+echo "The version before: $(git log -1 --format='%h %s' "$OF")"
+docker build --quiet --tag nexus:back-before "$AWAY/before" >/dev/null
+docker build --quiet --tag nexus:back-now . >/dev/null
+
+PYTHONPATH=backend python3 - "$NEXUS_PORT" "$AWAY" <<'PY'
+import datetime, http.client, json, os, re, subprocess, sys, time
+from pathlib import Path
+
+from tools.sample import MATERIALS, Size, write
+
+PORT, AWAY, PASSWORD, EDGE = int(sys.argv[1]), Path(sys.argv[2]), "Try-Back-2030", "back-of-the-trial"
+FOLDER = {"before": AWAY / "before", "now": Path.cwd()}  # each with its own compose.yaml
+runs, cookies = "", {}
+
+
+def compose(*what, said=None):
+    env = os.environ | {"NEXUS_VERSION": f"back-{runs}"}
+    r = subprocess.run(["docker", "compose", *what], cwd=FOLDER[runs], env=env, input=said, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"FAILED: docker compose {' '.join(what)}\n{r.stdout}{r.stderr}")
+    return r.stdout.strip()
+
+
+def start(which):
+    global runs
+    runs = which
+    compose("up", "-d", "--no-build", "--wait", "--wait-timeout", "180")
+    print(f"-- {which}", flush=True)
+
+
+def sql(text):
+    return compose("exec", "-T", "db", "psql", "-qAt", "-U", "nexus", "-d", "nexus", "-c", text)
+
+
+def ask(method, url, body=b"", kind="application/json"):
+    c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=60)
+    head = {"Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items()), "Content-Type": kind}
+    if method == "POST":
+        head["X-CSRFToken"] = ask("GET", "/api/me")["csrf"]
+        head["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    c.request(method, url, body, head)
+    r = c.getresponse()
+    for one in r.headers.get_all("Set-Cookie") or []:
+        name, value = re.match(r"([^=]+)=([^;]*)", one).groups()
+        cookies[name] = value
+    answer = json.loads(r.read())
+    if r.status != 200:
+        sys.exit(f"FAILED: {method} {url}: {r.status} {answer}")
+    return answer
+
+
+def say(url, **data):
+    return ask("POST", url, json.dumps(data).encode())
+
+
+def wants(what, good, seen=""):
+    print("ok:" if good else "FAILED:", what, seen, flush=True)
+    if not good:
+        sys.exit(1)
+
+
+def until(what, look, seconds):
+    t = time.time()
+    while not (good := look()) and time.time() - t < seconds:
+        time.sleep(0.5)
+    wants(what, good, f"{time.time() - t:.0f} s")
+
+
+def looked_at():
+    """Waits until the preview that is there can be looked at."""
+    for _ in range(120):
+        now = ask("GET", "/api/data")["upload"]
+        if now["state"] == "ready":
+            return now["id"]
+        if now["state"] in ("refused", "failed"):
+            break
+        time.sleep(0.5)
+    sys.exit(f"FAILED: the upload is {now['state']}: {now['problems']}")
+
+
+def upload(n):
+    """Files of their own for each `n`, of a day after those before it. Gives the number of the upload."""
+    day = datetime.date.today() - datetime.timedelta(days=30 - n)
+    write(AWAY / str(n), day, Size(MATERIALS, orders=60))
+    body = f'--{EDGE}\r\nContent-Disposition: form-data; name="cutoff"\r\n\r\n{day}\r\n'.encode()
+    for f in sorted((AWAY / str(n)).iterdir()):
+        body += f'--{EDGE}\r\nContent-Disposition: form-data; name="files"; filename="{f.name}"\r\n\r\n'.encode()
+        body += f.read_bytes() + b"\r\n"
+    ask("POST", "/api/uploads", body + f"--{EDGE}--\r\n".encode(), f"multipart/form-data; boundary={EDGE}")
+    return looked_at()
+
+
+def revision():
+    return ask("GET", "/api/revision")["revision"]
+
+
+def publish(made):
+    say(f"/api/uploads/{made}/publish", revision=revision())
+    return made
+
+
+def use(plan):
+    say(f"/api/plans/{plan}/use", revision=revision())
+
+
+def page():
+    return ask("GET", "/api/materials?months=12")["rows"]
+
+
+def plans():
+    return {b["id"] for b in ask("GET", "/api/data")["published"]}
+
+
+TABLES = ("part", "wait", "idle")
+LEFT = " + ".join(f"(select count(*) from planning_{t} where batch_id not in (select id from planning_batch))" for t in TABLES)
+LACKING = (
+    "select count(*) from planning_batch b where state = 'published' and (rules = 0 or exists "
+    "(select from planning_order o where o.batch_id = b.id and o.step = ''))"
+)
+UNLIKE = (  # orders whose waits are not as many as they say: those of an older writing are among them
+    "select count(*) from planning_order o where held <> "
+    "(select count(distinct key) from planning_wait w where w.batch_id = o.batch_id and w.order_n = o.n)"
+)
+CANNOT = "select count(*) from planning_batch where rules = -1"
+steps_there = lambda: ask("GET", "/api/revision")["steps"] == "ready"
+all_there = lambda: sql(LACKING) == "0"
+
+start("before")
+compose("exec", "-T", "app", "python", "manage.py", "account", "ann", "--may-publish", said=PASSWORD + "\n")
+say("/api/sign-in", name="ann", password=PASSWORD)
+say("/api/password", old=PASSWORD, new=PASSWORD + "-own")
+first, second = publish(upload(1)), publish(upload(2))
+waiting, seen, number = upload(3), page(), revision()
+wants("two plans are published, and a preview waits", plans() == {first, second} and len(seen) > 10)
+
+start("now")
+print("   the pages say of the steps:", ask("GET", "/api/revision")["steps"], flush=True)
+until("the plan in use gets its steps by itself, within a minute", steps_there, 60)
+until("every plan does", all_there, 60)
+wants("none is given up", sql(CANNOT) == "0")
+wants("nobody is told that the plan changed, and Materials shows the same", revision() == number and page() == seen)
+publish(waiting)
+wants("the preview that waited is published", plans() == {first, second, waiting})
+until("and has its steps", steps_there, 60)
+wants("something waits in them", all(int(sql(f"select count(*) from planning_wait where batch_id = {p}")) for p in plans()))
+sql("insert into planning_note (kind, about, choice, words, at, version, by_id) select 'reason', 'P/MO/00001', '', '', now(), 1, id from planning_user")
+seen, waiting_with_steps = page(), upload(4)
+
+start("before")
+wants("the version before shows the same plan", page() == seen)
+use(first)
+wants("it goes back to an older plan, one with steps", page() != seen)
+wants("it compares the waiting preview again, and writes it over", looked_at() == waiting_with_steps)
+publish(waiting_with_steps)
+say(f"/api/uploads/{upload(5)}/withdraw")
+wants("it publishes that, and drops an upload", len(plans()) == 4 and ask("GET", "/api/data")["upload"] is None)
+use(second)
+for n in range(6, 15):
+    publish(upload(n))
+compose("restart", "worker")  # it cleans up as soon as it starts
+until("it cleans up: the plans that had steps are deleted", lambda: sql(f"select count(*) from planning_batch where id in ({first}, {second}, {waiting})") == "0", 60)
+if not (FOLDER["before"] / "backend/planning/migrations/0002_steps.py").exists():
+    wants("rows of theirs are left, as was to be expected", sql(f"select {LEFT}") != "0")
+seen, kept = page(), plans()
+
+start("now")
+until("every plan gets its steps", all_there, 120)
+until("no row is left without its plan", lambda: sql(f"select {LEFT}") == "0", 30)
+wants("none is given up", sql(CANNOT) == "0" and steps_there())
+wants("the one that was written by both has the waits of its orders and no others", waiting_with_steps in plans() and sql(UNLIKE) == "0")
+wants("the same plans, and the same figures", plans() == kept and page() == seen)
+wants("what somebody wrote is still there", sql("select count(*) from planning_note") == "1")
+publish(upload(15))
+wants("a new plan has its steps at once", steps_there())
+PY
+echo "There, back, and there again: nothing is lost."
