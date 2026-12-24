@@ -754,13 +754,20 @@ def test_the_answers_the_pages_are_built_on_are_those_of_the_server(c):
         "detail": [get(c, f"materials/{x['n']}", months=6) for x in listed["rows"]],
         "idle": get(c, "materials/idle"),
         "shortages": get(c, "shortages", months=6),
+        "cut": {},
     }
+    # Other periods (T081): by week from the month of the files on, and the other two from January on.
+    for by, start in (("week", "2026-12"), ("half", "2027-01"), ("month", "2027-01")):
+        asked = {"by": by, "from": start, "months": 3}
+        cut = get(c, "materials", **asked)
+        some = [x["n"] for x in cut["rows"] if x["code"] in ("RM-01", "DIFFER", "BLIND")]
+        said["cut"][by] = {"list": cut, "detail": [get(c, f"materials/{n}", **asked) for n in some]}
 
     # The rows of the made-up files are counted over all tests of a run, so they are counted anew here.
     first = {r.n: i for i, r in enumerate(Receipt.objects.order_by("n"), start=2)}
     needs = {n: i for i, n in enumerate(Need.objects.order_by("n").values_list("n", flat=True), start=2)}
     orders = {n: i for i, n in enumerate(Order.objects.order_by("n").values_list("n", flat=True), start=2)}
-    for d in said["detail"]:
+    for d in [*said["detail"], *(d for cut in said["cut"].values() for d in cut["detail"])]:
         for r in d["receipts"]:
             r["n"] = first[r["n"]]
             for o in r["orders"]:

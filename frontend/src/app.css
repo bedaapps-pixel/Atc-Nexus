@@ -1014,3 +1014,16 @@ a.nx-over-bar:hover {
   gap: 2px;
   overflow-wrap: anywhere;
 }
+
+/* ---- Half months and weeks on Material Explorer (T081). What is missing on a day, under a balance that ends with enough. */
+.nx-missed {
+  display: block;
+  color: var(--hd-danger);
+  font-size: var(--hd-fs-note);
+  font-weight: 700;
+}
+/* Six filters stand on one line at 1280, with Views and Columns beside them. */
+.hd-toolbar:has(> [aria-label="First month"], > * > [aria-label="First month"]) .hd-search {
+  flex-basis: 190px;
+  max-inline-size: 260px;
+}

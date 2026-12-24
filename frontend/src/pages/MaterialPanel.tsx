@@ -2,39 +2,73 @@ import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, Si
 import type { ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
-import { keyOf, material, type ActionKind, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
+import { keyOf, material, type ActionKind, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useLoad } from "../hooks";
 import { Code, CopyButton, To } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { source } from "../words/buying";
 import { DO, LATE, REASON, doing } from "../words/materials";
+import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
+import { MissedOn, keyIn, named, type View } from "./periods";
 
 /** A figure of the list that was pressed. */
 export interface Pressed {
   what: "demand" | "incoming" | "balance";
+  /** The first day of its period, or `late`. */
   month: string;
 }
-/** From the address: “balance:2026-12-01”. Anything else opens the panel at its beginning. */
+/** From the address: “balance:2026-12-01”, “balance:late”. Anything else opens the panel at its beginning. */
 export function partOf(text: string): Pressed | null {
-  const [, what, month] = /^(demand|incoming|balance):(\d{4}-\d\d-\d\d)$/.exec(text) ?? [];
+  const [, what, month] = /^(demand|incoming|balance):(\d{4}-\d\d-\d\d|late)$/.exec(text) ?? [];
   return what && month ? { what: what as Pressed["what"], month } : null;
 }
 /** The month that a day is in, as the months of the server are written. */
 export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
 
+/** How the panel speaks of its periods. */
+interface Speak {
+  by: By;
+  /** What came before the first of them is carried in, and nothing in them is older. */
+  later: boolean;
+  /** “22–31 December 2026”. */
+  name: (t: MonthLine) => string;
+  /** “at the end of December 2026”, and of the period without a day: “with the late deliveries”. */
+  end: (t: MonthLine) => string;
+  /** “Orders that start this month”, “the orders of this month alone”. */
+  within: string;
+  of: string;
+  /** Whether a day counts in this one. */
+  holds: (day: string, t: MonthLine) => boolean;
+}
+function speak(m: MaterialDetail, view: View, format: Format): Speak {
+  const by = m.by ?? "month";
+  const later = view.skip > 0;
+  const first = m.months[0]!.first;
+  const name = (t: MonthLine) => named(t, by, format, true);
+  return {
+    by, later, name,
+    within: BY[by].within,
+    of: BY[by].of,
+    end: (t) => (t.last === null ? "with the late deliveries" : `at the end of ${name(t)}`),
+    holds: (day, t) => t.last !== null && (t.last ? day >= t.first && day <= t.last : monthOf(day) === t.first) || (!later && day < first && t === m.months[0]),
+  };
+}
+
 interface Props {
   n: number;
-  months: number;
+  view: View;
   revision: number;
   at: Pressed | null;
   onStop: (e: ApiError) => void;
   onClose: () => void;
 }
 
-export function MaterialPanel({ n, months, revision, at, onStop, onClose }: Props) {
-  const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months}`, () => material(n, revision, months), onStop);
+export function MaterialPanel({ n, view, revision, at, onStop, onClose }: Props) {
+  const { format } = useHadi();
+  const { count: months, reach, cut } = view;
+  const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
   const error = busy ? null : fault;
   if (!data || error || (busy && fault))
     return (
@@ -42,6 +76,7 @@ export function MaterialPanel({ n, months, revision, at, onStop, onClose }: Prop
         {error ? <Failed title="The material could not be read" onRetry={again}>{error.message}</Failed> : <Loading rows={8} />}
       </SidePanel>
     );
+  const as = speak(data, view, format);
   return (
     <SidePanel
       title={data.code}
@@ -54,38 +89,38 @@ export function MaterialPanel({ n, months, revision, at, onStop, onClose }: Prop
       onClose={onClose}
       panelKey={`${data.code} ${at?.what} ${at?.month}`}
     >
-      {at && <Behind m={data} at={at} period={months} />}
+      {at && <Behind m={data} at={at} as={as} period={reach} />}
       <Story m={data} />
-      <WhatToDo m={data} period={months} />
-      <Months m={data} period={months} />
-      <Deliveries m={data} period={months} />
-      <Needs m={data} period={months} />
+      <WhatToDo m={data} period={reach} />
+      <Months m={data} as={as} period={reach} />
+      <Deliveries m={data} period={reach} />
+      <Needs m={data} period={reach} />
     </SidePanel>
   );
 }
 
 /** What makes the figure that was pressed: its sum, and the orders or deliveries in it (p17). */
-function Behind({ m, at, period }: { m: MaterialDetail; at: Pressed; period: number }) {
+function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Speak; period: number }) {
   const { format } = useHadi();
-  const i = m.months.findIndex((t) => t.first === at.month);
+  const i = m.months.findIndex((t) => keyIn(t) === at.month);
   const t = m.months[i];
   if (!t) return null; // an address of another plan
   const u = m.uom;
   if (at.what === "balance")
     return (
-      <Section title={`Balance at the end of ${format.month(t.first)}, in ${u}`} level={3}>
-        {t.closing === null ? <p>Not known.</p> : <Sum lines={balance(t, i === 0, format)} />}
-        <p className="hd-note">{t.hangs && `${HANGS.means}. `}{t.gap ? `The orders of this month alone still miss ${quantity(t.gap)}. ` : ""}</p>
+      <Section title={`Balance ${as.end(t)}, in ${u}`} level={3}>
+        {t.closing === null ? <p>Not known.</p> : <Sum lines={balance(t, i === 0, as, format)} />}
+        <p className="hd-note">{t.hangs && `${HANGS.means}. `}{t.gap ? `The orders of ${as.of} alone still miss ${quantity(t.gap)}. ` : ""}{missed(t, format)}</p>
       </Section>
     );
   if (at.what === "incoming") {
-    const those = m.receipts.filter((r) => r.counted && (r.overdue ? i === 0 : r.usable !== null && (monthOf(r.usable) === t.first || (i === 0 && r.usable < t.first))));
+    const those = m.receipts.filter((r) => r.counted && (r.overdue ? !!t.credit : r.usable !== null && as.holds(r.usable, t)));
     return (
-      <Section title={`Incoming in ${format.month(t.first)}, in ${u}`} level={3}>
+      <Section title={`Incoming in ${as.name(t)}, in ${u}`} level={3}>
         <Sum
           lines={[
             ...(t.credit ? [{ label: "Late deliveries, no confirmed date", value: quantity(t.credit) }] : []),
-            { label: "Deliveries usable this month", value: quantity(t.dated) },
+            { label: `Deliveries usable ${as.within}`, value: quantity(t.dated) },
             { label: "Incoming", value: quantity(t.incoming) },
           ]}
         />
@@ -103,16 +138,16 @@ function Behind({ m, at, period }: { m: MaterialDetail; at: Pressed; period: num
       </Section>
     );
   }
-  const those = m.needs.filter((n) => (i === 0 ? monthOf(n.start) <= t.first : monthOf(n.start) === t.first));
+  const those = m.needs.filter((n) => as.holds(n.start, t));
   return (
-    <Section title={`Demand in ${format.month(t.first)}, in ${u}`} level={3}>
+    <Section title={`Demand in ${as.name(t)}, in ${u}`} level={3}>
       {t.demand === null ? (
         <p>Not known.</p>
       ) : (
         <Sum
           lines={[
             ...(i === 0 ? m.olderDemand.map((o) => ({ label: <span className="nx-old">{overdue(o.month, format)}</span>, value: quantity(o.demand) })) : []),
-            { label: "Orders that start this month", value: quantity(t.demand - t.backlog) },
+            { label: `Orders that start ${as.within}`, value: quantity(t.demand - t.backlog) },
             { label: "Demand", value: quantity(t.demand) },
           ]}
         />
@@ -201,7 +236,7 @@ function WhatToDo({ m, period }: { m: MaterialDetail; period: number }) {
       <span key={r.n}>
         Ask {r.supplier || "the supplier"} for a new date of {r.po || r.ref}: {quantity(r.qty)} {u} was due {format.date(r.scheduled)},{" "}
         {format.count(r.daysOverdue ?? 0, DAYS)} ago.{" "}
-        {r.serves === 0 ? "No order of these months needs it yet." : r.used < (r.qty ?? 0) ? `The orders of these months use ${quantity(r.used)} ${u} of it.` : ""}
+        {r.serves === 0 ? (r.earlier ? `Orders that start before these months use ${quantity(r.earlier)} ${u} of it.` : "No order of these months needs it yet.") : r.used < (r.qty ?? 0) ? `The orders of these months use ${quantity(r.used)} ${u} of it.` : ""}
       </span>
     )),
     advance: slow.map((r) => (
@@ -245,56 +280,62 @@ function WhatToDo({ m, period }: { m: MaterialDetail; period: number }) {
 /** Its tables are 358 wide, the room of a phone of 390, or 328, that of one of 360. Both hold −9,999,999.99 whole, and the first one also in the letters of the system. */
 const useNarrow = () => useMedia("(max-width: 389px)");
 
-function Months({ m, period }: { m: MaterialDetail; period: number }) {
+function Months({ m, as, period }: { m: MaterialDetail; as: Speak; period: number }) {
   const { format } = useHadi();
   const narrow = useNarrow();
+  const whole = as.by === "month";
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: narrow ? 42 : 53 },
-    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: narrow ? 89 : 95 },
-    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : quantity(t.incoming)), width: narrow ? 89 : 95 },
-    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: narrow ? 108 : 115 },
+    { id: "month", header: whole ? "Month" : "Period", value: (t) => t.first, cell: (t) => (t.last === null ? <span title={NO_DATE_MEANS}>{NO_DATE}</span> : named(t, as.by, format)), width: narrow ? 42 : whole ? 53 : 65 },
+    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: narrow || !whole ? 89 : 95 },
+    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : quantity(t.incoming)), width: narrow || !whole ? 89 : 95 },
+    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} as={as} first={t === m.months[0]} />, width: narrow ? 108 : 115 },
   ];
   return (
-    <Section title={`Month by month, in ${m.uom}`} level={3} note={<Opening m={m} />} end={<To href={to.plan(m, period)}>Material Plan</To>}>
-      <DataTable label={`${m.code} month by month`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.months} rowKey={(t) => t.first} zoom={false} />
+    <Section title={`${BY[as.by].title}, in ${m.uom}`} level={3} note={as.later ? `${CARRIED}: ${quantity(m.months[0]!.opening)}` : <Opening m={m} />} end={<To href={to.plan(m, period)}>Material Plan</To>}>
+      <DataTable label={`${m.code} ${BY[as.by].title.toLowerCase()}`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.months} rowKey={keyIn} zoom={false} />
       <Older m={m} />
     </Section>
   );
 }
 
 /** The lines of a balance: the one before, what comes in and what goes out. */
-const balance = (t: MonthLine, first: boolean, format: Format): SumLine[] => [
-  { label: first ? "Usable" : "Balance before", value: quantity(t.opening) },
+const balance = (t: MonthLine, first: boolean, as: Speak, format: Format): SumLine[] => [
+  { label: first ? (as.later ? CARRIED : "Usable") : "Balance before", value: quantity(t.opening) },
   ...(t.credit ? [{ label: "Late deliveries, no confirmed date", value: `+ ${quantity(t.credit)}` }] : []),
-  { label: "Deliveries usable this month", value: `+ ${quantity(t.dated)}` },
-  { label: "Orders that start this month", value: `− ${quantity((t.demand ?? 0) - t.backlog)}` },
+  ...(t.last === null ? [] : [
+    { label: `Deliveries usable ${as.within}`, value: `+ ${quantity(t.dated)}` },
+    { label: `Orders that start ${as.within}`, value: `− ${quantity((t.demand ?? 0) - t.backlog)}` },
+  ]),
   ...(t.backlog ? [{ label: `Orders from before ${format.month(t.first)}`, value: `− ${quantity(t.backlog)}` }] : []),
   { label: "Balance", value: quantity(t.closing) },
 ];
+const missed = (t: MonthLine, format: Format) => (t.missed ? `On ${format.date(t.missed.day)} the balance is ${quantity(t.missed.qty)}. ` : "");
 const moves = (t: MonthLine) =>
   t.nextMonth
     ? `${quantity(t.nextMonth)} is due on day 25 or later, so it counts from the first of the next month.`
     : "A delivery is usable the day after it is due. From day 25 it counts from the first of the next month.";
 
 /** The balance, with the sum behind it. */
-function Balance({ t, first }: { t: MonthLine; first: boolean }) {
+function Balance({ t, as, first }: { t: MonthLine; as: Speak; first: boolean }) {
   const { format } = useHadi();
   if (t.closing === null || t.demand === null) return "—";
   return (
     <span data-tone={t.closing < 0 ? "danger" : undefined}>
       <Explained
-        label={`Balance at the end of ${format.month(t.first)}`}
-        lines={balance(t, first, format)}
+        label={`Balance ${as.end(t)}`}
+        lines={balance(t, first, as, format)}
         rule={
           <>
             {t.hangs && `${HANGS.means}. `}
-            {t.gap ? `The orders of this month alone still miss ${quantity(t.gap)}. ` : ""}
-            {moves(t)}
+            {t.gap ? `The orders of ${as.of} alone still miss ${quantity(t.gap)}. ` : ""}
+            {missed(t, format)}
+            {t.last === null ? `${NO_DATE_MEANS} ` : moves(t)}
           </>
         }
       >
         {quantity(t.closing)}
       </Explained>
+      {t.missed && t.missed.qty < Math.min(0, t.closing) && <MissedOn of={t.missed} format={format} />}
       {t.hangs && <small className="hd-note nx-under">{HANGS.short}</small>}
     </span>
   );
@@ -304,13 +345,14 @@ function Balance({ t, first }: { t: MonthLine; first: boolean }) {
 export function Older({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   if (!m.olderDemand.length) return null;
+  const months = [...new Set(m.months.map((t) => monthOf(t.first)))];
   return (
     <ul className="hd-lines nx-lines">
       {m.olderDemand.map((o) => {
         // Each month in which it became less, and that the rest stays open.
-        const still = o.left.map((q, i) => ({ q, by: m.months[i]?.first })).filter(({ q }, i) => i === 0 || q !== o.left[i - 1]);
+        const still = o.left.map((q, i) => ({ q, by: months[i] })).filter(({ q }, i) => i === 0 || q !== o.left[i - 1]);
         const last = still[still.length - 1];
-        const end = m.months[m.months.length - 1]?.first;
+        const end = months.at(-1);
         const stays = last?.q && last.by !== end ? `, and no less by the end of ${format.month(end)}` : "";
         return (
           <li key={o.month}>
@@ -371,6 +413,7 @@ function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: num
   const ordered = r.po || r.ref;
   // What it gives, so that the parts add up to what is open.
   const rest = [
+    r.earlier ? `${quantity(r.earlier)} ${uom} to orders that start before these months` : "",
     r.later ? `${quantity(r.later)} ${uom} to orders that start later` : "",
     r.spare ? `${quantity(r.spare)} ${uom} to spare` : "",
   ].filter(Boolean).join(", ");
@@ -451,7 +494,7 @@ function Needs({ m, period }: { m: MaterialDetail; period: number }) {
     },
   ];
   return (
-    <Section title={`Orders that need it (${m.needs.length})`} level={3} note={m.laterNeeds > 0 ? `${m.laterNeeds} more start after these months` : undefined} end={waits && <To href={to.waiting(m, period)}>Orders that wait</To>}>
+    <Section title={`Orders that need it (${m.needs.length})`} level={3} note={[m.earlierNeeds ? `${m.earlierNeeds} start before these months: they are in what is carried in` : "", m.laterNeeds > 0 ? `${m.laterNeeds} more start after these months` : ""].filter(Boolean).join(". ") || undefined} end={waits && <To href={to.waiting(m, period)}>Orders that wait</To>}>
       {m.needs.length > 0 && (
         <DataTable label={`Orders that need ${m.code}`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={25} zoom={false} />
       )}

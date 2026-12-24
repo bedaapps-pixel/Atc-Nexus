@@ -29,25 +29,51 @@ export interface MaterialHead {
   /** The earliest Start that is affected. Null also when none is. */
   first: string | null;
 }
-/** The Explorer and the list of the Plan. One quantity for each month, in the order of `months`. */
-export interface MaterialRow extends MaterialHead {
+/** How the months are cut: half months are 1 to 15 and 16 to the end, weeks 1 to 7, 8 to 14, 15 to 21 and 22 to the end. */
+export type By = "month" | "half" | "week";
+/** Other periods than the months from that of the files on. `from`: 2027-01. */
+export interface Cut {
+  from?: string;
+  by?: By;
+}
+/** What is missing on a day on which something starts, below zero, whatever its period ends with. */
+export interface Missed {
+  day: string;
+  qty: number;
+}
+/** What a list shows of a material, whole months or not. One quantity for each period. */
+export interface Figures extends MaterialHead {
   category: string;
   /** The deliveries and the stock report differ, so the action `check` is “Verify Supply”. Else something in the files cannot be read. */
   disputed: boolean;
   demand: (number | null)[];
   /** With the late deliveries once, in the first month: `credit` of it. */
   incoming: (number | null)[];
-  /** The part of the incoming that has a day. */
-  dated: (number | null)[];
   balances: (number | null)[];
-  /** The stock that was given to the orders of the month. */
-  fromStock: (number | null)[];
-  /** The monthly shortage: what the orders of the month still miss at its end. */
-  gaps: (number | null)[];
   /** The open quantity of the late deliveries, which have no day. What orders have of it is the quantity of the action `confirm`. */
   credit: number | null;
   /** Month by month: not below zero, but only if a late delivery without a new date still comes. */
   hangs: boolean[];
+}
+/** The Explorer and the list of the Plan. One quantity for each month, in the order of `months`. */
+export interface MaterialRow extends Figures {
+  /** The part of the incoming that has a day. */
+  dated: (number | null)[];
+  /** The stock that was given to the orders of the month. */
+  fromStock: (number | null)[];
+  /** The monthly shortage: what the orders of the month still miss at its end. */
+  gaps: (number | null)[];
+}
+/** By half month or week, or from a later month on. What is judged is judged by whole months, however they are cut. */
+export interface PeriodRow extends Figures {
+  /** The balance before the first period, also below zero. */
+  carried: number | null;
+  missed: (Missed | null)[];
+}
+/** `last` null: no day belongs to it. It holds the late deliveries, once, after the last half month or week of the month of the files. */
+export interface Span {
+  first: string;
+  last: string | null;
 }
 /** What a material is called from one plan to the next. Its number `n` holds only inside one revision (p23). */
 export const keyOf = (m: { code: string; uom: string }) => `${m.code}|${m.uom}`;
@@ -55,6 +81,11 @@ export interface Materials {
   revision: number;
   months: string[];
   rows: MaterialRow[];
+}
+export interface MaterialPeriods extends Omit<Materials, "rows"> {
+  by: By;
+  periods: Span[];
+  rows: PeriodRow[];
 }
 /** In the stock file, and no open order asks for it in this unit. Apart from the materials and from every total. */
 export interface IdleMaterial {
@@ -114,6 +145,9 @@ export interface MonthLine {
   gap: number | null;
   closing: number | null;
   hangs: boolean;
+  /** Only of a `Cut`, as in its list. */
+  last?: string | null;
+  missed?: Missed | null;
 }
 export type LineStatus = "data" | "short" | "late" | "covered" | "ready";
 /** The demand of one month before the files, under its own month for as long as it is open: “Overdue November 2026”. */
@@ -179,6 +213,8 @@ export interface ReceiptLine {
   used: number;
   /** What orders that start after these months have of it. */
   later: number | null;
+  /** Only of a `Cut`: what orders that start before these months have of it. */
+  earlier?: number | null;
   late: number;
   /** The start of the first order it comes too late for. */
   lateFor: string | null;
@@ -196,18 +232,23 @@ export interface MaterialDetail extends MaterialHead {
   olderDemand: OlderDemand[];
   needs: NeedLine[];
   laterNeeds: number;
+  /** Only of a `Cut`. */
+  by?: By;
+  /** Only of a `Cut`: what these need is in the balance that is carried in. */
+  earlierNeeds?: number;
   receipts: ReceiptLine[];
 }
 
 /** The materials of one plan and period never change, so they are fetched once. */
 export const materials = (revision: number, months: number) => once<Materials>(`/api/materials?months=${months}&revision=${revision}`, revision);
-export const material = (n: number, revision: number, months: number) => get<MaterialDetail>(`/api/materials/${n}?months=${months}&revision=${revision}`);
+export const materialPeriods = (revision: number, months: number, cut: Cut) => once<MaterialPeriods>(`/api/materials?${query({ months, ...cut, revision })}`, revision);
+export const material = (n: number, revision: number, months: number, cut: Cut = {}) => get<MaterialDetail>(`/api/materials/${n}?${query({ months, ...cut, revision })}`);
 /** Those with every word of the text in their code or name. */
 export const idleMaterials = (text: string, revision: number) => get<IdleMaterials>(`/api/materials/idle?${query({ q: text, revision })}`);
 export const shortages = (revision: number, months: number) => once<Shortages>(`/api/shortages?months=${months}&revision=${revision}`, revision);
 
-export const materialsExcel = (revision: number, months: number, rows: number[], shown: string) =>
-  download("/api/materials.xlsx", { revision, months, rows, shown }, "Nexus Material Explorer.xlsx");
+export const materialsExcel = (revision: number, months: number, rows: number[], shown: string, cut: Cut = {}) =>
+  download("/api/materials.xlsx", { revision, months, ...cut, rows, shown }, "Nexus Material Explorer.xlsx");
 /** Of Material Plan. A row is a material in a month: its `n`, and which month of the period, from 0. */
 export const planExcel = (revision: number, months: number, rows: [number, number][], shown: string) =>
   download("/api/plan.xlsx", { revision, months, rows, shown }, "Nexus Material Plan.xlsx");

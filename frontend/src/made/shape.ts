@@ -1,6 +1,6 @@
 /** What answers.ts and materials.ts have to hold: one of each answer, and every name that stands in them. */
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
-import type { IdleMaterials, MaterialDetail, Materials, Shortages } from "../api/materials";
+import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Overview } from "../api/overview";
 
@@ -47,4 +47,6 @@ export interface MaterialAnswers {
   detail: MaterialDetail[];
   idle: IdleMaterials;
   shortages: Shortages;
+  /** Three months by week, and from January on by half month and by month, with the panels of some of them. */
+  cut: Record<By, { list: MaterialPeriods; detail: MaterialDetail[] }>;
 }

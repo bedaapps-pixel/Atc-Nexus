@@ -8,6 +8,7 @@ import type { Reason, There } from "../api/orders";
 import { answers } from "./answers";
 import { found } from "./find";
 import { Hands } from "./hands";
+import { materialAnswers } from "./materials";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import { Stockroom } from "./stock";
 
@@ -29,6 +30,8 @@ export const SCENES = {
 } as const;
 export type Scene = keyof typeof SCENES;
 
+/** What the real server said of these periods, whichever are asked for. Null: whole months from that of the files on. */
+export const cutOf = (ask: URLSearchParams) => (ask.has("by") || ask.has("from") ? materialAnswers.cut[(ask.get("by") ?? "month") as keyof typeof materialAnswers.cut] : null);
 
 /** A `fetch` that answers from a made-up plant. Each one has its own, and remembers what was written. */
 export function pretend(...scenes: Scene[]): typeof fetch {
@@ -69,6 +72,9 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (said !== revision) return refuse("stale");
     if (path.endsWith(".xlsx")) return [200, body];
     const n = Number(path.split("/").at(-1));
+    // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
+    const cut = path.startsWith("/api/materials") && !path.endsWith("/idle") ? cutOf(ask) : null;
+    if (cut) return path === "/api/materials" ? [200, { ...cut.list, revision }] : ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(cut.detail.find((d) => d.n === n)) as [number, unknown];
     if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(months) }];
     if (/^\/api\/materials\/\d+$/.test(path)) return ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(stock.detail(n, months)) as [number, unknown];
     if (path === "/api/shortages") return [200, { revision, months: monthsFrom(months), ...stock.shortages(months) }];

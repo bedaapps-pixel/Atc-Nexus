@@ -1,15 +1,20 @@
 import { Button, Empty, Facts, SearchInput, Select, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
-import { idleMaterials, keyOf, materials, materialsExcel, type ActionKind, type Condition, type IdleMaterial, type MaterialRow } from "../api/materials";
+import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { useAnswer, useList, useTable, useView } from "../hooks";
-import { Bar, Code, CopyButton, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, CopyButton, List, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
 import { HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
+import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
 import { MaterialPanel, partOf } from "./MaterialPanel";
+import { MissedOn, Periods, begins, keyIn, named, viewOf } from "./periods";
+
+/** A row, with what it says only by half month or week, or from a later month on. */
+type Row = Figures & Partial<Pick<PeriodRow, "carried" | "missed">>;
 
 export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
@@ -20,32 +25,41 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const idle = get("view") === "idle";
   const tab = TABS.find((t) => t.id === get("view")) ?? TABS[0]!;
   const view = idle ? "idle" : tab.id;
-  const months = monthsOf(get("months"), plan);
+  const range = viewOf(get, plan, active);
+  const { cut, count: months } = range;
   const text = get("q");
   const category = idle ? "" : get("category");
   const todo = idle ? "" : get("do");
   const list = useList("materials", plan.revision, view);
   const [idleTable, setIdleTable] = useTable("idle", plan.revision);
 
-  const answer = useAnswer(`${plan.revision} ${months}`, () => materials(plan.revision, months), onStop);
+  const answer = useAnswer(
+    `${plan.revision} ${months} ${cut?.by} ${cut?.from}`,
+    async (): Promise<Shown> => {
+      if (cut) return materialPeriods(plan.revision, months, cut);
+      const whole = await materials(plan.revision, months);
+      return { ...whole, by: "month", periods: whole.months.map((first) => ({ first })) };
+    },
+    onStop,
+  );
   const nobody = useAnswer(`${plan.revision} ${text}`, () => idleMaterials(text, plan.revision), onStop);
   const { data, error, busy } = answer;
 
   const found = useMemo(() => {
     const fits = finder(text);
     // “Verify Supply” is about two totals that differ. What cannot be read stands in its own view, To check.
-    const asks = (r: MaterialRow) => r.actions.some((a) => a.kind === todo) && (todo !== "check" || r.disputed);
+    const asks = (r: Row) => r.actions.some((a) => a.kind === todo) && (todo !== "check" || r.disputed);
     return (data?.rows ?? []).filter((r) => (!category || r.category === category) && (!todo || asks(r)) && fits(r));
   }, [data, text, category, todo]);
-  const has = (r: MaterialRow, of: Condition[]) => r.conditions.some((c) => of.includes(c));
+  const has = (r: Row, of: Condition[]) => r.conditions.some((c) => of.includes(c));
   const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
   // The one of the address stands in the list also when this plan does not have it: a filter that is on is seen.
   const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...(category ? [category] : [])])].sort(), [data, category]);
   const columns = useMemo(
-    () => columnsOf({ months: data?.months ?? [], format, phone, narrow, onOpen: (r, at) => show(keyOf(r), at) }),
+    () => columnsOf({ by: data?.by ?? "month", periods: data?.periods ?? [], rows: data?.rows ?? [], later: !!data && data.months[0] !== range.every[0], format, phone, narrow, onOpen: (r, at) => show(keyOf(r), at) }),
     // `show` is another one each time and always does the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data?.months, format, phone, narrow],
+    [data, range.every[0], format, phone, narrow],
   );
 
   const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label }));
@@ -54,7 +68,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const unasked = open && nobody.data?.rows.find((r) => keyOf(r) === open);
   const write = () => {
     const seen = shown(rows, columns, list.state).rows;
-    excel.write(seen.length, MATERIALS, () => materialsExcel(plan.revision, months, seen.map((r) => r.n), [words, ...ticked(columns, list.state, format.monthShort)].join(", ")));
+    excel.write(seen.length, MATERIALS, () => materialsExcel(plan.revision, months, seen.map((r) => r.n), [words, ...ticked(columns, list.state, format.monthShort)].join(", "), cut ?? {}));
   };
 
   const filters = (
@@ -64,12 +78,14 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
         <>
           <Select className="nx-pick" aria-label="Action" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
           <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
-          <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
+          <Periods of={range} plan={plan} format={format} set={set} />
         </>
       )}
     </>
   );
   const first = data?.months[0];
+  const whole = data?.by === "month";
+  const later = !!first && first !== range.every[0];
   const shared = { mayPublish: user.mayPublish, toolbar: <Bar>{filters}</Bar>, noun: MATERIALS, openKey: open };
   return (
     <DataPage
@@ -88,7 +104,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               ]}
             />
           }
-          on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || months === plan.defaultMonths ? 0 : 1)}
+          on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
           filters={filters}
           plan={plan}
           active={active}
@@ -134,8 +150,12 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               note={
                 <>
                   {tab.means} {PRESS}
-                  {rows.some((r) => r.older) && <span className="nx-old nx-legend">under Demand: {OLDER(format.month(first))}</span>}
-                  {rows.some((r) => r.credit) && <> <span className="nx-old nx-legend">under Incoming: {LATE}</span></>}
+                  {later && ` ${CARRIED_MEANS(format.month(range.every[range.skip - 1]))}`}
+                  {!whole && ` ${JUDGED}`}
+                  {!whole && !later && ` “${NO_DATE}”: ${NO_DATE_MEANS}`}
+                  {range.short && ` ${REACHES(format.month(range.every.at(-1)))}`}
+                  {whole && rows.some((r) => r.older) && <span className="nx-old nx-legend">under Demand: {OLDER(format.month(first))}</span>}
+                  {rows.some((r) => r.credit) && <> <span className="nx-old nx-legend">under {later ? CARRIED : whole ? "Incoming" : NO_DATE}: {LATE}</span></>}
                 </>
               }
             />
@@ -148,7 +168,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           <Unasked of={unasked} onClose={close} />
         ) : data && !busy && !error ? (
           opened ? (
-            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} months={months} revision={data.revision} at={partOf(part)} onStop={onStop} onClose={close} />
+            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} onStop={onStop} onClose={close} />
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
               <p>{open.split("|")[0]} is not in the plan in use. No open order asks for it.</p>
@@ -171,12 +191,21 @@ function Unasked({ of: m, onClose }: { of: IdleMaterial; onClose: () => void }) 
   );
 }
 
-interface Layout {
+/** What the server said, whole months or not: those have no last day. */
+interface Shown {
+  revision: number;
   months: string[];
+  by: By;
+  periods: (Span | { first: string; last?: undefined })[];
+  rows: Row[];
+}
+interface Layout extends Pick<Shown, "by" | "periods" | "rows"> {
+  /** It begins after the month of the files, so what was left or missing before is carried in. */
+  later: boolean;
   format: Format;
   phone: boolean;
   narrow: boolean;
-  onOpen: (r: MaterialRow, at?: string) => void;
+  onOpen: (r: Row, at?: string) => void;
 }
 /** The code opens the material, and beside it, or under a long one, it can be copied. */
 const codeColumn = <T extends { code: string }>(phone: boolean, narrow: boolean, onOpen: (r: T) => void): Column<T> => ({
@@ -214,11 +243,12 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
  * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */
-function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<MaterialRow>[] {
+function columnsOf({ by, periods, rows, later, format, phone, narrow, onOpen }: Layout): Column<Row>[] {
   const month = format.monthShort;
-  const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
-  const name = nameColumn<MaterialRow>(phone, (r) => (r.first ? `${r.uom}, needed ${format.date(r.first)}` : r.uom));
+  const short: Column<Row> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
+  const name = nameColumn<Row>(phone, (r) => (r.first ? `${r.uom}, needed ${format.date(r.first)}` : r.uom));
   const plain = { kind: "number", filterable: false } as const;
+  const whole = by === "month";
   return [
     codeColumn(phone, narrow, onOpen),
     ...(phone ? [short, name] : [name, short]),
@@ -226,11 +256,13 @@ function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<Ma
     { id: "uom", header: "Unit", value: (r) => r.uom, width: 60, filterable: false, sortable: false, hidden: true },
     { ...plain, id: "onHand", header: "On Hand", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 75 },
     { ...plain, id: "held", header: "QC Hold", value: (r) => r.held, cell: (r) => inList(r.held), width: 75 },
-    { ...plain, id: "opening", header: "Usable", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 75, hidden: true },
-    ...months.flatMap((m, i): Column<MaterialRow>[] => {
+    { ...plain, id: "opening", header: "Usable", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 75, hidden: whole || later },
+    ...(later ? [carriedColumn(plain)] : []),
+    ...(whole ? [] : periods.map((t, i) => periodColumn(t as Span, i, { by, periods, rows, format, onOpen }))),
+    ...(whole ? periods : []).flatMap(({ first: m }, i): Column<Row>[] => {
       // The month stays one word: its head breaks before it.
       const of = `${month(m)}\u00a0${m.slice(0, 4)}`;
-      const last = i === months.length - 1;
+      const last = i === periods.length - 1;
       return [
         {
           ...plain,
@@ -246,7 +278,7 @@ function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<Ma
         },
         { ...plain, id: `i${i}`, header: `Incoming ${of}`, value: (r) => r.incoming[i], cell: (r) => (
             <Figure of={r.incoming[i]} onOpen={() => onOpen(r, `incoming:${m}`)}>
-              {i === 0 && !!r.credit && <span className="nx-old"><span className="hd-sr">, {inList(r.credit)} {LATE}</span><span aria-hidden>{inList(r.credit)}</span></span>}
+              {i === 0 && !later && <Late of={r.credit} />}
             </Figure>
           ), width: 75 },
         {
@@ -256,14 +288,54 @@ function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<Ma
           value: (r) => r.balances[i],
           cell: (r) => (
             <Figure of={r.balances[i]} onOpen={() => onOpen(r, `balance:${m}`)} title={r.hangs[i] ? HANGS.means : undefined}>
-              {r.hangs[i] && <small className="hd-note">{HANGS.short}</small>}
+              <Below r={r} i={i} format={format} />
             </Figure>
           ),
-          width: last ? 104 : 92,
+          width: last ? 104 : rows.some((r) => missedAt(r, i)) ? MISSED : 92,
         },
       ];
     }),
   ];
+}
+/** Room for “−2,639 on 13 Jan” in one line. */
+const MISSED = 116;
+/** What was missing on a day stands under a balance that ends with enough; under one below zero it would say less than that. */
+const missedAt = (r: Row, i: number) => ((r.balances[i] ?? -1) >= 0 ? r.missed?.[i] : null);
+const Below = ({ r, i, format }: { r: Row; i: number; format: Format }) => {
+  const missed = missedAt(r, i);
+  return missed ? <MissedOn of={missed} format={format} say={inList} /> : r.hangs[i] ? <small className="hd-note">{HANGS.short}</small> : null;
+};
+/** What of a figure is late and has no day, under it. */
+const Late = ({ of }: { of: number | null }) => (of ? <span className="nx-old"><span className="hd-sr">, {inList(of)} {LATE}</span><span aria-hidden>{inList(of)}</span></span> : null);
+const carriedColumn = (plain: { kind: "number"; filterable: false }): Column<Row> => ({
+  ...plain,
+  id: "carried",
+  header: CARRIED,
+  value: (r) => r.carried,
+  cell: (r) => (
+    <span className="nx-fig">
+      <span data-tone={(r.carried ?? 0) < 0 ? "danger" : undefined}>{inList(r.carried)}</span>
+      <Late of={r.credit} />
+    </span>
+  ),
+  width: 92,
+});
+/** By half month and week there is one column for a period, its balance: so many of them stand side by side. What makes it is a press away. */
+function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }: Pick<Layout, "by" | "periods" | "rows" | "format" | "onOpen">): Column<Row> {
+  return {
+    id: `p${i}`,
+    // The month stays one word: its head breaks before it.
+    header: t.last === null ? `${NO_DATE}, ${format.monthShort(t.first)}` : `${named(t, by, format)}\u00a0${t.first.slice(0, 4)}`,
+    kind: "number",
+    filterable: false,
+    value: (r) => r.balances[i],
+    cell: (r) => (
+      <Figure of={r.balances[i]} starts={begins(t)} onOpen={() => onOpen(r, `balance:${keyIn(t)}`)} title={t.last === null ? NO_DATE_MEANS : r.hangs[i] ? HANGS.means : undefined}>
+        {t.last === null ? <Late of={r.credit} /> : <Below r={r} i={i} format={format} />}
+      </Figure>
+    ),
+    width: rows.some((r) => missedAt(r, i)) ? MISSED : i === periods.length - 1 ? 104 : 92,
+  };
 }
 const idleColumns = (phone: boolean, narrow: boolean, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
   codeColumn(phone, narrow, onOpen),
