@@ -1,4 +1,4 @@
-/** What the page Buying and its panels ask for (T055, T057). */
+/** What the page Procurement and its panels ask for (T055, T057). */
 import { download, forget, get, once, query, read, send } from "./call";
 import type { Written } from "./orders";
 
@@ -49,7 +49,7 @@ export interface ToBuy extends Named, Weight {
   qty: number;
   /** The day it has to arrive. None: that day has passed, so as soon as possible. */
   by: string | null;
-  /** On quality hold: ask first. */
+  /** What a release of the quality hold would add, as at an order: ask first. */
   held: number;
 }
 export interface OnHold extends Named {
@@ -73,7 +73,80 @@ export interface Differing extends Named, Two {
   orders: number;
   first: string | null;
 }
+/** The actions of page 14, in its order. */
+export type Action = "purchase" | "expedite" | "late" | "hold" | "verify";
+/** One action on one line of a delivery, or on one material in its unit (p19). What an action does not know is null. */
+export interface ActionRow extends Named {
+  /** `late:ROW`, `expedite:ROW`, `purchase:CODE|UNIT`, `hold:…`, `verify:…`. */
+  key: string;
+  action: Action;
+  /** The material on Materials. None: no open order asks for it. */
+  n: number | null;
+  /**
+   * The part that the orders of these months need, as on Materials; of a hold what it would cover. 0: a late delivery
+   * nobody needs now. None: the totals are to be verified, or the material has a fault.
+   */
+  qty: number | null;
+  /** The orders whose component it is, and the first of their starts: “needed by”. */
+  orders: number | null;
+  first: string | null;
+  /** “Unassigned” for a purchase, none for a hold and for totals to verify. The key is the one of `calls`. */
+  supplier: string | null;
+  supplierKey: string | null;
+  country: string | null;
+  origin: Origin | null;
+  /** Empty where the file names none. */
+  po: string | null;
+  transfer: string | null;
+  /** Its row in the file of the transfers. */
+  row: number | null;
+  open: number | null;
+  /** The day in the file, and the day it can be used. A late one has none. */
+  due: string | null;
+  usable: string | null;
+  /** The day to ask for, of a purchase and of a delivery to expedite. None there: as soon as possible. */
+  target: string | null;
+  /** `due` minus `target`. */
+  daysEarlier: number | null;
+  /** How many days a late one is late by the day of the files, and whether that is more than 60. */
+  days: number | null;
+  still: boolean;
+  /** To expedite by the day of the files, and its own day has come since: ask whether it has left. */
+  passed: boolean;
+  hold: HoldReview | null;
+  check: Totals | null;
+}
+export interface HoldReview {
+  /** On hold in Odoo, and what its release would add: more can be on hold than there is. */
+  held: number;
+  adds: number;
+  /** The month that ends lowest. None: no month ends below zero, and an order waits all the same. */
+  month: string | null;
+  /** Short at its end, what the hold would cover of it, and what stays short. */
+  short: number;
+  relief: number;
+  rest: number;
+}
+/** The two totals, what the first is made of, and the orders that hang on it. */
+export interface Totals {
+  deliveries: number;
+  stockReport: number;
+  /** The deliveries minus the stock report. */
+  difference: number;
+  orders: { n: number; ref: string; start: string }[];
+  receipts: { transfer: string; po: string; row: number; open: number; due: string }[];
+}
+export interface Counted {
+  rows: number;
+  /** Different pairs of material and unit: what Overview counts. */
+  pairs: number;
+}
 export interface Buying {
+  /** Every action in a row: first supplier by supplier, in the order of `calls`, then what is about a material. */
+  actions: ActionRow[];
+  /** A material can stand under several actions, so the pairs of `all` are fewer than the others together. */
+  counts: Record<Action | "all", Counted>;
+  /** The suppliers: most late deliveries first, then the oldest. */
   calls: Call[];
   buy: ToBuy[];
   hold: OnHold[];
@@ -100,6 +173,8 @@ export interface Delivery {
   daysEarlier: number | null;
   /** `still`: more than 60 days late. `date`: late. `earlier`: to bring forward. `other`: nothing to ask. */
   kind: "still" | "date" | "earlier" | "other";
+  /** Under `earlier` by the day of the files, and its own day has come since: ask whether it has left. */
+  passed: boolean;
   /** Why it stands under `other` although it comes too late. */
   check: Two | null;
   /** The orders it goes to, in their turn. `waits`: it comes too late for this one, or nobody knows when. */
