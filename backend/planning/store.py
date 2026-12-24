@@ -17,11 +17,11 @@ from django.db.models import F, Min
 from engine import model
 from engine.advice import Action, Advice, Condition, advice_of, advise, freed
 from engine.model import ZERO, Plan, Stock
-from engine.months import WAITING, Month, counted_in, gap_at_start, ledger, overdue_demand
+from engine.months import WAITING, Cut, Month, View, counted_in, gap_at_start, ledger, overdue_demand
 from engine.readiness import disagree
-from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, next_month
+from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, month_end, next_month
 
-from . import bulk
+from . import bulk, periods
 from .models import BATCH_TABLES, Batch, Finding, Idle, Material, Need, Order, Receipt, Take
 from .search import wanted
 from .steps import Found
@@ -185,8 +185,11 @@ def _needs(batch: Batch, plan: Plan, places: dict[tuple[str, str], int]) -> Iter
             )
 
 
+UNSTORED = ("last", "unconfirmed", "missed")  # the version before could not read a plan that has them
+
+
 def _month_out(m: Month) -> dict[str, Any]:
-    return {k: str(v) if isinstance(v, date | Decimal) else v for k, v in asdict(m).items()}
+    return {k: str(v) if isinstance(v, date | Decimal) else v for k, v in asdict(m).items() if k not in UNSTORED}
 
 
 def _month_in(m: dict[str, Any]) -> Month:
@@ -197,6 +200,15 @@ def _month_in(m: dict[str, Any]) -> Month:
             for k, v in m.items()
         }
     )
+
+
+def _months_in(stored: list[dict[str, Any]], skip: int, count: int) -> list[Month]:
+    """`count` months after the first `skip`. What hangs on overdue deliveries is carried from the months before too."""
+    out, so_far = [_month_in(m) for m in stored[: skip + count]], ZERO
+    for m in out:
+        so_far = None if so_far is None or m.credit is None else so_far + m.credit
+        m.last, m.unconfirmed = month_end(m.first), so_far
+    return out[skip:]
 
 
 # ------------------------------------------------------------------ reading
@@ -231,8 +243,12 @@ class Line:
     @property
     def hangs(self) -> list[bool]:
         """Month by month: not below zero, but only if a late delivery without a new date still comes."""
-        credit = self.advice.months[0].credit or 0
-        return [m.closing is not None and m.closing >= 0 and m.closing < credit for m in self.advice.months]
+        return [m.hangs for m in self.advice.months]
+
+    @property
+    def unconfirmed(self) -> Decimal | None:
+        """What the balance holds of late deliveries without a new date, also of those due before these months."""
+        return self.advice.months[-1].unconfirmed
 
     @property
     def waiting(self) -> int | None:
@@ -252,17 +268,20 @@ class Line:
 
 
 @lru_cache(maxsize=2)
-def lines(batch_id: int, months: int) -> tuple[Line, ...]:
+def lines(batch_id: int, months: int, skip: int = 0) -> tuple[Line, ...]:
     """A batch never changes once it is ready, so what was worked out for it stays good. Only the last two are kept:
     one of twelve months is about 50 MB, and is made again in less than a second.
 
     First what runs short first, then what holds back the most orders. Never by a raw quantity: metres and pieces
     cannot be compared.
+
+    `skip`: so many months lie before the first one that is looked at. What was left or missing there is carried in.
     """
     out = []
     served = _served(batch_id)
     for m in Material.objects.filter(batch_id=batch_id):
-        series = [_month_in(x) for x in m.months[:months]]
+        series = _months_in(m.months, skip, months)
+        here = [x for x in served[m.n] if not skip or x[0] >= series[0].first]
         advice = advise(series, fault=m.fault, unread=m.unread, freed=freed(m.on_hand, m.opening), differ=disagree(m))
         until = next_month(series[-1].first)
         blind = m.unread and not any(Decimal(x["demand"]) for x in m.months)
@@ -272,8 +291,8 @@ def lines(batch_id: int, months: int) -> tuple[Line, ...]:
         out.append(
             Line(
                 *(m.n, m.code, m.uom, m.name, m.category, m.fault, m.unread, m.on_hand, m.held, m.opening, advice),
-                from_stock=None if m.fault or blind else _by_month(served[m.n], [x.first for x in series]),
-                first=min((first for _, _, first in served[m.n] if first and first < until), default=None),
+                from_stock=None if m.fault or blind else _by_month(here, [x.first for x in series]),
+                first=min((first for _, _, first in here if first and first < until), default=None),
             )
         )
     out.sort(key=lambda x: (x.advice.short_from or date.max, -x.advice.waiting, x.code, x.uom))
@@ -368,10 +387,56 @@ def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
             "fromStock": [number(q) for q in x.from_stock] if x.from_stock else [None] * months,
             "gaps": [number(m.gap) for m in x.advice.months],
             "hangs": x.hangs,
-            "credit": number(x.advice.months[0].credit),
+            "credit": number(x.unconfirmed),
         }
         for x in lines(batch_id, months)
     ]
+
+
+def lines_of(batch: Batch, view: View) -> tuple[Line, ...]:
+    """What is judged is judged by whole months, however they are cut: those of the view (T081)."""
+    skip = view.skips(batch.cutoff)
+    return lines(batch.pk, view.count, skip) if skip else lines(batch.pk, view.count)
+
+
+def cut(batch: Batch, view: View) -> Iterator[tuple[Line, list[Month]]]:
+    """Each material with its periods, by its `n`. Where no line can be read, what it needs and its balance are not
+    known."""
+    of = {x.n: x for x in lines_of(batch, view)}
+    for n, series in periods.series(batch.pk, batch.cutoff, view):
+        yield of[n], _unknown(series) if of[n].blind else series
+
+
+def _unknown(series: Iterable[Month]) -> list[Month]:
+    return [replace(x, demand=None, closing=None, gap=None, missed=None) for x in series]
+
+
+def period_rows(batch: Batch, view: View) -> dict[str, Any]:
+    """`material_rows` by half month or week, or from a later month on. A period without a last day holds what is
+    overdue and nothing else."""
+    rows = {
+        x.n: {
+            "category": x.category,
+            "disputed": x.advice.disputed,
+            "demand": [number(m.demand) for m in series],
+            "incoming": [number(m.incoming) for m in series],
+            "balances": [number(m.closing) for m in series],
+            "hangs": [m.hangs for m in series],
+            "missed": [_missed(m) for m in series],
+            "carried": number(series[0].before),
+            "credit": number(x.unconfirmed),
+        }
+        for x, series in cut(batch, view)
+    }
+    return {
+        "by": view.by,
+        "periods": [{"first": m.first, "last": m.last} for m in Cut(batch.cutoff, view).shown],
+        "rows": [_head(x) | rows[x.n] for x in lines_of(batch, view)],
+    }
+
+
+def _missed(m: Month) -> dict[str, Any] | None:
+    return m.missed and {"day": m.missed.day, "qty": number(m.missed.qty)}
 
 
 # The actions of a material as Procurement names them (`buying.Do`), in the order of page 14.
@@ -441,11 +506,12 @@ def not_requested(batch_id: int, text: str) -> list[dict[str, Any]]:
     ]
 
 
-def material_detail(batch: Batch, n: int, months: int, today: date) -> dict[str, Any] | None:
-    line = next((x for x in lines(batch.pk, months) if x.n == n), None)
+def material_detail(batch: Batch, n: int, months: int, today: date, view: View | None = None) -> dict[str, Any] | None:
+    """`view`: other periods than the `months` from that of the files on."""
+    line = next((x for x in (lines_of(batch, view) if view else lines(batch.pk, months)) if x.n == n), None)
     if line is None:
         return None
-    m = Material.objects.only("control", "received").get(batch=batch, n=n)
+    m = Material.objects.defer("months").get(batch=batch, n=n)
     until = next_month(line.advice.months[-1].first)
     needs = list(Need.objects.filter(batch=batch, material_n=n, qty__gt=0).order_by("place"))
     orders = {
@@ -454,62 +520,80 @@ def material_detail(batch: Batch, n: int, months: int, today: date) -> dict[str,
             "ref", "start", "sec", "product"
         )
     }
-    shown = {x.n: x for x in needs if (start := orders[x.order_n].start) and start < until}
+    inside = {x.n: x for x in needs if (start := orders[x.order_n].start) and start < until}
+    # A view that begins later has what came before it in the balance that is carried in.
+    since = view.first if view and view.skips(batch.cutoff) else date.min
+    shown = {k: x for k, x in inside.items() if orders[x.order_n].start >= since}
     receipts = list(Receipt.objects.filter(batch=batch, material_n=n))
     by_n = {r.n: r for r in receipts}
     serves: dict[int, list[tuple[Order, Decimal]]] = defaultdict(list)
     later: dict[int, Decimal] = defaultdict(Decimal)
+    earlier: dict[int, Decimal] = defaultdict(Decimal)
     # The rows that are kept, as the calculation reads them: a need is its own component here.
-    needed = {x.n: model.Need(orders[x.order_n], x, from_stock=x.from_stock) for x in shown.values()}
+    needed = {x.n: model.Need(orders[x.order_n], x, from_stock=x.from_stock) for x in inside.values()}
     for t in Take.objects.filter(batch=batch, material_n=n).order_by("n"):
-        if x := shown.get(t.need_n):  # only the orders of these months, like the action above the steps
-            serves[t.receipt_n].append((orders[x.order_n], t.qty))
+        if x := inside.get(t.need_n):
             need, r = needed[x.n], by_n[t.receipt_n]
             (need.overdue if r.overdue else need.dated).append((r, t.qty))
+        if x := shown.get(t.need_n):  # only the orders of these months, like the action above the steps
+            serves[t.receipt_n].append((orders[x.order_n], t.qty))
         else:
-            later[t.receipt_n] += t.qty
+            (earlier if t.need_n in inside else later)[t.receipt_n] += t.qty
     known = (lambda q: None) if line.fault else number
+    older = overdue_demand(needed.values(), [m.first for m in line.advice.months]) if since == date.min else ()
+    in_months = _months(line)
+    if view:
+        series, used = periods.of_one(m, batch.cutoff, view, list(needed.values()), receipts)
+        in_months = _in_periods(line, _unknown(series) if line.blind else series, used)
     for r in Receipt.objects.filter(batch=batch, code=line.code).exclude(uom=line.uom):
         # Of this code in another unit: it does not count here, and is shown, or somebody buys what is ordered already.
         r.counted, r.why_not = False, r.why_not or "unit"
         receipts.append(r)
     receipts.sort(key=_turn)
-    return _head(line) | {
-        "fault": line.fault,
-        "unread": line.unread,
-        "disputed": line.advice.disputed,
-        "control": number(m.control),
-        "received": number(m.received),
-        "lowest": number(line.advice.lowest),
-        "months": _months(line),
-        "olderDemand": [
-            {"month": x.month, "demand": number(x.demand), "left": [known(q) for q in x.left]}
-            for x in overdue_demand(needed.values(), [m.first for m in line.advice.months])
-        ],
-        "needs": [
-            {
-                "n": x.n,
-                "order": (o := orders[x.order_n]).ref,
-                "orderN": o.n,
-                "start": o.start,
-                "sec": o.sec,
-                "product": o.product,
-                "qty": number(x.qty),
-                # Nothing was given out for a material with a fault: that is not known, and not zero.
-                "fromStock": known(x.from_stock),
-                "fromOverdue": known(x.from_overdue),
-                "fromDated": known(x.from_dated),
-                "uncovered": known(x.uncovered),
-                "gapAtStart": known(gap_at_start(x, o.start, batch.cutoff)),
-                "status": x.status,
-                "reason": x.reason,
-                "lastUsable": x.last_usable,
-            }
-            for x in shown.values()
-        ],
-        "laterNeeds": len(needs) - len(shown),
-        "receipts": [_receipt(r, serves[r.n], batch.cutoff, today) | {"later": known(later[r.n])} for r in receipts],
-    }
+    return (
+        _head(line)
+        | {
+            "fault": line.fault,
+            "unread": line.unread,
+            "disputed": line.advice.disputed,
+            "control": number(m.control),
+            "received": number(m.received),
+            "lowest": number(line.advice.lowest),
+            "months": in_months,
+            "olderDemand": [
+                {"month": x.month, "demand": number(x.demand), "left": [known(q) for q in x.left]} for x in older
+            ],
+            "needs": [
+                {
+                    "n": x.n,
+                    "order": (o := orders[x.order_n]).ref,
+                    "orderN": o.n,
+                    "start": o.start,
+                    "sec": o.sec,
+                    "product": o.product,
+                    "qty": number(x.qty),
+                    # Nothing was given out for a material with a fault: that is not known, and not zero.
+                    "fromStock": known(x.from_stock),
+                    "fromOverdue": known(x.from_overdue),
+                    "fromDated": known(x.from_dated),
+                    "uncovered": known(x.uncovered),
+                    "gapAtStart": known(gap_at_start(x, o.start, batch.cutoff)),
+                    "status": x.status,
+                    "reason": x.reason,
+                    "lastUsable": x.last_usable,
+                }
+                for x in shown.values()
+            ],
+            "laterNeeds": len(needs) - len(inside),
+            "receipts": [
+                _receipt(r, serves[r.n], batch.cutoff, today)
+                | {"later": known(later[r.n])}
+                | ({"earlier": known(earlier[r.n])} if view else {})
+                for r in receipts
+            ],
+        }
+        | ({"by": view.by, "earlierNeeds": len(inside) - len(shown)} if view else {})
+    )
 
 
 def _turn(r: Receipt) -> tuple:
@@ -519,25 +603,35 @@ def _turn(r: Receipt) -> tuple:
 def _months(line: Line) -> list[dict[str, Any]]:
     out, before = [], line.opening
     stock = line.from_stock or [None] * len(line.advice.months)
-    for m, hangs, used in zip(line.advice.months, line.hangs, stock, strict=True):
-        out.append(
-            {
-                "first": m.first,
-                "opening": number(before),
-                "demand": number(m.demand),
-                "backlog": number(m.backlog),
-                "fromStock": number(used),
-                "incoming": number(m.incoming),
-                "dated": number(m.dated),
-                "credit": number(m.credit),
-                "nextMonth": number(m.next_month),
-                "gap": number(m.gap),
-                "closing": number(m.closing),
-                "hangs": hangs,
-            }
-        )
+    for m, used in zip(line.advice.months, stock, strict=True):
+        out.append(_month(m, before, used))
         before = m.closing
     return out
+
+
+def _in_periods(line: Line, series: Iterable[Month], used: Iterable[Decimal]) -> list[dict[str, Any]]:
+    given = line.from_stock is not None
+    return [
+        _month(m, m.before, q if given else None) | {"last": m.last, "missed": _missed(m)}
+        for m, q in zip(series, used, strict=True)
+    ]
+
+
+def _month(m: Month, before: Decimal | None, used: Decimal | None) -> dict[str, Any]:
+    return {
+        "first": m.first,
+        "opening": number(before),
+        "demand": number(m.demand),
+        "backlog": number(m.backlog),
+        "fromStock": number(used),
+        "incoming": number(m.incoming),
+        "dated": number(m.dated),
+        "credit": number(m.credit),
+        "nextMonth": number(m.next_month),
+        "gap": number(m.gap),
+        "closing": number(m.closing),
+        "hangs": m.hangs,
+    }
 
 
 def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date, today: date) -> dict[str, Any]:

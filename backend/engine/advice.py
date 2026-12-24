@@ -58,11 +58,11 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal |
     closing = [m.closing for m in months if m.closing is not None]
     short_from = next((m.first for m in months if m.closing is not None and m.closing < 0), None)
     lowest = min(closing)
-    credit = months[0].credit or ZERO
+    unconfirmed = months[-1].unconfirmed or ZERO  # carried along, so also of deliveries due before the first of them
     conditions = []
     if short_from:
         conditions.append(Condition.SHORT)
-    elif credit > 0 and lowest - credit < 0:
+    elif any(m.closing - m.unconfirmed < 0 for m in months if m.closing is not None and m.unconfirmed):
         conditions.append(Condition.RISK)
 
     def total(name: str) -> Decimal:
@@ -79,7 +79,7 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal |
     actions: list[tuple[Action, Decimal | None]] = []
     if disputed or unread:
         actions.append((Action.CHECK, None))
-    if credit > 0:  # every overdue delivery is asked about, also one that no order needs yet (page 14)
+    if unconfirmed > 0:  # every overdue delivery is asked about, also one that no order needs yet (page 14)
         actions.append((Action.CONFIRM, used))
     if not disputed:  # no order to buy or to hurry on figures that do not agree (C43)
         if advance > 0:

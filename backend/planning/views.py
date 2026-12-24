@@ -25,6 +25,7 @@ from . import steps, store
 from .excel import chosen, handed, materials_book, words_of
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
+from .periods import view_of
 from .web import Stop, active, address, body, call, let_try, months_of, note, same_plan, whole, with_steps
 
 FINDINGS_SHOWN = 5000
@@ -381,7 +382,11 @@ def findings(request):
 @call("GET")
 def materials(request):
     site = active(request.GET.get("revision"))
-    months = months_of(request)
+    months, view = months_of(request), view_of(request.GET, site.active.cutoff)
+    if view:
+        return {"revision": site.revision, "months": months_from(view.first, months)} | store.period_rows(
+            site.active, view
+        )
     return {
         "revision": site.revision,
         "months": months_from(site.active.cutoff, months),
@@ -392,8 +397,8 @@ def materials(request):
 @call("GET")
 def material(request, n: int):
     site = active(request.GET.get("revision"))
-    months = months_of(request)
-    detail = store.material_detail(site.active, n, months, timezone.localdate())
+    months, view = months_of(request), view_of(request.GET, site.active.cutoff)
+    detail = store.material_detail(site.active, n, months, timezone.localdate(), view)
     if detail is None:
         raise Stop(404, "gone", "This material is not in the plan.")
     return detail
@@ -420,7 +425,17 @@ def shortages(request):
 
 @call("POST")
 def materials_excel(request):
-    return _excel(request, "Material Explorer", "materials")
+    data = body(request)
+    site = active(data.get("revision", -1))
+    view = view_of(data, site.active.cutoff)
+    if view is None:
+        return _excel(request, "Material Explorer", "materials")
+    cut = list(store.cut(site.active, view))
+    rows, shown = chosen(data, {x.n: x for x, _ in cut}), words_of(data)
+    file = materials_book(
+        rows, site, view.count, shown, request.user, "Material Explorer", view, {x.n: series for x, series in cut}
+    )
+    return handed(request, site, "Material Explorer", "materials", len(rows), shown, file)
 
 
 @call("POST")
