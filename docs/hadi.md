@@ -10,7 +10,8 @@
 | 23 December | Python, Django and PostgreSQL without Redis and Celery; React with `hadi-ui` 0.10.2 | In the plan |
 | 23 December | No key into the server; the server takes what has passed | While building, to be told to the owner |
 | 23 December | An account only reads unless given the right to publish | Found by the look at safety |
-| 24 December | The gates of Hadi 0.15.1 (`hadi-gate`) stand before every merge: `release.md`. The owner has the standing rule to go on, and a merge is the release, so both are set in `.github/hadi-gate.json` | The owner: “ركّبه في الكل” |
+| 24 December | The gates of Hadi 0.16.0 (`hadi-gate`) stand before every merge: `release.md`. The owner has the standing rule to go on, and a merge is the release, so both are set in `.github/hadi-gate.json` | The owner: “ركّبه في الكل” |
+| 24 December, 09:09 UTC | A finished piece is published without waiting for his yes, when it was opened and tried in a temporary copy, every test passed, someone who did not build it reviewed it, there is a version to go back to, and the site is looked at afterwards. He looks at the live site himself. Deleting, permissions, a cost and a changed rule or figure still wait for him | The owner: “نشر تلقائي في الخمسة” |
 
 ## The gates of piece 1, as they really went
 
@@ -35,7 +36,9 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 - **`After:` does not name a task of piece 1:** T010 to T049 have no line `State: done`, so they count as not done. Or that line is added to the one that is named.
 - **Piece 1 has no log.** The plan of the next one is opened with `--way existing`, and a station that was done before the gates is left out with `skip`, which says so.
 
-**The rules in `system.md` have no column “State”, and the check needs it at the end** (`agreed, 23 December`). Without it the check takes the example for the state and reads only its first word: a changed figure in an example can pass unseen, and no rule can be marked as assumed. Put it in before the gates are merged. Afterwards the check takes it for a change to all nineteen rules, and one decision that names them all waits for the owner's comment. Whoever built piece 1 knows which rules are agreed, so it was not filled in here.
+**The rules in `system.md` got their column “State”** before the gates went in. Without it the check took the example for the state and read only its first word, so a changed figure in an example could pass unseen. A new rule has its state from the start.
+
+**Something old that is built again, or switched off,** has two lines of its own in the checklist since 0.16.0 (C10, C11). They matter here: pieces 2 to 4 build again what the old Nexus had. Each of its functions, and each correction the owner made to it, is a row.
 
 ## Left over, on purpose
 

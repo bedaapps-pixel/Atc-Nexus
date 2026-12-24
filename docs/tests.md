@@ -163,7 +163,7 @@ P is the line in `product.md`.
 
 ## The gates before a merge
 
-Run on 24 December 2026 on a copy of this repository with the gate on its main version, and a stand-in for GitHub's answers. Nothing was merged here. On GitHub itself only the run on the branch that brings the gate in was seen, green; the first pull request after its merge is the first real judgement.
+Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of this repository with the gate on its main version, and a stand-in for GitHub's answers. Nothing was merged here. On GitHub itself only the run on the branch that brings the gate in was seen, green; the first pull request after its merge is the first real judgement.
 
 | Tried | Seen |
 |---|---|
@@ -173,4 +173,5 @@ Run on 24 December 2026 on a copy of this repository with the gate on its main v
 | Every station closed | Passed, and `merge` merged it into the copy's main version |
 | Papers only | Passed |
 | The gate taken out | Waits for the owner; a yes written through Claude does not count, one by his hand does |
+| A changed figure in the example of an agreed rule | Waits for the owner |
 | Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |

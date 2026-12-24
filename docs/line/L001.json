@@ -37,6 +37,12 @@
       "station": 8,
       "note": "Read by someone who did not put it in: the three files are Hadi 0.15.1 unaltered, own trial refused and passed. 8 findings on what the documents said, repaired in release.md and hadi.md; the State column of the rules is left to who built piece 1",
       "mark": "24893942bb2e"
+    },
+    {
+      "at": "2026-12-24T09:31:40.688Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.16.0 is out, and the gates go in from it"
     }
   ]
 }
