@@ -33,7 +33,7 @@ async function figures(page: Page, where: string) {
       const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
       const room = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
       for (let t = texts.nextNode(); t; t = texts.nextNode()) {
-        if (!/^(Buy |Bring forward )?[−\d]/.test(t.nodeValue!)) continue;
+        if (!/^\s*[−\d]/.test(t.nodeValue!)) continue; // on a badge the figure is a text of its own
         const line = document.createRange();
         line.selectNodeContents(t);
         if (line.getBoundingClientRect().right > room + 0.02) return [t.nodeValue];

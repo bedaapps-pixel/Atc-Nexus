@@ -2,8 +2,8 @@
 
 python -m tools.sample FOLDER [DATE] [plant]     plant: as many rows as the plant's files have, not fifteen materials
 
-How many rows there are is counted from the plant's files of 16 December 2026 (docs/compare.md). How long the codes and
-names are, and how large the figures, is made up here and on the wide side.
+As many rows, codes and units as long and figures of as many digits as in the plant's files of 16 December 2026
+(docs/compare.md, docs/release.md), and names at least as long. What they say is made up here.
 """
 
 import random
@@ -63,13 +63,16 @@ def plant() -> Size:
         "with washer and spring ring",
         "to the drawing of the customer",
     )
-    usual = (("KG", 400, 30), ("PC", 90, 5), ("M", 120_000, 900), ("KG", 14, 0.35))
+    # Half of the plant's codes have 16 letters or more, one in ten 23, the longest 30.
+    middle, long, longest = "-MADE-UP25", "-LONG-CODE-2.5MMX", "-LONG-CODE-2.5MM-MADE-UP"
+    rest = ("", middle, middle, long, "", middle, long, "", middle, longest)
+    usual = (("KG", 400, 30), ("PC", 90, 5), ("M", 120_000, 900), ("Drum of 500 metres, made up", 14, 0.35))
     materials = [
         (f"Y-{i:04d}", f"Counted in millions, {i} mm", "PC", 900_000, 60_000)
         if i % 50 == 6
         else (
-            f"{'XYZW'[i % 4]}-{i:04d}{'-LONG-CODE-2.5MM' * (i % 40 == 3)}",
-            f"{' '.join(words[: 1 + i % 7])}, {i} mm",
+            f"{'XYZW'[i % 4]}-{i:04d}{rest[i % 10]}",
+            f"{' '.join(words * 3 if i % 400 == 1 else words[: 1 + i % 7])}, {i} mm",
             *usual[i % 4],
         )
         for i in range(1669)
@@ -78,7 +81,7 @@ def plant() -> Size:
 
 
 def spread(r: random.Random, total: int, among: int, most: int) -> list[int]:
-    """A total over so many places, uneven, and exact to the last one."""
+    """A total over so many places, at least one in each, uneven, and exact to the last one."""
     out = [r.randint(1, most) for _ in range(among)]
     while over := sum(out) - total:
         for i in r.sample(range(among), min(abs(over), among)):
@@ -108,9 +111,8 @@ def write(folder: Path, today: date, size: Size) -> None:
             if size.lines and r.randrange(70):  # the small sample says it of no line, the plant's files of most
                 row["Components/BoM Line/Component"] = f"[{code}] {name}"
             orders.append(row | {"Components/Product/Name": name})
-    orders.append(
-        order_row("P/PCON/00061", today + timedelta(days=9), None, code=materials[min(11, len(materials) - 1)][0])
-    )
+    code, _, uom, *_ = materials[11]
+    orders.append(order_row("P/PCON/00061", today + timedelta(days=9), None, code=code, uom=uom))
     stocks, hold, receipts, n = [], [], [], 0
     arrivals = [(0, 2, 3, 1, 2)[i % 5] for i in range(len(materials))]
     if size.receipts:
@@ -151,5 +153,7 @@ def write(folder: Path, today: date, size: Size) -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[3:] not in ([], ["plant"]):
+        sys.exit(__doc__)
     on = date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date.today()
     write(Path(sys.argv[1]), on, plant() if sys.argv[3:] == ["plant"] else Size(MATERIALS, orders=60))
