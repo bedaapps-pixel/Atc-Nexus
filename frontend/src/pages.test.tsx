@@ -7,6 +7,7 @@ import { forget } from "./api";
 import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";
+import { spare } from "./whole";
 
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
 const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
@@ -42,6 +43,27 @@ const pickDay = async (day: string) => {
   await userEvent.click(within(await screen.findByRole("grid")).getAllByRole("button").find((b) => b.getAttribute("aria-label")!.startsWith(`${day} `))!);
 };
 const open = (at: string) => render(<MemoryRouter initialEntries={[at]}><App /></MemoryRouter>);
+
+describe("a list that is wider than its room", () => {
+  // A first column that moves of 130, then five of 90: 580 in all.
+  const edges = [156, 286, 376, 466, 556, 646, 736];
+  it("covers nothing when all of it can be seen, or when its columns end at the edge", () => {
+    expect(spare(edges, 580, 0)).toEqual({ cover: 0, tail: 0 });
+    expect(spare(edges, 400, 0).cover).toBe(0);
+  });
+  it("covers the column that the edge would cut, wherever it rests", () => {
+    expect(spare(edges, 350, 0).cover).toBe(40);
+    expect(spare(edges, 350, 130).cover).toBe(80);
+  });
+  it("has room behind the last column to rest at the start of one, and covers nothing there", () => {
+    expect(spare(edges, 350, 0).tail).toBe(80);
+    expect(spare(edges, 350, 310)).toEqual({ cover: 0, tail: 80 });
+  });
+  it("leaves a column alone that is wider than the room", () => {
+    expect(spare([0, 500, 600], 300, 0).cover).toBe(0);
+    expect(spare([0, 500, 600], 300, 100).cover).toBe(0);
+  });
+});
 
 describe("quantity", () => {
   it("never hides a shortage by rounding it", () => {
