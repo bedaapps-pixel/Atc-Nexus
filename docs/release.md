@@ -23,7 +23,10 @@ From the day `.github/hadi-gate.mjs` (Hadi 0.15.1) is on `main`, every change to
 - **Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way,** after the owner's yes to publish. It judges once more, looks at every other check on that very version, and only then merges. The gate knows nothing of the yes to publish: it is asked for in the conversation, as before.
 - **It is no lock.** GitHub offers none here, as said above. The merge button and a direct push to `main` still work, and `live` still moves when the checks of `ci.yml` pass, since it does not ask `hadi-gate`. The run on `main` then turns red and says what went past, after the fact.
 - The owner's yes counts from the GitHub name in `.github/hadi-gate.json`, `muhamedbeda10-sudo`, written by hand on the pull request.
-- To take the gates out again: remove the three files `.github/hadi-gate.mjs`, `.github/hadi-gate.json` and `.github/workflows/hadi-gate.yml`. The gate itself asks for the owner's yes to that.
+- **To go back a version** a plain revert is refused, because it also takes away the log of the piece it undoes. On a new branch: `git revert --no-commit COMMIT`, then `git checkout origin/main -- docs/line`, and the same for `docs/checks` and `docs/asks.md` where they exist. Then `node .github/hadi-gate.mjs new "…" --way short --fault L…` with the number of the piece that is undone, `start 6`, commit, and stations 6 to 8 as for any short change. When the site is down and there is no time for it, the revert goes to `main` as before: `live` takes it, only the run of `hadi-gate` is red.
+- **What it does not see:** data deleted or permissions changed in a Django migration, since it reads only `.sql` files for that. Whoever writes such a migration says it with `decide delete` or `decide permission`.
+- To take the gates out again: a short piece that removes `.github/hadi-gate.mjs`, `.github/hadi-gate.json` and `.github/workflows/hadi-gate.yml`, with `decide permission "hadi-gate taken out"` and the owner's yes by hand.
+- The merge that brings the gates in is an ordinary one: `merge` works from the next pull request on.
 
 ## Installing it, once
 
@@ -81,7 +84,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | No room | A release needs 4 GB and changes nothing without them. Images of old versions go by themselves; what Docker keeps of every build is shared with the plant's other applications, so it is cleared by whoever looks after the server: `docker builder prune --filter until=168h` |
 | A backup now | `scripts/backup.sh`, prints where it is |
 | Bring one back | `scripts/restore.sh FILE --yes`. What is there now is backed up first |
-| Go back a version | Revert the commit on `main`. It comes like any other version |
+| Go back a version | Revert the commit on `main`. It comes like any other version. How it passes the gates: “The gates before a merge” |
 | The old one is wanted back at once | `scripts/server/install.sh --take-away; scripts/server/first-day.sh back` |
 | An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close` |
 
