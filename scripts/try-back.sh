@@ -134,8 +134,27 @@ def use(plan):
     say(f"/api/plans/{plan}/use", revision=revision())
 
 
+FIGURES = ("onHand", "opening", "demand", "incoming", "balances", "gaps")
+
+
+def rows():
+    return {(x["code"], x["uom"]): x for x in ask("GET", "/api/materials?months=12")["rows"]}
+
+
+class Page(dict):
+    """The quantities by material. What a version says of them, and in which order, is its own, and an older one gives
+    fewer of them: held side by side are those that both give."""
+
+    def __eq__(self, other):
+        both = [f for f in FIGURES if all(f in x for of in (self, other) for x in of.values())]
+        return "balances" in both and self.keys() == other.keys() and all(self[k][f] == other[k][f] for k in self for f in both)
+
+    def __ne__(self, other):
+        return not self == other
+
+
 def page():
-    return ask("GET", "/api/materials?months=12")["rows"]
+    return Page(rows())
 
 
 def plans():
@@ -155,6 +174,9 @@ UNLIKE = (  # orders whose waits are not as many as they say: those of an older 
 CANNOT = "select count(*) from planning_batch where rules = -1"
 steps_there = lambda: ask("GET", "/api/revision")["steps"] == "ready"
 all_there = lambda: sql(LACKING) == "0"
+OLD_LIST = "select count(*) from planning_batch where state = 'published' and judged <> (select exclusions from planning_site)"
+judged = lambda: ask("GET", "/api/revision")["judging"] == "ready" and sql(OLD_LIST) == "0" and all_there()
+listed = lambda: [(x["code"], x["uom"]) for x in ask("GET", "/api/excluded")["rows"]]
 
 start("before")
 compose("exec", "-T", "app", "python", "manage.py", "account", "ann", "--may-publish", said=PASSWORD + "\n")
@@ -203,5 +225,28 @@ wants("the same plans, and the same figures", plans() == kept and page() == seen
 wants("what somebody wrote is still there", sql("select count(*) from planning_note") == "1")
 publish(upload(15))
 wants("a new plan has its steps at once", steps_there())
+
+# The list of excluded materials: the version before does not know it, and judges as if there were none.
+key, held = max(rows().items(), key=lambda x: x[1]["waiting"] or 0)
+chosen, there = [{"code": key[0], "uom": key[1]}], page()
+wants("a material holds orders", held["waiting"] > 0)
+say("/api/excluded", codes=chosen, why="Bought by the workshop itself", version=ask("GET", "/api/excluded")["version"])
+until("it is excluded, and every plan is judged again", judged, 60)
+wants("no order waits for it, and every quantity is the same", rows()[key]["conditions"] == ["excluded"] and page() == there)
+kept = plans()
+
+start("before")
+wants("the version before shows the same plan", page() == there)
+use(min(kept))
+publish(upload(16))
+seen = page()
+
+start("now")
+until("the plan of the version before is judged with the list", judged, 120)
+wants("the list is still there", listed() == [key] and rows()[key]["conditions"] == ["excluded"])
+wants("the waits of the orders are as many as they say", sql(UNLIKE) == "0" and sql(CANNOT) == "0")
+say("/api/excluded/back", codes=chosen, version=ask("GET", "/api/excluded")["version"])
+until("it counts again, and every plan is judged again", judged, 60)
+wants("the page is that of the version before", not listed() and page() == seen and rows()[key]["conditions"] != ["excluded"])
 PY
 echo "There, back, and there again: nothing is lost."

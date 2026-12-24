@@ -34,5 +34,13 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+On 24 December 2026: `0003_exclusions.py`, one step that only adds, every new column with its default in the database.
+- `Excluded` has its code with its unit as one key; `Pair`, `Deduction` and `KeptView` as the paper has them. The database itself refuses a deduction of 0 or less, one of a row with itself, two for the same two rows, two pairs for the same two orders, and two views that one page opens with. No page writes these three yet: T085, T086 and T088 do.
+- `Pair` and `Deduction` stand in `KEPT_WITH_PLAN`: writing a plan again leaves them, deleting it takes them, and the clean-up takes those of a plan that the version before deleted.
+- Beyond the paper: `Material`, `Receipt`, `Finding` and `Idle` also got `excluded`, as it was when the plan was judged, so that no page puts a list of now beside a judgement of before. `Order.left_out` is empty where a version without a list wrote the row: such a plan is judged again.
+- `Batch.due` and the pairs wait for T086.
+- `scripts/try-back.sh` goes there and back once more with an excluded material. It now compares the quantities that both versions give: it stopped before, because the pages of piece 2 give more of them.
+
+Run: `test_piece3_store.py` (5); `scripts/try-back.sh` against 14ad9c2 (the main branch) and against 99ea25a, with a stand-in for docker: green.
 
 ## Review

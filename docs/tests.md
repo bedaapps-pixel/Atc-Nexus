@@ -41,11 +41,13 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `frontend/src/pages/overview.test.tsx`, `frontend/e2e/overview.spec.ts` | Rows 10 and 14 of piece 2: each figure of Overview against the rows its address opens, what the page says in every state, and how it stands at 1440, 1280 and 390, light and dark, by keyboard and on the way back. The last test of the second asks the running Nexus, and is left out where Overview is off | `npx playwright test overview.spec.ts` in `frontend` |
 | `backend/tests/test_hands_answers.py`, `frontend/src/pages/hands.test.tsx`, `frontend/e2e/hands.spec.ts` | Row 11 of piece 2: A43 and C35 on the answers of the server, that no row of the database changes, each reason why a move is refused; the panel on those answers; in a browser at 1440, 1280 and 390, light and dark, by keyboard, nothing cut in wider letters, nothing but reading | `npx playwright test hands.spec.ts` in `frontend`, without Nexus |
 | `backend/tests/test_finder.py`, `frontend/src/search.test.ts`, `frontend/src/pages/links.test.tsx`, `frontend/e2e/find.spec.ts` | Row 13 of piece 2 from the material on: what Ctrl K finds and where it leads, that the server and the pages compare in one way, material, orders, order, supplier and back three times with filter, place and row | `npx playwright test find.spec.ts` in `frontend`, without Nexus |
+| `backend/tests/test_piece3_store.py`, `test_left_out.py` | The tables of piece 3; excluded materials: the judgement against a slow and simple one and against a plan without the material, on random plans; an empty list changes nothing; every answer and Excel file; two people, two workers and two processes at once | the same |
+| `frontend/src/pages/settings.test.tsx`, `frontend/e2e/settings.spec.ts` | Settings with its list and its form, by keyboard and on a phone; what the other pages say of an excluded material; the page reads again when its plan is judged again | `npm run check`; `npx playwright test settings` |
 | `python -m tools.sample FOLDER DATE plant` | Made-up files with as many rows as the plant's of 16 December 2026: 1,669 materials, 9,231 orders, 112,841 lines, 1,486 deliveries, about as many findings. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
 | `scripts/try-gap.sh` | That a release leaves nobody without an answer: real containers behind a Traefik, asked all the time | by itself; in the checks the job `gap`, only when the change can touch the server or a release (`scripts/touches-release.sh`) |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
-| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database | `scripts/try-back.sh`, by itself |
+| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database; and the same with an excluded material, which the version before does not know. Held side by side are the quantities that both versions give | `scripts/try-back.sh`, by itself |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
 ## The scenarios of the specification
@@ -98,9 +100,9 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | A44 | Test | `test_a44_a_longer_view_changes_nothing_before_it` |
 | A45 | Test | `test_a45_the_cutoff_is_the_date_that_was_typed`, `test_a45_a_file_that_is_missing_or_wrong_stops_everything`, `test_a10_a45_files_that_are_refused_leave_the_plan_alone` |
 | A46 | Test | `test_a46_bad_data_stands_first_and_the_shortage_is_kept` |
-| A47 | Not in this piece | Piece 3: excluded materials |
-| A48 | Not in this piece | Piece 3: excluded materials |
-| A49 | Not in this piece | Piece 3: excluded materials |
+| A47 | Test | `test_t083_a47_what_else_is_short_stays` |
+| A48 | Test | `test_t084_a48_only_what_is_ticked_and_a_new_code_that_begins_like_it_is_named` |
+| A49 | Test | `test_t083_a49_one_excluded_code_short_the_order_is_ready_and_nobody_is_asked`, `test_t083_a49_the_judgement_against_a_slow_and_simple_one` |
 | A50 | Test | `test_a50_the_control_column_never_adds_supply`, `test_a50_fewer_receipts_than_the_control_touches_only_who_is_short` |
 | A51 | Test | `test_a51_the_bom_columns_are_only_compared` |
 | A52 | Test | `test_a30_a31_a32_a52_overdue_counts_once_and_promises_no_day` |
@@ -111,9 +113,9 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | I03 | Test | `test_i03_ten_publications_are_kept_and_an_older_one_can_be_used_again` |
 | I04 | Test | `test_i04_a_line_that_cannot_be_read_leaves_the_others_and_clears_when_it_is_put_right` |
 | I05 | Test | The materials file: A9, T016. By product, country and supplier: `test_i05_filtered_by_group_country_and_supplier_each_row_keeps_its_figures`. The reports of piece 3 again |
-| I06 | Not in this piece | Piece 3: excluded materials |
+| I06 | Test | `test_t083_a49_one_excluded_code_short_the_order_is_ready_and_nobody_is_asked`: every quantity before, between and after; `test_t083_with_an_empty_list_every_figure_is_as_it_was_before_there_was_one` |
 | I07 | Not in this piece | Piece 4: tasks |
-| I08 | Test | `test_i08_nothing_is_open_without_a_sign_in`, `test_i08_an_account_without_the_right_cannot_change_the_plan` |
+| I08 | Test | `test_i08_nothing_is_open_without_a_sign_in`, `test_i08_an_account_without_the_right_cannot_change_the_plan`, `test_t084_i08_who_only_reads_sees_the_list_and_the_server_refuses_the_rest` |
 | I09 | Not in this piece | Piece 3: half-month and week |
 | I10 | In part | Narrow browser, keyboard and panel: `nexus.spec.ts`. Real Excel: **not run**, the owner is asked to open one file |
 
@@ -180,7 +182,7 @@ P is the line in `product.md`.
 | The check `live` | It could ask nobody before `NEXUS_DOMAIN` was set in the repository on 24 December | With the first merge after it |
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
-| A14, A43, A47, A48, A49, I06, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |
+| A14, A43, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |
 
 ## The gates before a merge
 
@@ -240,7 +242,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | C5, C39, A9, A46 | T056 | In the answer of Overview, `test_overview.py` (names as above); the order of p17 for materials (R035) and suppliers (R036): `test_c5_many_made_up_plans_agree_…`, `test_t056_c39_…`, `test_a9_…`, `test_a46_…`; page 14 `test_t056_every_late_delivery_…`, page 17 `test_t056_readiness_…` |
 | A22, A40, A53, I05 by product, country, supplier | T058 | In the files; the reports of piece 3 again |
 | I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
-| A14, A47, A48, A49, I06, I09 | piece 3 | |
+| A14, I09 | piece 3 | |
 | I07 | piece 4 | |
 
 ## The scenarios for piece 3
