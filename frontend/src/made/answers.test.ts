@@ -35,7 +35,7 @@ const pairs = {
   buying: [answers.buying, buying],
   supplier: [Object.values(answers.supplier), buying.calls.map((c) => plant.supplier(c.key, 6))],
   toBuy: [Object.values(answers.toBuy), buying.buy.map((m) => plant.bought(m.n, 6))],
-  today: [answers.today, plant.today(6)],
+  overview: [answers.overview, plant.overview(6, 1, 99)],
 } as const;
 
 describe("the made-up answers are made as the real ones", () => {

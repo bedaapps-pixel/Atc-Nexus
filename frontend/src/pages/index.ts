@@ -9,7 +9,7 @@ export class NotLoaded extends Error {}
 const FILES = {
   "/materials": () => import("./MaterialsView"),
   "/data": () => import("./DataView"),
-  "/today": () => import("./TodayView"),
+  "/overview": () => import("./OverviewView"),
   "/orders": () => import("./OrdersView"),
   "/buying": () => import("./BuyingView"),
 };
@@ -17,13 +17,13 @@ const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new No
 
 export const MaterialsView = lazy(() => arrived(FILES["/materials"]()).then((m) => ({ default: m.MaterialsView })));
 export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
-export const TodayView = lazy(() => arrived(FILES["/today"]()).then((m) => ({ default: m.TodayView })));
+export const OverviewView = lazy(() => arrived(FILES["/overview"]()).then((m) => ({ default: m.OverviewView })));
 export const OrdersView = lazy(() => arrived(FILES["/orders"]()).then((m) => ({ default: m.OrdersView })));
 export const BuyingView = lazy(() => arrived(FILES["/buying"]()).then((m) => ({ default: m.BuyingView })));
 
 /** Fetches the page that an address leads to, before it is drawn. */
 export function fetchPage(pathname: string): void {
-  const to = pathname === "/" && isOn("today") ? "/today" : pathname;
+  const to = pathname === "/" && isOn("overview") ? "/overview" : pathname;
   const file = isOpen(to) ? FILES[to as keyof typeof FILES] : undefined;
   (file ?? FILES["/materials"])().catch(() => undefined);
 }

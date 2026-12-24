@@ -1,4 +1,4 @@
-import { Boxes, CalendarCheck2, CircleUserRound, ClipboardList, Database, KeyRound, LogOut, Moon, Search, Sun, SunMoon, Truck } from "lucide-react";
+import { Boxes, CircleUserRound, ClipboardList, Database, KeyRound, LayoutDashboard, LogOut, Moon, Search, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, Suspense, useEffect, useEffectEvent, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
@@ -8,7 +8,7 @@ import type { Data } from "./api/data";
 import { me, signIn, signOut, type User } from "./api/session";
 import { forgetPlaces, useAct, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, TodayView } from "./pages";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
@@ -111,7 +111,7 @@ const OLD: PageEntry[] = [
   { href: "/data", label: "Data", icon: <Database /> },
 ];
 const NEW: NewPage[] = [
-  { href: "/today", label: "Today", icon: <CalendarCheck2 />, behind: "today", Page: TodayView, may: "Nexus works out what to do first from four files of Odoo.", reads: "What to do first shows here when a plan is published." },
+  { href: "/overview", label: "Overview", icon: <LayoutDashboard />, behind: "overview", Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." },
   { href: "/orders", label: "Orders", icon: <ClipboardList />, behind: "orders", Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." },
   { href: "/buying", label: "Buying and suppliers", short: "Buying", icon: <Truck />, behind: "buying", Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." },
 ];
@@ -240,7 +240,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
-              <Route path="/" element={<Navigate to={active && isOn("today") ? "/today" : "/materials"} replace />} />
+              <Route path="/" element={<Navigate to={active && isOn("overview") ? "/overview" : "/materials"} replace />} />
               <Route path="/materials" element={<MaterialsView plan={plan.data} mayPublish={user.mayPublish} onStop={stop} />} />
               <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />} />
               {released.map(({ href, Page, may, reads }) => (

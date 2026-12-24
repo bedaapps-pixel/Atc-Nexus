@@ -96,7 +96,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again.");
     if (path === "/api/orders") return [200, plant.list(months, revision, ask.get("material") ?? "")];
     if (/^\/api\/orders\/\d+$/.test(path)) return ((o) => (o ? [200, o] : refuse("goneOrder")))(plant.one(n, revision)) as [number, unknown];
-    if (path === "/api/today") return [200, plant.today(6)];
+    if (path === "/api/overview") return [200, plant.overview(months, revision)];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];

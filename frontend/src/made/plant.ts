@@ -7,7 +7,7 @@
 import { addDays, daysBetween } from "hadi-ui";
 import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Differing, Named, OnHold, Origin, SupplierDetail, ToBuy, Waiting } from "../api/buying";
 import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
-import type { Answer, Readiness, Today } from "../api/today";
+import type { Critical, Do, LateSupplier, Overview, Readiness } from "../api/overview";
 import { quantity } from "../quantity";
 import { HELD } from "../words/orders";
 
@@ -571,32 +571,50 @@ export class Plant {
     return { request: `${row.code}  ${row.name}\nQuantity: ${quantity(row.qty)} ${row.uom}\nNeeded ${by(row.by)}`, qty: row.qty, by: row.by, held: row.held, orders };
   }
 
-  today(months: number): Today {
-    const { calls, buy } = this.buying(months);
+  overview(months: number, revision: number, shown = 10): Overview {
+    const wide = months === 1 ? 3 : months;
+    const { calls, buy, hold, check } = this.buying(wide);
     const rows = this.in(months).map((o) => o.row);
-    const start = rows.filter((r) => r.status === "ready" && r.passed !== null);
-    const asked = calls.flatMap((c) => this.deliveriesOf(c.key).filter((d) => this.kindOf(d, months) !== "other"));
-    const answers: Answer[] = [
-      ...calls.filter((c) => c.orders).map((c): Answer => ({
-        key: c.key, who: "supplier", name: c.supplier, about: { materials: c.materials, oldest: c.oldest }, ask: { dates: c.dates, earlier: c.earlier, qty: null, uom: null },
-        soon: c.soon, later: c.frees - c.soon, wait: c.orders, first: c.first,
-      })),
-      ...buy.map((m): Answer => ({
-        key: m.key, who: "buy", name: m.code, about: { materials: [{ code: m.code, uom: m.uom, name: m.name }], oldest: null }, ask: { dates: 0, earlier: 0, qty: m.qty, uom: m.uom },
-        soon: m.soon, later: m.frees - m.soon, wait: m.orders, first: m.first,
-      })),
-    ].sort((a, b) => b.soon - a.soon || b.later - a.later || b.wait - a.wait || (a.first ?? "9999").localeCompare(b.first ?? "9999"));
     const groups = new Map<string, Readiness>();
     for (const r of rows) {
       const at = `${r.group}|${r.status}`;
       const g = groups.get(at) ?? { group: r.group, state: r.status, orders: 0, unconfirmed: 0 };
       groups.set(at, { ...g, orders: g.orders + 1, unconfirmed: g.unconfirmed + (r.status === "data" && r.held.some((h) => h.kind === "confirm") ? 1 : 0) });
     }
+    const readiness = [...groups.values()].sort((a, b) => Number(!a.group) - Number(!b.group) || a.group.localeCompare(b.group) || STATES.indexOf(a.state) - STATES.indexOf(b.state));
+    const count = (state: State) => rows.filter((r) => r.status === state).length;
+
+    // What an order waits for with a component of its own.
+    const own = this.in(wide).flatMap((o) => o.waits.filter((w) => w.via === o.row.ref).map((w) => ({ ...w, ref: o.row.ref, start: o.row.start })));
+    const late = new Set(this.orders.length ? DELIVERIES.filter(lateBy).map((d) => d.material) : []);
+    const named = [...late].filter((m) => !m.fault && own.some((w) => w.material === m));
+    const under: [Do, (m: Material) => boolean][] = [
+      ["purchase", (m) => buy.some((b) => b.n === m.n)], ["expedite", (m) => own.some((w) => w.kind === "advance" && w.material === m)], ["late", (m) => late.has(m)],
+      ["hold", (m) => hold.some((h) => h.n === m.n)], ["verify", (m) => check.some((c) => c.n === m.n)],
+    ];
+    const amount = (kind: Do, m: Material) => {
+      if (kind === "verify") return null;
+      if (kind === "hold") return hold.find((h) => h.n === m.n)!.relief;
+      const of = { purchase: "buy", expedite: "advance", late: "confirm" }[kind];
+      return round(own.filter((w) => w.kind === of && w.material === m).reduce((sum, w) => sum + w.qty, 0)) || null;
+    };
+    const critical = MATERIALS.flatMap((m): Critical[] => {
+      const affected = own.filter((w) => w.material === m && (w.kind !== "check" || differs(m)));
+      const first = affected.map((w) => w.start).filter((s) => s !== null).sort()[0];
+      if (!first) return [];
+      const actions = under.filter(([, has]) => has(m)).map(([kind]) => ({ kind, qty: amount(kind, m) }));
+      return [{ n: m.n, code: m.code, uom: m.uom, name: m.name, actions, orders: new Set(affected.map((w) => w.ref)).size, first }];
+    }).sort((a, b) => b.orders - a.orders || a.first.localeCompare(b.first) || a.code.localeCompare(b.code));
+    const suppliers = calls.filter((c) => c.dates).map((c): LateSupplier => ({
+      key: c.key, supplier: c.supplier, country: c.country, origin: c.origin, lines: c.dates, oldest: c.oldest!,
+      orders: this.in(wide).filter((o) => o.waits.some((w) => w.key === c.key && w.kind === "confirm")).length,
+    })).sort((a, b) => b.lines - a.lines || b.oldest - a.oldest || a.key.localeCompare(b.key));
     return {
-      start: { ready: start.length, old: start.filter((r) => r.old).length },
-      call: { suppliers: calls.length, deliveries: asked.length, waited: asked.filter((d) => this.needed(d, months).length).length, orders: rows.filter((r) => r.held.some((h) => h.kind === "confirm" || h.kind === "advance")).length },
-      buy: buy.length, check: rows.filter((r) => r.held.some((h) => h.kind === "check")).length, held: rows.filter((r) => r.held.length).length, answers,
-      readiness: [...groups.values()].sort((a, b) => Number(!a.group) - Number(!b.group) || a.group.localeCompare(b.group) || STATES.indexOf(a.state) - STATES.indexOf(b.state)),
+      revision, cutoff: CUTOFF, months: { orders: monthsFrom(months), materials: monthsFrom(wide) },
+      orders: { all: rows.length, ready: count("ready"), short: count("short"), unconfirmed: readiness.reduce((sum, r) => sum + r.unconfirmed, 0) },
+      pairs: Object.fromEntries(under.map(([kind, has]) => [kind, MATERIALS.filter(has).length])) as Overview["pairs"],
+      beside: late.size - named.length, readiness,
+      critical: { count: critical.length, rows: critical.slice(0, shown) }, suppliers: { count: suppliers.length, rows: suppliers.slice(0, shown) },
     };
   }
 }

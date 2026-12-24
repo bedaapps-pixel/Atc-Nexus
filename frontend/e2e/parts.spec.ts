@@ -82,14 +82,14 @@ for (const { name, of } of SCREENS) {
     test.use(of);
 
     test("nothing new is seen while it is off", async ({ page }) => {
-      for (const at of ["/", "/materials", "/data", "/today", "/orders?view=all", "/buying"]) {
+      for (const at of ["/", "/materials", "/data", "/overview", "/orders?view=all", "/buying"]) {
         await page.goto(off + at);
         await expect(page.getByRole(at === "/data" ? "main" : "table").first()).toBeVisible();
         await expect(page).toHaveURL(at === "/data" ? /\/data$/ : /\/materials$/);
         if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
         await expect(page.getByRole("navigation").getByRole("link").first()).toBeVisible();
         expect(await page.getByRole("navigation").getByRole("link").allInnerTexts()).toEqual(["Materials", "Data"]);
-        expect(await page.locator("a[href^='/orders'], a[href^='/buying'], a[href^='/today']").count()).toBe(0);
+        expect(await page.locator("a[href^='/orders'], a[href^='/buying'], a[href^='/overview']").count()).toBe(0);
       }
     });
 
@@ -101,7 +101,7 @@ for (const { name, of } of SCREENS) {
         await readable(page);
         await inside(page);
         if (name === "390") expect(await small(page)).toEqual([]);
-        for (const at of ["/orders?view=all&open=P/MO/26013", "/buying", "/today", "/orders?made=never"]) {
+        for (const at of ["/orders?view=all&open=P/MO/26013", "/buying", "/overview", "/orders?made=never"]) {
           await page.emulateMedia({ colorScheme: theme });
           await page.goto(on + at);
           await expect(page.locator(".nx-list tbody tr, .hd-panel h2, .nx-scroll h3, .nx-scroll [role=status]").first()).toBeAttached();
