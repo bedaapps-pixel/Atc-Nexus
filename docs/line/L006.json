@@ -115,6 +115,13 @@
       "at": "2026-12-24T20:17:41.905Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T20:17:59.768Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Several separate agents that did not build it read it, each after the repairs of the one before. The last one read the whole of it, killed real checkouts at every step and played the first release by the old script: it may be released. Its six points are for a next small piece; the first is .git/HEAD.lock, a window of about 0.3 ms.",
+      "mark": "40777998f1fa"
     }
   ],
   "was": [
