@@ -9,7 +9,7 @@ The page Settings with its first view: the list, leaving out by code, by the beg
 One list for all, that says since when and why.
 
 ## How
-`planning/excluded.py`, `frontend/src/pages/SettingsView.tsx`, `words/settings.ts`. Written with the version that was read. The panel of a material on Materials has “Leave out” as well. Orders, Buying and Today say how many materials are left out, with a link to the list.
+`planning/excluded.py`, `frontend/src/pages/SettingsView.tsx`, `words/settings.ts`. Written with the version that was read. The panel of a material on Materials has “Leave out” as well. MO Readiness, Procurement, Shortage Analysis and Overview say how many materials are left out, with a link to the list.
 
 ## Calls
 `GET /api/excluded` · `GET /api/excluded/find?text=&category=` → the codes with how many orders wait for each · `POST /api/excluded {codes: [{code, uom}], why, version}` · `POST /api/excluded/back {codes, version}`. 403 without the right to publish, 409 `changed` with the list as it is now.

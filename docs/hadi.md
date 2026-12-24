@@ -16,6 +16,8 @@
 | 24 December, 13:34 UTC | Finish Nexus to the end, by the logic of the specification and held against it, without faults and as fast as possible. No yes to a changed calculation | The owner |
 | 24 December, 13:53 and 13:59 UTC | Go as the specification says: in six open points to the letter, and in general without asking where it gives an answer. What was decided before stays | The owner |
 | 24 December, 17:19 in Riyadh | Yes to the whole plan of piece 2, with the steps of an order in the order of 23 December (1,674 orders stand under “to buy”) and the question “still needed?”. Two points are not counted yet: they are counted on the trial copy, and when they move many orders the number is said before that page goes out | The owner, by the button “الخطة كلها” |
+| 24 December, 18:52 in Riyadh | The team with tasks and rights (p21, p22) and all eight reports (p19) come back into the plan, after piece 3. A plan and a drawing come first. A new account and a right for a named person each wait for a yes of their own | The owner: “رجّع الاتنين” |
+| 24 December, 19:56 in Riyadh | Follow the specification in everything, and take back what he had changed. So the states of page 12 take the place of the steps on every page, and the pages, their names and their order are those of pages 17 and 18. This ends what the line of 13:59 says of earlier decisions, and the steps of the line of 17:19 | The owner |
 | 24 December | What cannot be taken back asks first, “Drop the upload” too, in each state where it stands | The review by S01 to S24 (S22) |
 
 ## Piece 2

@@ -2,12 +2,14 @@
 
 | Page | The decision it serves | What it opens on |
 |---|---|---|
-| Materials | What runs short, when, and what do I do? | What runs short, the first month first |
+| Materials, from piece 2 on Material Explorer | What runs short, when, and what do I do? | What runs short, the first month first |
 | Data | Do I trust the figures, or upload new files first? | The plan in use and its day |
 
-Both are made of Hadi's parts (`hadi-ui`, vendored). What stands between the parts is `frontend/src/app.css`, and the look (colours, corners, type) is `frontend/src/look.ts`.
+The pages of piece 2 stand below. All are made of Hadi's parts (`hadi-ui`, vendored). What stands between the parts is `frontend/src/app.css`, and the look (colours, corners, type) is `frontend/src/look.ts`.
 
-## Materials
+## Material Explorer
+
+So it is built as the Materials page of piece 1. T072 brings it to page 17: see “Piece 2”.
 
 - Four views by what a material needs: runs short, waits for a delivery, to check, all. A material can stand in more than one.
 - One action in full, and “+1” for what else there is. The one that was filtered for comes first.
@@ -30,7 +32,7 @@ States, actions and faults are in `frontend/src/words.ts`. The sentences of the 
 | Waits for a delivery | Enough in all, but not without a delivery that is late: it comes after an order starts, or is overdue without a new date |
 | To check | The files do not agree, or something in them could not be read |
 | If it comes | This month is not below zero only because a late delivery without a new date is counted |
-| Waiting | Orders that this material holds up, in the months in sight |
+| Waiting | Orders that this material holds up, in the months in sight. On the pages of piece 2 the word is “affected orders” |
 | Usable | On hand less the quality hold, never below zero |
 
 ## Not shown before it was built
@@ -39,103 +41,113 @@ The method asks for a drawing of the page before the code. Here the owner had ch
 
 He chose the look on 23 December from three, on a preview with his own figures: Hadi’s, a light menu, and green for what can be pressed. The others were a dark green menu, and all white with straight corners.
 
-# Piece 2: Today, Orders, Buying and suppliers
+# Piece 2: Overview, MO Readiness, Procurement and the materials
 
-Drawn on 24 December 2026 before any code, with made-up rows (237 orders, 28 materials, 9 suppliers) worked out by the real calculation. The pictures are in `docs/shots/plan-2/`; they show no name or figure of the plant.
+Drawn twice on 24 December 2026, before any code, with made-up rows (239 orders, 35 materials, 9 suppliers) worked out by the real calculation. No picture shows a name or a figure of the plant. The first drawings had a step in place of the state, and three tabs under Buying. At 19:56 the owner said to follow the book in everything. The drawings below do; those in `docs/shots/plan-2/` are kept because the paper of the checks names them, and they no longer show what is built.
+
+The menu: Overview, Material Explorer, Material Plan, MO Readiness, Shortage Analysis, Procurement, Reports (piece 3), Data. The app opens on Overview. A page that is not released is not in the menu.
 
 ## The work and the decisions
 
-The planner uploads twice a week and looks every morning. The three things done most: see what can start and why it did not, call suppliers for dates, hand over what is to be bought.
+The planner uploads twice a week and looks every morning. The three things done most: see what can start and why it did not, ask suppliers for dates, hand over what is to be bought.
 
 | When | Decision | Questions | Page |
 |---|---|---|---|
-| Morning | Where do I begin? | Which answer lets the most orders start? What can start today? | Today |
-| Then | Which order do I start, and what do I do for the others? | What holds it? Does one thing hold it? Is it still needed? | Orders |
-| On the phone, by mail | Whom do I call, and what do I ask? | Which deliveries, which day do I need? Is it still coming? | Buying: Call suppliers |
-| Once or twice a week | What do I hand over to be bought, how much, by when? | Is there held stock that would do? | Buying: Buy, Ask quality |
+| Morning | Where do I begin? | How many orders can start? Which materials and which suppliers hold the most? | Overview |
+| Then | Which order do I start, and what do I do for the others? | What holds it? From which day can it start? Is it still needed? | MO Readiness |
+| On the phone, by mail | What do I ask this supplier? | Which deliveries, how much of each, for which day? Is it still coming? | Procurement, By Supplier |
+| Once or twice a week | What do I hand over to be bought, how much, by when? | Is there held stock that would do? Do the two totals agree? | Procurement, By Material |
+| When a material is spoken of | How does it stand? | In which month does it run short? What came, what comes? | Material Explorer, Material Plan |
+| Once a week | What needs something at all? | Which quantity by which action, and how many orders does it touch? | Shortage Analysis |
 
 ## The figures
 
 | Figure | Counts | Bad when, and then | Behind it |
 |---|---|---|---|
-| Start | Ready orders whose Start has come; of them those more than 30 days ago | Any: start it, or say why not | Orders, Ready, start has come |
-| Call suppliers | Suppliers with a late delivery, or one to bring forward; of the deliveries, how many orders wait for | Any: copy the message | Buying, Call suppliers |
-| Buy | Materials that neither stock nor an open delivery covers | Any: copy the request | Buying, Buy |
-| Check the data | Orders with a fault in the files | Any: put it right in Odoo, upload again | Orders, To check |
-| Can start after it | Orders that this one answer frees (R024), those due within 30 days apart | High: call here first | Orders held by it, “One thing holds it” |
-| Wait for it | Orders that need this answer, alone or with others | | Orders held by it |
+| Ready Now | Orders of the period in that state | A start that has passed: start it, or say why not | MO Readiness, Ready Now |
+| Uncovered Shortage | Orders in that state. A known shortage of an order under Data Issue is not in it, and the panel of that order shows it | Any: buy | MO Readiness, Uncovered Shortage |
+| Expedite, Late delivery, QC review, Purchase required | Code and unit, once for each action. The rows behind can be more: one for each delivery line | Any: the action named | Procurement, By Material, that action |
+| Wait for a date | Orders under Data Issue that count on a late delivery without a new date (C24) | Any: ask the supplier | MO Readiness, Data Issue, “Delivery date unconfirmed” |
+| Affected orders | Orders with this component of their own that miss some of it, get some too late or count on a late delivery of it; each once. Who waits only through a part is counted at the supplier and in the panel of the order (R023) | Many: first (R035) | Shortage Analysis, Material Plan |
+| Late lines | Receipt lines of a supplier whose day has passed | Many: first (R036) | Procurement, By Supplier |
 
 ## How the rows are divided
 
-At least three ways were tried on the drawn rows for each page.
+As the book has it: states on MO Readiness (p12), supplier or material in Procurement (p18), code and unit elsewhere (p17, p18). Inside that:
 
-| Page | Tried | Taken, and why |
+| Page | The first row | One row is |
 |---|---|---|
-| Today | A figure for each area, as the old Overview; by who has to act; **by what one answer frees** (not asked for) | The last: its first row is the best use of the first call. The figures per area are the four steps above it |
-| Orders | One list with a state in each row; by week of the start; by what holds them; **by the step they wait for** | The last: every order of a view has the same kind of next step. What holds them became a filter and the page Buying |
-| Buying | By delivery line; by material; **by whom to speak to** | The last: 22 deliveries of the drawing are 8 calls |
+| Overview, critical materials | The one that affects the most orders, then the earliest need (R035) | A code in one unit |
+| Overview, overdue suppliers | The one with the most late lines, then the oldest (R036) | A supplier |
+| MO Readiness | The earliest start, then the number (R004), in every view | An order |
+| Procurement, By Supplier | As the overdue suppliers; under each the late lines first. “Unassigned” (to buy) and “No supplier” (quality, totals) stand at the end | One action on one delivery line, one quantity to buy, or one hold |
+| Procurement, By Material | The material that affects the most orders | The same rows |
+| Material Explorer | The first month that runs short, then the most orders | A code in one unit |
+| Shortage Analysis | As the critical materials | A code in one unit |
 
 ## The story of each page
 
-| | Today | Orders | Buying |
+| | Overview | MO Readiness | Procurement |
 |---|---|---|---|
-| Where we stand | “55 orders can start now, and 153 wait for an answer”, four steps | The numbers on the views | The numbers on the views |
-| What needs a look | The step to begin with is marked | Start has passed, more than 30 days, late | “Still coming?” over 60 days; hold before buying |
-| The work | Answers, the one that frees the most first | Orders, the earliest start first; under To check the correction that clears the most first | Suppliers, who frees the most first; materials, what has to arrive first |
-| Why | Opens the list behind it | The panel: what holds it, parts orders, its shares | The panel: deliveries, the orders that wait and what else holds them |
-| What to do | The button names the answer that is wanted | “Buy 4”, “Ask for a new date”, “Say why” | Copy the message or the request |
-| The order of the rows | First who frees the most orders due within 30 days of the day of the files, then later ones, then who holds the most, then the earliest start | Ready: start passed within 30 days, then older, then to come. Others: earliest start | As Today; what has to arrive first |
-| Costs most to miss | An order that could start and did not | The same | A supplier many orders hang on |
-| Not here | Materials nobody waits for: Materials. Figures without a next step: reports, piece 3 | The hour of a start: no meaning (C17). End date, produced quantity: Odoo | Prices: outside planning. Deliveries in time: folded under the supplier |
+| Where we stand | Six cards and the chart of the states | The numbers on the views | The numbers on the actions |
+| What needs a look | Critical materials, overdue suppliers | A start that has passed; more than 30 days: “Still needed?” | Days overdue; more than 60 days: “still coming?” |
+| The work | Opens the rows behind a card, a bar, a name | Orders, the earliest start first | Suppliers with the most late lines first |
+| Why | One press further | The panel: what holds it first, then all materials, the parts orders | The panel: the lines, the orders that wait, transfer and row |
+| What to do | The action beside each critical material | “Buy”, “Ask for a new date”, “Say why” | Copy the message or the request |
+| Not here | A list by what an answer frees | The hour of a start (C17). End date, produced quantity: Odoo | Prices: outside planning |
 
-Two proposals nobody asked for: “can start after it” with “one thing holds it”, and the mark “message copied on”, so that nobody is called twice.
+| | Material Explorer | Material Plan | Shortage Analysis |
+|---|---|---|---|
+| Where we stand | The numbers on the views | On hand, hold, usable, affected orders | How many materials need something |
+| What needs a look | Red balances; amber: demand from before the month | The gap of a month, a late delivery | What affects the most orders |
+| The work | Look a material up | Read one material to the end | Compare the actions of one material |
+| Why | A press on a figure opens what makes it | The deliveries, and who gets what in turn | The code opens its Material Plan |
+| Not here | What to do in words: the filter and the panel have it | Buttons to act: Procurement | Quantities of one product group: they are always the plant's, and the page says so |
 
 ## Where each thing stands
 
-- A panel stands beside the table and covers nothing; on a phone it stands before the list.
+- A panel stands beside the table and covers nothing. On a phone it takes the place of the list, with the way back on top.
 - The filters stand in the bar of the table. There are two lines above the first row, on every page the same: views, then what narrows the rows and the buttons of the table.
-- The button in a row names what is to be done and opens the panel there.
-- Columns of a view that would be empty or the same in every row are not there (“On its way” is seen only under All).
+- The top line has at its right end the quiet line “Files of 20 Dec 2026 · plan 12”, amber with the days when the data is old (P011), and the green Export. On a phone both stand under the filters.
+- A list that filters by product group or SEC item without changing its quantities says so in a line over the table.
+- Columns keep the width that their longest figure needs. With the menu open at 1440 Procurement, MO Readiness and Shortage Analysis show every column, and Material Explorer two fixed columns and three whole months, up to −9,999,999. What is further right comes by moving the list; no figure is cut in the middle.
 
 ## Pictures
 
 | Page and view | Picture |
 |---|---|
-| Today | `docs/shots/plan-2/01-today.png`, phone `docs/shots/plan-2/10-phone-today.png` |
-| Today, Readiness | `docs/shots/plan-2/13-today-readiness.png`, phone `docs/shots/plan-2/14-phone-readiness.png` |
-| Orders, Ready | `docs/shots/plan-2/02-orders-ready.png` |
-| Orders, To buy | `docs/shots/plan-2/03-orders-to-buy.png` |
-| Orders, Date unconfirmed, with the panel and what if material changed hands | `docs/shots/plan-2/04-order-panel.png`, dark `docs/shots/plan-2/09-dark-orders.png`, phone `docs/shots/plan-2/11-phone-order.png` |
-| Orders, To check | `docs/shots/plan-2/05-to-check.png` |
-| Materials, with what T072 adds | No drawing: lines in the panel that is there |
-| Orders, Arrives late and All | The same table as To buy; two more columns: can start on, days late |
-| Buying, Call suppliers, with the panel | `docs/shots/plan-2/06-call-suppliers.png`, phone `docs/shots/plan-2/12-phone-suppliers.png` |
-| Buying, Buy, with the panel | `docs/shots/plan-2/07-buy.png` |
-| Buying, Ask quality | `docs/shots/plan-2/08-ask-quality.png` |
+| Overview | `docs/shots/plan-2-book/01-overview.png`, phone `docs/shots/plan-2-book/11-phone-overview.png` |
+| MO Readiness | `docs/shots/plan-2-book/02-mo-readiness.png`, phone `docs/shots/plan-2-book/12-phone-mo-readiness.png` |
+| MO Readiness, with the panel | `docs/shots/plan-2-book/03-mo-readiness-panel.png`, dark `docs/shots/plan-2-book/10-dark-mo-readiness-panel.png`, phone `docs/shots/plan-2-book/13-phone-mo-readiness-panel.png` |
+| Procurement, By Supplier | `docs/shots/plan-2-book/04-procurement-supplier.png`, with the panel `docs/shots/plan-2-book/05-procurement-supplier-panel.png`, phone `docs/shots/plan-2-book/14-phone-procurement.png` |
+| Procurement, By Material | `docs/shots/plan-2-book/06-procurement-material.png` |
+| Material Explorer | `docs/shots/plan-2-book/07-material-explorer.png` |
+| Material Plan, one material | `docs/shots/plan-2-book/08-material-plan.png` |
+| Shortage Analysis, with a product group chosen | `docs/shots/plan-2-book/09-shortage-analysis.png` |
 
-Measured on the drawings: rows in sight at 1280×720: 9 on Today, 12 on Orders. No page moves sideways at any width; with a panel open at 1440 the table inside does, by 28 to 174 pixels.
+Measured on the drawings: whole rows in sight at 1440×900: 15 on MO Readiness, 12 in Procurement, 13 in Material Explorer, 9 in Shortage Analysis; at 1280×720: 9, 8, 9 and 7. No page moves sideways at 1440, 1280, 1024 or 390.
 
-Export stands at the right end of the top bar; on a phone under the filters, over the whole width. The pictures leave out what the tasks add: the view On its way and No material under All, transfer and row, open and needed quantity in the panel of a supplier (T055, T062), the causes of a fault (T061). “Wait for it” counts an order and the order it makes a part for; Materials counts only the one whose component it is. The figure says so when the mouse rests on it.
+The pictures leave out: what if material changed hands (T065; it stands in the panel as in `docs/shots/plan-2/04-order-panel.png`), the range of one's own (T080), Reports (piece 3).
 
-## The presses of the three common tasks
+## The presses of the common tasks
 
 | Task | Old Nexus | Drawn |
 |---|---|---|
-| From opening to the first supplier's message on the clipboard | not measured | 3: the row's button, Copy, or from Buying 2 |
-| Say why ten ready orders did not start | not possible | 12: Start, ten ticks or one for all, the reason |
-| Hand over the first material to buy | not measured | 3: Buy, the material, Copy |
+| From opening to the first supplier's message on the clipboard | not measured | 2: the supplier on Overview, Copy |
+| Say why ten ready orders did not start | not possible | 13: Ready Now, ten ticks, the button, the reason |
+| Hand over what is to be bought | not measured | 3: Procurement, Purchase required, Copy the request |
 
 ## Piece 3
 
 | Page | Question | Picture |
 |---|---|---|
-| Materials by week, by half month from a later month | In which week is it missing? | `docs/shots/plan-3/01-weeks.png`, `02-half-months.png`, phone `10-phone-weeks.png` |
+| Material Explorer by week, by half month from a later month | In which week is it missing? | `docs/shots/plan-3/01-weeks.png`, `02-half-months.png`, phone `10-phone-weeks.png` |
 | Data, Written twice? | Is this one need, and what changes if I take it off? | `03-written-twice.png` |
 | Reports | What do I send, and to whom? | `04-report-to-buy.png`, `05-report-late.png`, `06-report-readiness.png`, phone `09-phone-report.png` |
 | Settings, Materials left out | What should Nexus not warn me about? | `07-left-out.png` |
 | Settings, How Nexus counts | How was this figure made? | `08-rules.png` |
 
-Settings stands in the menu below the pages of the day. “Written twice?” is a view of Data because it is a question about the files. Balance by week is a choice on Materials and no page of its own: the same rows, cut finer.
+Settings stands in the menu below the pages of the day. “Written twice?” is a view of Data because it is a question about the files. Balance by week is a choice on Material Explorer and no page of its own: the same rows, cut finer.
 
 What it costs in presses: a kept report to Excel 2 (view, Export); leaving a material out 3 from its panel (Leave out, why, save); taking off 3 after the proof is written (pair, proof, approve).
 
@@ -143,12 +155,18 @@ What it costs in presses: a kept report to Excel 2 (view, Export); leaving a mat
 
 | Word | Means |
 |---|---|
-| Ready | All its material is in usable stock, also that of the parts made for it. It says nothing about machines, people or a part that is not finished |
-| To buy | Something it needs is covered by neither stock nor an open delivery |
-| Date unconfirmed | Overdue Incoming — Delivery Date Unconfirmed, as C24 has it. It counts on a late delivery, and the supplier has given no new date |
-| Arrives late | Everything is on its way, some of it can be used only after the start |
-| On its way | Everything is in stock or arrives in time |
-| To check | Something in the files is missing or does not agree |
-| No material | It asks for no raw material and no consumable |
+| Data Issue | Something in the files is missing or does not agree, or the order counts on a late delivery without a new date |
+| Overdue Incoming — Delivery Date Unconfirmed | It counts on a late delivery, and the supplier has given no new date (C24). The button of the filter says “Delivery date unconfirmed” |
+| Uncovered Shortage | Something it needs is covered by neither stock nor an open delivery |
+| Late Material | Everything has a date, some of it can be used only after the start |
+| Covered by Incoming | What is not in stock arrives in time |
+| Ready Now | All its material is in usable stock, also that of the parts made for it. It says nothing about machines, people or a part that is not finished |
+| No material lines | It asks for no raw material and no consumable; the reason stands beside it |
+| Purchase required | No open delivery covers it |
+| Expedite delivery | A delivery has a day, and an order needs it earlier |
+| Late delivery | Its day has passed and there is no new one |
+| QC hold review | Held stock might cover what is missing |
+| Verify Supply | The deliveries and the stock report do not agree: no advice to buy or to expedite until they do |
 | Held by | The material, supplier or fault it waits for |
-| One thing holds it | One answer, and it can start |
+| Not requested | In stock, and no open order asks for it |
+| Plant-wide quantities | The filter chose the rows; each quantity is that of all orders |

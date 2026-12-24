@@ -3,13 +3,13 @@ State: planned. After: T060, T061, T062. Feature: P031. Rules: none of its own. 
 Release: 4. Book: p13 (SEC item), p17, p18 (search, one panel with a way back).
 
 ## What
-Ctrl K finds an order, a sales line, a purchase order, a supplier, a SEC item, and a material in stock that no order asks for. The panel of a material opens the orders that wait for it, and the other way round.
+Ctrl K finds an order, a sales line, a purchase order, a supplier, a SEC item, and a material in stock that no order asks for. Material Explorer, Material Plan, MO Readiness and Procurement open each other, and back again.
 
 ## Why now
 A number from a mail or a call leads to its place in one step.
 
 ## How
-`frontend/src/search.ts`, `backend/planning/finder.py`; `MaterialPanel.tsx`: order and supplier become links.
+`frontend/src/search.ts`, `backend/planning/finder.py`; `MaterialPanel.tsx`: order and supplier become links. The list of what is not requested is part of Material Explorer (T072); here it is only found.
 
 ## Calls
 `GET /api/find?q=&revision=` → up to 8 for each kind. From 2 letters.
@@ -18,14 +18,14 @@ A number from a mail or a call leads to its place in one step.
 - Part of a number is enough, and the exact one stands first.
 - A material that nobody asks for shows what is in stock and on hold, and says that no open order asks for it (p17).
 - Nothing found says what can be searched for.
-- Material, the orders that wait, one order, its supplier, and back three times: each step stands as it was left, with its filter, its place and its row (p18).
+- Material, the orders that wait, one order, its supplier, and back three times: each page stands as it was left, with its filter, its place and its row (p18).
 - Copying a code does not open the row.
 
 ## Test
 - `test_t066_…` in the new file `backend/tests/test_finder.py`; `frontend/src/search.test.ts`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
+changed on 24 December 2026 to follow the book; to be read again
 
 ## Questions
 None.

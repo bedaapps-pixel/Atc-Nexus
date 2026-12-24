@@ -1,39 +1,41 @@
-# T054 · One order, from the server
-State: planned. After: T052. Feature: P023. Rules: R012, R014, R023. Batch: 2.
+# T054 · MO Readiness: one order, from the server
+State: planned. After: T052. Feature: P023. Rules: R009, R012, R014, R020, R023, R029, R030. Batch: 2.
 Release: 1. Book: C1, C4, C7, C8, C30, C33, C44, A7, A8, A13, A38, A40, A46; p10 to p14, p18 (MO Readiness).
 
 ## What
-Everything the panel of an order says: its state in a sentence, what to do, each component with its shares, its parts orders, what it is part of.
+Everything the panel of an order says: its state in a sentence, what holds it and what to do, each component with its shares, its parts orders, what it is part of.
 
 ## Why now
-Whoever sees “to buy” asks at once what, how much and by when.
+Whoever sees “Uncovered Shortage” asks at once what, how much and by when.
 
 ## How
-In `backend/planning/order.py`, a file of its own beside T053. What to do is grouped by who answers. The day to arrive by is R012.
+`backend/planning/order.py`, a file of its own beside T053. What to do is grouped by who answers. The day to arrive by is R012.
 
 ## Calls
-`GET /api/orders/N?revision=` → `{revision, order, step, todo: [{key, kind, material, name, qty, uom, held, by, supplier, delivery, days, still, check}], lines: [{code, name, uom, via, need, stock, overdue, dated, late, missing, last, noDay, check}], parts: [{n, ref, step}], partOf, note}`. 404 `gone` for an order that is not in the plan, else as T053.
-- `order` has the fields of a row of T053 without `parentN`, `held` and `note`. `note` is the reason as in T057, or null. `partOf` is `{n, ref, step}` or null; `parts` has every order below, on every level.
-- `todo`: `kind` is `check`, `start`, `confirm`, `buy` or `advance`; `key` says who answers, as in T053, and those with one key stand together. `held` is what is on quality hold and would be added by a release. `by` is the last day it may arrive on; null = as soon as possible. `delivery` is `{transfer, po, row, due, usable}` or null; `usable` is null for one that is late, and `days` is then how many days late.
-- `lines`: `via` is the number of the parts order that asks for it, blank for a component of the order itself. `dated` is all that has a day to come, `late` the part of it that comes too late. The shares are null where the material has a fault; `need` too where the line itself cannot be read. `last` is the day the last of its deliveries is usable. `noDay`: this component has no day, so the order has none.
-- `check` is null, or `{cause, file, row, ref, deliveries, stockReport, next}`. `cause` is as `why` in T053, and `start` where a parts order starts after the order above it; in place of `line_unread` it is what the component lacks first: `no_category`, `no_code`, `no_quantity` or `no_unit`. `file` is `orders`, `stock` or `hold`; `row` is null where nothing stands in the file; `ref` is the order it stands at, or blank; `deliveries` and `stockReport` are the two quantities of `incoming_differs`, else null; `next` is a sentence, ready to show.
+`GET /api/orders/N?revision=` → `{revision, order, todo: [{key, kind, material, name, qty, uom, held, by, come, supplier, delivery, days, still, check}], lines: [{code, name, uom, via, need, stock, overdue, dated, late, missing, last, noDay, holds, check}], noStart, parts: [{n, ref, status}], partOf, note}`. 404 `gone` for an order that is not in the plan, else as T053. There is no step in it.
+- `order` has the fields of a row of T053 without `parentN`, `held` and `note`. `partOf` is `{n, ref, status}` or null; `parts` has every order below, on every level.
+- `todo` and `lines` begin with what holds the order most, by the state of the line (p12). `holds` is true for the lines that hold it; the others are for “Show all materials” (p18).
+- `kind`: `check`, `start`, `confirm`, `buy` or `advance`. `held`: what a release of the quality hold would add. `by`: the last day it may arrive on; null: as soon as possible. `come`: the day of the delivery came between the files and today, so there is nothing to bring forward.
+- `lines`: `via` is the parts order that asks for it. `late` is the part of `dated` that comes too late. The shares are null where the material has a fault. `noDay`: this component has no day, so the order has none.
+- `noStart`: the order itself, or parts of it, whose components are not known because they have no start.
+- `check`: null, or `{cause, file, row, ref, deliveries, stockReport, next}`; `next` is a sentence, ready to show.
 
 ## Done when
-- For each component: need = from stock + overdue + dated + missing; where the material has a fault the shares are not known and are a dash.
-- Each fault says its cause, the file and the row, and the next step in Odoo; a difference shows both quantities (A011, p14).
+- For each component: need = from stock + overdue + dated + missing; where the material has a fault the shares are a dash.
+- Each fault says its cause, the file and the row, and the next step in Odoo; a difference shows both quantities (p14).
 - Two equal lines of one order are two lines (A13).
 - The day it can start is given only when every component has one; otherwise it says which one has none (p12).
-- A shortage that is known stays in sight under a fault in the data (A46).
+- A shortage that is known stays in sight under a Data Issue, with its quantity and the day to arrive by (A46).
 - When stock of the material is on quality hold, the answer says how much before it says buy.
 - A component that belongs to a parts order names that order.
 - A delivery more than 60 days late asks whether it is still coming.
 - Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
-- `test_t054_…` in the new file `backend/tests/test_order.py`.
+- `test_t054_…` in `backend/tests/test_order.py`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
+changed on 24 December 2026 to follow the book; to be read again
 
 ## Questions
 None.

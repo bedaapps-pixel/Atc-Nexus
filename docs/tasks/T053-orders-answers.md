@@ -1,36 +1,46 @@
-# T053 · The list of orders, from the server
-State: planned. After: T052. Feature: P021, P022. Rules: R014, R015, R020, R028. Batch: 2.
-Release: 1. Book: C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40; p12, p13, p18 (MO Readiness).
+# T053 · MO Readiness: the list of orders, from the server
+State: planned. After: T052. Feature: P021, P022. Rules: R004, R009, R014, R015, R018, R020, R028. Batch: 2.
+Release: 1. Book: C2, C5, C10, C11, C30, C39, C45, A9, A17, A18, A39, A40, A46; p12, p13, p17, p18 (MO Readiness).
 
 ## What
-One answer with every order of the period: what the row shows and what the filters need.
+One answer with every order of the period: its state on page 12, what holds it, and what the filters need.
 
 ## Why now
-The page filters by itself, as Materials does. Only the filter by a component asks the server, since every order has many.
+The page filters by itself, as Material Explorer does. Only the search by a component asks the server, since every order has many.
 
 ## How
-New file `backend/planning/orders.py`, one line in `nexus/urls.py`. It reads `Order`, `Part`, `Wait` and `Note`, joined once and not for each row.
+`backend/planning/orders.py`, one line in `nexus/urls.py`. It reads `Order`, `Part`, `Wait` and `Note`, joined once and not for each row. `Order.step` is read by nothing here.
 
 ## Calls
-`GET /api/orders?revision=&months=` → `{revision, months, steps: {step: count}, rows: [{n, ref, start, passed, old, product, sec, group, qty, uom, state, soLine, secFrom, step, status, why, ready, lateDays, parentN, held: [{key, kind, material, name, supplier, qty, uom, due, days}], alone, note}]}`: `state` is the one in Odoo and `status` the one of page 12. `passed` is the number of days since the Start on the day of the files, 0 on the day itself, empty when it is still to come or there is none; `old` is true when that is more than 30 (R028). `secFrom` is `direct`, `sales_line`, `ambiguous` or `unassigned`. `note` is empty or `{choice, words, by, at, version}` (T057). `held` has one entry for each wait, so one supplier can stand there twice, with two deliveries or two kinds; how many answers that is goes by the different keys. Each has the day the delivery is or was due and the days it is late, `why` the reason for “no material” (`no_material`, or `zero` when it asks for 0), for a fault (the first one, by the names of the findings: `no_start`, `no_components`, `line_unread`, `incoming_differs`, `no_stock`, `unit`, `stock_value`, `same_rank`, `no_rank`), or for no day (`uncovered`, `date_unconfirmed`); it is blank when `ready` has a day. What the step says stands first in `held`. 409 `stale` for another plan, 409 `steps_pending` while they are being worked out, 409 `steps_never` when they cannot be (only new files help), 400 for months outside 1 to 12. Whoever is signed in may.
+`GET /api/orders?revision=&months=&material=` → `{revision, months, states, unconfirmed, notSearched, rows}`.
+- `states`: how many rows are in each of `data`, `short`, `late`, `covered`, `ready`, `none`, in this order. Together they are all rows.
+- `unconfirmed`: how many Data Issues wait for the new date of a late delivery (C24, p17).
+- `notSearched`: with `material`, the orders whose components are not kept because they have no start.
+- `rows`: `{n, ref, start, passed, old, product, sec, secFrom, group, qty, uom, state, soLine, status, unconfirmed, why, ready, lateDays, alone, parentN, held: [{key, kind, cause, material, name, supplier, qty, uom, due, days}], note}`. `state` is the one in Odoo, `status` the one of page 12. There is no step in it.
+- `held` begins with what gives the order its state. `why` says why there is no day, by what stands first in `held`.
+- `passed`: days since the start on the day of the files; `old`: more than 30 (R028). `secFrom`: `direct`, `sales_line`, `ambiguous` or `unassigned`.
+- 409 `stale`, `steps_pending`, `steps_never`; 400 for months outside 1 to 12. Whoever is signed in may.
 
 ## Done when
-- The counts of the steps are the rows of each step, in the same period.
-- 3, 6 and 12 months give the same step for an order that is in all of them.
-- An order without a start is in every period.
-- An order that has components and none that counts is “no material” with its reason, stands under All, and is never “ready” (p12).
-- An order without a SEC item is in the list; the answer says whether the item is direct, by the sales line, ambiguous or missing (p13).
-- `&material=` gives the orders that ask for that code, also through a parts order (p18: search by component).
-- One supplier with a delivery to confirm and one to bring forward: two entries, one answer, and “counts on a late delivery” finds the order.
+- The counts of the states are the rows of each state, in the same period, and add up to all of them.
+- An order that hangs wholly on a late delivery without a new date is a Data Issue and is in `unconfirmed` (C39, C45).
+- An order with one uncovered line and one that hangs wholly on a late delivery is a Data Issue, and its shortage stands in `held` (A46).
+- An order that a late delivery covers in part, and nothing covers for the rest, is an Uncovered Shortage; the late delivery stands in `held` (p12).
+- No answer names a step.
+- The rows come by start, then by number (R004); those without a start last.
+- 3, 6 and 12 months give the same state for an order that is in all of them. An order without a start is in every period.
+- An order that has components and none that counts is `none` with its reason, and never ready (p12).
+- An order without a SEC item is in the list, and says whether the item is direct, by the sales line, ambiguous or missing (p13).
+- `material` gives the orders that ask for that code, also through a parts order (p18).
 - What is not known is empty and not 0.
 - With 10,000 orders the answer takes less than 1.5 seconds.
 - Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
-- `test_t053_…` in the new file `backend/tests/test_orders.py`; the time in T067.
+- `test_t053_…` in `backend/tests/test_orders.py`; the time in T067.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
+changed on 24 December 2026 to follow the book; to be read again
 
 ## Questions
 None.

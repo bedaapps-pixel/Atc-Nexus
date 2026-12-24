@@ -1,0 +1,43 @@
+# T102 · Shortage Analysis
+State: planned. After: T055, T072. Feature: P039. Rules: R010, R011, R012, R014, R015, R019, R033, R035. Batch: 2.
+Release: own (Materials). Book: C5, C13, C14, C15, C46, A9; p11, p14, p18 (Shortage Analysis), p20.
+
+## What
+One row for each code and unit that needs something: what is there, what is asked, what comes, what is missing, and which quantity by which action (drawing 09 of `docs/shots/plan-2-book/`). Its Excel file is that of page 20.
+
+## Why now
+Procurement is read by supplier and by delivery line. This page says for a material how much in all.
+
+## How
+`planning/store.py`, one line in `nexus/urls.py`, new file `frontend/src/pages/ShortageView.tsx`, a switch of its own. The quantities by action are those of `engine/advice.py`, as in Procurement and on Overview; none is worked out here.
+- Row: code, description with unit, category, usable opening, demand of the period, receipts, shortage, closing balance, the quantity of each action, earliest affected start, affected orders.
+- Filters: period, component category, product group, SEC item, action.
+
+## Calls
+`GET /api/shortages?revision=&months=` → `{revision, months, asks: [{group, sec}], rows: [{n, code, uom, name, category, opening, demand, incoming, credit, shortage, closing, actions: [{kind, qty}], first, orders, asks}]}`. `asks` of a row names who asks for it, by the place in the list of all.
+`POST /api/shortages.xlsx {revision, months, rows, shown}` as `materials.xlsx`. Refusals as T053.
+
+## Done when
+- One code in two units is two rows, and quantities of different units are never added up (p20).
+- Shortage is the monthly gaps added up, not the balances: a balance is carried on and would count twice (p11). The page says so.
+- Each quantity by action is the one of Procurement for that material, and the pairs of each action are as many as on Overview.
+- A product group or a SEC item changes which rows are there and no quantity in them, and the page says “Plant-wide quantities” (p18).
+- The rows stand by affected orders, then by the earliest need (R035).
+- The file has the sheets “Data” and “Report Notes”, begins with the columns of page 20 month by month, then those of this page; it has the rows of the screen and names the filters.
+- A material with a fault stands with dashes and “Check data”; one whose totals differ has no quantity to buy or to expedite.
+- With 1,700 materials the answer takes less than 1.5 seconds.
+- Empty, loading, failed and old plan each have their words. At 1440 with the menu open every column is in sight.
+
+## Test
+- `test_t102_…` in `backend/tests/test_material_book.py`, each quantity held against `/api/buying` and `/api/materials`; the file read back with openpyxl.
+- `frontend/src/pages/shortage.test.tsx`; row 17 of piece 2 in `docs/tests.md`.
+
+## Checked by
+written on 24 December 2026; to be read by someone who did not write it
+
+## Questions
+None.
+
+## Built
+
+## Review
