@@ -4,6 +4,7 @@
 # reach into the server, and no key that opens it exists.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+rm -f .git/refs/remotes/origin/live.lock # left when git was killed; only releases fetch here, one at a time
 git fetch --quiet origin +live:refs/remotes/origin/live
 NEW=$(git rev-parse --short=12 origin/live)
 if [ ! -s .git/nexus-begun ]; then # one that was cut off is always finished first

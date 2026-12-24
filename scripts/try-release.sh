@@ -210,8 +210,14 @@ echo 1 >"$NOW/tables"; bad; rm -f .git/nexus-tried; B=$(next b22); go; wants "th
 echo new >"$AWAY/work/added"; B=$(next b23); : >.git/index.lock; echo half >what; echo ne >added; go; wants "files that git left half changed" 0 "$B" "Nexus runs $B"
 echo new >"$AWAY/work/added-too"; B=$(next b231); echo ne >added-too; go; wants "a new file that git left, and no lock" 0 "$B" "Nexus runs $B"
 [ "$(cat added added-too)" = "$(printf 'new\nnew')" ] || { echo "FAILED: half a file stayed"; exit 1; }
+B=$(next b2311); : >.git/HEAD.lock; : >.git/refs/remotes/origin/live.lock; rm scripts/backup.sh; ./scripts/follow.sh >"$NOW/out" 2>&1 && [ "$(runs_now)" = "$B" ] || { echo "FAILED: locks that git left keep the next version out"; cat "$NOW/out"; exit 1; }
+echo "ok: locks that git left, and a file that is missing"
+# Cut off when nobody stood there, and the disk is full since.
+next b2312 >/dev/null; : >"$NOW/apps"; echo "$B 1 1 /saved" >.git/nexus-begun; : >"$NOW/log"; NEXUS_ROOM_MB=999999999 ./scripts/follow.sh >"$NOW/out" 2>&1 || true
+[ "$(runs_now)" = "$B" ] && ! grep -qE "^(build|backup|restore)" "$NOW/log" || { echo "FAILED: nobody answers for want of room"; cat "$NOW/out" "$NOW/log"; exit 1; }
+B=$(git -C "$AWAY/work" rev-parse --short=12 HEAD); go; wants "nobody stood there and the disk was full, and then there is room" 0 "$B" "Nexus runs $B"
 # A bad one whose way back is not at its end, and after it one that cannot be built: neither is backed up every minute.
-next b232 >/dev/null; bad "start b232" "worker b231"; go; C=$(next b233); bad "build b233" "worker b231"; : >"$NOW/all"
+next b232 >/dev/null; bad "start b232" "worker b2312"; go; C=$(next b233); bad "build b233" "worker b2312"; : >"$NOW/all"
 for _ in 1 2 3 4 5 6; do ./scripts/follow.sh >"$NOW/out" 2>&1 || true; cat "$NOW/log" >>"$NOW/all"; : >"$NOW/log"; done
 [ "$(grep -cx backup "$NOW/all")" -le 2 ] && [ "$(serves)" = "$B" ] || { echo "FAILED: $(grep -cx backup "$NOW/all") backups for one that cannot be built"; cat "$NOW/out"; exit 1; }
 bad; go; wants "one that cannot be built, and the worker of the one before comes back late" 1 "$B" "$B is back"
