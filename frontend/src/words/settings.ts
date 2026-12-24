@@ -15,7 +15,7 @@ export const LIST = {
   noneMeans: "Each material that open orders ask for raises alerts and holds orders.",
   noneFits: "No excluded material fits",
   notKnown: "Not known",
-  columns: { code: "Material", name: "Description", why: "Why", since: "Since", orders: "Orders it would hold", back: "Count again" },
+  columns: { code: "Material", name: "Description", why: "Why", since: "Since", orders: "Orders it would hold" },
   /** What the plan in use says of one that no open order asks for. */
   there: { asked: "", idle: "In stock, and no open order asks for it", gone: "Not in the files of this plan. It stays excluded when it comes back." } satisfies Record<ExcludedRow["there"], string>,
   /** Codes that came with this plan (A48). */

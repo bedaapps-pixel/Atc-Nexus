@@ -103,9 +103,9 @@ export const Excluded = ({ whole }: { whole?: boolean }) => <span className="nx-
 export function ExcludedStory({ code, of }: { code: string; /** Left out: only that it is. */ of?: ExcludedBy }) {
   const { format } = useHadi();
   return (
-    <Notice tone="neutral" action={<To href={to.settings(code)}>{EXCLUDED.open}</To>}>
+    <Notice tone="neutral">
       <Excluded whole />{of?.at ? ` since ${format.date(of.at)} by ${of.by}: ${of.why}` : ""}. {of && !of.at ? EXCLUDED.takenBack : CONDITION.excluded.means}
-      {of && ` ${EXCLUDED.wouldHold(of.orders, format.count(of.orders ?? 0, ORDERS))}`}
+      {of && ` ${EXCLUDED.wouldHold(of.orders, format.count(of.orders ?? 0, ORDERS))}`} <To href={to.settings(code)}>{EXCLUDED.open}</To>
     </Notice>
   );
 }

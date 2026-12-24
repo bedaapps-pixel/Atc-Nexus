@@ -1039,6 +1039,23 @@ a.nx-over-bar:hover {
   border-block-end: 1px solid var(--hd-rule);
   overflow-wrap: anywhere;
 }
+/* On a phone each row is a card, and the cards move between the bar and the foot. */
+.hd-beside-main:has(> .nx-cards) > .nx-cards,
+.nx-cards > .nx-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.nx-cards .hd-cards {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+.nx-cards .hd-table-foot {
+  flex: none;
+}
 .nx-since {
   overflow-wrap: anywhere;
 }

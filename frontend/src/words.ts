@@ -115,6 +115,8 @@ export const EXCLUDED = {
   /** Of an order. */
   materials: (n: number) => `${n} ${n === 1 ? "material" : "materials"} excluded`,
   pending: { says: "being judged again", means: "The list of excluded materials was changed. This page still shows the plan as it was before, and shows the new one by itself in a moment." },
+  /** Under those of an order: what is missing of them holds nothing, and is said all the same. */
+  hold: (n: number) => `${n === 1 ? "It holds" : "They hold"} nothing here, whatever is missing.`,
   /** Of one material, after its figures. */
   wouldHold: (orders: number | null, said: string) => (orders === null ? "Whom it would hold if it counted is not known." : orders ? `If it counted, ${said} would wait for it.` : "If it counted, no order would wait for it."),
   takenBack: "It was taken back a moment ago, and the plan is being judged again.",

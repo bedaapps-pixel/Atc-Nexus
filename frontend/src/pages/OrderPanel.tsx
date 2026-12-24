@@ -6,7 +6,7 @@ import { bring, useAnswer, useOpened } from "../hooks";
 import { Code, Excluded, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { isOn } from "../switches";
-import { CONDITION, DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
+import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
@@ -84,8 +84,8 @@ function LeftOut({ data: { order: o, lines }, months }: { data: OrderDetail; mon
   return (
     <p>
       {EXCLUDED.materials(o.leftOut)}{those.length > 0 && ": "}
-      {those.slice(0, 5).map((l, i) => <Fragment key={`${l.code}|${l.uom}`}>{i > 0 && ", "}<To href={to.material(l, months)} or={l.code}>{l.code}</To></Fragment>)}
-      {those.length > 5 && ` and ${those.length - 5} more`}. {CONDITION.excluded.means}
+      {those.slice(0, 5).map((l, i) => <Fragment key={`${l.code}|${l.uom}`}>{i > 0 && "; "}<To href={to.material(l, months)} or={l.code}>{l.code}</To>{!!l.missing && `, ${quantity(l.missing)} ${l.uom} missing`}</Fragment>)}
+      {those.length > 5 && ` and ${those.length - 5} more`}. {EXCLUDED.hold(o.leftOut)}
     </p>
   );
 }

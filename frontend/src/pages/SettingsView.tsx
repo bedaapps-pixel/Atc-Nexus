@@ -80,22 +80,25 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
           </>
         }
         table={
-          <List
-            list={table}
-            answer={{ ...answer, data }}
-            failed="The list of excluded materials could not be read"
-            mayPublish={user.mayPublish}
-            label={LIST.title}
-            toolbar={<>{user.mayPublish && <Button variant="main" onClick={() => view.show(ADD)}>{LIST.add}</Button>}<Bar>{filters}</Bar></>}
-            columns={columnsOf(format, phone, user.mayPublish ? { busy, onBack: (r) => void back([r]) } : undefined)}
-            rows={rows}
-            rowKey={keyOf}
-            noun={MATERIALS}
-            phone="cards"
-            bulk={user.mayPublish && !phone ? (of, clear) => <Button busy={busy} onClick={() => void back(of, clear)}>{BACK.many(format.count(of.length, MATERIALS))}</Button> : undefined}
-            empty={all.length ? <Empty title={LIST.noneFits} action={<Button onClick={() => view.set({ q: null })}>{NO_FILTERS}</Button>} /> : <Empty title={LIST.none}>{LIST.noneMeans}</Empty>}
-            note={LIST.foot}
-          />
+          <div className="nx-cards">
+            <List
+              list={table}
+              answer={{ ...answer, data }}
+              failed="The list of excluded materials could not be read"
+              mayPublish={user.mayPublish}
+              label={LIST.title}
+              toolbar={<>{user.mayPublish && <Button variant="main" onClick={() => view.show(ADD)}>{LIST.add}</Button>}<Bar>{filters}</Bar></>}
+              columns={columnsOf(format, phone, user.mayPublish ? { busy, onBack: (r) => void back([r]) } : undefined)}
+              rows={rows}
+              rowKey={keyOf}
+              noun={MATERIALS}
+              plain={phone}
+              phone="cards"
+              bulk={user.mayPublish && !phone ? (of, clear) => <Button busy={busy} onClick={() => void back(of, clear)}>{BACK.many(format.count(of.length, MATERIALS))}</Button> : undefined}
+              empty={all.length ? <Empty title={LIST.noneFits} action={<Button onClick={() => view.set({ q: null })}>{NO_FILTERS}</Button>} /> : <Empty title={LIST.none}>{LIST.noneMeans}</Empty>}
+              note={LIST.foot}
+            />
+          </div>
         }
         panel={
           adding && data && (
@@ -134,7 +137,7 @@ function columnsOf(format: Format, phone: boolean, change?: { busy: boolean; onB
     { id: "since", header: say.since, kind: "date", value: (r) => r.at, cell: (r) => <span className="nx-two"><span className="nx-day">{format.date(r.at)}</span><small className="hd-note">{r.by}</small></span>, width: 130, ...own },
     { id: "orders", header: say.orders, kind: "number", value: (r) => r.orders, cell: (r) => (r.orders === null ? LIST.notKnown : format.number(r.orders)), width: 150, ...own },
     ...(change
-      ? [{ id: "back", header: say.back, value: () => "", cell: (r: ExcludedRow) => <Button aria-label={`${BACK.button}: ${r.code}`} disabled={change.busy} onClick={() => change.onBack(r)}>{BACK.button}</Button>, width: 130, sortable: false, ...own }]
+      ? [{ id: "back", header: "", value: () => "", cell: (r: ExcludedRow) => <Button aria-label={`${BACK.button}: ${r.code}`} disabled={change.busy} onClick={() => change.onBack(r)}>{BACK.button}</Button>, width: 150, sortable: false, ...own }]
       : []),
   ];
 }
