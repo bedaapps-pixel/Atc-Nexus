@@ -1,4 +1,4 @@
-"""What is kept. A batch is one upload with everything worked out from it; it never changes after it is ready.
+"""What is kept. A batch is one upload with everything worked out from it; no figure of it changes after it is ready.
 
 The rows of a batch are found by (batch, n). `n` is the row's place in its own list, given by the calculation, so the
 whole batch is written in one go and points to itself without looking anything up.
@@ -50,6 +50,10 @@ class Batch(models.Model):
     published_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", null=True)
     published_at = models.DateTimeField(null=True, db_index=True)
     tries = models.PositiveSmallIntegerField(default=0)
+    # The version of the calculation its steps were worked out with (planning/steps.py). 0: before there was one.
+    # −1: the files kept with it cannot be worked out again.
+    rules = models.SmallIntegerField(default=0, db_default=0)
+    begun = models.PositiveSmallIntegerField(default=0, db_default=0)  # how often that was begun and not finished
     problems = models.JSONField(default=list)
     summary = models.JSONField(default=dict)
 
@@ -90,6 +94,26 @@ class Event(models.Model):
     detail = models.JSONField(default=dict)
 
 
+class Note(models.Model):
+    """A reason why an order did not start, or the mark that a message was copied. It belongs to no plan and outlives
+    it: the number of the order, or the supplier, is all that ties it."""
+
+    class Kind(models.TextChoices):
+        REASON = "reason"
+        MESSAGE = "message"
+
+    kind = models.CharField(max_length=8, choices=Kind)
+    about = models.TextField()
+    choice = models.CharField(max_length=20, blank=True)
+    words = models.TextField(blank=True)
+    by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    at = models.DateTimeField(default=timezone.now)
+    version = models.PositiveIntegerField(default=1)  # grows with every change: whoever writes says which one they read
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["kind", "about"], name="one_note")]  # noqa: RUF012
+
+
 def quantity(**more) -> models.DecimalField:
     return models.DecimalField(max_digits=40, decimal_places=20, **more)
 
@@ -97,6 +121,17 @@ def quantity(**more) -> models.DecimalField:
 class Row(models.Model):
     pk = models.CompositePrimaryKey("batch_id", "n")
     batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="+", db_index=False)
+    n = models.PositiveIntegerField()
+
+    class Meta:
+        abstract = True
+
+
+class Loose(Row):
+    """Added after the first release. The database does not hold the tie to the batch: the version before knows nothing
+    of these rows, and must still be able to delete a plan. What it leaves behind is swept away (`jobs.clean_up`)."""
+
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="+", db_index=False, db_constraint=False)
     n = models.PositiveIntegerField()
 
     class Meta:
@@ -121,7 +156,9 @@ class Material(Row):
 
 
 class Order(Row):
-    """`n` is the row of the order in the workbook. Its state and dates wait for the orders page of the next piece."""
+    """`n` is the row of the order in the workbook. `status` is its state by page 12, `step` what it waits for (R020).
+
+    What was added later has its default in the database too, so that the version before can still write a plan."""
 
     ref = models.TextField()
     start = models.DateField(null=True)
@@ -139,6 +176,13 @@ class Order(Row):
     reasons = models.JSONField()
     ready = models.DateField(null=True)
     late_days = models.IntegerField(null=True)
+    step = models.CharField(max_length=8, default="", db_default="")  # empty: not worked out yet
+    alone = models.TextField(default="", db_default="")  # the one answer that frees it (R024); empty: there is none
+    held = models.PositiveIntegerField(default=0, db_default=0)  # how many different answers it waits for
+
+    class Meta:
+        # Looked at every second by the worker, and by each open page every minute: no row of a finished plan is in it.
+        indexes = [models.Index(fields=["batch"], condition=models.Q(step=""), name="order_without_step")]  # noqa: RUF012
 
 
 class Need(Row):
@@ -210,4 +254,36 @@ class Finding(Row):
         indexes = [models.Index(fields=["batch", "kind"])]  # noqa: RUF012
 
 
-BATCH_TABLES = (Take, Need, Receipt, Material, Order, Finding)
+class Part(Loose):
+    """An order and one that makes a part for it (p13)."""
+
+    parent_n = models.PositiveIntegerField()
+    child_n = models.PositiveIntegerField()
+
+
+class Wait(Loose):
+    """One thing that holds an order (R023). What holds a parts order stands once more at each order above it."""
+
+    order_n = models.PositiveIntegerField()
+    via_n = models.PositiveIntegerField()  # the order whose component it is
+    need_n = models.PositiveIntegerField(null=True)
+    kind = models.CharField(max_length=8)
+    key = models.TextField()  # who has to answer: one key is one answer
+    material_n = models.PositiveIntegerField(null=True)
+    receipt_n = models.PositiveIntegerField(null=True)
+    supplier = models.TextField(blank=True)
+    qty = quantity(null=True)
+
+
+class Idle(Loose):
+    """What the stock file holds and no open order asks for in this unit."""
+
+    code = models.TextField()
+    uom = models.TextField()
+    name = models.TextField()
+    on_hand = quantity(null=True)
+    held = quantity(null=True)
+
+
+STEP_TABLES = (Part, Wait, Idle)
+BATCH_TABLES = (*STEP_TABLES, Take, Need, Receipt, Material, Order, Finding)

@@ -22,12 +22,14 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 |---|---|---|
 | `backend/tests/test_acceptance.py` | The calculation and the reading of the files | `python -m pytest` in `backend` |
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
+| `backend/tests/test_steps.py`, `test_steps_store.py` | What an order waits for; where that is kept, also for the plans that are there, with two workers and a stop in the middle | the same |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/e2e/nexus.spec.ts` | The whole, in a browser: 1440 wide, light and dark, a phone, readable by WCAG 2.2 AA | the job `whole` of the checks |
 | `python -m tools.sample FOLDER DATE 1200` | A plant of made-up size: 1,200 materials, long names | in `backend` |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
+| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database | `scripts/try-back.sh`, by itself |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
 ## The scenarios of the specification
@@ -204,7 +206,8 @@ Written with the plan; the last column is filled by whoever walks the row on the
 |---|---|---|
 | A7, A11, A12, A18, A30, A32, A38, A46, A50, A52 | T050 | The state of page 12 has its tests; now also the step and what holds the order |
 | A43 | T051, T065 | New |
-| I02 | T052, T053, T058 | For the new answers and files |
+| C3, C5, A10, I01, I02, I03 | T052 | On what is kept, `test_steps_store.py`: `test_t052_a_new_upload_has_its_steps_page_41_c3`, `test_c5_…`, `test_a10_…`, `test_i01_…`, `test_i02_…`, `test_i03_p5_…` |
+| I02 | T053, T058 | For the new answers and files |
 | A41, A42 | T072 | Shown on Materials |
 | A9, A17, A18, A39, A40 | T053 | In the list of orders |
 | A8, A13, A38, A40, A46 | T054 | In one order |

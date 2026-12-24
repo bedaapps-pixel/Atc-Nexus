@@ -16,6 +16,8 @@ The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس
 
 A release may be cut off anywhere, by a restart or a full disk. A note stands in `.git/nexus-begun` until it is done, and the next minute goes on from there; after the third try the version before comes back.
 
+**The version before must run on the tables of the new one,** because a revert leaves them as they are. So a release only adds: no table or column is taken away or emptied, a new column has its default in the database, and no new tie is held there that the version before does not know. `scripts/try-back.sh` proves it in the job `whole`, with the image of `live` and the new one on one database.
+
 Nothing reaches into the server: it asks, with a key that can only read this one repository. The plan spoke of a key that starts the release from outside; this does the same without a door.
 
 ## The gates before a merge
@@ -86,12 +88,13 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | No room | A release needs 4 GB and changes nothing without them. Images of old versions go by themselves; what Docker keeps of every build is shared with the plant's other applications, so it is cleared by whoever looks after the server: `docker builder prune --filter until=168h` |
 | A backup now | `scripts/backup.sh`, prints where it is |
 | Bring one back | `scripts/restore.sh FILE --yes`. What is there now is backed up first |
-| Go back a version | Revert the commit on `main`. It comes like any other version. How it passes the gates: “The gates before a merge” |
+| Plans without steps after a release | Nothing to do: the worker fills them in, the plan in use first; ten plans of the plant's size took about a minute on the machine where it was built. One that it cannot do stands in `docker compose logs worker` with the reason, and its pages say so until the next upload |
+| Go back a version | Revert the commit on `main`. It comes like any other version. How it passes the gates: “The gates before a merge”. The new tables stay, and the version before runs on them |
 | The old one is wanted back at once | `scripts/server/install.sh --take-away; scripts/server/first-day.sh back` |
 | An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close` |
 
 ## Tried, and not
 
-Tried: the image started, used, backed up, spoilt and restored in the checks; the releases that go wrong, and one that is cut off at each of its steps, played with a stand-in for docker (`scripts/try-release.sh`); requests that are too large, cut off or stop half way (`scripts/try-limits.sh`), and the lines of `compose.traefik.yaml` once by hand behind a Traefik 3.6. On the plant's server, on 24 December: the installation, the backup and its way back, the switch to the new Nexus and back to the old one. **Not tried there yet:** a release that comes by itself, going back from one new version to the one before, a restart, and how fast it opens.
+Tried: the image started, used, backed up, spoilt and restored in the checks; the releases that go wrong, and one that is cut off at each of its steps, played with a stand-in for docker (`scripts/try-release.sh`); the version before on the tables of this one, and this one again (`scripts/try-back.sh`: played on 24 December with real programs and a stand-in for docker; its first run with real images is the job `whole` of its branch); requests that are too large, cut off or stop half way (`scripts/try-limits.sh`), and the lines of `compose.traefik.yaml` once by hand behind a Traefik 3.6. On the plant's server, on 24 December: the installation, the backup and its way back, the switch to the new Nexus and back to the old one. **Not tried there yet:** a release that comes by itself, going back from one new version to the one before, a restart, and how fast it opens.
 
 Open: a flood from many addresses at once is stopped by neither Nexus nor these lines. While one address floods the sign-in, Traefik lets one try a second through for everybody there, and the page then says that Nexus does not answer.
