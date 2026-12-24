@@ -1,0 +1,17 @@
+{
+  "piece": "L003",
+  "name": "Drop the upload asks before it deletes",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T13:28:15.962Z",
+  "log": [
+    {
+      "at": "2026-12-24T13:28:29.322Z",
+      "do": "start",
+      "station": 6
+    }
+  ],
+  "was": [
+    "L002"
+  ]
+}
