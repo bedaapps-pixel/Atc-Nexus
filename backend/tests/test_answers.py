@@ -138,6 +138,7 @@ def asked(monkeypatch):
     """One of each answer, as the pages ask for them."""
     monkeypatch.setattr("django.utils.timezone.localdate", lambda: READ_ON)
     monkeypatch.setattr("planning.notes.timezone", SimpleNamespace(now=lambda: datetime(2026, 12, 3, 7, 5, tzinfo=UTC)))
+    monkeypatch.setattr("planning.overview.SHOWN", 99)  # all its rows and not ten, so that every action is among them
     c = person()
     publish(c, a_bit_of_everything())
 
@@ -171,7 +172,7 @@ def asked(monkeypatch):
         "buying": buying,
         "supplier": {x["key"]: get(f"/api/buying/supplier?key={x['key']}&{plan}") for x in buying["calls"]},
         "toBuy": {f"{x['code']}|{x['uom']}": get(f"/api/buying/material/{x['n']}?{plan}") for x in buying["buy"]},
-        "today": get("/api/today?revision=1"),
+        "overview": get(f"/api/overview?{plan}"),
         "reasons": reasons,
         "copied": copied,
     }
@@ -213,7 +214,6 @@ def seen(a):
         "file": names(x["file"] for x in checks),
         "origin": names(x["origin"] for x in a["buying"]["calls"]),
         "delivery": names(x["kind"] for x in deliveries),
-        "who": names(x["who"] for x in a["today"]["answers"]),
     }
 
 

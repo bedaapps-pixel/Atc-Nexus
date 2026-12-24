@@ -44,11 +44,11 @@ describe("what is not released", () => {
     open("/materials");
     expect(await menu()).toEqual(["Materials", "Data"]);
   });
-  it.each(["/today", "/orders", "/buying", "/orders?view=all&open=P/MO/26001"])("leads from %s to the materials, and asks the server for nothing of it", async (at) => {
+  it.each(["/overview", "/orders", "/buying", "/orders?view=all&open=P/MO/26001"])("leads from %s to the materials, and asks the server for nothing of it", async (at) => {
     const router = open(at);
     await screen.findByRole("table", { name: /materials/i });
     expect(router.state.location.pathname).toBe("/materials");
-    expect(asked.filter((u) => /orders|buying|today/.test(u))).toEqual([]);
+    expect(asked.filter((u) => /orders|buying|overview/.test(u))).toEqual([]);
   });
   it("opens the materials at the start", async () => {
     const router = open("/");
@@ -62,7 +62,7 @@ describe("what is not released", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/materials"));
   });
   it("is not linked to", () => {
-    expect([to.today(), to.orders({ view: "all" }), to.supplier("supplier:A"), to.data(), to.material(MATERIALS[0]!)].map(isOpen)).toEqual([false, false, false, true, true]);
+    expect([to.overview(), to.orders({ view: "all" }), to.supplier("supplier:A"), to.data(), to.material(MATERIALS[0]!)].map(isOpen)).toEqual([false, false, false, true, true]);
     part(<To href={to.order("P/MO/1")} or="P/MO/1">P/MO/1</To>);
     expect(screen.getByText("P/MO/1")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
@@ -81,14 +81,14 @@ describe("what is switched on", () => {
     open("/orders");
     expect(await menu()).toEqual(["Materials", "Data", "Orders"]);
   });
-  it("opens with Today, when there is a plan", async () => {
+  it("opens with Overview, when there is a plan", async () => {
     switchOn("all");
     const router = open("/");
-    expect(await screen.findByRole("table", { name: /What to do first/ })).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/today");
-    expect(await menu()).toEqual(["Materials", "Data", "Today", "Orders", "Buying"]);
+    expect(await screen.findByRole("table", { name: /Critical materials/ })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/overview");
+    expect(await menu()).toEqual(["Materials", "Data", "Overview", "Orders", "Buying"]);
   });
-  it.each([["/today", "What to do first"], ["/orders?view=buy", "Orders"], ["/buying", "Buying"], ["/buying?view=buy", "Buying"], ["/buying?view=hold", "Buying"]])("opens %s", async (at, name) => {
+  it.each([["/overview", "Critical materials"], ["/orders?view=buy", "Orders"], ["/buying", "Buying"], ["/buying?view=buy", "Buying"], ["/buying?view=hold", "Buying"]])("opens %s", async (at, name) => {
     switchOn("all");
     open(at);
     expect(await screen.findByRole("table", { name: new RegExp(name) })).toBeTruthy();
@@ -306,12 +306,14 @@ describe("the made-up plant", () => {
   it("adds up, in each order and between the pages", () => {
     const details = rows.map((r): OrderDetail => plant.one(r.n, 7)!);
     for (const l of details.flatMap((d) => d.lines)) if (l.need !== null && l.stock !== null) expect(l.stock + l.overdue! + l.dated! + l.missing!).toBeCloseTo(l.need, 1);
-    const { calls, buy } = plant.buying(6);
+    const { calls, buy, hold } = plant.buying(6);
     const waits = (key: string) => rows.filter((r) => r.held.some((h) => h.key === key)).length;
     for (const c of calls) expect([c.orders, plant.supplier(c.key, 6)!.orders.length]).toEqual([waits(c.key), waits(c.key)]);
     for (const m of buy) expect(m.orders).toBe(waits(`buy:${m.code}|${m.uom}`));
-    const today = plant.today(6);
-    expect([today.buy, today.call.suppliers, today.check]).toEqual([buy.length, calls.length, steps.check]);
-    expect(today.readiness.reduce((sum, r) => sum + r.orders, 0)).toBe(rows.length);
+    const { orders, pairs, readiness, critical, suppliers } = plant.overview(6, 7);
+    expect([pairs.purchase, pairs.hold, suppliers.count]).toEqual([buy.length, hold.length, calls.filter((c) => c.dates).length]);
+    expect(readiness.reduce((sum, r) => sum + r.orders, 0)).toBe(rows.length);
+    expect([orders.all, orders.ready, orders.short]).toEqual([rows.length, ...["ready", "short"].map((state) => rows.filter((r) => r.status === state).length)]);
+    expect(critical.rows.every((m) => m.actions.length && m.orders)).toBe(true);
   });
 });

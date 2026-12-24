@@ -41,7 +41,7 @@ const address = (page: string, of: object) => {
 };
 
 export const to = {
-  today: (of: { view?: "readiness"; group?: string } = {}) => address("/today", of),
+  overview: (of: { months?: number; group?: string } = {}) => address("/overview", of),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: number) => address("/orders", { view: "all", months, open: ref }),
@@ -51,7 +51,7 @@ export const to = {
   data: () => "/data",
 };
 
-const BEHIND: Record<string, Switch> = { "/today": "today", "/orders": "orders", "/buying": "buying" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/orders": "orders", "/buying": "buying" };
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
   const what = BEHIND[href.split("?")[0]!];

@@ -1,7 +1,7 @@
 /** What answers.ts has to hold: one of each answer, and every name that stands in them. */
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, Step, There, Why, Written } from "../api/orders";
-import type { Answer, Today } from "../api/today";
+import type { Overview } from "../api/overview";
 
 /** Each name of a type once. One that the server never says is missing there, so `tsc` finds it. */
 type Every<Name extends string> = Record<Name, true>;
@@ -20,7 +20,7 @@ export interface Answers {
   supplier: Record<string, SupplierDetail>;
   /** By `code|unit`. */
   toBuy: Record<string, BuyDetail>;
-  today: Today;
+  overview: Overview;
   /** What each reason answers when it is written. */
   reasons: Record<Reason, Written[]>;
   copied: Written[];
@@ -38,6 +38,5 @@ export interface Answers {
     file: Every<Check["file"]>;
     origin: Every<Origin>;
     delivery: Every<Delivery["kind"]>;
-    who: Every<Answer["who"]>;
   };
 }

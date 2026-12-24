@@ -21,7 +21,7 @@ export const VIEWS: { id: string; step?: Step; label: string; means: string; non
   { id: "all", label: "All", means: "Every open order of the period, the earliest start first.", none: "No order is open" },
 ];
 
-/** The five states of page 12, and “No material lines”: the chart of Today and the filter of Orders. */
+/** The five states of page 12, and “No material lines”: the chart of Overview and the filter of Orders. */
 export const STATE: Record<State, { label: string; tone: Tone; means: string }> = {
   data: { label: "Data Issue", tone: "unknown", means: "Something is unknown, or the order counts on a late delivery without a confirmed date" },
   short: { label: "Uncovered Shortage", tone: "danger", means: "Something is covered by neither stock nor an open delivery" },

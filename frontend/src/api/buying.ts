@@ -43,7 +43,7 @@ export interface Call extends Weight {
 }
 export interface ToBuy extends Named, Weight {
   n: number;
-  /** `buy:code|unit`: the key of Orders and Today. The address takes `code|unit`. */
+  /** `buy:code|unit`: the key of Orders. The address takes `code|unit`. */
   key: string;
   /** The quantity of “Buy” on Materials. */
   qty: number;

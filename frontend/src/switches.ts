@@ -8,7 +8,7 @@
 const RELEASED = {
   orders: false,
   buying: false,
-  today: false,
+  overview: false,
   /** The Excel files of the new lists. */
   excel: false,
   /** “If material changed hands”, in the panel of an order. */
