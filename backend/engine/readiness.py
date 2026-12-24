@@ -17,20 +17,23 @@ def judge(
     findings: list[Finding],
 ) -> list[OrderResult]:
     for pool in pools.values():
-        gap = pool.gap_to_control
-        if gap is not None and abs(gap) > TOLERANCE and pool.stock and pool.control is not None:
+        if disagree(pool) and pool.stock and pool.control is not None:
             said = f"deliveries {plain(pool.received)}, stock report {plain(pool.control)}"
             findings.append(Finding("incoming_differs", "stock", pool.stock.row, "", pool.code, said))
         for need in pool.needs:
             need.status, need.reason = judge_line(pool, need)
     children = linked(orders)
-    results = []
-    for o in orders:
-        family = family_of(o, children)
-        own = [n for member in family for n in needs.get(member.row, [])]
-        results.append(_order(o, family, own, inputs.cutoff, findings))
+    families = {o.row: family_of(o, children) for o in orders}
+    asked = {row: [n for m in family for n in needs.get(m.row, [])] for row, family in families.items()}
+    too_late = {o.row for o in orders if o.start and _last(asked[o.row], o.start)}
+    results = [_order(o, families[o.row], asked[o.row], too_late, inputs.cutoff, findings) for o in orders]
     _identify(inputs, results)
     return results
+
+
+def _last(needs: list[Need], start: date) -> bool:
+    """R022: a material that can be used only after this Start, also one of a part that starts later itself."""
+    return any(n.last_usable and n.last_usable > start for n in needs if n.qty > 0)
 
 
 def judge_line(pool: Pool, need: Need) -> tuple[Status, str]:
@@ -58,11 +61,17 @@ def differs(pool: Pool, need: Need) -> bool:
     overdue one, because the missing part may be theirs.
     """
     gap = pool.gap_to_control
-    if gap is None or abs(gap) <= TOLERANCE:
+    if gap is None or not disagree(pool):
         return False
     if gap > 0:
         return bool(need.overdue or need.dated)
     return bool(need.uncovered > 0 or need.late > 0 or need.overdue)
+
+
+def disagree(pool: Pool) -> bool:
+    """The deliveries of this material and the Incoming column of the stock report are not the same quantity."""
+    gap = pool.gap_to_control
+    return gap is not None and abs(gap) > TOLERANCE
 
 
 def linked(orders: list[Order]) -> dict[int, list[Order]]:
@@ -94,7 +103,9 @@ def family_of(order: Order, children: dict[int, list[Order]]) -> list[Order]:
     return out
 
 
-def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findings: list[Finding]) -> OrderResult:
+def _order(
+    o: Order, family: list[Order], needs: list[Need], too_late: set[int], cutoff: date, findings: list[Finding]
+) -> OrderResult:
     """The materials of the order and of the parts that are made for it. Each keeps its own Start."""
     if not o.components:  # C11
         findings.append(Finding("no_components", "orders", o.row, o.ref, detail=o.product))
@@ -103,7 +114,16 @@ def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findi
         return OrderResult(o, Status.DATA, needs, reasons=["no_start"])
     asked = [n for n in needs if n.qty > 0]
     lost = any((not c.category or is_material(c.category)) and m.unread(c) for m in family for c in m.components)
-    if not asked and not lost:
+    parts = [m for m in family if m is not o]
+    empty = [
+        why
+        for why, found in (
+            ("no_components", any(not m.components for m in parts)),
+            ("no_start", any(m.components and m.start is None for m in parts)),
+        )
+        if found
+    ]  # R021: a part of which nobody knows what it needs, or when
+    if not asked and not lost and not empty:
         return OrderResult(o, Status.NONE, needs)
     status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)
     reasons = sorted({n.reason for n in asked if n.status not in (Status.READY, Status.COVERED)})
@@ -111,6 +131,10 @@ def _order(o: Order, family: list[Order], needs: list[Need], cutoff: date, findi
         reasons.append("date_unconfirmed")  # said apart from what is short as well (p12)
     if lost:
         status, reasons = Status.DATA, ["line_unread", *reasons]
+    if empty:
+        status, reasons = Status.DATA, [*empty, *reasons]
+    if status is Status.COVERED and any(m.row in too_late for m in family):
+        status, reasons = Status.LATE, [*reasons, "late"]  # R022, and R018 for a part of which that is true
     r = OrderResult(o, status, needs, reasons=reasons)
     # A date is promised only when every line has one (p12, "Readiness dates").
     if status in (Status.READY, Status.COVERED, Status.LATE):

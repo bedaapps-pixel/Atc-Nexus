@@ -50,5 +50,8 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 Changes 1 and 4 and the two corrections have the owner's yes of 24 December. What was not measured (R022, letting go) is counted on the trial copy with the plant's files before release 1, and told.
 
 ## Built
+`backend/engine/steps.py` (`waits`, `step`, `alone`, `still_needed`, `still_coming`), and R021 and R022 in `engine/readiness.py`. Nothing calls it yet: T052 writes it.
+Differs from the plan: a delivery without a supplier is keyed `po:…` or `transfer:…`, not under `supplier:`, so that no supplier of that name can fall together with it. The pair of starts is looked at between each order and the part made for it, on every level, and an order above takes “late” from a part that is late by R022 (R018).
+Run: 29 tests in `test_steps.py`, one of them on 2,000 made-up plans: an order has something that holds it exactly when page 12 holds it back, no sum moves, shuffled rows give the same steps, every step occurs. All 239 tests of the server passed, none skipped.
 
 ## Review

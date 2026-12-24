@@ -1,0 +1,166 @@
+"""What an order waits for, and whose answer frees it (R020 to R024, R033).
+
+The state of page 12 says how an order stands. This says what to do next: one step for each order, and every answer it
+waits for, its own and those of the orders that make its parts. It reads the plan and changes nothing of it.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from enum import StrEnum
+
+from .model import Need, Order, OrderResult, Plan, Pool, Receipt, Status
+from .readiness import differs, disagree, family_of, linked
+from .rules import OLD_START, STILL_COMING, is_material
+
+
+class Step(StrEnum):
+    """The first of these that is true (R020)."""
+
+    CHECK = "check"
+    BUY = "buy"
+    CONFIRM = "confirm"  # date unconfirmed
+    LATE = "late"
+    WAY = "way"
+    READY = "ready"
+    NONE = "none"
+
+
+class Kind(StrEnum):
+    CHECK = "check"  # something in the files has to be put right
+    START = "start"  # a part starts after the order it is made for
+    BUY = "buy"
+    CONFIRM = "confirm"  # a late delivery needs a new date
+    ADVANCE = "advance"  # a delivery has to come earlier
+
+
+@dataclass(slots=True, frozen=True)
+class Wait:
+    """One thing that holds an order. The same one holds every order above it in its family."""
+
+    kind: Kind
+    key: str  # who has to answer; two waits with one key are settled by one answer
+    via: Order  # the order whose component it is
+    need: Need | None = None
+    receipt: Receipt | None = None
+    qty: Decimal | None = None
+
+
+def supplier_key(r: Receipt) -> str:
+    """One supplier is one call. Without a name it is one for each purchase order, or for each transfer."""
+    if r.supplier:
+        return f"supplier:{r.supplier}"
+    return f"po:{r.po}" if r.po else f"transfer:{r.ref}"
+
+
+def material_key(pool: Pool) -> str:
+    return f"{pool.code}|{pool.uom}"
+
+
+def waits(plan: Plan) -> dict[int, list[Wait]]:
+    """For each order, by its row: what holds it, the parts made for it included (R023)."""
+    orders = [r.order for r in plan.orders]
+    children = linked(orders)
+    families = {o.row: family_of(o, children) for o in orders}
+    needs: dict[int, list[Need]] = defaultdict(list)
+    own: dict[int, list[Wait]] = defaultdict(list)
+    for o in orders:
+        own[o.row] += _order_faults(o)
+    for pool in plan.pools.values():
+        for need in pool.needs:
+            needs[need.order.row].append(need)
+            own[need.order.row] += _line(pool, need)
+    family_needs = {row: [n for m in family for n in needs[m.row]] for row, family in families.items()}
+    starts = {
+        o.row: [_start(part) for part in children.get(o.row, ()) if _clash(o, part, family_needs[part.row])]
+        for o in orders
+    }
+    return {o.row: [w for m in families[o.row] for w in (*own[m.row], *starts[m.row])] for o in orders}
+
+
+def _order_faults(o: Order) -> list[Wait]:
+    def check(why: str) -> list[Wait]:
+        return [Wait(Kind.CHECK, f"data:{why}:{o.ref}", o)]
+
+    if not o.components:
+        return check("no_components")
+    if o.start is None:
+        return check("no_start")
+    if any((not c.category or is_material(c.category)) and o.unread(c) for c in o.components):
+        return check("line_unread")
+    return []
+
+
+def _line(pool: Pool, need: Need) -> list[Wait]:
+    if need.qty <= 0:
+        return []
+    if pool.fault:
+        return [Wait(Kind.CHECK, f"data:{pool.fault}:{material_key(pool)}", need.order, need)]
+    out = [Wait(Kind.CONFIRM, supplier_key(r), need.order, need, r, q) for r, q in need.overdue]
+    if differs(pool, need) or (disagree(pool) and (need.late > 0 or need.uncovered > 0)):
+        # Neither buy nor bring forward on figures that do not agree (C43). A late delivery is asked about all the same.
+        return [Wait(Kind.CHECK, f"data:incoming_differs:{material_key(pool)}", need.order, need), *out]
+    if need.uncovered > 0:
+        out.append(Wait(Kind.BUY, f"buy:{material_key(pool)}", need.order, need, qty=need.uncovered))
+    out += [
+        Wait(Kind.ADVANCE, supplier_key(r), need.order, need, r, q)
+        for r, q in need.dated
+        if r.usable and r.usable > need.start
+    ]
+    return out
+
+
+def _start(part: Order) -> Wait:
+    return Wait(Kind.START, f"data:start:{part.ref}", part)
+
+
+def _clash(order: Order, part: Order, needs: Iterable[Need]) -> bool:
+    """The part starts after its order, and what it is made of is not certain to be there by the Start of the order.
+
+    What a supplier is asked for by the later Start would still come too late here, so no answer of his frees the order.
+    """
+    if not order.start or not part.start or part.start <= order.start:
+        return False
+    return any(
+        n.qty > 0 and n.start > order.start and (n.uncovered > 0 or n.overdue or n.dated_by(order.start) < n.from_dated)
+        for n in needs
+    )
+
+
+def step(result: OrderResult, held: Sequence[Wait]) -> Step:
+    kinds = {w.kind for w in held}
+    for kind, to in (
+        (Kind.CHECK, Step.CHECK),
+        (Kind.BUY, Step.BUY),
+        (Kind.CONFIRM, Step.CONFIRM),
+        (Kind.ADVANCE, Step.LATE),
+        (Kind.START, Step.LATE),
+    ):
+        if kind in kinds:
+            return to
+    return {Status.READY: Step.READY, Status.COVERED: Step.WAY, Status.NONE: Step.NONE}[result.status]
+
+
+def alone(held: Sequence[Wait]) -> str:
+    """The key of the one answer that everything hangs on, or empty (R024).
+
+    A fault frees nothing: what the order waits for after it is put right is not known.
+    """
+    keys = {w.key for w in held}
+    if len(keys) != 1 or any(w.kind in (Kind.CHECK, Kind.START) for w in held):
+        return ""
+    return keys.pop()
+
+
+def still_needed(start: date | None, cutoff: date) -> bool:
+    """R028: a Start more than 30 days before the day of the files."""
+    return start is not None and (cutoff - start).days > OLD_START
+
+
+def still_coming(r: Receipt, cutoff: date) -> bool:
+    """R029: a delivery more than 60 days late. True is the question, not the answer."""
+    return bool(r.overdue and r.scheduled and (cutoff - r.scheduled).days > STILL_COMING)

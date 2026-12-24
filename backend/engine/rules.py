@@ -22,6 +22,9 @@ MAX_MONTHS = 12  # agreed 19 December 2026
 DEFAULT_MONTHS = 6
 STALE_AFTER = 4  # days: files are loaded twice a week (the owner, 23 December 2026)
 
+OLD_START = 30  # days since a Start: is the order still needed? (R028, the owner, 23 December 2026)
+STILL_COMING = 60  # days a delivery is late: is it still coming? (R029, the owner, 23 December 2026)
+
 _RANK = re.compile(r"(\d+)(?:-(\d+))?")
 
 
