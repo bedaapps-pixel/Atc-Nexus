@@ -1,0 +1,36 @@
+{
+  "piece": "L004",
+  "name": "No figure is cut, and a made-up sample in the plant's sizes",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T14:03:59.900Z",
+  "log": [
+    {
+      "at": "2026-12-24T14:04:00.021Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T14:05:48.760Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A made-up sample with the plant's sizes for every change; wider months in the list; the two tables of an opened material hold seven digits and two decimals; the browser test measures every figure that is drawn"
+    },
+    {
+      "at": "2026-12-24T14:05:48.980Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:05:49.027Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S06, and the book p18: Need 212,531.31 was cut by 5.9 px in the panel on 1280, 1440, 1920 and 390, measured on the trial copy; after: none cut in list, panel, opened sum or data page on the four widths, also with −9,999,999.99 put into every figure of the panel (77 px in 80); the panel's tables no longer move sideways on a phone (358 in 358, was 360 in 350). 203 of 203 server, 77 of 77 pages, 10 of 10 browser with the new sample, none skipped"
+    },
+    {
+      "at": "2026-12-24T14:05:49.454Z",
+      "do": "start",
+      "station": 8
+    }
+  ]
+}
