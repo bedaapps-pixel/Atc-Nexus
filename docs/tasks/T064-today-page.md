@@ -42,7 +42,7 @@ None.
 - **The bars** are drawn here on one scale, with the state's name and number beside each; the colours are the tones of the states. The two parts of Data Issue are two steps of its violet, and the link under it carries the mark of its part. Red and amber are too near each other for some eyes (checked with the validator of `dataviz`), so the words carry the meaning.
 - **One Export**, the green one at the top (p18), writes the orders of the chart (`view: readiness`, with the group). The drawing has a second button at the chart; two buttons for one file were not built. It shows with the switch `excel` (T058).
 - **All critical materials**: “Show all 27” puts the rest under the first ten (`all=1` in the address). For that the server knows `GET /api/overview?critical=all`. The drawing led to Shortage Analysis, which lists every material and so not those that were counted.
-- **What stands in full** beside a material is the action Material Explorer names first; one with nothing to do now stands last. A material opens its panel in Material Explorer (the drawing: Material Plan), as T056 has it.
+- **What stands in full** beside a material is the action Material Explorer names first; one with nothing to do now stands last. A material opens Material Plan as in the drawing, and its panel in Material Explorer while the switch `plan` is off (`to.short`).
 - **One month**: `monthsOf` and `Period` in `parts.tsx` know it now, or a link for one month would have opened six.
 - A group in the address that these months do not have stays chosen, and the chart says that it has no order.
 

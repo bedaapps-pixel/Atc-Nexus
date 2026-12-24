@@ -150,8 +150,10 @@ test("opens a material from the keyboard, and Back finds the list as it was", as
   const [first] = await codes();
   await table().getByRole("button", { name: first!, exact: true }).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/materials\?view=all&months=6&open=/);
-  await expect(page.getByRole("complementary").getByRole("heading", { name: first! })).toBeVisible();
+  // As drawn it is Material Plan; where that page is off, the panel of Material Explorer.
+  const planned = await has(page, "Material Plan");
+  await expect(page).toHaveURL(planned ? /\/plan\?months=6&open=/ : /\/materials\?view=all&months=6&open=/);
+  await expect((planned ? page.getByRole("main") : page.getByRole("complementary")).getByRole("heading", { name: first! })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/shortages\?action=purchase$/);
   await expect(page.getByRole("combobox", { name: "Action" })).toHaveValue("purchase");

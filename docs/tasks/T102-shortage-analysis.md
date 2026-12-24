@@ -46,7 +46,7 @@ Chosen, and where it differs from “Calls”:
 - Added to the answer: `fault` of a row, and `lateUnasked`, the materials with a late delivery that no open order asks for. They have no row here; the page says how many Procurement has. With them the pairs of each action are as many as on Overview.
 - The rows come from the server in the order of R035.
 - The page shows the materials that need something; one that has enough is looked up in Material Explorer.
-- A press on a row opens the panel in Material Explorer (`to.material`), not Material Plan as in the drawing. Back finds the list with its filters.
+- A press on a row opens Material Plan as in the drawing, and the panel in Material Explorer while the switch `plan` is off (`to.short`). Back finds the list with its filters.
 - An order has to have both the product group and the SEC item that are chosen.
 - The file, here and of Material Explorer, has four more columns after the months: demand, incoming and shortage of the period, and the closing balance. “Late Delivery” and “QC Hold Review” say 0 where the page does.
 
