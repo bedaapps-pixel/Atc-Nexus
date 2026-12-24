@@ -1,5 +1,5 @@
 # T100 · A file with a missing quantity or unit is refused
-State: planned. After: none. Feature: P002. Rules: R014, R017, R034. Batch: 2.
+State: done. After: none. Feature: P002. Rules: R014, R017, R034. Batch: 2.
 Release: own, with T073 and T052. Book: p8; C1, C27, C28, C46, A40, I04.
 
 ## What
@@ -36,4 +36,7 @@ Page 8 also asks for the owner's word on a new receiving store. Its deliveries a
 On the plant's files of 16 December (trial copy, wiped afterwards): taken, nothing missing in any of the five. 9,231 orders, none with another state; no order without a Start among 9,322, so none of the others would change with it either. The figures are those of `release.md`, mark by mark.
 Run: 345 tests of the server, 88 of the pages and the 12 of the browser on files made anew; ten of the new ones are one for each empty cell. On GitHub the browser test had failed before: the made-up files had lost their line that cannot be read.
 
+Up to 40 problems are said at once, in all files together; what is over that comes with the next upload.
+
 ## Review
+ok: two readers who did not build it, 24 December 2026. The first found two things, both repaired: a plan published before the release with an empty cell would have lost its steps, and a component line without a code was refused, which page 8 does not ask for. The second published 13 such plans with the version before and let this one fill them: figures, findings and states the same, also after going back to each. The same files as a new upload: 12 refused with the right file, row, column, material and order, and the one that only lacks codes taken. Seven faults put in, each noticed. One thing stays: a preview that the version before made of such a file can still be published until it runs out.

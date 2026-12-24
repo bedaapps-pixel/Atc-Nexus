@@ -174,6 +174,12 @@
       "id": "L005-D3",
       "kind": "rule",
       "what": "Which state and which order is shown, as the book has it (p12, p17, p18; C39, C45): the five states of an order in the book's order and no step of their own for unconfirmed dates; critical materials by affected orders, then earliest need; late suppliers by receipt lines"
+    },
+    {
+      "at": "2026-12-24T18:02:55.583Z",
+      "do": "task",
+      "task": "T100",
+      "mark": "e7367a5b1d4e"
     }
   ],
   "was": [

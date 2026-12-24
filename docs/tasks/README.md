@@ -88,7 +88,7 @@ Planned on 24 December 2026, before any code. The owner's yes: the same day, 17:
 | [T102](T102-shortage-analysis.md) | Shortage Analysis | T055, T072 | own (Materials) | C5, C13, C14, C46, A9; p14, p18 (Shortage Analysis), p20 | planned |
 | [T103](T103-day-plan-and-menu.md) | The day of the files and the plan on every page, the menu, and what the app opens on | T059 | 1; opening on Overview with 3 | p17, p18 (navigation) | built, not released |
 | [T073](T073-older-day-is-refused.md) | An older day is always refused | none | own | p5; A45 | done |
-| [T100](T100-missing-quantity-is-refused.md) | A file with a missing quantity or unit is refused | none | own | p8; C1, C27, C28, C46, A40, I04 | planned |
+| [T100](T100-missing-quantity-is-refused.md) | A file with a missing quantity or unit is refused | none | own | p8; C1, C27, C28, C46, A40, I04 | done |
 | [T071](T071-piece-2-whole.md) | Piece 2 as a whole, and its papers | T058, T065, T066, T070, T072, T073, T101, T102, T103 | 4 | Every line named in T050 to T066; p24, p40 | planned |
 
 ## What can be built side by side
