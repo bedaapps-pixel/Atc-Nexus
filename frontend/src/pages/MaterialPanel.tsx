@@ -4,9 +4,9 @@ import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type ActionKind, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useLoad } from "../hooks";
-import { Code, CopyButton, To } from "../parts";
+import { Code, CopyButton, ExcludedStory, To } from "../parts";
 import { quantity } from "../quantity";
-import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
+import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { source } from "../words/buying";
 import { DO, LATE, REASON, doing } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
@@ -29,11 +29,12 @@ interface Props {
   months: number;
   revision: number;
   at: Pressed | null;
+  mayPublish: boolean;
   onStop: (e: ApiError) => void;
   onClose: () => void;
 }
 
-export function MaterialPanel({ n, months, revision, at, onStop, onClose }: Props) {
+export function MaterialPanel({ n, months, revision, at, mayPublish, onStop, onClose }: Props) {
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months}`, () => material(n, revision, months), onStop);
   const error = busy ? null : fault;
   if (!data || error || (busy && fault))
@@ -60,6 +61,7 @@ export function MaterialPanel({ n, months, revision, at, onStop, onClose }: Prop
       <Months m={data} period={months} />
       <Deliveries m={data} period={months} />
       <Needs m={data} period={months} />
+      {mayPublish && !data.excluded && <p><To href={to.exclude(data)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
   );
 }
@@ -148,6 +150,7 @@ function Rows({ of, uom, period }: { of: { key: number; ref: string; sec: string
 /** What is going on, in two sentences. */
 function Story({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
+  if (m.excluded) return <><ExcludedStory code={m.code} of={m.excluded} />{m.fault && <p>{FAULT[m.fault]}</p>}</>;
   if (m.fault && m.conditions.includes("enough")) return <p>No order asks for it through the end of {format.month(m.months[m.months.length - 1]?.first)}. {FAULT[m.fault]}</p>;
   if (m.fault) return <Notice tone="unknown">{FAULT[m.fault]}</Notice>;
   if (m.waiting === null) return <Notice tone="unknown">{UNREAD}</Notice>;
@@ -405,7 +408,7 @@ function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: num
 function Needs({ m, period }: { m: MaterialDetail; period: number }) {
   const { format } = useHadi();
   // Those that MO Readiness shows as held by it.
-  const waits = m.needs.some((n) => ["data", "short", "late"].includes(n.status));
+  const waits = !m.excluded && m.needs.some((n) => ["data", "short", "late"].includes(n.status));
   const narrow = useNarrow();
   const columns: Column<NeedLine>[] = [
     {

@@ -3,13 +3,13 @@
  * where it comes from is what the made-up orders say; here it is only added up, so that a panel, a list and an order
  * say one figure. Like the plant it speaks as the server does: answers.test.ts holds it against materials.ts.
  */
-import type { Action, Condition, IdleMaterials, MaterialDetail, MaterialHead, MaterialRow, NeedLine, ReceiptLine, Served, ShortageRow, Shortages } from "../api/materials";
+import type { Action, Condition, ExcludedBy, IdleMaterials, MaterialDetail, MaterialHead, MaterialRow, NeedLine, ReceiptLine, Served, ShortageRow, Shortages } from "../api/materials";
 import type { OrderRow } from "../api/orders";
 import { wordsOf } from "../search";
 import { CUTOFF, DELIVERIES, differs, lastDay, lateBy, MATERIALS, MONTHS_FROM, monthsFrom, type Brought, type Material, type Plant, round, SUPPLIERS, TWO, usableOn } from "./plant";
 
 const CATEGORY = ["Raw Material / Steel", "Raw Material / Insulation", "Consumables"];
-const IDLE = [
+export const IDLE = [
   { code: "BL-0009", uom: "PC", name: "Bushing, low voltage, 1 kV, 630 A, old pattern", onHand: 34, held: 0 },
   { code: "CW-0180", uom: "KG", name: "Round copper wire, enamelled, 1.80 mm, grade 2", onHand: 412.65, held: 12.5 },
   { code: "PT-0009", uom: "KG", name: "Paint, green, 20 kg", onHand: 0, held: 0 },
@@ -27,10 +27,11 @@ interface Asked {
 export class Stockroom {
   private readonly asked = new Map<Material, Asked[]>();
 
-  constructor(plant: Plant) {
+  /** `excluded`: who excluded each code, for its panel. */
+  constructor(plant: Plant, private readonly excluded: ReadonlyMap<string, ExcludedBy> = new Map()) {
     if (!plant.orders.length) return;
     for (const m of MATERIALS) this.asked.set(m, []);
-    for (const { row, waits } of plant.orders) {
+    for (const { row, waits, left } of plant.orders) {
       if (!row.start) continue; // it is not planned, so nothing is asked for
       plant.one(row.n, 1)!.lines.forEach((l, i) => {
         const m = MATERIALS.find((x) => x.code === l.code);
@@ -43,7 +44,7 @@ export class Stockroom {
             n: row.n * 10 + i, order: row.ref, orderN: row.n, start: row.start!, sec: row.sec, product: row.product, qty: l.need,
             fromStock: known ? l.stock : null, fromOverdue: known ? l.overdue : null, fromDated: known ? l.dated : null, uncovered: known ? l.missing : null, gapAtStart, lastUsable: l.last,
           },
-          takes: waits.filter((w) => w.delivery && w.material === m && w.via === row.ref).map((w) => ({ of: w.delivery!, qty: w.qty })),
+          takes: [...waits, ...left].filter((w) => w.delivery && w.material === m && w.via === row.ref).map((w) => ({ of: w.delivery!, qty: w.qty })),
         });
       });
     }
@@ -53,7 +54,7 @@ export class Stockroom {
   detail = (n: number, months: number): MaterialDetail | null => (this.asked.size && MATERIALS[n - 1] ? this.of(MATERIALS[n - 1]!, months).detail : null);
 
   idle(text: string): Omit<IdleMaterials, "revision"> {
-    const rows = IDLE.filter((m) => wordsOf(text)(m.code, m.name));
+    const rows = IDLE.filter((m) => wordsOf(text)(m.code, m.name)).map((m) => ({ ...m, excluded: this.excluded.has(m.code) }));
     return { total: rows.length, rows };
   }
 
@@ -61,7 +62,7 @@ export class Stockroom {
     const pair = (a: Asked) => JSON.stringify([a.row.group, a.row.sec]);
     const of = [...this.asked.keys()].map((m) => this.of(m, months));
     const pairs = [...new Set(of.flatMap((x) => x.needs.map(pair)))].sort();
-    const lates = new Set(DELIVERIES.filter((d) => lateBy(d) && d.material.fault !== "unit").map((d) => d.material.n));
+    const lates = new Set(DELIVERIES.filter((d) => lateBy(d) && !this.excluded.has(d.material.code) && d.material.fault !== "unit").map((d) => d.material.n));
     const rows = of.map(({ row, needs }): ShortageRow => {
       const { n, code, uom, name, conditions, shortFrom, waiting, onHand, held, opening, older, first, category, credit } = row;
       const actions = toDo(row, MATERIALS[n - 1]!, lates.has(n));
@@ -114,7 +115,8 @@ export class Stockroom {
     const buy = known && !differs(m) ? total(needs, (a) => a.line.uncovered!) : 0;
     const conditions: Condition[] = !known ? ["check"] : lowest! < 0 ? ["short"] : late && lowest! < late ? ["risk"] : used || slow ? ["wait"] : [];
     if (differs(m) || blind) conditions.push("check");
-    const actions: Action[] = [
+    const by = this.excluded.get(m.code) ?? null;
+    const actions: Action[] = by ? [] : [
       ...(m.fault || blind ? [{ kind: "check" as const, qty: null }] : []),
       ...(known && late ? [{ kind: "confirm" as const, qty: used }] : []),
       ...(slow ? [{ kind: "advance" as const, qty: slow }] : []),
@@ -133,9 +135,9 @@ export class Stockroom {
         : (["ready", "stock"] as const);
       return { ...line, status, reason };
     });
-    const affected = lined.filter((n) => ["data", "short", "late"].includes(n.status));
+    const affected = by ? [] : lined.filter((n) => ["data", "short", "late"].includes(n.status));
     const head: MaterialHead = {
-      n: m.n, code: m.code, uom: m.uom, name: m.name, conditions: conditions.length ? conditions : ["enough"], actions, shortFrom: said.find((l) => (l.closing ?? 0) < 0)?.first ?? null, waiting: blind ? null : affected.length,
+      n: m.n, code: m.code, uom: m.uom, name: m.name, conditions: by ? ["excluded"] : conditions.length ? conditions : ["enough"], actions, shortFrom: by ? null : (said.find((l) => (l.closing ?? 0) < 0)?.first ?? null), waiting: blind && !by ? null : affected.length,
       onHand: opening === null ? null : round(opening + m.held), held: opening === null ? null : m.held, opening, older: blind ? null : lines[0]!.backlog, first: affected[0]?.start ?? null,
     };
     const row: MaterialRow = {
@@ -158,7 +160,7 @@ export class Stockroom {
     });
     const old = needs.filter((a) => a.row.start! < MONTHS_FROM);
     const detail: MaterialDetail = {
-      ...head, fault: differs(m) ? "" : m.fault, unread: blind ? 1 : 0, disputed: differs(m), control: differs(m) ? TWO.stockReport : opening === null ? null : round(receipts.reduce((s, r) => s + r.qty!, 0)),
+      ...head, excluded: by, fault: differs(m) ? "" : m.fault, unread: blind ? 1 : 0, disputed: differs(m), control: differs(m) ? TWO.stockReport : opening === null ? null : round(receipts.reduce((s, r) => s + r.qty!, 0)),
       received: round(receipts.filter((r) => r.counted).reduce((s, r) => s + r.qty!, 0)), lowest: blind ? null : lowest, months: said,
       olderDemand: [...new Set(old.map((a) => monthOf(a.row.start!)))].map((month) => {
         const of = old.filter((a) => monthOf(a.row.start!) === month);
@@ -172,6 +174,7 @@ export class Stockroom {
 /** The same actions as Procurement names them, in the order of page 14. */
 function toDo(row: MaterialRow, m: Material, late: boolean): ShortageRow["actions"] {
   const qty = (kind: Action["kind"]) => row.actions.find((a) => a.kind === kind)?.qty;
+  if (row.conditions.includes("excluded")) return [];
   const fault = m.fault && !differs(m);
   const all = { purchase: qty("buy"), expedite: qty("advance"), late: qty("confirm") ?? (late ? (fault ? null : 0) : undefined), hold: qty("hold") };
   return [

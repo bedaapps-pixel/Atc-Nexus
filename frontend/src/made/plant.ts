@@ -155,6 +155,8 @@ const inTurn = (waits: Wait[]) => [...waits].sort((a, b) => TURN.indexOf(a.kind)
 interface Made {
   row: OrderRow;
   waits: Wait[];
+  /** What it would wait for as well, if none of its materials were excluded. */
+  left: Wait[];
   parts: Made[];
 }
 
@@ -184,14 +186,20 @@ const STATE_OF: Record<Kind, State> = { check: "data", confirm: "data", buy: "sh
 export interface Size {
   /** Every so many orders one that waits, or is ready. */
   only?: "one" | "none" | "ready";
+  /** The codes of the materials that are excluded. */
+  excluded?: ReadonlySet<string>;
 }
 export class Plant {
   readonly orders: Made[];
   readonly notes = new Map<string, Written>();
+  readonly excluded: ReadonlySet<string>;
 
-  constructor({ only }: Size = {}) {
+  constructor({ only, excluded = new Set() }: Size = {}) {
+    this.excluded = excluded;
     const all = this.make();
-    const alone = all.find((o) => o.row.why === "date_unconfirmed" && !o.parts.length && o.row.alone)!;
+    this.orders = all;
+    this.count();
+    const alone = all.find((o) => [...o.waits, ...o.left].some((w) => w.kind === "confirm") && o.waits.length + o.left.length === 1 && !o.parts.length)!;
     this.orders = only === "none" ? [] : only === "one" ? [alone] : only === "ready" ? all.filter((o) => o.row.status === "ready") : all;
     if (only === "none" || only === "one") return;
     const ready = this.orders.filter((o) => o.row.status === "ready" && o.row.passed !== null).map((o) => o.row.ref);
@@ -266,10 +274,22 @@ export class Plant {
         qty: i === 60 ? null : 1 + roll(4), uom: "Units", state: ["Confirmed", "Confirmed", "Confirmed", "In Progress", "To Close"][roll(5)]!,
         soLine: `S0${5100 + i}-1`, secFrom: sec ? "direct" : i % 2 ? "ambiguous" : "unassigned", parentN: null, note: null,
       } as unknown as OrderRow;
-      out.push({ row, waits: inTurn(waits), parts });
+      out.push({ row, waits: inTurn(waits), left: [], parts });
+    }
+    for (const o of out) {
+      const out = (w: Wait) => !!w.material && this.excluded.has(w.material.code);
+      [o.left, o.waits] = [o.waits.filter(out), o.waits.filter((w) => !out(w))];
     }
     for (const o of out) o.row = { ...o.row, ...this.judge(o, out.indexOf(o)) };
     return out.sort((a, b) => (a.row.start ?? "9999").localeCompare(b.row.start ?? "9999"));
+  }
+  /** How many of its materials are excluded; and an order whose materials all are has none that count (R043). */
+  private count() {
+    for (const o of this.orders) {
+      const lines = this.lines(o);
+      o.row.leftOut = new Set(lines.filter((l) => l.excluded).map((l) => l.code)).size;
+      if (o.row.leftOut && lines.every((l) => l.excluded)) o.row = { ...o.row, status: "none", why: "left_out", ready: null, lateDays: null };
+    }
   }
 
   private judge({ row, waits }: Made, i: number): Partial<OrderRow> {
@@ -345,36 +365,38 @@ export class Plant {
   private lines(o: Made): OrderLine[] {
     // Without a Start its components are not kept with the plan.
     if (o.waits.some((w) => w.cause === "no_components") || !o.row.start || o.row.why === "no_material") return [];
-    const nothing = { need: 0, stock: 0, overdue: 0, dated: 0, late: 0, missing: 0, last: null, noDay: false, holds: false, check: null };
+    const nothing = { need: 0, stock: 0, overdue: 0, dated: 0, late: 0, missing: 0, last: null, noDay: false, holds: false, excluded: false, check: null };
+    const all = [...o.waits, ...o.left];
     if (o.row.why === "zero") return [{ code: MATERIALS[0]!.code, name: MATERIALS[0]!.name, uom: MATERIALS[0]!.uom, via: "", ...nothing }];
     const by = new Map<string, Wait[]>();
-    for (const w of o.waits) if (w.material) by.set(`${w.via} ${w.material.n}`, [...(by.get(`${w.via} ${w.material.n}`) ?? []), w]);
+    for (const w of all) if (w.material) by.set(`${w.via} ${w.material.n}`, [...(by.get(`${w.via} ${w.material.n}`) ?? []), w]);
     const held = [...by.values()].map((waits): OrderLine => {
       const m = waits[0]!.material!;
       const sum = (kind: Kind) => round(waits.filter((w) => w.kind === kind).reduce((s, w) => s + w.qty, 0));
       const via = waits[0]!.via === o.row.ref ? "" : waits[0]!.via;
-      const base = { code: m.code, name: m.name, uom: m.uom, via, holds: true };
+      const excluded = this.excluded.has(m.code);
+      const base = { code: m.code, name: m.name, uom: m.uom, via, holds: !excluded, excluded };
       const fault = waits.find((w) => w.kind === "check");
       // Where the two reports differ the shares are known all the same.
-      if (fault && !differs(m)) return { ...base, need: fault.qty, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, check: this.check(fault, o) };
-      if (fault) return { ...base, need: fault.qty, stock: 0, overdue: 0, dated: 0, late: 0, missing: fault.qty, last: null, noDay: true, check: this.check(fault, o) };
+      if (fault && !differs(m)) return { ...base, need: fault.qty, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: !excluded, check: excluded ? null : this.check(fault, o) };
+      if (fault) return { ...base, need: fault.qty, stock: 0, overdue: 0, dated: 0, late: 0, missing: fault.qty, last: null, noDay: !excluded, check: excluded ? null : this.check(fault, o) };
       const [overdue, dated, missing] = [sum("confirm"), sum("advance"), sum("buy")];
       const stock = m.uom === "PC" ? o.row.n % 3 : (o.row.n % 5) * 2.5;
       const last = waits.map((w) => w.delivery && !lateBy(w.delivery) && usableOn(w.delivery.due)).filter(Boolean).at(-1);
-      return { ...base, need: round(stock + overdue + dated + missing), stock, overdue, dated, late: dated, missing, last: last || null, noDay: overdue > 0 || missing > 0, check: null };
+      return { ...base, need: round(stock + overdue + dated + missing), stock, overdue, dated, late: dated, missing, last: last || null, noDay: !excluded && (overdue > 0 || missing > 0), check: null };
     });
     const unread = o.waits.filter((w) => w.cause === "line_unread").map((w): OrderLine => ({
       code: "", name: UNREAD, uom: "", via: w.via === o.row.ref ? "" : w.via,
-      need: null, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, check: this.check(w, o),
+      need: null, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, excluded: false, check: this.check(w, o),
     }));
-    const free = MATERIALS.filter((m) => !m.fault && !o.waits.some((w) => w.material === m) && m.code !== "PW-0001").filter((m) => (m.n + o.row.n) % 7 === 0);
+    const free = MATERIALS.filter((m) => !m.fault && !all.some((w) => w.material === m) && m.code !== "PW-0001").filter((m) => (m.n + o.row.n) % 7 === 0);
     return [
       ...held,
       ...unread,
       ...free.map((m): OrderLine => {
         const need = m.uom === "PC" ? 4 : 27.35;
         const dated = o.row.status === "covered" ? 2 : 0;
-        return { ...nothing, code: m.code, name: m.name, uom: m.uom, via: "", need, stock: round(need - dated), dated, last: dated ? o.row.ready : null };
+        return { ...nothing, code: m.code, name: m.name, uom: m.uom, via: "", excluded: this.excluded.has(m.code), need, stock: round(need - dated), dated, last: dated ? o.row.ready : null };
       }),
     ];
   }
@@ -407,7 +429,7 @@ export class Plant {
     const r = o.row;
     const order: OrderHead = {
       n: r.n, ref: r.ref, start: r.start, passed: r.passed, old: r.old, product: r.product, sec: r.sec, secFrom: r.secFrom, group: r.group, qty: r.qty, uom: r.uom, state: r.state,
-      soLine: r.soLine, status: r.status, unconfirmed: r.unconfirmed, why: r.why, ready: r.ready, lateDays: r.lateDays, alone: r.alone,
+      soLine: r.soLine, status: r.status, unconfirmed: r.unconfirmed, why: r.why, leftOut: r.leftOut, ready: r.ready, lateDays: r.lateDays, alone: r.alone,
     };
     return {
       order, todo: keys.flatMap((k) => todo.filter((t) => t.key === k)), lines: this.lines(o),
@@ -432,7 +454,7 @@ export class Plant {
     return this.in(months).flatMap((o) => o.waits.filter((w) => w.delivery === d && w.via === o.row.ref).map((w) => ({ ref: o.row.ref, qty: w.qty, start: o.row.start })));
   }
   private kindOf(d: Brought, months: number): Delivery["kind"] {
-    const days = lateBy(d);
+    const days = this.excluded.has(d.material.code) ? 0 : lateBy(d);
     return days > 60 ? "still" : days ? "date" : this.needed(d, months).length ? "earlier" : "other";
   }
   private also(o: Made, key: string): Waiting["also"] {
@@ -452,7 +474,7 @@ export class Plant {
       const { orders, ordersForLate, throughParts, frees, first } = this.asked(key, months);
       return {
         key, supplier: nameOf(of[0]!), country: s.country, origin: s.origin, dates: count("still", "date"), still: count("still"), earlier: count("earlier"), others: count("other"),
-        oldest: Math.max(...of.map(lateBy)) || null, orders, ordersForLate, throughParts, frees, first, copied: mark ? { at: mark.at, by: mark.by, version: mark.version } : null,
+        oldest: Math.max(0, ...of.filter((d) => !this.excluded.has(d.material.code)).map(lateBy)) || null, orders, ordersForLate, throughParts, frees, first, copied: mark ? { at: mark.at, by: mark.by, version: mark.version } : null,
         pos: [...new Set(asked.map((d) => d.po).filter(Boolean))], materials: [...new Set(asked.map((d) => d.material))].map(({ code, uom, name }) => ({ code, uom, name })),
       };
     });
@@ -530,7 +552,7 @@ export class Plant {
         const serves = [...waits.map(({ ref, qty }) => ({ ref, qty, waits: true })), ...(inTime ? [{ ref: inTime.row.ref, qty: Math.min(2, d.extra), waits: false }] : [])];
         return {
           transfer: d.transfer, po: d.po, row: d.row, material: d.material.code, name: d.material.name, uom: d.material.uom, open: round(needed + d.extra), needed: d.material.fault && !differs(d.material) ? null : needed, due: d.due,
-          days: lateBy(d) || null, usable: lateBy(d) ? null : usableOn(d.due), target, daysEarlier: target && !lateBy(d) ? daysBetween(target, d.due) : null, kind, passed: kind === "earlier" && d.due <= TODAY, check: differs(d.material) ? TWO : null, serves,
+          days: lateBy(d) || null, usable: lateBy(d) ? null : usableOn(d.due), target, daysEarlier: target && !lateBy(d) ? daysBetween(target, d.due) : null, kind, excluded: this.excluded.has(d.material.code), passed: kind === "earlier" && d.due <= TODAY, check: differs(d.material) ? TWO : null, serves,
         };
       })
       .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || Number(!a.needed) - Number(!b.needed) || a.due.localeCompare(b.due));

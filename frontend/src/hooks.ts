@@ -1,7 +1,10 @@
 import { emptyState, useStored, type TableState } from "hadi-ui";
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ApiError } from "./api/call";
+
+/** Which writing of the plan the pages show (`Data.written`). When it is another one, all that they have read is read again. */
+export const Written = createContext(0);
 
 export interface Loaded<T> {
   data: T | null;
@@ -16,7 +19,7 @@ export interface Loaded<T> {
 export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (e: ApiError) => void): Loaded<T> {
   const [state, setState] = useState<{ data: T | null; error: ApiError | null; of: string; key: string | null }>({ data: null, error: null, of: "", key: null });
   const [turn, setTurn] = useState(0);
-  const wanted = `${turn} ${key}`;
+  const wanted = `${turn} ${use(Written)} ${key}`;
   const start = useEffectEvent(read);
   const stop = useEffectEvent(onStop);
   useEffect(() => {

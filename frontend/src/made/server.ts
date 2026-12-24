@@ -4,10 +4,12 @@
  */
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
+import type { Key } from "../api/excluded";
 import type { Reason, There } from "../api/orders";
 import { answers } from "./answers";
 import { found } from "./find";
 import { Hands } from "./hands";
+import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import { Stockroom } from "./stock";
 
@@ -25,6 +27,8 @@ export const SCENES = {
   changed: "Somebody else wrote a reason just before: 409 changed, once",
   failed: "The server fails at every list and panel",
   slow: "Every answer takes two seconds",
+  excluded: "Two materials are excluded, one of them in no file of this plan any more",
+  another: "Somebody else excludes a material just before: 409 changed, once",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -33,7 +37,29 @@ export type Scene = keyof typeof SCENES;
 /** A `fetch` that answers from a made-up plant. Each one has its own, and remembers what was written. */
 export function pretend(...scenes: Scene[]): typeof fetch {
   const is = (s: Scene) => scenes.includes(s);
-  const plant = new Plant({ only: is("one") ? "one" : is("empty") ? "none" : is("calm") ? "ready" : undefined });
+  const size = { only: is("one") ? "one" : is("empty") ? "none" : is("calm") ? "ready" : undefined } as const;
+  const leftOut = new LeftOut(size);
+  if (is("excluded")) {
+    leftOut.byAnother({ code: "ZZ-0001", uom: "PC", why: "Left over from an old job", by: "Ann Planner", at: "2026-11-03T08:00:00Z" });
+    leftOut.byAnother({ code: "FB-1660", uom: "PC", why: "Bought by the workshop itself", by: "Omar Planner", at: "2026-12-21T08:00:00Z" });
+  }
+  /** The plant as it is judged with the list. */
+  const judge = (notes?: Plant["notes"]) => {
+    const out = leftOut.codes();
+    const plant = new Plant({ ...size, excluded: new Set(out.keys()) });
+    for (const [about, note] of notes ?? []) plant.notes.set(about, note);
+    return { plant, stock: new Stockroom(plant, out), hands: new Hands(plant), excluded: [...out.keys()].filter((code) => MATERIALS.some((m) => m.code === code)).length };
+  };
+  let { plant, stock, hands, excluded } = judge();
+  /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
+  let written = 1;
+  let due: number | null = null;
+  const work = () => {
+    if (due === null || Date.now() < due) return;
+    ({ plant, stock, hands, excluded } = judge(plant.notes));
+    due = null;
+    written++;
+  };
   const user = { fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
@@ -46,13 +72,11 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     id: 3, state: "published", cutoff: CUTOFF, uploadedBy: "Ann Planner", uploadedAt: `${CUTOFF}T06:00:00Z`, publishedBy: "Ann Planner", publishedAt: `${CUTOFF}T06:05:00Z`, until: null, inUse: true, problems: [],
     summary: { orders: plant.orders.length, materials: MATERIALS.length, conditions: { short: 9, risk: 4, wait: 3, check: 3, enough: 6 }, findings: { incoming_differs: 1, no_components: 3, no_start: 1 }, against: null },
   };
-  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: null, published: is("noplan") ? [] : [batch], working: true });
-
-  const stock = new Stockroom(plant);
-  const hands = new Hands(plant);
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", excluded });
 
   /** What was asked, and the answer: a status with a body. */
-  const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>): [number, unknown] => {
+  const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
+    work();
     const say = (status: number, code: string, message: string, more = {}): [number, unknown] => [status, { code, message, ...more }];
     /** In the words of the server. */
     const refuse = (what: keyof typeof answers.refusals): [number, unknown] => [answers.refusals[what].status, answers.refusals[what].body];
@@ -60,13 +84,30 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/me") return [200, { csrf: "made", user: signedIn ? user : null }];
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", user: signedIn ? user : null }];
     if (path === "/api/data") return [200, data()];
-    if (path === "/api/revision") return [200, { revision, today, steps: is("never") ? "never" : is("pending") ? "pending" : "ready" }];
+    if (path === "/api/revision") return [200, { revision, today, steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
     if (path === "/api/findings") return [200, { total: 0, rows: [] }];
+
+    if (path.startsWith("/api/excluded") && !path.endsWith(".xlsx")) {
+      if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again.");
+      if (path === "/api/excluded" && !("codes" in body)) return [200, leftOut.list()];
+      if (is("reads")) return leftOut.refuse("not_allowed");
+      if (path === "/api/excluded/find") return leftOut.find(ask.get("text") ?? "", ask.get("category") ?? "");
+      const codes = body.codes as Key[];
+      if (path === "/api/excluded/look") return leftOut.look(codes);
+      if (is("another") && !refused) {
+        refused = true;
+        leftOut.byAnother({ code: "GN-0080", uom: "M", why: "Always in the store", by: "Omar Planner", at: `${TODAY}T09:00:00Z` });
+      }
+      const done = path === "/api/excluded" ? leftOut.exclude(codes, String(body.why), Number(body.version), user.fullName) : leftOut.back(codes, Number(body.version));
+      if (done[0] === 200) due = Date.now() + 1000;
+      return done;
+    }
 
     // Everything from here on speaks of one plan.
     const said = Number(ask.get("revision") ?? body.revision ?? revision);
     if (is("stale") && ++lists === 3) revision++;
     if (said !== revision) return refuse("stale");
+    if (seen !== undefined && Number(seen) !== written) return refuse("stale");
     if (path.endsWith(".xlsx")) return [200, body];
     const n = Number(path.split("/").at(-1));
     if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(months) }];
@@ -118,7 +159,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const url = new URL(String(input), "http://made");
     const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
     if (is("slow")) await new Promise((r) => setTimeout(r, 2000));
-    const [status, said] = answer(url.pathname, url.searchParams, body);
+    const [status, said] = answer(url.pathname, url.searchParams, body, (init?.headers as Record<string, string> | undefined)?.["Nexus-Written"]);
     // A file holds what was asked for, in place of an Excel sheet.
     const file = status === 200 && url.pathname.endsWith(".xlsx");
     return new Response(JSON.stringify(said), { status, headers: file ? { "Content-Disposition": `attachment; filename="Made up ${url.pathname.split("/").at(-1)}"` } : {} });

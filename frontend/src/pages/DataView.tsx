@@ -6,7 +6,7 @@ import { get, type ApiError } from "../api/call";
 import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Data, type Finding } from "../api/data";
 import type { User } from "../api/session";
 import { useAct, useLoad } from "../hooks";
-import { PlanLine } from "../parts";
+import { Excluded, PlanLine } from "../parts";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 
 interface Props {
@@ -279,6 +279,7 @@ function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b
           Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
         </p>
       )}
+      {!!b.summary.excluded && <p>{format.count(b.summary.excluded, MATERIALS)} excluded, and in none of these lines.</p>}
       <Facts
         items={Object.entries(ROLE).map(([role, label]) => {
           const f = b.files?.find((f) => f.role === role);
@@ -329,7 +330,7 @@ function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onS
       id: "of",
       header: whose,
       value: (f) => [f.ref, f.code].filter(Boolean).join(", "),
-      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}</span>,
+      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}{f.excluded && <span className="hd-note"><Excluded /></span>}</span>,
       width: 141,
       filterable: false,
     },

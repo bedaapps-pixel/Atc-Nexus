@@ -15,12 +15,28 @@ export class ApiError extends Error {
 let csrf = "";
 /** Every change is sent with it. The answers about who is signed in bring a new one. */
 export const token = (next: string) => void (csrf = next);
+
+/** The header of the server's `web.WRITTEN`. */
+const WRITTEN = "Nexus-Written";
+let written: number | null = null;
+/**
+ * Which writing of the plan in use the pages show: a plan is written again when it is judged again, and keeps its number.
+ * What is asked of the plan is sent with it, so that no page puts figures of two writings side by side: the server then
+ * answers `stale`, as it does for another plan.
+ */
+export const showing = (now: number) => {
+  if (now !== written) forget();
+  written = now;
+};
+const ofThePlan = (url: string) => written !== null && (url.includes("revision=") || url.endsWith(".xlsx"));
+
 const NO_ANSWER = "Nexus does not answer. Check the connection, then try again.";
 
 async function call(url: string, init: RequestInit = {}): Promise<Response> {
   let r: Response;
   try {
-    r = await fetch(url, { credentials: "same-origin", ...init });
+    const headers = ofThePlan(url) ? { ...init.headers, [WRITTEN]: String(written) } : init.headers;
+    r = await fetch(url, { credentials: "same-origin", ...init, headers });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new ApiError("offline", NO_ANSWER);

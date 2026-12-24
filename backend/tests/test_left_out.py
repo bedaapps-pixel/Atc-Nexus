@@ -563,6 +563,12 @@ def test_t083_every_excel_file_says_what_is_excluded_and_only_then(c):
     assert [(x["Material Code"], x["Why"], x["By"], x["Orders It Would Hold"], x["In the Plan"]) for x in listed] == [
         ("FB-1700", "Bought by the workshop", "Pat", 5, "Asked for")
     ]
+    # As the page shows them: only those that say what was searched for, in their code, name, reason or person.
+    for text, found in (("workshop pat", 1), ("fb-17", 1), ("elsewhere", 0)):
+        listed, notes = book(c, "excluded", text=text)
+        assert (len(listed), notes["Shown"]) == (found, f"“{text}”")
+    refused = post(c, "/api/excluded.xlsx", revision=Site.objects.get().revision, text=["x"])
+    assert (refused.status_code, refused.json()["code"]) == (400, "bad_request")
     back(c, BOLT)
     assert {name: said(book(c, name, **asked())) for name, asked in every.items()} == {
         k: said(v) for k, v in before.items()

@@ -63,4 +63,5 @@ export const exclude = (codes: Key[], why: string, version: number) => post<Excl
 export const countAgain = (codes: Key[], version: number) => post<ExcludedList>("/api/excluded/back", { codes: keys(codes), version });
 /** After a refusal with `changed`: the list as it is now. */
 export const listThere = (e: ApiError): ExcludedList | undefined => (e.body as { list?: ExcludedList }).list;
-export const excludedExcel = (revision: number) => download("/api/excluded.xlsx", { revision }, "Nexus Excluded Materials.xlsx");
+/** `text`: only those that say it in their code, description or reason, or whose name of the person does. */
+export const excludedExcel = (revision: number, text: string) => download("/api/excluded.xlsx", { revision, text }, "Nexus Excluded Materials.xlsx");

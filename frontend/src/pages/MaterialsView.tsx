@@ -1,13 +1,14 @@
 import { Button, Empty, Facts, SearchInput, Select, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
+import { to } from "../addresses";
 import { idleMaterials, keyOf, materials, materialsExcel, type ActionKind, type Condition, type IdleMaterial, type MaterialRow } from "../api/materials";
 import { useAnswer, useList, useTable, useView } from "../hooks";
-import { Bar, Code, CopyButton, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Period, To, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
-import { HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
+import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { MaterialPanel, partOf } from "./MaterialPanel";
 
@@ -145,10 +146,10 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
       panel={
         open &&
         (unasked && !opened ? (
-          <Unasked of={unasked} onClose={close} />
+          <Unasked of={unasked} mayPublish={user.mayPublish} onClose={close} />
         ) : data && !busy && !error ? (
           opened ? (
-            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} months={months} revision={data.revision} at={partOf(part)} onStop={onStop} onClose={close} />
+            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} months={months} revision={data.revision} at={partOf(part)} mayPublish={user.mayPublish} onStop={onStop} onClose={close} />
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
               <p>{open.split("|")[0]} is not in the plan in use. No open order asks for it.</p>
@@ -161,12 +162,13 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
 }
 
 /** Nothing was worked out for it, so there is nothing more to say than what the files do. */
-function Unasked({ of: m, onClose }: { of: IdleMaterial; onClose: () => void }) {
+function Unasked({ of: m, mayPublish, onClose }: { of: IdleMaterial; mayPublish: boolean; onClose: () => void }) {
   return (
     <SidePanel title={m.code} sub={<Code>{m.name}</Code>} onClose={onClose} panelKey={keyOf(m)}>
       <Status tone="neutral">{IDLE.label}</Status>
       <p>{IDLE.means}</p>
       <Facts items={[{ label: `On hand, in ${m.uom}`, value: quantity(m.onHand) }, { label: "On quality hold", value: quantity(m.held) }]} />
+      {m.excluded ? <ExcludedStory code={m.code} /> : mayPublish && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
   );
 }
@@ -193,7 +195,7 @@ const codeColumn = <T extends { code: string }>(phone: boolean, narrow: boolean,
   pinned: true,
   filterable: false,
 });
-const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) => string): Column<T> => ({
+const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) => ReactNode): Column<T> => ({
   id: "name",
   header: "Description",
   value: (r) => r.name,
@@ -217,7 +219,7 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
 function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<MaterialRow>[] {
   const month = format.monthShort;
   const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
-  const name = nameColumn<MaterialRow>(phone, (r) => (r.first ? `${r.uom}, needed ${format.date(r.first)}` : r.uom));
+  const name = nameColumn<MaterialRow>(phone, (r) => (r.conditions.includes("excluded") ? <>{r.uom}, <Excluded /></> : r.first ? `${r.uom}, needed ${format.date(r.first)}` : r.uom));
   const plain = { kind: "number", filterable: false } as const;
   return [
     codeColumn(phone, narrow, onOpen),
@@ -267,7 +269,7 @@ function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<Ma
 }
 const idleColumns = (phone: boolean, narrow: boolean, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
   codeColumn(phone, narrow, onOpen),
-  { ...nameColumn<IdleMaterial>(phone, (r) => r.uom), width: phone ? 160 : 420 },
+  { ...nameColumn<IdleMaterial>(phone, (r) => <>{r.uom}{r.excluded && <>, <Excluded /></>}</>), width: phone ? 160 : 420 },
   { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 96, filterable: false },
   { id: "held", header: "QC Hold", kind: "number", value: (r) => r.held, cell: (r) => inList(r.held), width: 96, filterable: false },
 ];

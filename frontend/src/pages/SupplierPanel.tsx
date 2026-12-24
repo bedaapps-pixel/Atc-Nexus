@@ -4,7 +4,7 @@ import { markCopied, supplier, type Call, type Delivery, type Waiting } from "..
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
 import { useAct, useAnswer, useOpened } from "../hooks";
-import { Code, CopyText, To, type PageProps } from "../parts";
+import { Code, CopyText, Excluded, To, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, ORDERS } from "../words";
 import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS, source, whence } from "../words/buying";
@@ -74,12 +74,12 @@ function Line({ d, months, onFollow }: { d: Delivery; months: number; onFollow: 
   const { format } = useHadi();
   const part = partOf(d);
   return (
-    <li>
+    <li data-excluded={d.excluded || undefined}>
       <span className="hd-row">
         <b><Code>{d.po || d.transfer}</Code></b>
         <span className="hd-end"><b>{quantity(d.open)} {d.uom}</b> open</span>
       </span>
-      <span><button type="button" className="hd-link" onClick={() => onFollow(`${d.material}|${d.uom}`)}>{d.material}</button> {d.name}</span>
+      <span><button type="button" className="hd-link" onClick={() => onFollow(`${d.material}|${d.uom}`)}>{d.material}</button> {d.name}{d.excluded && <>, <Excluded /></>}</span>
       {d.days !== null ? (
         <Status tone="warning">Was due {format.date(d.due)}, {format.count(d.days, DAYS)} overdue</Status>
       ) : (

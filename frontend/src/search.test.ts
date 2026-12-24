@@ -9,7 +9,7 @@ import { FIND } from "./words/find";
 
 const none = foundAnswers["nothing at all"] as Found;
 const asked: string[] = [];
-const material = (n: number, code: string, name = "Copper wire", uom = "KG") => ({ n, code, name, uom });
+const material = (n: number, code: string, name = "Copper wire", uom = "KG") => ({ n, code, name, uom, conditions: ["enough"] });
 type Answer = [status: number, body: object];
 /** The materials of the page, and what the server finds beside them. */
 const serve = (rows: object[], found: Answer, materials: Answer = [200, { revision: 1, months: [], rows }]) =>
@@ -91,6 +91,14 @@ describe("everything there is", () => {
     const [hit] = of(await search("12", 1, 6), FIND.idle);
     expect(hit).toMatchObject({ label: "ELSE-12  Test wire, 0 KG in stock, 0 on hold, no open order asks for it" });
     expect(one(await search("12", 1, 6), "IDLE-12")).toMatchObject({ label: "IDLE-12  Test wire, 3 KG in stock, 1 on hold, no open order asks for it", href: to.idle({ code: "IDLE-12", uom: "KG" }) });
+  });
+
+  it("R042: an excluded material says so, whether orders ask for it or not", async () => {
+    const idle = { total: 1, rows: [{ code: "FB-9", uom: "PC", name: "Bolt", onHand: 3, held: 0, excluded: true }] };
+    serve([{ ...material(1, "FB-1700", "Bolt", "PC"), conditions: ["excluded"] }], [200, { ...none, idle }]);
+    const hits = await search("fb", 1, 6);
+    expect(of(hits, FIND.materials).map((h) => h.label)).toEqual(["FB-1700  Bolt, excluded"]);
+    expect(of(hits, FIND.idle).map((h) => h.label)).toEqual(["FB-9  Bolt, 3 PC in stock, 0 on hold, no open order asks for it, excluded"]);
   });
 
   it("of each kind there are eight, and it says of how many", async () => {

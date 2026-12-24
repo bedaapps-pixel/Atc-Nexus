@@ -3,13 +3,14 @@ import { Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { isOpen } from "./addresses";
+import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
+import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
-import { DAYS } from "./words";
+import { CONDITION, DAYS, EXCLUDED, ORDERS } from "./words";
 
 /** What the frame gives to a page. It is opened only when there is a plan. */
 export interface PageProps {
@@ -19,6 +20,8 @@ export interface PageProps {
   user: User;
   /** Every refusal goes here: the frame then asks who is signed in, or reads the plan again. */
   onStop: (e: ApiError) => void;
+  /** Something that every page counts with was changed here, such as the list of excluded materials: the frame reads the plan again. */
+  onChange: () => void;
 }
 
 /** From here down a panel takes the place of the list, and the filters wait behind their button. */
@@ -79,7 +82,31 @@ export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Bat
       Files of <b>{format.date(active.cutoff)}</b> 路 plan <b>{plan.revision}</b>
       {old && ` 路 ${format.count(days, DAYS)} old`}
       {old && mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}
+      <LeftOut plan={plan} />
     </span>
+  );
+}
+
+/** On every page: how many materials are excluded, with the way to them, and that the plan waits to be judged with the list as it is now (R042). */
+function LeftOut({ plan: { excluded, judging } }: { plan: Data }) {
+  const { format } = useHadi();
+  return (
+    <>
+      {excluded > 0 && <> 路 <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={CONDITION.excluded.means}>{EXCLUDED.many(format.number(excluded))}</span></To></>}
+      {(judging === "pending" || judging === "never") && <> 路 <span title={EXCLUDED[judging].means}>{EXCLUDED[judging].says}</span></>}
+    </>
+  );
+}
+/** Beside a material wherever one stands. What would be red or amber in its row is not, since it raises no alert (app.css). `whole`: all of the panel or page is about it. */
+export const Excluded = ({ whole }: { whole?: boolean }) => <span className="nx-excluded" data-whole={whole} title={CONDITION.excluded.means}>{CONDITION.excluded.label}</span>;
+/** All there is to say of an excluded material, and the way to the list. */
+export function ExcludedStory({ code, of }: { code: string; /** Left out: only that it is. */ of?: ExcludedBy }) {
+  const { format } = useHadi();
+  return (
+    <Notice tone="neutral" action={<To href={to.settings(code)}>{EXCLUDED.open}</To>}>
+      <Excluded whole />{of?.at ? ` since ${format.date(of.at)} by ${of.by}: ${of.why}` : ""}. {of && !of.at ? EXCLUDED.takenBack : CONDITION.excluded.means}
+      {of && ` ${EXCLUDED.wouldHold(of.orders, format.count(of.orders ?? 0, ORDERS))}`}
+    </Notice>
   );
 }
 
@@ -264,8 +291,8 @@ export function CopyText({ text, label, done, onCopied }: { text: string; /** 鈥
 }
 
 /** A code in a row, with what has to be known beside it also where the other columns are out of sight. */
-export const Named = ({ code, under }: { code: string; under?: string }) =>
-  under ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}</small></span> : <strong>{code}</strong>;
+export const Named = ({ code, under, excluded }: { code: string; under?: string; excluded?: boolean }) =>
+  under || excluded ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{under && excluded && ", "}{excluded && <Excluded />}</small></span> : <strong>{code}</strong>;
 
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>

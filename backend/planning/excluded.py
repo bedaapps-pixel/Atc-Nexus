@@ -315,7 +315,11 @@ THERE = {"asked": "Asked for", "idle": "Only in stock", "gone": "Not in the file
 def excel(request: HttpRequest) -> HttpResponse:
     data = body(request)
     site = active(data.get("revision", -1))
-    rows = the_list(site)["rows"]
+    text = data.get("text", "")
+    if not isinstance(text, str) or not readable(text) or len(text) > WHY_MOST:
+        raise Stop(400, "bad_request", UNREADABLE)
+    fits = wanted(text)
+    rows = [x for x in the_list(site)["rows"] if fits(x["code"], x["name"], x["why"], x["by"])]
     columns = [
         Column("Material Code", 24), Column("Material Description", 48), Column("UoM", 8), Column("Why", 48),
         Column("Excluded Since"), Column("By", 18), Column("Orders It Would Hold"), Column("In the Plan", 18),
@@ -325,7 +329,7 @@ def excel(request: HttpRequest) -> HttpResponse:
          THERE[x["there"]]]
         for x in rows
     ]  # fmt: skip
-    report, shown = "Excluded Materials", "All"
+    report, shown = "Excluded Materials", f"“{text.strip()}”" if text.strip() else "All"
     file = workbook(
         report, site, columns, cells, [*about(report, site, DEFAULT_MONTHS, shown, len(rows), request.user), *NOTES]
     )

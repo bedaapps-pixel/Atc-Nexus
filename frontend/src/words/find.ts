@@ -6,6 +6,8 @@ export const FIND = {
   orders: "Orders",
   materials: "Materials",
   idle: "In stock, not requested",
+  /** After the name of a material. */
+  excluded: ", excluded",
   suppliers: "Suppliers",
   purchaseOrders: "Purchase orders",
   salesLines: "Sales lines",
@@ -21,7 +23,7 @@ const orders = (n: number) => (n === 1 ? "1 order" : `${n} orders`);
 /** How many orders bear the name, and what its link does not show. */
 export const NAMED = (r: Named) =>
   [r.orders && orders(r.orders), r.later && `${orders(r.later)}${r.orders ? " more" : ""} after twelve months`].filter(Boolean).join(", ");
-export const IDLE_ROW = (r: { uom: string; onHand: number | null; held: number | null }) => `${quantity(r.onHand)} ${r.uom} in stock, ${quantity(r.held)} on hold, no open order asks for it`;
+export const IDLE_ROW = (r: { uom: string; onHand: number | null; held: number | null; excluded: boolean }) => `${quantity(r.onHand)} ${r.uom} in stock, ${quantity(r.held)} on hold, no open order asks for it${r.excluded ? FIND.excluded : ""}`;
 /** Of whom nothing is asked: what they bring, since that is what opens. */
 export const BRINGS = (r: Source) =>
   r.material ? `brings ${r.material.code}${r.materials > 1 ? ` and ${r.materials - 1} more` : ""}` : "nothing to ask, and no order needs what it brings";

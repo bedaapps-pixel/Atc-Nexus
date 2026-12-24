@@ -1,17 +1,17 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
-import { useEffect, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { bring, useAnswer, useOpened } from "../hooks";
-import { Code, To, ago, type PageProps } from "../parts";
+import { Code, Excluded, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { isOn } from "../switches";
-import { DAYS, NO_SEC, ROLE } from "../words";
+import { CONDITION, DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
 
-export interface PanelProps extends PageProps {
+export interface PanelProps extends Omit<PageProps, "onChange"> {
   /** The row of the order in this plan. */
   n: number;
   /** Another number: a reason was written meanwhile, so it is read again. */
@@ -55,6 +55,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
             {canStart(o, format.date, (days) => format.count(days, DAYS))}
           </p>
         </div>
+        {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         <Reason data={data} may={user.mayPublish} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} />
         <Materials data={data} months={months} format={format} />
@@ -74,6 +75,18 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
         </Section>
       </div>
     </SidePanel>
+  );
+}
+
+/** Those of its materials that hold nothing, since they are excluded (R042, R043). */
+function LeftOut({ data: { order: o, lines }, months }: { data: OrderDetail; months: number }) {
+  const those = [...new Map(lines.filter((l) => l.excluded && l.code).map((l) => [`${l.code}|${l.uom}`, l])).values()];
+  return (
+    <p>
+      {EXCLUDED.materials(o.leftOut)}{those.length > 0 && ": "}
+      {those.slice(0, 5).map((l, i) => <Fragment key={`${l.code}|${l.uom}`}>{i > 0 && ", "}<To href={to.material(l, months)} or={l.code}>{l.code}</To></Fragment>)}
+      {those.length > 5 && ` and ${those.length - 5} more`}. {CONDITION.excluded.means}
+    </p>
   );
 }
 
@@ -210,10 +223,11 @@ function Materials({ data, months, format }: Shown) {
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
           <thead><tr>{FIGURES.map((f) => <th key={f.head} scope="col" data-kind="number">{f.head}</th>)}</tr></thead>
           {lines.map((l, i) => (
-            <tbody key={i}>
+            <tbody key={i} data-excluded={l.excluded || undefined}>
               <tr>
                 <th scope="rowgroup" colSpan={FIGURES.length}>
                   {l.code ? <To href={to.material(l, months)}>{l.code}</To> : "No code"} <span className="nx-name">{l.name}{l.uom && `, ${l.uom}`}</span>
+                  {l.excluded && <small><Excluded /></small>}
                   {(l.via || l.last || (l.late ?? 0) > 0) && (
                     <small>
                       {[

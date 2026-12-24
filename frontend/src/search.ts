@@ -1,7 +1,7 @@
 import { fold } from "hadi-ui";
 import type { ApiError } from "./api/call";
 import { find, LEAST, type Found, type Named, type Some, type Source } from "./api/find";
-import { materials } from "./api/materials";
+import { materials, type Condition } from "./api/materials";
 import { isOpen, to } from "./addresses";
 import { isOn } from "./switches";
 import { BRINGS, FIND, IDLE_ROW, NAMED } from "./words/find";
@@ -39,9 +39,9 @@ export interface Hit {
   group: string;
   href?: string;
 }
-type Material = Sorted & { n: number; uom: string };
+type Material = Sorted & { n: number; uom: string; conditions: Condition[] };
 /** One code in two units is two materials. */
-const nameOf = (r: Material, all: Material[]) => `${r.code}  ${r.name}${all.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}`;
+const nameOf = (r: Material, all: Material[]) => `${r.code}  ${r.name}${all.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}${r.conditions.includes("excluded") ? FIND.excluded : ""}`;
 
 /** `shown`: the months of the page the person is on; the search keeps them. `months`: those a page opens with. */
 export async function search(text: string, revision: number, months: number, shown?: number): Promise<Hit[]> {

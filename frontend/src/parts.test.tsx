@@ -94,7 +94,7 @@ describe("what is switched on", () => {
     const router = open("/");
     expect(await screen.findByRole("table", { name: /Critical materials/ })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/overview");
-    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Data"]);
+    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Data", "Settings"]);
   });
   it.each([
     ["/overview", "Critical materials"], ["/materials", "Material Explorer: Runs short"], ["/plan", "Material Plan"], ["/orders?view=short", "MO Readiness: Uncovered Shortage"],
@@ -292,7 +292,7 @@ describe("the rows for Excel are those of the table", () => {
 describe("which plan a page shows (T103)", () => {
   const line = () => document.querySelector(".nx-plan");
   const batch = { cutoff: CUTOFF } as Parameters<typeof PlanLine>[0]["active"];
-  const on = (today: string, mayPublish = true) => part(<PlanLine plan={{ revision: 12, today, staleAfter: 4 } as Parameters<typeof PlanLine>[0]["plan"]} active={batch} mayPublish={mayPublish} />);
+  const on = (today: string, mayPublish = true) => part(<PlanLine plan={{ revision: 12, today, staleAfter: 4, judging: "ready", excluded: 0 } as Parameters<typeof PlanLine>[0]["plan"]} active={batch} mayPublish={mayPublish} />);
   it("names the day of the files and the plan", () => {
     on("2026-12-24"); // four days: not old yet
     expect(line()!.textContent).toBe("Files of 20 Dec 2026 · plan 12");
