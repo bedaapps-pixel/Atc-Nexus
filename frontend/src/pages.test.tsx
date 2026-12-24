@@ -7,6 +7,7 @@ import { forget } from "./api/call";
 import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";
+import { nearest } from "./search";
 import { spare } from "./whole";
 
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
@@ -231,6 +232,36 @@ it("T017: finds the same with Ctrl and K as on the page", async () => {
   await userEvent.keyboard("{Control>}k{/Control}");
   await userEvent.type(await screen.findByRole("combobox", { name: /search/i }), "plate 2");
   expect(await screen.findByRole("option", { name: /RM-2/ })).toBeTruthy();
+});
+
+it("T097: a part of the path of a category finds its materials, in the list, in its Excel file and with Ctrl and K", async () => {
+  const of = (n: number, category: string, name = "Plate") => ({ ...row, n, code: `RM-${n}`, name, category });
+  answers["/api/materials"] = [200, { revision: 1, months, rows: [of(1, "Raw Material / Insulation / Paper"), of(2, "Raw Material / Wire"), of(3, "Consumables", "Insulation tape"), of(4, "Raw Material / Insulation")] }];
+  answers["/api/materials.xlsx"] = [200, {}];
+  open("/materials?view=all");
+  await screen.findByText("RM-2");
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search the materials" }), "material/insul");
+  await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
+  for (const code of ["RM-1", "RM-4"]) expect(screen.getByText(code)).toBeTruthy();
+  expect(screen.queryByText("RM-3")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
+  const asked = () => JSON.parse(String(vi.mocked(fetch).mock.calls.filter(([u]) => u === "/api/materials.xlsx").at(-1)?.[1]?.body));
+  await waitFor(() => expect(asked()).toMatchObject({ rows: [1, 4], shown: "All, “material/insul”" }));
+  // With Ctrl and K those whose own name has the word come first: a category can hold hundreds.
+  await userEvent.keyboard("{Control>}k{/Control}");
+  await userEvent.type(await screen.findByRole("combobox", { name: /search/i }), "insul");
+  await screen.findByRole("option", { name: /RM-1/ });
+  expect(screen.getAllByRole("option").map((o) => /RM-\d/.exec(o.textContent)?.[0])).toEqual(["RM-3", "RM-1", "RM-4"]);
+});
+
+it("T097: a slash in a code or a size is searched as it stands, and one in the path with or without its spaces", () => {
+  const of = (code: string, name: string, category = "Raw Material / Wire") => ({ code, name, category });
+  const rows = [of("BOLT-12-5", "Bolt 2, 1 of 12"), of("RM/12/5", "Plate"), of("RM-41", "Elbow 1/2 in"), of("RM-42", "Paper", "Raw Material / Insulation")];
+  const finds = (text: string) => nearest(text, rows).map((r) => r.code);
+  expect(finds("12/5")).toEqual(["RM/12/5"]);
+  expect(finds("elbow 1/2")).toEqual(["RM-41"]);
+  expect(finds("1/2")).toEqual(["RM-41"]);
+  for (const text of ["material/ins", "raw material / ins", "ins raw"]) expect(finds(text)).toEqual(["RM-42"]);
 });
 
 it("T017: opens the search on a phone with a press", async () => {

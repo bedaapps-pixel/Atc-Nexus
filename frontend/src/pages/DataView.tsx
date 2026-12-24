@@ -1,6 +1,6 @@
 import { Badge, Button, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
 import { get, type ApiError } from "../api/call";
 import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Data, type Finding } from "../api/data";
@@ -58,7 +58,24 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     }
   }
 
-  const act = (what: () => Promise<unknown>, said?: string, stays = false) => {
+  // Whoever works from the keyboard stood on a button that is gone once it did its work. They go on from the part it stood in.
+  const newFiles = useRef<HTMLDivElement>(null);
+  const others = useRef<HTMLDivElement>(null);
+  const asked = useRef<{ from?: Data; part: RefObject<HTMLDivElement | null> } | null>(null);
+  useEffect(() => {
+    if (!asked.current || busy) return;
+    const { from, part } = asked.current;
+    if (!fault && document.activeElement === document.body) part.current?.focus({ preventScroll: true });
+    else if (!fault && (!from || from === plan)) {
+      // The button is still there: it goes with the next reading of the plan, if at all.
+      asked.current.from = plan;
+      return;
+    }
+    asked.current = null; // once only: later the place is theirs
+  }, [plan, busy, fault]);
+
+  const act = (what: () => Promise<unknown>, said?: string, stays = false, part = newFiles) => {
+    asked.current = { part };
     setToldOf(null);
     setOfState(!stays);
     void run(what, () => said && toast(said)).finally(onChange);
@@ -89,23 +106,25 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
           {fault && <div ref={told} tabIndex={-1}><Notice tone="danger">{fault}</Notice></div>}
           {active && <InUse b={active} plan={plan} />}
           {user.mayPublish && (
-            <NewFiles
-              plan={plan}
-              busy={busy}
-              draft={draft}
-              day={cutoff}
-              onDraft={onDraft}
-              onSend={() => act(send)}
-              onPublish={(b) => act(() => publish(b.id, plan.revision).then((r) => { onMine(r); onDraft({ files: [] }); }), "The new plan is in use.", true)}
-              onDrop={(b) => void drop(b)}
-            />
+            <div ref={newFiles} tabIndex={-1} role="group" aria-label="New files">
+              <NewFiles
+                plan={plan}
+                busy={busy}
+                draft={draft}
+                day={cutoff}
+                onDraft={onDraft}
+                onSend={() => act(send)}
+                onPublish={(b) => act(() => publish(b.id, plan.revision).then((r) => { onMine(r); onDraft({ files: [] }); }), "The new plan is in use.", true)}
+                onDrop={(b) => void drop(b)}
+              />
+            </div>
           )}
           {ready ? (
             <Checks key={ready.id} title="What was found in the new files" found={ready.summary.findings} before={active?.summary.findings} open={kind} onOpen={setKind} />
           ) : (
             active && <Checks key={active.id} title="What was found in the files" found={active.summary.findings} open={kind} onOpen={setKind} />
           )}
-          <Others plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`)} />
+          <Others part={others} plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`, false, others)} />
         </div>
       </Beside>
     </Page>
@@ -338,7 +357,7 @@ function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onS
   );
 }
 
-function Others({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boolean; busy: boolean; onUse: (b: Batch) => void }) {
+function Others({ part, plan, mayPublish, busy, onUse }: { part: RefObject<HTMLDivElement | null>; plan: Data; mayPublish: boolean; busy: boolean; onUse: (b: Batch) => void }) {
   const { format } = useHadi();
   const [confirm, dialog] = useConfirm();
   const rows = plan.published.filter((b) => !b.inUse);
@@ -366,9 +385,11 @@ function Others({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boo
       : []),
   ];
   return (
-    <Section title="Other plans" note="The last ten that were published are kept, each with its files.">
-      {dialog}
-      <DataTable label="Other plans" columns={columns} rows={rows} rowKey={(b) => String(b.id)} zoom={false} />
-    </Section>
+    <div ref={part} tabIndex={-1} role="group" aria-label="Other plans">
+      <Section title="Other plans" note="The last ten that were published are kept, each with its files.">
+        {dialog}
+        <DataTable label="Other plans" columns={columns} rows={rows} rowKey={(b) => String(b.id)} zoom={false} />
+      </Section>
+    </div>
   );
 }

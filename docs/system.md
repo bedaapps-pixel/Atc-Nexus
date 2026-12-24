@@ -228,7 +228,7 @@ backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
-scripts/             release, follow, backup, restore, lock; try-release, try-backup, try-worker, try-limits and try-back prove them
+scripts/             release, follow, backup, restore, lock; try-release, try-gap, try-backup, try-worker, try-limits and try-back prove them
 scripts/server/      install: what is done once on the server
 .github/workflows/   the checks; on the main branch they move `live` when all are green
 docs/                this

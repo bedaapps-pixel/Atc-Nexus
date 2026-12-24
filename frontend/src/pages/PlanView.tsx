@@ -31,7 +31,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
   const period = <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />;
   const filters = open ? undefined : (
     <>
-      <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
+      <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
       {period}
     </>
   );

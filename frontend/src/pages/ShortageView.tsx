@@ -7,7 +7,7 @@ import { keyOf, shortages, shortagesExcel, type ShortageRow, type ToDo } from ".
 import { useAnswer, useList, useView } from "../hooks";
 import { Bar, List, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
-import { wordsOf } from "../search";
+import { finder } from "../search";
 import { shown, ticked } from "../table";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { TO_DO } from "../words/actions";
@@ -30,11 +30,11 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   /** What nothing is to be done about is looked up in Material Explorer. */
   const all = useMemo(() => (data?.rows ?? []).filter((r) => r.actions.length), [data]);
   const rows = useMemo(() => {
-    const fits = wordsOf(text);
+    const fits = finder(text);
     // One order has to have both: a group with a SEC item of another one is nobody.
     const asks = (data?.asks ?? []).map((a) => (!group || (a.group || NONE) === group) && (!sec || (a.sec || NONE) === sec));
     return all.filter(
-      (r) => (!category || r.category === category) && (!action || r.actions.some((a) => a.kind === action)) && ((!group && !sec) || r.asks.some((i) => asks[i])) && fits(r.code, r.name, r.category),
+      (r) => (!category || r.category === category) && (!action || r.actions.some((a) => a.kind === action)) && ((!group && !sec) || r.asks.some((i) => asks[i])) && fits(r),
     );
   }, [all, data, text, category, group, sec, action]);
   const columns = useMemo(() => columnsOf(format.date, phone), [format, phone]);
@@ -51,7 +51,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
 
   const filters = (
     <>
-      <SearchInput label="Search the materials" placeholder="Code, name or category" value={typed} onChange={type} />
+      <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
       <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
       <Pick label="Category" all="All categories" value={category} of={all.map((r) => r.category)} onChange={(v) => set({ category: v })} />
       <Pick label="Product group" all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} onChange={(v) => set({ group: v, sec: secsOf(v).includes(sec) ? sec : null })} />

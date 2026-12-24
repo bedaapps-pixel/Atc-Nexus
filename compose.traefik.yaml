@@ -41,6 +41,11 @@ services:
       traefik.http.routers.nexus-sign-in.service: nexus
       traefik.http.middlewares.nexus-calm.ratelimit.average: "1"
       traefik.http.middlewares.nexus-calm.ratelimit.burst: "20"
+      # At a release two versions stand side by side for half a minute. Whoever got a page from one gets the rest of it there.
+      traefik.http.services.nexus.loadbalancer.sticky.cookie.name: nexus_at
+      traefik.http.services.nexus.loadbalancer.sticky.cookie.secure: "true"
+      traefik.http.services.nexus.loadbalancer.sticky.cookie.httponly: "true"
+      traefik.http.services.nexus.loadbalancer.sticky.cookie.samesite: lax
       traefik.http.services.nexus.loadbalancer.server.port: "8000"
 
 networks:

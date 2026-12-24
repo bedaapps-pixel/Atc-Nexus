@@ -55,6 +55,7 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T049](T049-what-the-second-look-found.md) | What the second look found | Done | Eleven tests failed before and pass now. Two of the four stops were made by the repairs of round 1. |
 | [T040](T040-walk-by-the-method.md) | Every page against the method for pages, whole | Done | Review 1, look: 20 findings, repaired or named in T046. |
 | [T041](T041-second-look.md) | A second look at the repairs | Done | `docs/review/README.md`: twice, by five others. |
+| [T097](T097-search-by-category.md) | The search finds a material by its category | Done | Before: a category in the search found nothing. After: its materials, in the list, the Excel file and with Ctrl and K. |
 
 # The tasks of piece 2
 

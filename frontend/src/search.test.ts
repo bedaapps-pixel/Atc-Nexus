@@ -30,8 +30,8 @@ beforeEach(() => {
 
 describe("how a search compares", () => {
   it("wants every word, in any order, in small or large letters", () => {
-    const m = { code: "CU-01", name: "Bushing, 36 kV" };
-    for (const text of ["bushing 36", "KV cu", "", "  "]) expect(finder(text)(m), text).toBe(true);
+    const m = { code: "CU-01", name: "Bushing, 36 kV", category: "Raw Material / Copper" };
+    for (const text of ["bushing 36", "KV cu", "material/copper 36", "", "  "]) expect(finder(text)(m), text).toBe(true);
     expect(finder("bushing 24")(m)).toBe(false);
     expect(wordsOf("creme")("Crème")).toBe(true);
   });

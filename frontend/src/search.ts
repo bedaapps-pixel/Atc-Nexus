@@ -15,10 +15,21 @@ export function wordsOf(text: string): (...within: string[]) => boolean {
     return words.every((w) => all.includes(w));
   };
 }
-/** The same for a material: "bushing 36" finds "Bushing, 36 kV". */
-export function finder(text: string): (m: { code: string; name: string }) => boolean {
-  const fits = wordsOf(text);
-  return (m) => fits(m.code, m.name);
+type Sorted = { code: string; name: string; category: string };
+/** The path of a category stands with spaces around its slashes, and is typed without them as often. */
+const plain = (text: string) => text.replace(/\s*\/\s*/g, "/");
+const every = (text: string, of: (m: Sorted) => string) => {
+  const fits = wordsOf(plain(text));
+  return (m: Sorted) => fits(plain(of(m)));
+};
+/** The same for a material, by its code, its name and the path of its category: "bushing 36" finds "Bushing, 36 kV". */
+export const finder = (text: string) => every(text, (m) => `${m.code} ${m.name} ${m.category}`);
+const owner = (text: string) => every(text, (m) => `${m.code} ${m.name}`);
+/** The same materials, those first whose own code or name holds every word: a part of a category can be in hundreds. */
+export function nearest<T extends Sorted>(text: string, rows: T[]): T[] {
+  const own = owner(text);
+  const found = rows.filter(finder(text));
+  return [...found.filter(own), ...found.filter((r) => !own(r))];
 }
 
 /** What Ctrl and K finds. Without an address it only says something. */
@@ -28,7 +39,7 @@ export interface Hit {
   group: string;
   href?: string;
 }
-type Material = { n: number; code: string; uom: string; name: string };
+type Material = Sorted & { n: number; uom: string };
 /** One code in two units is two materials. */
 const nameOf = (r: Material, all: Material[]) => `${r.code}  ${r.name}${all.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}`;
 
@@ -37,7 +48,7 @@ export async function search(text: string, revision: number, months: number, sho
   if (isOn("find")) return everything(text.trim(), revision, months, shown);
   const { rows } = await materials(revision, months).catch((e: ApiError) => ({ rows: e.message }));
   if (typeof rows === "string") return [{ id: "fault", label: FIND.materialsFailed(rows), group: FIND.materials }];
-  const found = rows.filter(finder(text)).slice(0, 20);
+  const found = nearest(text, rows).slice(0, 20);
   return found.map((r) => ({ id: `m${r.n}`, label: nameOf(r, found), group: FIND.materials, href: to.material(r, shown) }));
 }
 
@@ -79,11 +90,11 @@ const isExact = (text: string) => {
   const typed = fold(text);
   return (name: string) => fold(name) === typed;
 };
-/** What was typed whole first, then what begins with it, then the others as they were. */
+/** What was typed whole first, then what begins with it, then what has it in its own name, then those whose category does. */
 function ofMaterials(rows: Material[], text: string, shown?: number): Kind {
-  const [fits, exact, typed] = [finder(text), isExact(text), fold(text)];
+  const [exact, typed] = [isExact(text), fold(text)];
   const rank = (r: Material) => (exact(r.code) ? 0 : fold(r.code).startsWith(typed) ? 1 : 2);
-  const all = rows.filter(fits).sort((a, b) => rank(a) - rank(b));
+  const all = nearest(text, rows).sort((a, b) => rank(a) - rank(b));
   const some = all.slice(0, SHOWN);
   return { label: FIND.materials, total: all.length, exact: some.some((r) => exact(r.code)), hits: some.map((r) => ({ id: `m${r.n}`, label: nameOf(r, all), href: to.material(r, shown) })) };
 }

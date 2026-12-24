@@ -59,7 +59,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
 
   const filters = (
     <>
-      <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
+      <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
       {!idle && (
         <>
           <Select className="nx-pick" aria-label="Action" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
