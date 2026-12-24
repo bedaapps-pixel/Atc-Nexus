@@ -12,6 +12,7 @@ import pytest
 from django.db import IntegrityError, OperationalError, connection, transaction
 from django.utils import timezone
 
+from engine import workbooks
 from planning import bulk, jobs, steps, store
 from planning.management.commands import work as program
 from planning.models import (
@@ -382,6 +383,24 @@ def test_i03_p5_the_steps_go_back_with_the_plan_and_away_with_it():
 # ------------------------------------------------------------ what cannot be done
 
 
+def test_t100_a_plan_from_before_that_lacks_a_quantity_stays_and_gets_its_steps(monkeypatch):
+    c = person()
+    files = fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), 5), order_row(None, None, None, uom="")])
+    files |= fixture(stock=[stock_row("RM-01", 12, None), stock_row("RM-02", 0)], orders=[]) | {
+        "orders": files["orders"]
+    }
+    with monkeypatch.context() as before:
+        before.setattr(workbooks, "_given", lambda *_: None)
+        batch = publish(c, files)
+    right, page = rows(batch), c.get("/api/materials").json()
+    as_the_version_before(batch)
+    assert jobs.fill_steps() is True and rows(batch) == right and c.get("/api/materials").json() == page
+    batch.refresh_from_db()
+    assert batch.rules == steps.RULES and told(batch)["P/MO/00001"][0] == "check"
+    send(c, files | {"orders": fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), None)])["orders"]})
+    assert work().state == "refused"  # an upload that lacks one is not taken
+
+
 def test_t052_a_plan_whose_files_cannot_be_read_is_marked_and_not_tried_again(monkeypatch):
     c = person()
     older, batch = publish(c), publish(c, more(9))
@@ -390,7 +409,7 @@ def test_t052_a_plan_whose_files_cannot_be_read_is_marked_and_not_tried_again(mo
         as_the_version_before(b)
     SourceFile.objects.filter(batch=batch, role="orders").update(data=b"broken")
     tried, real = [], jobs._from_files
-    monkeypatch.setattr(jobs, "_from_files", lambda b, *more: tried.append(b.pk) or real(b, *more))
+    monkeypatch.setattr(jobs, "_from_files", lambda b, *more, **k: tried.append(b.pk) or real(b, *more, **k))
     for _ in range(5):
         jobs.fill_steps()
     assert tried == [batch.pk, older.pk]
@@ -550,11 +569,11 @@ def two_sides():
             self.reached, self.go, self.said = threading.Event(), threading.Event(), []
             real = getattr(*at)
 
-            def halt(*a):
+            def halt(*a, **k):
                 if threading.current_thread() is self.thread:
                     self.reached.set()
                     assert self.go.wait(20)
-                return real(*a)
+                return real(*a, **k)
 
             monkeypatch.setattr(*at, halt)
             self.thread = threading.Thread(target=self.run)

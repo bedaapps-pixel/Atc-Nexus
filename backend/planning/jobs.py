@@ -87,10 +87,12 @@ def _work_out(batch: Batch) -> None:
         batch.save(update_fields=["summary", "state", "ready_at", "problems", "compared_with", "rules"])
 
 
-def _from_files(batch: Batch, files: list[SourceFile], kept: SourceFile | None) -> tuple[workbooks.Batch, Plan]:
-    """The one road from files to figures. `kept` is the classification of the plan before."""
+def _from_files(
+    batch: Batch, files: list[SourceFile], kept: SourceFile | None, *, whole: bool = True
+) -> tuple[workbooks.Batch, Plan]:
+    """The one road from files to figures. `kept`: the classification of the plan before; `whole` as in `read_batch`."""
     reference = Upload(kept.name, bytes(kept.data)) if kept else None
-    read = read_batch([Upload(f.name, bytes(f.data)) for f in files], batch.cutoff, reference)
+    read = read_batch([Upload(f.name, bytes(f.data)) for f in files], batch.cutoff, reference, whole=whole)
     return read, plan(read.inputs)
 
 
@@ -136,7 +138,7 @@ def _fill_steps() -> bool:
                 return True
             files = list(batch.files.all())
             read, result = _from_files(
-                batch, [f for f in files if not f.kept], next((f for f in files if f.kept), None)
+                batch, [f for f in files if not f.kept], next((f for f in files if f.kept), None), whole=False
             )
             changed = store.add_steps(batch, result, read.inputs.stock)
             if changed is not None:

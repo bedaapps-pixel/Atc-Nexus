@@ -146,6 +146,7 @@ P is the line in `product.md`.
 | Not an Excel file, a damaged one, one with a formula, with #N/A, with two sheets, larger than 32 MB | The file by its name, and the row of the formula or the #N/A; what is wrong in the other files beside it |
 | A column that is missing; a file that is none of the five; two of one kind; one of the four missing | The column, the file or the kind |
 | A day or number badly written, below zero, too large to be true; a row before the first order; an order there twice | The file, the row and what stands there. Up to 40 at once |
+| A quantity or a unit that is missing beside a code, in any of the four files (p8) | The file, the row, the column, the material and its order or transfer. Up to 40 problems at once |
 | A hold line without a code, or whose code is not in the stock; stock and hold that look alike | The row, or both files |
 | A day of the files after today | One sentence |
 | A day of the files before the plan in use, also for the files of that plan, on upload and on publishing (p5) | Both days, which kept plan to use again if the day in use is wrong, and the classification when that plan has another one. If no kept plan is old enough: from which day on can be published |
