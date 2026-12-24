@@ -254,7 +254,7 @@ def test_t073_an_earlier_day_is_refused_whatever_the_files(files):
     r = send(c, files, cutoff="2026-12-01")
     assert (r.status_code, r.json()["code"]) == (400, "cutoff")
     said = r.json()["message"]
-    assert "The plan in use is of 10 Dec 2026. You chose 01 Dec 2026" in said
+    assert "The plan in use is of 10 Dec 2026. You chose 1 Dec 2026" in said
     assert "only a day from 10 Dec 2026 on" in said and "again" not in said
     assert Site.objects.get().active_id == batch.pk and Batch.objects.count() == 1
 
@@ -280,9 +280,76 @@ def test_t073_a_preview_that_became_older_is_not_published(files):
     r = post(c, f"/api/uploads/{work().pk}/publish", revision=4)
     assert (r.status_code, r.json()["code"]) == (409, "cutoff")
     said = r.json()["message"]
-    assert "is of 10 Dec 2026. You chose 05 Dec 2026" in said and "first use the plan of 01 Dec 2026" in said
-    assert "classification" in said
+    assert "is of 10 Dec 2026. You chose 5 Dec 2026" in said and "first use the plan of 1 Dec 2026" in said
+    # The files are here already: nothing is uploaded again, and they came with a classification of their own.
+    assert "compared once more and can be published." in said and "upload" not in said
     assert Site.objects.get().active_id == later.pk
+    assert c.get("/api/data").json()["upload"]["tooOld"] == said  # the page says so before anybody presses
+    post(c, f"/api/plans/{before.pk}/use", revision=4)
+    batch = work()
+    assert c.get("/api/data").json()["upload"]["tooOld"] is None
+    assert post(c, f"/api/uploads/{batch.pk}/publish", revision=5).status_code == 200
+
+
+def test_t073_a_preview_without_a_classification_is_told_which_one_it_takes():
+    c = person()
+    before = publish(c, more(1), cutoff="2026-12-01")
+    send(c, FOUR, cutoff="2026-12-05")
+    waiting = work()
+    publish_over(c, FIVE | NEW, "2026-12-10", waiting)
+    said = c.get("/api/data").json()["upload"]["tooOld"]
+    assert "with the classification of that plan" in said and "upload the files again with it" in said
+    assert before.pk != Site.objects.get().active_id
+
+
+def publish_over(c, files, cutoff, waiting):
+    """Another plan comes into use while a preview waits, as when somebody else published it."""
+    Batch.objects.filter(pk=waiting.pk).update(state=Batch.State.PUBLISHED, published_at=timezone.now())
+    publish(c, files, cutoff=cutoff)
+    Batch.objects.filter(pk=waiting.pk).update(state=Batch.State.READY, published_at=None)
+
+
+def test_t073_when_the_plan_to_go_back_to_holds_these_files_nothing_is_uploaded_again():
+    """The same files published twice, the second time with a wrong day; then with a new classification as well."""
+    c = person()
+    first = publish(c, FIVE, cutoff="2026-12-01")
+    publish(c, FIVE, cutoff="2026-12-10")
+    for files in FIVE, FOUR:
+        said = send(c, files, cutoff="2026-12-01").json()["message"]
+        assert "use the plan of 1 Dec 2026" in said and said.endswith("so nothing else has to be done.")
+    post(c, f"/api/plans/{first.pk}/use", revision=2)
+    publish(c, FIVE | NEW, cutoff="2026-12-10")
+    said = send(c, FOUR, cutoff="2026-12-01").json()["message"]
+    assert "first use the plan of 1 Dec 2026" in said and "the classification with them" in said
+    post(c, f"/api/plans/{first.pk}/use", revision=4)
+    assert send(c, FOUR | NEW, cutoff="2026-12-01").status_code == 200
+
+
+def test_t073_after_going_back_the_page_names_the_plan_with_the_other_classification():
+    c = person()
+
+    def other():
+        return c.get("/api/data").json()["otherClassification"]
+
+    back = publish(c, more(1), cutoff="2026-11-28")
+    assert other() is None
+    publish(c, FIVE | NEW, cutoff="2026-12-10")
+    assert other() is None  # the plan in use is the newest
+    post(c, f"/api/plans/{back.pk}/use", revision=2)
+    assert other() == "2026-12-10"
+    send(c, FOUR, cutoff="2026-12-01")
+    assert other() == "2026-12-10" and work().state == "ready" and other() == "2026-12-10"
+    publish(c, FOUR | NEW, cutoff="2026-12-01")
+    assert other() is None
+    assert person("reader", publish=False).get("/api/data").json()["otherClassification"] is None
+
+
+def test_t073_a_plan_that_never_had_a_classification_asks_for_none():
+    c = person()
+    publish(c, more(1), cutoff="2026-11-28")
+    later = publish(c, FIVE, cutoff="2026-12-10")
+    later.files.filter(role="reference").delete()
+    assert "classification" not in send(c, FOUR, cutoff="2026-12-01").json()["message"]
 
 
 def test_t073_the_newest_kept_plan_that_is_old_enough_is_named(monkeypatch):
@@ -296,11 +363,23 @@ def test_t073_the_newest_kept_plan_that_is_old_enough_is_named(monkeypatch):
         return found and found.groups()
 
     # Two of one day are told apart by when they were published, as in the list on the page.
-    assert named("2026-12-05") == ("03 Dec 2026", f"{timezone.localtime(third.published_at):%d %b %Y, %H:%M}")
-    assert named("2026-12-03")[0] == "03 Dec 2026" and named("2026-12-02")[0] == "01 Dec 2026"
+    at = timezone.localtime(third.published_at)
+    assert named("2026-12-05") == ("3 Dec 2026", f"{at.day} {at:%b %Y, %H:%M}")
+    assert named("2026-12-03")[0] == "3 Dec 2026" and named("2026-12-02")[0] == "1 Dec 2026"
     assert named("2026-11-30") is None
     monkeypatch.setattr(jobs, "PUBLICATIONS_KEPT", 1)  # the page lists only the last two now
-    assert named("2026-12-05")[0] == "03 Dec 2026" and named("2026-12-02") is None
+    assert named("2026-12-05")[0] == "3 Dec 2026" and named("2026-12-02") is None
+
+
+def test_t073_the_newest_plan_is_the_one_published_last_and_not_the_one_of_the_latest_day():
+    """After going back an earlier day can be published later than a later one."""
+    c = person()
+    first = publish(c, more(1), cutoff="2026-11-20")
+    publish(c, more(2), cutoff="2026-11-28")
+    post(c, f"/api/plans/{first.pk}/use", revision=2)
+    publish(c, more(3), cutoff="2026-11-22")
+    publish(c, more(4), cutoff="2026-12-10")
+    assert "first use the plan of 22 Nov 2026" in send(c, cutoff="2026-12-05").json()["message"]
 
 
 @pytest.mark.parametrize(

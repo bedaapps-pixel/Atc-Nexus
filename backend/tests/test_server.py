@@ -212,7 +212,7 @@ def test_what_an_upload_may_not_be():
     assert send(c, {"orders": b"x"}).json()["code"] == "files"
     publish(c)
     assert send(c).json()["code"] == "same"
-    assert send(c, more(9), cutoff="2026-11-30").json()["message"].startswith("The plan in use is of 01 Dec 2026")
+    assert send(c, more(9), cutoff="2026-11-30").json()["message"].startswith("The plan in use is of 1 Dec 2026")
     assert send(c, more(9)).status_code == 200
     assert send(c, more(8)).json()["code"] == "busy"
     first = work()

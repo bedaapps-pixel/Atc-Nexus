@@ -144,7 +144,7 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
         )}
       </Section>
     );
-  if (b?.state === "ready") return <Preview b={b} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
+  if (b?.state === "ready") return <Preview b={b} left={plan.otherClassification} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
   return (
     <Section title="New files" note={plan.published.length ? "The plan in use stays as it is until you publish the new one." : undefined}>
       <div className="nx-gap">
@@ -154,9 +154,20 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
           <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>
         </Notice>
       )}
+      {plan.otherClassification && <OtherClassification day={plan.otherClassification} />}
       <Upload draft={draft} day={day} onDraft={onDraft} today={plan.today} first={!plan.published.length} busy={busy} onSend={onSend} />
       </div>
     </Section>
+  );
+}
+
+/** After going back to an earlier plan: files without a classification take its one, and nobody would notice. */
+function OtherClassification({ day, sent }: { day: string; sent?: boolean }) {
+  const { format } = useHadi();
+  return (
+    <Notice tone="warning">
+      {`The plan of ${format.date(day)} had another classification than the plan in use. ${sent ? "These files came without one and take that of the plan in use. If the other is right, upload them again with it as the fifth file." : "If that one is right, add it as the fifth file."}`}
+    </Notice>
   );
 }
 
@@ -206,7 +217,7 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
   );
 }
 
-function Preview({ b, inUse, today, months, busy, onPublish, onDrop }: { b: Batch; inUse?: Batch; today: string; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
+function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b: Batch; left?: string | null; inUse?: Batch; today: string; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
   const { format } = useHadi();
   const { conditions, against } = b.summary;
   const plain = { filterable: false, sortable: false };
@@ -227,7 +238,7 @@ function Preview({ b, inUse, today, months, busy, onPublish, onDrop }: { b: Batc
       end={
         <span className="hd-row">
           <Button onClick={onDrop} busy={busy}>Drop the upload</Button>
-          <Button variant="main" onClick={onPublish} busy={busy}>Publish the plan of {day(b.cutoff)}</Button>
+          {!b.tooOld && <Button variant="main" onClick={onPublish} busy={busy}>Publish the plan of {day(b.cutoff)}</Button>}
         </span>
       }
     >
@@ -236,6 +247,8 @@ function Preview({ b, inUse, today, months, busy, onPublish, onDrop }: { b: Batc
         <Figure size="large" value={day(b.cutoff)} label="Day of the new files" note={ago(b.cutoff)} />
         {inUse && <Figure value={day(inUse.cutoff)} label="Day of the plan in use" note={ago(inUse.cutoff)} />}
       </Figures>
+      {b.tooOld && <Notice tone="warning">{b.tooOld}</Notice>}
+      {left && b.files?.some((f) => f.kept) && <OtherClassification day={left} sent />}
       <div className="nx-close">
         <DataTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} zoom={false} />
       </div>
@@ -247,7 +260,7 @@ function Preview({ b, inUse, today, months, busy, onPublish, onDrop }: { b: Batc
       <Facts
         items={Object.entries(ROLE).map(([role, label]) => {
           const f = b.files?.find((f) => f.role === role);
-          return { label, value: !f ? "Not sent" : f.kept ? "Kept from the plan before" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}` };
+          return { label, value: !f ? "Not sent" : f.kept ? "Kept from the plan in use" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}` };
         })}
       />
       </div>

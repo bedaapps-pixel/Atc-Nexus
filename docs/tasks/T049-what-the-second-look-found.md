@@ -9,7 +9,7 @@ After: T048. Piece: 1. Effect: heavy. Found by: review 2, code 1 to 7; use 1 to 
 - The plan that was in use before stands in the list at once, not after the clean-up.
 - A refusal to publish stays while the files are compared once more, and nobody is told of a comparison as if it were a new upload.
 - A filter on the findings ends with the files. The findings close with the upload, whoever drops it.
-- The day is asked again when all the files are other ones. A name chosen twice is said. “These files are older” says how a wrong day is put right.
+- The day is asked again when all the files are other ones. A name chosen twice is said. “These files are older” says how a wrong day is put right (other words since T073).
 
 ## Test
 `test_t049_…` in `test_review.py`; “T049” in `pages.test.tsx`

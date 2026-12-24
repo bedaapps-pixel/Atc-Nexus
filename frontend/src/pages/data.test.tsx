@@ -48,6 +48,30 @@ describe("T073: the day before publishing", () => {
     expect(screen.getByRole("button", { name: /^Publish the plan of/ })).toBeTruthy();
     expect(screen.getByText("The plan in use")).toBeTruthy();
   });
+  it("says before the press why a preview with an earlier day cannot be published, and offers no button for it", async () => {
+    at({ upload: { ...waits, cutoff: "2026-12-05", tooOld: "First use the plan of 28 Nov 2026 again." } });
+    open();
+    expect(await screen.findByText("First use the plan of 28 Nov 2026 again.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Publish the plan of/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Drop the upload" })).toBeTruthy();
+  });
+  it("keeps asking for the classification after going back to an earlier plan, until the files come with one", async () => {
+    const had = /The plan of 24 Dec 2026 had another classification than the plan in use/;
+    at({ otherClassification: "2026-12-24" });
+    const { unmount } = open();
+    expect((await screen.findByText(had)).textContent).toContain("add it as the fifth file");
+    unmount();
+    const file = (kept: boolean) => [{ role: "reference", name: "c.xlsx", rows: 3, kept }];
+    at({ otherClassification: "2026-12-24", upload: { ...waits, files: file(true) } });
+    const second = open();
+    expect((await screen.findByText(had)).textContent).toContain("upload them again with it");
+    expect(screen.getByText("Kept from the plan in use")).toBeTruthy();
+    second.unmount();
+    at({ otherClassification: "2026-12-24", upload: { ...waits, files: file(false) } });
+    open();
+    await days();
+    expect(screen.queryByText(had)).toBeNull();
+  });
   it("shows why files of an earlier day are not taken, and keeps the files and the day", async () => {
     const message = "If the day in use is wrong, first use the plan of 28 Nov 2026 again.";
     answers["/api/uploads"] = [400, { code: "cutoff", message }];

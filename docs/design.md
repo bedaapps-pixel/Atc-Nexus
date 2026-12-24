@@ -17,7 +17,7 @@ Both are made of Hadi's parts (`hadi-ui`, vendored). What stands between the par
 
 ## Data
 
-Upload, preview, publish; what was found in the files, and before publishing what was found in the new ones beside it; the other plans. Before publishing the day of the new files stands large, with its weekday and “9 days before today”, beside the day of the plan in use, and the button says it too: “Publish the plan of Wed 16 Dec 2026”. An earlier day than the one in use is refused, with the way out. A count stands at Data in the menu while an upload waits. Dropping an upload and using an earlier plan ask first.
+Upload, preview, publish; what was found in the files, and before publishing what was found in the new ones beside it; the other plans. Before publishing the day of the new files stands large, with its weekday and “9 days before today”, beside the day of the plan in use, and the button says it too: “Publish the plan of Wed 16 Dec 2026”. An earlier day than the one in use is refused, with the way out; a preview whose day became the earlier one says so and has no button to publish. After going back to an earlier plan the page says when the plan that was left has another classification. A count stands at Data in the menu while an upload waits. Dropping an upload and using an earlier plan ask first.
 
 ## The words
 

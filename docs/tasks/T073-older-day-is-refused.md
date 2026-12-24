@@ -14,7 +14,7 @@ The owner, 24 December: as the book has it. T045 had let the same files through 
 ## Done when
 - The same files and other files with an earlier day: both refused, on upload and on publishing; the plan in use stays.
 - The same day with other files is allowed, as before; the same files with the same day are refused as before. The same files with a later day are allowed.
-- The message says of which day the plan in use is, and which day was chosen; and what to do if the day in use is wrong: it names the newest kept plan whose day is not after the chosen one, to be used again, then these files with the right day, and the classification with them whenever the plan in use has another one than the plan it names, whichever upload brought it. When no kept plan is old enough, it says that only a day from the one in use on can be published.
+- The message says of which day the plan in use is, and which day was chosen; and what to do if the day in use is wrong: it names the newest kept plan (the one published last) whose day is not after the chosen one, to be used again, then these files with the right day, and the classification with them whenever the plan in use has another one than the plan it names, whichever upload brought it. When no kept plan is old enough, it says that only a day from the one in use on can be published.
 - Before publishing the day stands large, as a weekday with its date and “9 days before today”, beside the day of the plan in use; the button says it too: “Publish the plan of Wed 16 Dec 2026”.
 - A plan published with a day that is too late is put right in a test by those two steps, and the figures are those of the right day; once with a new classification, once when the plan before it carries the same wrong day, and once with both: the classification came with that plan between.
 
@@ -30,10 +30,12 @@ None.
 ## Built
 `_same_files` only finds the very files of the very day now; `_older` refuses every earlier day, on upload and on publishing, and names the plan to go back to out of the same list as the page (`kept_plans`). The classification is asked for when its content differs between the two plans, so it does not matter which upload brought it. The preview has the two days as `Figures`. No table and no field of the answers changed.
 
-Different from the plan: the message also says when the named plan was published, since two kept plans can have one day. The case “the page is told, and the preview stays” of a preview that became older has its own tests.
+Different from the plan: when the plan to go back to was made from these very files for this very day, using it again is all, and the message says that. A preview that became the older one says so before anybody presses, and has no button to publish; its files are not uploaded again, only compared. The message also says when the named plan was published, since two kept plans can have one day. The case “the page is told, and the preview stays” of a preview that became older has its own tests.
 
-Left: the message goes when the older plan is used again, since the plan in use changed (T045). The files and the day stay in the form after a refused upload, but the word about the classification is gone by then; the preview still says “Classification: Kept from the plan before”.
+After going back, the page itself says that the plan which was left has another classification, over the form and in the preview, until the files come with one (`otherClassification`). The first reader had shown that the plan was published with the old one and nothing said so.
 
-Run on 24 December 2026: `test_review.py` and `test_server.py` 80 passed, the whole backend 210, nine of the new ones seen failing before; `npm run check` 82 passed, `data.test.tsx` new. The preview and the refusal looked at in Chrome with made-up answers at 1440, 1280 and 390, light and dark: nothing moves sideways. The browser tests are adapted and were not run.
+Left: the hour in the message is that of Riyadh, the hour in the list that of the computer; they differ on a computer set to another zone.
+
+Run on 24 December 2026: the whole backend 252 passed, nine of the first new ones seen failing before; `npm run check` 84 passed, `data.test.tsx` new. The preview and the refusal looked at in Chrome with made-up answers at 1440, 1280 and 390, light and dark: nothing moves sideways.
 
 ## Review
