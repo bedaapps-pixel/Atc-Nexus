@@ -133,12 +133,13 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
   );
 }
 
+/** The two tables here are 358 wide, the room of a phone of 390, and hold −1,234,567.89 whole. */
 function Months({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 88 },
-    { id: "need", header: "Need", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 80 },
-    { id: "coming", header: "Coming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: 90 },
+    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 72 },
+    { id: "need", header: "Need", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 92 },
+    { id: "coming", header: "Coming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: 92 },
     { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 102 },
   ];
   return (
@@ -257,9 +258,9 @@ function Needs({ m }: { m: MaterialDetail }) {
           <span className="hd-note">{format.date(n.start)}</span>
         </span>
       ),
-      width: 138,
+      width: 136,
     },
-    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: 88 },
+    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: 98 },
     {
       id: "status",
       header: "State",
@@ -284,7 +285,7 @@ function Needs({ m }: { m: MaterialDetail }) {
           <Status tone={LINE[n.status].tone}>{REASON[n.reason] ?? LINE[n.status].label}</Status>
         </Explained>
       ),
-      width: 134,
+      width: 124,
     },
   ];
   return (

@@ -26,22 +26,26 @@ async function whole(page: Page, where: string) {
   );
   expect(cut.map((h) => `${where}: “${h}” is cut`)).toEqual([]);
 }
-/** A figure that is cut reads as another one: “1,234,5…”. Every one that is drawn stands whole in its cell, those on a badge too. Only what a test opens is seen. */
+/** A figure that is cut reads as another one: “1,234,5…”. Every one that is drawn, in a table, a panel or a sentence, stands whole in the nearest box that would cut it. Only what a test opens is seen. */
 async function figures(page: Page, where: string) {
-  const cut = await page.getByRole("cell").evaluateAll((cells) =>
-    cells.flatMap((cell) => {
-      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-      const room = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
-      for (let t = texts.nextNode(); t; t = texts.nextNode()) {
-        if (t.parentElement!.closest(".nx-one")) continue; // a description is cut on purpose, and whole in its title
-        if (!/^\s*[−\d]/.test(t.nodeValue!)) continue; // on a badge the figure is a text of its own
-        const line = document.createRange();
-        line.selectNodeContents(t);
-        if (line.getBoundingClientRect().right > room + 0.02) return [t.nodeValue];
-      }
-      return [];
-    }),
-  );
+  const cut = await page.evaluate(() => {
+    const cut: string[] = [];
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t = texts.nextNode(); t; t = texts.nextNode()) {
+      const said = t.nodeValue!;
+      if (!/\d/.test(said) || t.parentElement!.closest(".nx-one, .hd-sr")) continue; // a description is cut on purpose, and whole in its title
+      const line = document.createRange();
+      line.selectNodeContents(t);
+      const text = line.getBoundingClientRect();
+      let box = t.parentElement!;
+      while (box !== document.body && (getComputedStyle(box).overflowX === "visible" || getComputedStyle(box).display === "inline")) box = box.parentElement!;
+      const css = getComputedStyle(box);
+      if (!text.width || box === document.body || /auto|scroll/.test(css.overflowX)) continue; // can be moved to
+      const room = box.getBoundingClientRect();
+      if (text.left < room.left + parseFloat(css.paddingLeft) - 0.02 || text.right > room.right - parseFloat(css.paddingRight) + 0.02) cut.push(said.trim());
+    }
+    return cut;
+  });
   expect(cut.map((f) => `${where}: ${f} is cut`)).toEqual([]);
 }
 /** Nothing in a side panel has to be looked for by moving its table sideways. */
@@ -274,6 +278,20 @@ test("holds as many materials as a plant has, with long codes and names, on ever
     await page.setViewportSize({ width, height: 900 });
     await picture(page, `16b-millions-${width}`);
   }
+  // The same exact, in the details: six and seven figures with two decimals.
+  await page.goto("/materials?view=all&q=weighed");
+  await table.getByText(/^Z-\d+$/).first().click();
+  const months = page.getByRole("table", { name: /month by month/ });
+  await expect(months.getByText(/^\d{3},\d{3}\.\d\d$/).first()).toBeVisible();
+  for (const width of [1280, 1920, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(months).toBeVisible();
+    await picture(page, `16c-tons-${width}`);
+    await fits(page);
+    await page.getByRole("table", { name: /^Orders that need/ }).scrollIntoViewIfNeeded();
+    await picture(page, `16d-tons-orders-${width}`);
+  }
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/materials?view=all");
   await expect(table).toBeVisible();
   // Down to the last row: the rows are drawn as they come into sight.

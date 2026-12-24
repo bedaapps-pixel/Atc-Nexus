@@ -46,6 +46,10 @@ body {
     inline-size: 215px;
   }
 }
+/* Exact quantities, seven figures and two decimals, stand whole in the width of the panel. */
+.hd-panel .hd-table :is(th, td) {
+  padding-inline: 6px;
+}
 .nx-lines > li {
   display: grid;
   gap: 2px;
@@ -90,6 +94,9 @@ body {
   max-inline-size: 560px;
 }
 @media (max-width: 640px) {
+  .hd-panel-body {
+    padding-inline: var(--hd-gutter);
+  }
   /* The button of a notice goes under its words. */
   .hd-notice > .hd-grow {
     flex-basis: calc(100% - 40px);
