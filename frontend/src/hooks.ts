@@ -189,12 +189,40 @@ export function useView() {
   };
 }
 
-/** How far a list is moved. */
-interface Spot {
-  get: () => { top: number; left: number };
-  put: (top: number, left: number) => void;
+/** How far a list or a panel is moved: which line or row stands at its top, the last that begins there or above, and how much of it is above. */
+interface Moved {
+  top: number;
+  line: number;
+  over: number;
 }
-const spotAt = (top: number, left: number): Spot => ({ get: () => ({ top, left }), put: (t, l) => void ([top, left] = [t, l]) });
+const linesOf = (box: Element) => [...box.querySelectorAll("li, tbody tr")];
+const overOf = (box: Element, line: Element) => box.getBoundingClientRect().top - line.getBoundingClientRect().top;
+const movedOf = (box: Element): Moved => {
+  const lines = box.scrollTop ? linesOf(box) : [];
+  const line = lines.findLastIndex((l) => l.clientHeight && overOf(box, l) >= 0);
+  return { top: box.scrollTop, line, over: line < 0 ? 0 : overOf(box, lines[line]!) };
+};
+/** False: what it was moved to is not there yet. Lines out of sight have a height that is guessed (app.css), so the line counts and not the way to it. */
+function moveTo(box: Element | null, { top, line, over }: Moved): boolean {
+  if (!box) return false;
+  if (line < 0) {
+    box.scrollTop = top;
+    return Math.abs(box.scrollTop - top) < 2;
+  }
+  const at = linesOf(box)[line];
+  if (!at) return false;
+  box.scrollTop += over - overOf(box, at);
+  return Math.abs(over - overOf(box, at)) < 2;
+}
+/** The same of a list, with how far it is moved sideways. */
+interface Spot {
+  get: () => Moved & { left: number };
+  put: (at: Moved, left: number) => void;
+}
+const spotAtTop = (): Spot => {
+  let now = { top: 0, line: -1, over: 0, left: 0 };
+  return { get: () => now, put: (at, left) => void (now = { ...at, left }) };
+};
 /** Where a list stood when its page was left: how it was sorted and filtered, and how far it was moved. */
 interface Place extends Pick<TableState, "sort" | "filters"> {
   plan: number;
@@ -231,8 +259,8 @@ export function useList(name: string, plan: number, of = ""): ListState {
     return place?.plan === plan ? place : undefined;
   });
   const [state, onState] = useTable(name, plan, before);
-  const [now, setNow] = useState({ of, spot: before?.spot ?? spotAt(0, 0) });
-  if (now.of !== of) setNow({ of, spot: spotAt(0, 0) });
+  const [now, setNow] = useState({ of, spot: before?.spot ?? spotAtTop() });
+  if (now.of !== of) setNow({ of, spot: spotAtTop() });
   const { spot } = now;
   const { sort, filters } = state;
   useEffect(() => {
@@ -243,6 +271,8 @@ export function useList(name: string, plan: number, of = ""): ListState {
 /** Puts the table inside `box` where `spot` says as soon as it is in sight, and writes down where it is moved to. */
 export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
   const put = useRef<HTMLElement | null>(null);
+  /** How often it is still put there: until then nobody moved it. */
+  const turns = useRef(0);
   useEffect(() => {
     const room = scroller(box.current?.querySelector("table"));
     if (!room) return;
@@ -251,13 +281,23 @@ export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
       if (!room.clientHeight) put.current = null;
       else if (put.current !== room) {
         put.current = room;
-        const { top, left } = spot.get();
-        room.scrollTop = top;
-        room.scrollLeft = left;
+        const at = spot.get();
+        room.scrollLeft = at.left;
+        // Rows that come in sight take their own height, and move it once more.
+        turns.current = at.top ? 6 : 0;
+        const again = () => {
+          if (!moveTo(room, at)) room.scrollTop = at.top;
+          if (turns.current && turns.current--) requestAnimationFrame(again);
+        };
+        again();
       }
     };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const moved = () => {
-      if (put.current === room && room.clientHeight) spot.put(room.scrollTop, room.scrollLeft);
+      if (put.current !== room || !room.clientHeight || turns.current) return;
+      spot.put({ top: room.scrollTop, line: -1, over: 0 }, room.scrollLeft);
+      clearTimeout(timer);
+      timer = setTimeout(() => room.isConnected && room.clientHeight && spot.put(movedOf(room), room.scrollLeft), 100);
     };
     settle();
     const watch = new ResizeObserver(settle);
@@ -271,31 +311,6 @@ export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
 }
 /** What is moved as a whole: a panel, and a page that is no list. */
 const WHOLE = [".hd-panel-body", ".nx-scroll"];
-/** How far such a box is moved: which line or row stands at its top, the last that begins there or above, and how much of it is above. */
-interface Moved {
-  top: number;
-  line: number;
-  over: number;
-}
-const linesOf = (box: Element) => [...box.querySelectorAll("li, tr")];
-const overOf = (box: Element, line: Element) => box.getBoundingClientRect().top - line.getBoundingClientRect().top;
-const movedOf = (box: Element): Moved => {
-  const lines = box.scrollTop ? linesOf(box) : [];
-  const line = lines.findLastIndex((l) => l.clientHeight && overOf(box, l) >= 0);
-  return { top: box.scrollTop, line, over: line < 0 ? 0 : overOf(box, lines[line]!) };
-};
-/** False: what it was moved to is not there yet. Lines out of sight have a height that is guessed (app.css), so the line counts and not the way to it. */
-function moveTo(box: Element | null, { top, line, over }: Moved): boolean {
-  if (!box) return false;
-  if (line < 0) {
-    box.scrollTop = top;
-    return Math.abs(box.scrollTop - top) < 2;
-  }
-  const at = linesOf(box)[line];
-  if (!at) return false;
-  box.scrollTop += over - overOf(box, at);
-  return Math.abs(over - overOf(box, at)) < 2;
-}
 /** Once, around all pages: Back finds a panel, and a page that is no list, where they were left. */
 export function useBack(): void {
   const { key } = useLocation();
