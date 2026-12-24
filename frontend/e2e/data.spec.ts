@@ -108,6 +108,7 @@ for (const width of [360, 390, 412])
           }),
         );
         expect(cut, letters).toEqual([]);
+        expect(await page.locator(".nx-close .hd-scroll").evaluate((e) => e.scrollWidth - e.clientWidth), "what changes is in sight without moving it").toBeLessThanOrEqual(0);
         await inside(page);
       }
       await readable(page);

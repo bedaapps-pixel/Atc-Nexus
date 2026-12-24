@@ -19,6 +19,6 @@ export const TODO_MEANS: Record<keyof typeof TODO, string> = {
   hold: "Stock on quality hold could cover what is missing. Ask before you buy.",
   buy: "No stock and no open delivery covers it.",
   confirm: "The day of the delivery has passed. Ask the supplier when it comes.",
-  advance: "The delivery can be used only after the start. Nexus says which day to ask for, and it can be earlier than the day before the start.",
+  advance: "The delivery can be used only after the start. Nexus names the last day that would still do, or says “as soon as possible” when that day has passed.",
   come: "It was due by today, and the files do not have it in stock yet.",
 };

@@ -62,7 +62,7 @@ function Read({ of }: { of: Rules }) {
       <Section title="What Nexus asks about">
         <Facts
           items={[
-            { label: "The day to ask a supplier for", value: `The last one that can still be used by the start. ${of.ask.map((x) => `Start ${format.date(x.start)}: ${format.date(x.by)}`).join(". ")}` },
+            { label: "The day to ask a supplier for", value: `The last one that can still be used by the start. ${of.ask.map((x) => `Start ${format.date(x.start)}: ${format.date(x.by)}`).join(". ")}. Once that day has passed: as soon as possible` },
             { label: "Is the order still needed?", value: `Its start is more than ${format.count(of.oldStart, DAYS)} before the day of the files. It keeps its share` },
             { label: "Is the delivery still coming?", value: `It is more than ${format.count(of.stillComing, DAYS)} late. It counts as before` },
             { label: "Are the files too old?", value: `More than ${format.count(of.staleAfter, DAYS)} after their day` },
@@ -71,7 +71,7 @@ function Read({ of }: { of: Rules }) {
           ]}
         />
       </Section>
-      <Words title="The state of an order" note="The first of these that one of its materials has, its own or of a part that is made for it." of={Object.values(STATE)} as={Status} />
+      <Words title="The state of an order" note="The first of these that is true of the order, of one of its materials or of a part that is made for it." of={Object.values(STATE)} as={Status} />
       <Words title="The state of one material in an order" of={(Object.keys(LINE_MEANS) as (keyof typeof LINE)[]).map((k) => ({ ...LINE[k], means: LINE_MEANS[k] }))} as={Status} />
       <Words title="The state of a material" of={GROUPS.map(({ label, means, of: [first] }) => ({ label, means, tone: CONDITION[first!].tone }))} as={Status} />
       <Words title="What to do about a material" of={Object.values(TO_DO)} as={Badge} />
