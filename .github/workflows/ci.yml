@@ -50,7 +50,7 @@ jobs:
   # The real image with its database and worker, used the way a person uses it.
   whole:
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # two images more than the rest of it: the version before, and this one again
+    timeout-minutes: 45 # two images more than the rest of it: the version before, and this one again
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
@@ -72,7 +72,7 @@ jobs:
       - run: ./scripts/try-backup.sh
       - run: ./scripts/try-limits.sh
       - run: ./scripts/try-back.sh
-      # Five minutes with real containers behind a Traefik, so only when something of a release changed.
+      # About ten minutes with real containers behind a Traefik, so only when something of a release changed.
       - run: |
           SINCE=$([ "$GITHUB_REF" = refs/heads/main ] && git rev-parse HEAD^ || git merge-base origin/main HEAD)
           if git diff --quiet "$SINCE" HEAD -- compose.yaml compose.traefik.yaml Dockerfile scripts .github/workflows/ci.yml; then echo "Nothing of a release changed."; else ./scripts/try-gap.sh; fi

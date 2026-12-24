@@ -87,6 +87,34 @@
       "at": "2026-12-24T17:02:28.279Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T20:17:41.273Z",
+      "do": "start",
+      "station": 6,
+      "why": "Seven readings and a trial with real containers found cases in which a release that was cut off kept later ones out, put an old backup back or took the wrong container away."
+    },
+    {
+      "at": "2026-12-24T20:17:41.319Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Repaired since: docker's words are never taken for a container's name; a full disk and a kill while git changes the files leave nothing that keeps later versions out; no backup is put back once one of the two versions answers; no backup and no build every minute for a bad version; a good version that docker does not take away is not called bad."
+    },
+    {
+      "at": "2026-12-24T20:17:41.495Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T20:17:41.540Z",
+      "do": "pass",
+      "station": 7,
+      "note": "try-release.sh: 48 scenes, among them cut off at every call to docker for four kinds of version; the scenes for the last repairs were seen to fail without them. try-gap.sh with real containers behind a Traefik 3.6: nine scenes, 29,055 requests counted in the first seven, every one answered. After it only a time limit in ci.yml and a row in release.md were changed, and main was taken in, which touches none of these files."
+    },
+    {
+      "at": "2026-12-24T20:17:41.905Z",
+      "do": "start",
+      "station": 8
     }
   ],
   "was": [
