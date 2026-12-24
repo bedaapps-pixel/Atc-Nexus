@@ -80,6 +80,28 @@
       "do": "start",
       "station": 6,
       "why": "The long check on main failed after midnight of the plant: a trial sent files of the day of London, one behind the plan in use."
+    },
+    {
+      "at": "2026-12-24T21:28:57.356Z",
+      "do": "pass",
+      "station": 6,
+      "note": "scripts/try.env and the job whole have the plant's zone, and the sample takes its day from it."
+    },
+    {
+      "at": "2026-12-24T21:28:57.549Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T21:28:57.595Z",
+      "do": "pass",
+      "station": 7,
+      "note": "With real containers after midnight of the plant: try-limits.sh failed with the day of UTC, word for word as on GitHub, and passes with the plant's. try-worker.sh passes. try-backup.sh cannot run in this folder, a second worktree; GitHub runs it."
+    },
+    {
+      "at": "2026-12-24T21:28:57.938Z",
+      "do": "start",
+      "station": 8
     }
   ],
   "was": [
