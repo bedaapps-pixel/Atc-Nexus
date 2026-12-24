@@ -43,6 +43,28 @@
       "do": "start",
       "station": 6,
       "why": "Hadi 0.16.0 is out, and the gates go in from it"
+    },
+    {
+      "at": "2026-12-24T09:34:23.276Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The three files are what init of Hadi 0.16.0 writes; the rules have their State; the documents follow the owner's decision of 24 December"
+    },
+    {
+      "at": "2026-12-24T09:34:23.469Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T09:34:23.521Z",
+      "do": "pass",
+      "station": 7,
+      "note": "The trials of docs/tests.md on a copy with 0.16.0, all as written; Hadi's own 81 tests of the gate pass"
+    },
+    {
+      "at": "2026-12-24T09:34:23.952Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
