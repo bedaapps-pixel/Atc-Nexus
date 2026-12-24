@@ -166,7 +166,7 @@ function OtherClassification({ day, sent }: { day: string; sent?: boolean }) {
   const { format } = useHadi();
   return (
     <Notice tone="warning">
-      {`The plan of ${format.date(day)} had another classification than the plan in use. ${sent ? "These files came without one and take that of the plan in use. If the other is right, upload them again with it as the fifth file." : "If that one is right, add it as the fifth file."}`}
+      {`The plan of ${format.date(day)} came with a classification that the plan in use does not have. ${sent ? "These files were sent without one. If it is right, upload them again with it as the fifth file." : "If it is right, add it as the fifth file."}`}
     </Notice>
   );
 }
@@ -234,7 +234,7 @@ function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b
   return (
     <Section
       title={`The files of ${format.date(b.cutoff)} can be read`}
-      note={`Look at what changes and at what was found, then publish. ${b.uploadedBy} uploaded them, ${format.time(b.uploadedAt)}. They wait until ${format.time(b.until)}.`}
+      note={`${b.tooOld ? "" : "Look at what changes and at what was found, then publish. "}${b.uploadedBy} uploaded them, ${format.time(b.uploadedAt)}. They wait until ${format.time(b.until)}.`}
       end={
         <span className="hd-row">
           <Button onClick={onDrop} busy={busy}>Drop the upload</Button>
@@ -248,7 +248,7 @@ function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b
         {inUse && <Figure value={day(inUse.cutoff)} label="Day of the plan in use" note={ago(inUse.cutoff)} />}
       </Figures>
       {b.tooOld && <Notice tone="warning">{b.tooOld}</Notice>}
-      {left && b.files?.some((f) => f.kept) && <OtherClassification day={left} sent />}
+      {left && !b.tooOld && !b.files?.some((f) => f.role === "reference" && !f.kept) && <OtherClassification day={left} sent />}
       <div className="nx-close">
         <DataTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} zoom={false} />
       </div>

@@ -19,6 +19,7 @@ log = logging.getLogger("nexus.work")
 PREVIEW_LASTS = timedelta(hours=1)  # p5
 PUBLICATIONS_KEPT = 10  # p5
 TRIES = 2
+PLAN_CHANGES = ("published", "used_again")  # the events after which another plan is in use
 
 
 def next_batch() -> Batch | None:
@@ -90,7 +91,7 @@ def kept_plans(active: int | None) -> list[int]:
     """The last ten, the plan in use, and the one that was in use before it: whoever changed the plan can take that
     step back."""
     published = Batch.objects.filter(state=Batch.State.PUBLISHED).order_by("-published_at")
-    change = Event.objects.filter(what__in=("published", "used_again")).order_by("-pk").first()
+    change = Event.objects.filter(what__in=PLAN_CHANGES).order_by("-pk").first()
     before = change and change.detail.get("before")
     return [p for p in (*published.values_list("pk", flat=True)[:PUBLICATIONS_KEPT], active, before) if p]
 

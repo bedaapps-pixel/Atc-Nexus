@@ -23,8 +23,8 @@ from engine.workbooks import MAX_FILE, REFERENCE
 
 from . import store
 from .excel import materials_book
-from .jobs import PREVIEW_LASTS, kept_plans
-from .models import Batch, Finding, SignInTry, Site, SourceFile, User
+from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
+from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
 from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -237,7 +237,7 @@ def _older(active: Batch, chosen: date, sent: set[str], *, waits: bool = False) 
     if not waits:
         return said + (
             "Then upload these files with the right day"
-            + (", and the classification with them: that plan has another one." if other else ".")
+            + (", and the classification with them: that plan does not have it." if other else ".")
         )
     return said + (
         "These files are then compared once more and can be published"
@@ -260,14 +260,20 @@ def _day(d: date) -> str:
 
 
 def _other_classification(site: Site) -> date | None:
-    """After going back to an earlier plan, files without a classification take the one of that plan. When the plan that
-    was left has another one, the page says so: its day."""
+    """After going back, files without a classification take the one of the older plan, or have none. When a plan that
+    was left on the way there has another one, the page says so: the day of that plan."""
     if site.active is None:
         return None
-    kept = Batch.objects.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id))
-    last = kept.filter(published_at__gt=site.active.published_at).order_by("-published_at").first()
-    has = last and _classification(last)
-    return last.cutoff if last and has and has != _classification(site.active) else None
+    left = []  # since the last publication, the latest first
+    for what, detail in Event.objects.filter(what__in=PLAN_CHANGES).order_by("-pk").values_list("what", "detail"):
+        if what != "used_again":
+            break
+        left.append(detail["before"])
+    now, there = _classification(site.active), Batch.objects.in_bulk(left)
+    for plan in (there[pk] for pk in left if pk in there):
+        if (has := _classification(plan)) and has != now:
+            return plan.cutoff
+    return None
 
 
 def _locked(request: HttpRequest) -> Site:

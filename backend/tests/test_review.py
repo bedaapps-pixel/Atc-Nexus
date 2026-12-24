@@ -317,6 +317,7 @@ def test_t073_when_the_plan_to_go_back_to_holds_these_files_nothing_is_uploaded_
     for files in FIVE, FOUR:
         said = send(c, files, cutoff="2026-12-01").json()["message"]
         assert "use the plan of 1 Dec 2026" in said and said.endswith("so nothing else has to be done.")
+    assert "Then upload these files with the right day." in send(c, FIVE, cutoff="2026-12-05").json()["message"]
     post(c, f"/api/plans/{first.pk}/use", revision=2)
     publish(c, FIVE | NEW, cutoff="2026-12-10")
     said = send(c, FOUR, cutoff="2026-12-01").json()["message"]
@@ -341,7 +342,25 @@ def test_t073_after_going_back_the_page_names_the_plan_with_the_other_classifica
     assert other() == "2026-12-10" and work().state == "ready" and other() == "2026-12-10"
     publish(c, FOUR | NEW, cutoff="2026-12-01")
     assert other() is None
-    assert person("reader", publish=False).get("/api/data").json()["otherClassification"] is None
+
+
+def test_t073_every_plan_that_was_left_since_the_last_publication_counts():
+    """Not only the one published last: a plan that was used again and left once more can be older than that."""
+    c, reader = person(), person("reader", publish=False)
+
+    def use(plan):
+        post(c, f"/api/plans/{plan.pk}/use", revision=Site.objects.get().revision)
+        return c.get("/api/data").json()["otherClassification"]
+
+    a = publish(c, FIVE, cutoff="2026-11-20")
+    b = publish(c, more(1) | NEW, cutoff="2026-12-10")
+    assert use(a) == "2026-12-10"
+    z = publish(c, FOUR, cutoff="2026-12-01")
+    assert c.get("/api/data").json()["otherClassification"] is None  # asked and answered
+    assert use(a) is None  # both have the same
+    assert use(b) == "2026-11-20"
+    assert use(z) == use(a) == "2026-12-10"
+    assert reader.get("/api/data").json()["otherClassification"] is None
 
 
 def test_t073_a_plan_that_never_had_a_classification_asks_for_none():
