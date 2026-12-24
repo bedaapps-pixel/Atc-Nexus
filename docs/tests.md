@@ -156,7 +156,7 @@ P is the line in `product.md`.
 | What | Why | When |
 |---|---|---|
 | Anything on the plant's server: the clocks, the certificate, a restart, how fast it opens there | Nothing is installed before the owner's yes | On the first day, with the old Nexus still there to go back to |
-| The check `live` | The branch does not exist before the first merge | The same day |
+| The check `live` | The branch moved on 24 December, but the question to the site was passed over: the server does not follow it yet (`release.md`) | On the first day |
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
 | A14, A43, A47, A48, A49, I06, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |
@@ -173,5 +173,5 @@ Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of th
 | Every station closed | Passed, and `merge` merged it into the copy's main version |
 | Papers only | Passed |
 | The gate taken out | Waits for the owner; a yes written through Claude does not count, one by his hand does |
-| A changed figure in the example of an agreed rule | Waits for the owner |
+| A changed figure in the example of an agreed rule | Refused until it is said with `decide` and the owner's yes stands beside it |
 | Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |
