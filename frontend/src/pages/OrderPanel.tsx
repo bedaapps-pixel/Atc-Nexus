@@ -2,7 +2,7 @@ import { Failed, Loading, SidePanel, Status } from "hadi-ui";
 import { order } from "../api/orders";
 import { useAnswer } from "../hooks";
 import { Code, type PageProps } from "../parts";
-import { STEP } from "../words/orders";
+import { STATE } from "../words/orders";
 
 export interface PanelProps extends PageProps {
   /** The row of the order in this plan. */
@@ -25,8 +25,8 @@ export function OrderPanel({ n, plan, onStop, onClose }: PanelProps) {
     );
   return (
     <SidePanel title={<Code>{data.order.ref}</Code>} sub={data.order.product} onClose={onClose} panelKey={data.order.ref}>
-      <Status tone={STEP[data.step].tone}>{STEP[data.step].label}</Status>
-      <p>{STEP[data.step].means}</p>
+      <Status tone={STATE[data.order.status].tone}>{STATE[data.order.status].label}</Status>
+      <p>{STATE[data.order.status].means}</p>
     </SidePanel>
   );
 }

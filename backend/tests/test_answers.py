@@ -7,6 +7,7 @@ made-up plant against it. Whoever changes an answer writes the file again and se
 
 import json
 import os
+import re
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,14 +16,16 @@ from types import SimpleNamespace
 import pytest
 
 from engine.model import Status
-from engine.steps import Kind, Step
+from engine.steps import Kind
 from planning.models import Batch, Site
 from planning.notes import CHOICES
 from planning.order import MISSING, NEXT
 from tests.make import day, fixture, order_row, receipt_row, stock_row
-from tests.test_server import fresh, person, post, publish  # noqa: F401
+from tests.test_orders import publish_before
+from tests.test_server import fresh, person, post  # noqa: F401
 
 pytestmark = pytest.mark.django_db
+FIELDS = re.compile(r'"(\w+)": ')
 FILE = Path(__file__).parents[2] / "frontend/src/made/answers.ts"
 READ_ON = day(3)  # two days after the day of the files
 HEAD = """/**
@@ -41,7 +44,7 @@ ASKS = dict(uom="PC", category="Semi-FG / Frame")
 
 
 def a_bit_of_everything():
-    """Every step, state, kind, cause and origin there is, in as few orders as that takes."""
+    """Every state, kind, cause and origin there is, in as few orders as that takes."""
 
     def lot(n, when, qty, code, who="Hexley Gauges", po="PO-01", country="Germany", **more):
         row = receipt_row(f"IN/{n}", when, qty, code=code) | {"Contact": who, "Source Document": po}
@@ -100,6 +103,10 @@ def a_bit_of_everything():
         # On its way and on hold too, and one of its lines cannot be read.
         needs(34, day(10), 4, "HOLD"),
         order_row(None, None, None, code="RM-01"),
+        # A part without a Start, and a delivery whose day comes between the files and the day they are read.
+        needs(35, day(19), 1, "FR-5", **ASKS),
+        order_row("P/MO/00036", None, 5, source="P/MO/00035", product="[FR-5] Leg", so="S-35", **PART),
+        needs(37, day(2), 2, "CAME"),
     ]
     receipts = [
         lot(1, day(15, 9), 6, "OLD"),
@@ -116,6 +123,7 @@ def a_bit_of_everything():
         lot(9, day(25), 4, "NO-PO", None, None, None),
         lot(11, day(2, 11), 3, "NO-HOLD", "Juniper Pallets", "PO-06", "-"),
         lot(10, day(1, 11), 3, "IDLE", "Juniper Pallets", "PO-06", "-"),
+        lot(15, day(2), 2, "CAME"),
     ]
     incoming = Counter()
     for r in receipts:
@@ -139,7 +147,7 @@ def asked(monkeypatch):
     monkeypatch.setattr("django.utils.timezone.localdate", lambda: READ_ON)
     monkeypatch.setattr("planning.notes.timezone", SimpleNamespace(now=lambda: datetime(2026, 12, 3, 7, 5, tzinfo=UTC)))
     c = person()
-    publish(c, a_bit_of_everything())
+    publish_before(c, a_bit_of_everything())  # so that what only an older plan can say is there too
 
     def get(url, status=200):
         r = c.get(url)
@@ -204,7 +212,6 @@ def seen(a):
         return dict.fromkeys(sorted(set(of) - {""}), True)
 
     return {
-        "step": names(r["step"] for r in rows),
         "state": names(r["status"] for r in rows),
         "why": names(r["why"] for r in rows),
         "secFrom": names(r["secFrom"] for r in rows),
@@ -240,8 +247,12 @@ def test_t059_the_answers_the_pages_are_built_on_are_those_of_the_server(monkeyp
     a = asked(monkeypatch)
     names = seen(a)
     # Nothing that the server can say is left out of the plan above.
-    assert set(names["step"]) == set(Step) and set(names["state"]) == set(Status) and set(names["kind"]) == set(Kind)
+    assert set(names["state"]) == set(Status) and set(names["kind"]) == set(Kind)
     assert set(names["cause"]) == {*NEXT, *MISSING}
+    assert any(t["come"] for d in a["order"] for t in d["todo"]) and any(
+        d["partOf"] and d["noStart"] for d in a["order"]
+    )
+    assert "step" not in FIELDS.findall(json.dumps([a["orders"], a["order"]]))
     now = f"{HEAD}{written(a | {'seen': names})} satisfies Answers;\n"
     if os.environ.get("WRITE_ANSWERS"):
         FILE.write_text(now, encoding="utf-8")

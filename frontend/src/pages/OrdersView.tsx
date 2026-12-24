@@ -8,7 +8,7 @@ import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { shown } from "../table";
 import { ORDERS } from "../words";
-import { STEP, VIEWS } from "../words/orders";
+import { STATE, VIEWS } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
 
 /** Not the page yet: T060 builds it here. It stands on every shared part, so that it shows how they are used. */
@@ -23,13 +23,13 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const answer = useAnswer(`${plan.revision} ${months}`, () => orders(plan.revision, months), onStop);
 
   const found = useMemo(() => (answer.data?.rows ?? []).filter((r) => wordsOf(text)(r.ref, r.product, r.soLine, r.sec)), [answer.data, text]);
-  const rows = useMemo(() => found.filter((r) => !tab.step || r.step === tab.step), [found, tab]);
+  const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
   const { cutoff } = active;
   const columns: Column<OrderRow>[] = [
     { id: "ref", header: "Order", value: (r) => r.ref, cell: (r) => <strong>{r.ref}</strong>, width: 150, pinned: true, filterable: false },
     { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 130 },
     { id: "product", header: "Product", value: (r) => r.product, width: 300, filterable: false },
-    { id: "step", header: "Step", value: (r) => STEP[r.step].label, width: 150 },
+    { id: "state", header: "State", value: (r) => STATE[r.status].label, width: 170 },
     { id: "do", header: "What to do", value: () => "", cell: (r) => <Do of={r.ref} onOpen={() => view.show(r.ref)}>Open</Do>, width: 130, filterable: false, sortable: false },
   ];
   const open = answer.data?.rows.find((r) => r.ref === view.open);
@@ -51,10 +51,10 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           title="Orders"
           views={
             <Views
-              label="Orders by the step they wait for"
+              label="Orders by their state"
               value={tab.id}
-              onChange={(v) => view.set({ view: v === "ready" ? null : v, open: null })}
-              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label, count: answer.data ? found.filter((r) => !v.step || r.step === v.step).length : null }))}
+              onChange={(v) => view.set({ view: v === "all" ? null : v, open: null })}
+              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label, count: answer.data ? found.filter((r) => v.id === "all" || r.status === v.id).length : null }))}
             />
           }
           filters={filters}

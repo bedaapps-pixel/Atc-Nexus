@@ -1,6 +1,6 @@
 /** What answers.ts has to hold: one of each answer, and every name that stands in them. */
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
-import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, Step, There, Why, Written } from "../api/orders";
+import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Answer, Today } from "../api/today";
 
 /** Each name of a type once. One that the server never says is missing there, so `tsc` finds it. */
@@ -29,7 +29,6 @@ export interface Answers {
     Refused
   >;
   seen: {
-    step: Every<Step>;
     state: Every<State>;
     why: Every<Why>;
     secFrom: Every<OrderRow["secFrom"]>;

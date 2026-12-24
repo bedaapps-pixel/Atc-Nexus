@@ -43,6 +43,11 @@ None.
 ## Built
 `backend/planning/order.py` and one line in `nexus/urls.py`. It reads what was worked out with the plan and gives nothing out again; the head of the order is the one of the list (`head`), the refusals are those of the list (`with_steps`).
 
+**Since the owner went back to the book (24 December 2026, 19:56 in Riyadh):** `{revision, order, todo, lines, noStart, parts, partOf, note}`, and no step anywhere. `parts` and `partOf` have the `status` of the order.
+- `todo` and `lines` begin with what holds the order most, by the state of the line (p12), as `held` in the list. A line says with `holds` whether it is among what holds the order: those stand first, the others are for “Show all materials” (p18), its own before those of its parts, in the order of the file.
+- `noStart` names the order itself, or parts of it, whose components are not known because they have no Start. No line of theirs is there. Before, only the lines that cannot be read were, as if they were all.
+- `todo` has `come`: an earlier day would be asked for, and the day of the delivery came between the files and today. Nothing is left to bring forward; it is asked whether it has left and when it arrives. `by` is empty then, as it is for “as soon as possible”, and `come` tells the two apart.
+
 Differs from “Calls” as it was: `key`, `name` and `check` in `todo`; `name` and `noDay` in `lines`; `ref` in `check`; `revision`; `delivery` and `partOf` are objects.
 
 Chosen where the text left it open:
@@ -51,7 +56,7 @@ Chosen where the text left it open:
 - It is measured from the day it is read, not from the day of the files: a day that has passed is of no use to anyone.
 - `held` is what a release would add, never more than there is on hand.
 - A component that cannot be read stands in `lines` too, at its own place, with what is known of it.
-**Not in the panel:** the components of an order without a Start. They are not kept with the plan (as in T053). The panel says “no start” and what to do; `lines` is empty.
+**Not in the panel:** the components of an order without a Start. They are not kept with the plan (as in T053). The panel says “no start” and what to do; `lines` is empty and `noStart` names the order, also in the panel of the order it is made for.
 
 Run on 24 December 2026: 33 tests in `test_order.py`. In one of them 60 made-up plans, some with lines that lack their quantity, unit or code, are worked out by `engine`, kept, and every order is opened and held against the calculation: each component with its shares, the parts, what to do with its quantities, and the day. 56 faults were put in one at a time, 55 noticed; the last showed a condition that nothing needed, and it is gone. On the made-up plan of T053, on a machine that other work was done on: 27 ms in the middle of 200 orders, 100 ms at most, 13 questions to the database however many lines. The whole suite, with T057 and T053: 426 passed.
 
