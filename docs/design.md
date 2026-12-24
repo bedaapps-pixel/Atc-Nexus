@@ -11,7 +11,8 @@ Both are made of Hadi's parts (`hadi-ui`, vendored). What stands between the par
 
 - Four views by what a material needs: runs short, waits for a delivery, to check, all. A material can stand in more than one.
 - One action in full, and “+1” for what else there is. The one that was filtered for comes first.
-- One balance for each month, red below zero. In the list a figure of four digits or more goes without its decimals; the panel has the exact one. A shortage is never hidden by rounding: “> −0.01”.
+- One balance for each month, red below zero. In the list a figure of four digits or more goes without its decimals; the panel has the exact one, whole up to −9,999,999.99 on a screen of 360 and more. A shortage is never hidden by rounding: “> −0.01”.
+- A list that is wider than its room comes to rest at the start of a column, and a column that the far edge would cut is covered until there is room for it (`whole.ts`): “223” there would read as a balance and is 223,087.
 - A click opens the panel beside the table: what to do with its steps, the balances, the orders in their turn, the deliveries. Back closes it. The address holds everything that was chosen, so it can be sent to someone.
 - Widths and hidden columns stay. A filter or a sorting of a column ends with the page.
 

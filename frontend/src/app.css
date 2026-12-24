@@ -16,11 +16,12 @@ body {
 }
 .nx-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   overflow: hidden;
 }
-/* How many more there are stays one word, also on a phone. */
+/* How many more there are stays one word, also on a phone, and goes under a long badge before it is cut. */
 .nx-more {
   flex: none;
 }
@@ -44,6 +45,66 @@ body {
   .hd-pagebar-narrow > .hd-search {
     inline-size: 215px;
   }
+}
+/* Exact quantities, seven figures and two decimals, stand whole in the width of the panel. */
+.hd-panel .hd-table :is(th, td) {
+  padding-inline: 6px;
+}
+/* 16 px more than Hadi's: a scroll bar that takes room, as on Windows, would cut the last figure of each month. */
+@media (min-width: 901px) {
+  .hd-beside-open {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 416px);
+  }
+}
+@media (max-width: 389px) {
+  .hd-panel .hd-table :is(th, td) {
+    padding-inline: 4px;
+  }
+  /* Moving and hiding the columns of such a small table has no room here: its headings have. */
+  .hd-panel .hd-th-menu {
+    display: none;
+  }
+}
+/* A list wider than its room rests at the start of a column; whole.ts measures, and covers a column cut by the far edge. */
+.nx-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+@media screen {
+  .nx-list .hd-scroll {
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--held, 0) var(--cover, 0);
+    padding-inline-end: var(--tail, 0);
+  }
+  /* The rows too: a head that stays in sight counts for the browser as scrolled away with the first rows. */
+  .nx-list :is(thead tr:last-child, tbody tr) > * {
+    scroll-snap-align: none start;
+  }
+  /* Where the first column stays in place it is no place to rest at: the browser would take it for one everywhere. */
+  @media (min-width: 641px) {
+    .nx-list :is(thead tr:last-child, tbody tr) > [data-pin] {
+      scroll-snap-align: none;
+    }
+  }
+  .nx-list::after {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--cover-top, 0);
+    inset-inline-end: var(--cover-end, 0);
+    inline-size: var(--cover, 0);
+    block-size: var(--cover-high, 0);
+    z-index: calc(var(--hd-z-sticky) + 1);
+    background: var(--hd-surface);
+    pointer-events: none;
+  }
+}
+/* From where its months begin: in the middle of them it could stand out of sight. */
+.nx-list .hd-groups > th {
+  text-align: start;
 }
 .nx-lines > li {
   display: grid;
@@ -89,6 +150,9 @@ body {
   max-inline-size: 560px;
 }
 @media (max-width: 640px) {
+  .hd-panel-body {
+    padding-inline: var(--hd-gutter);
+  }
   /* The button of a notice goes under its words. */
   .hd-notice > .hd-grow {
     flex-basis: calc(100% - 40px);
