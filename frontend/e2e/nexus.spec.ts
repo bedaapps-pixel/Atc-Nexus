@@ -26,6 +26,23 @@ async function whole(page: Page, where: string) {
   );
   expect(cut.map((h) => `${where}: “${h}” is cut`)).toEqual([]);
 }
+/** A figure that is cut reads as another one: “1,234,5…”. Every one that is drawn stands whole in its cell, those on a badge too. */
+async function figures(page: Page, where: string) {
+  const cut = await page.getByRole("cell").evaluateAll((cells) =>
+    cells.flatMap((cell) => {
+      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      const room = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
+      for (let t = texts.nextNode(); t; t = texts.nextNode()) {
+        if (!/^(Buy |Bring forward )?[−\d]/.test(t.nodeValue!)) continue;
+        const line = document.createRange();
+        line.selectNodeContents(t);
+        if (line.getBoundingClientRect().right > room + 0.02) return [t.nodeValue];
+      }
+      return [];
+    }),
+  );
+  expect(cut.map((f) => `${where}: ${f} is cut`)).toEqual([]);
+}
 /** Nothing in a side panel has to be looked for by moving its table sideways. */
 async function fits(page: Page) {
   const wide = await page.getByRole("complementary").getByRole("table").evaluateAll((tables) => tables.filter((t) => t.parentElement!.scrollWidth > t.parentElement!.clientWidth + 1).map((t) => t.getAttribute("aria-label") ?? "a table"));
@@ -39,6 +56,7 @@ async function inside(page: Page, where: string) {
 async function picture(page: Page, name: string) {
   await page.screenshot({ path: `pictures/${name}.jpg`, type: "jpeg", quality: 60 });
   await whole(page, name);
+  await figures(page, name);
   await inside(page, name);
 }
 /** Nobody fills the day in for the person. */
@@ -248,6 +266,15 @@ test("holds as many materials as a plant has, with long codes and names, on ever
     await page.setViewportSize({ width, height: 900 });
     await picture(page, `16-many-${width}`);
   }
+  // The largest figures the sample holds, seven digits of them below zero.
+  await page.goto("/materials?view=all&q=millions");
+  await expect(table.getByText(/^−\d,\d{3},\d{3}$/).first()).toBeVisible();
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await picture(page, `16b-millions-${width}`);
+  }
+  await page.goto("/materials?view=all");
+  await expect(table).toBeVisible();
   // Down to the last row: the rows are drawn as they come into sight.
   await table.locator("tbody tr").first().hover();
   await page.mouse.wheel(0, 200_000);

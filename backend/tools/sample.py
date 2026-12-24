@@ -1,12 +1,16 @@
-"""Five made-up workbooks for looking at the pages. No name or figure is the company's.
+"""Five made-up workbooks for looking at the pages. No name, code or figure is the company's.
 
-python -m tools.sample FOLDER [DATE] [MATERIALS]     MATERIALS: that many in place of fifteen, some with long names
+python -m tools.sample FOLDER [DATE] [plant]     plant: as many rows as the plant's files have, not fifteen materials
+
+How many rows there are is counted from the plant's files of 16 December 2026 (docs/compare.md). How long the codes and
+names are, and how large the figures, is made up here and on the wide side.
 """
 
 import random
 import sys
 from datetime import date, timedelta
 from pathlib import Path
+from typing import NamedTuple
 
 from tests.make import (
     ORDER_COLUMNS,
@@ -38,8 +42,18 @@ MATERIALS = [
 ]
 
 
-def many(count: int) -> list[tuple[str, str, str, int, int]]:
-    """As large as a plant's: codes and names of every length."""
+type Material = tuple[str, str, str, int, int]  # code, name, unit, a usual delivery, what an order takes
+
+
+class Size(NamedTuple):
+    materials: list[Material]
+    orders: int
+    lines: int | None = None  # of all orders together; three to seven each when nothing is said
+    receipts: int | None = None  # none to three for a material when nothing is said
+    days: int = 150  # how far ahead the orders reach
+
+
+def plant() -> Size:
     words = (
         "Insulation",
         "copper",
@@ -47,23 +61,42 @@ def many(count: int) -> list[tuple[str, str, str, int, int]]:
         "for the high voltage side",
         "galvanised",
         "with washer and spring ring",
+        "to the drawing of the customer",
     )
-    return [
-        (f"{'XYZW'[i % 4]}-{i:04d}{'-LONG-CODE-2.5MM' * (i % 40 == 3)}", " ".join(words[: 1 + i % 6]) + f", {i} mm", *x)
-        for i in range(count)
-        for x in [(("KG", 400, 30), ("PC", 90, 5), ("M", 120_000, 9_000))[i % 3]]
+    usual = (("KG", 400, 30), ("PC", 90, 5), ("M", 120_000, 900), ("KG", 14, 0.35))
+    materials = [
+        (f"Y-{i:04d}", f"Counted in millions, {i} mm", "PC", 900_000, 60_000)
+        if i % 50 == 6
+        else (
+            f"{'XYZW'[i % 4]}-{i:04d}{'-LONG-CODE-2.5MM' * (i % 40 == 3)}",
+            f"{' '.join(words[: 1 + i % 7])}, {i} mm",
+            *usual[i % 4],
+        )
+        for i in range(1669)
     ]
+    return Size(materials, orders=9230, lines=112_841, receipts=1486, days=330)
 
 
-def write(folder: Path, today: date, materials: list[tuple[str, str, str, int, int]] = MATERIALS) -> None:
+def spread(r: random.Random, total: int, among: int, most: int) -> list[int]:
+    """A total over so many places, uneven, and exact to the last one."""
+    out = [r.randint(1, most) for _ in range(among)]
+    while over := sum(out) - total:
+        for i in r.sample(range(among), min(abs(over), among)):
+            if over < 0 or out[i] > 1:
+                out[i] -= 1 if over > 0 else -1
+    return out
+
+
+def write(folder: Path, today: date, size: Size) -> None:
     r = random.Random(7)  # noqa: S311
+    materials = size.materials
+    lines = spread(r, size.lines, size.orders, 23) if size.lines else [0] * size.orders
     orders, need = [], dict.fromkeys((m[0] for m in materials), 0.0)
-    for i in range(1, 1 + max(60, len(materials))):
-        start = today + timedelta(days=r.randint(-25, 150))
-        for k, (code, name, uom, _, per) in enumerate(r.sample(materials, r.randint(3, 7))):
-            qty = (
-                round(per * r.uniform(0.6, 1.5), 1) if uom not in ("PC",) else max(1, round(per * r.uniform(0.6, 1.5)))
-            )
+    for i, k in enumerate(lines, 1):
+        start = today + timedelta(days=r.randint(-25, size.days))
+        for first, (code, name, uom, _, per) in enumerate(r.sample(materials, k or r.randint(3, 7))):
+            qty = per * r.uniform(0.6, 1.5)
+            qty = max(1, round(qty)) if uom == "PC" else round(qty, 1 if per >= 1 else 3)
             need[code] += qty
             head = {
                 "ref": f"P/MO/{i:05d}",
@@ -71,15 +104,22 @@ def write(folder: Path, today: date, materials: list[tuple[str, str, str, int, i
                 "so": f"SO-{i:03d}",
                 "product": f"[FG-{i % 6}] Transformer type {i % 6}",
             }
-            row = order_row(**(head if k == 0 else {}), qty=qty, code=code, uom=uom)
+            row = order_row(**(head if first == 0 else {}), qty=qty, code=code, uom=uom)
+            if size.lines and r.randrange(70):  # the small sample says it of no line, the plant's files of most
+                row["Components/BoM Line/Component"] = f"[{code}] {name}"
             orders.append(row | {"Components/Product/Name": name})
     orders.append(
         order_row("P/PCON/00061", today + timedelta(days=9), None, code=materials[min(11, len(materials) - 1)][0])
     )
     stocks, hold, receipts, n = [], [], [], 0
+    arrivals = [(0, 2, 3, 1, 2)[i % 5] for i in range(len(materials))]
+    if size.receipts:
+        arrivals = [0] * len(materials)
+        for i in r.choices(range(len(materials)), k=size.receipts):
+            arrivals[i] += 1
     for i, (code, name, uom, base, _) in enumerate(materials):
         incoming, own = 0.0, []
-        for _ in range((0, 2, 3, 1, 2)[i % 5]):
+        for _ in range(arrivals[i]):
             n += 1
             qty = round(base * r.uniform(0.2, 0.6))
             incoming += qty
@@ -112,4 +152,4 @@ def write(folder: Path, today: date, materials: list[tuple[str, str, str, int, i
 
 if __name__ == "__main__":
     on = date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date.today()
-    write(Path(sys.argv[1]), on, many(int(sys.argv[3])) if len(sys.argv) > 3 else MATERIALS)
+    write(Path(sys.argv[1]), on, plant() if sys.argv[3:] == ["plant"] else Size(MATERIALS, orders=60))
