@@ -54,6 +54,8 @@ export interface Overview {
   pairs: Record<Action, number>;
   /** Of `pairs.late`: those that an order of these months needs. The others are asked about all the same (R027). */
   needed: number;
+  /** Of `pairs.late` too: those with a fault, of which nobody knows how much is needed. */
+  unsure: number;
   readiness: Readiness[];
   /** By how many orders they affect, then by the earliest need. */
   critical: First<Critical>;

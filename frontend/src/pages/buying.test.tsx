@@ -53,6 +53,12 @@ const panel = () => screen.findByRole("complementary");
 const MADE = new Plant({}).buying(6).actions;
 
 describe("the suppliers and what is under them", () => {
+  it("says how many of the late lines orders need, in lines and in materials, and does not take what is not known for none (R027)", async () => {
+    open("/procurement?action=late&view=material");
+    await groups();
+    const said = document.querySelector(".hd-table-foot > span")!.textContent;
+    expect(said).toMatch(/ \d+ late lines of \d+ materials\. Orders need \d+ late lines? of \d+ materials?, and of 1 late line of 1 material it is not known\.$/);
+  });
   it("stand by their late lines, then the oldest, then what is to be bought, then what no supplier answers (R036)", async () => {
     open("/procurement");
     const names = (await groups()).map((g) => g.name);

@@ -311,7 +311,22 @@ export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
 }
 /** What is moved as a whole: a panel, and a page that is no list. */
 const WHOLE = [".hd-panel-body", ".nx-scroll"];
-/** Once, around all pages: Back finds a panel, and a page that is no list, where they were left. */
+/** What was pressed last on a page, by what it says: Back puts the focus there again. */
+interface Pressed {
+  name: string;
+  /** Which of those that say the same. */
+  nth: number;
+}
+const PRESSED = "a[href], button";
+const named = (el: Element) => [el.tagName, el.getAttribute("href"), el.getAttribute("aria-label") ?? el.textContent, el.closest("tr")?.textContent].join("|");
+const alike = (name: string) => [...document.querySelectorAll<HTMLElement>(PRESSED)].filter((el) => named(el) === name);
+/** A press on a row counts as one on what opens it. */
+function pressedAt(target: EventTarget | null): Pressed | undefined {
+  if (!(target instanceof Element)) return undefined;
+  const el = target.closest<HTMLElement>(PRESSED) ?? target.closest("tr")?.querySelector<HTMLElement>(PRESSED);
+  return el ? { name: named(el), nth: alike(named(el)).indexOf(el) } : undefined;
+}
+/** Once, around all pages: Back finds a panel, and a page that is no list, where they were left, and the focus where it was pressed. */
 export function useBack(): void {
   const { key } = useLocation();
   const how = useNavigationType();
@@ -325,15 +340,26 @@ export function useBack(): void {
     const note = () => WHOLE.forEach((one) => { const box = document.querySelector(one); if (box) now[one] = movedOf(box); });
     /** They stand there when nothing came any more for a moment: a panel that begins at a part of it moves itself there first. */
     let waits = before ? WHOLE.filter((one) => (now[one] as Moved | undefined)?.top) : [];
+    let goal = before?.pressed as Pressed | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = () => { waits = []; watch.disconnect(); };
+    const stop = () => { waits = []; goal = undefined; watch.disconnect(); };
+    const focused = () => {
+      const el = goal && alike(goal.name)[goal.nth];
+      el?.focus({ preventScroll: true });
+      return !goal || (!!el && document.activeElement === el);
+    };
     const put = () => waits.map((one) => moveTo(document.querySelector(one), now[one] as Moved)).every(Boolean);
     const settle = () => {
       clearTimeout(timer);
-      if (put()) timer = setTimeout(() => (put() ? stop() : settle()), 100);
+      if (!put()) return;
+      timer = setTimeout(() => {
+        if (!put()) return settle();
+        waits = [];
+        if (focused()) stop();
+      }, 100);
     };
     const watch = new MutationObserver(settle);
-    if (waits.length) {
+    if (waits.length || goal) {
       watch.observe(document.body, { childList: true, subtree: true });
       settle();
     }
@@ -344,16 +370,19 @@ export function useBack(): void {
     };
     // Whoever moves it goes on from where it stands, and what is pressed may lead away.
     const byHand = () => {
-      if (waits.length) stop();
+      if (waits.length || goal) stop();
       note();
     };
+    const press = ({ target }: Event) => { now.pressed = pressedAt(target) ?? now.pressed; };
     const hands = ["wheel", "touchstart", "pointerdown", "keydown"];
     document.addEventListener("scroll", moved, { capture: true, passive: true });
+    document.addEventListener("click", press, { capture: true });
     for (const h of hands) document.addEventListener(h, byHand, { capture: true, passive: true });
     return () => {
       clearTimeout(timer);
       watch.disconnect();
       document.removeEventListener("scroll", moved, { capture: true });
+      document.removeEventListener("click", press, { capture: true });
       for (const h of hands) document.removeEventListener(h, byHand, { capture: true });
     };
   }, [key, how]);

@@ -10,7 +10,7 @@ import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
-import { TO_DO } from "../words/actions";
+import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
 
 /** How much is missing of each material in all, and how much by which action (p18). A filter chooses rows; no quantity follows it. */
@@ -148,7 +148,7 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<
     cell: (r) => { const at = r.category.split(" / "); return <Two of={at.at(-1)!} under={at.slice(0, -1).join(" / ")} title={r.category} />; },
   };
   const shortage = { ...amount("shortage", "Shortage", (r) => r.shortage, (q) => q > 0), width: 82 };
-  const act: Column<ShortageRow> = { id: "do", header: "What to do, how much", value: (r) => r.actions.map((a) => TO_DO[a.kind].label).join(", "), cell: (r) => <Actions of={r} />, width: phone ? 262 : 234, filterable: false, sortable: false };
+  const act: Column<ShortageRow> = { id: "do", header: "What to do, how much", value: (r) => inTurn(r.actions).map((a) => TO_DO[a.kind].label).join(", "), cell: (r) => <Actions of={r} />, width: phone ? 262 : 234, filterable: false, sortable: false };
   const incoming = amount("incoming", "Receipts", (r) => r.incoming);
   return [
     code,
@@ -175,7 +175,7 @@ const Two = ({ of, under, title = of }: { of: string; under: string; title?: str
 /** Each action with its quantity on a line of its own: they are of one unit, and never added up. */
 const Actions = ({ of }: { of: ShortageRow }) => (
   <ul className="nx-todo">
-    {of.actions.map(({ kind, qty }) => (
+    {inTurn(of.actions).map(({ kind, qty }) => (
       <li key={kind} title={kind === "data" ? (FAULT[of.fault] ?? TO_DO.data.means) : TO_DO[kind].means}>
         <Badge tone={TO_DO[kind].tone}>{TO_DO[kind].label}</Badge>
         <b>{kind === "data" || kind === "verify" ? "" : inList(qty)}</b>

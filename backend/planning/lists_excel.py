@@ -14,11 +14,23 @@ from engine.rules import MAX_MONTHS
 from engine.steps import Kind
 
 from .buying import Do, actions, calls
-from .excel import UNCONFIRMED, UNKNOWN, Column, about, chosen, handed, known, words_of, workbook
+from .excel import (
+    EXCEPTIONS,
+    SHOWN_MOST,
+    UNCONFIRMED,
+    UNKNOWN,
+    Column,
+    about,
+    chosen,
+    handed,
+    known,
+    words_of,
+    workbook,
+)
 from .models import Batch, Order, Site
 from .orders import order_rows
 from .steps import answers
-from .store import Line, lines
+from .store import Line, lines, to_do
 from .web import LIST_MOST, Stop, active, body, call, whole, with_steps
 
 type Cell = tuple[Column, Callable[..., Any]]
@@ -156,11 +168,11 @@ def orders_excel(request: HttpRequest) -> HttpResponse:
     view, group = data.get("view", "all"), data.get("group")
     if view == "readiness":
         report, target = "Readiness Chart", view
-        if group is not None and type(group) is not str:
+        if group is not None and (type(group) is not str or len(group) > SHOWN_MOST):
             raise Stop(400, "bad_request", "The product group could not be read.")
         rows = [x for x in rows if group is None or x["group"] == group]
         shown = ALL_GROUPS if group is None else f"Product group {group}" if group else NO_GROUP
-    elif view == "all" or view in STATE:
+    elif type(view) is str and (view == "all" or view in STATE):
         report, target = "MO Readiness", "orders"
         rows = chosen(data, {x["n"]: x for x in rows if view in ("all", x["status"])})
         shown = words_of(data) or "All"
@@ -282,6 +294,10 @@ PLAN: list[Cell] = [
     (Column(UNCONFIRMED, 26), lambda x, i: known(x.advice.months[i].credit)),
     (Column("Monthly Gap"), lambda x, i: known(x.advice.months[i].gap)),
     (Column("Closing Balance"), lambda x, i: known(x.advice.months[i].closing)),
+    (
+        Column("Exceptions", 26),
+        lambda x, i: ", ".join(name for of, name in EXCEPTIONS.items() if of in to_do(x, False)),
+    ),
 ]
 PLAN_NOTES = [
     ("Scope", "One row for each material and month: raw materials and consumables of the open orders, plant-wide."),
@@ -293,6 +309,10 @@ PLAN_NOTES = [
     ("Monthly Gap", "What the orders of that month alone miss at its end."),
     ("Closing Balance", "The balance before, plus both kinds of incoming, less demand. The first month begins with the "
      "usable stock: on hand less the quality hold, and never below zero."),
+    ("Verify Supply", "Not certain: the deliveries and the stock report say different totals, and these figures count "
+     "the deliveries. " + UNTIL + "."),
+    ("Data Issue", "Not certain: something about the material, or a line that asks for it, is missing or cannot be "
+     "read, so more may be needed than stands here."),
     ("Adding up", "Balances are carried from month to month, so they are never added together. " + UNITS),
     UNKNOWN_IS,
 ]  # fmt: skip

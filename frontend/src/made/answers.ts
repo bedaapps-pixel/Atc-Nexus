@@ -2522,6 +2522,7 @@ export const answers = {
     "orders": {"all": 37, "ready": 5, "short": 1, "unconfirmed": 7},
     "pairs": {"purchase": 2, "expedite": 5, "late": 7, "hold": 2, "verify": 1},
     "needed": 5,
+    "unsure": 1,
     "readiness": [
       {"group": "TX", "state": "data", "orders": 23, "unconfirmed": 6},
       {"group": "TX", "state": "short", "orders": 1, "unconfirmed": 0},

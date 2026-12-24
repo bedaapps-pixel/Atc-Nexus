@@ -1,6 +1,6 @@
 /** “If material changed hands” (T065; C35, A43), on what the server really answers (made/moves.ts), and in its panel. */
 import { HadiProvider } from "hadi-ui";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,6 +49,17 @@ describe("on the answers of the server", () => {
     const body = [...of.querySelectorAll("tbody")].find((b) => b.querySelector("th")!.textContent.startsWith(ref))!;
     return [...body.querySelectorAll("td")].map((c) => c.textContent);
   };
+
+  it("I06: says first what is not known of it, so that nothing is taken for none, and is silent where all is known", async () => {
+    show("P/MO/3");
+    const said = await screen.findByText(/Not known until it is put right in the files/);
+    expect(said.textContent).toBe(`${HANDS.unsure} Not in the stock file: NONE.`);
+    expect(said.compareDocumentPosition(screen.getByRole("heading", { name: HANDS.lets }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    cleanup();
+    show("P/MO/1");
+    await screen.findByRole("heading", { name: HANDS.lets });
+    expect(screen.queryByText(/Not known until/)).toBeNull();
+  });
 
   it("C35: names what it has, the orders that could start with it, and what becomes of it", async () => {
     show("P/MO/1");

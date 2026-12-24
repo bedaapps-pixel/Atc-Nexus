@@ -138,7 +138,7 @@ describe("what the page says", () => {
     const said = (await cards()).map((c) => c.textContent!.replace(/ ?\d[\d,]* /g, " # "));
     expect(said).toEqual([
       "Ready Now # of # open orders: stock covers all they need", "Uncovered Shortage # of # open orders: something is not ordered",
-      "Expedite delivery # materials arrive too late for an order", "Late delivery # materials are past their delivery day, with no new one. Orders need # of them",
+      "Expedite delivery # materials arrive too late for an order", "Late delivery # materials are past their delivery day, with no new one. Orders need # of them, and of # it is not known",
       "QC hold review # materials have stock on hold that may help", "Purchase required # materials are covered by no open delivery",
     ]);
   });

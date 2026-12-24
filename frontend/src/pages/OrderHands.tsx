@@ -1,4 +1,4 @@
-import { Button, Failed, Field, Fold, Loading, NumberInput, Section, Status, useHadi, type Format } from "hadi-ui";
+import { Button, Failed, Field, Fold, Loading, Notice, NumberInput, Section, Status, useHadi, type Format } from "hadi-ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { to } from "../addresses";
 import type { ApiError } from "../api/call";
@@ -53,8 +53,11 @@ function Answer(p: Shared) {
   }, [there]);
   if (error && !busy) return <Failed title="It could not be worked out" onRetry={again}>{error.message}</Failed>;
   if (!data) return <Loading rows={5} />;
+  // Two totals that differ hide no stock.
+  const unsure = data.order.before.held.filter((w) => w.kind === "check" && w.cause !== "incoming_differs");
   return (
     <div ref={top} className="nx-hands">
+      {unsure.length > 0 && <Notice tone="unknown">{HANDS.unsure} {unsure.map((w) => waitsFor(w).join(" ")).join("; ")}.</Notice>}
       <Lets of={data} {...p} />
       <h4>{HANDS.takes}</h4>
       {data.takes.length ? data.takes.map((t, i) => <From key={`${t.n} ${t.code} ${t.uom}`} take={t} first={i === 0} {...p} />) : <p>{HANDS.takesNone}</p>}

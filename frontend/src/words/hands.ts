@@ -13,6 +13,8 @@ export const HANDS = {
   lets: "If it let go of what it has",
   has: "It has this from stock:",
   hasNone: "It has nothing from stock, so there is nothing to let go.",
+  /** Said first where the files hide some of it: nothing below holds for that (I06: not known is not none). */
+  unsure: "Not known until it is put right in the files, and left out below:",
   starts: (orders: string) => `${orders} could then start:`,
   startsNone: "No other order could start with it.",
   self: "What becomes of it:",

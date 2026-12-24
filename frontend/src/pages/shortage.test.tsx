@@ -91,6 +91,14 @@ describe("Shortage Analysis", () => {
     expect((await drawn()).map((r) => cells(r)[1])).toEqual(["Name of RM-01KG", "Name of RM-01M"]);
     expect(document.querySelector("tfoot")).toBeNull();
   });
+  it("says what stops the others first, as every page does", async () => {
+    const [first] = real.rows;
+    const kinds = ["purchase", "late", "hold", "verify", "data"] as const;
+    serve({ rows: [{ ...first!, actions: kinds.map((kind) => ({ kind, qty: null })) }] });
+    open();
+    await codes();
+    expect([...document.querySelectorAll(".nx-todo .hd-badge")].map((b) => b.textContent)).toEqual(["Data Issue", "Verify Supply", "Purchase required", "Late delivery", "QC hold review"]);
+  });
   it("rounds a half to the same figure above and below zero, and hides no shortage", () => {
     expect([inList(33847.5), inList(-33847.5), inList(0.001), inList(-0.001), inList(0), inList(null)]).toEqual(["33,848", "−33,848", "< 0.01", "> −0.01", "0", "—"]);
   });

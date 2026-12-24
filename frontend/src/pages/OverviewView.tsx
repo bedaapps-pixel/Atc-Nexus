@@ -92,7 +92,7 @@ function Cards({ of }: { of: Overview }) {
     <Card icon={icon} tone={STATE[id].tone} name={STATE[id].label} n={orders[id]} says={OF_ORDERS[id](every)} href={to.orders({ view: id, months: months.orders })} />
   );
   const action = (id: keyof typeof OF_MATERIALS, icon: ReactNode) => (
-    <Card icon={icon} tone={ACTIONS[id].tone} name={ACTIONS[id].label} n={pairs[id]} says={`${OF_MATERIALS[id][pairs[id] === 1 ? "one" : "other"]}${id === "late" && pairs.late ? `. ${NEEDED(format.number(of.needed))}` : ""}`} href={to.procurement({ view: "material", action: id, months: months.materials })} />
+    <Card icon={icon} tone={ACTIONS[id].tone} name={ACTIONS[id].label} n={pairs[id]} says={`${OF_MATERIALS[id][pairs[id] === 1 ? "one" : "other"]}${id === "late" && pairs.late ? `. ${NEEDED(format.number(of.needed), of.unsure ? format.number(of.unsure) : "")}` : ""}`} href={to.procurement({ view: "material", action: id, months: months.materials })} />
   );
   return (
     <div className="nx-over-cards">

@@ -86,7 +86,9 @@ def known(value):
 
 def test_t058_the_files_and_the_pages_use_the_same_words():
     shared = (WORDS.parent / "words.ts").read_text("utf-8") + (WORDS / "actions.ts").read_text("utf-8")
-    orders, buying, shortages = (shared + (WORDS / f"{f}.ts").read_text("utf-8") for f in ("orders", "buying", "shortages"))
+    orders, buying, shortages = (
+        shared + (WORDS / f"{f}.ts").read_text("utf-8") for f in ("orders", "buying", "shortages")
+    )
     assert list(lists_excel.NOT_STARTED) == [x for x in CHOICES if x != "back"]
     for said in (
         *lists_excel.STATE.values(), *lists_excel.WHY.values(), *lists_excel.NOT_STARTED.values(),
@@ -99,8 +101,7 @@ def test_t058_the_files_and_the_pages_use_the_same_words():
     ):  # fmt: skip
         assert f'"{said}"' in buying, said
     assert lists_excel.STILL.split("?")[0] + "?" in buying and lists_excel.NO_GROUP in shortages
-    overview = (WORDS / "overview.ts").read_text("utf-8")
-    assert f'"{lists_excel.ALL_GROUPS}"' in overview
+    assert f'"{lists_excel.ALL_GROUPS}"' in shared
 
 
 # ------------------------------------------------------------ MO Readiness
@@ -308,6 +309,21 @@ def test_p18_the_material_plan_says_unknown_and_keeps_a_late_delivery_in_sight(c
     (gone, late) = File(c, "plan", rows=[[rows["GONE"], 0], [rows["LATE"], 0]]).rows
     assert [gone[h] for h in ("Demand", "Allocated Stock", "Closing Balance")] == [5, "unknown", "unknown"]
     assert (late["Incoming, Dated"], late[C24], late["Closing Balance"], late["Allocated Stock"]) == (0, 9, 6, 1)
+    assert (gone["Exceptions"], late["Exceptions"]) == ("Data Issue", None)
+
+
+def test_p14_the_material_plan_says_beside_every_month_what_is_not_certain(c):
+    """As the list on the page, which says “Not certain”: C43 stops what is advised, not the figures."""
+    lots = [receipt(9, day(9), "DIFFER"), receipt(9, day(9), "AGREE")]
+    asks = [order("MO/1", day(5), line(4, "DIFFER"), line(4, "AGREE")), order("MO/2", None, line(4, "UNREAD"))]
+    asks.append(order("MO/3", day(5), line(4, "UNREAD")))
+    use(asks, [stock(1, code="DIFFER", incoming=5), stock(1, code="AGREE", incoming=9), stock(1, code="UNREAD")], lots)
+    listed = {x["code"]: x for x in get(c, "materials")["rows"]}
+    f = File(c, "plan", rows=[[x["n"], i] for x in listed.values() for i in range(6)])
+    said = {of["Material Code"]: of["Exceptions"] for of in f.rows}
+    assert said == {"DIFFER": "Verify Supply", "AGREE": None, "UNREAD": "Data Issue"}
+    assert {k for k, x in listed.items() if any(a["kind"] == "check" for a in x["actions"])} == {"DIFFER", "UNREAD"}
+    assert {"Verify Supply", "Data Issue"} <= set(f.notes)
 
 
 # ------------------------------------------------------------ the scenarios of the book on these files

@@ -516,7 +516,7 @@ def _by(day: date | None) -> str:
 
 
 def _request(x: Line, qty: Decimal, by: date | None) -> str:
-    """What is handed over to be bought, of one material. The day is the target, not the Start of the row: “Needed by”."""
+    """What is handed over to be bought, of one material. The day is the target, not the Start of the row."""
     return f"{x.code}  {x.name}\nQuantity: {quantity(qty)} {x.uom}\nDeliver {_by(by)}"
 
 

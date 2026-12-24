@@ -63,15 +63,21 @@ const place = (page: Page) =>
       return document.elementFromPoint(left + 40, top + 60)?.closest("tr, li, section, .nx-scroll")?.textContent?.slice(0, 80);
     }),
   }));
-/** Presses it, looks at what comes, and goes back: the page stands as it was left. */
+/** What the focus is on, or what was pressed: the link or the button, and the row it stands in. */
+const HAS_FOCUS = `(el) => { const at = el?.closest?.("a, button") ?? el?.closest?.("tr")?.querySelector("a, button"); return at ? at.textContent + " | " + (at.closest("tr")?.textContent ?? "") : ""; }`;
+/** Presses it, looks at what comes, and goes back: the page stands as it was left, with the focus on what was pressed. */
 async function follow(page: Page, press: () => Promise<void>, look: () => Promise<void>) {
   await page.waitForTimeout(200); // a box that was moved is written down a moment later
   const before = await place(page);
+  await page.evaluate(`document.addEventListener("click", (e) => { window.pressed = (${HAS_FOCUS})(e.target); }, { capture: true, once: true })`);
   await press();
   await expect.poll(async () => (await place(page)).at).not.toBe(before.at);
   await look();
   await page.goBack();
   await expect.poll(() => place(page), { timeout: 10_000 }).toEqual(before);
+  const pressed = await page.evaluate("window.pressed");
+  expect(pressed).not.toBe("");
+  await expect.poll(() => page.evaluate(`(${HAS_FOCUS})(document.activeElement)`)).toBe(pressed);
 }
 
 test("what is pressed leads to as many rows as it says, and Back returns to the page as it was left", async ({ page }) => {

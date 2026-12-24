@@ -229,6 +229,7 @@ frontend/src/        App (frame, door, search), pages/ (each loaded when it is o
 frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
 scripts/             release, follow, backup, restore, lock; try-release, try-gap, try-backup, try-worker, try-limits and try-back prove them
+                     together and touches-release: how the checks run them, and when try-gap is needed
 scripts/server/      install: what is done once on the server
 .github/workflows/   the checks; on the main branch they move `live` when all are green
 docs/                this

@@ -587,7 +587,8 @@ export class Plant {
       });
       return fault ? [...kinds, { kind: "data", qty: null }] : kinds;
     };
-    const late = all.filter((r) => r.action === "late" && r.qty);
+    const late = all.filter((r) => r.action === "late");
+    const pairsOf = (some: typeof late) => new Set(some.map((r) => r.n)).size;
     const critical = MATERIALS.flatMap((m): Critical[] => {
       const { orders, first } = this.affected(m, wide);
       return first ? [{ n: m.n, code: m.code, uom: m.uom, name: m.name, actions: todo(m), orders, first }] : [];
@@ -599,7 +600,7 @@ export class Plant {
       revision, cutoff: CUTOFF, months: { orders: monthsFrom(months), materials: monthsFrom(wide) },
       orders: { all: rows.length, ready: count("ready"), short: count("short"), unconfirmed: readiness.reduce((sum, r) => sum + r.unconfirmed, 0) },
       pairs: Object.fromEntries(Object.keys(ACTIONS).map((kind) => [kind, counts[kind as Action].pairs])) as Overview["pairs"],
-      needed: new Set(late.map((r) => `${r.code}|${r.uom}`)).size, readiness,
+      needed: pairsOf(late.filter((r) => r.qty)), unsure: pairsOf(late.filter((r) => r.qty === null)), readiness,
       critical: { count: critical.length, rows: critical.slice(0, shown) }, suppliers: { count: suppliers.length, rows: suppliers.slice(0, shown) },
     };
   }

@@ -173,4 +173,27 @@ describe("Back to a panel", () => {
     expect(await screen.findByRole("button", { expanded: false })).toBeTruthy();
     expect(panel().scrollTop).toBe(0);
   });
+  it("puts the focus on what was pressed, also when it comes late or says the same as another, and leaves it alone once somebody presses anything", async () => {
+    forgetPlaces();
+    const Lines = () => {
+      const [there, setThere] = useState(false);
+      useEffect(() => {
+        const timer = setTimeout(() => setThere(true), 20);
+        return () => clearTimeout(timer);
+      }, []);
+      return <><input aria-label="Find" />{there && ["one", "two"].map((n) => <button key={n} data-testid={n}>Open it</button>)}</>;
+    };
+    const router = createMemoryRouter([{ element: <Around />, children: [{ path: "/orders", element: <Lines /> }, { path: "/data", element: "Data" }] }], { initialEntries: ["/orders"] });
+    render(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByTestId("two"));
+    await act(() => router.navigate("/data"));
+    await act(() => router.navigate(-1));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("two")));
+    await act(() => router.navigate("/data"));
+    await act(() => router.navigate(-1));
+    screen.getByLabelText("Find").focus();
+    fireEvent.keyDown(document.activeElement!, { key: "a" });
+    await act(() => new Promise((r) => setTimeout(r, 200)));
+    expect(document.activeElement).toBe(screen.getByLabelText("Find"));
+  });
 });

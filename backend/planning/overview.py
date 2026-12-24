@@ -34,7 +34,7 @@ def overview(request):
     wide = AND_THE_NEXT_TWO if months == 1 else months
     found = answers(batch, wide)
     suppliers = calls(batch, found)
-    pairs, needed = _pairs(actions(batch, wide, found, suppliers))
+    pairs, needed, unsure = _pairs(actions(batch, wide, found, suppliers))
     late = [x for x in suppliers if x["dates"]]
     readiness = _readiness(in_period(batch, months), set().union(*(a.unsure for a in found.values())))
     state: Counter[str] = Counter()
@@ -52,6 +52,7 @@ def overview(request):
         },
         "pairs": pairs,
         "needed": needed,
+        "unsure": unsure,
         "readiness": readiness,
         "critical": _critical(batch, wide, None if asked else SHOWN),
         "suppliers": {
@@ -65,12 +66,15 @@ def overview(request):
     }
 
 
-def _pairs(rows: Sequence[Mapping[str, Any]]) -> tuple[dict[str, int], int]:
-    """From the rows of Procurement: how many pairs of code and unit stand under each action; and how many of the late
-    ones an order of these months needs (R027: all of them are asked about, and that is said apart)."""
+def _pairs(rows: Sequence[Mapping[str, Any]]) -> tuple[dict[str, int], int, int]:
+    """From the rows of Procurement: how many pairs of code and unit stand under each action; how many of the late ones
+    an order of these months needs (R027: all of them are asked about, and that is said apart); and of how many that
+    is not known, for a fault."""
     pairs = {action: n["pairs"] for action, n in counts(rows).items() if action != "all"}
-    needed = {(x["code"], x["uom"]) for x in rows if x["action"] == Do.LATE and x["qty"]}
-    return pairs, len(needed)
+    late = [x for x in rows if x["action"] == Do.LATE]
+    needed = {(x["code"], x["uom"]) for x in late if x["qty"]}
+    unsure = {(x["code"], x["uom"]) for x in late if x["qty"] is None}
+    return pairs, len(needed), len(unsure)
 
 
 def _readiness(orders: QuerySet[Order], unsure: Collection[int]) -> list[dict[str, Any]]:
