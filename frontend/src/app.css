@@ -1029,6 +1029,6 @@ a.nx-over-bar:hover {
 }
 /* Six filters stand on one line at 1280, with Views and Columns beside them. */
 .hd-toolbar:has(> [aria-label="First month"], > * > [aria-label="First month"]) .hd-search {
-  flex-basis: 190px;
+  flex: 1 0 212px;
   max-inline-size: 260px;
 }

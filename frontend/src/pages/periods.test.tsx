@@ -95,7 +95,7 @@ describe("the list", () => {
     open("/materials?view=all&by=week&months=3");
     const row = await rowOf("DIFFER");
     expect(cells(row)[6]).toBe("0−6 on 8 Dec");
-    expect(within(row).getAllByText(/ on /)).toHaveLength(1);
+    expect(within(row).getAllByText(/^on /)).toHaveLength(1);
   });
   it("a range that begins later carries in what was left or missing before it (R041)", async () => {
     open("/materials?view=all&from=2027-01&months=3");
