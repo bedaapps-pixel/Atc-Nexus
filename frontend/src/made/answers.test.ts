@@ -5,8 +5,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { answers } from "./answers";
-import { Plant } from "./plant";
+import { materialAnswers } from "./materials";
+import { MATERIALS, monthsFrom, Plant } from "./plant";
 import { pretend } from "./server";
+import { Stockroom } from "./stock";
 
 /** What kind of thing a value is, as far as a page can tell. */
 const sort = (v: unknown): string => {
@@ -29,6 +31,7 @@ const lines = (value: unknown) => [...told(value)].flatMap(([at, sorts]) => [...
 const plant = new Plant();
 const list = plant.list(6, 1);
 const buying = plant.buying(6);
+const stock = new Stockroom(plant);
 const pairs = {
   orders: [answers.orders, list],
   order: [answers.order, list.rows.map((r) => plant.one(r.n, 1))],
@@ -36,6 +39,10 @@ const pairs = {
   supplier: [Object.values(answers.supplier), buying.calls.map((c) => plant.supplier(c.key, 6))],
   toBuy: [Object.values(answers.toBuy), buying.buy.map((m) => plant.bought(m.n, 6))],
   overview: [answers.overview, plant.overview(6, 1, 99)],
+  materials: [materialAnswers.list, { revision: 1, months: monthsFrom(6), rows: stock.list(6) }],
+  material: [materialAnswers.detail, MATERIALS.map((m) => stock.detail(m.n, 6))],
+  idle: [materialAnswers.idle, { revision: 1, ...stock.idle("") }],
+  shortages: [materialAnswers.shortages, { revision: 1, months: monthsFrom(6), ...stock.shortages(6) }],
 } as const;
 
 describe("the made-up answers are made as the real ones", () => {

@@ -20,14 +20,14 @@ export const monthsFrom = (months: number) =>
 /** As the server writes a day into a message. */
 const said = (day: string) => `${Number(day.slice(8))} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 const by = (day: string | null) => (day ? `by ${said(day)}` : "as soon as possible");
-const round = (q: number) => Math.round(q * 100) / 100;
+export const round = (q: number) => Math.round(q * 100) / 100;
 
 interface Supplier {
   name: string;
   country: string;
   origin: Origin;
 }
-const SUPPLIERS: Supplier[] = [
+export const SUPPLIERS: Supplier[] = [
   { name: "Hexley Gauges", country: "Germany", origin: "import" },
   { name: "Amberline Bushings", country: "Italy", origin: "import" },
   { name: "Norrvik Steel", country: "Sweden", origin: "import" },
@@ -84,13 +84,13 @@ export const MATERIALS: Material[] = [
   M("PT-0001", "Primer, zinc rich, 20 kg", "KG", 5, 0, "unit"),
 ].map((m, i) => ({ ...m, n: i + 1 }));
 /** What the deliveries and the stock report say of the one where they differ. */
-const TWO = { deliveries: 420, stockReport: 385.5 };
-const differs = (m: Material) => m.fault === "incoming_differs";
+export const TWO = { deliveries: 420, stockReport: 385.5 };
+export const differs = (m: Material) => m.fault === "incoming_differs";
 /** A component that has no code. */
 const UNREAD = "Bracket for the bushing, welded";
 const find = (code: string) => MATERIALS.find((m) => m.code === code)!;
 
-interface Brought {
+export interface Brought {
   transfer: string;
   po: string;
   row: number;
@@ -99,7 +99,7 @@ interface Brought {
   extra: number;
 }
 /** Material, its day, and how much more it brings than orders wait for. */
-const DELIVERIES: Brought[] = (
+export const DELIVERIES: Brought[] = (
   [
     ["GL-0100", "2026-09-15", 0], ["RB-0025", "2026-09-15", 2], ["GT-0150", "2027-02-10", 0],
     ["BM-0360", "2026-11-17", 1], ["BL-0010", "2026-09-15", 0], ["BM-0170", "2027-03-02", 4],
@@ -122,11 +122,11 @@ const DELIVERIES: Brought[] = (
   ] as const
 ).map(([code, due, extra], i) => ({ transfer: `RM01/IN/${String(4100 + i * 7)}`, po: i === 29 ? "" : `P0${2900 + i * 11 - (i % 3 === 1 ? 11 : 0)}`, row: 8 + i * 5, material: find(code), due, extra }));
 
-const lateBy = (d: Brought) => Math.max(0, daysBetween(d.due, CUTOFF));
+export const lateBy = (d: Brought) => Math.max(0, daysBetween(d.due, CUTOFF));
 /** The day after its day; from the 25th on, the first of the next month. */
-const usableOn = (due: string) => (Number(due.slice(8)) >= 25 ? addDays(`${due.slice(0, 7)}-28`, 4).slice(0, 8) + "01" : addDays(due, 1));
+export const usableOn = (due: string) => (Number(due.slice(8)) >= 25 ? addDays(`${due.slice(0, 7)}-28`, 4).slice(0, 8) + "01" : addDays(due, 1));
 /** The last day that is usable by a start. None: it has passed. */
-function lastDay(start: string | null): string | null {
+export function lastDay(start: string | null): string | null {
   if (!start) return null;
   let day = addDays(start, -1);
   while (usableOn(day) > start) day = addDays(day, -1);

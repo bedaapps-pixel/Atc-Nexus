@@ -700,5 +700,5 @@ def test_t052_every_excel_file_says_which_calculation_it_is_p23():
     for rules, says in (steps.RULES, f"Version {steps.RULES}"), (0, "Version 0"), (steps.CANNOT, "Not known"):
         Batch.objects.filter(pk=batch.pk).update(rules=rules)
         r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[], shown="")
-        notes = openpyxl.load_workbook(io.BytesIO(r.content))["Report notes"]
+        notes = openpyxl.load_workbook(io.BytesIO(r.content))["Report Notes"]
         assert {a.value: b.value for a, b in notes.iter_rows(max_col=2)}["Calculation"] == says

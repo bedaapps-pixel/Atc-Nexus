@@ -46,5 +46,13 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+The server side, 24 December 2026, by the newer agreement that puts Material Explorer, Material Plan and Shortage Analysis in the place of the one page (p17, p18). The pages are not built yet.
+
+- `GET /api/materials` serves the Explorer and the list of the Plan: month by month demand, incoming, balance, allocated stock and monthly shortage; on hand, hold, what is older in the first month, the open quantity of late deliveries, the first affected Start. `GET /api/materials/<n>` serves the panel and the Plan of one material, so the Plan has no address of its own.
+- `GET /api/materials/idle?q=` finds what is in stock and nobody asks for, 200 at a time, apart from every total. It answers `steps_pending` as the orders do.
+- `GET /api/shortages` has one row for each code and unit. The server knows no filter by group or SEC item: it says who asks, and the page chooses rows.
+- `POST /api/shortages.xlsx` and `/api/materials.xlsx` give the same file, that of page 20, each under the name of its page.
+- `olderDemand` of the panel is the demand from before under its own month, with what of it is still open at the end of each month (A42). The orders of a delivery are those of the period; `used`, `later` and `spare` add up to what is open.
+- The real answers for the pages stand in `frontend/src/made/materials.ts`, written by `backend/tests/test_material_book.py`.
 
 ## Review

@@ -1,5 +1,6 @@
-/** What answers.ts has to hold: one of each answer, and every name that stands in them. */
+/** What answers.ts and materials.ts have to hold: one of each answer, and every name that stands in them. */
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
+import type { IdleMaterials, MaterialDetail, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Overview } from "../api/overview";
 
@@ -38,4 +39,12 @@ export interface Answers {
     origin: Every<Origin>;
     delivery: Every<Delivery["kind"]>;
   };
+}
+/** Of materials.ts. */
+export interface MaterialAnswers {
+  list: Materials;
+  /** The panel of each material of the list. */
+  detail: MaterialDetail[];
+  idle: IdleMaterials;
+  shortages: Shortages;
 }
