@@ -22,7 +22,7 @@ A list nobody can act on would only worry.
 - `frontend/src/pages/pairs.test.tsx`; the browser test `written twice`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

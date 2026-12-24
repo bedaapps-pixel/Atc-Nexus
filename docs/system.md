@@ -50,7 +50,7 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R043 | An order whose materials are all excluded is “No material lines”, with their number (p12) | 2 of 2 left out | agreed, 17 December 2026 |
 | R044 | The list holds full codes that somebody ticked, one list for all. A new code is never added by itself (C41) | FB-1700 comes with the next files: it counts, and the page says it begins like two that are left out | agreed, 17 December 2026 |
 | R045 | An open MO and an open PCON with the same sales line and the same product may be one need. Both count in full until it is proven (C7, p13) | 10 and 10: 20 (A13) | agreed, 24 December 2026, as the book has it |
-| R046 | A deduction names its upload, the row that keeps, the row that is reduced, a quantity above 0 and the proof. Same code and unit; no row with itself, no chain, no two for the same rows; together no more than either row has. It is taken off before stock is given out, and belongs to that upload alone (p13, p23) | 10 and 6, 4 proven: 12 (A14) | agreed, 24 December 2026, as the book has it; who approves: planned for whoever may publish, waits for the owner |
+| R046 | A deduction names its upload, the row that keeps, the row that is reduced, a quantity above 0 and the proof. Same code and unit; no row with itself, no chain, no two for the same rows; together no more than either row has. It is taken off before stock is given out, and belongs to that upload alone (p13, p23). An order whose needs are all taken off is “No material lines”, with the reason “written twice with” and the other order | 10 and 6, 4 proven: 12 (A14) | agreed, 24 December 2026, as the book has it; who approves: planned for whoever may publish, waits for the owner |
 | R047 | A kept view holds columns, order, filters, groups and periods, never rows or a plan. It is personal (p19) | “For the Sunday call”, made on Monday, shows Thursday's plan | agreed, 17 December 2026 |
 | R048 | A report has no figure of its own: each is read where its page reads it (C5) | To buy 46 PC on Buying and in the report | agreed, 17 December 2026 |
 | R049 | The fixed rules can be read and not changed (p21, p22) | The 25th comes from the calculation | agreed, 17 December 2026 |
@@ -95,10 +95,10 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D015 | Reasons and marks belong to no plan | They have to outlive the next upload. They hold no figure and change none | Writing them into the plan: gone with it | Assumed, piece 2 |
 | D016 | The pages go out one by one, each behind a switch until its release | Finished work is not kept waiting, and nobody sees half a page | One release at the end | The owner: as fast as possible, without faults |
 | D017 | Other periods are added up when they are asked for, from the stored needs and deliveries | Twelve months by week for every material would be 52 more figures each, and few are read | Storing them with the plan | Assumed, piece 3 |
-| D018 | When the list of excluded materials changes, the worker judges the kept plans again; the revision stays and `Site.exclusions` grows | No quantity changes, so nobody's preview is refused; and no page works the judgement out by itself | Judging on every request: slow, and each page could differ | Assumed, piece 3 |
-| D019 | A deduction works the plan in use out again from its own files, and the revision grows | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Assumed, piece 3 |
+| D018 | When the list of excluded materials changes, the worker judges the kept plans again; the revision stays and `Site.exclusions` grows; each plan keeps the state it was judged with (`Batch.judged`) | No quantity changes, so nobody's preview is refused; and no page works the judgement out by itself | Judging on every request: slow, and each page could differ | Assumed, piece 3 |
+| D019 | A deduction marks the plan `due`; the worker works it out again from its own files, and the revision grows in the same transaction as the figures | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Assumed, piece 3 |
 | D020 | A deduction ends with its upload; the next one offers it to be confirmed again | The specification ties it to one upload, and the rows may have changed | Carrying it on by itself: a need could vanish unseen | Assumed, piece 3 |
-| D021 | D004 gets two exceptions: a deduction, and the judgement after a change of the excluded materials. Both are done by one function from the files, the deductions and the list, and what the server keeps in memory is keyed by both numbers | A published plan otherwise never changes | A new plan for each change: ten kept plans would soon be ten versions of one day | Assumed, piece 3 |
+| D021 | D004 gets two exceptions: a deduction, and the judgement after a change of the excluded materials. Both are done by one function from the files, the deductions and the list, with `Site` locked while it writes, and what the server keeps in memory is keyed by `Batch.written`, which grows with every writing | A published plan otherwise never changes | A new plan for each change: ten kept plans would soon be ten versions of one day | Assumed, piece 3 |
 
 ## The parts
 
@@ -350,6 +350,70 @@ erDiagram
 ```
 
 `Idle` (batch, n; code, unit, name, on hand, held) keeps what is in stock and nobody asks for. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these ties, so that the version before this one can still delete a plan. New columns have their default in the database, so that it can still write one. `Note` belongs to no batch and is never deleted; one for each kind and order or supplier.
+
+**What piece 3 adds** (planned; only added):
+
+```mermaid
+erDiagram
+  SITE {
+    int exclusions "grows with every change of the list"
+  }
+  BATCH {
+    int written "grows each time its rows are written"
+    int judged "the state of the list its rows were worked out with"
+    bool due "a deduction is not in the figures yet"
+  }
+  ORDER {
+    int left_out "how many of its materials are excluded"
+  }
+  EXCLUDED {
+    int id PK
+    string code UK "with the unit"
+    string uom
+    string why
+    int by_id FK
+    datetime at
+    int version
+  }
+  BATCH ||--o{ PAIR : "may hold one need twice in"
+  PAIR ||--o{ DEDUCTION : "is proven by"
+  PAIR {
+    int id PK
+    int batch_id FK
+    string so_line
+    string product
+    string order_ref "the MO"
+    string reservation_ref "the PCON"
+    string decision "look, both, off"
+    int by_id FK
+    datetime at
+    int version
+  }
+  DEDUCTION {
+    int id PK
+    int batch_id FK
+    int pair_id FK
+    int keep_n "the row that keeps"
+    int reduce_n "the row that is reduced"
+    decimal qty "above 0"
+    string proof
+    int by_id FK
+    datetime at
+  }
+  USER ||--o{ KEPT_VIEW : "keeps"
+  KEPT_VIEW {
+    int id PK
+    int user_id FK
+    string page
+    string name
+    json state "columns, order, filters, groups, periods; never rows"
+    bool opens "one for each user and page"
+    int version
+    datetime at
+  }
+```
+
+`Pair` and `Deduction` go with their plan and are not emptied when it is worked out again. `Excluded` and `KeptView` belong to no plan.
 
 Two tables stand by themselves: `SignInTry` (name, address, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 

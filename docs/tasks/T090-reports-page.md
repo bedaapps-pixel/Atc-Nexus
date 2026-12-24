@@ -21,7 +21,7 @@ What is sent to others is chosen once and is right every time.
 - `frontend/src/pages/reports.test.tsx`; the browser test `a kept report`; the file opened in Excel by a person.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 To Hadi: rows under a heading for each group in `DataTable`. Until then the column of the group stands first and the rows are sorted by it.

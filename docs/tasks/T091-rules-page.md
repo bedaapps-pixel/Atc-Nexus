@@ -23,7 +23,7 @@ A view of Settings. The figures in the text (the 25th, 30 and 60 days, the toler
 - `test_t091_…` in `backend/tests/test_limits.py`; `frontend/src/pages/settings.test.tsx`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

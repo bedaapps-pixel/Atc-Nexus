@@ -19,7 +19,7 @@ New file `backend/planning/reports.py`; the Excel file by the functions of T058.
 
 ## Done when
 - Each figure is the one on its page: To buy as Buying, Late as Call suppliers, Readiness as Orders, on the same plan and the same months. The months are 3, 6, 9 or 12 from the month of the files, as on those pages.
-- All late deliveries are there, also those no order asks for (p18).
+- All late deliveries are there, also those no order asks for (p18), but for those of a material that is left out (C42); the page and Report Notes say how many materials that is.
 - A filter by product group, country or supplier changes the rows and no figure in them (I05); where a figure is of the whole plant, the report says so (p18).
 - Quantities of different units are never added up; a group shows how many rows it has (p20).
 - The file has the sheets “Data” and “Report Notes”, with the plan, its day, the period, filters, grouping and what is left out; the export stands in `Event`.
@@ -29,7 +29,7 @@ New file `backend/planning/reports.py`; the Excel file by the functions of T058.
 - `test_t089_…` in the new file `backend/tests/test_reports.py`, each figure held against the answer of its page.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

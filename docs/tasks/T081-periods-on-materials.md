@@ -12,10 +12,10 @@ The planner asks for “the first two weeks of January”, not for a month.
 `planning/store.py`, `views.py`, `excel.py`, `api/materials.ts`, `MaterialsView.tsx`, `MaterialPanel.tsx`. The choice stands in the address. Weeks are offered up to 3 months at once, half months up to 6, so that the table opens in time; the page says so where it cuts. The views (run short and so on) and the action keep judging what they judge today, in the months shown.
 
 ## Calls
-`GET /api/materials?revision=&months=&from=&by=month|half|week`: as today, and each row has `carried` and one figure for each period. 400 for a first month before the files or an end more than 12 months after it.
+`GET /api/materials?revision=&months=&from=&by=month|half|week`: as today, and each row has `carried` and, for each period, its balance and what was missing on a day in it (`missed`). 400 for a first month before the files or an end more than 12 months after it.
 
 ## Done when
-- The panel and the Excel file show for each period what was missing on the day of the Start: the week of 1 March says 200 missing on its day, though it ends at 100 (A26).
+- The panel and the Excel file show for each period what was missing on the day of the Start: the week of 1 March says 200 missing on its day, though it ends at 100 (A26). In the list it stands in small under the figure of that period, “−200 on 1 Mar”, wherever the period ends with enough (drawing 01).
 - Without the new choices the answer, the page and the Excel file are the same as before.
 - The panel shows need, arrivals and balance for each period, and they add up line by line.
 - The Excel file has the periods of the page, keeps On Hand and hold of the day of the files, and says what was carried in (p20).
@@ -26,7 +26,7 @@ The planner asks for “the first two weeks of January”, not for a month.
 - `test_t081_…` in `backend/tests/test_periods.py`; `frontend/src/pages/periods.test.tsx`; the browser test `by week`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

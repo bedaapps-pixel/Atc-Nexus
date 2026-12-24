@@ -114,7 +114,7 @@ Two proposals nobody asked for: “can start after it” with “one thing holds
 
 Measured on the drawings: rows in sight at 1280×720: 9 on Today, 12 on Orders. No page moves sideways at any width; with a panel open at 1440 the table inside does, by 28 to 174 pixels.
 
-The pictures leave out what the tasks add: the view On its way and No material under All, transfer and row, open and needed quantity in the panel of a supplier (T055, T062), the causes of a fault (T061). “Wait for it” counts an order and the order it makes a part for; Materials counts only the one whose component it is. The figure says so when the mouse rests on it.
+Export stands at the right end of the top bar; on a phone under the filters, over the whole width. The pictures leave out what the tasks add: the view On its way and No material under All, transfer and row, open and needed quantity in the panel of a supplier (T055, T062), the causes of a fault (T061). “Wait for it” counts an order and the order it makes a part for; Materials counts only the one whose component it is. The figure says so when the mouse rests on it.
 
 ## The presses of the three common tasks
 

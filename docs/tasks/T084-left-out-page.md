@@ -25,7 +25,7 @@ One list for all, that says since when and why.
 - `test_t084_…` in `backend/tests/test_left_out.py`; `frontend/src/pages/settings.test.tsx`; the browser test `leave out`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

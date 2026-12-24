@@ -20,6 +20,7 @@ The months are `defaultMonths`, and every link of the page carries them. `GET /a
 - An order that waits for two answers is in “wait for it” of both, and in “can start after it” of neither.
 - A fault in the data stands in its own figure and not among the answers: what the order waits for after it is not known.
 - `call` counts every supplier with a late delivery or one to bring forward, the same number as on the view, and says how many of the deliveries orders wait for. `check` counts the orders whose step is “to check”.
+- `answers` holds only those that an order waits for; a supplier with nothing but other late deliveries is in `call` and on Buying.
 - With nothing held the answer is an empty list, not a fault.
 - Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
@@ -27,7 +28,7 @@ The months are `defaultMonths`, and every link of the page carries them. `GET /a
 - `test_t056_…` in the new file `backend/tests/test_today.py`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

@@ -44,7 +44,7 @@ New file `backend/engine/steps.py`, plain Python, no database. It reads the `Pla
 - Property test on 2,000 made-up plans: the sums, and that no order is ready or on its way that page 12 holds back.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 Changes 1 and 4 to the calculation, and the two corrections, wait for the owner's own yes. How many orders each of them moves is said with the question; what was not measured is called so. Where the owner allows the plant's files for it, they are counted before release 1 and told.

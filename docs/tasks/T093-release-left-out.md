@@ -21,7 +21,7 @@ The switch of T059 becomes on. Before it: every test, the whole road on a tempor
 - `scripts/try-release.sh`, `scripts/try-back.sh`; the rows of piece 3 in `docs/tests.md`, signed by the reader.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

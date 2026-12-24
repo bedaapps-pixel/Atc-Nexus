@@ -15,7 +15,9 @@ One step in the database that only adds. Drawing in `docs/system.md`.
 - `Pair`: batch, sales line, product, order, reservation, decision (`look`, `both`, `off`), by, at, version.
 - `Deduction`: batch, pair, row that keeps, row that is reduced, quantity, proof, by, at. The database holds: quantity above 0, the two rows differ, one deduction for the same two rows.
 - `KeptView`: user, page, name, state, `opens` (the one the page opens with, one for each user and page), version, at. The state is checked against the columns of the page when it is read.
-- `Order`: `judged` (the state of `Site.exclusions` its state and step were worked out with), `left_out` (how many of its materials are excluded).
+- `Order`: `left_out` (how many of its materials are excluded).
+- `Batch`: `written` (grows each time its rows are written again; the key of what the server keeps in memory), `judged` (the state of `Site.exclusions` its rows were worked out with), `due` (a deduction was approved or undone and is not in the figures yet).
+- Each new column has its default in the database itself, as in T052.
 
 ## Done when
 - Going back to an older plan, dropping an upload and cleaning up leave the excluded materials, the kept views and the history as they are.
@@ -26,7 +28,7 @@ One step in the database that only adds. Drawing in `docs/system.md`.
 - `test_t082_…` in the new file `backend/tests/test_piece3_store.py`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

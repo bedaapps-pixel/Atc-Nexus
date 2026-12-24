@@ -223,4 +223,4 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | I05 by product, country, supplier; A40, A53 | T089 | The reports |
 | p19, kept views | T088, T090 | Two computers, one name |
 
-By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with Orders and Buying before and after; one pair taken off and undone; each report opened in Excel by a person.
+A look at a deduction, a change of the list and a publication at the same moment: T083 and T086 hold them against each other. By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with Orders and Buying before and after; one pair taken off and undone; each report opened in Excel by a person.

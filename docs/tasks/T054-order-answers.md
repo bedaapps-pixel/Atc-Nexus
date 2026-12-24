@@ -29,7 +29,7 @@ In `backend/planning/order.py`, a file of its own beside T053. What to do is gro
 - `test_t054_…` in the new file `backend/tests/test_order.py`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.

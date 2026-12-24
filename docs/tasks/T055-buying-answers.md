@@ -9,7 +9,7 @@ Three lists: suppliers with what to ask each, materials nobody has ordered in fu
 Forty late deliveries are a few calls.
 
 ## How
-New file `backend/planning/buying.py`. It counts with `answers` of T052. The quantity to buy is the one `engine/advice.py` gives the Materials page. The words of the message are made here, so that the page and the Excel file say the same.
+New file `backend/planning/buying.py`. It counts with `answers` of T052, which has the suppliers nobody waits for as well. The quantity to buy is the one `engine/advice.py` gives the Materials page. The words of the message are made here, so that the page and the Excel file say the same.
 
 ## Calls
 `GET /api/buying?revision=&months=` → `{calls: [{key, supplier, country, origin, dates, earlier, still, others, oldest, orders, throughParts, frees, soon, first, copied, pos, materials}], buy: [{n, code, uom, name, qty, by, held, orders, frees, soon, first}], hold: [{n, code, uom, name, held, short, relief, rest, orders, first}]}`.
@@ -37,7 +37,7 @@ New file `backend/planning/buying.py`. It counts with `answers` of T052. The qua
 - `test_t055_…` in the new file `backend/tests/test_buying.py`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 

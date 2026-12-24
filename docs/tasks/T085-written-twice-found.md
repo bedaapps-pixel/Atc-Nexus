@@ -21,7 +21,7 @@ New file `backend/engine/pairs.py`. By the sales line (not blank) and the code o
 - `test_t085_…` in the new file `backend/tests/test_pairs.py`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. The ten findings are repaired; the repairs themselves were not read again.
+ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
 None.
