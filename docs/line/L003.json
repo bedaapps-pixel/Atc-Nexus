@@ -1,0 +1,74 @@
+{
+  "piece": "L003",
+  "name": "Drop the upload asks before it deletes",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T13:28:15.962Z",
+  "log": [
+    {
+      "at": "2026-12-24T13:28:29.322Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T13:32:51.913Z",
+      "do": "pass",
+      "station": 6,
+      "note": "“Drop the upload” asks first in each of the four states where it stands; release.md and hadi.md say how a release goes since 24 December"
+    },
+    {
+      "at": "2026-12-24T13:32:52.353Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T13:34:23.753Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Own finding, S22: one press deleted the upload. Now pressed on a trial copy: Keep it, Escape and a press outside left the upload there after a reload; the yes deleted it once, also when pressed twice; a second window that said yes later was told it cannot be dropped now; the plan in use stayed. 5 page tests failed before and pass now: 77 of 77 pages, 201 of 201 server, 10 of 10 browser, none skipped"
+    },
+    {
+      "at": "2026-12-24T13:34:24.316Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T13:45:52.795Z",
+      "do": "start",
+      "station": 6,
+      "why": "The reviewer: on a phone a message covers the red button and a press on its cross went through and deleted; one sentence was untrue for an upload that failed; documents contradicted each other"
+    },
+    {
+      "at": "2026-12-24T13:45:52.847Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Messages stand at the top of a phone while a question is open; the sentence stands only where files were refused; release.md, tests.md, hadi.md and checklist.md agree"
+    },
+    {
+      "at": "2026-12-24T13:45:53.081Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T13:45:53.130Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S22 again on a new trial copy: the reviewer's own script, which deleted the upload before, deletes nothing now (message at y 24, answers at y 780). 77 of 77 pages, 10 of 10 browser with a new step for it, none skipped; the 201 server tests ran before and nothing of the server changed"
+    },
+    {
+      "at": "2026-12-24T13:45:53.546Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T13:51:36.119Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Two readers who did not build it, each on the trial copy. First: 8 findings, the message over the red button, the untrue sentence and the documents repaired. Second: the three repairs are right, nothing stops the release; its one small repair (the search keeps messages at the foot) was made in its own words and measured by the builder: search y 68 to 257, message y 496. S22: Keep it, Escape, a press outside and Back send nothing, a yes sends one. S06, S23, S24: nothing cut or covered at 1280, 390 and 320, light and dark",
+      "mark": "1fa3ee94cc8e"
+    }
+  ],
+  "was": [
+    "L002"
+  ]
+}
