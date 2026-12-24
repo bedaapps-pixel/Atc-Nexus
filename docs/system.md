@@ -142,6 +142,7 @@ flowchart TB
   web --> views["views: is the input right; upload, publish, go back, drop"]
   web --> notes["notes: why an order did not start, which message was copied"]
   web --> orders["orders: the list of open orders, and who asks for a component"]
+  web --> order["order: one order, what to do and its components"]
   views --> excel["excel: the file"]
   views --> store["store: writes the results, reads what a page shows"]
   views -- "are the steps there" --> steps["steps: what each order waits for: writes it, counts it for every page"]
@@ -160,6 +161,10 @@ flowchart TB
   orders -- "are the steps there, which orders are in the period" --> steps
   orders --> calc
   orders --> db
+  order -- "the head of an order, are the steps there" --> orders
+  order --> notes
+  order --> calc
+  order --> db
   store --> db[("tables: models")]
   views -- "upload, pointer to the plan in use" --> db
   jobs -- "states, clean-up" --> db
@@ -185,7 +190,7 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel file
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/, words.ts, api.ts (everything that is asked of the server)
 frontend/vendor/     hadi-ui, as it was taken in
