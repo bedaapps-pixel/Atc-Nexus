@@ -12,7 +12,7 @@ import { isOn } from "../switches";
 import { useWholeColumns } from "../whole";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { ACTIONS } from "../words/actions";
-import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
+import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
 import { BuyPanel, RequestPanel, holdSays, requestOf, verifySays } from "./BuyPanel";
 import { SupplierPanel } from "./SupplierPanel";
 
@@ -242,6 +242,7 @@ function Grouped({ shows, list, answer, mayPublish, by, groups, open, onOpen, to
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
   const reading = busy || error?.code === "stale";
   const rows = groups.reduce((n, g) => n + g.rows.length, 0);
+  const late = groups.flatMap((g) => g.rows).filter((r) => r.action === "late");
   const pairs = new Set(groups.flatMap((g) => g.rows.map(keyOf))).size;
   const body = () => {
     if (error && !reading) return <Failed title="The actions could not be read" onRetry={again}>{error.message}</Failed>;
@@ -251,7 +252,7 @@ function Grouped({ shows, list, answer, mayPublish, by, groups, open, onOpen, to
       <>
         <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} />
         <div className="hd-table-foot">
-          <span>{tab.means}</span>
+          <span>{tab.means}{late.length > 0 && ` ${LATE_NEEDED(format.count(late.length, LATE_LINES), format.number(late.filter((r) => r.qty).length))}`}</span>
           <span className="hd-end">{[by === "supplier" && groups.some((g) => g.call) && format.count(groups.filter((g) => g.call).length, SUPPLIERS), format.count(pairs, MATERIALS), format.count(rows, ACTION_ROWS)].filter(Boolean).join(", ")}</span>
           {!phone && <ZoomControl zoom={zoom} label={label} fit={false} />}
         </div>

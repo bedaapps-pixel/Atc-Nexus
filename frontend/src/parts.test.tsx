@@ -46,6 +46,7 @@ const drawn = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelect
 const drawnOrders = () => screen.getAllByRole("row").slice(1).map((r) => /P\/\w+\/\d+/.exec(r.textContent!)![0]);
 
 describe("what is not released", () => {
+  beforeEach(() => switchOn(""));
   it("is not in the menu", async () => {
     open("/materials");
     expect(await menu()).toEqual(["Material Explorer", "Data"]);

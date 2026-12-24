@@ -174,7 +174,7 @@ function Ask({ t, months, format }: { t: Todo } & Pick<Shown, "months" | "format
           ? `${from}: ${UNCONFIRMED}. Was due ${format.date(d?.due)}, ${format.count(t.days ?? 0, DAYS)} ago.${t.still ? " Is it still coming?" : ""}`
           : t.come
             ? `${from}: due ${format.date(d?.due)}. ${COME}`
-            : `${from}: due ${format.date(d?.due)}, usable ${format.date(d?.usable)}. It is needed ${by(t, format)}.`}
+            : `${from}: due ${format.date(d?.due)}, usable ${format.date(d?.usable)}. It has to be delivered ${by(t, format)}.`}
       </span>
       <To href={to.supplier(t.key, months)}>{`Open the message to ${t.supplier || "this supplier"}`}</To>
     </>

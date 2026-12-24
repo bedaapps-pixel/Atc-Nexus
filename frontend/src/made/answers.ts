@@ -1956,8 +1956,8 @@ export const answers = {
       {"key": "expedite:4", "action": "expedite", "n": 18, "code": "SOON", "uom": "KG", "name": "Test wire", "qty": 8, "orders": 1, "first": "2026-12-04", "supplier": "Hexley Gauges", "supplierKey": "supplier:Hexley Gauges", "country": "Germany", "origin": "import", "po": "PO-01", "transfer": "IN/3", "row": 4, "open": 9, "due": "2026-12-09", "usable": "2026-12-10", "target": "2026-12-03", "daysEarlier": 6, "days": null, "request": null, "still": false, "passed": false, "hold": null, "check": null},
       {"key": "late:12", "action": "late", "n": 13, "code": "NOBODY", "uom": "KG", "name": "Test wire", "qty": 4, "orders": 1, "first": "2026-12-09", "supplier": "Supplier not named", "supplierKey": "po:PO-05", "country": "", "origin": "unknown", "po": "PO-05", "transfer": "IN/8", "row": 12, "open": 4, "due": "2026-11-25", "usable": null, "target": null, "daysEarlier": null, "days": 6, "request": null, "still": false, "passed": false, "hold": null, "check": null},
       {"key": "expedite:13", "action": "expedite", "n": 11, "code": "NO-PO", "uom": "KG", "name": "Test wire", "qty": 4, "orders": 1, "first": "2026-12-09", "supplier": "Supplier not named", "supplierKey": "transfer:IN/9", "country": "", "origin": "unknown", "po": "", "transfer": "IN/9", "row": 13, "open": 4, "due": "2026-12-25", "usable": "2027-01-01", "target": "2026-12-08", "daysEarlier": 17, "days": null, "request": null, "still": false, "passed": false, "hold": null, "check": null},
-      {"key": "purchase:BUY|KG", "action": "purchase", "n": 2, "code": "BUY", "uom": "KG", "name": "Test wire", "qty": 6, "orders": 2, "first": "2026-12-02", "supplier": "Unassigned", "supplierKey": null, "country": null, "origin": null, "po": null, "transfer": null, "row": null, "open": null, "due": null, "usable": null, "target": null, "daysEarlier": null, "days": null, "request": "BUY  Test wire\nQuantity: 6 KG\nNeeded as soon as possible", "still": false, "passed": false, "hold": null, "check": null},
-      {"key": "purchase:HELD|KG", "action": "purchase", "n": 7, "code": "HELD", "uom": "KG", "name": "Test wire", "qty": 9, "orders": 1, "first": "2026-12-20", "supplier": "Unassigned", "supplierKey": null, "country": null, "origin": null, "po": null, "transfer": null, "row": null, "open": null, "due": null, "usable": null, "target": "2026-12-19", "daysEarlier": null, "days": null, "request": "HELD  Test wire\nQuantity: 9 KG\nNeeded by 19 Dec 2026", "still": false, "passed": false, "hold": null, "check": null},
+      {"key": "purchase:BUY|KG", "action": "purchase", "n": 2, "code": "BUY", "uom": "KG", "name": "Test wire", "qty": 6, "orders": 2, "first": "2026-12-02", "supplier": "Unassigned", "supplierKey": null, "country": null, "origin": null, "po": null, "transfer": null, "row": null, "open": null, "due": null, "usable": null, "target": null, "daysEarlier": null, "days": null, "request": "BUY  Test wire\nQuantity: 6 KG\nDeliver as soon as possible", "still": false, "passed": false, "hold": null, "check": null},
+      {"key": "purchase:HELD|KG", "action": "purchase", "n": 7, "code": "HELD", "uom": "KG", "name": "Test wire", "qty": 9, "orders": 1, "first": "2026-12-20", "supplier": "Unassigned", "supplierKey": null, "country": null, "origin": null, "po": null, "transfer": null, "row": null, "open": null, "due": null, "usable": null, "target": "2026-12-19", "daysEarlier": null, "days": null, "request": "HELD  Test wire\nQuantity: 9 KG\nDeliver by 19 Dec 2026", "still": false, "passed": false, "hold": null, "check": null},
       {
         "key": "hold:HOLD|KG",
         "action": "hold",
@@ -2272,7 +2272,7 @@ export const answers = {
       ],
     },
     "supplier:Norrvik Steel": {
-      "message": "Dear Norrvik Steel,\n\nThese are more than 60 days late. Are they still coming, and when?\n- PO-07: GONE, Test wire, 2 KG, was due 14 Sep 2026\n\nPlease deliver earlier than planned:\n- PO-07: EARLY, Test wire, 3 KG, due 5 Dec 2026, 2 KG of it needed as soon as possible\n- PO-04: HOLD, Test wire, 4 KG, due 20 Dec 2026, needed by 9 Dec 2026\n\nThank you.",
+      "message": "Dear Norrvik Steel,\n\nThese are more than 60 days late. Are they still coming, and when?\n- PO-07: GONE, Test wire, 2 KG, was due 14 Sep 2026\n\nPlease deliver earlier than planned:\n- PO-07: EARLY, Test wire, 3 KG, due 5 Dec 2026, 2 KG of it to deliver as soon as possible\n- PO-04: HOLD, Test wire, 4 KG, due 20 Dec 2026, to deliver by 9 Dec 2026\n\nThank you.",
       "deliveries": [
         {
           "transfer": "IN/14",
@@ -2376,7 +2376,7 @@ export const answers = {
       ],
     },
     "supplier:Hexley Gauges": {
-      "message": "Dear Hexley Gauges,\n\nThese are more than 60 days late. Are they still coming, and when?\n- PO-01: OLD, Test wire, 6 KG, was due 15 Sep 2026\n\nThese were due by today. Have they left, and when do they arrive?\n- PO-01: CAME, Test wire, 2 KG, was due 2 Dec 2026\n\nPlease deliver earlier than planned:\n- PO-01: SOON, Test wire, 9 KG, due 9 Dec 2026, 8 KG of it needed by 3 Dec 2026\n\nThank you.",
+      "message": "Dear Hexley Gauges,\n\nThese are more than 60 days late. Are they still coming, and when?\n- PO-01: OLD, Test wire, 6 KG, was due 15 Sep 2026\n\nThese were due by today. Have they left, and when do they arrive?\n- PO-01: CAME, Test wire, 2 KG, was due 2 Dec 2026\n\nPlease deliver earlier than planned:\n- PO-01: SOON, Test wire, 9 KG, due 9 Dec 2026, 8 KG of it to deliver by 3 Dec 2026\n\nThank you.",
       "deliveries": [
         {
           "transfer": "IN/1",
@@ -2468,7 +2468,7 @@ export const answers = {
       "orders": [{"n": 34, "ref": "P/MO/00029", "start": "2026-12-09", "through": false, "also": []}],
     },
     "transfer:IN/9": {
-      "message": "Dear supplier,\n\nPlease deliver earlier than planned:\n- IN/9: NO-PO, Test wire, 4 KG, due 25 Dec 2026, needed by 8 Dec 2026\n\nThank you.",
+      "message": "Dear supplier,\n\nPlease deliver earlier than planned:\n- IN/9: NO-PO, Test wire, 4 KG, due 25 Dec 2026, to deliver by 8 Dec 2026\n\nThank you.",
       "deliveries": [
         {
           "transfer": "IN/9",
@@ -2495,7 +2495,7 @@ export const answers = {
   },
   "toBuy": {
     "BUY|KG": {
-      "request": "BUY  Test wire\nQuantity: 6 KG\nNeeded as soon as possible",
+      "request": "BUY  Test wire\nQuantity: 6 KG\nDeliver as soon as possible",
       "qty": 6,
       "by": null,
       "held": 0,
@@ -2505,7 +2505,7 @@ export const answers = {
       ],
     },
     "HELD|KG": {
-      "request": "HELD  Test wire\nQuantity: 9 KG\nNeeded by 19 Dec 2026",
+      "request": "HELD  Test wire\nQuantity: 9 KG\nDeliver by 19 Dec 2026",
       "qty": 9,
       "by": "2026-12-19",
       "held": 7,
@@ -2521,7 +2521,7 @@ export const answers = {
     },
     "orders": {"all": 37, "ready": 5, "short": 1, "unconfirmed": 7},
     "pairs": {"purchase": 2, "expedite": 5, "late": 7, "hold": 2, "verify": 1},
-    "beside": 2,
+    "needed": 5,
     "readiness": [
       {"group": "TX", "state": "data", "orders": 23, "unconfirmed": 6},
       {"group": "TX", "state": "short", "orders": 1, "unconfirmed": 0},

@@ -52,8 +52,8 @@ export interface Overview {
   orders: { all: number; ready: number; short: number; unconfirmed: number };
   /** Pairs of material and unit under each action of page 14. One pair can stand under several. */
   pairs: Record<Action, number>;
-  /** Of `pairs.late`: those that Material Explorer does not name, since no open order asks for them or their data has a fault. */
-  beside: number;
+  /** Of `pairs.late`: those that an order of these months needs. The others are asked about all the same (R027). */
+  needed: number;
   readiness: Readiness[];
   /** By how many orders they affect, then by the earliest need. */
   critical: First<Critical>;

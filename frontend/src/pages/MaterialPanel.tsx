@@ -2,13 +2,13 @@ import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, Si
 import type { ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
-import { keyOf, material, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
+import { keyOf, material, type ActionKind, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useLoad } from "../hooks";
 import { Code, CopyButton, To } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { source } from "../words/buying";
-import { DO, REASON, doing } from "../words/materials";
+import { DO, LATE, REASON, doing } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
 
 /** A figure of the list that was pressed. */
@@ -174,6 +174,8 @@ const SEE_FIRST: Record<string, string> = {
   no_date: "which has no date",
 };
 
+/** The order of every page (`FIRST` in words/actions.ts): data, then what is missing, then what comes late. */
+const TURN: ActionKind[] = ["check", "buy", "advance", "confirm", "hold"];
 /** Each action with whom, how much and by when, so that nobody has to look for it. */
 function WhatToDo({ m, period }: { m: MaterialDetail; period: number }) {
   const { format } = useHadi();
@@ -226,7 +228,7 @@ function WhatToDo({ m, period }: { m: MaterialDetail; period: number }) {
   return (
     <Section title="What to do" level={3} end={<To href={to.procurement({ view: "material", months: period, open: keyOf(m) })}>Procurement</To>}>
       <ol className="hd-lines nx-lines">
-        {m.actions.map((a) => (
+        {m.actions.toSorted((a, b) => TURN.indexOf(a.kind) - TURN.indexOf(b.kind)).map((a) => (
           <li key={a.kind}>
             <span className="hd-row">
               <Badge tone={DO[a.kind].tone}>{doing(a, m.disputed)}</Badge>
@@ -249,7 +251,7 @@ function Months({ m, period }: { m: MaterialDetail; period: number }) {
   const columns: Column<MonthLine>[] = [
     { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: narrow ? 42 : 53 },
     { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: narrow ? 89 : 95 },
-    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: narrow ? 89 : 95 },
+    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : quantity(t.incoming)), width: narrow ? 89 : 95 },
     { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: narrow ? 108 : 115 },
   ];
   return (

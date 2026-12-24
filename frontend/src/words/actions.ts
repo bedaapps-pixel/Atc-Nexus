@@ -21,5 +21,5 @@ export const TO_DO: Record<ToDo, Word> = {
   ...ACTIONS,
   data: { label: DATA_ISSUE, tone: "unknown", means: "Something about it in the files is missing or cannot be read. Put it right in Odoo first" },
 };
-/** Which of several stands in full where there is room for one. */
-export const FIRST: ToDo[] = ["data", "verify", "late", "expedite", "purchase", "hold"];
+/** The order wherever several stand together: first what stops the others, then as page 14 has them. The first is the one in full where there is room for one. */
+export const FIRST: ToDo[] = ["data", "verify", "purchase", "expedite", "late", "hold"];

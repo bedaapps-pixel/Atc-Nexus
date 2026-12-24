@@ -98,7 +98,7 @@ describe("what to do", () => {
     await see("P/MO/00005");
     expect(entry("confirm").textContent).toContain(`Was due ${day("2026-11-20")}, 11 days ago.`);
     expect(entry("confirm").textContent).not.toContain("still coming");
-    expect(entry("advance").textContent).toContain(`due ${day("2026-12-09")}, usable ${day("2026-12-10")}. It is needed by ${day("2026-12-03")}.`);
+    expect(entry("advance").textContent).toContain(`due ${day("2026-12-09")}, usable ${day("2026-12-10")}. It has to be delivered by ${day("2026-12-03")}.`);
   });
   it("says when nobody is named, and when a delivery was due between the files and today", async () => {
     const { unmount } = await see("P/MO/00029");

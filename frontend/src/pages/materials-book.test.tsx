@@ -43,13 +43,13 @@ describe("the list", () => {
   it("T072: says what of the first month is older, with a legend and in words for a screen reader (C33)", async () => {
     open("/materials?view=all");
     const said = cells(await rowOf("RM-01"));
-    expect(said.slice(1, 7)).toEqual(["Name of RM-01KG, first start 9 Oct 2026", "12", "2", "142.5, 110 part of the demand from before December 2026110", "90", "−42.5"]);
-    expect(document.querySelector(".nx-legend")!.textContent).toBe("part of the demand from before December 2026");
+    expect(said.slice(1, 7)).toEqual(["Name of RM-01KG, needed 9 Oct 2026", "12", "2", "142.5, 110 part of the demand from before December 2026110", "90, 40 of it on late deliveries without a new date40", "−42.5"]);
+    expect(document.querySelector(".nx-legend")!.textContent).toBe("under Demand: part of the demand from before December 2026");
     expect((await rowOf("LATE")).querySelector(".nx-old")).toBeNull();
   });
   it("T072: shows 0 for nothing and a dash for what is not known (A40)", async () => {
     open("/materials?view=all");
-    expect(cells(await rowOf("ZERO")).slice(4, 7)).toEqual(["0", "3", "10"]);
+    expect(cells(await rowOf("ZERO")).slice(4, 7)).toEqual(["0", "3, 3 of it on late deliveries without a new date3", "10"]);
     const blind = cells(await rowOf("BLIND"));
     expect([blind[4], blind[5], blind[6]]).toEqual(["—", "0", "—"]);
     expect(cells(await rowOf("ABSENT")).slice(2, 4)).toEqual(["—", "—"]);

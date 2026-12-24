@@ -86,7 +86,7 @@ const around = (message: string) =>
     .replace(/^Dear .+,$/m, "Dear X,")
     .replace(/^- .+?: .+ [<\d.,]+ \S+, (was due|due) (.+)$/gm, (_, how: string, rest: string) => `- X, ${how} ${rest.replace(/\d+ \w{3} \d{4}/g, "D").replace(/[\d.,]+ \S+ of it/, "Q of it").replace(/(by D|as soon as possible)$/, "WHEN")}`)
     .replace(/^Quantity: .+$/m, "Quantity: Q")
-    .replace(/^Needed (by .+|as soon as possible)$/m, "Needed WHEN")
+    .replace(/^Deliver (by .+|as soon as possible)$/m, "Deliver WHEN")
     .split("\n");
 describe("the made-up server speaks as the real one", () => {
   it("in what is sent to a supplier and to purchasing", () => {

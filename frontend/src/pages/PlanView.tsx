@@ -5,17 +5,18 @@ import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "
 import { to } from "../addresses";
 import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
-import { Bar, Code, List, Period, To, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, List, Named, Period, To, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked } from "../table";
 import { useWholeColumns } from "../whole";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
+import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
 import { REASON } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
-import { DELIVERY, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
+import { DELIVERY, DIFFER, DOUBT, LINES_UNREAD, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
 import { Older, monthOf, overdue } from "./MaterialPanel";
 
 /**
@@ -155,7 +156,8 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
           ]}
         />
       </header>
-      {m.fault ? <Notice tone="unknown">{FAULT[m.fault]}</Notice> : m.waiting === null && <Notice tone="unknown">{UNREAD}</Notice>}
+      {m.fault ? <Notice tone="unknown">{FAULT[m.fault]}</Notice> : m.waiting === null ? <Notice tone="unknown">{UNREAD}</Notice> : m.unread > 0 && <Notice tone="unknown">{LINES_UNREAD(m.unread)}</Notice>}
+      {m.disputed && <Notice tone="unknown">{TO_DO.verify.label}. {DIFFER(`${quantity(m.received)} ${m.uom}`, `${quantity(m.control)} ${m.uom}`)}</Notice>}
       <Months m={m} />
       <Deliveries m={m} months={months} />
       <Turn m={m} months={months} />
@@ -301,6 +303,8 @@ interface Line {
   i: number;
   month: string;
 }
+/** What a figure alone would hide: the two totals differ, or some line in the files cannot be read. */
+const inDoubt = (r: MaterialRow) => (r.actions.some((a) => a.kind === "check") ? DOUBT : "");
 /** What the list shows, for Export: the state of its table is its own. */
 interface OnScreen {
   now: () => { rows: [number, number][]; said: string[] };
@@ -333,7 +337,7 @@ function Every({ ref, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: 
   const gap = of("gap", MONTH.gap, (l) => l.r.gaps[l.i] ?? null, 82, "gap");
   const closing = of("closing", MONTH.closing, (l) => l.r.balances[l.i] ?? null, phone ? 92 : 104);
   const columns: Column<Line>[] = [
-    { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <strong>{l.r.code}</strong>, width: phone ? 126 : 132, pinned: true, filterable: false },
+    { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <Named code={l.r.code} under={[phone && l.r.uom, inDoubt(l.r)].filter(Boolean).join(", ")} />, width: phone ? 126 : 132, pinned: true, filterable: false },
     { id: "month", header: "Month", kind: "date", value: (l) => l.month, cell: (l) => `${format.monthShort(l.month)}\u00a0${l.month.slice(0, 4)}`, width: 82 },
     ...(phone ? [gap, closing] : []), // beside the month without moving the list
     { id: "name", header: "Description", value: (l) => l.r.name, cell: (l) => <span className="nx-one" title={l.r.name}>{l.r.name}</span>, width: 150, filterable: false },

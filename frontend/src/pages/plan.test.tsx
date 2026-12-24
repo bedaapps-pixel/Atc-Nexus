@@ -54,6 +54,33 @@ describe("one material", () => {
       for (const r of d.receipts) if (r.counted) expect(r.used).toBeLessThanOrEqual(r.qty!);
     }
   });
+  it("T101: says over the figures what is not certain: two totals that differ, and order lines that cannot be read (p14, C43)", async () => {
+    const differs = detail.find((d) => d.disputed && !d.fault)!;
+    open(`/plan?open=${differs.code}|${differs.uom}`);
+    expect((await screen.findByText(/^Verify Supply\./)).textContent).toContain(`add up to ${quantity(differs.received)} ${differs.uom}, and the stock report says ${quantity(differs.control)} ${differs.uom} is coming`);
+    cleanup();
+    const known = book(asked);
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const said = await known(url);
+      return /materials\/\d/.test(url) ? new Response(JSON.stringify({ ...((await said.json()) as MaterialDetail), unread: 2 })) : said;
+    }));
+    forget();
+    open("/plan?open=RM-01|KG");
+    expect(await screen.findByText(/no quantity, unit, category or start date, so more may be needed/)).toBeTruthy();
+    cleanup();
+    vi.stubGlobal("fetch", vi.fn(known));
+    forget();
+    open("/plan?open=RM-01|KG");
+    await table("RM-01 month by month");
+    expect(screen.queryByText(/Verify Supply|more may be needed/)).toBeNull();
+  });
+  it("T101: marks the same in the list, beside each month", async () => {
+    open("/plan?view=list");
+    const said = new Map((await table("Material Plan")).map((r) => [r[0], r]));
+    const doubts = rows.filter((r) => r.actions.some((a) => a.kind === "check")).map((r) => r.code);
+    expect(doubts).toContain("DIFFER");
+    for (const r of rows) if (said.has(r.code) || said.has(`${r.code}Not certain`)) expect(said.has(`${r.code}Not certain`), r.code).toBe(doubts.includes(r.code));
+  });
   it("T101: keeps open and credited apart, says what goes to later orders, and names transfer and row", async () => {
     open("/plan?open=RM-01|KG");
     const said = await table("Deliveries of RM-01");

@@ -516,8 +516,8 @@ def _by(day: date | None) -> str:
 
 
 def _request(x: Line, qty: Decimal, by: date | None) -> str:
-    """What is handed over to be bought, of one material."""
-    return f"{x.code}  {x.name}\nQuantity: {quantity(qty)} {x.uom}\nNeeded {_by(by)}"
+    """What is handed over to be bought, of one material. The day is the target, not the Start of the row: “Needed by”."""
+    return f"{x.code}  {x.name}\nQuantity: {quantity(qty)} {x.uom}\nDeliver {_by(by)}"
 
 
 def message(name: str, rows: Iterable[Mapping[str, Any]]) -> str:
@@ -545,4 +545,4 @@ def _item(x: Mapping[str, Any]) -> str:
     if _part(x) != "earlier":
         return f"{what}, was due {_day(x['due'])}"
     part = f"{quantity(x['needed'])} {x['uom']} of it " if x["needed"] < x["open"] else ""
-    return f"{what}, due {_day(x['due'])}, {part}needed {_by(x['target'])}"
+    return f"{what}, due {_day(x['due'])}, {part}to deliver {_by(x['target'])}"

@@ -103,7 +103,7 @@ describe("the same rows under their material", () => {
     expect(document.querySelector(".hd-table-foot > .hd-end")!.textContent).toBe("2 materials, 2 actions");
     await userEvent.click(within(await table()).getAllByRole("button", { name: "BUY" })[1]!);
     expect(router.state.location.search).toContain("open=BUY%7CM");
-    expect((await section(/^Purchase required$/)).textContent).toContain("40 M, needed as soon as possible");
+    expect((await section(/^Purchase required$/)).textContent).toContain("40 M, to deliver as soon as possible");
   });
 });
 
@@ -113,9 +113,9 @@ describe("the panel of a material", () => {
     serve(answers.buying as unknown as Buying, answers.toBuy["HELD|KG"]);
     open("/procurement?view=material&open=HELD|KG");
     const part = await section(/^Purchase required$/);
-    expect(part.textContent).toContain("9 KG, needed by 19 Dec 2026. No supplier until there is an order.");
+    expect(part.textContent).toContain("9 KG, to deliver by 19 Dec 2026. No supplier until there is an order.");
     await user.click(await within(part).findByRole("button", { name: "Copy the request" }));
-    expect(await navigator.clipboard.readText()).toBe("HELD  Test wire\nQuantity: 9 KG\nNeeded by 19 Dec 2026");
+    expect(await navigator.clipboard.readText()).toBe("HELD  Test wire\nQuantity: 9 KG\nDeliver by 19 Dec 2026");
     expect(part.textContent).toContain("7 KG is on quality hold. Ask quality before it is bought.");
     const [, row] = within(part).getAllByRole("row");
     expect(row!.textContent).toMatch(/P\/MO\/00003.*20 Dec 2026.*9.*BUY/);
@@ -134,7 +134,7 @@ describe("the panel of a material", () => {
     const part = await section(/^QC hold review$/);
     expect(facts(part)).toEqual({ "QC Hold": "83 KG", "Short at the end of May": "2,160.72 KG", "The hold would cover": "83 KG", "Still short": "2,077.72 KG" });
     for (const r of MADE.actions) if (r.hold?.month) expect([r.qty, r.hold.rest]).toEqual([Math.min(r.hold.short, r.hold.adds), Math.round((r.hold.short - r.hold.relief) * 100) / 100]);
-    expect((await section(/^Purchase required$/)).textContent).toContain("2,160.72 KG, needed as soon as possible"); // the hold is not taken off
+    expect((await section(/^Purchase required$/)).textContent).toContain("2,160.72 KG, to deliver as soon as possible"); // the hold is not taken off
   });
 
   it("advises neither to buy nor to expedite while the totals differ", async () => {

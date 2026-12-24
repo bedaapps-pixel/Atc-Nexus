@@ -19,6 +19,8 @@ export const OF_MATERIALS: Record<Exclude<Action, "verify">, { one: string; othe
   hold: { one: "material has stock on hold that may help", other: "materials have stock on hold that may help" },
   purchase: { one: "material is covered by no open delivery", other: "materials are covered by no open delivery" },
 };
+/** Every late delivery is asked about, and how many of them orders need is said beside it (R027). */
+export const NEEDED = (n: string) => `Orders need ${n} of them`;
 export const HEADS = { orders: "Orders", materials: "Materials, each code and unit once" };
 
 export const CHART = {

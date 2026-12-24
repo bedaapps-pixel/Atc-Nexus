@@ -94,7 +94,7 @@ it("lets nobody go on with the temporary password", async () => {
 });
 
 it("opens on what runs short, and shows all when asked", async () => {
-  open("/");
+  open("/materials");
   expect(await screen.findByText("RM-1")).toBeTruthy();
   expect(screen.queryByText("RM-2")).toBeNull();
   await userEvent.click(screen.getByRole("tab", { name: /All/ }));
@@ -238,6 +238,8 @@ it("T097: a part of the path of a category finds its materials, in the list, in 
   const of = (n: number, category: string, name = "Plate") => ({ ...row, n, code: `RM-${n}`, name, category });
   answers["/api/materials"] = [200, { revision: 1, months, rows: [of(1, "Raw Material / Insulation / Paper"), of(2, "Raw Material / Wire"), of(3, "Consumables", "Insulation tape"), of(4, "Raw Material / Insulation")] }];
   answers["/api/materials.xlsx"] = [200, {}];
+  const none = { total: 0, rows: [] };
+  answers["/api/find"] = [200, { revision: 1, orders: none, salesLines: none, secs: none, purchaseOrders: none, suppliers: none, idle: none }];
   open("/materials?view=all");
   await screen.findByText("RM-2");
   await userEvent.type(screen.getByRole("searchbox", { name: "Search the materials" }), "material/insul");
@@ -352,7 +354,7 @@ describe("T030: the table shows what the person came for", () => {
     answers["/api/materials/1"] = [200, { ...detail, ...two, months: detail.months }];
     open("/materials?do=buy&open=RM-1|KG");
     const done = (await screen.findByRole("heading", { name: "What to do" })).closest("section")!;
-    expect(within(done).getAllByRole("listitem").map((l) => l.querySelector(".hd-row")!.textContent)).toEqual(["Late delivery40 KG", "Purchase required5 KG"]);
+    expect(within(done).getAllByRole("listitem").map((l) => l.querySelector(".hd-row")!.textContent)).toEqual(["Purchase required5 KG", "Late delivery40 KG"]);
     expect(screen.queryByRole("columnheader", { name: /What to do/ })).toBeNull();
     expect(screen.queryByText("RM-2")).toBeNull();
   });
@@ -448,7 +450,7 @@ describe("T031: the pages keep up with the person", () => {
     answers["/api/materials"] = [500, { code: "fault", message: "It broke." }];
     await userEvent.keyboard("{Control>}k{/Control}");
     await userEvent.keyboard("plate");
-    expect(await screen.findByText(/could not be searched/)).toBeTruthy();
+    expect(await screen.findByText(/The materials could not be searched/)).toBeTruthy();
   });
   it("keeps the newest of two files with one name, and says when there are too many", async () => {
     open("/data");

@@ -90,7 +90,7 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
         )}
         {purchase && (
           <Part of="purchase" title={ACTIONS.purchase.label} note={`${ACTIONS.purchase.means}.`}>
-            <p><b>{quantity(purchase.qty)} {m.uom}</b>, needed {purchase.target ? `by ${format.date(purchase.target)}` : SOON_AS_POSSIBLE}. {UNASSIGNED.means}.</p>
+            <p><b>{quantity(purchase.qty)} {m.uom}</b>, to deliver {purchase.target ? `by ${format.date(purchase.target)}` : SOON_AS_POSSIBLE}. {UNASSIGNED.means}.</p>
             {error && !busy ? (
               <Failed title="The material could not be read" onRetry={again}>{error.message}</Failed>
             ) : !data ? (

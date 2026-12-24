@@ -241,7 +241,7 @@ export function CopyButton({ children }: { children: string }) {
   );
 }
 
-/** A text to be sent, and the button that copies it. When the browser refuses, the text is marked, to be copied by hand. */
+/** The button that copies a text to be sent, and under it the text: that can be some hundred lines. When the browser refuses, the text is marked, to be copied by hand. */
 export function CopyText({ text, label, done, onCopied }: { text: string; /** “Copy the message”. */ label: string; /** “The message is copied.” */ done: string; onCopied?: () => void }) {
   const toast = useToast();
   const words = useRef<HTMLParagraphElement>(null);
@@ -256,12 +256,16 @@ export function CopyText({ text, label, done, onCopied }: { text: string; /** �
   };
   return (
     <div className="nx-copy">
-      <p ref={words} className="nx-words">{text}</p>
-      {refused && <Notice tone="warning">The browser did not copy it. The text is marked: copy it by hand.</Notice>}
       <Button variant="main" icon={<Copy />} onClick={() => void press()}>{label}</Button>
+      {refused && <Notice tone="warning">The browser did not copy it. The text is marked: copy it by hand.</Notice>}
+      <p ref={words} className="nx-words">{text}</p>
     </div>
   );
 }
+
+/** A code in a row, with what has to be known beside it also where the other columns are out of sight. */
+export const Named = ({ code, under }: { code: string; under?: string }) =>
+  under ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}</small></span> : <strong>{code}</strong>;
 
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>

@@ -34,7 +34,7 @@ def overview(request):
     wide = AND_THE_NEXT_TWO if months == 1 else months
     found = answers(batch, wide)
     suppliers = calls(batch, found)
-    pairs, beside = _pairs(actions(batch, wide, found, suppliers))
+    pairs, needed = _pairs(actions(batch, wide, found, suppliers))
     late = [x for x in suppliers if x["dates"]]
     readiness = _readiness(in_period(batch, months), set().union(*(a.unsure for a in found.values())))
     state: Counter[str] = Counter()
@@ -51,7 +51,7 @@ def overview(request):
             "unconfirmed": sum(x["unconfirmed"] for x in readiness),
         },
         "pairs": pairs,
-        "beside": beside,
+        "needed": needed,
         "readiness": readiness,
         "critical": _critical(batch, wide, None if asked else SHOWN),
         "suppliers": {
@@ -67,10 +67,10 @@ def overview(request):
 
 def _pairs(rows: Sequence[Mapping[str, Any]]) -> tuple[dict[str, int], int]:
     """From the rows of Procurement: how many pairs of code and unit stand under each action; and how many of the late
-    ones Material Explorer does not name, because no open order asks for them or their data has a fault."""
+    ones an order of these months needs (R027: all of them are asked about, and that is said apart)."""
     pairs = {action: n["pairs"] for action, n in counts(rows).items() if action != "all"}
-    beside = {(x["code"], x["uom"]) for x in rows if x["action"] == Do.LATE and (x["n"] is None or x["qty"] is None)}
-    return pairs, len(beside)
+    needed = {(x["code"], x["uom"]) for x in rows if x["action"] == Do.LATE and x["qty"]}
+    return pairs, len(needed)
 
 
 def _readiness(orders: QuerySet[Order], unsure: Collection[int]) -> list[dict[str, Any]]:

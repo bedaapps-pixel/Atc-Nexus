@@ -180,8 +180,11 @@ describe("the message to a supplier", () => {
     const router = open("/procurement");
     await userEvent.click(await screen.findByRole("button", { name: "Message to Hexley Gauges" }));
     expect(router.state.location.search).toBe("?open=supplier%3AHexley+Gauges");
+    // Before the text, which can be some hundred lines.
+    const button = await within(await panel()).findByRole("button", { name: "Copy the message" });
+    expect(button.compareDocumentPosition(within(await panel()).getByText(/^Dear Hexley Gauges,/))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     const text = (await within(await panel()).findByText(/^Dear Hexley Gauges,/)).textContent;
-    const at = ["Are they still coming", "PO-01: OLD, Test wire, 6 KG, was due 15 Sep 2026", "Have they left", "PO-01: CAME, Test wire, 2 KG", "earlier than planned", "PO-01: SOON, Test wire, 9 KG, due 9 Dec 2026, 8 KG of it needed by 3 Dec 2026"].map((s) => text.indexOf(s));
+    const at = ["Are they still coming", "PO-01: OLD, Test wire, 6 KG, was due 15 Sep 2026", "Have they left", "PO-01: CAME, Test wire, 2 KG", "earlier than planned", "PO-01: SOON, Test wire, 9 KG, due 9 Dec 2026, 8 KG of it to deliver by 3 Dec 2026"].map((s) => text.indexOf(s));
     expect(at).toEqual(at.toSorted((a, b) => a - b));
     expect(at[0]).toBeGreaterThan(0);
     expect(text).not.toMatch(/P\/MO|stock|Norrvik|Dune|Juniper/i);
@@ -297,7 +300,7 @@ describe("the list and its panels", () => {
     const user = userEvent.setup();
     const router = open("/procurement");
     await user.click(within(await table()).getByRole("button", { name: "Copy the request" }));
-    expect(await navigator.clipboard.readText()).toBe("BUY  Test wire\nQuantity: 6 KG\nNeeded as soon as possible\n\nHELD  Test wire\nQuantity: 9 KG\nNeeded by 19 Dec 2026");
+    expect(await navigator.clipboard.readText()).toBe("BUY  Test wire\nQuantity: 6 KG\nDeliver as soon as possible\n\nHELD  Test wire\nQuantity: 9 KG\nDeliver by 19 Dec 2026");
     expect(router.state.location.search).toBe("");
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("no"));
     await user.click(within(await table()).getByRole("button", { name: "Copy the request" }));

@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { to } from "../addresses";
 import { keyOf, shortages, shortagesExcel, type ShortageRow, type ToDo } from "../api/materials";
 import { useAnswer, useList, useView } from "../hooks";
-import { Bar, List, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, List, Named, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
@@ -141,7 +141,7 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<
     id, header, kind: "number", value, width: 75, filterable: false,
     cell: (r) => { const q = value(r); return <span data-tone={q !== null && red?.(q) ? "danger" : undefined}>{inList(q)}</span>; },
   });
-  const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 126 : 124, pinned: true, filterable: false };
+  const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <Named code={r.code} under={phone ? r.uom : undefined} />, width: phone ? 126 : 124, pinned: true, filterable: false };
   const name: Column<ShortageRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <Two of={r.name} under={r.uom} />, width: 130, filterable: false };
   const category: Column<ShortageRow> = {
     id: "category", header: "Category", value: (r) => r.category, width: 100, filterable: false,

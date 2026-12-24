@@ -59,7 +59,7 @@ export const NOT_COUNTED: Record<string, string> = {
 export const FINDING: Record<string, { label: string; means: string; matters: boolean }> = {
   incoming_differs: {
     label: "Deliveries and stock report differ",
-    means: "Nexus counts the deliveries of the transfers file. Buying advice waits until the two agree.",
+    means: "Nexus counts the deliveries of the transfers file. Where an order hangs on the difference, buying advice waits until the two agree.",
     matters: true,
   },
   no_components: { label: "Order without components", means: "What it needs is not known, so it is never ready.", matters: true },

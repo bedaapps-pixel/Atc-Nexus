@@ -12,9 +12,9 @@ The page asks once and is there.
 `backend/planning/overview.py`. It has no rule of its own: the orders are those of T053, the actions those of `engine/advice.py`, the suppliers and their late lines those of T055.
 
 ## Calls
-`GET /api/overview?revision=&months=` → `{revision, cutoff, months: {orders, materials}, orders: {all, ready, short, unconfirmed}, pairs: {purchase, expedite, late, hold, verify}, beside, readiness: [{group, state, orders, unconfirmed}], critical: {count, rows: [{n, code, uom, name, actions: [{kind, qty}], orders, first}]}, suppliers: {count, rows: [{key, supplier, country, origin, oldest, lines, orders}]}}`. Six months when `months` is left out. Refusals as T055.
+`GET /api/overview?revision=&months=` → `{revision, cutoff, months: {orders, materials}, orders: {all, ready, short, unconfirmed}, pairs: {purchase, expedite, late, hold, verify}, needed, readiness: [{group, state, orders, unconfirmed}], critical: {count, rows: [{n, code, uom, name, actions: [{kind, qty}], orders, first}]}, suppliers: {count, rows: [{key, supplier, country, origin, oldest, lines, orders}]}}`. Six months when `months` is left out. Refusals as T055.
 - `months.materials` is that of the orders; for one month it is that month and the next two (p17).
-- `pairs` counts a code in a unit once for each action. `beside`: late ones that no open order asks for, or whose material has a fault; they are in `late` too.
+- `pairs` counts a code in a unit once for each action. `needed`: of the late ones those that an order of these months needs, said beside the card (R027).
 - `readiness`: the states of page 12 for each product group, “No material lines” too. A pair that no order has is left out; an order without a group stands under an empty one. `unconfirmed` is 0 for every state but `data`.
 - `critical` and `suppliers` have the first ten rows; `count` says how many there are.
 
@@ -40,9 +40,9 @@ None.
 ## Built
 **The page is Overview, as page 17 has it** (the owner, 24 December 2026: in everything as the book). This section holds; what stands above it of “Today”, its four figures and the table of answers does not. `backend/planning/overview.py`, tests in `backend/tests/test_overview.py`. No step stands in the answer.
 
-`GET /api/overview?revision=&months=` → `{revision, cutoff, months: {orders: [first days], materials: [first days]}, orders: {all, ready, short, unconfirmed}, pairs: {purchase, expedite, late, hold, verify}, beside, readiness: [{group, state, orders, unconfirmed}], critical: {count, rows: [{n, code, uom, name, actions: [{kind, qty}], orders, first}]}, suppliers: {count, rows: [{key, supplier, country, origin, oldest, lines, orders}]}}`. `months` 1 to 12, 6 when it is left out. Refusals as T055.
+`GET /api/overview?revision=&months=` → `{revision, cutoff, months: {orders: [first days], materials: [first days]}, orders: {all, ready, short, unconfirmed}, pairs: {purchase, expedite, late, hold, verify}, needed, readiness: [{group, state, orders, unconfirmed}], critical: {count, rows: [{n, code, uom, name, actions: [{kind, qty}], orders, first}]}, suppliers: {count, rows: [{key, supplier, country, origin, oldest, lines, orders}]}}`. `months` 1 to 12, 6 when it is left out. Refusals as T055.
 
-**Which months.** `orders` and `readiness` cover the months that were asked for (`months.orders`). `pairs`, `beside`, `critical` and `suppliers` cover `months.materials`: the same, and for one month that one and the next two (p17). A link carries the number of months of its own figure.
+**Which months.** `orders` and `readiness` cover the months that were asked for (`months.orders`). `pairs`, `needed`, `critical` and `suppliers` cover `months.materials`: the same, and for one month that one and the next two (p17). A link carries the number of months of its own figure.
 
 **What each figure counts, and the list with as many rows:**
 
@@ -56,7 +56,7 @@ None.
 | `suppliers.rows[].lines` | lines of the transfers file | Procurement by supplier, action `late` |
 | `suppliers.rows[].ordersForLate` | orders | MO Readiness: something in `held` has this `key` **and** the kind `confirm`. The key alone also finds those who only want an earlier day of him. The address says both, `held` and `kind`, and `holds` in `api/orders.ts` asks both of one entry |
 
-- **The actions** are those of Materials (`engine/advice.py`): the same pairs in the same quantities, with one exception. `late` has every pair with a delivery past its day, as pages 14 and 18 want it: also one that no open order asks for, or whose data has a fault. `beside` says how many those are, so `late` less `beside` is what Materials shows as “Confirm delivery”.
+- **The actions** are those of Materials (`engine/advice.py`): the same pairs in the same quantities, with one exception. `late` has every pair with a delivery past its day, as pages 14 and 18 want it: also one that no open order asks for, or whose data has a fault. `needed` says how many those are, so `late` less `needed` is what Materials shows as “Confirm delivery”.
 - `verify` (Verify Supply) counts where the two totals differ and an order hangs on it with a component of its own (C43). A material with another fault (not in the stock file, another unit) is no Verify Supply; “Check data” on Materials has both.
 - **An affected order** lacks some of the material, gets some of it after its Start, or counts on a late delivery of it. It counts once for each material, however many lines it has, and where its own component is, not at the order above it. It is `waiting` of `store.lines`, the one number of every page, also for a material whose totals differ or that has a fault: there every order that asks for it is affected.
 - `critical`: the most affected orders first, then the earliest need, then the code. `actions` in the order of page 14; `qty` as in the rows of Procurement, added up for the material: null for totals to verify, 0 for a hold that covers no month's deficit. `suppliers`: the most late lines first, then the oldest. Both have the first ten rows; `count` is how many there are.

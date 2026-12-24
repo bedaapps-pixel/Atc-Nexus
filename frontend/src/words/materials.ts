@@ -27,4 +27,5 @@ export const IDLE = {
 };
 /** At the foot of the list. */
 export const PRESS = "Press a figure to see what makes it.";
+export const LATE = "of it on late deliveries without a new date";
 export const OLDER = (month: string) => `part of the demand from before ${month}`;

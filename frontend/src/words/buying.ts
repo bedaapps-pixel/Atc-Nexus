@@ -7,6 +7,8 @@ export const VIEWS = [
   { id: "supplier", label: "By Supplier", means: "Most late lines first, then the oldest. A row is one action on one delivery line, or on one material." },
   { id: "material", label: "By Material", means: "Most affected orders first, then the earliest need. A material can need more than one action." },
 ] as const;
+/** Every late delivery is a row, also one that nobody needs now (R027), and how many are needed is said beside. */
+export const LATE_NEEDED = (late: string, needed: string) => `Of ${late}, orders need ${needed}.`;
 /** When there is no row, in either view. */
 export const NO_ACTION = "Nothing has to be bought, expedited or asked about";
 

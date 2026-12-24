@@ -146,8 +146,8 @@ def test_t055_page_41_bring_forward_5_kg_to_4_december(c):
     assert (waits["ref"], waits["start"], waits["also"], waits["through"]) == ("P/MO/00002", "2026-12-05", [], False)
     assert said["message"] == (
         "Dear Test Vendor,\n\nPlease deliver earlier than planned:\n"
-        "- PO-01: RM-01, Test wire, 4 KG, due 6 Dec 2026, needed by 4 Dec 2026\n"
-        "- PO-01: RM-01, Test wire, 2 KG, due 6 Dec 2026, 1 KG of it needed by 4 Dec 2026\n\nThank you."
+        "- PO-01: RM-01, Test wire, 4 KG, due 6 Dec 2026, to deliver by 4 Dec 2026\n"
+        "- PO-01: RM-01, Test wire, 2 KG, due 6 Dec 2026, 1 KG of it to deliver by 4 Dec 2026\n\nThank you."
     )
 
 
@@ -207,7 +207,7 @@ def test_t055_page_16_the_bushing_36_to_bring_forward_and_4_to_buy(c, clock):
         {"ref": "MO/3", "qty": 32, "waits": True},
         {"ref": "MO/4", "qty": 4, "waits": False},  # in time for this one
     ]
-    assert "40 KG, due 15 Dec 2026, 36 KG of it needed by 9 Dec 2026" in panel(c)["message"]
+    assert "40 KG, due 15 Dec 2026, 36 KG of it to deliver by 9 Dec 2026" in panel(c)["message"]
     one, buy = rows_of(c)
     said = ("action", "open", "qty", "orders", "first", "due", "usable", "target", "daysEarlier")
     assert [one[k] for k in said] == [
@@ -235,7 +235,7 @@ def test_t055_page_15_the_cable_a28_a54(c, clock):
     ]  # fmt: skip
     said = panel(c)["message"]
     assert "71,000 KG, was due 26 Nov 2026" in said
-    assert "7,040.88 KG, due 30 Dec 2026, 5,880.41 KG of it needed by 19 Dec 2026" in said
+    assert "7,040.88 KG, due 30 Dec 2026, 5,880.41 KG of it to deliver by 19 Dec 2026" in said
     late, *earlier = rows_of(c)
     assert (late["action"], late["open"], late["qty"], late["days"], late["usable"], late["target"]) == (
         "late", 71000, 71000, 20, None, None,
@@ -362,7 +362,7 @@ def test_t055_nobody_is_asked_to_bring_forward_what_was_due_since_the_files_were
         "- PO-01: RM-01, Name of RM-01, 2 KG, was due 8 Dec 2026\n"
         "- PO-01: RM-01, Name of RM-01, 2 KG, was due 9 Dec 2026\n\n"
         "Please deliver earlier than planned:\n"
-        "- PO-01: RM-01, Name of RM-01, 2 KG, due 10 Dec 2026, needed as soon as possible\n\nThank you."
+        "- PO-01: RM-01, Name of RM-01, 2 KG, due 10 Dec 2026, to deliver as soon as possible\n\nThank you."
     )
     assert calls(c) == before and counted(c) == {"expedite": (3, 1), "all": (3, 1)}
     said = ("passed", "target", "daysEarlier", "days")
@@ -399,7 +399,7 @@ def test_t055_the_day_to_ask_for_r012(c, clock):
     def asked():
         use([order("MO/1", day(5), 5)], [stock(0)], [receipt(5, day(8))])
         (x,) = deliveries(c)
-        return x["target"], x["daysEarlier"], panel(c)["message"].split("needed ")[1].split("\n")[0]
+        return x["target"], x["daysEarlier"], panel(c)["message"].split("to deliver ")[1].split("\n")[0]
 
     assert asked() == ("2026-12-04", 4, "by 4 Dec 2026")
     clock(day(4))
@@ -596,7 +596,7 @@ def test_t055_the_day_what_is_to_be_bought_has_to_arrive_r030_c19_c21(c, start, 
         None: "as soon as possible", "2027-01-04": "by 4 Jan 2027", "2026-12-31": "by 31 Dec 2026",
         "2026-12-24": "by 24 Dec 2026",
     }  # fmt: skip
-    assert said["request"] == f"RM-01  Name of RM-01\nQuantity: 5 KG\nNeeded {words[by_]}"
+    assert said["request"] == f"RM-01  Name of RM-01\nQuantity: 5 KG\nDeliver {words[by_]}"
 
 
 def test_t055_the_first_who_asks_may_be_covered_and_the_day_is_of_who_is_not(c):
@@ -1004,7 +1004,7 @@ def test_t062_the_request_stands_at_each_purchase_as_in_its_panel(c, clock):
     for today, by_ in ((CUTOFF, "by 4 Dec 2026"), (day(20), "as soon as possible")):
         clock(today)
         (row,) = rows_of(c)
-        assert row["request"] == f"RM-01  Name of RM-01\nQuantity: 5 KG\nNeeded {by_}"
+        assert row["request"] == f"RM-01  Name of RM-01\nQuantity: 5 KG\nDeliver {by_}"
         assert row["request"] == get(c, f"/material/{row['n']}")["request"]
 
 

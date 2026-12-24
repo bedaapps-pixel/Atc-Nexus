@@ -8,7 +8,7 @@ import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
 import { HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
-import { DO, IDLE, OLDER, PRESS } from "../words/materials";
+import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { MaterialPanel, partOf } from "./MaterialPanel";
 
 export function MaterialsView({ plan, active, user, onStop }: PageProps) {
@@ -134,7 +134,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               note={
                 <>
                   {tab.means} {PRESS}
-                  {rows.some((r) => r.older) && <span className="nx-old nx-legend">{OLDER(format.month(first))}</span>}
+                  {rows.some((r) => r.older) && <span className="nx-old nx-legend">under Demand: {OLDER(format.month(first))}</span>}
+                  {rows.some((r) => r.credit) && <> <span className="nx-old nx-legend">under Incoming: {LATE}</span></>}
                 </>
               }
             />
@@ -216,7 +217,7 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
 function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<MaterialRow>[] {
   const month = format.monthShort;
   const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
-  const name = nameColumn<MaterialRow>(phone, (r) => (r.first ? `${r.uom}, first start ${format.date(r.first)}` : r.uom));
+  const name = nameColumn<MaterialRow>(phone, (r) => (r.first ? `${r.uom}, needed ${format.date(r.first)}` : r.uom));
   const plain = { kind: "number", filterable: false } as const;
   return [
     codeColumn(phone, narrow, onOpen),
@@ -243,7 +244,11 @@ function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<Ma
           ),
           width: i ? 75 : 77,
         },
-        { ...plain, id: `i${i}`, header: `Incoming ${of}`, value: (r) => r.incoming[i], cell: (r) => <Figure of={r.incoming[i]} onOpen={() => onOpen(r, `incoming:${m}`)} />, width: 75 },
+        { ...plain, id: `i${i}`, header: `Incoming ${of}`, value: (r) => r.incoming[i], cell: (r) => (
+            <Figure of={r.incoming[i]} onOpen={() => onOpen(r, `incoming:${m}`)}>
+              {i === 0 && !!r.credit && <span className="nx-old"><span className="hd-sr">, {inList(r.credit)} {LATE}</span><span aria-hidden>{inList(r.credit)}</span></span>}
+            </Figure>
+          ), width: 75 },
         {
           ...plain,
           id: `b${i}`,

@@ -85,7 +85,8 @@ def known(value):
 
 
 def test_t058_the_files_and_the_pages_use_the_same_words():
-    orders, buying, shortages = ((WORDS / f"{f}.ts").read_text("utf-8") for f in ("orders", "buying", "shortages"))
+    shared = (WORDS.parent / "words.ts").read_text("utf-8") + (WORDS / "actions.ts").read_text("utf-8")
+    orders, buying, shortages = (shared + (WORDS / f"{f}.ts").read_text("utf-8") for f in ("orders", "buying", "shortages"))
     assert list(lists_excel.NOT_STARTED) == [x for x in CHOICES if x != "back"]
     for said in (
         *lists_excel.STATE.values(), *lists_excel.WHY.values(), *lists_excel.NOT_STARTED.values(),

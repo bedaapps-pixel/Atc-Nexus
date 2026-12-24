@@ -16,6 +16,12 @@ export const MONTH = {
 export const SUM = "Closing = the one before + dated + late − demand. The first begins with what is usable. The gap is what the orders of that month alone miss at its end.";
 export const DELIVERY = "Open is what the supplier still owes. Credited is what the orders of these months have of it.";
 export const TURN = "The earliest start first. Need = stock + late + dated + missing.";
+/** Not all of it is certain: said over the figures of one material, and in the list beside each of its months. */
+export const DOUBT = "Not certain";
+export const DIFFER = (deliveries: string, report: string) =>
+  `The deliveries that count add up to ${deliveries}, and the stock report says ${report} is coming. These figures count the deliveries. Until the two agree, neither buy nor expedite.`;
+export const LINES_UNREAD = (n: number) =>
+  `${n} order ${n === 1 ? "line that asks for it has" : "lines that ask for it have"} no quantity, unit, category or start date, so more may be needed than stands here. Put ${n === 1 ? "it" : "them"} right in Odoo first.`;
 /** Where no delivery that comes has a day, and a late one is all there is. */
 export const ONLY_LATE = "No delivery with a day comes in these months. What is late counts once, in the first month, and nobody knows when it comes.";
 export const LIST = "One row for each material and month. 0 is none, — is not known.";

@@ -51,7 +51,7 @@ def test_t056_page_41_from_the_files(c):
         "orders": {"all": 2, "ready": 1, "short": 0, "unconfirmed": 0},
         # Two lines of one purchase order are one material, and 2 KG of it are on hold (p14).
         "pairs": NONE | {"expedite": 1, "hold": 1},
-        "beside": 0,
+        "needed": 0,
         "readiness": [
             {"group": "TX", "state": "late", "orders": 1, "unconfirmed": 0},
             {"group": "TX", "state": "ready", "orders": 1, "unconfirmed": 0},
@@ -160,11 +160,12 @@ def test_c43_verify_supply_withholds_buying_and_bringing_forward_p14(c):
 
 
 def test_t056_every_material_past_its_day_is_counted_also_one_that_nobody_asks_for_p14_p18(c):
-    """R027. `beside`: those that Materials does not name. RM-02 has a fault, and nobody asks for ELSE."""
+    """R027. `needed`: those that an order needs. RM-02 has a fault, so how much is not known, nobody asks for ELSE, and
+    of RM-01 there is enough."""
     lots = [receipt(5, NOV), receipt(1, NOV), receipt(5, NOV, "RM-02"), receipt(9, NOV, "ELSE"), receipt(9, day(9))]
     use([order("MO/1", day(5), 1, line(1, "RM-02"))], [stock(9)], lots)
     said = asked(c)
-    assert (said["pairs"]["late"], said["beside"]) == (3, 2)
+    assert (said["pairs"]["late"], said["needed"]) == (3, 0)
     assert late(c) == [("Test Vendor", 4, 11, 0)]  # four lines, and no order counts on one of them
 
 
@@ -404,7 +405,8 @@ def test_c5_many_made_up_plans_agree_with_the_lists_that_each_figure_opens(c):
         assert said["pairs"]["purchase"] == len(named["buy"]), seed
         assert said["pairs"]["expedite"] == len(named["advance"]), seed
         assert said["pairs"]["hold"] == len(named["hold"]), seed
-        assert said["pairs"]["late"] == len(named["confirm"]) + said["beside"], seed
+        hopes = [a["qty"] for x in materials.values() for a in x["actions"] if a["kind"] == "confirm"]
+        assert said["needed"] == sum(1 for qty in hopes if qty), seed
         assert said["pairs"]["verify"] == len({k for k, x in materials.items() if x["n"] in disputed}), seed
         lots = Receipt.objects.filter(batch=batch, overdue=True, counted=True)
         assert said["pairs"]["late"] == len(set(lots.values_list("code", "uom"))), seed
@@ -438,8 +440,8 @@ def test_c5_many_made_up_plans_agree_with_the_lists_that_each_figure_opens(c):
         ], seed
         assert sum(x["lines"] for x in said["suppliers"]["rows"]) == lots.count(), seed
         seen.update(said["pairs"])
-        seen.update({"late": said["suppliers"]["count"], "beside": said["beside"], "waits": len(waits)})
-    assert min(seen[k] for k in ("critical", "late", "waits", *NONE)) >= 25 and seen["beside"] >= 5, seen
+        seen.update({"late": said["suppliers"]["count"], "needed": said["needed"], "waits": len(waits)})
+    assert min(seen[k] for k in ("critical", "late", "waits", *NONE)) >= 25 and seen["needed"] >= 5, seen
 
 
 def test_t056_the_number_of_questions_to_the_database_does_not_grow(c):

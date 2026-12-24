@@ -509,7 +509,7 @@ export class Plant {
       }),
     ];
   }
-  private request = (m: Material, qty: number, target: string | null) => `${m.code}  ${m.name}\nQuantity: ${quantity(qty)} ${m.uom}\nNeeded ${by(target)}`;
+  private request = (m: Material, qty: number, target: string | null) => `${m.code}  ${m.name}\nQuantity: ${quantity(qty)} ${m.uom}\nDeliver ${by(target)}`;
   toBuy(m: Material, months: number): number {
     const each = this.in(months).flatMap((o) => o.waits.filter((w) => w.kind === "buy" && w.material === m && w.via === o.row.ref).map((w) => w.qty));
     return Math.round(each.reduce((s, q) => s + q, 0) * 100) / 100;
@@ -538,7 +538,7 @@ export class Plant {
     const line = (d: Delivery) => {
       const what = `- ${d.po || d.transfer}: ${d.material}, ${d.name}, ${quantity(d.open)} ${d.uom}`;
       if (partOf(d) !== "earlier") return `${what}, was due ${said(d.due)}`;
-      return `${what}, due ${said(d.due)}, ${d.needed! < d.open ? `${quantity(d.needed)} ${d.uom} of it ` : ""}needed ${by(d.target)}`;
+      return `${what}, due ${said(d.due)}, ${d.needed! < d.open ? `${quantity(d.needed)} ${d.uom} of it ` : ""}to deliver ${by(d.target)}`;
     };
     const part = (name: ReturnType<typeof partOf>, says: string) => {
       const some = deliveries.filter((d) => partOf(d) === name);
@@ -587,7 +587,7 @@ export class Plant {
       });
       return fault ? [...kinds, { kind: "data", qty: null }] : kinds;
     };
-    const late = all.filter((r) => r.action === "late" && (r.n === null || r.qty === null));
+    const late = all.filter((r) => r.action === "late" && r.qty);
     const critical = MATERIALS.flatMap((m): Critical[] => {
       const { orders, first } = this.affected(m, wide);
       return first ? [{ n: m.n, code: m.code, uom: m.uom, name: m.name, actions: todo(m), orders, first }] : [];
@@ -599,7 +599,7 @@ export class Plant {
       revision, cutoff: CUTOFF, months: { orders: monthsFrom(months), materials: monthsFrom(wide) },
       orders: { all: rows.length, ready: count("ready"), short: count("short"), unconfirmed: readiness.reduce((sum, r) => sum + r.unconfirmed, 0) },
       pairs: Object.fromEntries(Object.keys(ACTIONS).map((kind) => [kind, counts[kind as Action].pairs])) as Overview["pairs"],
-      beside: new Set(late.map((r) => `${r.code}|${r.uom}`)).size, readiness,
+      needed: new Set(late.map((r) => `${r.code}|${r.uom}`)).size, readiness,
       critical: { count: critical.length, rows: critical.slice(0, shown) }, suppliers: { count: suppliers.length, rows: suppliers.slice(0, shown) },
     };
   }
