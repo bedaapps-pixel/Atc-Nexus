@@ -45,6 +45,28 @@
       "do": "start",
       "station": 6,
       "why": "On GitHub, where the trial does not run as root, files that git cannot put right ended the release with git's own words."
+    },
+    {
+      "at": "2026-12-24T21:20:10.766Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A reset that git cannot do no longer ends the release in the middle, and a backup that does not say where it is counts as none."
+    },
+    {
+      "at": "2026-12-24T21:20:10.936Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T21:20:10.979Z",
+      "do": "pass",
+      "station": 7,
+      "note": "GitHub's own run, which is not root, stopped the first text: files that cannot be taken out. Repaired and played here as an ordinary user too: all 52 scenes ok. The scene of the empty backup was seen to fail without its repair."
+    },
+    {
+      "at": "2026-12-24T21:20:11.287Z",
+      "do": "start",
+      "station": 8
     }
   ],
   "was": [
