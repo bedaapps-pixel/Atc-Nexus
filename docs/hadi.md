@@ -17,6 +17,7 @@
 | 24 December, 13:53 and 13:59 UTC | Go as the specification says: in six open points to the letter, and in general without asking where it gives an answer. What was decided before stays | The owner |
 | 24 December, 17:19 in Riyadh | Yes to the whole plan of piece 2, with the steps of an order in the order of 23 December (1,674 orders stand under “to buy”) and the question “still needed?”. Two points are not counted yet: they are counted on the trial copy, and when they move many orders the number is said before that page goes out | The owner, by the button “الخطة كلها” |
 | 24 December | What cannot be taken back asks first, “Drop the upload” too, in each state where it stands | The review by S01 to S24 (S22) |
+| 24 December | `hadi-ui` 0.17.5 in place of 0.10.2. It puts right what was told to Hadi: a press on a message no longer goes through to the answer under it, a menu out of a drawer stands above it, the focus comes back when a question closes, and the page no longer scrolls into empty space beside an open material. A second quick press no longer falls on what lies under a window that the first one closed (0.17.4). Our own lines for the first two are out of `app.css` | The coordinator, with the answer of the Hadi project |
 
 ## Piece 2
 
@@ -55,8 +56,6 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 
 ## Left over, on purpose
 
-- **Two faults of the library, told to Hadi:** on a phone a message stands over the answers of a question, and a press goes through it (put right here in `app.css`); and when a question closes, the focus is on nothing, where it should be on the button that asked.
-- **A fault of the library:** what opens out of a drawer or a dialog (menu, list, calendar) is drawn behind it, since `--hd-z-menu` is 40 and `--hd-z-dialog` 50. On a phone nobody could sign out. Put right here with the token in `app.css`; to be put right in Hadi, also in 0.12.0.
 - The filter of “Short from” says “1 Feb 2030” where the cell says “Feb”: a column gives one value for sorting and for its filter. Proposed to Hadi.
 - The sentences of the pages in one place, so that Arabic can be added: before the first Arabic page.
 - A temporary password that ends by itself: with the accounts, piece 4.
