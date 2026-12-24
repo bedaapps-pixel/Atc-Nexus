@@ -211,3 +211,93 @@ body {
 .hd-root {
   --hd-z-menu: 55;
 }
+
+/* ------ MO Readiness ------ */
+/* What holds an order is one of many, so it is found by typing. All of the bar stands on one line at 1440 with the
+   menu open; what is chosen has more room than “anything”. */
+@media (min-width: 901px) {
+  .nx-held {
+    inline-size: 150px;
+  }
+  .nx-held[data-on] {
+    inline-size: 230px;
+  }
+  .nx-start {
+    max-inline-size: 140px;
+  }
+  .hd-toolbar:has(> .nx-held) .hd-search {
+    inline-size: 242px;
+  }
+}
+/* Seven views with their numbers do not fit at 1280 beside an open menu: they move in their own strip, not the page. */
+.nx-views {
+  min-inline-size: 0;
+}
+/* How many wait for a date: late, the number moves nothing. */
+.nx-waits > b {
+  min-inline-size: 2.6em;
+  text-align: end;
+}
+/* On a small screen it stands beside the button of the other filters, under the views. */
+@media (max-width: 900px) {
+  .hd-pagebar-views:has(> .nx-waits) {
+    display: contents;
+  }
+  .hd-pagebar-views > .nx-views:has(~ .nx-waits) {
+    flex: 1 1 100%;
+  }
+}
+/* The second line of a cell: its words are cut, and never how many more there are. */
+.nx-tail {
+  display: flex;
+  gap: 6px;
+  min-inline-size: 0;
+}
+/* Why there is no day, in the two lines of a row. */
+.nx-why {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+/* An order on a phone: the whole row is what is pressed, and only its name is underlined. */
+.hd-open:has(> .nx-order) {
+  inline-size: 100%;
+}
+.nx-order {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  inline-size: 100%;
+  font-weight: 400;
+}
+.nx-order strong {
+  text-decoration: underline 1px var(--hd-edge);
+  text-underline-offset: 3px;
+}
+.nx-ends {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hd-space-2);
+}
+/* Over the panel on a phone, in place of the views and filters of the list. */
+.nx-back {
+  padding: var(--hd-space-1) var(--hd-space-2);
+  border-block-end: 1px solid var(--hd-border);
+}
+/* A material and the five figures of its share: the name over them, so that each has its room in a panel of 328 too. */
+.hd-panel .nx-shares {
+  inline-size: 100%;
+}
+.nx-shares tbody tr:first-child > th {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+.nx-shares .nx-name {
+  font-weight: 400;
+}
+.hd-panel .nx-shares :is(th, td)[data-kind="number"] {
+  padding-inline: 2px;
+}

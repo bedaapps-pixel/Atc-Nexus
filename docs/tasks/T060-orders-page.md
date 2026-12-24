@@ -39,5 +39,14 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+On 24 December 2026, behind the switch `orders`.
+- One list under seven views. All filters stand in the address, so a link from Overview or Procurement opens exactly the rows it counted. Beside the names of `to` the page itself writes `odoo`, `start=2027-01` or `none`, and `held=material:CODE|UNIT` or `cause:FAULT`.
+- The search looks in number, product, sales line and SEC item by any part of them, and for a component by its whole code, because the server compares codes whole.
+- “Delivery date unconfirmed” is a button with its number, under All and Data Issue (C24). The full words stand in its title.
+- `ReasonDialog.tsx` writes the reason of one order or of up to 500. A refusal names each order that changed, and who wrote what; nothing is written before the second press.
+- On a phone one column holds order, start, state and what holds it. It has no ticks: a reason is written from the panel there. The other filters stand behind “Filters”.
+- Where the drawing and the specification differ, the specification holds: views by the states of page 12, columns of page 18, no name of a step.
+- Not in it: at 1280 with the menu open “Can start” and “Days late” are reached by moving the list. Export stays behind its own switch.
+- Run: `orders.test.tsx` (94), `e2e/orders.spec.ts` (11, light and dark, 1440, 1280 and 390, axe), `parts.spec.ts` (23). Against a real server with 4,803 orders 25 links and with 61 orders 16 links opened as many rows as Overview and Procurement count; a view changed in under 0.2 s.
 
 ## Review

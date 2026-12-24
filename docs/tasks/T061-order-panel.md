@@ -22,7 +22,7 @@ The answer to “why” without leaving the list.
 - The panel covers nothing on a desk (S14) and closes with Escape; on a phone it takes the place of the list, with the way back on top.
 
 ## Test
-- `frontend/src/pages/order-panel.test.tsx`; the browser test `order panel` in the new file `frontend/e2e/order-panel.spec.ts`.
+- `frontend/src/pages/order-panel.test.tsx`; the browser test `order panel` in `frontend/e2e/orders.spec.ts`.
 - Row 6 of piece 2 in `docs/tests.md`.
 
 ## Checked by
@@ -32,5 +32,11 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+On 24 December 2026, behind the switch `orders`.
+- State and start, why it did not start, what to do, what holds it, the orders below and above it, and the facts. “What to do” is the `todo` of the server, all of it, one entry each. What one answer settles stands together, so its order can differ from the row; both begin with the same one.
+- Before a purchase of what lies on quality hold stands an entry of its own, “Ask quality”, with what a release would leave to buy.
+- The name of a material stands over its five figures and not beside them as drawn: so seven digits stand whole in the panel and on a phone.
+- A part opens in the same place as an address of its own, so Back returns. On a phone “Back to the list” takes the place of views and filters; the cross stays too.
+- Run: `order-panel.test.tsx` (69: all 37 orders the server answers for, and every kind of fault), and the tests `order panel` for desk and phone. They stand in `e2e/orders.spec.ts` with those of the list, not in a file of their own.
 
 ## Review

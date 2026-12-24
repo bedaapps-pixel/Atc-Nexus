@@ -179,7 +179,7 @@ for (const { name, of } of SCREENS) {
         const middle = box.getBoundingClientRect().top + box.clientHeight / 2;
         const row = [...box.querySelectorAll("tbody th button")].find((b) => b.getBoundingClientRect().top > middle)!;
         const { left, top } = row.getBoundingClientRect();
-        return [row.textContent!, left + 10, top + 8] as const;
+        return [/P\/\w+\/\d+/.exec(row.textContent!)![0], left + 10, top + 8] as const;
       });
       await page.mouse.click(x, y);
       await expect(page.getByRole("complementary").getByText(ref)).toBeVisible();
@@ -226,13 +226,13 @@ test.describe("by keyboard alone", () => {
     await expect(page).toHaveURL(/q=transformer/);
     await page.waitForTimeout(300);
     // To the button of a row far down.
-    const button = page.locator(".nx-do button").nth(20);
+    const button = page.locator(".nx-list tbody th button").nth(12);
     await button.focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     await expect(button).toBeFocused();
     expect(await ring(button)).toEqual({ seen: true, cut: [] });
-    const ref = (await button.getAttribute("aria-label"))!.split(": ").at(-1)!;
+    const ref = /P\/\w+\/\d+/.exec((await button.textContent())!)![0];
     const at = await list(page).evaluate((box) => box.scrollTop);
     expect(at).toBeGreaterThan(0);
     await page.keyboard.press("Enter");
