@@ -22,14 +22,12 @@ from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
 
 from . import steps, store
-from .excel import materials_book
+from .excel import chosen, handed, materials_book, words_of
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
 from .web import Stop, active, address, body, call, let_try, months_of, note, same_plan, whole, with_steps
 
-XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 5000
-SHOWN_MOST = 300
 COMPARE = (
     "Another plan came into use after this was compared, so it was not published. Look at the new comparison first."
 )
@@ -436,18 +434,9 @@ def _excel(request: HttpRequest, report: str, target: str) -> HttpResponse:
     data = body(request)
     site = active(data.get("revision", -1))
     months = whole(data.get("months"), "months", 1, MAX_MONTHS)
-    wanted = data.get("rows")
-    by_n = {x.n: x for x in store.lines(site.active_id, months)}
-    good = isinstance(wanted, list) and all(type(n) is int and n in by_n for n in wanted)
-    if not good or len(set(wanted)) != len(wanted):
-        raise Stop(400, "bad_request", "The list of materials could not be read.")
-    shown = str(data.get("shown", ""))
-    shown = shown if len(shown) <= SHOWN_MOST else shown[: SHOWN_MOST - 1] + "…"
-    content = materials_book([by_n[n] for n in wanted], site, months, shown, request.user, report)
-    note(request.user.username, "exported", target, revision=site.revision, rows=len(wanted), shown=shown)
-    response = HttpResponse(content, content_type=XLSX)
-    response["Content-Disposition"] = f'attachment; filename="Nexus {report} {site.active.cutoff}.xlsx"'
-    return response
+    rows, shown = chosen(data, {x.n: x for x in store.lines(site.active_id, months)}), words_of(data)
+    file = materials_book(rows, site, months, shown, request.user, report)
+    return handed(request, site, report, target, len(rows), shown, file)
 
 
 # ------------------------------------------------------------------ the rest

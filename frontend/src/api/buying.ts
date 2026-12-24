@@ -200,6 +200,6 @@ export async function markCopied(key: string, version: number): Promise<Written[
   }
 }
 
-/** `rows`: the keys of the suppliers, or the `n` of the materials. */
-export const buyingExcel = (revision: number, months: number, view: string, rows: (string | number)[], shown: string) =>
-  download("/api/buying.xlsx", { revision, months, view, rows, shown }, "Nexus buying.xlsx");
+/** `rows`: the `key` of each row, in the order of the screen. */
+export const buyingExcel = (revision: number, months: number, view: string, rows: string[], shown: string) =>
+  download("/api/buying.xlsx", { revision, months, view, rows, shown }, "Nexus Procurement.xlsx");

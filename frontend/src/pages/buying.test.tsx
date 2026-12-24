@@ -1,5 +1,5 @@
 /** Procurement, By Supplier: the rows under their supplier, the filters over them, and the message to copy (T062). */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fold } from "hadi-ui";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -245,6 +245,40 @@ describe("the message to a supplier", () => {
     expect(await within(await panel()).findByText(/by Omar Planner$/)).toBeTruthy();
     await user.click(copy);
     expect(await within(await panel()).findByText(/by Ann Planner$/)).toBeTruthy();
+  });
+});
+
+describe("the Excel file", () => {
+  it.each([
+    ["/procurement?action=late&origin=import", "By Supplier, Late delivery, Import", "supplier"],
+    ["/procurement?view=material&q=bushing", "By Material, “bushing”", "material"],
+    ["/procurement?view=material&country=Germany", "By Material, Germany", "material"],
+  ])("has the rows of the screen in their order, and names the view and the filters: %s", async (at, shown, view) => {
+    vi.stubEnv("VITE_ON", "procurement,excel");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:", revokeObjectURL: () => undefined }));
+    open(at);
+    const rows = (await all()).map((r) => r.slice(1).join(" "));
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    await screen.findByText(`${rows.length} actions written to Excel.`);
+    const { rows: keys, ...rest } = posted.at(-1) as { rows: string[] };
+    expect(rest).toEqual({ revision: 7, months: 6, view, shown });
+    const of = new Map(MADE.map((r) => [r.key, r]));
+    expect(keys).toHaveLength(rows.length);
+    for (const [i, key] of keys.entries()) expect(rows[i]).toContain((of.get(key)!.po || of.get(key)!.transfer) ?? "");
+    const labels = [...document.querySelectorAll(".nx-groups tbody tr:not(.nx-group) .hd-badge")].map((b) => b.textContent);
+    expect(keys.map((k) => ACTIONS[of.get(k)!.action].label)).toEqual(labels);
+  });
+  it("is not offered before its switch is on, and says so when nothing is on the page", async () => {
+    open("/procurement");
+    await all();
+    expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+    cleanup();
+    vi.stubEnv("VITE_ON", "procurement,excel");
+    open("/procurement?q=nothing-like-it");
+    await screen.findByText("No action fits");
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(await screen.findByText("No action is on the page, so there is nothing to write.")).toBeTruthy();
+    expect(posted).toEqual([]);
   });
 });
 

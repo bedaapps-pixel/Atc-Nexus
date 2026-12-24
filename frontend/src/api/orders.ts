@@ -216,7 +216,7 @@ export const versionOf = (note: { version: number } | null) => note?.version ?? 
 export const notesThere = (e: ApiError): There[] => (e.body as { notes?: There[] }).notes ?? [];
 
 export const ordersExcel = (revision: number, months: number, view: string, rows: number[], shown: string) =>
-  download("/api/orders.xlsx", { revision, months, view, rows, shown }, "Nexus orders.xlsx");
+  download("/api/orders.xlsx", { revision, months, view, rows, shown }, "Nexus MO Readiness.xlsx");
 /** Without a group all of them. An empty one: the orders that have none. */
 export const readinessExcel = (revision: number, months: number, group?: string) =>
-  download("/api/orders.xlsx", { revision, months, view: "readiness", ...(group === undefined ? {} : { group }) }, "Nexus readiness.xlsx");
+  download("/api/orders.xlsx", { revision, months, view: "readiness", ...(group === undefined ? {} : { group }) }, "Nexus Readiness Chart.xlsx");

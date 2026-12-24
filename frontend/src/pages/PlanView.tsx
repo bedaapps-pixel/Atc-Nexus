@@ -1,13 +1,15 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, Combobox, DataTable, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo, useRef, type ReactNode } from "react";
+import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "react";
 import { to } from "../addresses";
-import { keyOf, material, materials, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
+import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
-import { Bar, Code, List, Period, To, Top, Views, monthsOf, type PageProps } from "../parts";
+import { Bar, Code, List, Period, To, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
+import { isOn } from "../switches";
+import { shown, ticked } from "../table";
 import { useWholeColumns } from "../whole";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { DELIVERIES } from "../words/buying";
@@ -34,6 +36,13 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
     </>
   );
   const first = data?.rows[0];
+  const excel = useExcel(onStop);
+  const every = useRef<OnScreen>(null);
+  const write = () => {
+    const one = data?.rows.find((r) => keyOf(r) === open);
+    const now = open ? { rows: one ? data!.months.map((_, i): [number, number] => [one.n, i]) : [], said: [one ? `${one.code}, ${one.uom}` : ""] } : (every.current?.now() ?? { rows: [], said: [] });
+    excel.write(answer.old ? 0 : now.rows.length, ROWS, () => planExcel(plan.revision, months, now.rows, now.said.join(", ") || "All materials"));
+  };
   return (
     <DataPage
       title="Material Plan"
@@ -53,11 +62,13 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
+          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
+          fault={excel.fault}
         />
       }
       table={
         !open ? (
-          <Every plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
+          <Every ref={every} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
         ) : (
           <div className="nx-page nx-scroll">
             {error && !busy ? (
@@ -290,7 +301,12 @@ interface Line {
   i: number;
   month: string;
 }
+/** What the list shows, for Export: the state of its table is its own. */
+interface OnScreen {
+  now: () => { rows: [number, number][]; said: string[] };
+}
 interface EveryProps {
+  ref: Ref<OnScreen>;
   /** The number of the plan. */
   plan: number;
   answer: ReturnType<typeof useAnswer<Awaited<ReturnType<typeof materials>>>>;
@@ -300,7 +316,7 @@ interface EveryProps {
   onOpen: (r: MaterialRow) => void;
   onAll: () => void;
 }
-function Every({ plan, answer, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
+function Every({ ref, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const { data } = answer;
@@ -329,6 +345,12 @@ function Every({ plan, answer, text, mayPublish, toolbar, onOpen, onAll }: Every
     of("credit", MONTH.credit, (l) => once(l.r.credit, l.i), phone ? 94 : 82, "amber"),
     ...(phone ? [] : [gap, closing]),
   ];
+  useImperativeHandle(ref, () => ({
+    now: () => ({
+      rows: shown(lines, columns, list.state).rows.map((l) => [l.r.n, l.i]),
+      said: [...(text.trim() ? [`“${text.trim()}”`] : []), ...ticked(columns, list.state, format.month)],
+    }),
+  }));
   return (
     <div className="nx-tight">
       <List
