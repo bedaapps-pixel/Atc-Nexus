@@ -23,7 +23,7 @@ export const VIEWS: { id: State | "all"; label: string; means: string; none: str
 ];
 
 /**
- * What to do about it. One name on the button of a row, in the panel and in the Excel file. The server never says
+ * What to do about it. One name on the button of a row and in the panel. The server never says
  * `hold` and `come` as a kind: a page puts the first before a `buy` whose `held` is more than 0, and the second in
  * place of an `advance` with `come`.
  */
