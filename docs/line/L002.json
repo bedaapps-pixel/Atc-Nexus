@@ -91,6 +91,29 @@
       "id": "L002-D4",
       "kind": "permission",
       "what": "hadi-gate from Hadi 0.17.1 in the place of 0.16.0: its three files under .github. Looser: the check lets the code go back to an earlier commit of main with no review and no yes, also where that takes back a permission, an agreed rule or a deletion the owner had said yes to, and also while the tests did not run, when it is said what is broken. The data does not go back. A rule that is only proposed can be written anew with no yes. Stricter: any other merge is refused while calculation-and-server, pages or whole did not run on it; the plan of large work needs the owner's own yes; asks and pages need better proof. Whose yes counts, and what the check may do on GitHub, stay as they are"
+    },
+    {
+      "at": "2026-12-24T11:50:16.847Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The three files are what init of Hadi 0.17.1 (tag v0.17.1, 6588cc4) writes, with --checks calculation-and-server, pages, whole and the other settings as they were; release.md, hadi.md and tests.md follow it"
+    },
+    {
+      "at": "2026-12-24T11:50:17.125Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T11:50:17.180Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Hadi's own 109 tests of the check passed; the trials of docs/tests.md played again on a copy of this repository, both repaired faults included: a change on which our checks never ran is refused, and the gate can be taken out with all three files",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T11:50:17.640Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }

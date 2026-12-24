@@ -163,7 +163,7 @@ P is the line in `product.md`.
 
 ## The gates before a merge
 
-Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of this repository with the gate on its main version, and a stand-in for GitHub's answers. Nothing was merged here. On GitHub itself only the run on the branch that brings the gate in was seen, green; the first pull request after its merge is the first real judgement.
+Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of this repository with the gate on its main version, and a stand-in for GitHub's answers. Nothing was merged here. On GitHub itself only the run on the branch that brings the gate in was seen, green; the first pull request after its merge, number 34, was the first real judgement: it was held for the owner's yes, as it should be.
 
 | Tried | Seen |
 |---|---|
@@ -176,15 +176,19 @@ Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of th
 | A changed figure in the example of an agreed rule | Refused until it is said with `decide` and the owner's yes stands beside it |
 | Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |
 
-The same again on 24 December with Hadi 0.17.0, as above, and besides:
+The same again on 24 December with Hadi 0.17.0 and then with 0.17.1, which stands now, as above, and besides:
 
 | Tried | Seen |
 |---|---|
-| The change from 0.16.0 to 0.17.0, judged by 0.16.0 | Refused while its stations are open, then waits for the owner. His yes written through Claude does not count; the one by hand opens it, and `merge` merged it into the copy |
+| The change from 0.16.0 to 0.17.1, judged by 0.16.0 | Refused while its stations are open, then waits for the owner. His yes written through Claude does not count; the one by hand opens it, and `merge` merged it into the copy |
 | `back` to the version before, with no piece | Passed and merged. The code is that of the version before, the papers are untouched |
 | The version it went back from, once more | Refused: it takes the whole road again |
 | `pass 7` that says nothing of an ask that lands in the short change | Refused; taken when it says what was done and seen |
-| The gate taken out as `release.md` says it, from a copy kept outside | All steps go; then it waits for the owner. With the settings file removed too, `pass 7` stops (seen by the reviewer; a fault of 0.17.0) |
+| The gate taken out as `release.md` says it, all three files, with the check of the Hadi folder | Waits for the owner; with his yes by hand `merge` took it, and nothing of the gate was left. In 0.17.0 `pass 7` stopped here |
+| Finished, and none of our three checks ran; or one was skipped | `merge` refuses and names them. With all three green it merges |
+| The button “Revert”, on whose branch no check runs | The result `hadi-gate` is green, and `merge` refuses for the three checks. 0.17.0 took it |
+| Going back while no check ran | `merge` refuses and gives the way on; with `--unchecked` and what is broken it merges and names what it did without |
+| `--unchecked` on an ordinary change, and on a going back where `pages` failed | Refused, both |
 | By the reviewer: `back` past a change of permissions, and past the oldest commits; the button “Revert” over an agreed rule | Passed with no yes. So `release.md` says when the owner is asked all the same |
 
-Hadi's own tests of the check at 0.17.0: 102 passed, none skipped.
+Hadi's own tests of the check at 0.17.1: 109 passed, none skipped.
