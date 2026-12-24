@@ -1,0 +1,18 @@
+{
+  "piece": "L010",
+  "name": "What a killed release and a full disk leave",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T20:51:17.303Z",
+  "log": [
+    {
+      "at": "2026-12-24T20:52:22.934Z",
+      "do": "start",
+      "station": 6,
+      "why": "The last reader of the release without a gap named rare cases in which releases stop until somebody looks, or nobody answers for want of room."
+    }
+  ],
+  "was": [
+    "L009"
+  ]
+}

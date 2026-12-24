@@ -215,6 +215,7 @@ echo "ok: locks that git left, and a file that is missing"
 # Cut off when nobody stood there, and the disk is full since.
 next b2312 >/dev/null; : >"$NOW/apps"; echo "$B 1 1 /saved" >.git/nexus-begun; : >"$NOW/log"; NEXUS_ROOM_MB=999999999 ./scripts/follow.sh >"$NOW/out" 2>&1 || true
 [ "$(runs_now)" = "$B" ] && ! grep -qE "^(build|backup|restore)" "$NOW/log" || { echo "FAILED: nobody answers for want of room"; cat "$NOW/out" "$NOW/log"; exit 1; }
+[ ! -e .git/nexus-begun ] || { echo "FAILED: a backup from before is still named, and people work again"; exit 1; }
 B=$(git -C "$AWAY/work" rev-parse --short=12 HEAD); go; wants "nobody stood there and the disk was full, and then there is room" 0 "$B" "Nexus runs $B"
 # A bad one whose way back is not at its end, and after it one that cannot be built: neither is backed up every minute.
 next b232 >/dev/null; bad "start b232" "worker b2312"; go; C=$(next b233); bad "build b233" "worker b2312"; : >"$NOW/all"

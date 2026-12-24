@@ -184,10 +184,10 @@ leave_it() {
   exit 1
 }
 
-# Whether visitors are sent to one that is well, whatever its version.
+# Whether visitors are sent to one that is well, whatever its version; or to one that may be in a moment.
 somebody() {
-  local each
-  for each in $(serving); do [ "$(health "$each")" != healthy ] || return 0; done
+  local each how
+  for each in $(serving); do how=$(health "$each") && [[ $how = healthy || $how = "${1:-healthy}" ]] && return 0; done
   return 1
 }
 room() { [ "$(free)" -ge "${NEXUS_ROOM_MB:-4000}" ]; }
@@ -213,7 +213,7 @@ main() {
       OLD=$BEGUN TIMES=0 BEFORE= BACKUP=
     elif [ -n "$OLD" ]; then
       # Those of the one that was cut off may be of no use.
-      ! room || files_of "$OLD" || true
+      files_of "$OLD" || true
       # As long as one of the two answers, people work with it, and its data is newer than that backup.
       # A new one is made below, and the note must not name the old one until then.
       for each in $(serving); do
@@ -243,9 +243,18 @@ main() {
   if ! room; then
     say "There is less than ${NEXUS_ROOM_MB:-4000} MB of room, so nothing was changed."
     # Cut off when nobody was there to answer. The version before has its image still, so it needs no room.
-    if [ -n "$OLD" ] && ! somebody; then
+    if [ -n "$OLD" ] && ! somebody starting; then
       files_of "$OLD" || true
-      if start "$OLD"; then say "$OLD answers again."; else say "NEXUS IS DOWN, and there is no room to put it right."; exit 2; fi
+      if start "$OLD"; then
+        # That release is over. What people enter from here on is newer than its backup; the next one makes its own.
+        rm -f .git/nexus-begun
+        say "$OLD answers again."
+      elif somebody; then
+        say "Nexus answers, but $OLD is not whole yet. The next minute tries again."
+      else
+        say "NEXUS IS DOWN, and there is no room to put it right."
+        exit 2
+      fi
     fi
     exit 1
   fi
