@@ -1,5 +1,5 @@
 {
-  "piece": "L004",
+  "piece": "L005",
   "name": "Today, Orders, Buying and suppliers",
   "way": "existing",
   "fault": "none",
@@ -127,15 +127,18 @@
     {
       "at": "2026-12-24T14:23:42.141Z",
       "do": "decide",
-      "id": "L004-D1",
+      "id": "L005-D1",
       "kind": "calculation",
       "what": "R020 to R022, R025, R028: the step of an order (to buy before date unconfirmed), an empty or undated parts order is a data issue, an order is late by the last material of its parts order, letting go as a view, the question after 30 days. No need, share or balance of a material changes. R022 and R025 are not counted yet: counted on the trial copy before the page goes out"
     },
     {
       "at": "2026-12-24T14:23:42.191Z",
       "do": "agree",
-      "id": "L004-D1",
+      "id": "L005-D1",
       "says": "«الخطة كلها», the button on the card that said: 1,674 orders stand under their own step, materials and balances do not change, two points are not counted yet and are counted before release"
     }
+  ],
+  "was": [
+    "L004"
   ]
 }
