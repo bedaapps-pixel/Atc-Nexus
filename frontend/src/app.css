@@ -107,6 +107,10 @@ body {
 .hd-panel .hd-table :is(th, td)[data-kind="number"] {
   padding-inline: 4px;
 }
+/* Moving and hiding the few columns of such a table has no room here: its headings have. */
+.hd-panel .hd-th-menu {
+  display: none;
+}
 /* 16 px more than Hadi's: a scroll bar that takes room, as on Windows, would cut the last figure of each month. */
 @media (min-width: 901px) {
   .hd-beside-open {
@@ -119,10 +123,6 @@ body {
   }
   .hd-panel .hd-table :is(th, td)[data-kind="number"] {
     padding-inline: 2px;
-  }
-  /* Moving and hiding the columns of such a small table has no room here: its headings have. */
-  .hd-panel .hd-th-menu {
-    display: none;
   }
 }
 /* A list wider than its room rests at the start of a column; whole.ts measures, and covers a column cut by the far edge. */

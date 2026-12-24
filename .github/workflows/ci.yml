@@ -66,7 +66,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           timeout 4m npx playwright install --only-shell chromium # the runner has the libraries, and its mirror once took ten minutes
-          NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test
+          NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test --project nexus
       - run: ./scripts/try-worker.sh
       - run: ./scripts/try-backup.sh
       - run: ./scripts/try-limits.sh
@@ -81,10 +81,50 @@ jobs:
         uses: actions/upload-artifact@v5
         with: { name: pictures, path: "frontend/pictures/\nfrontend/test-results/", retention-days: 3 }
 
+  # Every page switched on, beside `whole`, which has the switches of the release: that takes no time more. When all are released, this is the only one of the two that opens a browser.
+  every-page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_DB: nexus, POSTGRES_USER: nexus, POSTGRES_PASSWORD: nexus }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U nexus" --health-interval 5s --health-retries 20
+    env: { NEXUS_DOMAIN: localhost, NEXUS_HTTPS: "0", NEXUS_PROXIES: "0", NEXUS_SECRET_KEY: only-for-trying-things-out-0123456789-0123456789-0123456789, POSTGRES_PASSWORD: nexus }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt" }
+      - uses: actions/setup-node@v5
+        with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          VITE_ON=all npx vite build
+          timeout 4m npx playwright install --only-shell chromium
+      - working-directory: backend
+        run: |
+          pip install -r requirements-dev.txt
+          python -m tools.sample "$RUNNER_TEMP/samples" && python -m tools.sample "$RUNNER_TEMP/many" "$(date +%F)" plant
+          python manage.py migrate --noinput
+          echo 'Try-Nexus-2030' | python manage.py account ann --full-name "Ann Planner" --may-publish
+          NEXUS_SITE="$GITHUB_WORKSPACE/frontend/dist" nohup gunicorn nexus.wsgi --bind 127.0.0.1:8010 --workers 2 --threads 45 --timeout 60 --no-control-socket > "$RUNNER_TEMP/nexus.log" 2>&1 &
+          nohup python manage.py work > "$RUNNER_TEMP/work.log" 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8010/api/health
+      # The specs of the pages run side by side against made-up answers, and nexus.spec.ts on the running Nexus (playwright.config.ts).
+      - working-directory: frontend
+        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 10m npx playwright test
+      - if: always()
+        run: tail -n 100 "$RUNNER_TEMP/nexus.log" "$RUNNER_TEMP/work.log"
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with: { name: every-page, path: frontend/test-results/, retention-days: 3 }
+
   # Every check of main has passed: the server follows the branch `live` (docs/release.md) and takes it within a minute or two.
   live:
     if: github.ref == 'refs/heads/main'
-    needs: [calculation-and-server, pages, whole]
+    needs: [calculation-and-server, pages, whole, every-page]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions: { contents: write }
