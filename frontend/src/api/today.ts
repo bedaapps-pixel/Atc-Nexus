@@ -1,17 +1,18 @@
 /** What the page Today asks for (T056). It has the months a plan opens with, and every link of the page carries them. */
 import { once } from "./call";
+import type { Named } from "./buying";
 import type { State } from "./orders";
 
 export interface Answer {
   /** Whose answer it is, as on Orders and Buying. */
   key: string;
-  who: "supplier" | "purchasing";
-  /** The supplier. Empty: the file does not name one, or purchasing is asked. */
+  who: "supplier" | "buy";
+  /** The supplier as Buying writes it, “Supplier not named” too, or the code of what is to be bought. */
   name: string;
-  /** What it is about, in words: the codes, or the material. */
-  about: string;
-  /** What to ask, in words: “2 new dates, 1 earlier day”, “Buy 9 PC”. */
-  ask: string;
+  /** `oldest`: the most days late. None: nothing is late. */
+  about: { materials: Named[]; oldest: number | null };
+  /** `dates` and `earlier` count deliveries of a supplier; `qty` and `uom` are what to buy. The page makes the words. */
+  ask: { dates: number; earlier: number; qty: number | null; uom: string | null };
   /** The orders that can start after it: due within 30 days, and later. */
   soon: number;
   later: number;
@@ -20,7 +21,7 @@ export interface Answer {
   first: string | null;
 }
 export interface Readiness {
-  /** Empty: the orders without one. */
+  /** Empty: the orders without one, which stand last. */
   group: string;
   state: State;
   orders: number;
@@ -35,6 +36,8 @@ export interface Today {
   /** Materials nobody has ordered in full, and orders with a fault in the files. */
   buy: number;
   check: number;
+  /** The orders that wait for anything, a fault too. */
+  held: number;
   answers: Answer[];
   readiness: Readiness[];
 }

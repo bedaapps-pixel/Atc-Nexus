@@ -304,7 +304,7 @@ describe("the made-up plant", () => {
     expect(rows.some((r) => !r.start) && rows.some((r) => r.note) && rows.some((r) => r.parentN)).toBe(true);
   });
   it("adds up, in each order and between the pages", () => {
-    const details = rows.map((r): OrderDetail => plant.one(r.n)!);
+    const details = rows.map((r): OrderDetail => plant.one(r.n, 7)!);
     for (const l of details.flatMap((d) => d.lines)) if (l.need !== null && l.stock !== null) expect(l.stock + l.overdue! + l.dated! + l.missing!).toBeCloseTo(l.need, 1);
     const { calls, buy } = plant.buying(6);
     const waits = (key: string) => rows.filter((r) => r.held.some((h) => h.key === key)).length;

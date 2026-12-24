@@ -15,7 +15,6 @@ export const ORIGIN: Record<Origin, { label: string; means: string }> = {
   import: { label: "Import", means: "From another country" },
   unknown: { label: "Not known", means: "The files name no country" },
 };
-export const UNNAMED = "Supplier not named";
 
 /** The parts of a panel, in the order of the message: first what may not come any more. */
 export const DELIVERY: Record<Delivery["kind"], { title: string; label: string; tone: Tone; means: string }> = {

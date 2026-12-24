@@ -25,6 +25,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_steps.py`, `test_steps_store.py` | What an order waits for; where that is kept, also for the plans that are there, with two workers and a stop in the middle | the same |
 | `backend/tests/test_buying.py` | Whom to call, what to buy, what quality holds: the figures of the book, and the same as Materials on many made-up plans | the same |
 | `backend/tests/test_today.py` | What to do first and how ready the orders are: the same as Buying, Materials and Orders on many made-up plans | the same |
+| `backend/tests/test_answers.py`, `frontend/src/made/answers.test.ts` | The types and the made-up answers of the pages are those of the server. The first keeps the real answers to one made-up plan, with every step, state, kind and cause, in `frontend/src/made/answers.ts`; `tsc` reads it as the types of `src/api`; the second holds the made-up plant against it. After a wanted change of an answer: `WRITE_ANSWERS=1 python -m pytest tests/test_answers.py` | `python -m pytest` in `backend`, then `npm run check` in `frontend` |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |

@@ -2,14 +2,14 @@ import { Failed, Loading, Section, SidePanel } from "hadi-ui";
 import { supplier, type Call } from "../api/buying";
 import { useAnswer } from "../hooks";
 import { CopyText } from "../parts";
-import { COPY, UNNAMED } from "../words/buying";
+import { COPY } from "../words/buying";
 import type { TabProps } from "./BuyingView";
 
 /** Not the panel yet: T062 builds it here. */
 export function SupplierPanel({ call, plan, months, view, onStop }: TabProps & { call: Call }) {
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${months} ${call.key}`, () => supplier(call.key, plan.revision, months), onStop);
   return (
-    <SidePanel title={call.supplier || UNNAMED} onClose={view.close} panelKey={call.key}>
+    <SidePanel title={call.supplier} onClose={view.close} panelKey={call.key}>
       {error && !busy ? (
         <Failed title="The supplier could not be read" onRetry={again}>{error.message}</Failed>
       ) : data ? (

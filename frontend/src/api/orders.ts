@@ -23,26 +23,43 @@ export interface Held {
   due: string | null;
   days: number | null;
 }
-/** Why an order did not start, or the mark that a message was copied. It outlives the plan (R032). */
+/** Why an order did not start. It outlives the plan (R032). With `back` the reason was taken back: a page shows none. */
 export interface Note {
-  /** The number of the order, or the key of the supplier. */
-  about: string;
-  /** Empty for a message. */
+  /** Empty: the mark that a message was copied. */
   choice: Reason | "";
   words: string;
   by: string;
   at: string;
   version: number;
 }
-export type Reason = "waits" | "started" | "postponed" | "dropped" | "other" | "back";
+/** What a change answers: the note that stands there now. */
+export interface Written extends Note {
+  /** The number of the order, or the key of the supplier. */
+  about: string;
+}
+/** The same after a refusal, where nothing may stand there yet. */
+export interface There extends Omit<Written, "at"> {
+  at: string | null;
+}
+export type Reason = "waits" | "started" | "postponed" | "not_needed" | "other" | "back";
 
-export interface OrderRow {
+/** What is wrong in the files, about an order or about a material. */
+export type Fault = "no_start" | "no_components" | "line_unread" | "incoming_differs" | "no_stock" | "unit" | "stock_value" | "same_rank" | "no_rank";
+/** Why an order has no day, or asks for nothing. */
+export type Why = Fault | "uncovered" | "date_unconfirmed" | "no_material" | "zero";
+/** What is to be put right. In place of `line_unread` it is what the component lacks first; `start`: a part starts after its order. */
+export type Cause = Exclude<Fault, "line_unread"> | "start" | "no_category" | "no_code" | "no_quantity" | "no_unit";
+
+/** What the list and the panel both say of an order. */
+export interface OrderHead {
   /** Its row in the file: it holds inside one revision only. The address takes `ref`. */
   n: number;
   ref: string;
   start: string | null;
-  /** Its Start has come: on the day of the files, or before it. */
-  passed: boolean;
+  /** The days since its Start on the day of the files: 0 on the day itself. None: it is still to come, or there is none. */
+  passed: number | null;
+  /** More than 30 of them: is it still needed (R028)? */
+  old: boolean;
   product: string;
   sec: string;
   group: string;
@@ -51,57 +68,67 @@ export interface OrderRow {
   /** In Odoo. */
   state: string;
   soLine: string;
-  /** Where the SEC item comes from. Empty: it has none. */
-  secFrom: "direct" | "sales_line" | "ambiguous" | "";
+  /** Where the SEC item comes from. */
+  secFrom: "direct" | "sales_line" | "ambiguous" | "unassigned";
   step: Step;
   status: State;
-  /** Why it is to check, asks for no material, or has no day. A name of `WHY`. */
-  why: string;
+  /** Why there is no day on which it can start. Empty: `ready` has one. */
+  why: Why | "";
   /** The day it can start. None: nobody can promise one. */
   ready: string | null;
+  /** None too when its Start has passed and stock covers it: how late it was is not known. */
   lateDays: number | null;
-  /** The order it makes a part for. */
-  parentN: number | null;
-  held: Held[];
   /** The key of the one answer that lets it start (R024). Empty: there is no such one. */
   alone: string;
+}
+export interface OrderRow extends OrderHead {
+  /** The order it makes a part for. That one can be outside the period, and then has no row. */
+  parentN: number | null;
+  /** What the step says stands first. */
+  held: Held[];
   note: Note | null;
 }
 export interface Orders {
   revision: number;
-  months: number;
+  /** The first day of each month of the period. */
+  months: string[];
   steps: Record<Step, number>;
   rows: OrderRow[];
 }
 
 export interface Todo {
-  /** `hold`: ask quality before buying. */
-  kind: Kind | "hold";
+  kind: Kind;
+  /** Who has to answer, as in `Held`. Those with one key stand together. */
   key: string;
   material: string;
   name: string;
   qty: number | null;
   uom: string;
-  /** How much of it is on quality hold. */
+  /** What quality would add by a release: say it before `buy`. None: not known, or it is about no material. */
   held: number | null;
-  /** The day it has to arrive. None: that day has passed, so as soon as possible. */
+  /** The last day it may arrive on. None with `buy`, `confirm` and `advance`: it has passed, so as soon as possible. */
   by: string | null;
   supplier: string;
-  delivery: { po: string; transfer: string; row: number; due: string | null } | null;
+  /** `usable` is none for one that is late. */
+  delivery: { transfer: string; po: string; row: number; due: string | null; usable: string | null } | null;
   /** How many days it is late. */
   days: number | null;
   /** More than 60 days late: is it still coming (R029)? */
   still: boolean;
+  /** What is to be put right, with `check` and `start`. */
+  check: Check | null;
 }
 export interface Check {
-  /** A name of `WHY`. */
-  cause: string;
-  /** Which file, a name of `ROLE`, and its row. */
-  file: string;
+  cause: Cause;
+  /** Which file, a name of `ROLE`, and its row. None: nothing stands in the file. */
+  file: "orders" | "stock" | "hold";
   row: number | null;
+  /** The order it stands at. Empty: it is about a material. */
+  ref: string;
+  /** The two quantities of `incoming_differs`. */
   deliveries: number | null;
   stockReport: number | null;
-  /** What to do in Odoo, in one sentence. */
+  /** What to do in Odoo: a sentence, ready to show. */
   next: string;
 }
 /** One component. What is not known is empty, and never 0. */
@@ -120,15 +147,24 @@ export interface OrderLine {
   missing: number | null;
   /** The day the last of it can be used. */
   last: string | null;
+  /** Nobody can say when all of it is there, so the order has no day either. */
+  noDay: boolean;
   check: Check | null;
 }
+export interface Named {
+  n: number;
+  ref: string;
+  step: Step;
+}
 export interface OrderDetail {
-  order: OrderRow;
+  revision: number;
+  order: OrderHead;
   step: Step;
   todo: Todo[];
   lines: OrderLine[];
-  parts: { n: number; ref: string; step: Step }[];
-  partOf: { n: number; ref: string } | null;
+  /** Every order below it, on every level. */
+  parts: Named[];
+  partOf: Named | null;
   note: Note | null;
 }
 
@@ -143,19 +179,19 @@ export const order = (n: number, revision: number) => get<OrderDetail>(`/api/ord
 
 /**
  * One reason for one order or for many. It is refused as a whole (`changed`) when one of them was changed by somebody
- * else meanwhile: `noteThere` says which. The list is asked for again afterwards; call `again()` of the page.
+ * else meanwhile: `notesThere` says which. The list is asked for again afterwards; call `again()` of the page.
  */
-export async function writeReason(of: { ref: string; version: number }[], choice: Reason, words = ""): Promise<Note[]> {
+export async function writeReason(of: { ref: string; version: number }[], choice: Reason, words = ""): Promise<Written[]> {
   try {
-    return (await read<{ notes: Note[] }>(await send("/api/notes/reasons", { orders: of, choice, words }))).notes;
+    return (await read<{ notes: Written[] }>(await send("/api/notes/reasons", { orders: of, choice, words }))).notes;
   } finally {
     forget("/api/orders");
   }
 }
 /** The version to send with the first note of an order or a supplier is 0. */
-export const versionOf = (note: Note | null) => note?.version ?? 0;
-/** After a refusal with `changed`: what stands there now. */
-export const noteThere = (e: ApiError): Note | undefined => (e.body as { note?: Note }).note;
+export const versionOf = (note: { version: number } | null) => note?.version ?? 0;
+/** After a refusal with `changed`: what stands there now, for each that changed. A version of 0: nothing. */
+export const notesThere = (e: ApiError): There[] => (e.body as { notes?: There[] }).notes ?? [];
 
 export const ordersExcel = (revision: number, months: number, view: string, rows: number[], shown: string) =>
   download("/api/orders.xlsx", { revision, months, view, rows, shown }, "Nexus orders.xlsx");

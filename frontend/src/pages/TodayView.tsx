@@ -1,11 +1,9 @@
 import { DataPage } from "hadi-ui/templates";
-import { today, type Answer } from "../api/today";
+import { today } from "../api/today";
 import { useAnswer, useList, useView } from "../hooks";
 import { List, To, Top, Views, type PageProps } from "../parts";
 import { to } from "../addresses";
-import { ANSWERS, FIRST, VIEWS, WHO } from "../words/today";
-
-const nameOf = (a: Answer) => a.name || WHO[a.who].name;
+import { ANSWERS, FIRST, VIEWS, askOf, nameOf } from "../words/today";
 
 /** Not the page yet: T064 builds it here, both of its views. */
 export function TodayView({ plan, active, user, onStop }: PageProps) {
@@ -35,7 +33,7 @@ export function TodayView({ plan, active, user, onStop }: PageProps) {
           label="Today: What to do first"
           columns={[
             { id: "who", header: "Speak to", value: nameOf, cell: (a) => <strong>{nameOf(a)}</strong>, width: 220, pinned: true, filterable: false },
-            { id: "ask", header: "What to ask", value: (a) => a.ask, width: 220, filterable: false },
+            { id: "ask", header: "What to ask", value: askOf, width: 220, filterable: false },
             { id: "wait", header: "Wait for it", kind: "number", value: (a) => a.wait, cell: (a) => <To href={to.orders({ view: "all", months, held: a.key })} or={a.wait}>{a.wait}</To> },
           ]}
           rows={answer.data?.answers ?? []}

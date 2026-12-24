@@ -45,6 +45,12 @@ To Hadi: the buttons of a table (Views, Columns) should become signs when a pane
 
 **What was run**, 24 December 2026. `npm run check`: 141 tests, 88 of them those of piece 1, changed only in two import paths. The whole app with every switch off: 32 browser tests, 12 of piece 1 and 20 new. 27 breakages were put in on purpose, one at a time; the tests met 26, three of them only after a test was sharpened, and the last was a line that was not needed and is gone. Materials and Data before and after, 24 pictures (1440, 1280, 390; light, dark; list, filter, panel, Data): the same, but for up to 11 values of colour that differ by 1 of 255 at a shadow, as they do between two pictures of the old one. First load, gzip −9: 191,276 bytes before; 194,108 for Materials (+2,832) and 192,529 for Data (+1,253). In `dist` no made-up name is found.
 
+**Joined with the server** (T053 to T057), 24 December 2026. The types in `src/api` and the plant in `src/made` follow what the server gives, not what “Calls” said when the frame was drawn. `src/made/answers.ts` holds real answers, written by `backend/tests/test_answers.py`; `satisfies` in it and `answers.test.ts` hold types and plant against them, so whoever changes an answer sees at once what the pages have to follow. The refusals of the made-up server are the real ones, word for word. 14 breakages put in on purpose, one at a time, each noticed.
+- The server never says `hold` in `todo`: the page puts “Ask quality” before a `buy` whose `held` is more than 0.
+- `notesThere(e)` gives the notes after `changed`, one for each order that changed; `at` is null and `version` 0 where nothing stands.
+- A note with `back` is shown as none; its `version` is still the one to send.
+- `asks`, `askOf` and `nameOf` in `src/words` make the words of `ask` and `who`.
+
 **Left.** The table counts its rows as 34 px high before they are drawn, and rows with two lines are 47: the scroll bar grows on the way down. Every row is reached and Back finds its place (tested). To Hadi.
 
 ## Review

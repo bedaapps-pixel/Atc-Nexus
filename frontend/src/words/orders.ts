@@ -1,6 +1,6 @@
 /** The words of an order: its steps, what holds it, its state of page 12, and why it did not start. */
-import type { Kind, OrderRow, Reason, State, Step } from "../api/orders";
-import { FAULT, type Tone } from "../words";
+import type { Cause, Kind, OrderRow, Reason, State, Step, Why } from "../api/orders";
+import { FAULT, FINDING, type Tone } from "../words";
 
 /** Wherever an order or a delivery hangs on a late delivery without a new date (C24). */
 export const UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed";
@@ -31,7 +31,10 @@ export const STATE: Record<State, { label: string; tone: Tone; means: string }> 
   none: { label: "No material lines", tone: "neutral", means: "It asks for no raw material and no consumable" },
 };
 
-/** What to do about it. One name on the button of a row, in the panel and in the Excel file. */
+/**
+ * What to do about it. One name on the button of a row, in the panel and in the Excel file. The server never says
+ * `hold`: a page puts it before a `buy` whose `held` is more than 0.
+ */
 export const TODO: Record<Kind | "hold", { label: string; tone: Tone }> = {
   check: { label: "Put right in Odoo", tone: "unknown" },
   start: { label: "Set the starts right", tone: "warning" },
@@ -47,11 +50,16 @@ export const HELD: Record<"buy" | "start" | "unnamed", string> = {
   unnamed: "Supplier not named",
 };
 
-/** Why an order is to check, asks for no material or has no day. `says`: in a cell; `next`: what to do. */
-export const WHY: Record<string, { says: string; means: string }> = {
+/** Why an order is to check, asks for no material or has no day. `says`: in a cell. What to do about a fault is a sentence of the server (`check.next`). */
+const unread = (what: string) => ({ says: FINDING[what]!.label, means: "Until it is there, nobody can say what the order waits for." });
+export const WHY: Record<Why | Cause, { says: string; means: string }> = {
   no_components: { says: "Order without components", means: "What it needs is not known, so it is never ready." },
   no_start: { says: "No start date", means: "Its material is not planned until it has one." },
   line_unread: { says: "A component that cannot be read", means: "One of its lines has no code, quantity, unit or category." },
+  no_category: unread("no_category"),
+  no_code: unread("no_code"),
+  no_quantity: unread("no_quantity"),
+  no_unit: unread("no_unit"),
   incoming_differs: { says: "Deliveries and stock report differ", means: "Until they agree, Nexus says neither buy nor bring forward." },
   no_stock: { says: "Not in the stock file", means: FAULT.no_stock! },
   unit: { says: "Another unit than the stock", means: FAULT.unit! },
@@ -60,6 +68,7 @@ export const WHY: Record<string, { says: string; means: string }> = {
   no_rank: { says: "Order number that cannot be read", means: FAULT.no_rank! },
   start: { says: "The part starts after the order", means: "The two starts do not fit, so no delivery can free the order." },
   no_material: { says: "No raw material and no consumable", means: STEP.none.means },
+  zero: { says: "Asks for 0 of its material", means: "Its raw material and consumables stand in the file with a quantity of 0." },
   uncovered: { says: "Not covered", means: "No day can be given before everything is ordered." },
   date_unconfirmed: { says: UNCONFIRMED, means: "No day can be given before the supplier names one." },
 };
@@ -68,7 +77,7 @@ export const SEC_FROM: Record<OrderRow["secFrom"], string> = {
   direct: "From the classification of the product",
   sales_line: "From the sales line of the order",
   ambiguous: "The sales line has more than one, so none is named",
-  "": "The files name none",
+  unassigned: "The files name none",
 };
 
 /** When it starts, held against the day of the files. `come`, `old` and `recent` have passed; `soon` holds them too. */
@@ -87,7 +96,7 @@ export const NOT_STARTED: Record<Reason, string> = {
   waits: "Waits for a part or a machine",
   started: "Started, Odoo is not up to date",
   postponed: "Postponed",
-  dropped: "Not needed any more",
+  not_needed: "Not needed any more",
   other: "Another reason",
   back: "Take the reason back",
 };

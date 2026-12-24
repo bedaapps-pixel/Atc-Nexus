@@ -1,7 +1,7 @@
 import { DataPage } from "hadi-ui/templates";
 import { useList } from "../hooks";
 import { Do, List } from "../parts";
-import { asks, SUPPLIERS, UNNAMED, VIEWS } from "../words/buying";
+import { asks, SUPPLIERS, VIEWS } from "../words/buying";
 import type { TabProps } from "./BuyingView";
 import { SupplierPanel } from "./SupplierPanel";
 
@@ -22,8 +22,8 @@ export function CallsTab(tab: TabProps) {
           mayPublish={user.mayPublish}
           label="Buying: Call suppliers"
           columns={[
-            { id: "supplier", header: "Supplier", value: (c) => c.supplier || UNNAMED, cell: (c) => <strong>{c.supplier || UNNAMED}</strong>, width: 200, pinned: true, filterable: false },
-            { id: "ask", header: "What to ask", value: (c) => asks(c.dates, c.earlier), cell: (c) => <Do of={c.supplier || UNNAMED} onOpen={() => view.show(c.key)}>{asks(c.dates, c.earlier)}</Do>, width: 240, filterable: false },
+            { id: "supplier", header: "Supplier", value: (c) => c.supplier, cell: (c) => <strong>{c.supplier}</strong>, width: 200, pinned: true, filterable: false },
+            { id: "ask", header: "What to ask", value: (c) => asks(c.dates, c.earlier), cell: (c) => <Do of={c.supplier} onOpen={() => view.show(c.key)}>{asks(c.dates, c.earlier)}</Do>, width: 240, filterable: false },
             { id: "orders", header: "Wait for it", kind: "number", value: (c) => c.orders },
           ]}
           rows={answer.data?.calls ?? []}
