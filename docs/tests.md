@@ -224,7 +224,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | | Task | |
 |---|---|---|
 | A7, A11, A12, A18, A30, A32, A38, A46, A50, A52 | T050 | The state of page 12 has its tests; now also what holds the order, and who has to answer next (inside, R020) |
-| A43, C35 | T051, T065 | `test_hands.py`: `test_a43_…`; on the answers `test_t065_a43_…`, `test_t065_c35_…` |
+| A43, C35 | T051, T065 | `test_hands.py`: `test_t051_a43_…`; on the answers `test_t065_a43_…`, `test_t065_c35_…` |
 | C3, C5, A10, I01, I02, I03 | T052 | On what is kept, `test_steps_store.py`: `test_t052_a_new_upload_has_its_steps_page_41_c3`, `test_c5_…`, `test_a10_…`, `test_i01_…`, `test_i02_…`, `test_i03_p5_…` |
 | I02 | T053, T058 | For the new answers and files |
 | A41, A42 | T072 | Shown on Material Explorer |

@@ -40,7 +40,7 @@ On 24 December 2026, behind the switch `hands`.
 - Besides the two calls of the paper nothing new: `let-go` also gives `takes`, who could give what the order lacks. Without `qty` the second answers for as much as can change hands.
 - All that can change hands is known here to its last digit, and the page has it as a number of the browser, a hair more or less. Both are taken as the same quantity; else a hair more was refused, or a hair less left the order short of 0.
 
-Run: `test_hands_answers.py` (23), among them A43 to the digit with every row of the database held before and after, and 30 made-up plans against `engine/hands.py`; `hands.test.tsx` (17) on the real answers in `made/moves.ts`; `hands.spec.ts` (8). Time through the running server on the plant-sized plan, 9,231 orders: `let-go` of 160 orders at random 0.29 s in the middle, the longest 0.59 s, the same for the fifteen that wait for most; `from` 0.11 s and 0.17 s. That sample has no parts orders: with 900 families of three put in, inside the program, 0.4 s in the middle and 0.8 s the longest of 60.
+Run: `test_hands_answers.py` (23), among them A43 to the digit with every row of the database held before and after, and 30 made-up plans against `engine/hands.py`; `hands.test.tsx` (17) on the real answers in `made/moves.ts`; `hands.spec.ts` (8). Time through the running server on the plant-sized plan, 9,231 orders: `let-go` of 160 orders at random 0.30 s in the middle, the longest 0.63 s, about the same for the fifteen that wait for most; `from` 0.11 s and 0.23 s. That sample has no parts orders: with 900 families of three put in, inside the program, 0.4 s in the middle and 0.8 s the longest of 60.
 
 Not done: Material Plan is reached from the material, not from this part.
 
