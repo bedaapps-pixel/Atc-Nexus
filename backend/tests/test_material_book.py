@@ -5,7 +5,8 @@ import io
 import os
 import random
 from collections import Counter, defaultdict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import openpyxl
@@ -13,8 +14,9 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+from engine.model import Inputs
 from planning import store
-from planning.models import Batch, Event, Need, Order, Receipt, Site
+from planning.models import Batch, Event, Need, Order, Receipt, Site, Take
 from tests.make import day, fixture, line, order, order_row, receipt, receipt_row, ref, stock, stock_row
 from tests.test_answers import written
 from tests.test_buying import NOV, clock, keep, use  # noqa: F401
@@ -145,6 +147,19 @@ def test_p41_from_the_files_to_the_shortage_analysis_and_its_excel_file(c):
     assert notes["Report"] == "Shortage Analysis" and "Plant-wide" in notes["Quantities"]
     assert "Nexus Shortage Analysis 2026-12-01.xlsx" in r["Content-Disposition"]
     assert Event.objects.get(what="exported").target == "shortages"
+
+
+def test_t072_the_list_tells_what_has_a_day_and_what_two_totals_say(c):
+    """So that the page adds nothing up and never calls it Verify Supply when something cannot be read (p14)."""
+    use(
+        [order("MO/1", day(5), 5, line(5, "DIFFER"), line(5, "ABSENT"))],
+        [stock(0), stock(0, incoming=1, code="DIFFER")],
+        [receipt(9, NOV), receipt(4, day(9)), receipt(7, day(9), "DIFFER")],
+    )
+    x, differ, absent = (row(c, code=code) for code in ("RM-01", "DIFFER", "ABSENT"))
+    assert (x["incoming"][0], x["dated"][0], x["credit"], x["disputed"]) == (13, 4, 9, False)
+    for of, disputed in ((differ, True), (absent, False)):
+        assert ([a["kind"] for a in of["actions"]], of["disputed"]) == (["check"], disputed)
 
 
 # ------------------------------------------------------------ demand from before, by its own month
@@ -296,6 +311,101 @@ def test_p18_a_late_delivery_stays_in_sight_when_nothing_else_comes_and_when_nob
     assert (r["qty"], r["used"], r["orders"]) == (9, 0, []) and row(c)["actions"] == [{"kind": "confirm", "qty": None}]
 
 
+def test_t101_p15_p16_the_months_and_deliveries_of_the_page_add_up(c, clock):  # noqa: F811
+    """What the page puts side by side, on the two worked examples: nothing is left for the page to work out."""
+    asks = [(day(20), "100497.25"), (JAN, "15135"), (FEB, "7995.40")]
+    lots = [receipt(71000, date(2026, 11, 26)), receipt("7040.88", day(30)), receipt(50727, day(30, 1, 2027))]
+    use([order(f"MO/{i}", s, q) for i, (s, q) in enumerate(asks)], [stock("23616.84")], lots, cutoff=day(16))
+    cable = panel(c, months=3)
+    assert [(m["fromStock"], m["dated"], m["credit"], m["gap"], m["closing"]) for m in cable["months"]] == [
+        (23616.84, 0, 71000, 5880.41, -5880.41), (0, 7040.88, 0, 13974.53, -13974.53), (0, 50727, 0, 0, 28757.07),
+    ]  # fmt: skip
+    clock(day(8))
+    asks = ((1, 8, 40), (2, 10, 20), (3, 10, 32), (4, 30, 8))
+    use([order(f"MO/{i}", day(d), q) for i, d, q in asks], [stock(56)], [receipt(40, day(15))], cutoff=day(8))
+    bushing = panel(c, months=3)
+    assert [(m["fromStock"], m["dated"], m["credit"], m["gap"], m["closing"]) for m in bushing["months"]] == [
+        (56, 40, 0, 4, -4), (0, 0, 0, 0, -4), (0, 0, 0, 0, -4),
+    ]  # fmt: skip
+    for d in (cable, bushing):
+        before = d["opening"]
+        for m in d["months"]:
+            assert m["opening"] == before
+            assert before + m["dated"] + m["credit"] - m["demand"] == pytest.approx(m["closing"])
+            before = m["closing"]
+        assert sum(m["fromStock"] for m in d["months"]) <= d["opening"]
+        assert all(r["used"] <= r["qty"] for r in d["receipts"])
+
+
+def _a_plan(r: random.Random) -> Inputs:
+    """Half a year of orders and deliveries, with decimals: more in every month than in the plans of the steps."""
+    codes = ["RM-01", "RM-02", "RM-03"]
+    qty = lambda most: Decimal(r.randint(0, most * 100)) / 100  # noqa: E731
+    first = date(2026, 12, 1)
+    orders = [
+        order(f"MO/{i}", first + timedelta(days=r.randint(-90, 200)), *(line(qty(60), r.choice(codes)) for _ in range(r.randint(1, 3))))
+        for i in range(r.randint(4, 14))
+    ]  # fmt: skip
+    lots = [
+        receipt(qty(70) + 1, first + timedelta(days=r.randint(-100, 190)), r.choice(codes))
+        for _ in range(r.randint(0, 9))
+    ]
+    cutoff = first + timedelta(days=r.randint(0, 30))
+    return Inputs(cutoff, orders, [stock(qty(80), r.choice([0, 0, 5]), code=c) for c in codes], lots)
+
+
+def test_t101_opening_credited_and_allocated_make_the_closing_balance_on_200_plans(c):
+    """By the definitions of docs/system.md, added up here from the shares and the deliveries that the plan kept, and
+    held against every month of Material Plan. A month's own orders have by its end what they were given from stock,
+    from late deliveries, and from those usable by then. What they still miss is the gap (p11). So
+    opening + credited - allocated = closing where nothing is missing, and gap less than that where something is."""
+    seen = Counter()
+    for seed in range(200):
+        batch = keep(_a_plan(random.Random(f"T101 {seed}")))
+        store.lines.cache_clear()
+        starts = dict(Order.objects.filter(batch=batch).values_list("n", "start"))
+        lots = {x.n: x for x in Receipt.objects.filter(batch=batch)}
+        takes = defaultdict(list)
+        for x in Take.objects.filter(batch=batch):
+            takes[x.need_n].append((lots[x.receipt_n], x.qty))
+        for listed in get(c, "materials", months=6)["rows"]:
+            d = get(c, f"materials/{listed['n']}", months=6)
+            firsts = [date.fromisoformat(m["first"]) for m in d["months"]]
+            ends = [*firsts[1:], date(firsts[-1].year, firsts[-1].month + 1, 1)]
+            own = [Decimal(0)] * 6
+            stock_of = [Decimal(0)] * 6
+            for n in Need.objects.filter(batch=batch, material_n=d["n"]):
+                i = next((i for i, end in enumerate(ends) if starts[n.order_n] < end), None)
+                if i is None:
+                    continue
+                stock_of[i] += n.from_stock
+                own[i] += n.from_stock + sum(q for lot, q in takes[n.n] if lot.overdue or lot.usable < ends[i])
+            before = Decimal(str(d["opening"]))
+            for i, m in enumerate(d["months"]):
+                at = (seed, d["code"], m["first"])
+                come = [x for x in lots.values() if x.material_n == d["n"] and x.counted]
+                credited = sum(
+                    (x.qty for x in come if (i == 0 if x.overdue else (i == 0 or x.usable >= firsts[i]) and x.usable < ends[i])),
+                    Decimal(0),
+                )  # fmt: skip
+                closing, gap = Decimal(str(m["closing"])), Decimal(str(m["gap"]))
+                assert before + credited - own[i] - gap == closing, at
+                assert (m["dated"] + m["credit"], m["fromStock"]) == (
+                    pytest.approx(float(credited)),
+                    float(stock_of[i]),
+                ), at
+                if not gap:
+                    assert before + credited - own[i] == closing, at
+                seen["nothing missing" if not gap else "gap"] += 1
+                seen["late"] += bool(m["credit"])
+                seen["below zero"] += closing < 0
+                before = closing
+            assert sum(stock_of) <= Decimal(str(d["opening"]))
+            for x in d["receipts"]:
+                assert x["used"] <= x["qty"], (seed, x)
+    assert seen["nothing missing"] > 1500 and all(seen[k] > 100 for k in ("gap", "late", "below zero")), seen
+
+
 def test_two_lines_of_one_order_are_one_order_with_both(c):
     use([order("MO/1", day(20), 5, 2)], [stock(0)], [receipt(9, day(9))])
     (r,) = panel(c)["receipts"]
@@ -342,9 +452,11 @@ def test_c5_many_made_up_plans_every_page_says_the_figures_of_the_ledger(c):
             for x, s in zip(listed["rows"], short["rows"], strict=True):
                 d = get(c, f"materials/{x['n']}", months=months)
                 at = (seed, months, x["code"])
+                assert x["disputed"] == d["disputed"], at
                 for name, of in (
                     ("demand",) * 2,
                     ("incoming",) * 2,
+                    ("dated",) * 2,
                     ("closing", "balances"),
                     ("gap", "gaps"),
                     ("fromStock",) * 2,

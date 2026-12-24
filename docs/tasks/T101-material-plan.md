@@ -41,6 +41,14 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
-The page is a placeholder on the shared parts (`frontend/src/pages/PlanView.tsx`), behind the switch `plan`, at `/plan`. `to.plan(material, months)` makes its address: `open=code|unit`, and without a material the list.
+24 December 2026, behind the switch `plan`, at `/plan`. `to.plan(material, months)` makes its address: `open=code|unit`, and without a material the list.
+
+- One material: a field to find it by code or name, one button back and one on, and drawing 08 from the head down: the months, the older demand under its own month, the deliveries, the orders in their turn. The list has the same seven columns, one row for each material and month, in the figures of Material Explorer.
+- Nothing is worked out on the page. `closing`, `gap`, `fromStock`, `used`, `later` and `spare` are what the server read from the shares and deliveries that the plan kept.
+- “Allocated stock” is what the orders of the month have from stock. “Credited” of a delivery is what the orders of the period have of it; what orders after the period have, and what nobody has, stand beside it, and the three make what is open.
+- On 200 made-up plans a program of its own counts from the kept rows alone: opening + credited − allocated = closing in each month where nothing is missing, and less by the gap where something is. There, allocated is all that the orders of the month have by its end, also from deliveries (`docs/system.md`), and not the column of that name.
+- Where only late deliveries come the page says so over them (C24). A material with a fault, and one whose order lines cannot be read, shows dashes and the reason.
+- On a phone the months, deliveries and orders are cards, and in the list the gap and the closing balance stand beside the month.
+- From Material Explorer the panel leads here (T072). The links of Shortage Analysis and Overview are built with those pages (T102, T064). An Excel file of the page: none, since it has no call of its own.
 
 ## Review

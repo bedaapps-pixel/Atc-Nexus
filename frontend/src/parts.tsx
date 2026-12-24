@@ -219,21 +219,25 @@ export const Do = ({ children, of, more = [], onOpen }: { children: string; /** 
 );
 
 /** A code with its copy button, which opens nothing. Not in the first column of a table: that whole cell is a button. */
-export function Code({ children }: { children: string }) {
+export const Code = ({ children }: { children: string }) => (
+  <span className="nx-code">
+    <span>{children}</span>
+    <CopyButton>{children}</CopyButton>
+  </span>
+);
+/** The button alone, for Material Explorer: beside a code that is itself a button. */
+export function CopyButton({ children }: { children: string }) {
   const toast = useToast();
   return (
-    <span className="nx-code">
-      <span>{children}</span>
-      <IconButton
-        variant="quiet"
-        label={`Copy ${children}`}
-        icon={<Copy />}
-        onClick={(e) => {
-          e.stopPropagation();
-          void copy(children).then((done) => toast(done ? `${children} is copied.` : `The browser did not copy ${children}. Mark it and copy it by hand.`));
-        }}
-      />
-    </span>
+    <IconButton
+      variant="quiet"
+      label={`Copy ${children}`}
+      icon={<Copy />}
+      onClick={(e) => {
+        e.stopPropagation();
+        void copy(children).then((done) => toast(done ? `${children} is copied.` : `The browser did not copy ${children}. Mark it and copy it by hand.`));
+      }}
+    />
   );
 }
 

@@ -12,15 +12,15 @@ import { spare } from "./whole";
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
 const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
 const batch = { id: 1, state: "published", cutoff: "2030-01-10", uploadedBy: "Ann Planner", uploadedAt: "2030-01-10T08:00:00Z", publishedBy: "Ann", publishedAt: "2030-01-10T08:05:00Z", inUse: true, problems: [], summary, files: [] };
-const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, opening: 10, balances: [10, -40, -40, -40, -40, -40], hangs: [false, false, false, false, false, false] };
+const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, onHand: 10, held: 0, opening: 10, older: 0, first: "2030-02-03", disputed: false, credit: 0, demand: [10, 10, 10, 10, 10, 10], incoming: [0, 0, 0, 0, 0, 0], dated: [0, 0, 0, 0, 0, 0], fromStock: [10, 0, 0, 0, 0, 0], gaps: [0, 40, 0, 0, 0, 0], balances: [10, -40, -40, -40, -40, -40], hangs: [false, false, false, false, false, false] };
 const months = ["2030-01-01", "2030-02-01", "2030-03-01", "2030-04-01", "2030-05-01", "2030-06-01"];
 
-const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, uom: "KG", spare: 0, serves: 1, used: 4, late: 0, lateFor: null, askFor: null };
+const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, uom: "KG", spare: 0, serves: 1, orders: [{ n: 5, ref: "P/MO/00005", sec: "", start: "2030-02-03", qty: 4, waits: false }], used: 4, later: 0, late: 0, lateFor: null, askFor: null };
 const detail = {
   ...row, fault: "", onHand: 10, held: 0, unread: 0, control: 4, received: 4, disputed: false, lowest: -40,
   months: months.map((first, i) => ({ first, opening: 10, demand: 10, backlog: 0, incoming: 0, dated: 0, credit: 0, nextMonth: 0, closing: row.balances[i], hangs: false })),
   needs: [{ n: 5, order: "P/MO/00005", start: "2030-02-03", sec: "", product: "Type 1", qty: 50, fromStock: 6, fromOverdue: 0, fromDated: 4, uncovered: 40, status: "short", reason: "uncovered", lastUsable: null }],
-  laterNeeds: 0, receipts: [delivery],
+  olderDemand: [], laterNeeds: 0, receipts: [delivery],
 };
 
 let answers: Record<string, [number, unknown]>;
@@ -42,6 +42,8 @@ const pickDay = async (day: string) => {
   await userEvent.click(screen.getByText("Choose a date"));
   await userEvent.click(within(await screen.findByRole("grid")).getAllByRole("button").find((b) => b.getAttribute("aria-label")!.startsWith(`${day} `))!);
 };
+/** Columns that wait in “Columns” until somebody wants them. */
+const wants = (...ids: string[]) => localStorage.setItem("hadi.table.materials", JSON.stringify({ hidden: Object.fromEntries(ids.map((id) => [id, false])), order: [], widths: {} }));
 const open = (at: string) => render(<MemoryRouter initialEntries={[at]}><App /></MemoryRouter>);
 
 describe("a list that is wider than its room", () => {
@@ -94,7 +96,6 @@ it("opens on what runs short, and shows all when asked", async () => {
   open("/");
   expect(await screen.findByText("RM-1")).toBeTruthy();
   expect(screen.queryByText("RM-2")).toBeNull();
-  expect(screen.getByText("Buy 40")).toBeTruthy();
   await userEvent.click(screen.getByRole("tab", { name: /All/ }));
   expect(await screen.findByText("RM-2")).toBeTruthy();
 });
@@ -208,18 +209,19 @@ it("T027: shows no old rows under a new period that could not be read", async ()
 
 it("T016: writes to Excel exactly the rows that are on the screen, in their order", async () => {
   answers["/api/materials.xlsx"] = [200, {}];
+  wants("waiting");
   open("/materials?view=all");
   const asked = () => JSON.parse(String(vi.mocked(fetch).mock.calls.filter(([u]) => u === "/api/materials.xlsx").at(-1)?.[1]?.body));
   await screen.findByText("RM-2");
-  await userEvent.click(screen.getByTitle("Waiting")); // the fewest first, as the person sorts it
+  await userEvent.click(screen.getByTitle("Affected orders")); // the fewest first, as the person sorts it
   await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
   await waitFor(() => expect(asked()).toEqual({ revision: 1, months: 6, rows: [2, 1], shown: "All" }));
-  await userEvent.click(screen.getByRole("button", { name: "Filter: Waiting" }));
+  await userEvent.click(screen.getByRole("button", { name: "Filter: Affected orders" }));
   await userEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox", { name: /^2/ }));
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
   await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
-  await waitFor(() => expect(asked()).toMatchObject({ rows: [1], shown: "All, Waiting: 2" }));
+  await waitFor(() => expect(asked()).toMatchObject({ rows: [1], shown: "All, Affected orders: 2" }));
 });
 
 it("T017: finds the same with Ctrl and K as on the page", async () => {
@@ -313,27 +315,28 @@ it("T029: keeps the chosen day and files when the files were refused", async () 
 });
 
 describe("T030: the table shows what the person came for", () => {
-  const two = [{ kind: "confirm", qty: 40 }, { kind: "buy", qty: 5 }];
-  it("counts the actions that do not fit, and puts the one that was asked for first", async () => {
-    answers["/api/materials"] = [200, { revision: 1, months: ["2030-01-01"], rows: [{ ...row, actions: two }] }];
-    open("/materials");
-    expect((await screen.findByText("+1")).previousElementSibling?.textContent).toMatch(/ 40$/);
-    cleanup();
-    open("/materials?do=buy");
-    expect((await screen.findByText("+1")).previousElementSibling?.textContent).toBe("Buy 5");
+  it("T072: names what is to be done in the panel and in the filter, and has no column for it", async () => {
+    const two = { ...row, actions: [{ kind: "confirm", qty: 40 }, { kind: "buy", qty: 5 }] };
+    answers["/api/materials"] = [200, { revision: 1, months, rows: [two, { ...row, n: 2, code: "RM-2", actions: [{ kind: "hold", qty: 1 }] }] }];
+    answers["/api/materials/1"] = [200, { ...detail, ...two, months: detail.months }];
+    open("/materials?do=buy&open=RM-1|KG");
+    const done = (await screen.findByRole("heading", { name: "What to do" })).closest("section")!;
+    expect(within(done).getAllByRole("listitem").map((l) => l.querySelector(".hd-row")!.textContent)).toEqual(["Late delivery40 KG", "Purchase required5 KG"]);
+    expect(screen.queryByRole("columnheader", { name: /What to do/ })).toBeNull();
+    expect(screen.queryByText("RM-2")).toBeNull();
   });
-  it("has six months in sight on a screen of 1440", async () => {
+  it("T072: has both columns that stand still and three whole months in sight on 1440, beside the open menu and a scroll bar", async () => {
     open("/materials");
     await screen.findByText("RM-1");
     const widths = [...document.querySelectorAll("col")].map((c) => parseFloat(c.style.width || c.style.inlineSize));
-    expect(widths.length).toBeGreaterThan(12);
-    expect(widths.reduce((a, b) => a + (b || 0), 0)).toBeLessThanOrEqual(1440 - 88);
+    expect(widths).toHaveLength(4 + 6 * 3);
+    expect(widths.slice(0, 4 + 3 * 3).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1440 - 236 - 17);
   });
-  it("puts the month and what to do beside the code on a phone", async () => {
+  it("puts the month it runs short beside the code on a phone", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));
     open("/materials");
     await screen.findByText("RM-1");
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).filter(Boolean).slice(-15).join("|")).toMatch(/Material.*Short.*What to do.*Description/);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).slice(0, 4)).toEqual(["Code", "Short", "Description", "On Hand"]);
     vi.unstubAllGlobals();
   });
   it("forgets the sorting of last time, and keeps the widths", async () => {
@@ -725,9 +728,10 @@ describe("Review 1", () => {
     await waitFor(() => expect(screen.queryByText("This upload no longer waits.")).toBeNull());
   });
   it("T046: no tick of the plan before hides what is new in this one", async () => {
+    wants("waiting");
     open("/materials?view=all");
     await screen.findByText("RM-2");
-    await userEvent.click(screen.getByRole("button", { name: "Filter: Waiting" }));
+    await userEvent.click(screen.getByRole("button", { name: "Filter: Affected orders" }));
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox", { name: /^2/ }));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
@@ -749,6 +753,7 @@ describe("Review 1", () => {
   it("T049: the empty value of a column goes into the notes of the Excel file as a dash", async () => {
     answers["/api/materials.xlsx"] = [200, {}];
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    wants("short");
     open("/materials?view=all");
     await screen.findByText("RM-2");
     await userEvent.click(screen.getByRole("button", { name: "Filter: Short from" }));

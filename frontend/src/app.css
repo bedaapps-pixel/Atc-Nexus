@@ -752,3 +752,174 @@ a.nx-over-bar:hover {
     forced-color-adjust: none;
   }
 }
+
+/* ---- Material Explorer. Two columns that stand still and three whole months stand in 1187, beside the open menu on 1440. */
+.nx-tight {
+  display: contents;
+}
+/* Five views are wider than a phone: their row is moved, and not the page. */
+.nx-views {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.nx-tight .hd-table tr > * {
+  padding-inline: 5px;
+}
+.nx-tight .hd-table tr > :first-child {
+  padding-inline-start: var(--hd-gutter);
+}
+.nx-tight .hd-table tr > :last-child {
+  padding-inline-end: var(--hd-gutter);
+}
+/* A head names its figure over its month. Sorting stands on it; its menu has no room, and nothing but the same in it. */
+:is(.nx-tight, .nx-plain) thead .hd-clip {
+  white-space: normal;
+  line-height: 1.35;
+}
+.nx-tight thead [data-kind="number"] .hd-th-sort {
+  position: relative;
+  text-align: end;
+}
+/* Beside the two lines, in the room between two heads: within it would cut the month. */
+.nx-tight thead [data-kind="number"] .hd-th-sort > svg {
+  position: absolute;
+  inset-inline-end: 100%;
+  inline-size: 12px;
+}
+.nx-tight thead [data-kind="number"]:not(:has([aria-label="Filter: Affected orders"])) .hd-th-menu {
+  display: none;
+}
+.nx-tight .hd-th-menu {
+  inline-size: 24px;
+}
+/* Where a month begins. */
+.nx-tight tbody td:has([data-starts]) {
+  border-inline-start: 1px solid var(--hd-border);
+}
+.nx-fig {
+  display: inline-grid;
+  justify-items: end;
+  text-decoration: none;
+}
+.nx-fig > small {
+  inline-size: auto;
+}
+.nx-fig:is(:hover, :focus-visible) > :first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* What of a demand is from before: the figure is part of the one over it. */
+.nx-old {
+  color: var(--hd-warning);
+  font-size: var(--hd-fs-note);
+  font-weight: 700;
+}
+.nx-legend::before {
+  content: "";
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline: var(--hd-space-3) 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.nx-tight :is(.nx-both, .nx-code) .hd-btn {
+  inline-size: 24px;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  color: var(--hd-muted);
+}
+.nx-both > .hd-btn {
+  margin-inline-start: -4px;
+}
+/* The button goes under a code that is as long as its column. */
+.nx-both {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2px;
+}
+.nx-both > .hd-open {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.nx-tight .nx-two {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* The words are cut, and not the ring of the button beside them. */
+.nx-name {
+  overflow: visible;
+}
+.nx-name > .nx-code {
+  display: flex;
+}
+.nx-name > .nx-code > :first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Set by whole.ts where two of them would leave no room for the figures: only the first one stays. */
+.nx-list[data-one] [data-pin] ~ [data-pin] {
+  inset-inline-start: auto !important;
+}
+.nx-list[data-one] tbody [data-pin] ~ [data-pin] {
+  z-index: auto;
+}
+.nx-list[data-one] thead [data-pin] ~ [data-pin] {
+  z-index: var(--hd-z-sticky);
+}
+@media screen and (min-width: 641px) {
+  .nx-list[data-one] :is(thead tr:last-child, tbody tr) > [data-pin] ~ [data-pin] {
+    scroll-snap-align: none start;
+  }
+}
+/* A thumb copies from the panel, where the button is as large as it has to be. */
+@media (pointer: coarse) {
+  .nx-tight :is(.nx-both, .nx-name) .hd-btn {
+    display: none;
+  }
+}
+
+/* ---- Material Plan. */
+.nx-choose {
+  flex-wrap: wrap;
+}
+.nx-choose > :first-child {
+  flex: 0 1 420px;
+  min-inline-size: 0;
+}
+/* The material on the left and its figures on the right, or under it. */
+.nx-material {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--hd-space-4) var(--hd-space-6);
+}
+.nx-material > :first-child {
+  flex: 1 1 320px;
+  min-inline-size: 0;
+}
+.nx-material .nx-code > :first-child {
+  overflow-wrap: anywhere;
+}
+.nx-material > .hd-facts {
+  flex: 1 1 730px; /* five beside each other */
+}
+/* Tables that are read and not sorted: nothing stands in the menu of a head, so the words have its room. */
+.nx-plain .hd-th-menu {
+  display: none;
+}
+.nx-plain [data-kind="number"] > .hd-th {
+  text-align: end;
+}
+.nx-plain .hd-table tr > * {
+  padding-inline: 6px;
+}
+.nx-plain .hd-table tr > :first-child {
+  padding-inline-start: var(--hd-gutter);
+}
+.nx-plain .hd-table tr > :last-child {
+  padding-inline-end: var(--hd-gutter);
+}

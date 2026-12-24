@@ -31,9 +31,13 @@ export interface MaterialHead {
 /** The Explorer and the list of the Plan. One quantity for each month, in the order of `months`. */
 export interface MaterialRow extends MaterialHead {
   category: string;
+  /** The deliveries and the stock report differ, so the action `check` is “Verify Supply”. Else something in the files cannot be read. */
+  disputed: boolean;
   demand: (number | null)[];
   /** With the late deliveries once, in the first month: `credit` of it. */
   incoming: (number | null)[];
+  /** The part of the incoming that has a day. */
+  dated: (number | null)[];
   balances: (number | null)[];
   /** The stock that was given to the orders of the month. */
   fromStock: (number | null)[];

@@ -137,7 +137,7 @@ export class Stockroom {
       onHand: opening === null ? null : round(opening + m.held), held: opening === null ? null : m.held, opening, older: blind ? null : lines[0]!.backlog, first: affected[0]?.start ?? null,
     };
     const row: MaterialRow = {
-      ...head, category: CATEGORY[m.n % 3]!, demand: said.map((l) => l.demand), incoming: said.map((l) => l.incoming), balances: said.map((l) => l.closing), fromStock: said.map((l) => l.fromStock), gaps: said.map((l) => l.gap),
+      ...head, category: CATEGORY[m.n % 3]!, disputed: differs(m), demand: said.map((l) => l.demand), incoming: said.map((l) => l.incoming), dated: said.map((l) => l.dated), balances: said.map((l) => l.closing), fromStock: said.map((l) => l.fromStock), gaps: said.map((l) => l.gap),
       hangs: said.map((l) => l.hangs), credit: late,
     };
     const receipts = lots.map(({ d, open }): ReceiptLine => {
