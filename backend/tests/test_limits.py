@@ -70,6 +70,19 @@ def test_t043_the_excel_file_of_20000_materials_can_still_be_asked_for():
     refused(r, "no_plan", 404)
 
 
+def test_t058_the_files_of_the_new_lists_can_be_asked_for_at_the_size_of_the_plant():
+    """20,000 orders; 4,000 materials in 12 months; 5,000 actions, each with the code of its material."""
+    c = with_token("planner")
+    for path, rows in (
+        ("orders", list(range(1, 20001))),
+        ("plan", [[n, i] for n in range(1, 4001) for i in range(12)]),
+        ("buying", [f"purchase:{'X' * 40}{n}|KG" for n in range(5000)]),
+    ):
+        asks = json.dumps({"revision": 0, "months": 12, "rows": rows}, separators=(",", ":"))
+        refused(c.post(f"/api/{path}.xlsx", asks, content_type="application/json"), "no_plan", 404)
+        refused(large(c, f"/api/{path}.xlsx", MB), "too_large", 413)
+
+
 def test_t043_every_change_asks_for_the_form_token():
     c = with_token("planner")
     del c.defaults["HTTP_X_CSRFTOKEN"]
@@ -79,7 +92,7 @@ def test_t043_every_change_asks_for_the_form_token():
         if url.startswith("/api/") and (r := post(c, url)).status_code != 405:
             refused(r, "form", 403)
             asked += 1
-    assert asked == 11
+    assert asked == 14
 
 
 # ------------------------------------------------------------ nothing stays

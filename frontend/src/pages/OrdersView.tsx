@@ -158,7 +158,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const opened = open ?? (view.open ? beyond.data?.rows.find((r) => r.ref === view.open) : undefined);
 
   const write = () => {
-    const now = shown(rows, columns, list.state).rows;
+    const now = known ? shown(rows, columns, list.state).rows : [];
     const said = [tab.label, start && `start ${START[start as keyof typeof START] ?? start}`, held && `held by ${nameOf(all, held, kind)}`, group && (group === NO_GROUP ? FILTER.noGroup : group), odoo, material && `with ${material}`, alone && ALONE.label, unconfirmed && WAITS_FOR_DATE.label, code && `“${code}”`];
     excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), said.filter(Boolean).join(", ")));
   };

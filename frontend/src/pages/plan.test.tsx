@@ -148,3 +148,39 @@ describe("the list", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/materials"));
   });
 });
+
+describe("the Excel file", () => {
+  const sent = () => JSON.parse(String(vi.mocked(fetch).mock.calls.findLast(([u]) => String(u).endsWith("/api/plan.xlsx"))![1]!.body)) as { rows: [number, number][]; shown: string };
+  beforeEach(() => {
+    vi.stubEnv("VITE_ON", "plan,excel");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:", revokeObjectURL: () => undefined }));
+  });
+  it("T058: has the rows of the list in their order, and says what was typed", async () => {
+    open("/plan?q=rm-01");
+    await userEvent.click(within(await screen.findByRole("table", { name: "Material Plan" })).getByRole("button", { name: "Demand" }));
+    const demand = await waitFor(async () => {
+      const now = (await table("Material Plan")).map((l) => l[4]);
+      expect(now[0]).toBe("0");
+      return now;
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    await screen.findByText(`${demand.length} rows written to Excel.`);
+    const { rows: keys, ...rest } = sent();
+    const of = rows.find((r) => r.code === "RM-01")!;
+    expect(rest).toEqual({ revision: 7, months: 6, shown: "“rm-01”" });
+    expect(new Set(keys.map(([n]) => n))).toEqual(new Set([of.n]));
+    expect(keys.map(([, i]) => inList(of.demand[i]!))).toEqual(demand);
+  });
+  it("T058: has the months of the one material that is open, and no button before its switch is on", async () => {
+    open("/plan?open=ZERO|KG");
+    await table("ZERO month by month");
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    await screen.findByText("6 rows written to Excel.");
+    expect(sent()).toMatchObject({ rows: [0, 1, 2, 3, 4, 5].map((i) => [rows.find((r) => r.code === "ZERO")!.n, i]), shown: "ZERO, KG" });
+    cleanup();
+    vi.stubEnv("VITE_ON", "plan");
+    open("/plan");
+    await table("Material Plan");
+    expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+  });
+});

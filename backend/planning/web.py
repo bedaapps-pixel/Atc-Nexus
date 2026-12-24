@@ -26,6 +26,8 @@ log = logging.getLogger("nexus.web")
 SIGN_IN_WINDOW = timedelta(minutes=15)
 TRIES_FOR_NAME = 5  # from one address
 TRIES_FOR_ADDRESS = 20  # then each name has one
+BODY_MOST = 128 * 1024  # enough for the rows of an Excel file of 20,000 materials
+LIST_MOST = settings.DATA_UPLOAD_MAX_MEMORY_SIZE  # where a row is named by more than a number
 UNREADABLE = "The request could not be read."
 
 
@@ -48,7 +50,7 @@ def call(
     open_to_all: bool = False,
     new_password: bool = False,
     publish: bool = False,
-    most: int = settings.DATA_UPLOAD_MAX_MEMORY_SIZE,
+    most: int = BODY_MOST,
 ):
     """Every address of the API goes through here. What is not said to be open asks for a sign-in.
 

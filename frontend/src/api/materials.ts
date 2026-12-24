@@ -208,6 +208,9 @@ export const shortages = (revision: number, months: number) => once<Shortages>(`
 
 export const materialsExcel = (revision: number, months: number, rows: number[], shown: string) =>
   download("/api/materials.xlsx", { revision, months, rows, shown }, "Nexus Material Explorer.xlsx");
+/** Of Material Plan. A row is a material in a month: its `n`, and which month of the period, from 0. */
+export const planExcel = (revision: number, months: number, rows: [number, number][], shown: string) =>
+  download("/api/plan.xlsx", { revision, months, rows, shown }, "Nexus Material Plan.xlsx");
 /** The same file under the name of its page. */
 export const shortagesExcel = (revision: number, months: number, rows: number[], shown: string) =>
   download("/api/shortages.xlsx", { revision, months, rows, shown }, "Nexus Shortage Analysis.xlsx");

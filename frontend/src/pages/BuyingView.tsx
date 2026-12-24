@@ -2,12 +2,13 @@ import { SlidersHorizontal } from "lucide-react";
 import { Badge, Button, Combobox, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, Select, SidePanel, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
-import { buying, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
+import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
-import { Bar, Code, Period, Top, Views, Waits, monthsOf, type PageProps } from "../parts";
+import { Bar, Code, Period, Top, Views, Waits, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
+import { isOn } from "../switches";
 import { useWholeColumns } from "../whole";
 import { MATERIALS, ORDERS } from "../words";
 import { ACTIONS, ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS } from "../words/buying";
@@ -25,6 +26,7 @@ const NONE = Object.fromEntries(FILTERS.map((f) => [f, null]));
 export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
   const toast = useToast();
+  const excel = useExcel(onStop);
   const small = useMedia("(max-width: 900px)");
   const view = useView();
   const tab = VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0];
@@ -108,6 +110,13 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     <Segmented label="Action" value={action ?? "all"} onChange={choose} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", icon: <span>{a ? ACTIONS[a].label : "All"} </span>, label: data ? format.number(count(a)) : "…" }))} />
   );
 
+  const write = () => {
+    const now = answer.old ? [] : groups.flatMap((g) => g.rows.map((r) => r.key));
+    const by = (data?.calls ?? []).find((c) => c.key === who);
+    const said = [tab.label, action && ACTIONS[action].label, who && (by ? nameOf(by) : labelOf(who)), origin && ORIGIN[origin].label, country, material && labelOf(material), text.trim() && `“${text.trim()}”`];
+    excel.write(now.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, now, said.filter(Boolean).join(", ")));
+  };
+
   const { open } = view;
   const call = open ? data?.calls.find((c) => c.key === open) : undefined;
   const about = open ? data?.materials.find((m) => keyOf(m) === open) : undefined;
@@ -131,6 +140,8 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
+          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
+          fault={excel.fault}
         />
       }
       table={
@@ -173,8 +184,10 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
 // ------------------------------------------------------------------ what can be chosen
 
 type Choice = { value: string; label: string };
+/** A key of a supplier or of a material that this plan does not have. */
+const labelOf = (key: string) => key.replace(/^(supplier|po|transfer):/, "").replace("|", ", ");
 /** What the address asks for stands in the list also when this plan does not have it: a filter that is on is seen. */
-const withChosen = (value: string, all: Choice[]): Choice[] => (!value || all.some((o) => o.value === value) ? all : [{ value, label: value.replace(/^(supplier|po|transfer):/, "").replace("|", ", ") }, ...all]);
+const withChosen = (value: string, all: Choice[]): Choice[] => (!value || all.some((o) => o.value === value) ? all : [{ value, label: labelOf(value) }, ...all]);
 /** Several can stand under “Supplier not named”: one for each purchase order. */
 const nameOf = (c: Call) => (c.key.startsWith("supplier:") ? c.supplier : `${c.supplier}, ${c.key.replace(/^(po|transfer):/, "")}`);
 /** Each country once, however it is written. `now`: the one that is chosen keeps its writing. */
