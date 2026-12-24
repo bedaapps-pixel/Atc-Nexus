@@ -119,7 +119,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
             on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
             filters={
               <>
-                <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
+                <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
                 <Select className="nx-pick" aria-label="What to do" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
                 <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
                 <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
