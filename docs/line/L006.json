@@ -59,6 +59,34 @@
       "at": "2026-12-24T16:15:47.298Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T17:02:27.523Z",
+      "do": "start",
+      "station": 6,
+      "why": "The second reviewer: a stopped container that a cut release left behind made the next good version be refused; and the last line did not say when something still answers"
+    },
+    {
+      "at": "2026-12-24T17:02:27.571Z",
+      "do": "pass",
+      "station": 6,
+      "note": "tidy also takes away stopped ones and keeps a leaving one only when nothing else is healthy; taking away and telling to leave are tried more than once; a change of tables waits 5 s for a lock, up to 5 times; the last line says Nexus answers but the release did not come to its end"
+    },
+    {
+      "at": "2026-12-24T17:02:27.783Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T17:02:27.834Z",
+      "do": "pass",
+      "station": 7,
+      "note": "try-release.sh whole: 31 lines ok in 2 minutes, among them cut off at every call for a good, a bad, an unbuilt and a newer version; spoilt copies of release.sh are noticed. try-gap.sh with real containers behind Traefik: 24,794 requests in three scenes, all answered; cut while the old one leaves and then nothing can be built: it answers; tables changed and not starting: data put back"
+    },
+    {
+      "at": "2026-12-24T17:02:28.279Z",
+      "do": "start",
+      "station": 8
     }
   ],
   "was": [
