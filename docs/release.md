@@ -1,6 +1,6 @@
 # The server, publishing, backup, the way back
 
-Not installed yet. It waits for the owner's yes to piece 1.
+The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس”.
 
 ## How a version comes to the server
 
@@ -18,23 +18,37 @@ Nothing reaches into the server: it asks, with a key that can only read this one
 
 ## Installing it, once
 
-On the server, as root, in a folder of its own. The Nexus before this one in `/opt/atc-nexus` is not touched.
+On the server, as root, in a folder of its own. The Nexus before this one in `/opt/atc-nexus` is only read: nothing in it is pulled, stopped, changed or removed.
 
 1. `ssh-keygen -t ed25519 -N '' -f /root/.ssh/nexus_read -C 'nexus: reads its repository'`. The **public** part goes to the repository, Settings, Deploy keys, without write access. The private part never leaves the server.
-2. `GIT_SSH_COMMAND='ssh -i /root/.ssh/nexus_read -o IdentitiesOnly=yes' git clone git@github.com:bedaapps-pixel/Atc-Nexus.git /opt/nexus`, then `git -C /opt/nexus config core.sshCommand 'ssh -i /root/.ssh/nexus_read -o IdentitiesOnly=yes'`.
-3. `cp .env.example .env`, fill it in there, `chmod 600 .env`. `COMPOSE_FILE` as in the example for a server with Coolify's Traefik.
-4. The backup key: `install -d -m 700 /etc/nexus` and `(umask 077; openssl rand -base64 32 >/etc/nexus/backup.key)`.
-5. `scripts/release.sh`, the first version. The branch `live` is there only after the first merge into `main` has passed its checks. When this first one fails, there is nothing to go back to: `docker compose down`, and the old Nexus answers as before.
-6. The owner's account keeps the password he has, and nobody sees it. In one line, with the names filled in and `-At` so that nothing but the password comes out:
-   `docker exec OLD_DB psql -U OLD_USER -d OLD_DATABASE -At -c "select password from accounts_user where username='NAME'" | docker compose exec -T app python manage.py account NAME --full-name "…" --may-publish --hashed`
-7. `scripts/server/install.sh`: the two clocks, for new versions and for the backup of the night. `--take-away` removes them.
-8. In the repository, the variable `NEXUS_DOMAIN`, so that the check `live` asks the site.
+2. `GIT_SSH_COMMAND='ssh -i /root/.ssh/nexus_read -o IdentitiesOnly=yes' git clone -b live git@github.com:bedaapps-pixel/Atc-Nexus.git /opt/nexus`, then `git -C /opt/nexus config core.sshCommand 'ssh -i /root/.ssh/nexus_read -o IdentitiesOnly=yes'`. The branch `live` is there after the first merge into `main` has passed its checks.
+3. A backup of the old one, with its own `scripts/backup.sh`.
+4. In `/opt/nexus`: `scripts/server/first-day.sh beside`. Makes the settings and the backup key, starts the first version where only the server reaches it (`127.0.0.1:8010`), and takes over the owner's account with the password it has. Nobody sees it.
+5. `scripts/server/first-day.sh plan`. The files of the plan that the old one uses, uploaded and published by an account of its own, `setup`, which is closed again. Prints the figures.
+6. `scripts/server/first-day.sh switch`. The new one takes the address, gives it back once, and takes it again. At each step the site itself is asked who answers. When something does not, the old one stays.
+7. `scripts/server/first-day.sh look`. Signs in at the address, opens the materials and their Excel, and prints the figures again.
+8. `scripts/server/install.sh`: the two clocks, for new versions and for the backup of the night. `--take-away` removes them.
+9. In the repository, the variable `NEXUS_DOMAIN`, so that the check `live` asks the site. Without it that check is green when the version was sent.
+
+Steps 4 to 7 were played once on another machine, on 24 December: the old Nexus as it stands on `main` before the merge, with the plant's files of 16 December, behind a Traefik 3.6. The old one came back, and the new one after it. The figures:
+
+| | Rows | Mark |
+|---|---|---|
+| Materials on the page, six months | 1669, of them short 396 | `ba317585c163c9ee64639f47d5c01b7a` |
+| material | 1669 | `b8228fda99edb63c85dca637a6a9dd34` |
+| order | 9231 | `ebbee50168d2f6d0d64d445f25d34243` |
+| need | 112841 | `182f2528feb1d76ce7324f19333a3b32` |
+| receipt | 1486 | `3ad1c595c2093f816fb7bb4cb456a39f` |
+| take | 25055 | `a51661681a63a4a05ab7aa90c4247253` |
+| finding | 1647 | `14668ef11f928a028ed9916959acab14` |
+
+The same marks on the server mean the same figures, to the last one. Its Excel of the short materials had no other cell than the one the owner was given on 23 December. With other files in the old one the marks are others, and that is no fault.
 
 Look at before: that Traefik's network is called `coolify` and its resolver `letsencrypt`; that Traefik does not trust `X-Forwarded-For` from anywhere, because the count of wrong passwords goes by that address; that there is room on the disk for two images; how long Traefik lets a request take to arrive (`respondingTimeouts.readTimeout` of its entry point, 60 seconds when nothing is said): five files of 31 MB need 21 Mbit/s for that.
 
 ## Beside the old Nexus, and in its place
 
-While the old one runs, the new one answers first (its rule has the higher priority). `scripts/server/install.sh --take-away` and `docker compose down` take the new one away, and the old one answers again; its data stays.
+While the old one runs, the new one answers first (its rule has the higher priority). `scripts/server/first-day.sh back` gives the address to the old one, and `switch` brings the new one again; the data of both stays. To take the new one away altogether: `scripts/server/install.sh --take-away`, then `docker compose down`.
 
 The old one is switched off when the owner says so, not by a release:
 
@@ -59,6 +73,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | A backup now | `scripts/backup.sh`, prints where it is |
 | Bring one back | `scripts/restore.sh FILE --yes`. What is there now is backed up first |
 | Go back a version | Revert the commit on `main`. It comes like any other version |
+| The old one is wanted back at once | `scripts/server/install.sh --take-away; scripts/server/first-day.sh back` |
 | An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close` |
 
 ## Tried, and not
