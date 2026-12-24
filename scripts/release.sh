@@ -184,11 +184,21 @@ leave_it() {
   exit 1
 }
 
+# Whether visitors are sent to one that is well, whatever its version.
+somebody() {
+  local each
+  for each in $(serving); do [ "$(health "$each")" != healthy ] || return 0; done
+  return 1
+}
 room() { [ "$(free)" -ge "${NEXUS_ROOM_MB:-4000}" ]; }
 
 main() {
-  # Killed while git was changing the files: some are of the one version and some of the other, and git refuses to go on.
-  if [ -e .git/index.lock ] && [ "$(free)" -ge 200 ]; then rm -f .git/index.lock; git reset --quiet --hard; fi
+  # Killed while git was changing the files: some are of the one version and some of the other, one may be missing, and a
+  # lock that nobody holds any more keeps git from going on.
+  if [ "$(free)" -ge 200 ]; then
+    rm -f .git/index.lock .git/HEAD.lock
+    git diff --quiet HEAD || git reset --quiet --hard
+  fi
   git fetch --quiet origin +live:refs/remotes/origin/live
   NEW=$(git rev-parse --short=12 origin/live)
   OLD=$(version)
@@ -226,14 +236,17 @@ main() {
     # Tried often enough, or known to be bad. Only the way back did not come to its end: no backup and no image for that.
     echo "$NEW" >.git/nexus-tried || true
     files_of "$OLD" && start "$OLD" && remember "$OLD" && rm -f .git/nexus-begun && say "$OLD is back." && exit 1
-    for each in $(serving); do
-      [ "$(health "$each")" != healthy ] || { say "Nexus answers ($(image_of "$each")), but $OLD is not whole yet. The next minute tries again."; exit 1; }
-    done
+    if somebody; then say "Nexus answers, but $OLD is not whole yet. The next minute tries again."; exit 1; fi
     say "NEXUS IS DOWN. $OLD did not start. The next minute tries again. The newest backup is the last one in the folder of the backups."
     exit 2
   fi
   if ! room; then
     say "There is less than ${NEXUS_ROOM_MB:-4000} MB of room, so nothing was changed."
+    # Cut off when nobody was there to answer. The version before has its image still, so it needs no room.
+    if [ -n "$OLD" ] && ! somebody; then
+      files_of "$OLD" || true
+      if start "$OLD"; then say "$OLD answers again."; else say "NEXUS IS DOWN, and there is no room to put it right."; exit 2; fi
+    fi
     exit 1
   fi
   if [ -n "$OLD" ] && [ -z "$BACKUP" ]; then
