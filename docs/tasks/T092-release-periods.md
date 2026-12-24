@@ -1,0 +1,31 @@
+# T092 · Release 1 of piece 3: periods
+State: planned. After: T081. Feature: P040, P041. Rules: none of its own. Batch: 3.
+Release: 1. Book: The lines of the tasks it holds.
+
+## What
+Materials by half month and week: switched on, after it was tried whole.
+
+## Why now
+One part at a time, as in piece 2.
+
+## How
+The switch of T059 becomes on. Before it: every test, the whole road on a temporary copy with the made-up plant, and with the plant's own files where the calculation or Materials is touched, then that copy is wiped; a reader who built none of it, by S01 to S24; the version to go back to, written down and tried with `scripts/try-back.sh`.
+
+## Done when
+- Every task it names is done, and every test of the application passes.
+- It waits for no other part of piece 3 and may go out while piece 2 is still being built.
+- The version before opens again on the new tables.
+- After the merge: the release ended and the site answers. Nothing else is looked at there.
+
+## Test
+- `scripts/try-release.sh`, `scripts/try-back.sh`; the rows of piece 3 in `docs/tests.md`, signed by the reader.
+
+## Checked by
+nobody yet
+
+## Questions
+None.
+
+## Built
+
+## Review

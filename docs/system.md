@@ -40,6 +40,23 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R032 | A reason stays with the number of its order over later uploads. Whoever may publish writes it; the other sees who wrote what and when (p21, p22) | “Waits for a machine”, written on Monday, stands there after Thursday's upload | assumed |
 | R033 | While the figures of a material differ, an order that R008 touches, or that is late or not covered with this material, is to check, and neither the order nor Buying nor Today says buy or bring forward. A late delivery is still asked about. What nothing covers stays in sight (C43, A46, p14) | Delivery 10, stock report 8; A needs 10, B 5: both to check, and not “buy 5”. Delivery 10 in time, report 12: on its way | assumed |
 
+### The rules of piece 3
+
+| No. | Rule | Example | State |
+|---|---|---|---|
+| R040 | Half months are 1 to 15 and 16 to the end; weeks 1 to 7, 8 to 14, 15 to 21, 22 to the end. The need stands on its Start, a delivery on the day it can be used. A late delivery stands in no half month or week: it is added once after the last one of the month of the files (C20, C24, p11) | Usable 51, needed 51 in December, 18 late: 0 at the end of the last week, 18 after “no date yet” | agreed, 17 December 2026 |
+| R041 | A range that begins later carries in the balance before it, also below 0. Nothing is given out again (p11, p20) | December ends at −5,880.41: January begins with it | agreed, 17 December 2026 |
+| R042 | An excluded material raises no alert, holds no order and asks for no purchase. Its need, stock, deliveries, shares and balances stay (C42) | Only the excluded bolt is short: Ready Now, “1 material left out” | agreed, 17 December 2026 |
+| R043 | An order whose materials are all excluded is “No material lines”, with their number (p12) | 2 of 2 left out | agreed, 17 December 2026 |
+| R044 | The list holds full codes that somebody ticked, one list for all. A new code is never added by itself (C41) | FB-1700 comes with the next files: it counts, and the page says it begins like two that are left out | agreed, 17 December 2026 |
+| R045 | An open MO and an open PCON with the same sales line and the same product may be one need. Both count in full until it is proven (C7, p13) | 10 and 10: 20 (A13) | agreed, 24 December 2026, as the book has it |
+| R046 | A deduction names its upload, the row that keeps, the row that is reduced, a quantity above 0 and the proof. Same code and unit; no row with itself, no chain, no two for the same rows; together no more than either row has. It is taken off before stock is given out, and belongs to that upload alone (p13, p23) | 10 and 6, 4 proven: 12 (A14) | agreed, 24 December 2026, as the book has it; who approves waits for the owner |
+| R047 | A kept view holds columns, order, filters, groups and periods, never rows or a plan. It is personal (p19) | “For the Sunday call”, made on Monday, shows Thursday's plan | agreed, 17 December 2026 |
+| R048 | A report has no figure of its own: each is read where its page reads it (C5) | To buy 46 PC on Buying and in the report | agreed, 17 December 2026 |
+| R049 | The fixed rules can be read and not changed (p21, p22) | The 25th comes from the calculation | agreed, 17 December 2026 |
+
+Piece 3 leaves the specification in one thing decided before: three reports instead of eight; what the other five hold stands on the pages Materials, Orders and Buying with their Excel files (the owner, 23 December).
+
 ### Where piece 2 leaves the specification
 
 On 24 December the owner said to go as the book says, in six open points and in general; what the owner had decided before stays. For this piece: the words of C24, “Overdue Incoming — Delivery Date Unconfirmed”, wherever an order or a delivery hangs on it; the readiness chart by product group; the green Excel button in one place; the sheets “Data” and “Report Notes”; an older day refused without exception (T073); every late delivery asked about (R027). The view and the step are called “Date unconfirmed” for short. What is marked twice between MO and PCON is piece 3.
@@ -77,6 +94,10 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D014 | Plans published before get their steps from the files kept with them, by the worker, after the release | Nobody uploads again, and D004 holds: no figure of theirs changes but the state that R021 and R022 put right | Leaving them without steps; a step in the migration, during which nobody could work | Assumed, piece 2 |
 | D015 | Reasons and marks belong to no plan | They have to outlive the next upload. They hold no figure and change none | Writing them into the plan: gone with it | Assumed, piece 2 |
 | D016 | The pages go out one by one, each behind a switch until its release | Finished work is not kept waiting, and nobody sees half a page | One release at the end | The owner: as fast as possible, without faults |
+| D017 | Other periods are added up when they are asked for, from the stored needs and deliveries | Twelve months by week for every material would be 52 more figures each, and few are read | Storing them with the plan | Assumed, piece 3 |
+| D018 | When the list of excluded materials changes, the worker judges the kept plans again; the revision stays and `Site.exclusions` grows | No quantity changes, so nobody's preview is refused; and no page works the judgement out by itself | Judging on every request: slow, and each page could differ | Assumed, piece 3 |
+| D019 | A deduction works the plan in use out again from its own files, and the revision grows | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Assumed, piece 3 |
+| D020 | A deduction ends with its upload; the next one offers it to be confirmed again | The specification ties it to one upload, and the rows may have changed | Carrying it on by itself: a need could vanish unseen | Assumed, piece 3 |
 
 ## The parts
 

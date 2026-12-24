@@ -212,3 +212,15 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
 | A14, A47, A48, A49, I06, I09 | piece 3 | |
 | I07 | piece 4 | |
+
+## The scenarios for piece 3
+
+| Scenario | Task | Where |
+|---|---|---|
+| C20, A26, A27, A44, I09 | T080, T081 | The ledger, the page and the file |
+| A47, A48, A49, I06 | T083, T084 | The judgement and the list |
+| A13, A14, C7 | T085, T086 | Pairs and deductions |
+| I05 by product, country, supplier; A40, A53 | T089 | The reports |
+| p19, kept views | T088, T090 | Two computers, one name |
+
+By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with Orders and Buying before and after; one pair taken off and undone; each report opened in Excel by a person.

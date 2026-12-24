@@ -59,6 +59,24 @@ Planned on 24 December 2026, waits for the owner's yes. Drawings: `design.md`. T
 
 The tasks look after the promises both ways: each line has a task that names it, and T071 holds the whole against them.
 
+## Piece 3: periods, left out, written twice, reports
+
+Planned on 24 December 2026, waits for the owner's yes. Drawings: `design.md`. Tasks T080 to T096. Four releases: periods; materials left out; written twice; reports with kept views and the rules.
+
+| No. | A person can | For whom | Rules | Done when | State |
+|---|---|---|---|---|---|
+| P040 | See the balance of a material by half month and by week | Planner | R040 | The last balance of a month is the same in all three (I09) | agreed, 23 December 2026 |
+| P041 | Choose the first month and how many | Planner | R041 | From a later month on, what was left or missing is carried in; no figure changes (p11, p20) | agreed, 23 December 2026 |
+| P042 | Leave materials out of the alerts, for everybody, by code, the beginning of a code or category | Whoever may publish | R042, R044 | It says who, when and why; a new code is not left out by itself (A48) | agreed, 23 December 2026 |
+| P043 | See what is left out wherever it changes a judgement, and take it back in | Everyone; taking back: whoever may publish | R042, R043 | Every quantity is the same before, between and after (A49, I06) | agreed, 23 December 2026 |
+| P044 | See which needs may be written in an order and in a reservation | Planner | R045 | A pair changes no figure (A13) | agreed, 24 December 2026, as the book has it |
+| P045 | Take off what is proven to be written twice, after seeing what it changes | Waits for the owner: who | R046 | 10 and 6 with 4 proven: 12 (A14) | agreed, 24 December 2026; who approves: waits for the owner |
+| P046 | Undo it, and see on each figure that something was taken off | As P045 | R046 | Every figure as before, line by line | assumed |
+| P047 | Keep a view by name, and find it on another computer | Everyone, each their own | R047 | It opens on the newest plan (p19) | agreed, 23 December 2026 |
+| P048 | Send one of three reports: to buy, late from suppliers, readiness of orders | Everyone | R048 | Each figure is the one of its page | agreed, 23 December 2026 |
+| P049 | Group and filter a report, and get in Excel what stands on the page | Everyone | R048 | The same rows, columns and order | agreed, 23 December 2026 |
+| P050 | Read the fixed rules and what the words mean | Everyone | R049 | The figures come from the calculation itself | agreed, 23 December 2026 |
+
 ## Later pieces
 
 What he asked for or agreed to that is not in piece 1. Whoever plans a piece takes its lines from here; none is dropped without telling him.

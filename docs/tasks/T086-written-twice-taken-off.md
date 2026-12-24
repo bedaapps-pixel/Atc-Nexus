@@ -1,0 +1,37 @@
+# T086 · One need written twice: taken off with proof
+State: planned. After: T085. Feature: P045, P046. Rules: R046. Batch: 3.
+Release: 3. Book: C6, C7, A13, A14; p13, p23, p42.
+
+## What
+A quantity that is proven to be written twice is taken off the row that is reduced, once, and the plan is worked out again.
+
+## Why now
+It changes what is bought. So it needs proof, a person, a look before, and a way back.
+
+## How
+`engine/allocate.py` takes the deductions as an input: the need of the reduced row is its quantity less what is taken off, before stock is given out; the quantity of the file is kept beside it. The look before works out only the materials that are touched, as D013. After the yes the worker works out the plan in use from its own files with its deductions, in one transaction, and the revision grows by one, so older pages and exports are refused (I02). New files start without deductions: those of the plan before are shown as “confirm again” when both rows are the same as before.
+
+## Calls
+`POST /api/pairs/look {revision, pair, off: [{keep, reduce, qty}]}` → what changes: purchases, balances, states of orders. `POST /api/pairs/approve {revision, pair, off, proof}` · `POST /api/pairs/both` · `POST /api/pairs/undo`. 403 without the right to approve, 409 `stale`, 409 `changed`, 400 with the row that does not fit.
+
+## Done when
+- 10 and 6 with 4 proven, stock 10: needed 16 becomes 12, buy 6 becomes 2, balance −6 becomes −2. All 6 proven: needed 10, buy 0 (A14).
+- Refused, each with its sentence: no proof; 0 or less; another code or unit; a row with itself; a row that is reduced and keeps for another (a chain); the same two rows twice; together more than the row had; together more than the row that keeps has.
+- What the look before says is what comes out after the yes, for every material and order it names.
+- Undo brings back every figure of the plan before, line by line.
+- Two people at once: the second is told and nothing is taken off twice.
+- Going back to an older plan brings that plan with its own deductions.
+- The panel of the material says “4 taken off, written twice”, with the two orders, the proof and who approved it; the Excel files say it in Report Notes.
+
+## Test
+- `test_t086_…` in `backend/tests/test_pairs.py`, with the figures of A13 and A14 and a sum over the whole sample: needed + taken off = the files.
+
+## Checked by
+nobody yet
+
+## Questions
+Who may approve waits for the owner: the specification does not say.
+
+## Built
+
+## Review

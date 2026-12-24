@@ -1,0 +1,35 @@
+# T082 · The tables of piece 3
+State: planned. After: T052. Feature: P042, P044, P047. Rules: R042, R045, R047. Batch: 3.
+Release: none. Book: C41, C42, A48, I06; p13, p23.
+
+## What
+Where the excluded materials, the pairs that were looked at, the deductions and the kept views live.
+
+## Why now
+None of it belongs to an upload except the deductions, and those have to be in the plan they changed.
+
+## How
+One step in the database that only adds. Drawing in `docs/system.md`.
+- `Excluded`: code, unit, why, by, at, version. One list for all (C41). `Site.exclusions` grows with each change.
+- `Pair`: batch, sales line, product, order, reservation, decision (`look`, `both`, `off`), by, at, version.
+- `Deduction`: batch, pair, row that keeps, row that is reduced, quantity, proof, by, at. The database holds: quantity above 0, the two rows differ, one deduction for the same two rows.
+- `KeptView`: user, page, name, state, at. The state is checked against the columns of the page when it is read.
+- `Order`: `judged` (the state of `Site.exclusions` its state and step were worked out with), `left_out` (how many of its materials are excluded).
+
+## Done when
+- Going back to an older plan, dropping an upload and cleaning up leave the excluded materials, the kept views and the history as they are.
+- A plan that is deleted takes its pairs and deductions with it.
+- The version before this one works on the new tables (`scripts/try-back.sh`), and this one again after it.
+
+## Test
+- `test_t082_…` in the new file `backend/tests/test_piece3_store.py`.
+
+## Checked by
+nobody yet
+
+## Questions
+None.
+
+## Built
+
+## Review

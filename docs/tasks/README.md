@@ -100,3 +100,38 @@ No two tasks of one row write the same file. Each answer of the server has its �
 | 5 | T058, T066 | **Release 4** (T071): Excel, material that changes hands, search |
 
 “After” says what a task needs to be finished; a page may be begun as soon as T059 is there. A task that is merged before its release changes nothing that anyone sees: what is not released is off (T059). T072 and T073 are seen at once, and each is tried as a release. The three reports of piece 3 read the same answers (T052) and hold up none of these.
+
+# The tasks of piece 3
+
+Planned on 24 December 2026, waits for the owner's yes. Written so that it can be built beside piece 2 where the files differ.
+
+| Task | What it is | After | Release | Specification | State |
+|---|---|---|---|---|---|
+| [T080](T080-periods-in-the-ledger.md) | Half months, weeks and a later first month in the ledger | none | 1 | C5, C20, C24, C37, A26, A27, A44, I09; p11, p17, p20 | planned |
+| [T081](T081-periods-on-materials.md) | Materials by half month and week, and a range of one's own | T080, T059, T072 | 1 | C20, C46, A44, I05, I09; p11, p17, p20 | planned |
+| [T082](T082-tables-of-piece-3.md) | The tables of piece 3 | T052 | none | C41, C42, A48, I06; p13, p23 | planned |
+| [T083](T083-left-out-in-the-judgement.md) | Excluded materials in the judgement | T082 | 2 | C40, C41, C42, A47, A48, A49, I06; p12, p13 | planned |
+| [T084](T084-left-out-page.md) | Settings: materials left out | T083, T059 | 2 | C41, A48, I08; p13 (Global exclusions), p21 | planned |
+| [T085](T085-written-twice-found.md) | One need written in an order and in a reservation: found | T082 | 3 | C2, C7, A11, A12, A13; p13 (Proven overlap) | planned |
+| [T086](T086-written-twice-taken-off.md) | One need written twice: taken off with proof | T085 | 3 | C6, C7, A13, A14; p13, p23, p42 | planned |
+| [T087](T087-written-twice-page.md) | Data: written twice? | T086, T059 | 3 | p13, p18; I08 | planned |
+| [T088](T088-kept-views.md) | Kept views | T082, T059 | 4 | p3, p19, p23 | planned |
+| [T089](T089-three-reports.md) | The three reports, from the server | T053, T055, T058, T083, T080 | 4 | C5, C32, C42, C46, A9, A40, I05; p14, p19 (mo, overdue, purchase), p20 | planned |
+| [T090](T090-reports-page.md) | The Reports page | T088, T089 | 4 | p18 (visual contract), p19; I10 | planned |
+| [T091](T091-rules-page.md) | How Nexus counts | T084 | 4 | C1 to C47 in words; p22 (Settings boundaries) | planned |
+| [T092](T092-release-periods.md) | Release 1 of piece 3: periods | T081 | 1 | The lines of the tasks it holds | planned |
+| [T093](T093-release-left-out.md) | Release 2 of piece 3: materials left out | T084, T068, T069 | 2 | The lines of the tasks it holds | planned |
+| [T094](T094-release-written-twice.md) | Release 3 of piece 3: written twice | T087 | 3 | The lines of the tasks it holds | planned |
+| [T095](T095-release-reports.md) | Release 4 of piece 3: reports, kept views, rules | T090, T091, T071 | 4 | The lines of the tasks it holds | planned |
+| [T096](T096-piece-3-whole.md) | Piece 3 as a whole, and its papers | T092, T093, T094, T095 | 4 | Every line named in T080 to T091; p24, p40 | planned |
+
+## What can be built side by side
+
+| Step | Side by side | Then |
+|---|---|---|
+| 1 | T080 (ledger), beside T050 of piece 2 | |
+| 2 | T081, as soon as T059 and T072 are there; T082 after T052 | **Release 1: periods** (T092), without waiting for piece 2 |
+| 3 | T083 and T085 (one judges, one finds: other files); T088 | |
+| 4 | T084, T086 | **Release 2: left out** (T093), after the Orders and Buying pages |
+| 5 | T087, T089, T091 | **Release 3: written twice** (T094) |
+| 6 | T090 | **Release 4: reports, kept views, rules** (T095), then T096 |

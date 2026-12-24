@@ -22,10 +22,10 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A021 | Ready orders whose start has passed: ask the reason | 2026-12-23 | P029 |
 | A022 | Six open points as the book has them, to the letter: words of C24, readiness chart, green Excel button in one place, names of the two sheets | 2026-12-24 | P035, P036 |
 | A023 | The same: an upload with an older day is refused, the same files too | 2026-12-24 | P037 |
-| A024 | The same: one need in MO and PCON is marked, and deducted only with proof | 2026-12-24 | later: piece 3, with the question who approves |
+| A024 | The same: one need in MO and PCON is marked, and deducted only with proof | 2026-12-24 | P044, P045 |
 | A025 | Where the book gives an answer, go by it without asking | 2026-12-24 | P026 |
 | A016 | Seven pages in the order of the day: Data, Materials, Today, Orders, Buying and suppliers, Reports, Follow-up | 2026-12-23 | P034 |
-| A017 | The three reports: what to buy, late from suppliers, readiness of orders | 2026-12-23 | later: piece 3 |
-| A018 | Excluded materials, the order written twice, the rules to read, half-month and week, kept views | 2026-12-23 | later: piece 3 |
+| A017 | The three reports: what to buy, late from suppliers, readiness of orders | 2026-12-23 | P048 |
+| A018 | Excluded materials, the order written twice, the rules to read, half-month and week, kept views | 2026-12-23 | P040 to P050 |
 | A019 | Follow-up of tasks by a team | 2026-12-19 | later: piece 4, when someone besides the owner uses it |
 | A020 | The renewal of the merge check, once, at the end | 2026-12-24 | later: on the coordinator's word |

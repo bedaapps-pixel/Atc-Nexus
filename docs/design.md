@@ -124,6 +124,20 @@ The pictures leave out what the tasks add: the view On its way and No material u
 | Say why ten ready orders did not start | not possible | 12: Start, ten ticks or one for all, the reason |
 | Hand over the first material to buy | not measured | 3: Buy, the material, Copy |
 
+## Piece 3
+
+| Page | Question | Picture |
+|---|---|---|
+| Materials by week, by half month from a later month | In which week is it missing? | `docs/shots/plan-3/01-weeks.png`, `02-half-months.png`, phone `10-phone-weeks.png` |
+| Data, Written twice? | Is this one need, and what changes if I take it off? | `03-written-twice.png` |
+| Reports | What do I send, and to whom? | `04-report-to-buy.png`, `05-report-late.png`, `06-report-readiness.png`, phone `09-phone-report.png` |
+| Settings, Materials left out | What should Nexus not warn me about? | `07-left-out.png` |
+| Settings, How Nexus counts | How was this figure made? | `08-rules.png` |
+
+Settings stands in the menu below the pages of the day. “Written twice?” is a view of Data because it is a question about the files. Balance by week is a choice on Materials and no page of its own: the same rows, cut finer.
+
+What it costs in presses: a kept report to Excel 2 (view, Export); leaving a material out 3 from its panel (Leave out, why, save); taking off 3 after the proof is written (pair, proof, approve).
+
 ## The words of piece 2
 
 | Word | Means |
