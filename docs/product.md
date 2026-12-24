@@ -27,7 +27,7 @@ The plan the owner said yes to on 23 December 2026 has four pieces. Each line be
 | P17 | The words of the pages in one place, so that Arabic can be added | **In part.** States, actions, faults and findings are in `words.ts`; the sentences stand in the pages. Before the first Arabic page |
 | P18 | Two or three drawings of the page before it is built | **Not kept before building.** He saw the page itself with his own figures and three looks, and chose the first, Hadi’s, on 23 December |
 | P19 | Pictures with his own figures, then one question: publish? | A preview he can press, private to him, since the figures are the plant's. The question comes after it |
-| P15 | Releases itself when a finished piece is merged (since 24 December without waiting for the owner, `hadi.md`), and can go back | `release.md` |
+| P15 | Releases itself when a finished piece is merged (decided on 24 December without waiting for the owner, `hadi.md`; not yet so, `release.md`), and can go back | `release.md` |
 
 The words of the pages are English, as in the specification.
 

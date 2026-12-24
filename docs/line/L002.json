@@ -51,6 +51,19 @@
       "id": "L002-D2",
       "kind": "permission",
       "what": "hadi-gate from Hadi 0.17.0 in the place of 0.16.0: its three files under .github. New in it: the check lets the code go back to any earlier commit of main with no review and no yes, also where that takes back a permission, an agreed rule or a deletion the owner had said yes to. The data does not go back. Who may say yes, and what the check may do on GitHub, stay as they are"
+    },
+    {
+      "at": "2026-12-24T10:57:10.180Z",
+      "do": "withdraw",
+      "id": "L002-D2",
+      "why": "It said that who may say yes stays as it is, and the plan of large work now needs the owner's own yes"
+    },
+    {
+      "at": "2026-12-24T10:57:10.238Z",
+      "do": "decide",
+      "id": "L002-D3",
+      "kind": "permission",
+      "what": "hadi-gate from Hadi 0.17.0 in the place of 0.16.0: its three files under .github. Looser: the check lets the code go back to an earlier commit of main with no review and no yes, also where that takes back a permission, an agreed rule or a deletion the owner had said yes to. The data does not go back. Stricter: the plan of large work needs the owner's own yes, and asks and pages need better proof. Whose yes counts, and what the check may do on GitHub, stay as they are"
     }
   ]
 }
