@@ -123,7 +123,7 @@ export function canStart(o: OrderHead, day: (iso: string) => string, days: (n: n
 
 /** What a filter of the address is called on its control. */
 export const FILTER = {
-  search: "Order, product, SEC, material",
+  search: "Order, product, material",
   start: "Any start",
   noStart: "No start date",
   held: "Held by anything",

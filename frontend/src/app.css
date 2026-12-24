@@ -107,6 +107,10 @@ body {
 .hd-panel .hd-table :is(th, td)[data-kind="number"] {
   padding-inline: 4px;
 }
+.hd-panel .hd-table .hd-status {
+  white-space: normal;
+  text-align: start;
+}
 /* Moving and hiding the few columns of such a table has no room here: its headings have. */
 .hd-panel .hd-th-menu {
   display: none;
@@ -243,11 +247,11 @@ body {
   padding-inline-end: var(--hd-gutter);
 }
 /* A head names its figure over its month. Sorting stands on it; its menu has no room, and nothing but the same in it. */
-:is(.nx-tight, .nx-plain, .hd-panel) thead .hd-clip {
+:is(.nx-list, .hd-panel) thead .hd-clip {
   white-space: normal;
   line-height: 1.35;
 }
-:is(.nx-tight, .nx-plain) thead :not([data-kind="number"]) > .hd-th .hd-clip {
+.nx-list thead :not([data-kind="number"]) > .hd-th .hd-clip {
   text-align: start;
 }
 
@@ -387,6 +391,9 @@ body {
 .nx-groups tbody :is(th, td) {
   block-size: auto;
   min-block-size: var(--hd-row);
+}
+.nx-groups td[data-kind="date"] {
+  white-space: normal; /* two lines in wide letters, rather than half a year */
 }
 .nx-groups tbody:last-child {
   border-block-end: 1px solid var(--hd-border);
