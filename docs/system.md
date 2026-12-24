@@ -144,6 +144,9 @@ flowchart TB
   views --> store["store: writes the results, reads what a page shows"]
   views -- "are the steps there" --> steps["steps: what each order waits for: writes it, counts it for every page"]
   store --> steps
+  web --> buying["buying: whom to call, what to buy, what quality holds, and the words that are sent"]
+  buying -- "counts" --> steps
+  buying -- "quantities" --> store
   jobs -- "plans without steps" --> steps
   steps --> calc
   steps --> db
@@ -178,7 +181,7 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel file
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_buying (suppliers, what to buy, quality hold), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/, words.ts, api.ts (everything that is asked of the server)
 frontend/vendor/     hadi-ui, as it was taken in
@@ -367,7 +370,7 @@ erDiagram
 
 `Idle` keeps what is in stock and no open order asks for in that unit. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these three ties, so that the version before this one, which does not know the tables, can still delete a plan. The clean-up takes away what it leaves behind. New columns have their default in the database, so that it can still write a plan. `Note` belongs to no batch and is never deleted; there is one for each kind and order or supplier. Nothing writes one yet (T057).
 
-**From the waits to a page.** Every page counts with `answers(batch, months)` in `planning/steps.py`: for each key who waits, whom it frees, which deliveries are to be asked about and for which of them somebody waits. Each late delivery that counts is in it, also when nobody waits for it, when its material has a fault, or when no order asks for it (R027).
+**From the waits to a page.** Every page counts with `answers(batch, months)` in `planning/steps.py`: for each key who waits (and who of them with a component of their own, not only of a part), whom it frees, which deliveries are to be asked about and for which of them somebody waits. Each late delivery that counts is in it, also when nobody waits for it, when its material has a fault, or when no order asks for it (R027).
 
 **A plan without steps.** `Batch.rules` is the version of the calculation. The worker looks for published plans whose version is older, or that have an order without a step, when no upload waits: the one in use first, one plan in one transaction, 6 to 7 seconds each at the size of the plant. `/api/revision` says `steps`: `ready`, `pending` or `never`; it is left out while there is no plan. The figures of the plan have to come out the same: material, order and shares are compared in the database, and if one differs no step is written. Such a plan, and one whose files cannot be read, gets −1 (`never`) and is not tried again. After a stop in the middle it is tried again, three times in all.
 

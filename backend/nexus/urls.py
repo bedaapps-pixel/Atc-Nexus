@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from planning import views
+from planning import buying, views
 
 urlpatterns = [
     path("api/me", views.me),
@@ -17,6 +17,9 @@ urlpatterns = [
     path("api/materials", views.materials),
     path("api/materials.xlsx", views.materials_excel),
     path("api/materials/<int:n>", views.material),
+    path("api/buying", buying.buying),
+    path("api/buying/supplier", buying.supplier),
+    path("api/buying/material/<int:n>", buying.to_buy),
     path("api/health", views.health),
     re_path(r"^api/(?P<rest>.*)$", views.unknown),
     re_path(r"^.*$", views.page),

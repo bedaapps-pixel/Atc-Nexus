@@ -119,19 +119,25 @@ class Answer:
     supplier: str = ""  # empty: the file does not name one, or it is no supplier who answers
     material_n: int | None = None  # what has to be bought or checked
     orders: dict[int, date | None] = field(default_factory=dict)  # who waits for it, and the Start of each
+    own: set[int] = field(default_factory=set)  # those of them that wait with a component of their own, not of a part
     frees: set[int] = field(default_factory=set)  # those of them that nothing else holds (R024)
     deliveries: set[int] = field(default_factory=set)  # to ask about: every late one, and those to bring forward (R027)
     waited: set[int] = field(default_factory=set)  # those of them that orders wait for
 
 
+def in_period(batch: Batch, months: int) -> QuerySet[Order]:
+    """The orders of these months: those that start before their end, and those without a start."""
+    until = next_month(months_from(batch.cutoff, months)[-1])
+    return Order.objects.filter(batch=batch).filter(Q(start=None) | Q(start__lt=until))
+
+
 def answers(batch: Batch, months: int) -> dict[str, Answer]:
-    """By key, for the orders of these months: those that start before their end, and those without a start.
+    """By key, for the orders of these months (`in_period`).
 
     A late delivery has no day, so it is in every period, also when nobody waits for it. A fault in the files is among
     the answers and frees nothing: a page that does not want it leaves out the kinds `check` and `start`.
     """
-    until = next_month(months_from(batch.cutoff, months)[-1])
-    orders = Order.objects.filter(batch=batch).filter(Q(start=None) | Q(start__lt=until)).exclude(held=0)
+    orders = in_period(batch, months).exclude(held=0)
     shown = {n: (start, alone) for n, start, alone in orders.values_list("n", "start", "alone")}
     out: dict[str, Answer] = {}
     for r in Receipt.objects.filter(batch=batch, overdue=True, counted=True).only("n", "supplier", "po", "ref"):
@@ -139,8 +145,8 @@ def answers(batch: Batch, months: int) -> dict[str, Answer]:
         a.kinds.add(Kind.CONFIRM.value)
         a.deliveries.add(r.n)
     rows = Wait.objects.filter(batch=batch).order_by("n")
-    for order, kind, key, supplier, material, receipt in rows.values_list(
-        "order_n", "kind", "key", "supplier", "material_n", "receipt_n"
+    for order, via, kind, key, supplier, material, receipt in rows.values_list(
+        "order_n", "via_n", "kind", "key", "supplier", "material_n", "receipt_n"
     ):
         if order not in shown:
             continue
@@ -148,6 +154,8 @@ def answers(batch: Batch, months: int) -> dict[str, Answer]:
         a.kinds.add(kind)
         start, only = shown[order]
         a.orders[order] = start
+        if via == order:
+            a.own.add(order)
         if only == key:
             a.frees.add(order)
         if receipt is None:
