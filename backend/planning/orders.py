@@ -16,6 +16,7 @@ from engine.steps import Kind, still_needed
 
 from . import notes, steps
 from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
+from .search import LEAST, fold, wanted
 from .store import number
 from .web import call, months_of, with_steps
 
@@ -160,12 +161,20 @@ def asks_for_zero(batch: Batch, none: Collection[int]) -> set[int]:
 # ------------------------------------------------------------------ the search by component
 
 
-def asking(batch: Batch, code: str) -> set[int]:
-    """The orders that ask for this code, in whatever unit, and those they make a part for (p18). Blanks at the ends
-    and capitals do not matter. What an order without a Start asks for is not kept with the plan: `_not_searched`."""
-    materials = Material.objects.filter(batch=batch, code__iexact=code).values("n")
+def asking(batch: Batch, text: str) -> set[int]:
+    """The orders that ask for a component with this in its code, in whatever unit, and those they make a part for
+    (p18). One letter alone is looked for as a whole code. What an order without a Start asks for is not kept with the
+    plan: `_not_searched`."""
+    whole, words = fold(text.strip()), wanted(text)
+
+    def fits(code: str) -> bool:
+        return words(code) if len(whole) >= LEAST else fold(code) == whole
+
+    materials = Material.objects.filter(batch=batch).values_list("n", "code")
+    materials = [n for n, code in materials if fits(code)]
     out = set(Need.objects.filter(batch=batch, material_n__in=materials, qty__gt=0).values_list("order_n", flat=True))
-    unread = Finding.objects.filter(batch=batch, kind__in=UNREAD, code__iexact=code).values("ref")
+    unread = Finding.objects.filter(batch=batch, kind__in=UNREAD).exclude(code="").values_list("ref", "code")
+    unread = {ref for ref, code in unread if fits(code)}
     out |= set(Order.objects.filter(batch=batch, ref__in=unread, start__isnull=False).values_list("n", flat=True))
     return above(out, Part.objects.filter(batch=batch).values_list("parent_n", "child_n"))
 

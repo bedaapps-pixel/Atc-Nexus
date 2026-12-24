@@ -361,7 +361,9 @@ def test_p18_the_search_by_component_finds_the_orders_that_ask_for_it_also_throu
     assert (found["states"]["data"], found["unconfirmed"], sum(found["states"].values())) == (3, 3, 3)
     assert set(listed(c, "material=RM-01")) == {"P/MO/4"}
     assert set(listed(c, "material=%20steel%20")) == {"P/MO/1", "P/MO/2", "P/MO/3"}
-    assert ask(c, "material=STEE")["rows"] == ask(c, "material=%3Cb%3E")["rows"] == []
+    # A part of the code is enough, in any letters; one letter alone is a whole code, and here nobody's.
+    assert ask(c, "material=tee")["rows"] == found["rows"]
+    assert ask(c, "material=S")["rows"] == ask(c, "material=%3Cb%3E")["rows"] == []
     # A9, A39: looking at a part of the list gives nothing out again.
     assert all(everything[r["ref"]] == r for r in found["rows"])
     assert ask(c, "material=")["rows"] == list(everything.values())

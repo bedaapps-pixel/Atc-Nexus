@@ -12,8 +12,7 @@ from functools import lru_cache
 from typing import Any
 
 from django.db import connection
-from django.db.models import CharField, F, Min, Value
-from django.db.models.functions import Concat
+from django.db.models import F, Min
 
 from engine import model
 from engine.advice import Action, Advice, Condition, advice_of, advise, freed
@@ -24,6 +23,7 @@ from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, next_month
 
 from . import bulk
 from .models import BATCH_TABLES, Batch, Finding, Idle, Material, Need, Order, Receipt, Take
+from .search import wanted
 from .steps import Found
 
 # ------------------------------------------------------------------ writing
@@ -429,19 +429,16 @@ def shortages(batch_id: int, months: int) -> dict[str, Any]:
     }
 
 
-def not_requested(batch_id: int, text: str) -> dict[str, Any]:
+def not_requested(batch_id: int, text: str) -> list[dict[str, Any]]:
     """What the stock file holds and no open order asks for, by code: with every word of the text in its code or
     name."""
-    found = Idle.objects.filter(batch_id=batch_id).annotate(
-        said=Concat("code", Value(" "), "name", output_field=CharField())
-    )
-    for word in text.split():
-        found = found.filter(said__icontains=word)
-    rows = found.order_by("code", "uom").values("code", "uom", "name", "held", onHand=F("on_hand"))[:IDLE_SHOWN]
-    return {
-        "total": found.count(),
-        "rows": [r | {"onHand": number(r["onHand"]), "held": number(r["held"])} for r in rows],
-    }
+    fits = wanted(text)
+    rows = Idle.objects.filter(batch_id=batch_id).order_by("code", "uom")
+    return [
+        r | {"onHand": number(r["onHand"]), "held": number(r["held"])}
+        for r in rows.values("code", "uom", "name", "held", onHand=F("on_hand"))
+        if fits(r["code"], r["name"])
+    ]
 
 
 def material_detail(batch: Batch, n: int, months: int, today: date) -> dict[str, Any] | None:

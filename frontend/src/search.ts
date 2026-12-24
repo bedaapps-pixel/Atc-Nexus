@@ -1,9 +1,13 @@
 import { fold } from "hadi-ui";
 import type { ApiError } from "./api/call";
+import { find, LEAST, type Found, type Named, type Some, type Source } from "./api/find";
 import { materials } from "./api/materials";
-import { to } from "./addresses";
+import { isOpen, to } from "./addresses";
+import { isOn } from "./switches";
+import { BRINGS, FIND, IDLE_ROW, NAMED } from "./words/find";
+import { STATE } from "./words/orders";
 
-/** Whether every word that was typed is somewhere in a text, in any order and in small or large letters. */
+/** Whether every word that was typed is somewhere in a text, in any order and in small or large letters. The server compares in the same way (backend/planning/search.py). */
 export function wordsOf(text: string): (...within: string[]) => boolean {
   const words = fold(text).split(/\s+/).filter(Boolean);
   return (...within) => {
@@ -24,16 +28,88 @@ export interface Hit {
   group: string;
   href?: string;
 }
-/** `shown`: the months of the page the person is on; the search keeps them. T066 adds orders and suppliers here, behind the switch `find`. */
+type Material = { n: number; code: string; uom: string; name: string };
+/** One code in two units is two materials. */
+const nameOf = (r: Material, all: Material[]) => `${r.code}  ${r.name}${all.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}`;
+
+/** `shown`: the months of the page the person is on; the search keeps them. `months`: those a page opens with. */
 export async function search(text: string, revision: number, months: number, shown?: number): Promise<Hit[]> {
+  if (isOn("find")) return everything(text.trim(), revision, months, shown);
   const { rows } = await materials(revision, months).catch((e: ApiError) => ({ rows: e.message }));
-  if (typeof rows === "string") return [{ id: "fault", label: `The materials could not be searched. ${rows}`, group: "Materials" }];
+  if (typeof rows === "string") return [{ id: "fault", label: FIND.materialsFailed(rows), group: FIND.materials }];
   const found = rows.filter(finder(text)).slice(0, 20);
-  return found.map((r) => ({
-    id: `m${r.n}`,
-    // One code in two units is two materials.
-    label: `${r.code}  ${r.name}${found.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}`,
-    group: "Materials",
-    href: to.material(r, shown),
-  }));
+  return found.map((r) => ({ id: `m${r.n}`, label: nameOf(r, found), group: FIND.materials, href: to.material(r, shown) }));
+}
+
+// ------------------------------------------------------------------ everything there is (T066)
+
+const SHOWN = 8; // of each kind, as the server does
+const PERIODS = [3, 6, 9, 12];
+
+/** One kind of thing that was found, under its own heading. */
+interface Kind {
+  label: string;
+  total: number;
+  hits: Omit<Hit, "group">[];
+  /** One of it is just what was typed, so it stands before the other kinds. */
+  exact: boolean;
+}
+
+async function everything(text: string, revision: number, months: number, shown?: number): Promise<Hit[]> {
+  if (text.length < LEAST) return [];
+  const [ours, theirs] = await Promise.all([
+    materials(revision, months).then(({ rows }) => rows, (e: ApiError) => e.message),
+    find(text, revision).catch((e: ApiError) => e.message),
+  ]);
+  const kinds = [...(typeof theirs === "string" ? [] : fromServer(theirs, text, months, shown))];
+  if (typeof ours !== "string") kinds.splice(1, 0, ofMaterials(ours, text, shown));
+  const there = kinds.filter((k) => k.hits.length);
+  const hits = [...there.filter((k) => k.exact), ...there.filter((k) => !k.exact)].flatMap((k) =>
+    k.hits.map((h): Hit => ({ ...h, group: k.total > k.hits.length ? FIND.some(k.label, k.hits.length, k.total.toLocaleString("en-US")) : k.label })),
+  );
+  const faults = [typeof ours === "string" && FIND.materialsFailed(ours), typeof theirs === "string" && FIND.failed(theirs)].filter((f) => f !== false);
+  return [
+    ...hits,
+    ...faults.map((label, i) => ({ id: `fault${i}`, label, group: "Not searched" })),
+    ...(hits.length || faults.length ? [] : [{ id: "nothing", label: FIND.nothingSays(text), group: FIND.nothing }]),
+  ];
+}
+
+const isExact = (text: string) => {
+  const typed = fold(text);
+  return (name: string) => fold(name) === typed;
+};
+/** What was typed whole first, then what begins with it, then the others as they were. */
+function ofMaterials(rows: Material[], text: string, shown?: number): Kind {
+  const [fits, exact, typed] = [finder(text), isExact(text), fold(text)];
+  const rank = (r: Material) => (exact(r.code) ? 0 : fold(r.code).startsWith(typed) ? 1 : 2);
+  const all = rows.filter(fits).sort((a, b) => rank(a) - rank(b));
+  const some = all.slice(0, SHOWN);
+  return { label: FIND.materials, total: all.length, exact: some.some((r) => exact(r.code)), hits: some.map((r) => ({ id: `m${r.n}`, label: nameOf(r, all), href: to.material(r, shown) })) };
+}
+
+/** The other kinds, each in the order of the server. A link leads to where the thing is seen, in months that hold it. */
+function fromServer(f: Found, text: string, months: number, shown?: number): Kind[] {
+  const exact = isExact(text);
+  /** The months of the page the person is on, or the fewest that hold it. */
+  const wide = (needed: number) => ((shown ?? months) >= needed ? shown : PERIODS.find((m) => m >= needed));
+  const kind = <T>(label: string, some: Some<T>, name: (r: T) => string, says: (r: T) => string, href: (r: T) => string | undefined): Kind => ({
+    label,
+    total: some.total,
+    exact: some.rows.some((r) => exact(name(r))),
+    hits: some.rows.map((r, i) => {
+      const at = href(r);
+      return { id: `${label}${i}`, label: `${name(r)}  ${says(r)}`.trim(), href: at && isOpen(at) ? at : undefined };
+    }),
+  });
+  const orders = (r: Named) => (r.months === null ? undefined : to.orders({ q: r.name, months: wide(r.months) }));
+  const source = (r: Source) => (r.months !== null ? to.supplier(r.key, wide(r.months)) : !r.material ? undefined : r.material.asked ? to.material(r.material, shown) : to.idle(r.material));
+  return [
+    kind(FIND.orders, f.orders, (r) => r.ref, (r) => [r.sec, STATE[r.status].label].filter(Boolean).join(", "), (r) => to.order(r.ref, shown)),
+    kind(FIND.idle, f.idle, (r) => r.code, (r) => `${r.name}, ${IDLE_ROW(r)}`, (r) => to.idle(r)),
+    kind(FIND.suppliers, f.suppliers, (r) => r.supplier, (r) => (r.months === null ? BRINGS(r) : ""), source),
+    kind(FIND.purchaseOrders, f.purchaseOrders, (r) => r.po, (r) => [r.supplier, r.months === null && BRINGS(r)].filter(Boolean).join(", "), source),
+    kind(FIND.salesLines, f.salesLines, (r) => r.name, NAMED, orders),
+    kind(FIND.secs, f.secs, (r) => r.name, NAMED, orders),
+  ];
 }

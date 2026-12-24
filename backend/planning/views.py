@@ -406,7 +406,8 @@ def idle_materials(request):
     """What nobody asks for, apart from the materials and from every total of them (p17). It was found together with the
     steps, so it is asked for as they are."""
     site = with_steps(request.GET.get("revision"))
-    return {"revision": site.revision} | store.not_requested(site.active_id, request.GET.get("q", ""))
+    rows = store.not_requested(site.active_id, request.GET.get("q", ""))
+    return {"revision": site.revision, "total": len(rows), "rows": rows[: store.IDLE_SHOWN]}
 
 
 @call("GET")

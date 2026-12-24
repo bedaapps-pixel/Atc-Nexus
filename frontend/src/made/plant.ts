@@ -9,6 +9,7 @@ import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Ori
 import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
 import type { Critical, LateSupplier, Overview, Readiness } from "../api/overview";
 import { quantity } from "../quantity";
+import { wordsOf } from "../search";
 import { ACTIONS } from "../words/buying";
 import { HELD } from "../words/orders";
 
@@ -306,7 +307,9 @@ export class Plant {
 
   list(months: number, revision: number, material = ""): Orders {
     const code = material.trim().toLowerCase();
-    const rows = this.in(months).filter((o) => !code || this.lines(o).some((l) => l.need !== 0 && l.code.toLowerCase() === code)).map(this.told);
+    // One letter alone is looked for as a whole code.
+    const fits = code.length > 1 ? wordsOf(code) : (said: string) => said.toLowerCase() === code;
+    const rows = this.in(months).filter((o) => !code || this.lines(o).some((l) => l.need !== 0 && l.code && fits(l.code))).map(this.told);
     const states = { data: 0, short: 0, late: 0, covered: 0, ready: 0, none: 0 };
     for (const r of rows) states[r.status]++;
     const left = this.in(months).filter((o) => o.row.why === "no_start" && !o.row.start && !rows.some((r) => r.n === o.row.n));
