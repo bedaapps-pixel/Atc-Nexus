@@ -176,7 +176,7 @@ Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of th
 | A changed figure in the example of an agreed rule | Refused until it is said with `decide` and the owner's yes stands beside it |
 | Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |
 
-The same again on 24 December with Hadi 0.17.0, all as above, and besides:
+The same again on 24 December with Hadi 0.17.0, as above, and besides:
 
 | Tried | Seen |
 |---|---|
@@ -184,5 +184,7 @@ The same again on 24 December with Hadi 0.17.0, all as above, and besides:
 | `back` to the version before, with no piece | Passed and merged. The code is that of the version before, the papers are untouched |
 | The version it went back from, once more | Refused: it takes the whole road again |
 | `pass 7` that says nothing of an ask that lands in the short change | Refused; taken when it says what was done and seen |
+| The gate taken out as `release.md` says it, from a copy kept outside | All steps go; then it waits for the owner. With the settings file removed too, `pass 7` stops (seen by the reviewer; a fault of 0.17.0) |
+| By the reviewer: `back` past a change of permissions, and past the oldest commits; the button “Revert” over an agreed rule | Passed with no yes. So `release.md` says when the owner is asked all the same |
 
 Hadi's own tests of the check at 0.17.0: 102 passed, none skipped.

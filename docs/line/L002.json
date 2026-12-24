@@ -38,6 +38,19 @@
       "at": "2026-12-24T10:46:36.299Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T10:53:59.709Z",
+      "do": "withdraw",
+      "id": "L002-D1",
+      "why": "It did not say that going back may also undo a permission, an agreed rule or a deletion"
+    },
+    {
+      "at": "2026-12-24T10:53:59.773Z",
+      "do": "decide",
+      "id": "L002-D2",
+      "kind": "permission",
+      "what": "hadi-gate from Hadi 0.17.0 in the place of 0.16.0: its three files under .github. New in it: the check lets the code go back to any earlier commit of main with no review and no yes, also where that takes back a permission, an agreed rule or a deletion the owner had said yes to. The data does not go back. Who may say yes, and what the check may do on GitHub, stay as they are"
     }
   ]
 }

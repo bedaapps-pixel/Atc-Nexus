@@ -12,7 +12,7 @@
 | 23 December | An account only reads unless given the right to publish | Found by the look at safety |
 | 24 December | The gates of Hadi 0.16.0 (`hadi-gate`) stand before every merge: `release.md`. The owner has the standing rule to go on, and a merge is the release, so both are set in `.github/hadi-gate.json` | The owner: “ركّبه في الكل” |
 | 24 December, 09:09 UTC | A finished piece is published without waiting for his yes, when it was opened and tried in a temporary copy, every test passed, someone who did not build it reviewed it, there is a version to go back to, and the site is looked at afterwards. He looks at the live site himself. Deleting, permissions, a cost and a changed rule or figure still wait for him | The owner: “نشر تلقائي في الخمسة” |
-| 24 December | Hadi 0.17.0 of the gates in the place of 0.16.0. What is loosened by it: going back to an earlier version needs no review. It waits for the owner's own yes on its pull request (`docs/line/L002.json`) | Proposed by the Hadi project |
+| 24 December | Hadi 0.17.0 of the gates in the place of 0.16.0. What is loosened by it: the check asks for no review and no yes when the code goes back to an earlier commit of `main`, also where that takes back a permission, a rule or a deletion. The owner is asked for those all the same: `release.md`. It waits for the owner's own yes on its pull request (`docs/line/L002.json`) | Proposed by the Hadi project |
 
 ## The gates of piece 1, as they really went
 
@@ -33,7 +33,7 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 
 - **The features have three digits and their “Done when” in the fifth column:** `P1` in `product.md` and wherever it is named becomes `P001`, and the table takes the shape in `record.md` of Hadi's skill (No., A person can, For whom, Rules, Done when, State). With three columns the merge is refused for each feature when station 2 was passed.
 - **`docs/asks.md` stands,** with what the owner asked for and is still open. Since 0.17.0 the proof of an ask is a picture, or its row in `tests.md` in quotes; a line of code is none.
-- **The remarks S01 to S24** are answered where a page changes, with a picture or a measure. The first walk over all pages, on 24 December, found 14 of the 24 not met: the page of the release in the project files, `release/nexus-readiness.md`.
+- **The remarks S01 to S24** are answered where a page changes, with a picture or a measure. The first walk over all pages, on 24 December, found 14 of the 24 not met: `release/nexus-readiness.md` in the project's file library, not in this repository.
 - **The plan of a batch, a page or a repair has the owner's own yes** (`yes 6 --by owner`). The standing rule to go on does not stand for it.
 - **Each new task says its feature and its batch** in its second line, such as `Feature: P021. Rules: R008. Batch: 2.`, and has “Checked by” beginning with “ok”. The yes is then said with `--batch 2`, and with `--later` for the features that are not in the batch, those of piece 1 too.
 - **`After:` does not name a task of piece 1:** T010 to T049 have no line `State: done`, so they count as not done. Or that line is added to the one that is named.
