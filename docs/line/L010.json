@@ -67,6 +67,13 @@
       "at": "2026-12-24T21:20:11.287Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T21:20:11.484Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Three separate agents that did not build it. Two said it may be released; the third read the last repair, stopped it because a backup script left empty counted as a backup, and tried the repair that is in now in a copy of its own: it held. Left open: a version refused because files could not be taken out is not tried again by itself; a file that git cannot remove may stay in the folder of the build.",
+      "mark": "785d432ba09e"
     }
   ],
   "was": [
