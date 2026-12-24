@@ -4,6 +4,7 @@ import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
 import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Overview } from "../api/overview";
+import type { Rules } from "../api/rules";
 
 /** Each name of a type once. One that the server never says is missing there, so `tsc` finds it. */
 type Every<Name extends string> = Record<Name, true>;
@@ -23,6 +24,7 @@ export interface Answers {
   /** By `code|unit`. */
   toBuy: Record<string, BuyDetail>;
   overview: Overview;
+  rules: Rules;
   /** What each reason answers when it is written. */
   reasons: Record<Reason, Written[]>;
   copied: Written[];

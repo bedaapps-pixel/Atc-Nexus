@@ -5,18 +5,14 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { signIn } from "./running";
 
 type Row = Record<string, string | number | null>;
 const READ = "import sys, json, openpyxl; b = openpyxl.load_workbook(sys.argv[1]); h, *r = b['Data'].values; print(json.dumps([b.sheetnames, [dict(zip(h, x)) for x in r], dict(b['Report Notes'].values)], default=str))";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel(/name/i).first().fill("ann");
-  await page.locator('input[type="password"]').fill("Ann-chose-this-2030"); // as nexus.spec.ts leaves it
-  await page.getByRole("button", { name: /sign in/i }).click();
-  const menu = page.getByRole("navigation").getByRole("link");
-  await expect(menu.first()).toBeVisible();
-  const there = await menu.allInnerTexts();
+  await signIn(page);
+  const there = await page.getByRole("navigation").getByRole("link").allInnerTexts();
   test.skip(!["Overview", "MO Readiness", "Procurement", "Material Plan"].every((of) => there.includes(of)), "The pages are not switched on in this Nexus");
 });
 

@@ -14,6 +14,7 @@ const FILES = {
   "/procurement": () => import("./BuyingView"),
   "/data": () => import("./DataView"),
   "/settings": () => import("./SettingsView"),
+  "/settings/rules": () => import("./RulesView"),
 };
 const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
 
@@ -23,6 +24,7 @@ export const PlanView = lazy(() => arrived(FILES["/plan"]()).then((m) => ({ defa
 export const OrdersView = lazy(() => arrived(FILES["/orders"]()).then((m) => ({ default: m.OrdersView })));
 export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) => ({ default: m.ShortageView })));
 export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
+export const RulesView = lazy(() => arrived(FILES["/settings/rules"]()).then((m) => ({ default: m.RulesView })));
 export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
 export const SettingsView = lazy(() => arrived(FILES["/settings"]()).then((m) => ({ default: m.SettingsView })));
 

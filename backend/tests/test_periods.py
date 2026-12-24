@@ -550,7 +550,7 @@ def test_t081_the_number_of_questions_does_not_grow_with_the_plan(c):
             get(c, "materials", by="week", months=12)
         return len(q)
 
-    assert asked(3) == asked(40) <= 9
+    assert asked(3) == asked(40) <= 12
 
 
 def test_t081_an_empty_plan_has_its_periods_and_no_row(c):

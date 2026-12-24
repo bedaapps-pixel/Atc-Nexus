@@ -6,9 +6,10 @@ import type { ApiError } from "../api/call";
 import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key } from "../api/excluded";
 import { keyOf } from "../api/materials";
 import { useAct, useAnswer, useList, useView } from "../hooks";
-import { Bar, List, To, Top, Views, useExcel, type PageProps } from "../parts";
+import { Bar, List, To, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
+import { SettingsTabs } from "./SettingsTabs";
 import { BACK, EXCLUDED_ROWS, FORM, LIST, named } from "../words/settings";
 
 /** `open` in the address: the form that excludes materials. */
@@ -65,7 +66,7 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
           <>
             <Top
               title="Settings"
-              views={<Views label="What is set here" value="excluded" onChange={() => undefined} tabs={[{ value: "excluded", label: LIST.title, count: data ? data.rows.length : answer.busy ? null : undefined }]} />}
+              views={<SettingsTabs value="excluded" excluded={data ? data.rows.length : answer.busy ? null : undefined} />}
               filters={filters}
               on={text ? 1 : 0}
               plan={plan}

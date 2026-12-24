@@ -310,7 +310,7 @@ function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] 
     },
     { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 98, ...own },
     { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 112, ...own },
-    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}</span>, width: 168, ...own },
+    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}</span>, width: 180, ...own },
     { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 208, sortable: false, ...own },
     {
       id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 134, ...own,

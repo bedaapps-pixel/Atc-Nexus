@@ -77,10 +77,11 @@ export const to = {
   settings: (q?: string) => address("/settings", { q }),
   /** The form that excludes materials, with this one ticked in it. */
   exclude: (of: Of) => address("/settings", { open: "add", of: `${of.code}|${of.uom}` }),
+  rules: () => "/settings/rules",
 };
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/settings": "settings" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/settings": "settings", "/settings/rules": "settings" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Whether the page of an address is released. A link to one that is not is not shown. */

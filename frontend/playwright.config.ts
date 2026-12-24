@@ -3,7 +3,7 @@ import { availableParallelism } from "node:os";
 
 /** They need a Nexus that runs, with made-up data of backend/tools/sample.py. The first signs in, uploads and publishes; the others read what it left. */
 const FIRST = "nexus.spec.ts";
-const AFTER = ["links.spec.ts", "shortages.spec.ts"];
+const AFTER = ["links.spec.ts", "shortages.spec.ts", "xlsx.spec.ts"];
 
 /** `--project nexus`: the running Nexus alone, as a release has it. Without it also every page that is switched on. .github/workflows/ci.yml runs both. */
 export default defineConfig({

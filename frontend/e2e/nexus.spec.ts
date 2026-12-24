@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { asOnWindows } from "./windows";
 
 const samples = process.env.NEXUS_SAMPLES!;
 const files = readdirSync(samples).map((f) => join(samples, f));
@@ -144,7 +145,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 const faults: string[] = [];
 test.beforeAll(async ({ browser }) => {
-  page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh", reducedMotion: "reduce" })).newPage();
+  page = await (await asOnWindows(await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh", reducedMotion: "reduce" }))).newPage();
   page.on("pageerror", (e) => faults.push(e.message));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("status of 4") && faults.push(m.text()));
 });
@@ -411,7 +412,7 @@ test("holds as many materials as a plant has, with long codes and names, on ever
 test("cuts no figure where scroll bars take room, as on Windows", async ({ playwright }) => {
   // The browser of a test hides them otherwise, and with them what they cover.
   const real = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
-  const there = await (await real.newContext({ storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin })).newPage();
+  const there = await (await asOnWindows(await real.newContext({ storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin }))).newPage();
   for (const [width, height] of [[1280, 720], [1440, 900], [1920, 945]] as const) {
     await there.setViewportSize({ width, height });
     for (const search of ["weighed", "millions"]) {

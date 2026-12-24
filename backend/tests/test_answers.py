@@ -185,6 +185,7 @@ def asked(monkeypatch):
             if x["action"] == "purchase"
         },
         "overview": get(f"/api/overview?{plan}"),
+        "rules": get("/api/rules"),
         "reasons": reasons,
         "copied": copied,
     }

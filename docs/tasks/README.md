@@ -124,7 +124,7 @@ Planned on 24 December 2026; built after piece 2, as the specification has it (t
 | [T088](T088-kept-views.md) | Kept views | T084, T063 | 4 | p3, p19, p23 | planned |
 | [T089](T089-three-reports.md) | The three reports, from the server | T053, T055, T058, T083, T080 | 4 | C5, C32, C42, C46, A9, A40, I05; p14, p19 (mo, overdue, purchase), p20 | planned |
 | [T090](T090-reports-page.md) | The Reports page | T088, T089 | 4 | p18 (visual contract), p19; I10 | planned |
-| [T091](T091-rules-page.md) | How Nexus counts | T084 | 4 | C1 to C47 in words; p22 (Settings boundaries) | planned |
+| [T091](T091-rules-page.md) | How Nexus counts | T084 | 4 | C1 to C47 in words; p22 (Settings boundaries) | built, waits for T084 |
 | [T092](T092-release-periods.md) | Release 1 of piece 3: periods | T081 | 1 | The lines of the tasks it holds | planned |
 | [T093](T093-release-left-out.md) | Release 2 of piece 3: materials left out | T084, T068, T069 | 2 | The lines of the tasks it holds | planned |
 | [T094](T094-release-written-twice.md) | Release 3 of piece 3: written twice | T087 | 3 | The lines of the tasks it holds | planned |

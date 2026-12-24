@@ -189,7 +189,7 @@ function Months({ m }: { m: MaterialDetail }) {
     { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.month(t.first), width: 136 },
     figure("demand", MONTH.demand, (t) => t.demand),
     figure("older", MONTH.older, (t) => (t.demand === null ? null : t.backlog), {
-      cell: (t) => <Amber of={t.demand === null ? null : t.backlog}><small>{m.olderDemand.map((o) => format.month(o.month)).join(", ")}</small></Amber>,
+      cell: (t) => <Amber of={t.demand === null ? null : t.backlog}><small className="nx-words">{m.olderDemand.map((o) => format.month(o.month)).join(", ")}</small></Amber>,
     }),
     figure("fromStock", MONTH.fromStock, (t) => t.fromStock),
     figure("dated", MONTH.dated, (t) => t.dated),
@@ -281,7 +281,7 @@ function Turn({ m, months }: { m: MaterialDetail; months: number }) {
     figure("late", "Late", (n) => n.fromOverdue),
     figure("dated", "Dated", (n) => n.fromDated),
     figure("missing", "Missing", (n) => n.uncovered, { cell: (n) => <Gap of={n.uncovered} />, width: 104 }),
-    { id: "state", header: "State", value: (n) => n.status, cell: (n) => <Status tone={LINE[n.status].tone}>{REASON[n.reason] ?? LINE[n.status].label}</Status>, width: 152 },
+    { id: "state", header: "State", value: (n) => n.status, cell: (n) => <Status tone={LINE[n.status].tone}>{REASON[n.reason] ?? LINE[n.status].label}</Status>, width: 164 },
   ];
   return (
     <Section title="Who gets it, in their turn" note={TURN}>

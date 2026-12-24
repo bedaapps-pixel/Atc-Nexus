@@ -20,6 +20,7 @@
 | 24 December, 19:56 in Riyadh | Follow the specification in everything, and take back what he had changed. So the states of page 12 take the place of the steps on every page, and the pages, their names and their order are those of pages 17 and 18. This ends what the line of 13:59 says of earlier decisions, and the steps of the line of 17:19 | The owner |
 | 24 December | What cannot be taken back asks first, “Drop the upload” too, in each state where it stands | The review by S01 to S24 (S22) |
 | 24 December | `hadi-ui` 0.17.5 in place of 0.10.2. It puts right what was told to Hadi: a press on a message no longer goes through to the answer under it, a menu out of a drawer stands above it, the focus comes back when a question closes, and the page no longer scrolls into empty space beside an open material. A second quick press no longer falls on what lies under a window that the first one closed (0.17.4). Our own lines for the first two are out of `app.css` | The coordinator, with the answer of the Hadi project |
+| 24 December, 16:56 UTC | The letters of the computer itself (Segoe UI on Windows) in place of Hadi's Archivo, by one line in `look.ts`: page 18 of the book asks for “system typography”. The library is as it was. The browser tests read the pages in Selawik, which is as wide as Segoe UI (`frontend/e2e/windows.ts`) | The owner: everything goes back to the book |
 
 ## Piece 2
 
