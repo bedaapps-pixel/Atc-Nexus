@@ -39,8 +39,8 @@ case "$*" in
     grep -qx "$V" "$NOW/images" || { echo "no image $V" >&2; exit 1; }
     was "tables $(cat what)" && echo 9 >"$NOW/tables"
     if was "liar $(cat what)"; then exit 0; fi # says yes, and the old containers stay
-    # In the place of what runs, unless that is the same: then it is left alone.
-    if [ "$(cut -d' ' -f2 "$NOW/apps")" != "$V" ]; then
+    # In the place of what runs, unless that is the same: then it is left alone, also when it was told to leave.
+    if grep -q " $V$" "$NOW/apps"; then grep -m1 " $V$" "$NOW/apps" >"$NOW/one"; mv "$NOW/one" "$NOW/apps"; else
       echo "GAP" >>"$NOW/log"
       N=$(($(cat "$NOW/count" 2>/dev/null || echo 0) + 1)); echo "$N" >"$NOW/count"
       echo "app$N $V" >"$NOW/apps"
@@ -49,12 +49,16 @@ case "$*" in
     if was "start $(cat what)"; then exit 1; fi ;;
   "compose ps "*" app") cut -d' ' -f1 "$NOW/apps" ;;
   "compose ps "*) echo "${*: -1}" ;;
-  "compose config --hash "*) echo "${*: -1} $(cat "$NOW/settings")" ;;
+  "compose config --hash "*) echo "${*: -1} $(cat "$NOW/settings-${*: -1}")" ;;
   "compose rm "*) ;;
-  "exec app"*) echo "$2" >"$NOW/leaving" ;;
-  "stop "*|"rm "*) W=${*: -1}; [ "$1" != stop ] || [ "$(wc -l <"$NOW/apps")" -gt 1 ] || echo "GAP" >>"$NOW/log"
+  "exec app"*"touch /tmp/leaving") echo "$2" >>"$NOW/leaving" ;;
+  "exec app"*"test -e /tmp/leaving") grep -qx "$2" "$NOW/leaving" ;;
+  "restart app"*) sed -i "/^$2$/d" "$NOW/leaving" ;;
+  "stop "*|"rm "*) if was "$1 once"; then sed -i "/^$1 once$/d" "$NOW/bad"; exit 1; fi
+    W=${*: -1}; [ "$1" != stop ] || [ "$(wc -l <"$NOW/apps")" -gt 1 ] || echo "GAP" >>"$NOW/log"
     [ "$1" = stop ] || sed -i "/^$W /d" "$NOW/apps" ;;
-  "inspect "*Health*) if [ "$(cat "$NOW/leaving" 2>/dev/null)" = "${*: -1}" ]; then echo "unhealthy"; else case "$*" in *PortBindings*) echo "healthy $(cat "$NOW/ports")" ;; *) echo healthy ;; esac; fi ;;
+  "inspect "*Health*) grep -q "^${*: -1} " "$NOW/apps" || exit 1
+    if grep -qx "${*: -1}" "$NOW/leaving" || { [ -s "$NOW/leaving" ] && was "fades $(sed -n "s/^${*: -1} //p" "$NOW/apps")"; }; then echo "unhealthy"; else case "$*" in *PortBindings*) echo "healthy $(cat "$NOW/ports")" ;; *) echo healthy ;; esac; fi ;;
   "inspect "*config-hash*) echo as-made ;;
   "inspect "*" worker") echo "nexus:$(cat "$NOW/worker")" ;;
   "inspect "*) grep -q "^${*: -1} " "$NOW/apps" || exit 1; echo "nexus:$(sed -n "s/^${*: -1} //p" "$NOW/apps")" ;;
@@ -83,8 +87,12 @@ git clone --quiet "$AWAY/origin" "$AWAY/server"
 cd "$AWAY/server"
 echo "NEXUS_SECRET_KEY=kept" >.env
 echo 1 >"$NOW/tables"; : >"$NOW/images"; : >"$NOW/apps"; echo nothing >"$NOW/worker"
-echo 0 >"$NOW/ports"; echo as-made >"$NOW/settings"
-runs_now() { [ "$(cut -d' ' -f2 "$NOW/apps")" = "$(cat "$NOW/worker")" ] && cat "$NOW/worker" || echo "$(cat "$NOW/apps"), worker $(cat "$NOW/worker")"; }
+echo 0 >"$NOW/ports"; echo as-made >"$NOW/settings-app"; echo as-made >"$NOW/settings-db"; : >"$NOW/leaving"
+# The version that answers. One that was told to leave does not.
+runs_now() {
+  local one; one=$(cut -d' ' -f1 "$NOW/apps")
+  if [ "$(cut -d' ' -f2 "$NOW/apps")" = "$(cat "$NOW/worker")" ] && ! grep -qxF "$one" "$NOW/leaving"; then cat "$NOW/worker"; else echo "$(cat "$NOW/apps"), worker $(cat "$NOW/worker"), told to leave $(cat "$NOW/leaving")"; fi
+}
 
 next() { (cd "$AWAY/work" && push "$1"); }
 bad() { printf '%s\n' "$@" >"$NOW/bad"; }
@@ -103,6 +111,10 @@ bad; go; wants "the first release, with nothing before it" 0 "$A" "Nexus runs $A
 gap() { grep -qx GAP "$NOW/log"; } # there was a moment when no application stood there
 B=$(next b); go; wants "a good release" 0 "$B" "Nexus runs $B"
 if gap; then echo "FAILED: a good release left nobody to answer"; exit 1; fi
+[ "$(grep -nE '^exec app[0-9]+ touch /tmp/leaving$|^stop ' "$NOW/log" | sed 's/.*\(touch\|stop\).*/\1/' | tr '\n' ' ')" = "touch stop " ] || { echo "FAILED: the old one was not told to leave before it was stopped"; exit 1; }
+B=$(next b1); bad "stop once"; go; wants "a good release, and the old one cannot be stopped at first" 0 "$B" "Nexus runs $B"
+B=$(next b2); bad "rm once"; go; wants "a good release, and the old one cannot be taken away at first" 0 "$B" "Nexus runs $B"
+C=$(next c0); bad "fades $C"; go; wants "one that is well and then is not any more" 1 "$B" "$B is back"
 grep -qx backup "$NOW/log" || { echo "FAILED: no backup before a release"; exit 1; }
 grep -q -- "--no-recreate.* db$" "$NOW/log" || { echo "FAILED: the database was replaced before it was backed up"; exit 1; }
 C=$(next c); bad "start c"; go; wants "a version that does not start" 1 "$B" "$B is back"
@@ -119,11 +131,16 @@ touch "$NOW/no-db"; go; wants "a database that does not start" 1 "$B" "nothing w
 touch left && chmod a-w . && echo b2 >what; go; chmod u+w .; git checkout --quiet what
 if [ "$(id -u)" != 0 ]; then wants "files that cannot be taken out" 1 "$B" "Nothing was changed"; fi
 bad; go; wants "the same version, put right" 0 "$C" "Nexus runs $C"
-echo changed >"$NOW/settings"; D=$(next d0); go; wants "other settings of the application, in the place of the old one" 0 "$D" "Nexus runs $D"
-gap || { echo "FAILED: two applications with different settings stood side by side"; exit 1; }; echo as-made >"$NOW/settings"
+echo changed >"$NOW/settings-app"; D=$(next d0); go; wants "other settings of the application, in the place of the old one" 0 "$D" "Nexus runs $D"
+gap || { echo "FAILED: two applications with different settings stood side by side"; exit 1; }; echo as-made >"$NOW/settings-app"
+echo changed >"$NOW/settings-db"; D=$(next d00); go; wants "other settings of the database" 0 "$D" "Nexus runs $D"
+gap || { echo "FAILED: the database was not brought to its new settings"; exit 1; }; echo as-made >"$NOW/settings-db"
 echo 1 >"$NOW/ports"; C=$(next d1); go; wants "a port of this computer, that only one can have" 0 "$C" "Nexus runs $C"
 gap || { echo "FAILED: two applications wanted one port"; exit 1; }; echo 0 >"$NOW/ports"
 D=$(next d); go; wants "one more" 0 "$D" "Nexus runs $D"
+# What a release that was cut off can leave: the only application was told to leave, and nothing newer can be built.
+cut -d' ' -f1 "$NOW/apps" >>"$NOW/leaving"; echo "$D 1 1 /saved" >.git/nexus-begun; E=$(next e0); bad "build e0"; go
+wants "the only one was told to leave, and nothing newer can be built" 1 "$D" "$D is back"; bad
 [ "$(sort "$NOW/images")" = "$(printf '%s\n' "$C" "$D" | sort)" ] || { echo "FAILED: old images stay: $(cat "$NOW/images")"; exit 1; }
 # The clock: it brings a new version, leaves the one that runs alone, and does not try a bad one twice.
 follow() { : >"$NOW/log"; : >"$NOW/out"; CODE=0; ./scripts/follow.sh >"$NOW/out" 2>&1 || CODE=$?; }
@@ -142,7 +159,7 @@ echo "ok: both versions broken says that Nexus is down ($E, $D)"
 # Afterwards the clock alone has to bring it to the end, and what stands in .env has to be what runs.
 : >"$NOW/bad"; rm -f .git/nexus-*; ./scripts/release.sh >/dev/null 2>&1
 GOOD=$E
-for kind in good bad; do
+for kind in good bad unbuilt; do
   n=0
   while :; do
     n=$((n + 1))
@@ -152,14 +169,17 @@ for kind in good bad; do
     { setsid ./scripts/follow.sh >"$NOW/out" 2>&1; } 2>/dev/null || true
     [ -e "$NOW/was-cut" ] || break
     rm -f "$NOW/cut"
+    # Cut off, and then it cannot be built any more: whichever of the two is there at the end has to answer.
+    [ $kind != unbuilt ] || bad "build unbuilt-$n"
     for _ in 1 2 3 4 5; do ./scripts/follow.sh >>"$NOW/out" 2>&1 || true; done
-    [ $kind = bad ] || GOOD=$V
+    [ $kind != good ] || GOOD=$V
+    [ $kind != unbuilt ] || [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" != "$V" ] || GOOD=$V
     [ "$(runs_now)" = "$GOOD" ] && [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" = "$GOOD" ] && [ ! -e .git/nexus-begun ] && [ "$(cat "$NOW/tables")" = 1 ] ||
-      { echo "FAILED: cut off at call $n of a $kind version: runs $(runs_now), wanted $GOOD"; cat "$NOW/out" .env; exit 1; }
+      { echo "FAILED: cut off at call $n of kind of version: $kind: runs $(runs_now), wanted $GOOD"; cat "$NOW/out" .env; exit 1; }
   done
   rm -f "$NOW/cut"
   [ $kind = bad ] || GOOD=$V
-  echo "ok: cut off at each of $((n - 1)) places, a $kind version"
+  echo "ok: cut off at each of $((n - 1)) places, kind of version: $kind"
 done
 
 # A disk that is full: nothing can be written, and the secrets stay.

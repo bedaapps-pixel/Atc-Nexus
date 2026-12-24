@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Proves with real containers that a release leaves nobody without an answer: Nexus behind a Traefik as on the plant's
-# server, a good release and then a bad one, while the address is asked all the time. Made-up settings, and nothing of
-# the server is touched. try-release.sh plays what can go wrong between the steps.
+# server, a good release and then a bad one, while the address is asked all the time. Made-up settings. Not for
+# the server itself. try-release.sh plays what can go wrong between the steps.
 set -euo pipefail
+# Never where a Nexus runs: Traefik would take the two for one and leave both out, and the images of before would go.
+if [ -e /opt/nexus ] || [ -n "$(docker ps -aq --filter label=traefik.http.routers.nexus.rule)" ]; then echo "A Nexus runs here. Not on its server." >&2; exit 1; fi
 FROM=$(cd "$(dirname "$0")/.." && pwd)
 AWAY=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=nexus-gap NEXUS_BACKUP_KEY=$AWAY/key NEXUS_BACKUP_DIR=$AWAY/backups NEXUS_ROOM_MB=100
@@ -92,6 +94,26 @@ FOUR=$(push four)
 runs "$FOUR"
 all_answered "the version that puts it right"
 if docker image inspect "nexus:$ONE" >/dev/null 2>&1; then echo "FAILED: old images stay"; exit 1; fi
+
+# Cut off while the old one leaves, and then nothing can be built: what stands there has to answer, now and in a while.
+echo '# one more' >>"$AWAY/work/backend/manage.py"
+push cut >/dev/null
+setsid ./scripts/release.sh 2>/dev/null &
+RELEASE=$!
+for _ in $(seq 1 240); do
+  for each in $(docker compose ps -q app); do ! docker exec "$each" test -e /tmp/leaving 2>/dev/null || break 2; done
+  sleep 0.5
+done
+kill -9 -- "-$RELEASE"
+echo 'RUN false' >>"$AWAY/work/Dockerfile"
+push unbuilt >/dev/null
+CODE=0; ./scripts/release.sh || CODE=$?
+[ $CODE = 1 ] || { echo "FAILED: a version that cannot be built was not refused ($CODE)"; exit 1; }
+sleep 40 # as long as it takes a container to say that it is not well
+runs "$FOUR"
+[ "$(docker compose ps -aq app | wc -l)" = 1 ] || { echo "FAILED: more than one application stays"; exit 1; }
+echo "ok: cut off while the old one leaves, and then one that cannot be built"
+sed -i '$d' "$AWAY/work/Dockerfile"
 
 # One that changes the tables and then does not start: the data of before is put back, and for that Nexus stops for a moment.
 LAST=$(basename "$(ls "$AWAY"/work/backend/planning/migrations/0*.py | tail -1)" .py)

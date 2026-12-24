@@ -31,6 +31,12 @@
       "at": "2026-12-24T15:40:32.585Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T16:15:45.904Z",
+      "do": "start",
+      "station": 6,
+      "why": "The reviewer: the word that tells the old one to leave was never taken back, so a cut release followed by a build that fails could take the address down unseen; a docker stop that fails threw the good version out"
     }
   ],
   "was": [

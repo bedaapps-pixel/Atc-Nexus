@@ -26,15 +26,28 @@ tables() { docker compose exec -T db psql -qtA -U nexus -d nexus -c "select coun
 files_of() { git checkout --quiet --detach "$1" && [ "$(git rev-parse HEAD)" = "$(git rev-parse "$1^{commit}")" ]; }
 start() {
   local was
+  KEPT= # the one that answers while the new one is not yet known to be well
+  tidy
   was=$(docker compose ps -q app)
-  KEPT=
   if beside "$1" "$was"; then
-    KEPT=$was
     in_turn "$1" "$was"
   else
     [ "$(image_of "$was" 2>/dev/null)" = "nexus:$1" ] || say "$1 takes the place of what runs: no answer for a few seconds."
     NEXUS_VERSION=$1 docker compose up -d --no-build --wait --wait-timeout 180 # the application and the worker both say they are well
   fi && runs "$1" && remember "$1"
+}
+health() { docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null; }
+# One that was told to leave, by a release that was cut off, gets no visitors and says for ever that it is not well.
+# It goes when another one is well, and otherwise starts afresh, which takes the word back (/tmp is not kept).
+tidy() {
+  local each other
+  for each in $(docker compose ps -q app); do
+    docker exec "$each" test -e /tmp/leaving 2>/dev/null </dev/null || continue
+    for other in $(docker compose ps -q app); do
+      [ "$other" = "$each" ] || [ "$(health "$other")" != healthy ] || { docker rm --force "$each" >/dev/null || true; continue 2; }
+    done
+    docker restart "$each" >/dev/null || true
+  done
 }
 image_of() { docker inspect -f '{{.Config.Image}}' "$1"; }
 # What the containers were really started from.
@@ -65,22 +78,28 @@ same() {
 in_turn() {
   local -x NEXUS_VERSION=$1
   local new
-  docker compose run --rm --no-deps -T prepare >>.git/nexus-release.log 2>&1 </dev/null &&
+  KEPT=$2
+  # Everybody works on while the tables change. A change that cannot have its table within a minute gives up, and so holds nobody.
+  docker compose run --rm --no-deps -T -e PGOPTIONS='-c lock_timeout=60s' prepare >>.git/nexus-release.log 2>&1 </dev/null &&
     docker compose up -d --no-build --no-deps --wait --wait-timeout 180 worker &&
     docker compose up -d --no-build --no-deps --no-recreate --scale app=2 --wait --wait-timeout 180 app &&
     new=$(docker compose ps -q app | grep -vxF "$2") &&
-    [ "$(image_of "$new")" = "nexus:$1" ] &&
-    leaves "$2" &&
-    { docker compose rm --force prepare >/dev/null 2>&1 || true; } # of a version before, whose image it would hold
-}
-leaves() {
-  docker exec "$1" touch /tmp/leaving || return 1
+    [ "$(image_of "$new")" = "nexus:$1" ] || return 1
+  docker exec "$2" touch /tmp/leaving || return 1
   for _ in $(seq 1 60); do
-    [ "$(docker inspect -f '{{.State.Health.Status}}' "$1")" = healthy ] || break
+    [ "$(health "$2")" = healthy ] || break
     sleep "${NEXUS_PAUSE:-1}"
   done
   sleep "${NEXUS_PAUSE:-3}" # Traefik looks at what changed every two seconds
-  docker stop --time 60 "$1" >/dev/null && docker rm "$1" >/dev/null
+  if [ "$(health "$new")" != healthy ]; then
+    say "$1 was well and is not any more."
+    docker restart "$2" >/dev/null || true
+    return 1
+  fi
+  KEPT= # From here on the new one is the one that answers: nothing that goes wrong with the old one speaks against it.
+  docker stop --time 60 "$2" >/dev/null || true
+  docker rm "$2" >/dev/null || { sleep "${NEXUS_PAUSE:-5}"; docker rm --force "$2" >/dev/null; } || true
+  docker compose rm --force prepare >/dev/null 2>&1 || true # of a version before, whose image it would hold
 }
 
 main() {

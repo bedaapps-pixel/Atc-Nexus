@@ -25,4 +25,4 @@ RUN python -m whitenoise.compress --quiet site
 USER nexus
 EXPOSE 8000
 # Threads are many because one that waits for half a request costs little. 2 x 45 is what a database of 100 connections allows.
-CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "45", "--timeout", "60", "--access-logfile", "-", "--no-control-socket"]
+CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "45", "--timeout", "60", "--graceful-timeout", "55", "--access-logfile", "-", "--no-control-socket"]
