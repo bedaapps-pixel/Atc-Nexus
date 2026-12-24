@@ -33,4 +33,7 @@ As planned. Read so, where the book says two things: A40 speaks of an unknown qu
 
 Page 8 also asks for the owner's word on a new receiving store. Its deliveries are counted as before and stand in the list “Delivery to another store”, which now says to ask him; the book does not say to stop them, and the plant's files have none.
 
+On the plant's files of 16 December (trial copy, wiped afterwards): taken, nothing missing in any of the five. 9,231 orders, none with another state; no order without a Start among 9,322, so none of the others would change with it either. The figures are those of `release.md`, mark by mark.
+Run: 344 tests of the server and 88 of the pages; ten of the new ones are one for each empty cell.
+
 ## Review
