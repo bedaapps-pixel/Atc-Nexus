@@ -260,7 +260,8 @@ main() {
   fi
   if [ -n "$OLD" ] && [ -z "$BACKUP" ]; then
     # Also when Nexus is down: that is when the data is most needed. The database stays the one that is there.
-    if ! { docker compose up -d --no-build --no-recreate --wait db && BEFORE=$(tables) && BACKUP=$(./scripts/backup.sh); }; then
+    # It says where it is. A script that a killed git left empty says nothing, and says so without a fault.
+    if ! { docker compose up -d --no-build --no-recreate --wait db && BEFORE=$(tables) && BACKUP=$(./scripts/backup.sh) && [ -n "$BACKUP" ]; }; then
       say "There is no backup of now, so nothing was changed."
       exit 1
     fi

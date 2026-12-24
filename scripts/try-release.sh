@@ -110,7 +110,7 @@ git checkout --quiet -B main
 mkdir scripts
 cp "$HERE/release.sh" "$HERE/follow.sh" "$HERE/lock.sh" scripts/
 # Their real work is proved by try-backup.sh. Here it matters when they are called, and with what.
-printf '#!/usr/bin/env bash\n[ ! -e "$NOW/no-backup" ] || exit 1\necho backup >>"$NOW/log"\ncp "$NOW/tables" "$NOW/saved"\ncp "$NOW/entered" "$NOW/saved-entered"\necho /saved\n' >scripts/backup.sh
+printf '#!/usr/bin/env bash\n[ ! -e "$NOW/no-backup" ] || exit 1\n[ ! -e "$NOW/empty-backup" ] || exit 0\necho backup >>"$NOW/log"\ncp "$NOW/tables" "$NOW/saved"\ncp "$NOW/entered" "$NOW/saved-entered"\necho /saved\n' >scripts/backup.sh
 printf '#!/usr/bin/env bash\necho "restore $*" >>"$NOW/log"\ncp "$NOW/saved" "$NOW/tables"\ncp "$NOW/saved-entered" "$NOW/entered"\ndocker compose up -d app worker\n' >scripts/restore.sh
 chmod +x scripts/*.sh
 echo .env >.gitignore
@@ -246,6 +246,7 @@ bad "start c" "tables c"; go; wants "one that changed the tables and does not st
 bad "liar c"; go; wants "one where the old containers go on running" 1 "$B" "$B is back"
 bad "build c"; go; wants "one that cannot be built" 1 "$B" "Nothing was changed"
 bad; touch "$NOW/no-backup"; go; wants "a backup that fails" 1 "$B" "nothing was changed"; rm "$NOW/no-backup"
+touch "$NOW/empty-backup"; go; wants "a backup that says nothing" 1 "$B" "nothing was changed"; rm "$NOW/empty-backup"
 touch "$NOW/no-db"; go; wants "a database that does not start" 1 "$B" "nothing was changed"; rm "$NOW/no-db"
 touch left && chmod a-w . && echo b2 >what; go; chmod u+w .; git checkout --quiet what
 if [ "$(id -u)" != 0 ]; then wants "files that cannot be taken out" 1 "$B" "Nothing was changed"; fi
