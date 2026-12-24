@@ -442,7 +442,7 @@ def test_t051_the_answer_is_the_same_from_the_kept_rows():
     for seed in range(40):
         p = plan(made_up(random.Random(seed)))
         batch = db.Batch.objects.create(cutoff=CUTOFF, uploaded_by=user, state="published")
-        save(batch, p)
+        save(batch, p, [])
         of, orders = sheet(p), {r.order.row: r.order for r in p.orders}
         back = kept(batch)
         # As T052 will hold them: pairs of rows, and the first fault of each order among what holds it.
