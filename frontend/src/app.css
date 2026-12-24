@@ -26,6 +26,8 @@ body {
   flex: none;
 }
 .nx-scroll {
+  /* The hidden words of a table are placed from here, and not from the page, which grew by them into empty space. */
+  position: relative;
   flex: 1;
   align-content: start;
   overflow: auto;
