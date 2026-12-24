@@ -15,6 +15,29 @@
       "id": "L002-D1",
       "kind": "permission",
       "what": "hadi-gate from Hadi 0.17.0 in the place of 0.16.0: its three files under .github. New in it: going back to an earlier version of the code needs no review and no yes. Who may say yes, and what it may do on GitHub, stay as they are"
+    },
+    {
+      "at": "2026-12-24T10:46:35.585Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The three files are what init of Hadi 0.17.0 (tag v0.17.0, fecf8fc) writes, settings as they were; release.md, hadi.md and tests.md follow it"
+    },
+    {
+      "at": "2026-12-24T10:46:35.835Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T10:46:35.886Z",
+      "do": "pass",
+      "station": 7,
+      "note": "On a copy with a stand-in for GitHub: 0.16.0 judges this change and holds it for the owner; 0.17.0 then refuses, passes, goes back and holds an ask to its answer, docs/tests.md. Hadi's own 102 tests of the check pass",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T10:46:36.299Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
