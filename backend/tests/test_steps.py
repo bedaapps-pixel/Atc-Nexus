@@ -263,6 +263,16 @@ def test_r033_late_by_its_part_on_figures_that_differ_is_to_check():
     assert result(top, "MO/1").status is Status.DATA and len(held(top)) == 2
 
 
+def test_r033_a_wait_found_for_two_orders_stands_once_and_two_lines_stay_two():
+    parts = low_part(day(5), day(6), day(10))
+    parts[2].components.append(line(3))
+    p = run(parts, [stock(0, incoming=9)], [receipt(8, day(8))])
+    differs = [w for w in held(p) if w.kind is Kind.CHECK]
+    assert sorted(w.need.qty for w in differs) == [3, 5] and len(held(p, "MO/2")) == 3
+    p = run(parts, [stock(0)])
+    assert sorted(w.qty for w in held(p) if w.kind is Kind.BUY) == [3, 5]
+
+
 def test_r022_late_is_said_beside_what_is_missing():
     p = run(
         family(day(5), day(10), 5, own=[line(5, "RM-02")]),
