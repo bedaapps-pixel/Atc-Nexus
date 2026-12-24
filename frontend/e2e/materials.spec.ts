@@ -88,6 +88,7 @@ for (const theme of ["light", "dark"] as const)
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
     await expect(panel.getByRole("heading", { name: /^Incoming in / })).toBeVisible();
+    await expect(panel.locator(":focus")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
   });

@@ -142,7 +142,8 @@ test.describe("call a supplier", () => {
     for (let i = 0; i < 12 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("Tab");
     await expect(button).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(panel(page).getByRole("heading", { name: "Amberline Bushings" })).toBeVisible();
+    // It has the focus a moment after it is drawn, and hears Escape from then on.
+    await expect(panel(page).getByRole("heading", { name: "Amberline Bushings" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(panel(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\?q=bushing$/);
