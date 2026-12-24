@@ -23,7 +23,7 @@ The switch of T059 for Buying becomes on. Before it: the whole road on a tempora
 - `scripts/try-release.sh`, `scripts/try-back.sh`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

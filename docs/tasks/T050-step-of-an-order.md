@@ -10,7 +10,7 @@ Everything on the three pages is counted from this. Until it stands, every page 
 
 ## How
 New file `backend/engine/steps.py`, plain Python, no database. It reads the `Plan` that `allocate.plan` gives and changes none of it.
-- `waits(plan)` gives, for each order, its waits: kind (`check`, `start`, `buy`, `confirm`, `advance`), the order whose component it is, the need, the material, the delivery, the supplier, the quantity, and the key of who answers (`data:…`, `buy:…`, `supplier:…`). Deliveries without a supplier are keyed by their purchase order.
+- `waits(plan)` gives, for each order, its waits: kind (`check`, `start`, `buy`, `confirm`, `advance`), the order whose component it is, the need, the material, the delivery, the supplier, the quantity, and the key of who answers (`data:…`, `buy:…`, `supplier:…`). Deliveries without a supplier are keyed by their purchase order, and without that by their transfer.
 - A line whose state is a fault (R008, R017), and also a line that is late or not covered while the figures of its material differ, gets `check` and neither `buy` nor `advance`, as on Materials. What it takes from an overdue delivery keeps its `confirm` beside it. A line that is covered in time and that R008 does not touch gets nothing (R033).
 - `advance` goes by the Start of the order whose component it is. Whenever the parts order starts after the order it is for, and its material is not certain to be there by the Start of that one (usable later, overdue or not covered), there is a wait `start` as well, beside the others: put the two days right in Odoo (R022). Its key is `data:start:` with the number of the parts order, and like every fault it frees nothing.
 - `step(…)` takes the first that is true: to check (a `check`; a `start` alone is “arrives late”), to buy, date unconfirmed, arrives late, on its way, ready; no material when nothing it asks for counts.
@@ -19,6 +19,7 @@ New file `backend/engine/steps.py`, plain Python, no database. It reads the `Pla
 - 30 and 60 days stand once each in `engine/rules.py`.
 
 ## Done when
+- A parts order that starts after its parent and whose material is late, overdue or not covered: each of the three has the wait `start` beside its own, and then no single answer frees the parent.
 - The states of page 12 come out as the book has them (A7, A18, A38, A46, A52), beside the step.
 - An order with one component not covered and one on an overdue delivery is “to buy”, and lists both waits.
 - An order that only counts on an overdue delivery is “date unconfirmed”; one whose figures differ (C43) stays “to check”.
@@ -43,7 +44,7 @@ New file `backend/engine/steps.py`, plain Python, no database. It reads the `Pla
 - Property test on 2,000 made-up plans: the sums, and that no order is ready or on its way that page 12 holds back.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 Changes 1 and 4 to the calculation, and the two corrections, wait for the owner's own yes. How many orders each of them moves is said with the question; what was not measured is called so. Where the owner allows the plant's files for it, they are counted before release 1 and told.

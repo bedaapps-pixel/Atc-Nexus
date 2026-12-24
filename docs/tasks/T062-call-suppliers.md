@@ -13,7 +13,7 @@ One call settles many orders.
 
 ## Done when
 - The message names each purchase order, material, quantity and day, first what may not come any more, then new dates, then earlier days.
-- The deliveries show open and needed quantity, day, usable day, the day to ask for and how much earlier; the transfer and the row of the file open with one press.
+- A late delivery stands under “Overdue Incoming — Delivery Date Unconfirmed” with the day it was due and the days it is late (C24). The deliveries show open and needed quantity, day, usable day, the day to ask for and how much earlier; the transfer and the row of the file open with one press.
 - The message holds no order number of the plant, no stock and no other supplier.
 - After copying the row says “Copied 22 Dec”; a second supplier is not marked with it.
 - Copying that the browser refuses says so and shows the text to mark by hand.
@@ -25,7 +25,7 @@ One call settles many orders.
 - Rows 7 and 8 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

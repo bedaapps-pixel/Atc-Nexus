@@ -363,7 +363,7 @@ Why the ties are so:
 |---|---|
 | Decimals drift | D005 |
 | Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file. Accounts made on the server do not stand there |
-| The same files twice | The same files for the same day as the plan in use are known by their content and refused. With another day they are a new plan: that is how a wrong day is put right |
+| The same files twice | The same files for the same day as the plan in use are known by their content and refused. With another day they are a new plan; from T073 on only with a later one (p5), and a wrong day is put right by using an older plan again first |
 | Two people publish | A lock, the revision, and one upload at a time |
 | Two people write a reason to one order (piece 2) | Each writes against the version they read; the second is shown the first one's |
 | A bad file takes the place of the plan | It never becomes `ready` |

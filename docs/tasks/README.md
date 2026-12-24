@@ -64,7 +64,7 @@ Planned on 24 December 2026, before any code. They wait for the owner's yes, and
 |---|---|---|---|---|---|
 | [T050](T050-step-of-an-order.md) | The step of an order, and what holds it | none | 1 | C1, C2, C11, C23, C24, C30, C39, C43, C45, A7, A11, A12, A18, A30, A32, A38, A46, A50, A52; p12, p13, p14 | planned |
 | [T051](T051-material-changes-hands.md) | If material changed hands: the calculation | T050 | 4 | C3, C16, C17, C18, C35, A43; p3 (nothing is moved by itself), p9, p10 | planned |
-| [T052](T052-tables-of-piece-2.md) | Where the steps are kept, also for the plans that are there | T050 | 1 | C3, C5, A10, I01, I02, I03; p5, p13, p23 | planned |
+| [T052](T052-tables-of-piece-2.md) | Where the steps are kept, also for the plans that are there | T050, T073 | 1 | C3, C5, A10, I01, I02, I03; p5, p13, p23 | planned |
 | [T053](T053-orders-answers.md) | The list of orders, from the server | T052 | 1 | C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40; p12, p13, p18 (MO Readiness) | planned |
 | [T054](T054-order-answers.md) | One order, from the server | T052 | 1 | C1, C4, C7, C8, C30, C33, C44, A7, A8, A13, A38, A40, A46; p10 to p14, p18 (MO Readiness) | planned |
 | [T055](T055-buying-answers.md) | Suppliers, buying and quality hold, from the server | T052 | 2 | C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p41 | planned |
@@ -93,8 +93,8 @@ No two tasks of one row write the same file. Each answer of the server has its â
 
 | Step | Side by side | Then |
 |---|---|---|
-| 1 | T050 (calculation), T059 (frame) | |
-| 2 | T051, T052, T067, T073 (older day); the pages T060, T061, T062, T064 are begun on made-up answers | T073 is a small release of its own, with its own trial |
+| 1 | T050 (calculation), T059 (frame), T073 (older day; before T052, both write `planning/views.py`) | T073 is a small release of its own, with its own trial |
+| 2 | T051, T052, T067; the pages T060, T061, T062, T064 are begun on made-up answers | |
 | 3 | T053, T054, T055, T056, T057, T072 (Materials) | **Release 1: Orders** (T068), as soon as T053, T054, T057, T060, T061 and T067 are there |
 | 4 | T063, T065 | **Release 2: Buying** (T069), **Release 3: Today** (T070) |
 | 5 | T058, T066 | **Release 4** (T071): Excel, material that changes hands, search |

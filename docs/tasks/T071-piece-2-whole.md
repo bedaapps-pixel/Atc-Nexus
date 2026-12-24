@@ -9,7 +9,7 @@ Release 4 (Excel, material that changes hands, search) is switched on, then the 
 So that nothing is lost between the tasks.
 
 ## How
-The checklist `docs/checks/L004.md` line by line; every rule and scenario of the book for this piece against its test; every function of the old Nexus in `docs/old-functions.md`; `system.md`, `design.md`, `product.md`, `tests.md` and `release.md` as they are now.
+The checklist of this piece in `docs/checks/` line by line; every rule and scenario of the book for this piece against its test; every function of the old Nexus in `docs/old-functions.md`; `system.md`, `design.md`, `product.md`, `tests.md` and `release.md` as they are now.
 
 ## Done when
 - Release 4 was tried whole on a temporary copy, `scripts/try-back.sh` included, by S01 to S24, by a reader who built none of it; the version to go back to is written down and opens again; nothing is looked at after the merge but that it ended and the site answers.
@@ -20,10 +20,10 @@ The checklist `docs/checks/L004.md` line by line; every rule and scenario of the
 - Two rounds with the project Hadi at most, and two lines on what was agreed.
 
 ## Test
-- `docs/checks/L004.md`; the table of scenarios in `docs/tests.md`.
+- The checklist of this piece in `docs/checks/`; the table of scenarios in `docs/tests.md`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

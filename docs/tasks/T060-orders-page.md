@@ -9,7 +9,7 @@ The list as in the drawings 02, 03, 05 and 09: a view for each step, its filters
 The first page of the piece that is released.
 
 ## How
-`frontend/src/pages/OrdersView.tsx`, `words/orders.ts`. Views: Ready, To buy, Date unconfirmed, Arrives late, To check, All. All has a filter by step, with On its way and No material, and one by the state of page 12, which the chart of Today opens. Where an order counts on a late delivery, the row and the panel say “Overdue Incoming — Delivery Date Unconfirmed” with the day it was due and the days it is late (C24); the view itself is called “Date unconfirmed”. “Start” can be: has come, more than 30 days ago, within 30 days; Today opens these. Ready begins with those whose Start passed within 30 days, then the older ones, then those to come. Ready has the reason and ticks for many; the others have “Held by” and “What to do”. Built on the made-up answers of T059, joined with T053 and T057.
+`frontend/src/pages/OrdersView.tsx`, `words/orders.ts`. Views: Ready, To buy, Date unconfirmed, Arrives late, To check, All. All has a filter by step, with On its way and No material, one by the state of page 12, and “counts on a late delivery” (a `confirm` among what holds it); the chart of Today opens these with its product group. Where an order counts on a late delivery, the row and the panel say “Overdue Incoming — Delivery Date Unconfirmed” with the day it was due and the days it is late (C24); the view itself is called “Date unconfirmed”. “Start” can be: has come, more than 30 days ago, within 30 days; Today opens these. Ready begins with those whose Start passed within 30 days, then the older ones, then those to come. Ready has the reason and ticks for many; the others have “Held by” and “What to do”. Built on the made-up answers of T059, joined with T053 and T057.
 
 ## Done when
 - The number on each view is the number of its rows.
@@ -27,7 +27,7 @@ The first page of the piece that is released.
 - Rows 4 and 5 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

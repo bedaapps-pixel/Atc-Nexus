@@ -1,5 +1,5 @@
 # T052 · Where the steps are kept, also for the plans that are there
-State: planned. After: T050. Feature: P021, P032. Rules: R020, R032. Batch: 2.
+State: planned. After: T050, T073. Feature: P021, P032. Rules: R020, R032. Batch: 2.
 Release: 1. Book: C3, C5, A10, I01, I02, I03; p5, p13, p23.
 
 ## What
@@ -32,7 +32,7 @@ The drawing of the tables in `docs/system.md` changes with it.
 - A new script, `scripts/try-back.sh`, with the two real images and one database (`try-release.sh` plays docker and has none): from the version on `main` with a published plan to this one, back, an upload, a publication, a drop and a clean-up on the old one, then this one again (row 1 of piece 2 in `docs/tests.md`).
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

@@ -21,7 +21,7 @@ The quantity and the day in one line that can be sent.
 - Row 9 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

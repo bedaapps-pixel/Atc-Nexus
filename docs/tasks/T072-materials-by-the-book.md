@@ -17,14 +17,14 @@ The orders and suppliers of this piece lead into this panel, and it has to say t
 - Each delivery names its transfer and the row of the file (p18).
 - The earliest start that is affected stands in the row of a material and in the Excel file (p18, p20).
 - The panel and the Excel file say “Overdue Incoming — Delivery Date Unconfirmed” with the day it was due and the days it is late (C24); no page says “No new date” any more.
-- The sheets of the Excel file are called “Data” and “Report Notes” (p20); its button is green and stands where it stands on every page (p18), unless the repairs of 24 December have done these three already.
+- The sheets of the Excel file are called “Data” and “Report Notes” (p20); its button is green and stands at the right end of the top bar as on every page (p18).
 - Every figure that stood there before is the same.
 
 ## Test
 - `test_t072_…` in the new file `backend/tests/test_material_book.py`; `frontend/src/pages/materials-book.test.tsx`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

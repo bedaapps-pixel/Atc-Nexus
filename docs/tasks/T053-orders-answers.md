@@ -12,7 +12,7 @@ The page filters by itself, as Materials does. Only the filter by a component as
 New file `backend/planning/orders.py`, one line in `nexus/urls.py`. It reads `Order`, `Part`, `Wait` and `Note`, joined once and not for each row.
 
 ## Calls
-`GET /api/orders?revision=&months=` → `{revision, months, steps: {step: count}, rows: [{n, ref, start, passed, product, sec, group, qty, uom, state, soLine, secFrom, step, why, ready, lateDays, parentN, held: [{key, kind, material, name, supplier, qty, uom, days}], alone, note}]}`: `held` has every answer the order waits for, `why` the reason for “no material”, for a fault, or for no day. 409 `stale` for another plan, 409 `steps_pending` while they are being worked out, 400 for months outside 1 to 12. Whoever is signed in may.
+`GET /api/orders?revision=&months=` → `{revision, months, steps: {step: count}, rows: [{n, ref, start, passed, product, sec, group, qty, uom, state, soLine, secFrom, step, status, why, ready, lateDays, parentN, held: [{key, kind, material, name, supplier, qty, uom, due, days}], alone, note}]}`: `state` is the one in Odoo and `status` the one of page 12. `held` has every answer the order waits for, with the day a late delivery was due and the days it is late, `why` the reason for “no material”, for a fault, or for no day. 409 `stale` for another plan, 409 `steps_pending` while they are being worked out, 400 for months outside 1 to 12. Whoever is signed in may.
 
 ## Done when
 - The counts of the steps are the rows of each step, in the same period.
@@ -29,7 +29,7 @@ New file `backend/planning/orders.py`, one line in `nexus/urls.py`. It reads `Or
 - `test_t053_…` in the new file `backend/tests/test_orders.py`; the time in T067.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

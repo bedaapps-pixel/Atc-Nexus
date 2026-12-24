@@ -9,10 +9,10 @@ Orders, suppliers, materials to buy, and the orders of the readiness chart: the 
 Buying works in Excel, and a list that is sent has to say of which day it is.
 
 ## How
-New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes and formats is taken out into functions that both use; the materials file stays the same, byte for byte but for its date. The button Export of the new tables is put in here; until then those tables have none. Not here: the three reports of piece 3.
+New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes and formats is taken out into functions that both use; the materials file stays the same, byte for byte but for its date. The Export button of the new pages is switched on here; until then they have none. Not here: the three reports of piece 3.
 
 ## Calls
-`POST /api/orders.xlsx`, `POST /api/buying.xlsx {revision, months, view, rows, shown}` as `materials.xlsx`.
+`POST /api/orders.xlsx`, `POST /api/buying.xlsx {revision, months, view, rows, shown}` as `materials.xlsx`. The chart sends `POST /api/orders.xlsx {revision, months, view: readiness, group}` without rows: the server takes the orders of that product group itself.
 
 ## Done when
 - Two sheets, “Data” and “Report Notes” (p20); the state of an order in the words of page 12 beside its step, and the words of C24.
@@ -30,7 +30,7 @@ New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes
 - Opened in Excel by a person: row 12 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

@@ -12,7 +12,7 @@ The page asks once and is there.
 New file `backend/planning/today.py`, from the same `answers` as T055.
 
 ## Calls
-The months are `defaultMonths`, and every link of the page carries them. `GET /api/today?revision=` → `{start: {ready, old}, call: {suppliers, deliveries, orders}, buy, check, answers: [{key, who, name, about, ask, soon, later, wait, first}], readiness: [{group, state, orders, unconfirmed}]}`. As T053.
+The months are `defaultMonths`, and every link of the page carries them. `GET /api/today?revision=` → `{start: {ready, old}, call: {suppliers, deliveries, waited, orders}, buy, check, answers: [{key, who, name, about, ask, soon, later, wait, first}], readiness: [{group, state, orders, unconfirmed}]}`. As T053.
 
 ## Done when
 - The first row is the answer that lets the most orders start that are due within 30 days; equal ones go by how many can start later, then how many wait, then the earliest start. Thirty days are counted from the day of the files.
@@ -27,7 +27,7 @@ The months are `defaultMonths`, and every link of the page carries them. `GET /a
 - `test_t056_…` in the new file `backend/tests/test_today.py`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

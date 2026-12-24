@@ -25,7 +25,7 @@ A number from a mail or a call leads to its place in one step.
 - `test_t066_…` in the new file `backend/tests/test_finder.py`; `frontend/src/search.test.ts`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

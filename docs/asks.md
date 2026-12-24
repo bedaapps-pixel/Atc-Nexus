@@ -4,8 +4,8 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 
 | No. | Asked | Date | Lands in |
 |---|---|---|---|
-| A001 | Finish the application to the end, by the logic of the specification and held against it | 2026-12-24 | L004 |
-| A002 | As fast as possible, at the best quality and the lowest cost | 2026-12-24 | L004 |
+| A001 | Finish the application to the end, by the logic of the specification and held against it | 2026-12-24 | P021 to P037 |
+| A002 | As fast as possible, at the best quality and the lowest cost | 2026-12-24 | P021 to P037 |
 | A003 | Everything is checked before a release, nothing after it | 2026-12-24 | T068 |
 | A004 | A state of its own for an order whose supplier gave no new date, and the order of the states | 2026-12-23 | P021 |
 | A005 | Show which orders could start if a blocked one gave up its material, as a view | 2026-12-23 | P024 |

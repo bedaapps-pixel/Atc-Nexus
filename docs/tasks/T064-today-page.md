@@ -14,7 +14,7 @@ The day begins with one list instead of three.
 ## Done when
 - Someone who did not build it says in five seconds what to do first, and why (S10).
 - Each figure opens a list with that many rows.
-- A bar of the chart opens exactly its orders; the product group changes only the chart and its export, and the page says why its numbers are not those of the views of Orders (p17).
+- A bar of the chart opens exactly its orders, and the part of Data Issue that counts on a late delivery opens exactly that part; the product group changes only the chart and its export, and the page says why its numbers are not those of the views of Orders (p17).
 - Orders that wait for a confirmed date are shown inside Data Issue, with the words of C24.
 - What the Overview of page 17 counts is one press away with the same figure: ready, not covered, to bring forward, late, quality hold, to buy, and it says whether orders or materials are counted.
 - Without a plan the page leads to the upload; with old files it says of which day they are.
@@ -25,7 +25,7 @@ The day begins with one list instead of three.
 - Row 10 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

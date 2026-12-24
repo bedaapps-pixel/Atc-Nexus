@@ -30,7 +30,7 @@ New file `backend/engine/hands.py`. It works on copies of the pools that are tou
 - On 500 made-up plans: nothing is given out twice, and what is given equals what is there.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 Change 2 waits for the owner's own yes.

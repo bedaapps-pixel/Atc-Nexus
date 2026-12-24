@@ -144,7 +144,7 @@ P is the line in `product.md`.
 | A column that is missing; a file that is none of the five; two of one kind; one of the four missing | The column, the file or the kind |
 | A day or number badly written, below zero, too large to be true; a row before the first order; an order there twice | The file, the row and what stands there. Up to 40 at once |
 | A hold line without a code, or whose code is not in the stock; stock and hold that look alike | The row, or both files |
-| A day of the files after today, or before the plan in use | One sentence. The files of the plan in use itself are taken with another day |
+| A day of the files after today, or before the plan in use | One sentence. The files of the plan in use itself are taken with another day; from T073 on not with an earlier one (p5) |
 | The files that are in use already | “These files are the plan in use already.” |
 | A second upload while one is worked out | “Another upload is being worked out.” |
 | Publishing after the hour, or after someone else published | It is told, and compared again in the second case, by itself |

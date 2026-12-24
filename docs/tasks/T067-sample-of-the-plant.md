@@ -9,7 +9,7 @@ A made-up plant with the cases that the new pages are about, in the number of th
 A tidy few rows hide what S03, S04, S06, S13 and S20 look for.
 
 ## How
-`backend/tools/sample.py`: parts orders, orders without components, overdue by 5 to 200 days, long names, one supplier for many orders, figures that differ. About 9,000 orders and 1,200 materials. `scripts/try-speed.sh` measures each address and the whole opening of each page.
+`backend/tools/sample.py`, on top of the sample in the plant's sizes (`plant`) that the repairs of 24 December bring: parts orders, orders without components, overdue by 5 to 200 days, long names, one supplier for many orders, figures that differ. About 9,000 orders and 1,200 materials. `scripts/try-speed.sh` measures each address and the whole opening of each page.
 
 ## Done when
 - The files hold no name, code or figure of the plant.
@@ -21,7 +21,7 @@ A tidy few rows hide what S03, S04, S06, S13 and S20 look for.
 - `test_t067_…` in the new file `backend/tests/test_sample.py`; the measures in `docs/tests.md`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

@@ -18,7 +18,7 @@ New file `backend/planning/buying.py`. It counts with `answers` of T052. The qua
 
 ## Done when
 - “Buy” of a material is the same quantity here and on Materials, for 3, 6 and 12 months.
-- Every late delivery is asked about and counted, also one that no order waits for, or whose material no open order asks for (p14, p18). Those that orders wait for stand first, and a supplier with only the others stands after all who hold an order. “others” are its deliveries that are in time: shown, not asked about.
+- Every late delivery is asked about and counted, also one that no order waits for, or whose material no open order asks for (p14, p18). Those that orders wait for stand first, and a supplier with only the others stands after all who hold an order. Its deliveries that are in time and that no order needs earlier (`others`) are shown, not asked about.
 - The message asks about every late delivery, first those that orders wait for, and about those to bring forward.
 - Each delivery names its transfer and the row of the file, and the orders it goes to with the quantity of each (p17, p18).
 - Held stock: short at the end of the worst month, what the hold would cover, what stays short; the same figures as “Review hold” on Materials (p14).
@@ -37,7 +37,7 @@ New file `backend/planning/buying.py`. It counts with `answers` of T052. The qua
 - `test_t055_…` in the new file `backend/tests/test_buying.py`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 

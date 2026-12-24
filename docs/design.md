@@ -58,7 +58,7 @@ The planner uploads twice a week and looks every morning. The three things done 
 | Figure | Counts | Bad when, and then | Behind it |
 |---|---|---|---|
 | Start | Ready orders whose Start has come; of them those more than 30 days ago | Any: start it, or say why not | Orders, Ready, start has come |
-| Call suppliers | Suppliers with a late delivery that orders wait for, or one to bring forward | Any: copy the message | Buying, Call suppliers |
+| Call suppliers | Suppliers with a late delivery, or one to bring forward; of the deliveries, how many orders wait for | Any: copy the message | Buying, Call suppliers |
 | Buy | Materials that neither stock nor an open delivery covers | Any: copy the request | Buying, Buy |
 | Check the data | Orders with a fault in the files | Any: put it right in Odoo, upload again | Orders, To check |
 | Can start after it | Orders that this one answer frees (R024), those due within 30 days apart | High: call here first | Orders held by it, “One thing holds it” |
@@ -85,7 +85,7 @@ At least three ways were tried on the drawn rows for each page.
 | What to do | The button names the answer that is wanted | “Buy 4”, “Ask for a new date”, “Say why” | Copy the message or the request |
 | The order of the rows | First who frees the most orders due within 30 days of the day of the files, then later ones, then who holds the most, then the earliest start | Ready: start passed within 30 days, then older, then to come. Others: earliest start | As Today; what has to arrive first |
 | Costs most to miss | An order that could start and did not | The same | A supplier many orders hang on |
-| Not here | Materials nobody waits for: Materials. Figures without a next step: reports, piece 3 | The hour of a start: no meaning (C17). End date, produced quantity: Odoo | Prices: outside planning. Deliveries nobody waits for: folded under the supplier |
+| Not here | Materials nobody waits for: Materials. Figures without a next step: reports, piece 3 | The hour of a start: no meaning (C17). End date, produced quantity: Odoo | Prices: outside planning. Deliveries in time: folded under the supplier |
 
 Two proposals nobody asked for: “can start after it” with “one thing holds it”, and the mark “message copied on”, so that nobody is called twice.
 

@@ -25,7 +25,7 @@ The owner decides with it whether to speak to someone; Nexus moves nothing.
 - Row 11 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-nobody yet
+ok: an independent reader who did not write the plan, 24 December 2026. The findings of the last reading are repaired; the repairs themselves were not read again.
 
 ## Questions
 None.

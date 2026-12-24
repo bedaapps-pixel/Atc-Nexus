@@ -16,7 +16,7 @@
 
 ## Piece 2
 
-Planned on 24 December 2026 by the way for something that exists (`--way existing`), as piece L004, batch 2 (L002 is pull request 34, L003 the repairs to Materials and Data). Papers first: `product.md` P021 to P037, `design.md`, `system.md` R020 to R033 and D011 to D016, `tasks/README.md` T050 to T073, `old-functions.md`. Waits for: a reader who wrote none of it, then the owner's yes.
+Planned on 24 December 2026 by the way for something that exists (`--way existing`), as batch 2; its number is the next free one when it is opened, and `renumber` before the first merge (the repairs to Materials and Data take numbers too). Papers first: `product.md` P021 to P037, `design.md`, `system.md` R020 to R033 and D011 to D016, `tasks/README.md` T050 to T073, `old-functions.md`. Waits for: a reader who wrote none of it, then the owner's yes.
 
 ## The gates of piece 1, as they really went
 
