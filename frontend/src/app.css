@@ -50,6 +50,12 @@ body {
 .hd-panel .hd-table :is(th, td) {
   padding-inline: 6px;
 }
+/* 16 px more than Hadi's: a scroll bar that takes room, as on Windows, would cut the last figure of each month. */
+@media (min-width: 901px) {
+  .hd-beside-open {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 416px);
+  }
+}
 @media (max-width: 389px) {
   .hd-panel .hd-table :is(th, td) {
     padding-inline: 4px;
@@ -77,6 +83,12 @@ body {
   /* The rows too: a head that stays in sight counts for the browser as scrolled away with the first rows. */
   .nx-list :is(thead tr:last-child, tbody tr) > * {
     scroll-snap-align: none start;
+  }
+  /* Where the first column stays in place it is no place to rest at: the browser would take it for one everywhere. */
+  @media (min-width: 641px) {
+    .nx-list :is(thead tr:last-child, tbody tr) > [data-pin] {
+      scroll-snap-align: none;
+    }
   }
   .nx-list::after {
     content: "";

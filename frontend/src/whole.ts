@@ -56,9 +56,10 @@ export function useWholeColumns(within: RefObject<HTMLElement | null>): void {
     let was = box.scrollLeft;
     let stood = was; // where it rested last
     let turned = 0; // how far the wheel was turned sideways since
+    let down = 0; // and up or down: a list that is read downwards drifts a little
     const rest = () => {
-      const by = turned;
-      turned = 0;
+      const by = Math.abs(turned) > down ? turned : 0;
+      turned = down = 0;
       if (Math.abs(by) >= 40 && Math.abs(box.scrollLeft - stood) < 2) {
         const stops = edges().slice(0, -1).map((e, _, all) => e - all[0]!);
         const next = by > 0 ? stops.find((e) => e > stood + 2) : stops.findLast((e) => e < stood - 2);
@@ -75,7 +76,10 @@ export function useWholeColumns(within: RefObject<HTMLElement | null>): void {
       if (!tells) timer = window.setTimeout(rest, 400);
     };
     const wheel = (e: WheelEvent) => {
-      turned += (e.deltaX || (e.shiftKey ? e.deltaY : 0)) * (e.deltaMode ? 40 : 1); // some browsers count lines
+      const unit = e.deltaMode ? 40 : 1; // some browsers count lines
+      const aside = e.shiftKey && !e.deltaX;
+      turned += (aside ? e.deltaY : e.deltaX) * unit;
+      if (!aside) down += Math.abs(e.deltaY) * unit;
     };
     settle();
     const watch = new ResizeObserver(settle);

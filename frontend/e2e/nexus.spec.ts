@@ -78,10 +78,16 @@ async function inside(page: Page, where: string) {
   expect(wide.map((w) => `${where}: ${w}`)).toEqual([]);
 }
 async function moves(page: Page, where: string) {
-  for (const by of [130, 170, 2000, -110, -2000]) {
+  const list = page.locator(".nx-list .hd-scroll");
+  const left = () => list.evaluate((box) => box.scrollLeft);
+  for (const by of [130, 170, 2000, -110, -165, -200, -2000]) {
+    const from = await left();
     await page.mouse.wheel(by, 0);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(400);
     await figures(page, `${where}, moved by ${by}`);
+    // About as far as it was turned: never thrown to one end.
+    const to = await left();
+    if (Math.abs(by) < 1000) expect(Math.abs(to - from - by), `${where}, moved by ${by} from ${from} to ${to}`).toBeLessThan(Math.abs(by) + 60);
   }
 }
 async function picture(page: Page, name: string) {
@@ -361,6 +367,27 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await page.goto("/materials?view=all&q=nothing-is-called-this");
   await expect(page.getByText("No material fits")).toBeVisible();
   await picture(page, "20-nothing-found");
+});
+
+test("cuts no figure where scroll bars take room, as on Windows", async ({ playwright }) => {
+  // The browser of a test hides them otherwise, and with them what they cover.
+  const real = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const there = await (await real.newContext({ storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin })).newPage();
+  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 945]] as const) {
+    await there.setViewportSize({ width, height });
+    for (const search of ["weighed", "millions"]) {
+      await there.goto(`/materials?view=all&q=${search}`);
+      await there.getByRole("table", { name: "Materials: All" }).locator("tbody tr strong").first().click();
+      const months = there.getByRole("table", { name: /month by month/ });
+      await expect(months).toBeVisible();
+      expect(await months.evaluate((t) => { const body = t.closest<HTMLElement>(".hd-panel-body")!; return body.offsetWidth - body.clientWidth; }), "a bar that takes room").toBeGreaterThan(5);
+      // A bar on Windows is up to 17 wide, and the one here less.
+      await there.addStyleTag({ content: ".hd-panel-body::-webkit-scrollbar { inline-size: 17px }" });
+      await picture(there, `20b-bars-${search}-${width}`);
+      await fits(there);
+    }
+  }
+  await real.close();
 });
 
 test("is whole in the dark, in what opens over a page, and at the door", async () => {

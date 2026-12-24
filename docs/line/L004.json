@@ -115,6 +115,34 @@
       "at": "2026-12-24T14:40:29.236Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T14:56:39.063Z",
+      "do": "start",
+      "station": 6,
+      "why": "The fourth reviewer: with scroll bars that take room, as on Windows, the balance of an opened material lost 3 px; turning back to the left often went to the first column; a drift while reading down moved a column"
+    },
+    {
+      "at": "2026-12-24T14:56:39.133Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The panel is 16 px wider; the first column that stays in place is no place to rest at; the wheel is helped only when it was turned sideways more than down; a test in a browser with scroll bars"
+    },
+    {
+      "at": "2026-12-24T14:56:39.355Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:56:39.414Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S04, S06: 156 turns to the left from every column at 1280 and 1440, none off a column and none thrown to the start; bars of 10 and 17 px at 1280, 1440, 1920, no figure cut; a drift of 45 px on the way down moves nothing. 81 of 81 pages, 11 of 11 browser on fresh data, none skipped; server unchanged"
+    },
+    {
+      "at": "2026-12-24T14:56:39.855Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
