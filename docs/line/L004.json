@@ -59,6 +59,34 @@
       "at": "2026-12-24T14:17:54.220Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T14:30:00.018Z",
+      "do": "start",
+      "station": 6,
+      "why": "The second reviewer: the strip left empty beside the list could not be scrolled over, a small drift moved a whole column, and Fit the width needed two presses"
+    },
+    {
+      "at": "2026-12-24T14:30:00.084Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The browser itself rests the list at the start of a column (scroll-snap); whole.ts only covers a column cut at the far edge and moves nothing; the list keeps its whole width"
+    },
+    {
+      "at": "2026-12-24T14:30:00.340Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:30:00.393Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S04, S06: list and list beside a material at 1280, 1440, 1920, 390 and 360: moved by notches, a drift of 3 px, a thumb, down from the far edge, Fit the width in one press; every figure whole at rest. 81 of 81 pages, 10 of 10 browser, none skipped; server unchanged, 203 of 203 before"
+    },
+    {
+      "at": "2026-12-24T14:30:00.859Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }

@@ -54,7 +54,8 @@ const figures = async (page: Page, where: string) =>
             const cell = /^T[DH]$/.test(box.tagName);
             const moves = /auto|scroll/.test(css.overflowX);
             const left = room.left + box.clientLeft + (cell ? parseFloat(css.paddingLeft) : 0);
-            const right = moves ? room.left + box.clientLeft + box.clientWidth : room.right - parseFloat(css.borderRightWidth) - (cell ? parseFloat(css.paddingRight) : 0); // without its scroll bar
+            const covered = moves ? parseFloat(getComputedStyle(box.closest(".nx-list") ?? box).getPropertyValue("--cover")) || 0 : 0; // by whole.ts
+            const right = moves ? room.left + box.clientLeft + box.clientWidth - covered : room.right - parseFloat(css.borderRightWidth) - (cell ? parseFloat(css.paddingRight) : 0); // without its scroll bar
             if (css.overflowX !== "visible" && (at.left < left - 0.02 || at.right > right + 0.02) && !(moves && (at.right <= left + 0.5 || at.left >= right - 0.5))) say(`is cut by ${box.tagName}.${box.className}`);
             if (/hidden|clip/.test(css.overflowY) && (at.top < room.top - 1 || at.bottom > room.bottom + 1)) say(`is cut in height by ${box.tagName}.${box.className}`);
           }
@@ -75,6 +76,13 @@ async function fits(page: Page) {
 async function inside(page: Page, where: string) {
   const wide = await page.locator(".nx-scroll, .hd-panel-body, .hd-dialog").evaluateAll((boxes) => boxes.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => `${b.className} is ${b.scrollWidth} wide in ${b.clientWidth}`));
   expect(wide.map((w) => `${where}: ${w}`)).toEqual([]);
+}
+async function moves(page: Page, where: string) {
+  for (const by of [130, 170, 2000, -110, -2000]) {
+    await page.mouse.wheel(by, 0);
+    await page.waitForTimeout(250);
+    await figures(page, `${where}, moved by ${by}`);
+  }
 }
 async function picture(page: Page, name: string) {
   await page.screenshot({ path: `pictures/${name}.jpg`, type: "jpeg", quality: 60 });
@@ -310,14 +318,21 @@ test("holds as many materials as a plant has, with long codes and names, on ever
     await page.getByRole("table", { name: /^Orders that need/ }).scrollIntoViewIfNeeded();
     await picture(page, `16d-tons-orders-${width}`);
     if (width < 1000) continue;
-    // Moved on and back beside the details, by less than a column: it comes to rest between two.
+    // Moved on and back beside the details, by less than a column: it comes to rest at the start of one.
     await table.locator("tbody tr").first().hover();
-    for (const by of [130, 170, 2000, -110, -2000]) {
-      await page.mouse.wheel(by, 0);
-      await page.waitForTimeout(250);
-      await figures(page, `tons at ${width}, moved by ${by}`);
-    }
+    await moves(page, `tons at ${width}`);
   }
+  // On a phone without the details, and down again from the far edge, where a thumb is: nothing there may stand in the way.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/materials?view=all");
+  await expect(table).toBeVisible();
+  await page.mouse.move(385, 600);
+  await moves(page, "list at 390");
+  await page.mouse.wheel(130, 0);
+  await page.waitForTimeout(250);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => table.evaluate((t) => t.parentElement!.scrollTop + scrollY)).toBeGreaterThan(300);
+  await picture(page, "16e-many-moved-390");
   await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/materials?view=all");
   await expect(table).toBeVisible();

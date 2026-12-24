@@ -1,51 +1,69 @@
 import { useEffect, type RefObject } from "react";
 
 /**
- * Where a list that is wider than its room comes to rest, so that no column stands half in sight: a figure cut by the
- * edge reads as another one. `starts` and `end` are the edges of the columns that move, `room` is what they can be seen in.
+ * For a list that is wider than its room: how much of the room to cover, so that no column stands half in sight, as a
+ * figure cut by the edge reads as another one; and how much room to add behind the last column, so that the list can
+ * come to rest at the start of a column there too. `edges` are the starts of the columns that move, and the last one's end.
  */
-export function atRest(starts: number[], end: number, room: number, left: number, onwards: boolean): { left: number; spare: number } {
-  const edges = [...starts, end].map((e) => e - starts[0]!);
-  const last = edges[edges.length - 1]!;
-  if (last <= room + 1) return { left: 0, spare: 0 };
-  // Further the way it was going, so that what was brought into sight stays there.
-  const stops = edges.slice(0, -1);
-  const stop = onwards ? (stops.find((e) => e >= left - 1) ?? stops[stops.length - 1]!) : (stops.findLast((e) => e <= left + 1) ?? 0);
-  // Never further than it takes to see the last column.
-  const enough = stops.find((e) => last - e <= room + 1);
-  const to = enough === undefined ? stop : Math.min(stop, enough);
-  const seen = edges.findLast((e) => e > to && e <= to + room + 1);
-  return { left: to, spare: seen === undefined ? 0 : Math.max(0, to + room - seen) };
+export function spare(edges: number[], room: number, left: number): { cover: number; tail: number } {
+  const all = edges.map((e) => e - edges[0]!);
+  const last = all[all.length - 1]!;
+  if (last <= room + 1) return { cover: 0, tail: 0 };
+  const seen = all.findLast((e) => e > left + 1 && e <= left + room + 1);
+  const enough = all.slice(0, -1).find((e) => last - e <= room + 1);
+  return {
+    // A column wider than the whole room is left as it is: it has to be moved through.
+    cover: seen === undefined || seen === last ? 0 : Math.max(0, left + room - seen),
+    tail: enough === undefined ? 0 : Math.max(0, enough + room - last),
+  };
 }
 
-/** Holds the table inside `within` to that, whenever its room, its columns or its place change. */
+/**
+ * Keeps the figures at the edge of the table inside `within` whole. The browser itself brings the list to rest at the
+ * start of a column (`scroll-snap` in app.css); this only covers what is left at the other edge while it rests.
+ * The list below stays as wide as it was, so it can be moved and pressed there too.
+ */
 export function useWholeColumns(within: RefObject<HTMLElement | null>): void {
   useEffect(() => {
-    const box = within.current?.querySelector<HTMLElement>(".hd-scroll");
+    const list = within.current;
+    const box = list?.querySelector<HTMLElement>(".hd-scroll");
     const table = box?.querySelector("table");
-    if (!box || !table) return;
+    if (!list || !box || !table) return;
+    const say = (name: string, size: number) => list.style.setProperty(name, `${size}px`);
+    let rests = 0;
     let was = box.scrollLeft;
     const settle = () => {
       const heads = [...table.querySelectorAll<HTMLElement>("thead tr:last-child > *")];
       const stays = table.querySelector<HTMLElement>("tbody [data-pin]");
       const pinned = stays && getComputedStyle(stays).position === "sticky" ? 1 : 0;
       if (heads.length <= pinned) return;
-      const from = table.getBoundingClientRect().left;
-      const starts = heads.slice(pinned).map((h) => h.getBoundingClientRect().left - from);
-      const outer = box.parentElement!.clientWidth - (box.offsetWidth - box.clientWidth);
-      const { left, spare } = atRest(starts, table.getBoundingClientRect().width, outer - starts[0]!, box.scrollLeft, box.scrollLeft >= was);
-      box.style.marginInlineEnd = `${spare}px`;
-      box.scrollLeft = left;
+      const from = table.getBoundingClientRect();
+      const edges = [...heads.slice(pinned).map((h) => h.getBoundingClientRect().left - from.left), from.width];
+      const { cover, tail } = spare(edges, box.clientWidth - edges[0]!, box.scrollLeft);
+      const seen = box.getBoundingClientRect();
+      const outer = list.getBoundingClientRect();
+      say("--held", edges[0]!);
+      say("--tail", tail);
+      say("--cover", cover);
+      say("--cover-top", seen.top - outer.top + box.clientTop);
+      say("--cover-end", outer.right - seen.left - box.clientLeft - box.clientWidth);
+      say("--cover-high", box.clientHeight);
+    };
+    const moved = () => {
+      if (Math.abs(box.scrollLeft - was) < 1) return;
       was = box.scrollLeft;
+      say("--cover", 0);
+      window.clearTimeout(rests);
+      rests = window.setTimeout(settle, 120);
     };
     settle();
     const watch = new ResizeObserver(settle);
-    watch.observe(box.parentElement!);
-    watch.observe(table);
-    box.addEventListener("scrollend", settle);
+    for (const each of [list, box, table]) watch.observe(each);
+    box.addEventListener("scroll", moved, { passive: true });
     return () => {
+      window.clearTimeout(rests);
       watch.disconnect();
-      box.removeEventListener("scrollend", settle);
+      box.removeEventListener("scroll", moved);
     };
   });
 }

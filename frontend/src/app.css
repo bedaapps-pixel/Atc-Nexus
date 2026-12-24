@@ -59,9 +59,35 @@ body {
     display: none;
   }
 }
-/* Only for whole.ts to find the table in. */
+/* A list wider than its room rests at the start of a column; whole.ts measures, and covers a column cut by the far edge. */
 .nx-list {
-  display: contents;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+@media screen {
+  .nx-list .hd-scroll {
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline-start: var(--held, 0);
+    padding-inline-end: var(--tail, 0);
+  }
+  .nx-list thead tr:last-child > * {
+    scroll-snap-align: none start;
+  }
+  .nx-list::after {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--cover-top, 0);
+    inset-inline-end: var(--cover-end, 0);
+    inline-size: var(--cover, 0);
+    block-size: var(--cover-high, 0);
+    z-index: calc(var(--hd-z-sticky) + 1);
+    background: var(--hd-surface);
+    pointer-events: none;
+  }
 }
 /* From where its months begin: in the middle of them it could stand out of sight. */
 .nx-list .hd-groups > th {
