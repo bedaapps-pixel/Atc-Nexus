@@ -309,7 +309,8 @@ def test_t036_what_is_not_known_is_not_zero():
     assert d["months"][0]["demand"] is None and d["lowest"] is None
     r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="")
     cells = [x.value for x in openpyxl.load_workbook(io.BytesIO(r.content))["Data"][2]]
-    assert cells.count("unknown") == 14  # need and balance of six months, who waits, and what is older
+    # Need and balance of six months; need, shortage and closing balance of the period; who waits, and what is older.
+    assert cells.count("unknown") == 17
 
     row, d = one(c, fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), 9, uom="PC")]))
     assert [d["needs"][0][k] for k in ("qty", "fromStock", "fromOverdue", "fromDated", "uncovered", "gapAtStart")] == [
@@ -737,12 +738,13 @@ def test_t037_each_column_of_the_excel_file_holds_its_own_figure():
     # The order of 10 December gets 10 of the stock, the 17 and 13 that come on 1 January. The one of January gets 8 in
     # time and 42 on the 21st. The one of February gets 18 and misses 182.
     assert heads[22:] == [
-        "UoM", "Category", "Usable Opening", "State", "Short From", "Orders Affected", "First Affected Start",
+        "UoM", "Category", "Usable Opening", "Demand of the Period", "Incoming of the Period", "Shortage of the Period",
+        "Closing Balance", "State", "Short From", "Orders Affected", "First Affected Start",
         "Overdue Demand in Dec 2026", "Purchase Required", "Expedite Delivery", "Late Delivery",
         "Overdue Incoming — Delivery Date Unconfirmed", "Oldest Was Due", "Days Overdue", "QC Hold Review", "Exceptions",
     ]  # fmt: skip
     assert [x[h] for h in heads[22:]] == [
-        "KG", "Raw Material / Wire", 13, "Runs short", datetime(2026, 12, 1), 3, datetime(2026, 12, 10),
+        "KG", "Raw Material / Wire", 13, 293, 98, 13 + 182, -182, "Runs short", datetime(2026, 12, 1), 3, datetime(2026, 12, 10),
         3, 182, 13 + 42, 17, 17, datetime(2026, 11, 2), 29, 7, None,
     ]  # fmt: skip
     y = by_code["RM-09"]

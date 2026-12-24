@@ -923,3 +923,35 @@ a.nx-over-bar:hover {
 .nx-plain .hd-table tr > :last-child {
   padding-inline-end: var(--hd-gutter);
 }
+/* Shortage Analysis: how many rows, in the place of the views; and each action beside its quantity, always whole. */
+.nx-says {
+  margin: 0;
+}
+.nx-todo {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-todo b {
+  white-space: nowrap;
+}
+/* Its eleven columns stand closer, so that all are in sight at 1440 beside the open menu, up to −9,999,999. */
+.nx-tight {
+  display: contents;
+}
+@media (min-width: 901px) {
+  .nx-tight .nx-list :is(th, td):not(:first-child) {
+    padding-inline-start: 6px;
+  }
+  .nx-tight .nx-list :is(th, td):not(:first-child, :last-child) {
+    padding-inline-end: 6px;
+  }
+}
+.nx-todo > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-2);
+}

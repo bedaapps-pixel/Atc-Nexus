@@ -89,7 +89,7 @@ def test_p15_the_cable_month_by_month(c):
     s = row(c, "shortages")
     assert (s["opening"], s["demand"], s["incoming"], s["credit"]) == (23616.84, 135915.25, 128767.88, 71000)
     assert (s["shortage"], s["closing"], s["waiting"], s["first"]) == (19854.94, 16469.47, 2, "2026-12-20")
-    assert s["actions"] == [{"kind": "confirm", "qty": 71000}, {"kind": "advance", "qty": 19854.94}]
+    assert s["actions"] == [{"kind": "expedite", "qty": 19854.94}, {"kind": "late", "qty": 71000}]
 
 
 def test_p16_the_bushing_one_delivery_for_three_orders(c, clock):  # noqa: F811
@@ -106,7 +106,7 @@ def test_p16_the_bushing_one_delivery_for_three_orders(c, clock):  # noqa: F811
     assert sum(n["gapAtStart"] for n in d["needs"]) == 40 and d["months"][0]["gap"] == 4
     s = row(c, "shortages", months=1)
     assert (s["demand"], s["incoming"], s["shortage"], s["closing"]) == (100, 40, 4, -4)
-    assert {a["kind"]: a["qty"] for a in s["actions"]} == {"advance": 36, "buy": 4}
+    assert {a["kind"]: a["qty"] for a in s["actions"]} == {"expedite": 36, "purchase": 4}
     assert (s["waiting"], s["first"]) == (3, "2026-12-10")
 
 
@@ -128,7 +128,7 @@ def test_p41_from_the_files_to_the_shortage_analysis_and_its_excel_file(c):
     assert said["rows"] == [
         {
             "n": 1, "code": "RM-01", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire",
-            "conditions": ["wait"], "actions": [{"kind": "advance", "qty": 5}, {"kind": "hold", "qty": None}],
+            "conditions": ["wait"], "actions": [{"kind": "expedite", "qty": 5}, {"kind": "hold", "qty": 0}], "fault": "",
             "onHand": 12, "held": 2, "opening": 10, "demand": 15, "older": 0, "incoming": 6, "credit": 0,
             "shortage": 0, "closing": 1, "shortFrom": None, "waiting": 1, "first": "2026-12-05", "asks": [0],
         }
@@ -441,6 +441,150 @@ def test_p18_the_groups_and_sec_items_are_those_of_the_orders_that_ask_in_these_
     assert get(c, "shortages", group="SUB", sec="SEC-2") == get(c, "shortages")
 
 
+def by_material(buying):
+    """What the rows of Procurement say of each material together, by action. None: one of them is not known."""
+    out = defaultdict(dict)
+    for x in buying["actions"]:
+        if x["n"] is not None:
+            of, qty = out[x["n"]], x["qty"]
+            before = of.get(x["action"], 0)
+            of[x["action"]] = None if qty is None or before is None else before + qty
+    return out
+
+
+def test_t102_many_made_up_plans_each_quantity_by_action_is_the_one_of_procurement(c, clock):  # noqa: F811
+    seen = Counter()
+    for seed in range(150):
+        keep(made_up(random.Random(seed)))
+        for months in range(1, 13) if seed % 10 == 0 else (3, 6, 9, 12):
+            store.lines.cache_clear()
+            short, buying, at = get(c, "shortages", months=months), get(c, "buying", months=months), (seed, months)
+            rows, asked = short["rows"], by_material(buying)
+            of = {x["n"]: {a["kind"]: a["qty"] for a in x["actions"] if a["kind"] != "data"} for x in rows}
+            assert {n: a for n, a in of.items() if a} == asked, at
+            # As many pairs under each action as Procurement counts, and Overview.
+            pairs = Counter(kind for a in of.values() for kind in a)
+            pairs["late"] += short["lateUnasked"]
+            assert {k: n["pairs"] for k, n in buying["counts"].items() if k != "all"} == {
+                k: pairs[k] for k in ("purchase", "expedite", "late", "hold", "verify")
+            }, at
+            if months > 1:  # for one month Overview shows three
+                first = get(c, "overview", months=months)
+                assert first["pairs"].items() <= pairs.items() | {(k, 0) for k in first["pairs"]}, at
+                # The same orders and the same turn, but where a fault or two totals that differ make more orders wait
+                # than Overview counts: those that would have enough in time.
+                sure = [x for x in rows if x["waiting"] and not {"data", "verify"} & {a["kind"] for a in x["actions"]}]
+                critical = [x for x in first["critical"]["rows"] if x["n"] in {y["n"] for y in sure}]
+                assert [(x["n"], x["orders"], x["first"]) for x in critical] == [
+                    (x["n"], x["waiting"], x["first"]) for x in sure
+                ], at
+            for x in rows:
+                kinds = [a["kind"] for a in x["actions"]]
+                assert "data" in kinds or (x["demand"] is not None and not (x["fault"] and x["demand"])), (at, x)
+                assert not {"purchase", "expedite"} & set(kinds) or "verify" not in kinds, at
+                seen.update(
+                    (a["kind"], "none" if a["qty"] is None else "zero" if a["qty"] == 0 else "some")
+                    for a in x["actions"]
+                )
+    for kind in (("purchase", "some"), ("expedite", "some"), ("late", "some"), ("late", "zero"), ("late", "none"),
+                 ("hold", "some"), ("hold", "zero"), ("verify", "none"), ("data", "none")):  # fmt: skip
+        assert seen[kind] >= 5, (kind, seen)
+
+
+def test_r035_the_rows_stand_by_affected_orders_then_by_the_earliest_need(c):
+    asks = [("A", [5]), ("B", [9, 10, 11]), ("C", [3, 20]), ("D", [4, 20]), ("E", [])]
+    orders = [order(f"MO/{code}{i}", day(d), line(1, code)) for code, days in asks for i, d in enumerate(days, 1)]
+    orders = [
+        *orders,
+        order("MO/99", day(1), line(1, "E"), line(1, "A-ENOUGH")),
+        order("MO/98", None, line(1, "BLIND")),
+    ]
+    stocks = [stock(0, code=code) for code, _ in asks[:4]] + [stock(9, code=x) for x in ("E", "A-ENOUGH", "BLIND")]
+    use(orders, stocks, [receipt(1, NOV, "E")])
+    # What nobody waits for stands last, by its code; also what nobody can know it of.
+    assert [x["code"] for x in get(c, "shortages")["rows"]] == ["B", "C", "D", "A", "A-ENOUGH", "BLIND", "E"]
+    assert row(c, "shortages", code="E")["actions"] == [{"kind": "late", "qty": 0}]
+    assert row(c, "shortages", code="BLIND")["actions"] == [{"kind": "data", "qty": None}]
+
+
+def test_p20_the_file_of_the_shortage_analysis_holds_the_rows_of_the_page_not_rounded(c, clock):  # noqa: F811
+    clock(day(16))
+    use(
+        [
+            order("MO/1", NOV, line("1.024", "007"), line("2.5", "007", "M"), line("3", "=1+1")),
+            order("MO/2", day(20), line("1.0245", "007"), line("10.123456", "HELD"), line(4, "DIFFER")),
+            order("MO/3", JAN, line("6.0005", "007"), line(2, "ABSENT"), line(1, "ZERO"), line(5, "HELD")),
+        ],
+        [stock("0.5", code="007"), stock("8.75", "5.5", code="HELD"), stock(0, incoming=9, code="DIFFER"),
+         stock(3, code="ZERO"), stock(1, code="=1+1")],
+        [receipt("0.333", date(2026, 11, 30), "007"), receipt("0.001", date(2026, 12, 2), "007"),
+         receipt("2.2222", day(26), "007"), receipt(7, NOV, "ABSENT"), receipt(2, NOV, "ZERO"),
+         receipt(4, day(17), "DIFFER"), receipt(1, NOV, "GONE")],
+        cutoff=day(16),
+    )  # fmt: skip
+    names = {
+        "purchase": "Purchase Required",
+        "expedite": "Expedite Delivery",
+        "late": "Late Delivery",
+        "hold": "QC Hold Review",
+    }
+    columns = {"opening": "Usable Opening", "demand": "Demand of the Period", "incoming": "Incoming of the Period",
+               "shortage": "Shortage of the Period", "closing": "Closing Balance", "waiting": "Orders Affected",
+               "onHand": "On Hand", "held": "QC Hold Qty"}  # fmt: skip
+    seen = Counter()
+    for months in (1, 3, 6, 9, 12):
+        said = get(c, "shortages", months=months)
+        assert said["lateUnasked"] == 1
+        rows = said["rows"][::-1]  # as somebody sorted them
+        shown = "SEC item TEST-01, Purchase required, “007”"
+        heads, lines_, notes, r = excel(c, "shortages", months, shown, [x["n"] for x in rows])
+        assert heads[:4] == ("Material Code", "Material Description", "On Hand", "QC Hold Qty")
+        each = [f"{first:%b %Y}" for first in map(date.fromisoformat, said["months"])]
+        assert heads[4 : 4 + 3 * months] == tuple(
+            f"{m} {name}{' + Backlog' if m == each[0] and name == 'Demand' else ''}" for m in each for name in ("Demand", "Incoming", "Balance")
+        )  # fmt: skip
+        assert len(lines_) == len(rows)
+        for of, x in zip(lines_, rows, strict=True):
+            assert (of["Material Code"], of["UoM"], of["Category"]) == (x["code"], x["uom"], x["category"])
+            for k, name in columns.items():
+                assert of[name] == ("unknown" if x[k] is None else x[k]), (months, x["code"], name)
+            done = {a["kind"]: a["qty"] for a in x["actions"]}
+            for k, name in names.items():
+                assert of[name] == (None if k not in done else "unknown" if done[k] is None else done[k]), (
+                    x["code"],
+                    k,
+                )
+                seen[k, done.get(k, "-") is None] += k in done
+            assert of["Exceptions"] == (
+                "Verify Supply" if "verify" in done else "Data Issue" if "data" in done else None
+            )
+            assert of["First Affected Start"] == (x["first"] and datetime.fromisoformat(x["first"]))
+        # The months are those of Material Explorer, and their demand adds up to that of the page.
+        listed = {x["n"]: x for x in get(c, "materials", months=months)["rows"]}
+        for of, x in zip(lines_, rows, strict=True):
+            y = listed[x["n"]]
+            for i, m in enumerate(each):
+                got = [of[f"{m} Demand{' + Backlog' if i == 0 else ''}"], of[f"{m} Incoming"], of[f"{m} Balance"]]
+                want = [y["demand"][i], y["incoming"][i], y["balances"][i]]
+                assert got == ["unknown" if q is None else q for q in want], (x["code"], m)
+        assert notes["Shown"] == shown and notes["Rows"] == str(len(rows)) and notes["Report"] == "Shortage Analysis"
+        assert notes["Snapshot date"] == "16 Dec 2026" and notes["Period"] == f"{each[0]} to {each[-1]}"
+        assert notes["Plan revision"] == str(said["revision"]) and "counted twice" in notes["Shortage of the Period"]
+        assert notes["Incoming"].startswith("Deliveries usable") and "nobody knows the day" in notes["Incoming"]
+        sheet = openpyxl.load_workbook(io.BytesIO(r.content))["Data"]
+        assert (
+            sheet.freeze_panes == "C2"
+            and sheet.auto_filter.ref == f"A1:{sheet.cell(1, len(heads)).column_letter}{len(rows) + 1}"
+        )
+        assert {cell.data_type for cell in sheet["A"]} == {"s"}  # “007” and “=1+1” are texts
+    assert seen["late", True] and all(seen[k, False] for k in names), seen
+    exact = row(c, "shortages", code="007", months=6)
+    assert (exact["uom"], exact["demand"], exact["shortage"]) == ("KG", 8.049, 6.2073)
+    assert [(a["kind"], a["qty"]) for a in exact["actions"]] == [
+        ("purchase", 4.9928), ("expedite", 1.2145), ("late", 0.334),
+    ]  # fmt: skip
+
+
 def test_c5_many_made_up_plans_every_page_says_the_figures_of_the_ledger(c):
     seen = Counter()
     for seed in range(150):
@@ -448,8 +592,10 @@ def test_c5_many_made_up_plans_every_page_says_the_figures_of_the_ledger(c):
         for months in (1, 6, 12) if seed % 5 == 0 else (6,):
             store.lines.cache_clear()
             listed, short = get(c, "materials", months=months), get(c, "shortages", months=months)
-            assert [x["n"] for x in listed["rows"]] == [x["n"] for x in short["rows"]]
-            for x, s in zip(listed["rows"], short["rows"], strict=True):
+            by_n = {s["n"]: s for s in short["rows"]}
+            assert by_n.keys() == {x["n"] for x in listed["rows"]}
+            for x in listed["rows"]:
+                s = by_n[x["n"]]
                 d = get(c, f"materials/{x['n']}", months=months)
                 at = (seed, months, x["code"])
                 assert x["disputed"] == d["disputed"], at
@@ -463,7 +609,7 @@ def test_c5_many_made_up_plans_every_page_says_the_figures_of_the_ledger(c):
                 ):
                     assert [m[name] for m in d["months"]] == x[of], (at, name)
                 both = x.keys() & s.keys() & d.keys() - {"demand", "incoming"}
-                assert all(x[k] == s[k] == d[k] for k in both - {"credit"}), at
+                assert all(x[k] == s[k] == d[k] for k in both - {"credit", "actions"}), at
                 for name, of in (("demand",) * 2, ("incoming",) * 2, ("shortage", "gaps")):
                     assert s[name] == (None if None in x[of] else sum(x[of])), (at, name)
                 assert s["closing"] == x["balances"][-1] and s["credit"] == x["credit"], at

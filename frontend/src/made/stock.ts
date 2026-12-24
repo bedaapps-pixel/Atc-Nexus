@@ -3,7 +3,7 @@
  * where it comes from is what the made-up orders say; here it is only added up, so that a panel, a list and an order
  * say one figure. Like the plant it speaks as the server does: answers.test.ts holds it against materials.ts.
  */
-import type { Action, Condition, IdleMaterials, MaterialDetail, MaterialHead, MaterialRow, NeedLine, ReceiptLine, Served, Shortages } from "../api/materials";
+import type { Action, Condition, IdleMaterials, MaterialDetail, MaterialHead, MaterialRow, NeedLine, ReceiptLine, Served, ShortageRow, Shortages } from "../api/materials";
 import type { OrderRow } from "../api/orders";
 import { wordsOf } from "../search";
 import { CUTOFF, DELIVERIES, differs, lastDay, lateBy, MATERIALS, MONTHS_FROM, monthsFrom, type Brought, type Material, type Plant, round, SUPPLIERS, TWO, usableOn } from "./plant";
@@ -61,12 +61,14 @@ export class Stockroom {
     const pair = (a: Asked) => JSON.stringify([a.row.group, a.row.sec]);
     const of = [...this.asked.keys()].map((m) => this.of(m, months));
     const pairs = [...new Set(of.flatMap((x) => x.needs.map(pair)))].sort();
-    const rows = of.map(({ row, needs }) => {
-      const { n, code, uom, name, conditions, actions, shortFrom, waiting, onHand, held, opening, older, first, category, credit } = row;
-      const said = { n, code, uom, name, conditions, actions, shortFrom, waiting, onHand, held, opening, older, first, category, credit };
+    const lates = new Set(DELIVERIES.filter((d) => lateBy(d) && d.material.fault !== "unit").map((d) => d.material.n));
+    const rows = of.map(({ row, needs }): ShortageRow => {
+      const { n, code, uom, name, conditions, shortFrom, waiting, onHand, held, opening, older, first, category, credit } = row;
+      const actions = toDo(row, MATERIALS[n - 1]!, lates.has(n));
+      const said = { n, code, uom, name, conditions, actions, fault: differs(MATERIALS[n - 1]!) ? "" : MATERIALS[n - 1]!.fault, shortFrom, waiting, onHand, held, opening, older, first, category, credit };
       return { ...said, demand: sum(row.demand), incoming: sum(row.incoming), shortage: sum(row.gaps), closing: row.balances.at(-1)!, asks: [...new Set(needs.map(pair))].map((p) => pairs.indexOf(p)).sort((a, b) => a - b) };
     });
-    return { asks: pairs.map((p) => JSON.parse(p) as [string, string]).map(([group, sec]) => ({ group, sec })), rows: rows.sort(inTurn) };
+    return { asks: pairs.map((p) => JSON.parse(p) as [string, string]).map(([group, sec]) => ({ group, sec })), lateUnasked: 0, rows: rows.sort((a, b) => (b.waiting ?? 0) - (a.waiting ?? 0) || (a.first ?? "9999").localeCompare(b.first ?? "9999") || a.code.localeCompare(b.code)) };
   }
 
   private of(m: Material, months: number) {
@@ -166,6 +168,17 @@ export class Stockroom {
     };
     return { row, detail, needs };
   }
+}
+/** The same actions as Procurement names them, in the order of page 14. */
+function toDo(row: MaterialRow, m: Material, late: boolean): ShortageRow["actions"] {
+  const qty = (kind: Action["kind"]) => row.actions.find((a) => a.kind === kind)?.qty;
+  const fault = m.fault && !differs(m);
+  const all = { purchase: qty("buy"), expedite: qty("advance"), late: qty("confirm") ?? (late ? (fault ? null : 0) : undefined), hold: qty("hold") === null ? 0 : qty("hold") };
+  return [
+    ...(["purchase", "expedite", "late", "hold"] as const).flatMap((kind) => ((q) => (q === undefined ? [] : [{ kind, qty: q }]))(all[kind])),
+    ...(differs(m) ? [{ kind: "verify" as const, qty: null }] : []),
+    ...(qty("check") !== undefined && !differs(m) ? [{ kind: "data" as const, qty: null }] : []),
+  ];
 }
 /** What runs short first, then what holds back the most orders. */
 const inTurn = (a: MaterialHead, b: MaterialHead) => (a.shortFrom ?? "9999").localeCompare(b.shortFrom ?? "9999") || (b.waiting ?? 0) - (a.waiting ?? 0) || a.code.localeCompare(b.code);

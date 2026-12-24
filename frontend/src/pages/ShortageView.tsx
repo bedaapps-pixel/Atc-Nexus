@@ -1,49 +1,185 @@
-import { SearchInput } from "hadi-ui";
+import { Badge, Button, Empty, Notice, SearchInput, Select, useHadi, useMedia, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { keyOf, shortages } from "../api/materials";
+import { useMemo } from "react";
+import { useNavigate } from "react-router";
+import { to } from "../addresses";
+import { keyOf, shortages, shortagesExcel, type ShortageRow, type ToDo } from "../api/materials";
 import { useAnswer, useList, useTyped, useView } from "../hooks";
-import { Bar, List, Period, Top, monthsOf, type PageProps } from "../parts";
-import { inList } from "../quantity";
-import { finder } from "../search";
-import { MATERIALS } from "../words";
+import { Bar, List, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
+import { inList, quantity } from "../quantity";
+import { wordsOf } from "../search";
+import { shown, ticked } from "../table";
+import { FAULT, MATERIALS } from "../words";
+import { NONE, NO_DAY, NO_GROUP, NO_SEC, SHORTAGE, TO_DO, plantWide } from "../words/shortages";
 
-/** Not the page yet: T102 builds it here. */
+/** How much is missing of each material in all, and how much by which action (p18). A filter chooses rows; no quantity follows it. */
 export function ShortageView({ plan, active, user, onStop }: PageProps) {
-  const view = useView();
-  const months = monthsOf(view.get("months"), plan);
-  const text = view.get("q");
-  const [typed, type] = useTyped(text, (q) => view.set({ q }));
-  const list = useList("shortages", plan.revision, String(months));
+  const { format } = useHadi();
+  const { get, set } = useView();
+  const go = useNavigate();
+  const excel = useExcel(onStop);
+  const phone = useMedia("(max-width: 640px)");
+  const months = monthsOf(get("months"), plan);
+  const [text, category, group, sec] = [get("q"), get("category"), get("group"), get("sec")];
+  const action = Object.hasOwn(TO_DO, get("action")) ? (get("action") as ToDo) : "";
+  const [typed, type] = useTyped(text, (q) => set({ q }));
+  const list = useList("shortages", plan.revision, JSON.stringify([months, text, category, group, sec, action]));
   const answer = useAnswer(`${plan.revision} ${months}`, () => shortages(plan.revision, months), onStop);
+  const { data } = answer;
+
+  /** What nothing is to be done about is looked up in Material Explorer. */
+  const all = useMemo(() => (data?.rows ?? []).filter((r) => r.actions.length), [data]);
+  const rows = useMemo(() => {
+    const fits = wordsOf(text);
+    // One order has to have both: a group with a SEC item of another one is nobody.
+    const asks = (data?.asks ?? []).map((a) => (!group || (a.group || NONE) === group) && (!sec || (a.sec || NONE) === sec));
+    return all.filter(
+      (r) => (!category || r.category === category) && (!action || r.actions.some((a) => a.kind === action)) && ((!group && !sec) || r.asks.some((i) => asks[i])) && fits(r.code, r.name, r.category),
+    );
+  }, [all, data, text, category, group, sec, action]);
+  const columns = useMemo(() => columnsOf(format.date, phone), [format, phone]);
+
+  const secsOf = (of: string) => (data?.asks ?? []).filter((a) => !of || (a.group || NONE) === of).map((a) => a.sec || NONE);
+  const named = (of: string, none: string) => (of === NONE ? none : of);
+  const filtered = [text, category, group, sec, action].filter(Boolean).length;
+  const clear = () => set({ q: null, category: null, group: null, sec: null, action: null });
+  const write = () => {
+    const now = shown(rows, columns, list.state).rows;
+    const said = [action && TO_DO[action].label, category && `Category ${category}`, group && (group === NONE ? NO_GROUP : `Product group ${group}`), sec && (sec === NONE ? NO_SEC : `SEC item ${sec}`), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean);
+    excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), said.join(", ") || "All materials that need something"));
+  };
+
   const filters = (
     <>
-      <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
-      <Period months={months} plan={plan} onChange={(m) => view.set({ months: m })} />
+      <SearchInput label="Search the materials" placeholder="Code, name or category" value={typed} onChange={type} />
+      <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
+      <Pick label="Component category" all="All categories" value={category} of={all.map((r) => r.category)} onChange={(v) => set({ category: v })} />
+      <Pick label="Product group" all="All groups" value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, NO_GROUP)} onChange={(v) => set({ group: v, sec: secsOf(v).includes(sec) ? sec : null })} />
+      <Pick label="SEC item" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} onChange={(v) => set({ sec: v })} />
+      <Select className="nx-pick" aria-label="Action" placeholder="All actions" value={action} onChange={(e) => set({ action: e.target.value })} options={Object.entries(TO_DO).map(([value, a]) => ({ value, label: a.label }))} />
     </>
   );
+  const unasked = data && !filtered ? data.lateUnasked : 0;
   return (
     <DataPage
       title="Shortage Analysis"
-      strip={<Top title="Shortage Analysis" views={null} filters={filters} on={(text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)} plan={plan} active={active} mayPublish={user.mayPublish} />}
+      strip={
+        <>
+          <Top
+            title="Shortage Analysis"
+            views={
+              <p className="nx-says">
+                {data && !answer.busy && !answer.error && (
+                  <>
+                    <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
+                  </>
+                )}
+              </p>
+            }
+            filters={filters}
+            on={filtered + (months === plan.defaultMonths ? 0 : 1)}
+            plan={plan}
+            active={active}
+            mayPublish={user.mayPublish}
+            excel={{ onWrite: write, busy: excel.busy }}
+            fault={excel.fault}
+          />
+          {(group || sec) && (
+            <Notice tone="warning" action={<Button onClick={() => set({ group: null, sec: null })}>Show all rows</Button>}>
+              <b>Plant-wide quantities.</b> {plantWide(group, sec)}
+            </Notice>
+          )}
+        </>
+      }
       table={
-        <List
-          list={list}
-          answer={answer}
-          failed="The shortages could not be read"
-          mayPublish={user.mayPublish}
-          label="Shortage Analysis"
-          toolbar={<Bar>{filters}</Bar>}
-          columns={[
-            { id: "code", header: "Code", value: (m) => m.code, cell: (m) => <strong>{m.code}</strong>, width: 156, pinned: true, filterable: false },
-            { id: "name", header: "Description", value: (m) => m.name, width: 300, filterable: false },
-            { id: "shortage", header: "Shortage", kind: "number", value: (m) => m.shortage, cell: (m) => inList(m.shortage) },
-            { id: "uom", header: "Unit", value: (m) => m.uom, width: 70, filterable: false },
-          ]}
-          rows={(answer.data?.rows ?? []).filter(finder(text))}
-          rowKey={keyOf}
-          noun={MATERIALS}
-        />
+        <div className="nx-tight">
+          <List
+            list={list}
+            answer={answer}
+            failed="The shortages could not be read"
+            mayPublish={user.mayPublish}
+            label="Shortage Analysis"
+            toolbar={<Bar>{filters}</Bar>}
+            columns={columns}
+            rows={rows}
+            rowKey={keyOf}
+            noun={MATERIALS}
+            onOpen={(r) => void go(to.material(r, months))}
+            note={
+              <>
+                {SHORTAGE}
+                {unasked > 0 && <> No open order asks for {format.count(unasked, MATERIALS)} with a late delivery: <To href={to.procurement({ view: "material", action: "late", months })} or="Procurement">Procurement</To> has {unasked === 1 ? "it" : "them"}.</>}
+              </>
+            }
+            empty={
+              filtered ? (
+                <Empty title="No material fits" action={<Button onClick={clear}>Show all rows</Button>}>
+                  Here stands what needs something. A material that has enough is in Material Explorer.
+                </Empty>
+              ) : data?.rows.length ? (
+                <Empty title={`Nothing is missing, late or to be checked in ${months} months`}>Every open order has its materials in stock or gets them in time.</Empty>
+              ) : (
+                <Empty title="No open order asks for a material">So there is nothing to analyse in this plan.</Empty>
+              )
+            }
+          />
+        </div>
       }
     />
   );
 }
+
+/** A filter with what the plan has, each once. What the address asks for stands in it also when the plan does not have it: a filter that is on is seen. */
+function Pick({ label, all, value, of, name = (v) => v, onChange }: { label: string; all: string; value: string; of: string[]; name?: (value: string) => string; onChange: (value: string) => void }) {
+  const each = [...new Set(value ? [...of, value] : of)].sort((a, b) => Number(a === NONE) - Number(b === NONE) || a.localeCompare(b, undefined, { numeric: true }));
+  return <Select className="nx-pick" aria-label={label} placeholder={all} value={value} onChange={(e) => onChange(e.target.value)} options={each.map((v) => ({ value: v, label: name(v) }))} />;
+}
+
+/** Every column stands in sight on a screen of 1440 with the menu open. On a phone what to do and what is missing come right after the code. */
+function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<ShortageRow>[] {
+  const amount = (id: string, header: string, value: (r: ShortageRow) => number | null, red?: (q: number) => boolean): Column<ShortageRow> => ({
+    id, header, kind: "number", value, width: 90, filterable: false,
+    cell: (r) => { const q = value(r); return <span data-tone={q !== null && red?.(q) ? "danger" : undefined}>{inList(q)}</span>; },
+  });
+  const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 126 : 124, pinned: true, filterable: false };
+  const name: Column<ShortageRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <Two of={r.name} under={r.uom} />, width: 136, filterable: false };
+  const category: Column<ShortageRow> = {
+    id: "category", header: "Category", value: (r) => r.category, width: 106, filterable: false,
+    cell: (r) => { const at = r.category.split(" / "); return <Two of={at.at(-1)!} under={at.slice(0, -1).join(" / ")} title={r.category} />; },
+  };
+  const shortage = amount("shortage", "Shortage", (r) => r.shortage, (q) => q > 0);
+  const act: Column<ShortageRow> = { id: "do", header: "What to do, how much", value: (r) => r.actions.map((a) => TO_DO[a.kind].label).join(", "), cell: (r) => <Actions of={r} />, width: phone ? 262 : 204, filterable: false, sortable: false };
+  const incoming = amount("incoming", "Receipts", (r) => r.incoming);
+  return [
+    code,
+    ...(phone ? [act, shortage, name, category] : [name, category]),
+    amount("opening", "Usable", (r) => r.opening),
+    amount("demand", "Demand", (r) => r.demand),
+    { ...incoming, cell: (r) => (r.credit ? <span className="nx-two" title={NO_DAY}><span>{inList(r.incoming)}</span><small className="hd-note">{inList(r.credit)} late</small></span> : inList(r.incoming)) },
+    ...(phone ? [] : [shortage]),
+    amount("closing", "Closing", (r) => r.closing, (q) => q < 0),
+    ...(phone ? [] : [act]),
+    { id: "first", header: "First start", kind: "date", value: (r) => r.first, cell: (r) => <span className="nx-day">{r.first ? day(r.first) : ""}</span>, width: 98, filterable: false },
+    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, cell: (r) => <b>{quantity(r.waiting)}</b>, width: 86, filterable: false },
+  ];
+}
+
+/** Two lines, each cut where it has no room and whole where the mouse rests. */
+const Two = ({ of, under, title = of }: { of: string; under: string; title?: string }) => (
+  <span className="nx-two" title={title}>
+    <span className="nx-one">{of}</span>
+    <span className="nx-one hd-note">{under}</span>
+  </span>
+);
+
+/** Each action with its quantity on a line of its own: they are of one unit, and never added up. */
+const Actions = ({ of }: { of: ShortageRow }) => (
+  <ul className="nx-todo">
+    {of.actions.map(({ kind, qty }) => (
+      <li key={kind} title={kind === "data" ? (FAULT[of.fault] ?? TO_DO.data.means) : TO_DO[kind].means}>
+        <Badge tone={TO_DO[kind].tone}>{TO_DO[kind].label}</Badge>
+        <b>{kind === "data" || kind === "verify" ? "" : inList(qty)}</b>
+      </li>
+    ))}
+  </ul>
+);
