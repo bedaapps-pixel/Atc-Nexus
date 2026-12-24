@@ -2,7 +2,7 @@
 
 From `checklist.md` of the factory, 23 December 2026. Three people sign, each in their own column and their own commit: who built, a reviewer who did not build, the coordinator. A tick is a proof that opens, never the word “done”. An empty box means: not handed over.
 
-This piece began at 16:13 (Riyadh) on 23 December, before the list existed. Where something was done late, or not, it says so.
+This piece began at 16:13 (Riyadh) on 23 December, before the list existed. Where something was done late, or not, it says so. It is the record of that day: what it says of the server is from before the new Nexus went there on 24 December, about 12:08 UTC (`release.md`).
 
 | No. | Line | Built by: proof | Reviewer: what I opened | Coordinator |
 |---|---|---|---|---|

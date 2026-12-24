@@ -128,7 +128,7 @@ P is the line in `product.md`.
 | Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages; on Materials with “Upload” beside it | P11 |
 | | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
 | | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
-| | Preview: Drop the upload; Publish the new plan | The plan in use stays; the new one is on the pages at once | P3, P4 |
+| | Preview: Drop the upload; Publish the new plan | Dropping asks first, and “Keep it” or Escape deletes nothing. The plan in use stays; the new one is on the pages at once | P3, P4 |
 | | What was found: open each line, before publishing and after | The rows of the file, with their numbers. Before publishing: those of the new files, beside the count of the plan in use | P2, P3 |
 | | Correct a refused file under its own name, choose it once more | It takes the place of the old one | P1 |
 | | Other plans: Use this plan, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |
@@ -155,8 +155,8 @@ P is the line in `product.md`.
 
 | What | Why | When |
 |---|---|---|
-| Anything on the plant's server: the clocks, the certificate, a restart, how fast it opens there | Nothing is installed before the owner's yes | On the first day, with the old Nexus still there to go back to |
-| The check `live` | The branch moved on 24 December, but the question to the site was passed over: the server does not follow it yet (`release.md`) | On the first day |
+| On the plant's server: a release that comes by itself, a restart, how fast it opens there | The new Nexus is there since 24 December, and none has come by itself yet (`release.md`) | With the first merge after it |
+| The check `live` | It could ask nobody before `NEXUS_DOMAIN` was set in the repository on 24 December | With the first merge after it |
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
 | A14, A43, A47, A48, A49, I06, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |
