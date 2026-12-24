@@ -5,12 +5,14 @@ from __future__ import annotations
 import functools
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
 from django.core.exceptions import SuspiciousOperation
+from django.db import connection, transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.http.multipartparser import MultiPartParserError
 from django.utils import timezone
@@ -29,6 +31,7 @@ TRIES_FOR_ADDRESS = 20  # then each name has one
 BODY_MOST = 128 * 1024  # enough for the rows of an Excel file of 20,000 materials
 LIST_MOST = settings.DATA_UPLOAD_MAX_MEMORY_SIZE  # where a row is named by more than a number
 UNREADABLE = "The request could not be read."
+WRITTEN = "Nexus-Written"  # the header with which a page says which writing of the plan it shows (`Batch.written`)
 
 
 class Stop(Exception):
@@ -50,9 +53,11 @@ def call(
     open_to_all: bool = False,
     new_password: bool = False,
     publish: bool = False,
+    reads: bool = False,
     most: int = BODY_MOST,
 ):
-    """Every address of the API goes through here. What is not said to be open asks for a sign-in.
+    """Every address of the API goes through here. What is not said to be open asks for a sign-in. `reads`: the answer
+    is read from a plan although it is asked for with a POST, as a file is.
 
     Who asks and how much they send comes first. Then the form token is looked for, and that reads the whole request.
     """
@@ -60,7 +65,8 @@ def call(
     def wrap(view: Callable[..., Any]):
         @csrf_protect
         def do(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-            answer = view(request, *args, **kwargs)
+            with _one_moment(request) if reads or method == "GET" else nullcontext():
+                answer = view(request, *args, **kwargs)
             return answer if isinstance(answer, HttpResponse) else JsonResponse(answer, safe=False)
 
         @functools.wraps(view)
@@ -97,6 +103,22 @@ def call(
         return inner
 
     return wrap
+
+
+@contextmanager
+def _one_moment(request: HttpRequest) -> Iterator[None]:
+    """Everything an answer reads is from one moment: the rows of a published plan can be written again while it is
+    read (D021). And a page that shows them as they were before is told so, so that it mixes nothing."""
+    outermost = not connection.in_atomic_block
+    with transaction.atomic():
+        if outermost:
+            with connection.cursor() as c:
+                c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        if (seen := request.headers.get(WRITTEN)) is not None:
+            now = Site.objects.values_list("active__written", flat=True).get(pk=1)
+            if now is not None and whole(seen, WRITTEN, 0, 10**9) != now:
+                raise Stop(409, "stale", "The plan was judged again since this page was read. Look at it as it is now.")
+        yield
 
 
 def body(request: HttpRequest) -> dict[str, Any]:

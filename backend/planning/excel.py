@@ -18,7 +18,8 @@ from engine.advice import Condition
 from engine.model import ZERO
 from engine.rules import months_from
 
-from .models import Site, User
+from .models import Material, Site, User
+from .steps import judging
 from .store import Line, late_since, to_do
 from .web import Stop, note
 
@@ -29,6 +30,7 @@ CONDITIONS = {
     Condition.WAIT: "Waits for a delivery",
     Condition.CHECK: "To check",
     Condition.ENOUGH: "Enough",
+    Condition.EXCLUDED: "Excluded",
 }
 # A whole number stays whole. Excel would write "12." for it with one format for both.
 WHOLE, PART = "#,##0;[Red]-#,##0", "#,##0.00;[Red]-#,##0.00"
@@ -36,12 +38,16 @@ UNKNOWN = object()  # in a cell: “unknown”, which is neither 0 nor nothing
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 SHOWN_MOST = 300
 EXCEPTIONS = {"verify": "Verify Supply", "data": "Data Issue"}
+EXCLUDED_IS = "They raise no alert, hold no order and ask for no purchase. Their quantities stay as they are."
 UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed"  # C24
 
 
 def none_of(x: Line, action: str) -> Decimal | None:
     """The quantity of an action that is not to be done: 0, or not known. Of a material with a fault nothing is known;
-    while its two totals differ, not how much to buy or to bring forward (C43)."""
+    while its two totals differ, not how much to buy or to bring forward (C43). Of an excluded one there is nothing to
+    do, whatever is known."""
+    if x.excluded:
+        return ZERO
     withheld = x.advice.disputed and action in ("purchase", "expedite")
     return None if x.fault or x.blind or withheld else ZERO
 
@@ -139,6 +145,12 @@ def about(report: str, site: Site, months: int, shown: str, rows: int, user: Use
     batch = site.active
     assert batch and batch.published_at
     firsts = months_from(batch.cutoff, months)
+    excluded = Material.objects.filter(batch=batch, excluded=True).count()
+    list_of = {
+        "ready": "",
+        "pending": " The list was changed after that, and the plan is being judged again.",
+        "never": " The list was changed after that, and this plan could not be judged again.",
+    }[judging(batch, site.exclusions)]
     return [
         ("Report", report),
         ("Snapshot date", f"{batch.cutoff:%d %b %Y}"),
@@ -148,10 +160,18 @@ def about(report: str, site: Site, months: int, shown: str, rows: int, user: Use
         ("Plan revision", str(site.revision)),
         # p23. Of a plan that could not be worked out again nobody knows which one it was.
         ("Calculation", "Not known" if batch.rules < 0 else f"Version {batch.rules}"),
+        *([("Excluded materials", f"{excluded}. {EXCLUDED_IS}{list_of}")] if excluded or list_of else []),
         ("Published", f"{timezone.localtime(batch.published_at):%d %b %Y %H:%M}"),
         ("Exported", f"{timezone.localtime():%d %b %Y %H:%M} by {user.shown}"),
         ("", ""),
     ]
+
+
+def exceptions(x: Line, late: bool) -> str:
+    """What is not certain about its figures; and that it is excluded, so that nobody asks why nothing is advised."""
+    if x.excluded:
+        return CONDITIONS[Condition.EXCLUDED]
+    return ", ".join(name for of, name in EXCEPTIONS.items() if of in to_do(x, late))
 
 
 def known(value: Any) -> Any:
@@ -216,7 +236,7 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
             since[x.n] if credit else None,
             (batch.cutoff - since[x.n]).days if credit else None,
             qty["hold"],
-            ", ".join(name for of, name in EXCEPTIONS.items() if of in done),
+            exceptions(x, x.n in since),
         ]
 
     notes = [

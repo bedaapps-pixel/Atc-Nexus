@@ -69,6 +69,7 @@ export const WHY: Record<Why | Cause, { says: string; means: string }> = {
   start: { says: "The part starts after the order", means: "The two starts do not fit, so no delivery can free the order." },
   no_material: { says: "No raw material and no consumable", means: STATE.none.means },
   zero: { says: "Asks for 0 of its material", means: "Its raw material and consumables stand in the file with a quantity of 0." },
+  left_out: { says: "All its materials are excluded", means: "Every material it asks for is excluded, so it waits for none." },
   uncovered: { says: "Not covered", means: "No day can be given before everything is ordered." },
   date_unconfirmed: { says: UNCONFIRMED, means: "No day can be given before the supplier names one." },
 };

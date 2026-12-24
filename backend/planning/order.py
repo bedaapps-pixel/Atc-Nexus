@@ -184,24 +184,27 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             "missing": known(need.uncovered),
             "last": need.last_usable,
             # Nobody can say when all of it is there, so the order has no day either (p12).
-            "noDay": bool(why or need.from_overdue > 0 or need.uncovered > 0),
+            "noDay": not m.excluded and bool(why or need.from_overdue > 0 or need.uncovered > 0),
             "holds": need.n in holds,
+            "excluded": m.excluded,
             "check": _check_material(x, why, m) if why else None,
         }
         out.append(((holds.get(need.n, LAST), place[need.order_n], need.n), line))
     for row, lacks in x.unread.items():
+        o = at[lacks[0].ref]
+        excluded = lacks[0].excluded or o not in unread  # it holds nothing, whatever it lacks (R042)
         line = {
             "code": lacks[0].code,
             "name": lacks[0].detail,
             "uom": "",
             "via": _via(x, lacks[0].ref),
             **dict.fromkeys(("need", "stock", "overdue", "dated", "late", "missing", "last")),
-            "noDay": True,
-            "holds": True,
+            "noDay": not excluded,
+            "holds": not excluded,
+            "excluded": excluded,
             "check": _check_unread(lacks),
         }
-        o = at[lacks[0].ref]
-        out.append(((unread[o], place[o], row), line))
+        out.append(((LAST if excluded else unread[o], place[o], row), line))
     return [line for _, line in sorted(out, key=lambda pair: pair[0])]
 
 
@@ -292,6 +295,6 @@ def _asks(x: Read, waits: list[Wait], today: date) -> list[dict[str, Any]]:
     if m:
         return [blank | {"check": _check_material(x, why, m)}]
     if why == "line_unread":
-        lines = [lacks for lacks in x.unread.values() if lacks[0].ref == o.ref]
+        lines = [lacks for lacks in x.unread.values() if lacks[0].ref == o.ref and not lacks[0].excluded]
         return [blank | {"material": y[0].code, "name": y[0].detail, "check": _check_unread(y)} for y in lines]
     return [blank | {"check": _check(why, ORDERS, o.n, ref=o.ref)}]

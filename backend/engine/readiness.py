@@ -42,7 +42,7 @@ def judge_orders(
     findings: list[Finding],
 ) -> list[OrderResult]:
     """The state of the wanted orders, all by their row. `families` has to hold every member of a family too."""
-    asked = {row: [x for m in family for x in lines.get(m.row, ())] for row, family in families.items()}
+    asked = {row: [x for m in family for x in counting(lines.get(m.row, ()))] for row, family in families.items()}
     too_late: dict[int, set[str]] = {}
     for row, family in families.items():
         after = [pool for pool, n in asked[row] if usable_after(n, family[0].start)]
@@ -50,11 +50,17 @@ def judge_orders(
     return [_order(families[row], [n for _, n in asked[row]], too_late, faults, cutoff, findings) for row in wanted]
 
 
+def counting(lines: Iterable[Line]) -> list[Line]:
+    """The lines that can hold an order: those of an excluded material do not (R042)."""
+    return [x for x in lines if not x[0].excluded]
+
+
 def faults_of(o: Order) -> tuple[str, ...]:
-    """Why nobody knows what the order itself needs, or when. The first is to be put right first."""
+    """Why nobody knows what the order itself needs, or when. The first is to be put right first. A line that cannot be
+    read is none when its code is excluded; nobody can exclude what has no code (R042)."""
     if not o.components:  # C11
         return ("no_components",)
-    unread = any((not c.category or is_material(c.category)) and o.unread(c) for c in o.components)
+    unread = any((not c.category or is_material(c.category)) and o.unread(c) and not c.excluded for c in o.components)
     return tuple(why for why, found in (("no_start", o.start is None), ("line_unread", unread)) if found)
 
 
@@ -140,18 +146,19 @@ def _order(
     """The materials of the order and of the parts that are made for it. Each keeps its own Start."""
     o, *parts = family
     own = faults.get(o.row, ())
+    left_out = len({c.code for m in family for c in m.components if c.excluded and (c.qty is None or c.qty > 0)})
     if "no_components" in own:
         findings.append(Finding("no_components", "orders", o.row, o.ref, detail=o.product))
-        return OrderResult(o, Status.DATA, needs, reasons=["no_components"])
+        return OrderResult(o, Status.DATA, needs, reasons=["no_components"], left_out=left_out)
     if "no_start" in own:
-        return OrderResult(o, Status.DATA, needs, reasons=["no_start"])
+        return OrderResult(o, Status.DATA, needs, reasons=["no_start"], left_out=left_out)
     asked = [n for n in needs if n.qty > 0]
     lost = any("line_unread" in faults.get(m.row, ()) for m in family)
     beneath = {why for m in parts for why in faults.get(m.row, ())}
     # R021: a part of which nobody knows what it needs, or when
     empty = [why for why in ("no_components", "no_start") if why in beneath]
     if not asked and not lost and not empty:
-        return OrderResult(o, Status.NONE, needs)
+        return OrderResult(o, Status.NONE, needs, left_out=left_out)
     status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)
     reasons = sorted({n.reason for n in asked if n.status not in (Status.READY, Status.COVERED)})
     if any(n.overdue for n in asked) and "date_unconfirmed" not in reasons:
@@ -166,7 +173,7 @@ def _order(
         status = Status.DATA  # late on figures that do not agree: to check, whichever Start it is late for (C43, R033)
     elif after and status is Status.COVERED:
         status = Status.LATE
-    r = OrderResult(o, status, needs, reasons=reasons)
+    r = OrderResult(o, status, needs, reasons=reasons, left_out=left_out)
     # A date is promised only when every line has one (p12, "Readiness dates").
     if status in (Status.READY, Status.COVERED, Status.LATE):
         r.ready = max((n.last_usable or cutoff for n in asked), default=cutoff)

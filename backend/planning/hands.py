@@ -46,8 +46,9 @@ def letting_go(request, n: int):
         "revision": site.revision,
         "order": _change(a.order),
         "holds": [
-            {"code": code, "uom": uom, "name": _name(a.pools, (code, uom)), "qty": number(qty)}
-            for (code, uom), qty in a.holds.items()
+            {"code": p.code, "uom": p.uom, "name": p.name, "qty": number(qty), "excluded": p.excluded}
+            for key, qty in a.holds.items()
+            for p in [_pool(a.pools, key)]
         ],
         "starts": [_change(c) for c in a.starts],
         "others": _in_turn([*a.others, *a.same_step]),
@@ -70,7 +71,7 @@ def handing_over(request, n: int, giver: int):
         "revision": site.revision,
         "code": code,
         "uom": uom,
-        "name": _name(a.pools, (code, uom)),
+        "name": _pool(a.pools, (code, uom)).name,
         "qty": number(qty),
         "receiver": _change(a.receiver),
         "giver": _change(a.giver),
@@ -158,8 +159,8 @@ def _stand(s: Stand) -> dict[str, Any]:
     }
 
 
-def _name(pools: Iterable[Pool], key: Key) -> str:
-    return next(p.name for p in pools if (p.code, p.uom) == key)
+def _pool(pools: Iterable[Pool], key: Key) -> Pool:
+    return next(p for p in pools if (p.code, p.uom) == key)
 
 
 def _takes(batch: Batch, of: Sheet, n: int) -> list[dict[str, Any]]:
@@ -292,7 +293,8 @@ class Kept:
             return
         for m in Material.objects.filter(batch=self.batch, n__in=new).defer("months"):
             stock = model.Stock(0, m.code, "", "", m.uom, m.on_hand, m.control, m.held)
-            self.materials[m.n] = Pool(m.code, m.uom, m.name, stock=stock, fault=Fault(m.fault) if m.fault else None)
+            fault = Fault(m.fault) if m.fault else None
+            self.materials[m.n] = Pool(m.code, m.uom, m.name, stock=stock, fault=fault, excluded=m.excluded)
         for r in Receipt.objects.filter(batch=self.batch, material_n__in=new, counted=True).order_by("n"):
             self.lots[r.n] = lot = model.Receipt(
                 row=r.n,

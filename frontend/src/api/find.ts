@@ -35,7 +35,7 @@ export interface Found {
   purchaseOrders: Some<Source & { po: string }>;
   suppliers: Some<Source>;
   /** In stock, and no open order asks for it (p17). */
-  idle: Some<{ code: string; uom: string; name: string; onHand: number | null; held: number | null }>;
+  idle: Some<{ code: string; uom: string; name: string; onHand: number | null; held: number | null; excluded: boolean }>;
 }
 /** From this many letters on. */
 export const LEAST = 2;

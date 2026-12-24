@@ -2,7 +2,7 @@
 import type { Action as Do } from "./buying";
 import { download, get, once, query } from "./call";
 
-export type Condition = "short" | "risk" | "wait" | "check" | "enough";
+export type Condition = "short" | "risk" | "wait" | "check" | "enough" | "excluded";
 export type ActionKind = "check" | "confirm" | "advance" | "buy" | "hold";
 export interface Action {
   kind: ActionKind;
@@ -63,6 +63,7 @@ export interface IdleMaterial {
   name: string;
   onHand: number | null;
   held: number | null;
+  excluded: boolean;
 }
 export interface IdleMaterials {
   revision: number;
@@ -185,8 +186,18 @@ export interface ReceiptLine {
   /** The day to ask the supplier for. None: that day has passed. */
   askFor: string | null;
 }
+/** Who excluded a material, when and why. Without a person it was taken back a moment ago, and the plan is being judged again. */
+export interface ExcludedBy {
+  why: string;
+  by: string;
+  at: string | null;
+  /** How many orders it would hold. None: that is not known. */
+  orders: number | null;
+}
 export interface MaterialDetail extends MaterialHead {
   fault: string;
+  /** Null: it counts. */
+  excluded: ExcludedBy | null;
   unread: number;
   control: number | null;
   received: number;

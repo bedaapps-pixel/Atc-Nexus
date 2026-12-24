@@ -1,5 +1,6 @@
 /** What answers.ts and materials.ts have to hold: one of each answer, and every name that stands in them. */
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
+import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
 import type { IdleMaterials, MaterialDetail, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Overview } from "../api/overview";
@@ -31,7 +32,8 @@ export interface Answers {
   >;
   seen: {
     state: Every<State>;
-    why: Every<Why>;
+    /** `left_out` is in excluded.ts. */
+    why: Every<Exclude<Why, "left_out">>;
     secFrom: Every<OrderRow["secFrom"]>;
     kind: Every<Kind>;
     cause: Every<Cause>;
@@ -39,6 +41,19 @@ export interface Answers {
     origin: Every<Origin>;
     delivery: Every<Delivery["kind"]>;
   };
+}
+/** Of excluded.ts: a plan with bolts that are excluded. */
+export interface ExcludedAnswers {
+  empty: ExcludedList;
+  list: ExcludedList;
+  find: FoundToExclude;
+  look: Look;
+  orders: Orders;
+  /** The panel of an order that asks for one. */
+  order: OrderDetail;
+  detail: MaterialDetail;
+  supplier: SupplierDetail;
+  refusals: Record<"changed" | "gone" | "not_allowed" | "text" | "why", { status: number; body: { code: string; message: string; list?: ExcludedList } }>;
 }
 /** Of materials.ts. */
 export interface MaterialAnswers {

@@ -1,0 +1,66 @@
+/** The list of excluded materials (T084; R042 to R044): one for all, of whole codes. Only who may publish changes it. */
+import { ApiError, download, get, query, read, send } from "./call";
+
+/** A whole code with its unit. */
+export interface Key {
+  code: string;
+  uom: string;
+}
+export interface ExcludedRow extends Key {
+  /** Empty: the files of the plan in use do not have it. */
+  name: string;
+  category: string;
+  why: string;
+  by: string;
+  at: string;
+  /** Whether open orders ask for it, it is only in stock, or the files of this plan do not have it. */
+  there: "asked" | "idle" | "gone";
+  /** Its number in the plan, to open it. None: no open order asks for it. */
+  n: number | null;
+  /** How many orders it would hold in the first `months`. None: that is not known. */
+  orders: number | null;
+}
+export interface ExcludedList {
+  /** Every change is sent with the one that was read. */
+  version: number;
+  months: number;
+  /** What was excluded last stands first. */
+  rows: ExcludedRow[];
+  /** Codes that came with the plan in use and begin like one of these. They count: only a person adds to the list. */
+  alike: (Key & { name: string })[];
+  /** Of the materials of the plan, for the search. */
+  categories: string[];
+}
+export interface ToExclude extends Key {
+  name: string;
+  category: string;
+  /** How many orders wait for it. None: that is not known. */
+  orders: number | null;
+  /** It is on the list. */
+  excluded: boolean;
+}
+export interface FoundToExclude {
+  /** All that fit. `rows` has the first 500: those that begin so before those that only name it. */
+  total: number;
+  rows: ToExclude[];
+}
+/** Before it is saved: how many orders wait for one of them now, and how many of these nothing else holds. */
+export interface Look {
+  held: number;
+  freed: number;
+  months: number;
+}
+/** In one go. */
+export const MOST = 500;
+export const WHY_MOST = 300;
+
+export const list = () => get<ExcludedList>("/api/excluded");
+export const find = (text: string, category: string) => get<FoundToExclude>(`/api/excluded/find?${query({ text, category })}`);
+const keys = (codes: Key[]) => codes.map(({ code, uom }) => ({ code, uom }));
+const post = async <T>(url: string, body: object) => read<T>(await send(url, body));
+export const look = (codes: Key[]) => post<Look>("/api/excluded/look", { codes: keys(codes) });
+export const exclude = (codes: Key[], why: string, version: number) => post<ExcludedList>("/api/excluded", { codes: keys(codes), why, version });
+export const countAgain = (codes: Key[], version: number) => post<ExcludedList>("/api/excluded/back", { codes: keys(codes), version });
+/** After a refusal with `changed`: the list as it is now. */
+export const listThere = (e: ApiError): ExcludedList | undefined => (e.body as { list?: ExcludedList }).list;
+export const excludedExcel = (revision: number) => download("/api/excluded.xlsx", { revision }, "Nexus Excluded Materials.xlsx");

@@ -203,6 +203,18 @@ def givers(of: Sheet, receiver: int, material: Key) -> list[Giver]:
     return sorted(found, key=lambda g: (g.could_give >= lacks, turn(g.order)), reverse=True)
 
 
+def free_without(of: Sheet, rows: Collection[int], excluded: Collection[Key], readable: Collection[int]) -> set[int]:
+    """Which of these orders nothing holds any more when these materials are excluded as well (R042). `readable`: the
+    orders of which every line that cannot be read is of one of them."""
+    families = _families(of, rows)
+    lines = {row: [x for x in own if (x[0].code, x[0].uom) not in excluded] for row, own in of.lines(families).items()}
+    faults = {
+        row: tuple(why for why in own if why != "line_unread" or row not in readable) for row, own in of.faults.items()
+    }
+    waits = waits_of(rows, families, of.children, lines, faults)
+    return {row for row in rows if not waits[row]}
+
+
 def _own(lines: Iterable[Line], material: Key) -> list[Need] | None:
     """What an order asks of this material. None when it asks for it in another unit only."""
     own = [n for pool, n in lines if (pool.code, pool.uom) == material]

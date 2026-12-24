@@ -10,6 +10,7 @@ export const CONDITION: Record<Condition, { label: string; tone: Tone; means: st
   wait: { label: "Waits for a delivery", tone: "warning", means: "Enough in all, if every delivery comes, and some of them are late." },
   check: { label: "To check", tone: "unknown", means: "Something in the files does not agree. Put it right first." },
   enough: { label: "Enough", tone: "success", means: "Every open order has it in stock or gets it in time." },
+  excluded: { label: "Excluded", tone: "neutral", means: "It raises no alert, holds no order and asks for no purchase. Its quantities stay as they are." },
 };
 
 export const LINE: Record<LineStatus, { label: string; tone: Tone }> = {
@@ -103,7 +104,7 @@ export const GROUPS: { id: string; of: Condition[]; label: string; means: string
 /** The tabs: what needs a look, then all. A material can stand in more than one. */
 export const TABS = [
   ...GROUPS.slice(0, 3),
-  { id: "all", of: ["short", "risk", "wait", "check", "enough"] as Condition[], label: "All", means: "What runs short first, then what the most orders wait for.", none: () => "No open order asks for a material" },
+  { id: "all", of: ["short", "risk", "wait", "check", "enough", "excluded"] as Condition[], label: "All", means: "What runs short first, then what the most orders wait for.", none: () => "No open order asks for a material" },
 ];
 
 /** Beside a balance that is not below zero only because it counts a late delivery without a new date. */

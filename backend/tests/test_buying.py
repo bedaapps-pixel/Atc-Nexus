@@ -137,6 +137,7 @@ def test_t055_page_41_bring_forward_5_kg_to_4_december(c):
         "target": "2026-12-04",
         "daysEarlier": 2,
         "kind": "earlier",
+        "excluded": False,
         "passed": False,
         "check": None,
         "serves": [{"ref": "P/MO/00002", "qty": 4, "waits": True}],
@@ -1122,7 +1123,7 @@ def test_t055_the_number_of_questions_to_the_database_does_not_grow(c):
         return counts
 
     few, many = asked(3), asked(60)
-    assert few == many and max(many) <= 20, (few, many)
+    assert few == many and max(many) <= 25, (few, many)
 
 
 def test_t055_shuffled_files_give_the_same_answer(c):

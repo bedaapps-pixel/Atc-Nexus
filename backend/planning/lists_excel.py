@@ -15,13 +15,13 @@ from engine.steps import Kind
 
 from .buying import Do, actions, calls
 from .excel import (
-    EXCEPTIONS,
     SHOWN_MOST,
     UNCONFIRMED,
     UNKNOWN,
     Column,
     about,
     chosen,
+    exceptions,
     handed,
     known,
     words_of,
@@ -30,7 +30,7 @@ from .excel import (
 from .models import Batch, Order, Site
 from .orders import order_rows
 from .steps import answers
-from .store import Line, lines, to_do
+from .store import Line, lines
 from .web import LIST_MOST, Stop, active, body, call, whole, with_steps
 
 type Cell = tuple[Column, Callable[..., Any]]
@@ -57,6 +57,7 @@ WHY = {
     "start": "The part starts after the order",
     "no_material": "No raw material and no consumable",
     "zero": "Asks for 0 of its material",
+    "left_out": "All its materials are excluded",
     "uncovered": "Not covered",
     "date_unconfirmed": UNCONFIRMED,
 }
@@ -143,6 +144,7 @@ def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
         (Column("In Their Words", 36), _note(lambda n: n["words"])),
         (Column("Reason By", 18), _note(lambda n: n["by"])),
         (Column("Reason Of"), _note(lambda n: timezone.localtime(n["at"]).date())),
+        *([(Column("Excluded Materials"), lambda x: x["leftOut"])] if any(x["leftOut"] for x in rows) else []),
     ]
 
 
@@ -159,7 +161,7 @@ ORDER_NOTES = [
 ]  # fmt: skip
 
 
-@call("POST", most=LIST_MOST)
+@call("POST", reads=True, most=LIST_MOST)
 def orders_excel(request: HttpRequest) -> HttpResponse:
     """The rows on the screen; or, with the view `readiness`, the orders that the chart of Overview counts, of one
     product group or of all."""
@@ -267,7 +269,7 @@ ACTION_NOTES = [
 ]  # fmt: skip
 
 
-@call("POST", most=LIST_MOST)
+@call("POST", reads=True, most=LIST_MOST)
 def buying_excel(request: HttpRequest) -> HttpResponse:
     data, site, months = _asked(request)
     view = data.get("view", "supplier")
@@ -294,10 +296,7 @@ PLAN: list[Cell] = [
     (Column(UNCONFIRMED, 26), lambda x, i: known(x.advice.months[i].credit)),
     (Column("Monthly Gap"), lambda x, i: known(x.advice.months[i].gap)),
     (Column("Closing Balance"), lambda x, i: known(x.advice.months[i].closing)),
-    (
-        Column("Exceptions", 26),
-        lambda x, i: ", ".join(name for of, name in EXCEPTIONS.items() if of in to_do(x, False)),
-    ),
+    (Column("Exceptions", 26), lambda x, i: exceptions(x, False)),
 ]
 PLAN_NOTES = [
     ("Scope", "One row for each material and month: raw materials and consumables of the open orders, plant-wide."),
@@ -318,7 +317,7 @@ PLAN_NOTES = [
 ]  # fmt: skip
 
 
-@call("POST", most=LIST_MOST)
+@call("POST", reads=True, most=LIST_MOST)
 def plan_excel(request: HttpRequest) -> HttpResponse:
     """A row is a material in a month: its `n`, and which month of the period, from 0."""
     data, site, months = _asked(request, steps=False)

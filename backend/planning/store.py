@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from dataclasses import asdict, dataclass, replace
 from datetime import date
 from decimal import Decimal
@@ -22,21 +22,22 @@ from engine.readiness import disagree
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, next_month
 
 from . import bulk
-from .models import BATCH_TABLES, Batch, Finding, Idle, Material, Need, Order, Receipt, Take
+from .models import BATCH_TABLES, Batch, Excluded, Finding, Idle, Material, Need, Order, Receipt, Take
 from .search import wanted
 from .steps import Found
 
 # ------------------------------------------------------------------ writing
 
 
-def save(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> None:
+def save(batch: Batch, plan: Plan, stock: Iterable[Stock], excluded: frozenset[tuple[str, str]] = frozenset()) -> None:
     """Replaces whatever an attempt before this one left behind. The caller holds the transaction. `stock` is the whole
-    file: the plan knows only what is asked for."""
+    file: the plan knows only what is asked for. `excluded`: the list that the plan was judged with, for what no order
+    asks for."""
     for table in BATCH_TABLES:
         table.objects.filter(batch=batch).delete()
     places = _places(plan)
     pools = sorted(plan.pools.items())
-    found = Found(plan, stock, places)
+    found = Found(plan, stock, places, excluded)
 
     bulk.copy(
         Material,
@@ -56,6 +57,7 @@ def save(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> None:
                 p.control,
                 p.received,
                 json.dumps([_month_out(t) for t in ledger(p, plan.cutoff, MAX_MONTHS)]),
+                p.excluded,
             )
             for key, p in pools
         ),
@@ -85,6 +87,7 @@ def save(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> None:
                 r.uom,
                 r.qty,
                 r.left,
+                r.excluded,
             )
             for r in plan.receipts
         ),
@@ -99,23 +102,26 @@ def save(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> None:
     bulk.copy(
         Finding,
         (
-            (batch.pk, n, str(f.kind), f.role, f.row, f.ref, f.code, f.detail)
+            (batch.pk, n, str(f.kind), f.role, f.row, f.ref, f.code, f.detail, f.excluded)
             for n, f in enumerate(plan.findings, start=1)
         ),
     )
     found.write(batch)
 
 
-def add_steps(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> dict[str, int] | None:
-    """The steps of a plan that is published, worked out from its own files. Its figures stay as they are (D004): only
-    the state of an order is put right by R021, R022 and R033. The caller holds the transaction. Gives how many orders
-    went from which state to which, as `ready → late`.
+def add_steps(
+    batch: Batch, plan: Plan, stock: Iterable[Stock], excluded: frozenset[tuple[str, str]] = frozenset()
+) -> dict[str, int] | None:
+    """The steps and the judgement of a plan that is published, worked out from its own files. Its figures stay as they
+    are (D004): only the state of an order is put right by R021, R022 and R033, and follows the list of excluded
+    materials (D018). The caller holds the transaction. Gives how many orders went from which state to which, as
+    `ready → late`.
 
     None, and nothing is written: the files give other figures today than those that were published. Steps that speak
     of one plan do not stand beside the figures of another.
     """
     places = _places(plan)
-    found = Found(plan, stock, places)
+    found = Found(plan, stock, places, excluded)
     materials = bulk.Beside(Material, ((n, *key) for key, n in places.items()), ("n", "code", "uom"))
     orders = bulk.Beside(Order, _orders(batch, plan, found))
     needs = bulk.Beside(Need, _needs(batch, plan, places))
@@ -129,9 +135,22 @@ def add_steps(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> dict[str, int
         return None
     was = dict(Order.objects.filter(batch=batch).values_list("n", "status"))
     changed = Counter((was[r.order.row], r.status.value) for r in plan.orders if was[r.order.row] != r.status.value)
-    orders.put(batch.pk, ("status", "reasons", "ready", "late_days", "step", "alone", "held"))
+    orders.put(batch.pk, ("status", "reasons", "ready", "late_days", "step", "alone", "held", "left_out"))
+    _mark(batch, plan, places)
     found.write(batch)
     return {f"{a} → {b}": n for (a, b), n in sorted(changed.items())}
+
+
+def _mark(batch: Batch, plan: Plan, places: dict[tuple[str, str], int]) -> None:
+    """Which rows of the plan are about an excluded material now."""
+    for table, name, now in (
+        (Material, "n", {places[key] for key, p in plan.pools.items() if p.excluded}),
+        (Receipt, "n", {r.row for r in plan.receipts if r.excluded}),
+        (Finding, "code", {f.code for f in plan.findings if f.excluded}),
+    ):
+        rows = table.objects.filter(batch=batch)
+        rows.filter(excluded=True).exclude(**{f"{name}__in": now}).update(excluded=False)
+        rows.filter(excluded=False, **{f"{name}__in": now}).update(excluded=True)
 
 
 def _places(plan: Plan) -> dict[tuple[str, str], int]:
@@ -161,6 +180,7 @@ def _orders(batch: Batch, plan: Plan, found: Found) -> Iterator[tuple]:
             r.ready,
             r.late_days,
             *found.of(r),
+            r.left_out,
         )
 
 
@@ -222,6 +242,7 @@ class Line:
     advice: Advice
     from_stock: list[Decimal] | None  # month by month: what of the usable stock its orders have
     first: date | None  # the earliest Start that is affected: the first of the orders `waiting` counts
+    excluded: bool  # by a person: no alert, no order held, nothing to buy; every figure as before (R042)
 
     @property
     def blind(self) -> bool:
@@ -237,8 +258,13 @@ class Line:
     @property
     def waiting(self) -> int | None:
         """The orders it affects, each once: the one number of every page (R035). Some of it is missing, comes after the
-        Start or has no confirmed day, or it cannot be judged: it has a fault, or its two totals differ."""
-        return None if self.blind else self.advice.waiting
+        Start or has no confirmed day, or it cannot be judged: it has a fault, or its two totals differ. None of them
+        when it is excluded: `would_hold` says how many it would be."""
+        return self.would_hold if not self.excluded else 0
+
+    @property
+    def would_hold(self) -> int | None:
+        return None if self.blind else sum(m.waiting for m in self.advice.months)
 
     @property
     def older(self) -> Decimal | None:
@@ -251,19 +277,37 @@ class Line:
         return None if None in each else sum(each, ZERO)
 
 
-@lru_cache(maxsize=2)
 def lines(batch_id: int, months: int) -> tuple[Line, ...]:
-    """A batch never changes once it is ready, so what was worked out for it stays good. Only the last two are kept:
-    one of twelve months is about 50 MB, and is made again in less than a second.
+    """First what runs short first, then what holds back the most orders. Never by a raw quantity: metres and pieces
+    cannot be compared."""
+    return _lines(batch_id, months, Batch.objects.values_list("written", flat=True).get(pk=batch_id))
 
-    First what runs short first, then what holds back the most orders. Never by a raw quantity: metres and pieces
-    cannot be compared.
-    """
+
+@lru_cache(maxsize=2)
+def _lines(batch_id: int, months: int, written: int) -> tuple[Line, ...]:
+    """The rows of a batch stay as they are until it is `written` again, so what was worked out for it stays good. Only
+    the last two are kept: one of twelve months is about 50 MB, and is made again in less than a second."""
+    return _of_materials(batch_id, months)
+
+
+lines.cache_clear = _lines.cache_clear
+
+
+def _of_materials(batch_id: int, months: int, excluded: Collection[tuple[str, str]] | None = None) -> tuple[Line, ...]:
+    """`excluded`: by this list, and not by the one that the plan was judged with."""
     out = []
     served = _served(batch_id)
     for m in Material.objects.filter(batch_id=batch_id):
         series = [_month_in(x) for x in m.months[:months]]
-        advice = advise(series, fault=m.fault, unread=m.unread, freed=freed(m.on_hand, m.opening), differ=disagree(m))
+        left_out = m.excluded if excluded is None else (m.code, m.uom) in excluded
+        advice = advise(
+            series,
+            fault=m.fault,
+            unread=m.unread,
+            freed=freed(m.on_hand, m.opening),
+            differ=disagree(m),
+            excluded=left_out,
+        )
         until = next_month(series[-1].first)
         blind = m.unread and not any(Decimal(x["demand"]) for x in m.months)
         if blind:
@@ -273,7 +317,10 @@ def lines(batch_id: int, months: int) -> tuple[Line, ...]:
             Line(
                 *(m.n, m.code, m.uom, m.name, m.category, m.fault, m.unread, m.on_hand, m.held, m.opening, advice),
                 from_stock=None if m.fault or blind else _by_month(served[m.n], [x.first for x in series]),
-                first=min((first for _, _, first in served[m.n] if first and first < until), default=None),
+                first=None
+                if left_out
+                else min((first for _, _, first in served[m.n] if first and first < until), default=None),
+                excluded=left_out,
             )
         )
     out.sort(key=lambda x: (x.advice.short_from or date.max, -x.advice.waiting, x.code, x.uom))
@@ -383,7 +430,9 @@ def to_do(x: Line, late: bool) -> dict[str, Decimal | None]:
     None: not known, and never zero. `verify`: its two totals differ. `data`: something of it cannot be read.
 
     `late`: a delivery of it is overdue. That is asked about also when nobody needs it, which is 0, and when a fault
-    hides how much is needed (R027)."""
+    hides how much is needed (R027). Nothing is to be done about an excluded one."""
+    if x.excluded:
+        return {}
     done = dict(x.advice.actions)
     out = {}
     for action, name in DO.items():
@@ -406,7 +455,7 @@ def shortages(batch_id: int, months: int) -> dict[str, Any]:
     asked = _asked(batch_id, next_month(rows[0].advice.months[-1].first)) if rows else {}
     asks = {pair: i for i, pair in enumerate(sorted({pair for of in asked.values() for pair in of}))}
     since = late_since(batch_id)
-    unasked = Receipt.objects.filter(batch_id=batch_id, overdue=True, counted=True, material_n=None)
+    unasked = Receipt.objects.filter(batch_id=batch_id, overdue=True, counted=True, excluded=False, material_n=None)
     return {
         "asks": [{"group": group, "sec": sec} for group, sec in asks],
         # Procurement asks about these too. No open order asks for them, so they have no row here.
@@ -436,7 +485,7 @@ def not_requested(batch_id: int, text: str) -> list[dict[str, Any]]:
     rows = Idle.objects.filter(batch_id=batch_id).order_by("code", "uom")
     return [
         r | {"onHand": number(r["onHand"]), "held": number(r["held"])}
-        for r in rows.values("code", "uom", "name", "held", onHand=F("on_hand"))
+        for r in rows.values("code", "uom", "name", "held", "excluded", onHand=F("on_hand"))
         if fits(r["code"], r["name"])
     ]
 
@@ -476,6 +525,7 @@ def material_detail(batch: Batch, n: int, months: int, today: date) -> dict[str,
     receipts.sort(key=_turn)
     return _head(line) | {
         "fault": line.fault,
+        "excluded": _since(line) if line.excluded else None,
         "unread": line.unread,
         "disputed": line.advice.disputed,
         "control": number(m.control),
@@ -510,6 +560,14 @@ def material_detail(batch: Batch, n: int, months: int, today: date) -> dict[str,
         "laterNeeds": len(needs) - len(shown),
         "receipts": [_receipt(r, serves[r.n], batch.cutoff, today) | {"later": known(later[r.n])} for r in receipts],
     }
+
+
+def _since(line: Line) -> dict[str, Any]:
+    """Who excluded it, when and why, and how many orders it would hold. Without a person: it was taken back a moment
+    ago, and the plan is being judged again."""
+    x = Excluded.objects.select_related("by").filter(code=line.code, uom=line.uom).first()
+    said = {"why": x.why, "by": x.by.shown, "at": x.at} if x else {"why": "", "by": "", "at": None}
+    return said | {"orders": line.would_hold}
 
 
 def _turn(r: Receipt) -> tuple:
@@ -574,22 +632,36 @@ def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date, toda
 # ------------------------------------------------------------------ the summary of an upload
 
 
-def summarise(plan: Plan, before: Batch | None) -> dict[str, Any]:
+def standing(plan: Plan) -> dict[str, Any]:
+    """How many materials stand where, by the list of excluded materials that the plan was judged with."""
+    return _counted(advice_of(p, plan.cutoff, DEFAULT_MONTHS) for p in plan.pools.values())
+
+
+def _counted(advice: Iterable[Advice]) -> dict[str, Any]:
+    """`excluded` only where there are any: they stand under no other condition."""
+    found = Counter(c for a in advice for c in a.conditions)
+    out: dict[str, Any] = {"conditions": {c.value: found[c] for c in Condition if c is not Condition.EXCLUDED}}
+    return out | ({"excluded": n} if (n := found[Condition.EXCLUDED]) else {})
+
+
+def summarise(plan: Plan, before: Batch | None, excluded: frozenset[tuple[str, str]] = frozenset()) -> dict[str, Any]:
+    """`excluded`: the list of now. The plan before is held against it too, whichever it was judged with."""
     now = {key: advice_of(p, plan.cutoff, DEFAULT_MONTHS) for key, p in plan.pools.items()}
-    found = Counter(c for a in now.values() for c in a.conditions)
     out: dict[str, Any] = {
         "orders": len(plan.orders),
         "materials": len(plan.pools),
-        "conditions": {c.value: found[c] for c in Condition},
+        **_counted(now.values()),
         "findings": dict(Counter(str(f.kind) for f in plan.findings).most_common()),
         "against": None,
     }
     if before:
         short = {key for key, a in now.items() if a.short_from}
-        was = {(x.code, x.uom) for x in lines(before.pk, DEFAULT_MONTHS) if x.advice.short_from}
+        then = _of_materials(before.pk, DEFAULT_MONTHS, excluded)
+        was = {(x.code, x.uom) for x in then if x.advice.short_from}
+        same = not excluded and not before.judged  # there never was a list: what was said then stands
         out["against"] = {
             "cutoff": before.cutoff.isoformat(),
-            "conditions": before.summary["conditions"],
+            "conditions": before.summary["conditions"] if same else _counted(x.advice for x in then)["conditions"],
             "newlyShort": len(short - was),
             "noLongerShort": len(was - short),
         }

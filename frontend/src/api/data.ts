@@ -2,11 +2,13 @@
 import { ApiError, read, send } from "./call";
 import type { Condition } from "./materials";
 
-export type Conditions = Record<Condition, number>;
+export type Conditions = Record<Exclude<Condition, "excluded">, number>;
 export interface Summary {
   orders: number;
   materials: number;
   conditions: Conditions;
+  /** How many materials are excluded. Left out: none. */
+  excluded?: number;
   findings: Record<string, number>;
   against: {
     cutoff: string;
@@ -44,6 +46,12 @@ export interface Data {
   otherClassification?: string | null;
   published: Batch[];
   working: boolean;
+  /** Which writing of the plan in use the pages read: it grows when the plan is judged again, and the revision stays. */
+  written: number;
+  /** Whether it was judged with the list of excluded materials as it is now. `never`: that cannot be done from its files. */
+  judging: "ready" | "pending" | "never";
+  /** How many materials of the plan in use are excluded. */
+  excluded: number;
 }
 export interface Finding {
   n: number;
@@ -52,6 +60,8 @@ export interface Finding {
   ref: string;
   code: string;
   detail: string;
+  /** It is about an excluded material: it stands there, and nobody has to do anything. */
+  excluded: boolean;
 }
 
 /** A browser does not send a file that was saved again after it was chosen, and says no more than that it failed. */
