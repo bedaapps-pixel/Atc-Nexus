@@ -68,10 +68,11 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
       if (!(target instanceof Element) || target.closest("[role=dialog], [role=alertdialog]")) return; // a question goes back to what asked it
       stood.current = { on: target, part: others.current?.contains(target) ? others : newFiles };
     };
-    /** They left it by themselves: the place is theirs. */
-    const goes = ({ target, relatedTarget }: FocusEvent) => {
-      if (!relatedTarget && document.hasFocus() && (target as Element).isConnected && !(target as Element).matches(":disabled")) stood.current = null;
-    };
+    /** They left it by themselves: the place is theirs. A browser says the same of what is just being taken away, so it is asked a moment later. */
+    const goes = ({ target, relatedTarget }: FocusEvent) =>
+      queueMicrotask(() => {
+        if (!relatedTarget && document.hasFocus() && target === stood.current?.on && stood.current.on.isConnected && !stood.current.on.matches(":disabled")) stood.current = null;
+      });
     document.addEventListener("focusin", comes);
     document.addEventListener("focusout", goes);
     return () => {
@@ -315,7 +316,7 @@ function Checks({ title, found, before, open, onOpen }: ChecksProps) {
   const columns: Column<Check>[] = [
     { id: "label", header: "What was found", value: (r) => r.label, cell: (r) => <strong>{r.label}</strong>, width: 250, pinned: true, filterable: false },
     { id: "count", header: "Lines", kind: "number", value: (r) => r.count, width: 100, filterable: false },
-    ...(before ? [{ id: "before", header: "In use now", kind: "number" as const, value: (r: Check) => before[r.kind] ?? 0, width: 110, filterable: false }] : []),
+    ...(before ? [{ id: "before", header: "In use now", kind: "number" as const, value: (r: Check) => before[r.kind] ?? 0, width: 124, filterable: false }] : []),
     { id: "matters", header: "Matters", value: (r) => (r.matters ? "Yes" : "No"), cell: (r) => (r.matters ? <Badge tone="unknown">Yes</Badge> : "No"), width: 100 },
     { id: "means", header: "What Nexus does with it", value: (r) => r.means, width: 420, filterable: false },
   ];
