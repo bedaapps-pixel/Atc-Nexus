@@ -103,6 +103,14 @@ async function today(page: Page) {
   const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date());
   await page.getByRole("grid").getByRole("button", { name: day, exact: true }).click();
 }
+/** The day before today, also on the first of a month. */
+async function yesterday(page: Page) {
+  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(Date.now() - 86_400_000);
+  await page.getByText("Choose a date").click();
+  const button = page.getByRole("grid").getByRole("button", { name: day, exact: true });
+  if (!(await button.count())) await page.getByRole("button", { name: "Previous month" }).click();
+  await button.click();
+}
 /** What waits in the corner for a moment stands over nothing that is looked at here. */
 async function quiet(page: Page) {
   for (const close of await page.locator(".hd-toast button").all()) await close.click().catch(() => undefined);
@@ -198,6 +206,19 @@ test("keeps the plan in use when files are bad", async () => {
   await expect(page.getByText("The plan in use", { exact: true })).toBeVisible();
   const close = page.getByRole("button", { name: "Close", exact: true });
   if (await close.isVisible()) await close.click();
+});
+
+test("refuses files of an earlier day, the same ones too, and says what can be done", async () => {
+  await page.goto("/data");
+  await page.locator('input[type="file"]').setInputFiles(files);
+  await yesterday(page);
+  await page.getByRole("button", { name: "Check the files" }).click();
+  const why = page.getByText(/files of an earlier day are not published/);
+  await expect(why).toContainText("No other plan that is kept is old enough to go back to");
+  await expect(why).toBeInViewport();
+  await picture(page, "4c-data-earlier-day");
+  await page.reload();
+  await expect(page.getByRole("group", { name: "The day of the files" })).toBeHidden(); // nothing waits
 });
 
 test("shows what runs short, why, and what to do", async () => {
