@@ -16,6 +16,15 @@ A release may be cut off anywhere, by a restart or a full disk. A note stands in
 
 Nothing reaches into the server: it asks, with a key that can only read this one repository. The plan spoke of a key that starts the release from outside; this does the same without a door.
 
+## The gates before a merge
+
+From the day `.github/hadi-gate.mjs` (Hadi 0.15.1) is on `main`, every change to the code belongs to a piece of work in `docs/line/`, and the check `hadi-gate` says on its pull request what is still missing: a station that is open, a task that was not reviewed, code that changed after its review, or a yes of the owner for one of the five things that wait for it. Papers alone (`docs/`, `.md`) pass without a piece. How each step is told: `gates.md` of Hadi's skill, and the first lines of the file itself.
+
+- **Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way,** after the owner's yes to publish. It judges once more, looks at every other check on that very version, and only then merges. The gate knows nothing of the yes to publish: it is asked for in the conversation, as before.
+- **It is no lock.** GitHub offers none here, as said above. The merge button and a direct push to `main` still work, and `live` still moves when the checks of `ci.yml` pass, since it does not ask `hadi-gate`. The run on `main` then turns red and says what went past, after the fact.
+- The owner's yes counts from the GitHub name in `.github/hadi-gate.json`, `muhamedbeda10-sudo`, written by hand on the pull request.
+- To take the gates out again: remove the three files `.github/hadi-gate.mjs`, `.github/hadi-gate.json` and `.github/workflows/hadi-gate.yml`. The gate itself asks for the owner's yes to that.
+
 ## Installing it, once
 
 On the server, as root, in a folder of its own. The Nexus before this one in `/opt/atc-nexus` is only read: nothing in it is pulled, stopped, changed or removed.

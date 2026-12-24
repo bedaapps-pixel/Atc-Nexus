@@ -10,6 +10,7 @@
 | 23 December | Python, Django and PostgreSQL without Redis and Celery; React with `hadi-ui` 0.10.2 | In the plan |
 | 23 December | No key into the server; the server takes what has passed | While building, to be told to the owner |
 | 23 December | An account only reads unless given the right to publish | Found by the look at safety |
+| 24 December | The gates of Hadi 0.15.1 (`hadi-gate`) stand before every merge: `release.md`. The owner has the standing rule to go on, and a merge is the release, so both are set in `.github/hadi-gate.json` | The owner: “ركّبه في الكل” |
 
 ## The gates of piece 1, as they really went
 
