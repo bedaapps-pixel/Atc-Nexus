@@ -1,0 +1,63 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import { forget } from "../api";
+
+const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: {}, against: null };
+const inUse = { id: 1, state: "published", cutoff: "2026-12-08", uploadedBy: "Ann", uploadedAt: "2026-12-08T08:00:00Z", publishedBy: "Ann", publishedAt: "2026-12-08T08:05:00Z", until: null, inUse: true, problems: [], summary };
+const waits = { ...inUse, id: 2, state: "ready", cutoff: "2026-12-16", publishedBy: null, publishedAt: null, until: "2026-12-25T09:00:00Z", inUse: false, files: [] };
+
+let answers: Record<string, [number, unknown]>;
+const at = (change: object) => (answers["/api/data"] = [200, { revision: 1, today: "2026-12-25", staleAfter: 4, defaultMonths: 6, upload: null, published: [inUse], working: true, ...change }]);
+beforeEach(() => {
+  forget();
+  localStorage.clear();
+  answers = { "/api/me": [200, { csrf: "t", user: { fullName: "Ann", mustChange: false, mayPublish: true } }] };
+  at({});
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const [status, body] = answers[url.split("?")[0]!] ?? [404, { code: "missing", message: "Not there." }];
+    return new Response(JSON.stringify(body), { status });
+  }));
+});
+const open = () => render(<MemoryRouter initialEntries={["/data"]}><App /></MemoryRouter>);
+const days = async () => (await screen.findByRole("group", { name: "The day of the files" })).textContent;
+
+describe("T073: the day before publishing", () => {
+  it("stands large with its weekday and its age, beside the day of the plan in use, and on the button", async () => {
+    at({ upload: waits });
+    open();
+    expect(await days()).toBe("Wed 16 Dec 2026Day of the new files9 days before todayTue 8 Dec 2026Day of the plan in use17 days before today");
+    expect(screen.getByText("Wed 16 Dec 2026").closest(".hd-figure-lg")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Publish the plan of Wed 16 Dec 2026" })).toBeTruthy();
+  });
+  it.each([["2026-12-25", "Fri 25 Dec 2026", "Today"], ["2026-12-24", "Thu 24 Dec 2026", "1 day before today"]])("of %s, with no plan in use", async (cutoff, day, ago) => {
+    at({ upload: { ...waits, cutoff }, published: [] });
+    open();
+    expect(await days()).toBe(`${day}Day of the new files${ago}`);
+  });
+  it("shows why an earlier day is refused, and leaves the preview and the plan in use where they are", async () => {
+    at({ upload: { ...waits, cutoff: "2026-12-05" } });
+    const message = "The plan in use is of 08 Dec 2026. You chose 05 Dec 2026, and files of an earlier day are not published.";
+    answers["/api/uploads/2/publish"] = [409, { code: "cutoff", message }];
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: "Publish the plan of Sat 5 Dec 2026" }));
+    const said = await screen.findByText(message);
+    await waitFor(() => expect(document.activeElement?.contains(said)).toBe(true));
+    expect(screen.getByRole("button", { name: /^Publish the plan of/ })).toBeTruthy();
+    expect(screen.getByText("The plan in use")).toBeTruthy();
+  });
+  it("shows why files of an earlier day are not taken, and keeps the files and the day", async () => {
+    const message = "If the day in use is wrong, first use the plan of 28 Nov 2026 again.";
+    answers["/api/uploads"] = [400, { code: "cutoff", message }];
+    open();
+    await userEvent.upload(await screen.findByLabelText(/Odoo files/), ["a", "b", "c", "d"].map((n) => new File(["x"], `${n}.xlsx`)));
+    await userEvent.click(screen.getByText("Choose a date"));
+    await userEvent.click(within(await screen.findByRole("grid")).getAllByRole("button").find((b) => b.getAttribute("aria-label")!.startsWith("1 "))!);
+    await userEvent.click(screen.getByRole("button", { name: "Check the files" }));
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getByText("d.xlsx")).toBeTruthy();
+    expect(screen.getByText("1 Dec 2026")).toBeTruthy();
+  });
+});

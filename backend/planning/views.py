@@ -165,12 +165,11 @@ def upload(request):
     if any(f.size > MAX_FILE for f in files):
         raise Stop(400, "files", "A file is larger than 32 MB.")
     site = Site.objects.select_related("active").get(pk=1)
+    if site.active and cutoff < site.active.cutoff:
+        raise Stop(400, "cutoff", _older(site.active, cutoff))
     digests = [hashlib.file_digest(f, "sha256").hexdigest() for f in files]
-    if site.active and _same_files(site.active, set(digests)):
-        if site.active.cutoff == cutoff:
-            raise Stop(409, "same", "These files are the plan in use already.")
-    elif site.active and cutoff < site.active.cutoff:
-        raise Stop(400, "cutoff", _older(site.active))
+    if site.active and cutoff == site.active.cutoff and _same_files(site.active, set(digests)):
+        raise Stop(409, "same", "These files are the plan in use already.")
     try:
         with transaction.atomic():
             Site.objects.select_for_update().get(pk=1)  # one after the other: two at once do not fit into memory
@@ -196,17 +195,34 @@ def upload(request):
 
 
 def _same_files(active: Batch, sent: set[str]) -> bool:
-    """The files of the plan in use once more. With another day they put a wrong day right, also to an earlier one.
-    The classification may be left out: the one of the plan in use is taken then."""
+    """The files of the plan in use once more. The classification may be left out: the one of the plan in use is
+    taken then."""
     in_use = dict(active.files.values_list("digest", "role"))
     return sent <= in_use.keys() and all(role == REFERENCE for d, role in in_use.items() if d not in sent)
 
 
-def _older(active: Batch) -> str:
-    return (
-        f"The plan in use is of {active.cutoff:%d %b %Y}. These files are older. "
-        "If its day is wrong, upload the files of that plan again with the right one."
+def _older(active: Batch, chosen: date) -> str:
+    """Why an earlier day is refused, and the way out when the day in use is the wrong one (p5): back to a plan of the
+    list on the page Data, then the files with the right day."""
+    said = (
+        f"The plan in use is of {active.cutoff:%d %b %Y}. You chose {chosen:%d %b %Y}, "
+        "and files of an earlier day are not published. "
     )
+    kept = Batch.objects.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(active.pk))
+    back = kept.filter(cutoff__lte=chosen).order_by("-published_at").first()
+    if back is None:
+        return said + (
+            f"No other plan that is kept is old enough to go back to, so only a day from {active.cutoff:%d %b %Y} on "
+            "can be published."
+        )
+    said += (
+        f"If the day in use is wrong, first use the plan of {back.cutoff:%d %b %Y}, "
+        f"published {timezone.localtime(back.published_at):%d %b %Y, %H:%M}, again: it stands "
+        "under “Other plans”. Then upload these files with the right day"
+    )
+    # Files without a classification take the one of the plan in use, and that is the older plan by then.
+    now, then = (b.files.filter(role=REFERENCE).values_list("digest", flat=True).first() for b in (active, back))
+    return said + (", and the classification with them: that plan has another one." if now != then else ".")
 
 
 def _locked(request: HttpRequest) -> Site:
@@ -237,9 +253,7 @@ def publish(request, pk: int):
                 "or its hour has passed. Look at what stands here now.",
             )
         if site.active and batch.cutoff < site.active.cutoff:
-            sent = set(batch.files.filter(kept=False).values_list("digest", flat=True))
-            if not _same_files(site.active, sent):
-                raise Stop(409, "cutoff", _older(site.active))
+            raise Stop(409, "cutoff", _older(site.active, batch.cutoff))
         if batch.compared_with == site.revision:
             batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
             batch.save(update_fields=["state", "published_by", "published_at"])

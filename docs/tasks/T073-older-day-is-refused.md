@@ -28,5 +28,12 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+`_same_files` only finds the very files of the very day now; `_older` refuses every earlier day, on upload and on publishing, and names the plan to go back to out of the same list as the page (`kept_plans`). The classification is asked for when its content differs between the two plans, so it does not matter which upload brought it. The preview has the two days as `Figures`. No table and no field of the answers changed.
+
+Different from the plan: the message also says when the named plan was published, since two kept plans can have one day. The case “the page is told, and the preview stays” of a preview that became older has its own tests.
+
+Left: the message goes when the older plan is used again, since the plan in use changed (T045). The files and the day stay in the form after a refused upload, but the word about the classification is gone by then; the preview still says “Classification: Kept from the plan before”.
+
+Run on 24 December 2026: `test_review.py` and `test_server.py` 80 passed, the whole backend 210, nine of the new ones seen failing before; `npm run check` 82 passed, `data.test.tsx` new. The preview and the refusal looked at in Chrome with made-up answers at 1440, 1280 and 390, light and dark: nothing moves sideways. The browser tests are adapted and were not run.
 
 ## Review

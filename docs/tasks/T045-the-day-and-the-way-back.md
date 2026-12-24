@@ -14,3 +14,5 @@ After: T044. Piece: 1. Effect: heavy. Found by: review 1, use 1, 2, 4, 5, 7, 9, 
 
 ## Built
 Four server tests and two page tests failed before and pass now. The way back to the plan before is read from `Event`, so no table changed. Files chosen before the eight hours are over are not kept: the sentence at the door says so now.
+
+Replaced in part by T073 (24 December 2026): the files of the plan in use are not taken with an earlier day any more. A wrong day is put right by going back to a kept plan first.

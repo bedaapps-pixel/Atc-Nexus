@@ -1,13 +1,15 @@
 """What the five readers of review 1 found (docs/review), each with the case they saw it in."""
 
+import re
 import threading
 from datetime import date
 
 import pytest
 from django.db import connection
+from django.utils import timezone
 
 from planning import jobs
-from planning.models import Event, Site, User
+from planning.models import Batch, Event, Site, User
 from tests.make import ORDER_COLUMNS, book, fixture, order_row, receipt_row, stock_row
 from tests.test_acceptance import refused
 from tests.test_server import DAY, fresh, more, one, person, post, publish, send, work  # noqa: F401
@@ -64,15 +66,6 @@ def test_t044_a_cell_with_only_a_blank_is_empty_and_an_underscore_is_no_digit():
 
 
 # ------------------------------------------------------------ T045: the day, and the way back
-
-
-def test_t045_a_plan_published_with_the_wrong_day_is_put_right():
-    c = person()
-    publish(c, more(5), cutoff="2026-12-10")
-    assert send(c, more(6), cutoff="2026-12-01").json()["code"] == "cutoff"  # other files stay refused when older
-    assert send(c, more(5), cutoff="2026-12-10").json()["code"] == "same"
-    batch = publish(c, more(5), cutoff="2026-12-01")
-    assert Site.objects.get().active_id == batch.pk and batch.cutoff == date(2026, 12, 1)
 
 
 def test_t045_a_preview_that_waits_never_compares_with_a_plan_that_is_not_in_use():
@@ -228,10 +221,10 @@ def test_t049_the_plan_before_is_in_the_list_at_once_and_the_plan_in_use_is_neve
 
 def test_t049_only_the_classification_may_be_left_out_of_the_files_of_the_plan_in_use():
     c = person()
-    publish(c, more(5), cutoff="2026-12-10")
-    for left_out, answer in ("hold", 400), ("reference", 200):
+    publish(c, more(5))
+    for left_out, answer in ("reference", "same"), ("hold", None):
         four = {k: v for k, v in more(5).items() if k != left_out}
-        assert send(c, four, cutoff="2026-12-01").status_code == answer, left_out
+        assert send(c, four).json().get("code") == answer, left_out
 
 
 def test_t049_long_filters_are_cut_with_a_mark():
@@ -240,3 +233,96 @@ def test_t049_long_filters_are_cut_with_a_mark():
     r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="x" * 400)
     assert r.status_code == 200
     assert Event.objects.filter(what="exported").get().detail["shown"] == "x" * 299 + "…"
+
+
+# ------------------------------------------------------------ T073: an older day is always refused
+
+NEW = {"reference": fixture(reference=[{"Code": "FG-X", "SEC item": "TEST-02", "Main Product": "TX"}])["reference"]}
+FIVE = more(5)
+FOUR = {k: v for k, v in FIVE.items() if k != "reference"}
+
+
+def figures(c):
+    rows = c.get("/api/materials?months=6").json()["rows"]
+    return rows, [c.get(f"/api/materials/{r['n']}?months=6").json() for r in rows]
+
+
+@pytest.mark.parametrize("files", [FIVE, FOUR, more(6)], ids=["the same", "without the classification", "other files"])
+def test_t073_an_earlier_day_is_refused_whatever_the_files(files):
+    c = person()
+    batch = publish(c, FIVE, cutoff="2026-12-10")
+    r = send(c, files, cutoff="2026-12-01")
+    assert (r.status_code, r.json()["code"]) == (400, "cutoff")
+    said = r.json()["message"]
+    assert "The plan in use is of 10 Dec 2026. You chose 01 Dec 2026" in said
+    assert "only a day from 10 Dec 2026 on" in said and "again" not in said
+    assert Site.objects.get().active_id == batch.pk and Batch.objects.count() == 1
+
+
+def test_t073_the_same_day_with_other_files_and_the_same_files_with_a_later_day_are_taken():
+    c = person()
+    publish(c, FIVE, cutoff="2026-12-10")
+    assert send(c, FIVE, cutoff="2026-12-10").json()["code"] == "same"
+    publish(c, more(6), cutoff="2026-12-10")
+    batch = publish(c, more(6), cutoff="2026-12-11")
+    assert Site.objects.get().active_id == batch.pk
+
+
+@pytest.mark.parametrize("files", [FIVE, more(6)], ids=["the same", "other files"])
+def test_t073_a_preview_that_became_older_is_not_published(files):
+    c = person()
+    before = publish(c, more(1), cutoff="2026-12-01")
+    later = publish(c, FIVE | NEW, cutoff="2026-12-10")
+    post(c, f"/api/plans/{before.pk}/use", revision=2)
+    send(c, files | NEW, cutoff="2026-12-05")
+    work()
+    post(c, f"/api/plans/{later.pk}/use", revision=3)
+    r = post(c, f"/api/uploads/{work().pk}/publish", revision=4)
+    assert (r.status_code, r.json()["code"]) == (409, "cutoff")
+    said = r.json()["message"]
+    assert "is of 10 Dec 2026. You chose 05 Dec 2026" in said and "first use the plan of 01 Dec 2026" in said
+    assert "classification" in said
+    assert Site.objects.get().active_id == later.pk
+
+
+def test_t073_the_newest_kept_plan_that_is_old_enough_is_named(monkeypatch):
+    c = person()
+    for n, day in (1, "2026-12-01"), (2, "2026-12-03"), (3, "2026-12-03"), (4, "2026-12-10"):
+        publish(c, more(n), cutoff=day)
+    third = Batch.objects.filter(cutoff="2026-12-03").latest("published_at")
+
+    def named(day):
+        found = re.search(r"use the plan of (.+?), published (.+?), again", send(c, cutoff=day).json()["message"])
+        return found and found.groups()
+
+    # Two of one day are told apart by when they were published, as in the list on the page.
+    assert named("2026-12-05") == ("03 Dec 2026", f"{timezone.localtime(third.published_at):%d %b %Y, %H:%M}")
+    assert named("2026-12-03")[0] == "03 Dec 2026" and named("2026-12-02")[0] == "01 Dec 2026"
+    assert named("2026-11-30") is None
+    monkeypatch.setattr(jobs, "PUBLICATIONS_KEPT", 1)  # the page lists only the last two now
+    assert named("2026-12-05")[0] == "03 Dec 2026" and named("2026-12-02") is None
+
+
+@pytest.mark.parametrize(
+    ("wrong", "asked"),
+    [([FIVE | NEW], True), ([more(4), FOUR], False), ([more(4) | NEW, FOUR], True)],
+    ids=["a new classification", "the plan before has the same wrong day", "both"],
+)
+def test_t073_a_day_that_is_too_late_is_put_right_by_the_two_steps_of_the_message(wrong, asked):
+    c = person()
+    right = FIVE | NEW if asked else FIVE
+    publish(c, right, cutoff="2026-12-01")
+    wanted = figures(c)
+    Site.objects.update(active=None, revision=0)
+    Batch.objects.all().delete()
+    Event.objects.all().delete()
+
+    back = publish(c, more(1), cutoff="2026-11-28")
+    for files in wrong:
+        publish(c, files, cutoff="2026-12-10")
+    assert figures(c) != wanted
+    said = send(c, FOUR, cutoff="2026-12-01").json()["message"]
+    assert "first use the plan of 28 Nov 2026" in said and ("classification" in said) == asked
+    assert post(c, f"/api/plans/{back.pk}/use", revision=Site.objects.get().revision).status_code == 200
+    batch = publish(c, FOUR | NEW if asked else FOUR, cutoff="2026-12-01")
+    assert Site.objects.get().active_id == batch.pk and figures(c) == wanted

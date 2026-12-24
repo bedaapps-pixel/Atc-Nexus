@@ -128,7 +128,7 @@ P is the line in `product.md`.
 | Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages; on Materials with “Upload” beside it | P11 |
 | | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
 | | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
-| | Preview: Drop the upload; Publish the new plan | Dropping asks first, and “Keep it” or Escape deletes nothing. The plan in use stays; the new one is on the pages at once | P3, P4 |
+| | Preview: the day; Drop the upload; Publish the plan of that day | The day of the new files with its weekday and how long ago, beside the day of the plan in use; the button says the same day. Dropping asks first, and “Keep it” or Escape deletes nothing. The plan in use stays; the new one is on the pages at once | P3, P4 |
 | | What was found: open each line, before publishing and after | The rows of the file, with their numbers. Before publishing: those of the new files, beside the count of the plan in use | P2, P3 |
 | | Correct a refused file under its own name, choose it once more | It takes the place of the old one | P1 |
 | | Other plans: Use this plan, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |
@@ -144,7 +144,8 @@ P is the line in `product.md`.
 | A column that is missing; a file that is none of the five; two of one kind; one of the four missing | The column, the file or the kind |
 | A day or number badly written, below zero, too large to be true; a row before the first order; an order there twice | The file, the row and what stands there. Up to 40 at once |
 | A hold line without a code, or whose code is not in the stock; stock and hold that look alike | The row, or both files |
-| A day of the files after today, or before the plan in use | One sentence. The files of the plan in use itself are taken with another day; from T073 on not with an earlier one (p5) |
+| A day of the files after today | One sentence |
+| A day of the files before the plan in use, also for the files of that plan, on upload and on publishing (p5) | Both days, which kept plan to use again if the day in use is wrong, and the classification when that plan has another one. If no kept plan is old enough: from which day on can be published |
 | The files that are in use already | “These files are the plan in use already.” |
 | A second upload while one is worked out | “Another upload is being worked out.” |
 | Publishing after the hour, or after someone else published | It is told, and compared again in the second case, by itself |

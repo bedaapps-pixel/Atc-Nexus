@@ -50,7 +50,7 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R043 | An order whose materials are all excluded is “No material lines”, with their number (p12) | 2 of 2 left out | agreed, 17 December 2026 |
 | R044 | The list holds full codes that somebody ticked, one list for all. A new code is never added by itself (C41) | FB-1700 comes with the next files: it counts, and the page says it begins like two that are left out | agreed, 17 December 2026 |
 | R045 | An open MO and an open PCON with the same sales line and the same product may be one need. Both count in full until it is proven (C7, p13) | 10 and 10: 20 (A13) | agreed, 24 December 2026, as the book has it |
-| R046 | A deduction names its upload, the row that keeps, the row that is reduced, a quantity above 0 and the proof. Same code and unit; no row with itself, no chain, no two for the same rows; together no more than either row has. It is taken off before stock is given out, and belongs to that upload alone (p13, p23). An order whose needs are all taken off is “No material lines”, with the reason “written twice with” and the other order | 10 and 6, 4 proven: 12 (A14) | agreed, 24 December 2026, as the book has it; who approves: planned for whoever may publish, waits for the owner |
+| R046 | A deduction names its upload, the row that keeps, the row that is reduced, a quantity above 0 and the proof. Same code and unit; no row with itself, no chain, no two for the same rows; together no more than either row has. It is taken off before stock is given out, and belongs to that upload alone (p13, p23). An order whose needs are all taken off is “No material lines”, with the reason “written twice with” and the other order | 10 and 6, 4 proven: 12 (A14) | agreed, 24 December 2026, as the book has it; approved by whoever may publish, the owner alone today |
 | R047 | A kept view holds columns, order, filters, groups and periods, never rows or a plan. It is personal (p19) | “For the Sunday call”, made on Monday, shows Thursday's plan | agreed, 17 December 2026 |
 | R048 | A report has no figure of its own: each is read where its page reads it (C5) | To buy 46 PC on Buying and in the report | agreed, 17 December 2026 |
 | R049 | The fixed rules can be read and not changed (p21, p22) | The 25th comes from the calculation | agreed, 17 December 2026 |
@@ -436,11 +436,11 @@ Why the ties are so:
 
 | Step | It stops here, or comes twice |
 |---|---|
-| 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. While one is worked out a second is refused by the database. A preview that still waits is thrown away for the new one, whoever sent it, and `Event` does not say so. Files older than the plan in use are refused, but not the very files of that plan: with another day they put a wrong day right |
+| 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. While one is worked out a second is refused by the database. A preview that still waits is thrown away for the new one, whoever sent it, and `Event` does not say so. Files of an earlier day than the plan in use are refused, whatever is in them, and the answer names the way back when the day in use is the wrong one (p5) |
 | 2. The worker takes it: `working` | The worker starts again and takes it up once more; after the second time it is `failed` |
 | 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written. The files are wrong: `refused`, with all reasons at once, also those of the other files when one cannot be opened. The fault is ours: `failed`. The plan in use stays in both |
 | 4. The person looks. An hour | It is dropped, and the page says so |
-| 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that the plan changed, and nothing is done twice. Another plan came between: the first press is told so, and the preview is compared again by itself before anything can be published |
+| 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that the plan changed, and nothing is done twice. Another plan came between: the first press is told so, and the preview is compared again by itself before anything can be published. If its day is earlier than that of the other plan, it is refused |
 | 6. Every open page that is in sight learns of the new revision within a minute, another when it is looked at again | A page that asks with the old one is told to read again |
 
 ## The protections
@@ -449,7 +449,7 @@ Why the ties are so:
 |---|---|
 | Decimals drift | D005 |
 | Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file. Accounts made on the server do not stand there |
-| The same files twice | The same files for the same day as the plan in use are known by their content and refused. With another day they are a new plan; from T073 on only with a later one (p5), and a wrong day is put right by using an older plan again first |
+| The same files twice | The same files for the same day as the plan in use are known by their content and refused. With a later day they are a new plan, with an earlier one they are refused as all files are (p5). A wrong day is put right by using a kept plan again whose day is not after the right one, then sending the files with the right day |
 | Two people publish | A lock, the revision, and one upload at a time |
 | Two people write a reason to one order (piece 2) | Each writes against the version they read; the second is shown the first one's |
 | A bad file takes the place of the plan | It never becomes `ready` |
