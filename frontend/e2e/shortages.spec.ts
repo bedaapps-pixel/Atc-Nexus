@@ -138,7 +138,9 @@ test("a group changes the rows and no quantity, and its Excel file has the rows 
     expect([of["Usable Opening"], of["Demand of the Period"], of["Incoming of the Period"], of["Shortage of the Period"], of["Closing Balance"], of["Orders Affected"]], x.code).toEqual([x.opening, x.demand, x.incoming, x.shortage, x.closing, x.waiting].map(known));
     for (const [kind, name] of [["purchase", "Purchase Required"], ["expedite", "Expedite Delivery"], ["late", "Late Delivery"], ["hold", "QC Hold Review"]] as const) {
       const a = x.actions.find((y) => y.kind === kind);
-      expect(of[name], `${x.code}: ${name}`).toEqual(a ? known(a.qty) : null);
+      // Nothing to do of this kind is 0, but where nobody can know it: no balance, or totals that differ.
+      const hidden = x.closing === null || (x.actions.some((y) => y.kind === "verify") && (kind === "purchase" || kind === "expedite"));
+      expect(of[name], `${x.code}: ${name}`).toEqual(a ? known(a.qty) : hidden ? "unknown" : 0);
     }
   }
 });

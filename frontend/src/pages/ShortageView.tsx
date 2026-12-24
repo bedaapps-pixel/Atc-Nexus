@@ -142,9 +142,9 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<
     cell: (r) => { const q = value(r); return <span data-tone={q !== null && red?.(q) ? "danger" : undefined}>{inList(q)}</span>; },
   });
   const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 126 : 124, pinned: true, filterable: false };
-  const name: Column<ShortageRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <Two of={r.name} under={r.uom} />, width: 136, filterable: false };
+  const name: Column<ShortageRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <Two of={r.name} under={r.uom} />, width: 130, filterable: false };
   const category: Column<ShortageRow> = {
-    id: "category", header: "Category", value: (r) => r.category, width: 106, filterable: false,
+    id: "category", header: "Category", value: (r) => r.category, width: 100, filterable: false,
     cell: (r) => { const at = r.category.split(" / "); return <Two of={at.at(-1)!} under={at.slice(0, -1).join(" / ")} title={r.category} />; },
   };
   const shortage = { ...amount("shortage", "Shortage", (r) => r.shortage, (q) => q > 0), width: 82 };
@@ -160,7 +160,7 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<
     { ...amount("closing", "Closing", (r) => r.closing, (q) => q < 0), width: 92 },
     ...(phone ? [] : [act]),
     { id: "first", header: "First affected start", kind: "date", value: (r) => r.first, cell: (r) => <span className="nx-day">{r.first ? day(r.first) : ""}</span>, width: 96, filterable: false },
-    { id: "waiting", header: "Affected orders", kind: "number", value: (r) => r.waiting, cell: (r) => <b>{quantity(r.waiting)}</b>, width: 78, filterable: false },
+    { id: "waiting", header: "Affected orders", kind: "number", value: (r) => r.waiting, cell: (r) => <b>{quantity(r.waiting)}</b>, width: 104, filterable: false },
   ];
 }
 

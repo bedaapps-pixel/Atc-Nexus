@@ -79,7 +79,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const chosen = [who, origin, country, material].filter(Boolean).length;
   const filters = (
     <>
-      <SearchInput label="Search the actions" placeholder="Supplier, country, PO, material" value={view.typed} onChange={view.type} />
+      <SearchInput label="Search the actions" placeholder="Supplier, PO, material" value={view.typed} onChange={view.type} />
       <Period months={months} plan={plan} onChange={(m) => view.set({ months: m })} />
       {small ? (
         more

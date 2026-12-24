@@ -285,8 +285,8 @@ function Checks({ title, found, before, open, onOpen }: ChecksProps) {
     .sort((a, b) => Number(b.matters) - Number(a.matters) || b.count - a.count);
   type Check = (typeof rows)[number];
   const columns: Column<Check>[] = [
-    { id: "label", header: "What was found", value: (r) => r.label, cell: (r) => <strong>{r.label}</strong>, width: 270, pinned: true, filterable: false },
-    { id: "count", header: "Lines", kind: "number", value: (r) => r.count, width: 80, filterable: false },
+    { id: "label", header: "What was found", value: (r) => r.label, cell: (r) => <strong>{r.label}</strong>, width: 250, pinned: true, filterable: false },
+    { id: "count", header: "Lines", kind: "number", value: (r) => r.count, width: 100, filterable: false },
     ...(before ? [{ id: "before", header: "In use now", kind: "number" as const, value: (r: Check) => before[r.kind] ?? 0, width: 110, filterable: false }] : []),
     { id: "matters", header: "Matters", value: (r) => (r.matters ? "Yes" : "No"), cell: (r) => (r.matters ? <Badge tone="unknown">Yes</Badge> : "No"), width: 100 },
     { id: "means", header: "What Nexus does with it", value: (r) => r.means, width: 420, filterable: false },
