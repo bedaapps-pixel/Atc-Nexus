@@ -1,19 +1,17 @@
 """Procurement, from the server: every action of page 14, each in a row of its own (p19), the suppliers to call, and
 the panels of a supplier and of a material (T055). Who waits is counted by `steps.answers`, a quantity to buy is the
-one of Materials (`store.lines`), and what goes to a supplier or to purchasing is written here, so that the page and
-the Excel file say the same."""
+one of Material Explorer (`store.lines`), and what goes to a supplier or to purchasing is written here, so that the
+page and the Excel file say the same."""
 
 from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from typing import Any
 
-from django.db.models import Q
 from django.utils import timezone
 
 from engine.advice import Action, freed
@@ -22,12 +20,11 @@ from engine.rules import STILL_COMING, ask_for
 from engine.steps import material_key, still_coming, supplier_key
 
 from .models import Batch, Material, Need, Note, Order, Receipt, Take, Wait
-from .steps import Answer, answers, in_period
+from .steps import AFFECTED, Answer, answers, in_period
 from .store import Line, lines, number
 from .views import _day
 from .web import Stop, call, months_of, with_steps
 
-SOON = 30  # days from the day of the files: the orders that can start after an answer, near or later
 NOT_NAMED = "Supplier not named"
 UNASSIGNED = "Unassigned"  # nobody has ordered it, so it has no supplier (p14)
 KINDS = ("still", "date", "earlier", "other")  # what is asked about a delivery, in the order of the message
@@ -42,30 +39,6 @@ class Do(StrEnum):
     LATE = "late"
     HOLD = "hold"
     VERIFY = "verify"
-
-
-def weight(a: Answer, cutoff: date) -> dict[str, Any]:
-    """How much hangs on one answer. `throughParts`: who waits only with a component of a part, so that the others are
-    the orders Materials counts."""
-    starts = [s for s in a.orders.values() if s]
-    return {
-        "orders": len(a.orders),
-        "throughParts": len(a.orders.keys() - a.own),
-        "frees": len(a.frees),
-        "soon": sum(1 for n in a.frees if (start := a.orders[n]) and (start - cutoff).days <= SOON),
-        "first": min(starts, default=None),
-    }
-
-
-def most_first(row: Mapping[str, Any]) -> tuple:
-    """Who lets the most orders start soon, then later, then who holds the most, then the earliest start."""
-    return (
-        -row["soon"],
-        row["soon"] - row["frees"],
-        -row["orders"],
-        row["first"] or date.max,
-        row["key"],
-    )
 
 
 # ------------------------------------------------------------------ whom to call
@@ -107,8 +80,7 @@ def _in_turn(lots: Iterable[Receipt], a: Answer, cutoff: date) -> list[tuple[str
 
 
 def calls(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
-    """Every supplier with a late delivery or one to bring forward (R027). Who has the most late ones stands first,
-    then who has the oldest (p17)."""
+    """Every supplier with a late delivery or one to bring forward (R027), in the order of page 17."""
     asked = {key: a for key, a in found.items() if a.deliveries}
     lots: dict[str, list[Receipt]] = defaultdict(list)
     for r in Receipt.objects.filter(batch=batch).order_by("n"):
@@ -119,6 +91,7 @@ def calls(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
     }
     out = []
     for key, a in asked.items():
+        starts = [s for s in a.orders.values() if s]
         turn = _in_turn(lots[key], a, batch.cutoff)
         rows = [r for kind, r in turn if kind != "other"]
         kinds = [kind for kind, _ in turn]
@@ -133,7 +106,12 @@ def calls(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
                 "earlier": kinds.count("earlier"),
                 "others": kinds.count("other"),
                 "oldest": max(((batch.cutoff - r.scheduled).days for r in late), default=None),
-                **weight(a, batch.cutoff),
+                # Who waits for the answer; those of them who wait only with a component of a part, so that the others
+                # are the orders Material Explorer counts; and those that nothing else holds.
+                "orders": len(a.orders),
+                "throughParts": len(a.orders.keys() - a.own),
+                "frees": len(a.frees),
+                "first": min(starts, default=None),
                 "copied": marks.get(key),
                 "pos": list(dict.fromkeys(r.po for r in rows if r.po)),
                 "materials": [
@@ -142,121 +120,27 @@ def calls(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
                 ],
             }
         )
-    return sorted(out, key=lambda x: (-x["dates"], -(x["oldest"] or 0), x["first"] or date.max, x["key"]))
+    return sorted(out, key=_most_late)
 
 
-# ------------------------------------------------------------------ what to buy, what quality holds, what differs
-
-
-def _buys(batch: Batch, months: int, found: Mapping[str, Answer]) -> list[tuple[Line, Decimal, Answer, date]]:
-    """What Materials says to buy, in its quantity, who waits for it, and the first Start of those whose component it
-    is. What has to arrive first stands first.
-
-    Not while the figures differ (R033): Materials still says it when the stock report has an Incoming below zero and
-    there is no delivery at all. The orders wait for a check there, and none waits for a purchase."""
-    out = []
-    for x in lines(batch.pk, months):
-        qty = dict(x.advice.actions).get(Action.BUY)
-        if qty is not None and (a := found.get(f"buy:{material_key(x)}")):
-            out.append((x, qty, a, _first(a)))
-    return sorted(out, key=lambda x: (x[3], x[0].code, x[0].uom))
-
-
-def _first(a: Answer) -> date:
-    """The first Start of those that wait with a component of their own. Each of them has one."""
-    return min(start for n in a.own if (start := a.orders[n]))
-
-
-def bought(batch: Batch, months: int, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
-    today = timezone.localdate()
-    return [
-        _material(x)
-        | {
-            "key": a.key,
-            "qty": number(qty),
-            "by": ask_for(needed, today),
-            "held": number(freed(x.on_hand, x.opening)),  # what a release would add, as at an order
-        }
-        | weight(a, batch.cutoff)
-        for x, qty, a, needed in _buys(batch, months, found)
-    ]
-
-
-def _material(x: Line) -> dict[str, Any]:
-    return {"n": x.n, "code": x.code, "uom": x.uom, "name": x.name}
-
-
-@dataclass(slots=True)
-class Hold:
-    """“Review hold” of Materials: what is short at the end of the worst month, and what of it the hold would cover."""
-
-    line: Line
-    short: Decimal
-    relief: Decimal | None  # none: nothing is short at a month's end, and an order still waits
-    orders: dict[int, date | None] = field(default_factory=dict)  # who waits for the material, and the Start of each
-
-
-def _holds(batch: Batch, months: int, found: Mapping[str, Answer]) -> list[Hold]:
-    rows = {
-        x.n: Hold(x, max(ZERO, -x.advice.lowest), a[Action.HOLD])
-        for x in lines(batch.pk, months)
-        if Action.HOLD in (a := dict(x.advice.actions))
-    }
-    starts = {n: start for a in found.values() for n, start in a.orders.items()}
-    waits = Wait.objects.filter(batch=batch, material_n__in=rows)
-    for n, order in waits.values_list("material_n", "order_n"):
-        if order in starts:
-            rows[n].orders[order] = starts[order]
-    return list(rows.values())
-
-
-def held_back(holds: Iterable[Hold]) -> list[dict[str, Any]]:
-    out = [
-        _material(h.line)
-        | {
-            "held": number(h.line.held),
-            "short": number(h.short),
-            "relief": number(h.relief),
-            "rest": number(h.short - (h.relief or ZERO)),
-            "orders": len(h.orders),
-            "first": min((s for s in h.orders.values() if s), default=None),
-        }
-        for h in holds
-    ]
-    return sorted(out, key=lambda x: (x["first"] or date.max, x["code"], x["uom"]))
-
-
-def differing(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
-    """What is not to be bought or brought forward until the two figures agree (C43, R033), and who waits for that."""
-    wait = {a.material_n: a for key, a in found.items() if key.startswith(DIFFERS)}
-    out = [
-        {"n": m.n, "code": m.code, "uom": m.uom, "name": m.name, **_figures(m)}
-        | {k: v for k, v in weight(wait[m.n], batch.cutoff).items() if k in ("orders", "first")}
-        for m in Material.objects.filter(batch=batch, n__in=wait).only("code", "uom", "name", "received", "control")
-    ]
-    return sorted(out, key=lambda x: (x["first"] or date.max, x["code"], x["uom"]))
-
-
-def _figures(m: Material) -> dict[str, float | None]:
-    return {"deliveries": number(m.received), "stockReport": number(m.control)}
+def _most_late(row: Mapping[str, Any]) -> tuple:
+    """R036. Those who only have something to bring forward stand after them, the first need first."""
+    first = date.max if row["dates"] else row["first"] or date.max
+    return (-row["dates"], -(row["oldest"] or 0), first, row["supplier"].casefold(), row["key"])
 
 
 # ------------------------------------------------------------------ every action in a row of its own
 
 
 def actions(
-    batch: Batch,
-    months: int,
-    found: Mapping[str, Answer],
-    suppliers: Iterable[Mapping[str, Any]],
-    holds: Iterable[Hold],
+    batch: Batch, months: int, found: Mapping[str, Answer], suppliers: Iterable[Mapping[str, Any]]
 ) -> list[dict[str, Any]]:
     """The rows of Procurement (p14, p19): one for each delivery that is late or comes too late, supplier by supplier
     in the order of `calls`; then one for each material to buy, to ask quality about and to check.
 
-    `qty` is the part that the orders of these months need, the same as on Materials; of a hold it is what the hold
-    would cover, of totals to verify there is none. `orders` and `first` are those whose component it is, as on
-    Materials: an order that waits only through its part is not among them."""
+    `qty` is the part that the orders of these months need, the same as on Material Explorer, and exact here; of a hold
+    it is what the hold would cover, of totals to verify there is none. `orders` and `first` are those whose component
+    it is, as there: an order that waits only through its part is not among them."""
     today = timezone.localdate()
     return [
         *_on_deliveries(batch, months, found, suppliers, today),
@@ -265,9 +149,34 @@ def actions(
             | {"supplier": UNASSIGNED, "target": ask_for(needed, today)}
             for x, qty, a, needed in _buys(batch, months, found)
         ),
-        *sorted(_to_review(batch, months, holds), key=lambda x: (x["first"], x["code"], x["uom"])),
-        *sorted(_to_verify(batch, found), key=lambda x: (x["first"], x["code"], x["uom"])),
+        *sorted(_to_review(batch, months), key=_first_need),
+        *sorted(_to_verify(batch, found), key=_first_need),
     ]
+
+
+def _first_need(row: Mapping[str, Any]) -> tuple:
+    return (row["first"], row["code"], row["uom"])
+
+
+def _buys(batch: Batch, months: int, found: Mapping[str, Answer]) -> list[tuple[Line, Decimal, Answer, date]]:
+    """What Material Explorer says to buy, in its quantity, who waits for it, and the first Start of those whose
+    component it is. What has to arrive first stands first."""
+    out = []
+    for x in lines(batch.pk, months):
+        qty = dict(x.advice.actions).get(Action.BUY)
+        if qty is not None:
+            a = found[f"buy:{material_key(x)}"]
+            first = min(start for n in a.own if (start := a.orders[n]))  # each of them has one
+            out.append((x, qty, a, first))
+    return sorted(out, key=lambda x: (x[3], x[0].code, x[0].uom))
+
+
+def _material(x: Line | Material) -> dict[str, Any]:
+    return {"n": x.n, "code": x.code, "uom": x.uom, "name": x.name}
+
+
+def _figures(m: Material) -> dict[str, float | None]:
+    return {"deliveries": number(m.received), "stockReport": number(m.control)}
 
 
 def _row(
@@ -278,7 +187,7 @@ def _row(
         "key": f"{do}:{key}",
         "action": do.value,
         **material,
-        "qty": number(qty),
+        "qty": qty,
         "orders": orders,
         "first": first,
         **dict.fromkeys(("supplier", "supplierKey", "country", "origin", "po", "transfer", "row", "open")),
@@ -351,12 +260,12 @@ def _given(batch: Batch, months: int, lots: Sequence[Receipt]) -> dict[int, dict
     return out
 
 
-def _to_review(batch: Batch, months: int, holds: Iterable[Hold]) -> list[dict[str, Any]]:
-    """The hold never counts as supply. Who is counted misses some of the material, or hangs on a late delivery or on
+def _to_review(batch: Batch, months: int) -> list[dict[str, Any]]:
+    """“Review hold” of Material Explorer: what is short at the end of the worst month, and what of it the hold would
+    cover. It never counts as supply. Who is counted misses some of the material, or hangs on a late delivery or on
     one that comes too late (p14). `adds` is what a release would add: more can be on hold than there is."""
-    holds = {h.line.n: h for h in holds}
-    exposed = Need.objects.filter(batch=batch, material_n__in=holds)
-    exposed = exposed.filter(Q(uncovered__gt=0) | Q(late__gt=0) | Q(from_overdue__gt=0))
+    holds = {x.n: (x, a[Action.HOLD]) for x in lines(batch.pk, months) if Action.HOLD in (a := dict(x.advice.actions))}
+    exposed = Need.objects.filter(AFFECTED, batch=batch, material_n__in=holds)
     exposed = list(exposed.values_list("material_n", "order_n"))
     starts = dict(in_period(batch, months).filter(n__in={n for _, n in exposed}).values_list("n", "start"))
     own: dict[int, dict[int, date]] = defaultdict(dict)
@@ -364,8 +273,8 @@ def _to_review(batch: Batch, months: int, holds: Iterable[Hold]) -> list[dict[st
         if start := starts.get(order):
             own[n][order] = start
     out = []
-    for n, h in holds.items():
-        x, relief = h.line, h.relief or ZERO
+    for n, (x, relief) in holds.items():
+        short, relief = max(ZERO, -x.advice.lowest), relief or ZERO
         worst = next(m.first for m in x.advice.months if m.closing == x.advice.lowest)
         out.append(
             _row(Do.HOLD, material_key(x), _material(x), relief, len(own[n]), min(own[n].values()))
@@ -373,10 +282,10 @@ def _to_review(batch: Batch, months: int, holds: Iterable[Hold]) -> list[dict[st
                 "hold": {
                     "held": number(x.held),
                     "adds": number(freed(x.on_hand, x.opening)),
-                    "month": worst if h.short else None,
-                    "short": number(h.short),
+                    "month": worst if short else None,
+                    "short": number(short),
                     "relief": number(relief),
-                    "rest": number(h.short - relief),
+                    "rest": number(short - relief),
                 }
             }
         )
@@ -396,10 +305,9 @@ def _to_verify(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]
     out = []
     for m in Material.objects.filter(batch=batch, n__in=touched).only("code", "uom", "name", "received", "control"):
         a = touched[m.n]
-        material = {"n": m.n, "code": m.code, "uom": m.uom, "name": m.name}
         orders = sorted((a.orders[n], n) for n in a.own)
         out.append(
-            _row(Do.VERIFY, material_key(m), material, None, len(orders), orders[0][0])
+            _row(Do.VERIFY, material_key(m), _material(m), None, len(orders), orders[0][0])
             | {
                 "check": {
                     **_figures(m),
@@ -423,15 +331,12 @@ def counts(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
 def buying(request):
     batch, months = with_steps(request.GET.get("revision")).active, months_of(request)
     found = answers(batch, months)
-    suppliers, holds = calls(batch, found), _holds(batch, months, found)
-    rows = actions(batch, months, found, suppliers, holds)
+    suppliers = calls(batch, found)
+    rows = actions(batch, months, found, suppliers)
     return {
-        "actions": rows,
+        "actions": [x | {"qty": number(x["qty"])} for x in rows],
         "counts": counts(rows),
         "calls": suppliers,
-        "buy": bought(batch, months, found),
-        "hold": held_back(holds),
-        "check": differing(batch, found),
     }
 
 
@@ -500,8 +405,8 @@ def _deliveries(
 
 def _serves(batch: Batch, months: int, a: Answer, lots: Iterable[Receipt]) -> dict[int, list[dict[str, Any]]]:
     """The orders each delivery goes to, in their turn, with the quantity of each: those of these months, as on
-    Materials, and a part that starts later when an order of these months waits for it. `waits`: it comes too late for
-    this one, or nobody knows when."""
+    Material Explorer, and a part that starts later when an order of these months waits for it. `waits`: it comes too
+    late for this one, or nobody knows when."""
     by_material = {r.material_n for r in lots if r.material_n}
     takes = Take.objects.filter(batch=batch, material_n__in=by_material, receipt_n__in=[r.n for r in lots])
     given = list(takes.values_list("receipt_n", "need_n", "qty"))
@@ -559,21 +464,21 @@ def _waiting(batch: Batch, a: Answer, materials: Mapping[int, Line]) -> list[dic
 def to_buy(request, n: int):
     batch, months = with_steps(request.GET.get("revision")).active, months_of(request)
     found = answers(batch, months)
-    row = next((x for x in bought(batch, months, found) if x["n"] == n), None)
+    row = next((row for row in _buys(batch, months, found) if row[0].n == n), None)
     if row is None:
         raise Stop(404, "gone", "There is nothing to buy of this material in these months.")
+    x, qty, a, needed = row
+    by = ask_for(needed, timezone.localdate())
     materials = {x.n: x for x in lines(batch.pk, months)}
-    a = found[row["key"]]
     each: dict[int, Decimal] = defaultdict(Decimal)
-    for order, qty in Wait.objects.filter(batch=batch, key=a.key).values_list("order_n", "qty"):
-        each[order] += qty
-    qty = dict(materials[n].advice.actions)[Action.BUY]
+    for order, some in Wait.objects.filter(batch=batch, key=a.key).values_list("order_n", "qty"):
+        each[order] += some
     return {
-        "request": f"{row['code']}  {row['name']}\nQuantity: {quantity(qty)} {row['uom']}\nNeeded {_by(row['by'])}",
-        "qty": row["qty"],
-        "by": row["by"],
-        "held": row["held"],
-        "orders": [x | {"qty": number(each[x["n"]])} for x in _waiting(batch, a, materials)],
+        "request": f"{x.code}  {x.name}\nQuantity: {quantity(qty)} {x.uom}\nNeeded {_by(by)}",
+        "qty": number(qty),
+        "by": by,
+        "held": number(freed(x.on_hand, x.opening)),  # what a release would add, as at an order
+        "orders": [o | {"qty": number(each[o["n"]])} for o in _waiting(batch, a, materials)],
     }
 
 

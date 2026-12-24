@@ -12,7 +12,7 @@ Forty late deliveries are a few calls, and one material can need more than one a
 `backend/planning/buying.py`; the name of the file and of the address stay. It counts with `answers` of T052. The quantities are the ones `engine/advice.py` gives Material Explorer: nothing is worked out twice. The words of the message are made here, so that the page and the Excel file say the same.
 
 ## Calls
-`GET /api/buying?revision=&months=` → `{calls, actions, counts, …}`.
+`GET /api/buying?revision=&months=` → `{actions, counts, calls}`.
 - `actions`: one row for each action on one receipt line, one for each code and unit to purchase, one for each hold to review, one for each difference to verify: `{key, action, n, code, uom, name, qty, orders, first, supplier, supplierKey, country, origin, po, transfer, row, open, due, usable, target, daysEarlier, days, still, passed, hold, check}`.
 - `action`: `purchase`, `expedite`, `late`, `hold` or `verify`. What an action does not know is null.
 - `open` is the whole line, `qty` the part that orders need. `first` is “needed by”: the first affected start. `target`: the day to ask for; null for a purchase or an expedite: as soon as possible; always null for a late one, since no day is promised (p14). `daysEarlier` = `due` − `target`; `days`: days overdue.
@@ -54,22 +54,22 @@ changed on 24 December 2026 to follow the book; to be read again
 `backend/planning/buying.py` with its three addresses, and `own` in `steps.Answer`: who waits with a component of their own. `in_period` in `steps.py`, `with_steps` and `months_of` in `web.py` are the ones of T053: written twice on two branches, once since they were joined.
 
 **As the book has it, since the evening of 24 December 2026** (p14, p16, p18, p19; it stands above the text before this section):
-- `GET /api/buying` says two things more. `actions`: one row for each action on one line of a delivery, one for each material to purchase, to review on hold and to verify; `ActionRow` in `frontend/src/api/buying.ts` has its fields. `counts`: by action, and for `all`, `{rows, pairs}`; a pair is a material and its unit. `buy`, `hold` and `check` are for the three views of before and go with them.
-- `calls` stands by the number of late deliveries, then the oldest, then the first start, no longer by who frees the most (p17). `actions` follows it, then purchases, holds and totals to verify, each by the first start.
+- `GET /api/buying` says two things more. `actions`: one row for each action on one line of a delivery, one for each material to purchase, to review on hold and to verify; `ActionRow` in `frontend/src/api/buying.ts` has its fields. `counts`: by action, and for `all`, `{rows, pairs}`; a pair is a material and its unit. `buy`, `hold` and `check` of the three views of before are gone, with `soon` of `calls`.
+- `calls` stands by the number of late deliveries, then the oldest, then by name, no longer by who frees the most (p17, R036); those with nothing late come after, the first need first. `actions` follows it, then purchases, holds and totals to verify, each by the first start.
 - `qty`, `orders` and `first` of a row are of the orders of the period and their own components, as on Materials (p14). So a part that starts after the period of the order it is made for brings its delivery into `calls` and the panel, as before, and into no row.
 - Every late delivery that counts is a row. Without a need: `qty` 0. Of a material with a fault: `qty` and `orders` null. `n` null: no open order asks for the material, so it is not among the pairs of Materials either.
 - `target` is null for a late one: no day is promised (p14). For a purchase and a delivery to expedite null is “as soon as possible”.
 - `passed`, also in the panel: to bring forward by the day of the files, and due by the day somebody reads it. The message asks whether it has left. Kinds and counts stay those of the day of the files.
 - `held` of a material to buy is what a release would add (`freed`), as at an order. A hold to review has both: `held` as in Odoo, and `adds`.
-- Held against 120 made-up plans over 1, 3 and 12 months: each action has the quantities and the pairs of Materials, but for the one difference of R033 below.
+- Held against 120 made-up plans over 1, 3 and 12 months: each action has the quantities and the pairs of Materials, without exception.
 
 Chosen where the text left it open:
-- **A part that starts after the period of the order it is made for.** Materials counts only who asks in these months, Orders names everything that holds an order. So `buy` has exactly the rows and quantities of Materials, and a delivery is asked about when Orders names it; its quantity then is more than on Materials by what that part takes, and the part stands in `serves`. Such an order also waits for its two starts to be put right.
-- **One difference to Materials, by R033:** when the stock report has an Incoming below zero and there is no delivery at all, Materials says “Buy” (`engine/advice.py`), and all its orders are to check. Here the material stands under `check` and not under `buy`.
+- **A part that starts after the period of the order it is made for.** Materials counts only who asks in these months, Orders names everything that holds an order. So the purchases have exactly the rows and quantities of Materials, and a delivery is asked about when Orders names it; its quantity then is more than on Materials by what that part takes, and the part stands in `serves`. Such an order also waits for its two starts to be put right.
+- **An Incoming below zero in the stock report, and no delivery at all** (R033, R008): the two totals differ, so nobody says “Buy”. Until the evening of 24 December Materials did; since then `engine/advice.py` says “Check data” there too, also of plans that were published before, since the advice is worked out when it is read. Of 200 made-up plans with 549 materials that changes 26 materials, all from “Buy” to “Check data”; no figure but the quantity to buy changes.
 - A supplier whose rows name two countries, one of them Saudi Arabia, is `unknown`; a row without a country does not count against one that has it. A country without a letter in it is none, as “-” is.
-- `hold` has every “Review hold” of Materials, also where nothing is short at the end of a month.
+- There is a row `hold` for every “Review hold” of Materials, also where nothing is short at the end of a month (`qty` 0 then).
 - An earlier day is asked for the part that orders wait for: “40 KG, due 15 Dec 2026, 36 KG of it needed by 9 Dec 2026”.
-- `target` is given for a late delivery too: until when an order needs it. The message does not say it, as drawn.
+- In the panel of a supplier `target` is given for a late delivery too: until when an order needs it. The message does not say it, as drawn.
 - Quantities in the words that are sent are written as `quantity.ts` does, days as the rest of the server (“15 Sep”; the browser writes “15 Sept”).
 
 Run on 24 December 2026: 82 tests in `test_buying.py`, one of them on 120 made-up plans over 1, 3 and 12 months held against Materials and the waits; 40 faults put in one at a time: 5 were not noticed at first; one of these was no fault, the other four are noticed now. Each address asks the database the same number of times with 3 orders and with 60.

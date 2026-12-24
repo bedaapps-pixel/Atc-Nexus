@@ -208,6 +208,8 @@ export async function writeReason(of: { ref: string; version: number }[], choice
     forget("/api/orders");
   }
 }
+/** Whether an answer holds the order: the one with this `key`, and by that `kind` when one is given. Both of the same thing. */
+export const holds = (r: OrderRow, key: string, kind = "") => r.held.some((h) => h.key === key && (!kind || h.kind === kind));
 /** The version to send with the first note of an order or a supplier is 0. */
 export const versionOf = (note: { version: number } | null) => note?.version ?? 0;
 /** After a refusal with `changed`: what stands there now, for each that changed. A version of 0: nothing. */

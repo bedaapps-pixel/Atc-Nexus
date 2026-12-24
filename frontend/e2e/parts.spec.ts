@@ -82,14 +82,14 @@ for (const { name, of } of SCREENS) {
     test.use(of);
 
     test("nothing new is seen while it is off", async ({ page }) => {
-      for (const at of ["/", "/materials", "/data", "/overview", "/orders?view=all", "/buying"]) {
+      for (const at of ["/", "/materials", "/data", "/overview", "/today", "/plan", "/orders?view=all", "/shortages", "/procurement", "/buying"]) {
         await page.goto(off + at);
         await expect(page.getByRole(at === "/data" ? "main" : "table").first()).toBeVisible();
         await expect(page).toHaveURL(at === "/data" ? /\/data$/ : /\/materials$/);
         if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
         await expect(page.getByRole("navigation").getByRole("link").first()).toBeVisible();
-        expect(await page.getByRole("navigation").getByRole("link").allInnerTexts()).toEqual(["Materials", "Data"]);
-        expect(await page.locator("a[href^='/orders'], a[href^='/buying'], a[href^='/overview']").count()).toBe(0);
+        expect(await page.getByRole("navigation").getByRole("link").allInnerTexts()).toEqual(["Material Explorer", "Data"]);
+        expect(await page.locator("a[href^='/overview'], a[href^='/plan'], a[href^='/orders'], a[href^='/shortages'], a[href^='/procurement']").count()).toBe(0);
       }
     });
 
@@ -101,7 +101,7 @@ for (const { name, of } of SCREENS) {
         await readable(page);
         await inside(page);
         if (name === "390") expect(await small(page)).toEqual([]);
-        for (const at of ["/orders?view=all&open=P/MO/26013", "/buying", "/overview", "/orders?made=never"]) {
+        for (const at of ["/orders?view=all&open=P/MO/26013", "/procurement", "/overview", "/plan", "/shortages", "/orders?made=never"]) {
           await page.emulateMedia({ colorScheme: theme });
           await page.goto(on + at);
           await expect(page.locator(".nx-list tbody tr, .hd-panel h2, .nx-scroll h3, .nx-scroll [role=status]").first()).toBeAttached();
@@ -110,15 +110,40 @@ for (const { name, of } of SCREENS) {
         }
       });
 
+    test("every page names its plan in one line, whole and beside its views", async ({ page }) => {
+      const pages = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data"];
+      for (const made of ["", "old"])
+        for (const at of pages) {
+          await page.goto(`${on}${at}${made && `?made=${made}`}`);
+          const line = page.locator(".nx-plan");
+          await expect(line).toHaveText(made ? /^Files of 20 Dec 2026 · plan 7 · 9 days old( Upload)?$/ : "Files of 20 Dec 2026 · plan 7");
+          await page.evaluate(() => document.fonts.ready);
+          const seen = await line.evaluate((e) => {
+            const [one, box] = [document.createRange(), e.getBoundingClientRect()];
+            one.selectNodeContents(e);
+            const over = [...document.querySelectorAll("[role=tab], .nx-excel")].filter((o) => { const r = o.getBoundingClientRect(); return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
+            return { whole: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight, lines: new Set([...one.getClientRects()].map((r) => Math.round(r.bottom / 8))).size, over: over.map((o) => o.textContent) };
+          });
+          expect({ at, ...seen }).toEqual({ at, whole: true, lines: 1, over: [] });
+          await inside(page);
+        }
+      // The menu has every page in the order of page 18, whole.
+      if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
+      const links = page.getByRole("navigation").getByRole("link");
+      await expect(links.first()).toBeVisible();
+      expect(await links.allInnerTexts()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Data"]);
+      expect(await links.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
+    });
+
     test("a late number moves nothing", async ({ page }) => {
       await page.goto(`${on}/orders?made=slow`);
       const places = () =>
-        page.locator("[role=tab], .hd-pagebar, .hd-pagebar button, .nx-excel, .hd-dataage, .nx-list").evaluateAll((all) =>
+        page.locator("[role=tab], .hd-pagebar, .hd-pagebar button, .nx-excel, .nx-plan, .nx-list").evaluateAll((all) =>
           all.map((e) => { const r = e.getBoundingClientRect(); return `${e.className || e.tagName} ${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.width)}`; }),
         );
-      await expect(page.getByRole("tab", { name: "Ready" })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("tab", { name: "Ready Now" })).toBeVisible({ timeout: 20_000 });
       await page.evaluate(() => document.fonts.ready);
-      expect(await page.getByRole("tab").allInnerTexts()).toEqual(["Ready", "To buy", "Date unconfirmed", "Arrives late", "To check", "All"]);
+      expect(await page.getByRole("tab").allInnerTexts()).toEqual(["All", "Data Issue", "Uncovered Shortage", "Late Material", "Covered by Incoming", "Ready Now", "No material lines"]);
       const before = await places();
       await expect(page.getByRole("tab", { name: /^All\s*240$/ })).toBeVisible({ timeout: 20_000 });
       await expect(rows(page).nth(3)).toBeVisible();
@@ -142,10 +167,10 @@ for (const { name, of } of SCREENS) {
       expect(at).toBeGreaterThan(4000);
 
       if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
-      await page.getByRole("navigation").getByRole("link", { name: /Buying/ }).click();
-      await expect(page.getByRole("table", { name: /Call suppliers/ })).toBeVisible();
+      await page.getByRole("navigation").getByRole("link", { name: "Procurement" }).click();
+      await expect(page.getByRole("table", { name: /Procurement: By Supplier/ })).toBeVisible();
       await page.goBack();
-      await expect(page.getByRole("table", { name: /Orders/ })).toBeVisible();
+      await expect(page.getByRole("table", { name: /MO Readiness/ })).toBeVisible();
       await expect.poll(() => list(page).evaluate((box) => box.scrollTop)).toBe(at);
       await expect.poll(first).toEqual(before);
 
@@ -194,7 +219,7 @@ test.describe("by keyboard alone", () => {
 
   test("filters, opens a panel, copies its code and closes it, and the list stays", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto(`${on}/orders?view=buy`);
+    await page.goto(`${on}/orders?view=short`);
     await expect(rows(page).nth(3)).toBeVisible();
     await page.getByRole("searchbox", { name: "Search the orders" }).or(page.getByLabel("Search the orders")).first().focus();
     await page.keyboard.type("transformer");
@@ -224,7 +249,7 @@ test.describe("by keyboard alone", () => {
     if (await panel.count()) await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
     expect(await list(page).evaluate((box) => box.scrollTop)).toBe(at);
-    await expect(page.getByRole("tab", { selected: true })).toHaveText(/To buy/);
+    await expect(page.getByRole("tab", { selected: true })).toHaveText(/Uncovered Shortage/);
   });
 });
 
@@ -237,7 +262,7 @@ test("the button of a row is as large as the others", async ({ page }) => {
 test("a page that did not arrive says so, and the menu stays", async ({ page }) => {
   await page.route(/OrdersView/, (r) => r.abort());
   await page.goto(`${on}/materials`);
-  await page.getByRole("navigation").getByRole("link", { name: "Orders" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "MO Readiness" }).click();
   await expect(page.getByText("This page did not open")).toBeVisible();
   await page.getByRole("navigation").getByRole("link", { name: "Data" }).click();
   await expect(page).toHaveURL(/\/data$/);

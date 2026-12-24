@@ -4,7 +4,8 @@ import { overview } from "../api/overview";
 import { useAnswer, useList } from "../hooks";
 import { List, To, Top, type PageProps } from "../parts";
 import { MATERIALS } from "../words";
-import { ACTION, CRITICAL } from "../words/overview";
+import { ACTIONS } from "../words/buying";
+import { CRITICAL } from "../words/overview";
 
 /** Not the page yet: T064 builds it here, with its cards, its chart and its suppliers. */
 export function OverviewView({ plan, active, user, onStop }: PageProps) {
@@ -25,7 +26,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
           label={`Overview: ${CRITICAL.label}`}
           columns={[
             { id: "code", header: "Code", value: (m) => m.code, cell: (m) => <To href={to.material(m, answer.data?.months.materials.length)} or={m.code}>{m.code}</To>, width: 220, pinned: true, filterable: false },
-            { id: "action", header: "Action", value: (m) => m.actions.map((a) => ACTION[a.kind]).join(", "), width: 320, filterable: false },
+            { id: "action", header: "Action", value: (m) => m.actions.map((a) => ACTIONS[a.kind].label).join(", "), width: 320, filterable: false },
             { id: "orders", header: "Affected orders", kind: "number", value: (m) => m.orders },
           ]}
           rows={answer.data?.critical.rows ?? []}

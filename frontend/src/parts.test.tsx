@@ -5,13 +5,14 @@ import { DataTable, emptyState, HadiProvider, ToastProvider, type Column, type T
 import type { ReactNode } from "react";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { answers } from "./made/answers";
 import { isOpen, to } from "./addresses";
 import { forget } from "./api/call";
-import type { OrderDetail } from "./api/orders";
+import { holds, type OrderDetail } from "./api/orders";
 import { App } from "./App";
-import { MATERIALS, Plant } from "./made/plant";
+import { CUTOFF, MATERIALS, Plant } from "./made/plant";
 import { pretend, type Scene } from "./made/server";
-import { Code, CopyText, Day, Do, Period, To, Views } from "./parts";
+import { Code, CopyText, Day, Do, Period, PlanLine, To, Views } from "./parts";
 import { shown, ticked } from "./table";
 
 const asked: string[] = [];
@@ -33,7 +34,7 @@ const open = (...at: string[]) => {
   render(<RouterProvider router={router} />);
   return router;
 };
-const part = (what: ReactNode) => render(<MemoryRouter><HadiProvider><ToastProvider>{what}</ToastProvider></HadiProvider></MemoryRouter>);
+const part = (what: ReactNode) => render(<MemoryRouter><HadiProvider locale="en-GB"><ToastProvider>{what}</ToastProvider></HadiProvider></MemoryRouter>);
 const menu = async () => within((await screen.findAllByRole("navigation"))[0]!).getAllByRole("link").map((l) => l.textContent);
 const heads = () => screen.getAllByRole("columnheader").map((h) => h.textContent);
 /** The first cell of each row that is drawn. */
@@ -42,17 +43,17 @@ const drawn = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelect
 describe("what is not released", () => {
   it("is not in the menu", async () => {
     open("/materials");
-    expect(await menu()).toEqual(["Materials", "Data"]);
+    expect(await menu()).toEqual(["Material Explorer", "Data"]);
   });
-  it.each(["/overview", "/orders", "/buying", "/orders?view=all&open=P/MO/26001"])("leads from %s to the materials, and asks the server for nothing of it", async (at) => {
+  it.each(["/overview", "/today", "/plan?open=GL-0100|PC", "/orders", "/shortages", "/procurement", "/buying", "/orders?view=all&open=P/MO/26001"])("leads from %s to the materials, and asks the server for nothing of it", async (at) => {
     const router = open(at);
-    await screen.findByRole("table", { name: /materials/i });
+    await screen.findByRole("table", { name: /^Material Explorer/ });
     expect(router.state.location.pathname).toBe("/materials");
-    expect(asked.filter((u) => /orders|buying|overview/.test(u))).toEqual([]);
+    expect(asked.filter((u) => /orders|buying|overview|shortages/.test(u))).toEqual([]);
   });
   it("opens the materials at the start", async () => {
     const router = open("/");
-    await screen.findByRole("table", { name: /materials/i });
+    await screen.findByRole("table", { name: /^Material Explorer/ });
     expect(router.state.location.pathname).toBe("/materials");
   });
   it.each([["orders", undefined], ["all", "noplan"]] as const)("opens the materials at the start with %s on, %s", async (what, scene) => {
@@ -62,7 +63,8 @@ describe("what is not released", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/materials"));
   });
   it("is not linked to", () => {
-    expect([to.overview(), to.orders({ view: "all" }), to.supplier("supplier:A"), to.data(), to.material(MATERIALS[0]!)].map(isOpen)).toEqual([false, false, false, true, true]);
+    const [m] = MATERIALS;
+    expect([to.overview(), to.plan(m), to.orders({ view: "all" }), to.shortages(), to.supplier("supplier:A"), to.data(), to.material(m!)].map(isOpen)).toEqual([false, false, false, false, false, true, true]);
     part(<To href={to.order("P/MO/1")} or="P/MO/1">P/MO/1</To>);
     expect(screen.getByText("P/MO/1")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
@@ -76,23 +78,48 @@ describe("what is not released", () => {
 });
 
 describe("what is switched on", () => {
-  it("is in the menu, alone", async () => {
-    switchOn("orders");
-    open("/orders");
-    expect(await menu()).toEqual(["Materials", "Data", "Orders"]);
+  it.each([["orders", ["Material Explorer", "MO Readiness", "Data"]], ["procurement,overview", ["Overview", "Material Explorer", "Procurement", "Data"]]])("is in the menu at its own place: %s", async (what, names) => {
+    switchOn(what);
+    open("/materials");
+    expect(await menu()).toEqual(names);
   });
   it("opens with Overview, when there is a plan", async () => {
     switchOn("all");
     const router = open("/");
     expect(await screen.findByRole("table", { name: /Critical materials/ })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/overview");
-    expect(await menu()).toEqual(["Materials", "Data", "Overview", "Orders", "Buying"]);
+    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Data"]);
   });
-  it.each([["/overview", "Critical materials"], ["/orders?view=short", "Orders"], ["/buying", "Buying"], ["/buying?view=buy", "Buying"], ["/buying?view=hold", "Buying"]])("opens %s", async (at, name) => {
+  it.each([
+    ["/overview", "Critical materials"], ["/materials", "Material Explorer: Runs short"], ["/plan", "Material Plan"], ["/orders?view=short", "MO Readiness: Uncovered Shortage"],
+    ["/shortages", "Shortage Analysis"], ["/procurement", "Procurement: By Supplier"], ["/procurement?view=material", "Procurement: By Material"],
+  ])("opens %s", async (at, name) => {
     switchOn("all");
     open(at);
     expect(await screen.findByRole("table", { name: new RegExp(name) })).toBeTruthy();
     await waitFor(() => expect(drawn().length).toBeGreaterThan(1));
+  });
+  it.each([
+    ["/buying?months=3&open=supplier:Norrvik+Steel", "/procurement?months=3&open=supplier:Norrvik+Steel", "Procurement: By Supplier"],
+    ["/today", "/overview", "Critical materials"],
+    ["/materials?view=all&months=9&open=GL-0100|PC", "/materials?view=all&months=9&open=GL-0100|PC", "Material Explorer: All"],
+  ])("keeps an address of before, with what was chosen in it: %s", async (at, now, name) => {
+    switchOn("all");
+    const router = open(at);
+    expect(await screen.findByRole("table", { name: new RegExp(name) })).toBeTruthy();
+    expect(router.state.location.pathname + router.state.location.search).toBe(now);
+  });
+  it("opens after signing in with the address that was asked for before", async () => {
+    switchOn("all");
+    const answer = pretend();
+    await answer("/api/sign-out", { method: "POST" });
+    vi.stubGlobal("fetch", answer);
+    const router = open("/orders?view=late");
+    await userEvent.type(await screen.findByLabelText(/name/i), "ann");
+    await userEvent.type(screen.getByLabelText(/^password/i), "A-Password-2030");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(await screen.findByRole("table", { name: /MO Readiness: Late Material/ })).toBeTruthy();
+    expect(router.state.location.search).toBe("?view=late");
   });
   it("says so where there is no plan, and offers the upload to whoever may", async () => {
     switchOn("all");
@@ -104,7 +131,7 @@ describe("what is switched on", () => {
   it("offers no upload to whoever only reads", async () => {
     switchOn("all");
     serve("noplan", "reads");
-    open("/buying");
+    open("/procurement");
     expect(await screen.findByText(/shows here when a plan is published/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Upload the Odoo files" })).toBeNull();
   });
@@ -119,7 +146,7 @@ describe("a list in every state", () => {
       open("/orders");
       expect(await screen.findByText("Nexus works out what each order waits for")).toBeTruthy();
       await vi.advanceTimersByTimeAsync(13_000);
-      expect(await screen.findByRole("table", { name: /Orders/ })).toBeTruthy();
+      expect(await screen.findByRole("table", { name: /MO Readiness/ })).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }
@@ -132,9 +159,9 @@ describe("a list in every state", () => {
   });
   it("reads the plan again when it is another one by now", async () => {
     serve("stale");
-    const router = open("/buying");
-    await screen.findByRole("table", { name: /Call suppliers/ });
-    await router.navigate("/buying?months=3"); // the second question
+    const router = open("/procurement");
+    await screen.findByRole("table", { name: /Procurement: By Supplier/ });
+    await router.navigate("/procurement?months=3"); // the second question
     await waitFor(() => expect(asked.at(-1)).toBe("/api/buying?revision=7&months=3"));
     const answer = fetch;
     let go = () => undefined as void;
@@ -142,13 +169,13 @@ describe("a list in every state", () => {
       if (url === "/api/data") await new Promise<void>((r) => (go = r)); // the new plan takes its time
       return answer(url, init);
     });
-    await router.navigate("/buying?months=9"); // the third: refused, the plan is number 8
+    await router.navigate("/procurement?months=9"); // the third: refused, the plan is number 8
     await new Promise((r) => setTimeout(r, 100));
-    expect(screen.queryByText("The suppliers could not be read")).toBeNull();
+    expect(screen.queryByText("The actions could not be read")).toBeNull();
     go();
     await waitFor(() => expect(asked.at(-1)).toBe("/api/buying?revision=8&months=9"));
     expect(await screen.findByText("Somebody changed the plan in use. You see the new one.")).toBeTruthy();
-    expect(screen.queryByText("The suppliers could not be read")).toBeNull();
+    expect(screen.queryByText("The actions could not be read")).toBeNull();
   });
   it("says what could not be read, and tries again", async () => {
     serve("failed");
@@ -185,16 +212,16 @@ describe("a list in every state", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Order$/ }));
     await userEvent.click(screen.getByRole("button", { name: /^Order$/ })); // the last one first
     const rows = drawn();
-    await router.navigate("/buying");
-    await screen.findByRole("table", { name: /Call suppliers/ });
+    await router.navigate("/procurement");
+    await screen.findByRole("table", { name: /Procurement: By Supplier/ });
     await router.navigate(-1);
-    await screen.findByRole("table", { name: /Orders/ });
+    await screen.findByRole("table", { name: /MO Readiness/ });
     expect(drawn()).toEqual(rows);
     // Whoever comes by the menu begins anew.
-    await router.navigate("/buying");
-    await screen.findByRole("table", { name: /Call suppliers/ });
+    await router.navigate("/procurement");
+    await screen.findByRole("table", { name: /Procurement: By Supplier/ });
     await router.navigate("/orders?view=short");
-    await screen.findByRole("table", { name: /Orders/ });
+    await screen.findByRole("table", { name: /MO Readiness/ });
     expect(drawn()).not.toEqual(rows);
   });
 });
@@ -242,6 +269,56 @@ describe("the rows for Excel are those of the table", () => {
   });
   it("names the ticks", () => {
     expect(ticked(columns, { ...emptyState, filters: { day: ["2026-01-01", NONE], qty: [] } }, day)).toEqual(["Day: 1 Jan 2026 or —"]);
+  });
+});
+
+describe("which plan a page shows (T103)", () => {
+  const line = () => document.querySelector(".nx-plan");
+  const batch = { cutoff: CUTOFF } as Parameters<typeof PlanLine>[0]["active"];
+  const on = (today: string, mayPublish = true) => part(<PlanLine plan={{ revision: 12, today, staleAfter: 4 } as Parameters<typeof PlanLine>[0]["plan"]} active={batch} mayPublish={mayPublish} />);
+  it("names the day of the files and the plan", () => {
+    on("2026-12-24"); // four days: not old yet
+    expect(line()!.textContent).toBe("Files of 20 Dec 2026 · plan 12");
+    expect(line()!.hasAttribute("data-tone")).toBe(false);
+  });
+  it("turns amber after four days, with the days and the way to the upload", () => {
+    on("2026-12-25");
+    expect(line()!.textContent).toBe("Files of 20 Dec 2026 · plan 12 · 5 days old Upload");
+    expect(line()!.getAttribute("data-tone")).toBe("warning");
+    expect(screen.getByRole("link", { name: "Upload" }).getAttribute("href")).toBe("/data");
+  });
+  it("offers no upload to whoever only reads", () => {
+    on("2026-12-25", false);
+    expect(line()!.textContent).toBe("Files of 20 Dec 2026 · plan 12 · 5 days old");
+  });
+  it.each(["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data"])("stands on %s, once", async (at) => {
+    switchOn("all");
+    open(at);
+    await waitFor(() => expect(line()?.textContent).toBe("Files of 20 Dec 2026 · plan 7"));
+    expect(document.querySelectorAll(".nx-plan")).toHaveLength(1);
+  });
+  it.each(["/overview", "/materials", "/data"])("is not on %s without a plan", async (at) => {
+    switchOn("all");
+    serve("noplan");
+    open(at);
+    expect(await screen.findByText(at === "/data" ? /There is no plan yet/ : "No plan yet")).toBeTruthy();
+    expect(line()).toBeNull();
+  });
+  it("follows a plan that somebody published, without a new load", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      open("/materials");
+      await waitFor(() => expect(line()?.textContent).toMatch(/plan 7$/));
+      const answer = fetch;
+      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+        const r = await answer(url.replace("revision=8", "revision=7"), init);
+        return /api\/(data|revision)$/.test(url) ? Response.json({ ...(await r.json()), revision: 8 }) : r;
+      });
+      await vi.advanceTimersByTimeAsync(61_000);
+      await waitFor(() => expect(line()?.textContent).toMatch(/plan 8$/));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -309,14 +386,21 @@ describe("the made-up plant", () => {
   it("adds up, in each order and between the pages", () => {
     const details = rows.map((r): OrderDetail => plant.one(r.n, 7)!);
     for (const l of details.flatMap((d) => d.lines)) if (l.need !== null && l.stock !== null) expect(l.stock + l.overdue! + l.dated! + l.missing!).toBeCloseTo(l.need, 1);
-    const { calls, buy, hold } = plant.buying(6);
+    const { actions, calls, counts } = plant.buying(6);
     const waits = (key: string) => rows.filter((r) => r.held.some((h) => h.key === key)).length;
     for (const c of calls) expect([c.orders, plant.supplier(c.key, 6)!.orders.length]).toEqual([waits(c.key), waits(c.key)]);
-    for (const m of buy) expect(m.orders).toBe(waits(`buy:${m.code}|${m.uom}`));
+    for (const m of actions.filter((r) => r.action === "purchase")) expect(m.orders).toBe(plant.bought(m.n!, 6)!.orders.filter((o) => !o.through && o.start).length);
     const { orders, pairs, readiness, critical, suppliers } = plant.overview(6, 7);
-    expect([pairs.purchase, pairs.hold, suppliers.count]).toEqual([buy.length, hold.length, calls.filter((c) => c.dates).length]);
+    expect({ ...pairs }).toEqual(Object.fromEntries(Object.keys(pairs).map((k) => [k, counts[k as keyof typeof counts].pairs])));
+    expect([pairs.purchase, pairs.hold, suppliers.count]).toEqual([counts.purchase.rows, counts.hold.rows, calls.filter((c) => c.dates).length]);
     expect(readiness.reduce((sum, r) => sum + r.orders, 0)).toBe(rows.length);
     expect([orders.all, orders.ready, orders.short]).toEqual([rows.length, ...["ready", "short"].map((state) => rows.filter((r) => r.status === state).length)]);
     expect(critical.rows.every((m) => m.actions.length && m.orders)).toBe(true);
+  });
+  it.each([["made up", plant.overview(6, 7, 99), rows], ["of the server", answers.overview, answers.orders.rows]] as const)("the orders beside a late supplier on Overview are the rows that its link opens, %s", (_, there, all) => {
+    expect(there.suppliers.rows.length).toBeGreaterThan(1);
+    for (const s of there.suppliers.rows) expect([s.key, s.orders]).toEqual([s.key, all.filter((r) => holds(r as (typeof rows)[number], s.key, "confirm")).length]);
+    // Without the kind there are more: those that only need something of his earlier.
+    expect(there.suppliers.rows.some((s) => all.filter((r) => holds(r as (typeof rows)[number], s.key)).length > s.orders)).toBe(true);
   });
 });

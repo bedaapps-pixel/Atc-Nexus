@@ -17,9 +17,11 @@ The orders and suppliers of this piece lead into this page, and it has to say th
 - It has no switch: it is released together with T101 and T102, with a trial on a temporary copy, a reader who did not build it, S01 to S24, and the version to go back to.
 
 ## Calls
-`GET /api/materials?revision=&months=`: each row has for every month demand, incoming, balance, what its orders have from stock, and the gap; `older`: how much of the first month's demand is from before it; `first`: the earliest start that is affected; `credit`: the late deliveries counted in the first month.
-`GET /api/materials/N?revision=&months=` also names the older demand by its month, the orders of each delivery with their quantities, the transfer and the row.
-`GET /api/materials/idle?q=&revision=`: what is in stock and nobody asks for, apart from every total.
+What stands in every list and in the panel of a material (`MaterialHead` in `frontend/src/api/materials.ts`): `{n, code, uom, name, conditions, actions: [{kind, qty}], shortFrom, waiting, onHand, held, opening, older, first}`. `opening` is what can be used; `older`: how much of the first month's demand is from before it; `first`: the earliest start that is affected; `waiting`: how many orders are. What is not known is null.
+`GET /api/materials?revision=&months=` → `{revision, months, rows}`: each row has besides `category`, `credit` (the open quantity of the late deliveries, counted in the first month), and for every month `demand`, `incoming`, `balances`, `fromStock` (what its orders have from stock), `gaps` (what they still miss at its end) and `hangs` (enough only if a late delivery still comes).
+`GET /api/materials/N?revision=&months=` → the same head with `{fault, unread, control, received, lowest, disputed, months: […], olderDemand: [{month, demand, left}], needs: […], laterNeeds, receipts: […]}`: `olderDemand` names the older demand by its month; `receipts` has for each delivery the transfer and the row, its orders with their quantities, and `used`, `later` and `spare`, which add up to what is open.
+`GET /api/materials/idle?q=&revision=` → `{revision, total, rows: [{code, uom, name, onHand, held}]}`: what is in stock and nobody asks for, apart from every total. `total` is all that fit, `rows` the first 200 by code. 409 `steps_pending` and `steps_never` as T053.
+`POST /api/materials.xlsx {revision, months, rows, shown}`: `rows` are the `n` of the screen, in their order; `Nexus Material Explorer DAY.xlsx` with the sheets “Data” and “Report Notes”.
 
 ## Done when
 - Under the demand of the first month stands how much of it is older, smaller and amber, with a legend and a name for a screen reader; in the panel by its month: “Overdue November 2026” (C33, C34). With October 30 and November 80 open, 60 coming in December and 50 in January: December covers 30 and 30, January the last 50, still named November (A42).

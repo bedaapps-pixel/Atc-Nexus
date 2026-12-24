@@ -1,5 +1,5 @@
 # T103 · The day of the files and the plan on every page, the menu, and what the app opens on
-State: planned. After: T059. Feature: P011, P034. Rules: none of its own. Batch: 2.
+State: built, not released. After: T059. Feature: P011, P034. Rules: none of its own. Batch: 2.
 Release: 1; opening on Overview with 3. Book: p17, p18 (navigation).
 
 ## What
@@ -35,5 +35,11 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+24 December 2026, with the joining of the branches of this piece.
+- `PlanLine` in `parts.tsx` is the line. `Top` holds it, so every page that has a `Top` has it; on Data it stands at the head of “The plan in use”, without the way to the upload, which is that page. It is seen at once, since Materials and Data are released: it takes the place of “Data from 16 Dec, 6 days old”. The days are said when they are more than four.
+- `PAGES` in `App.tsx` is the one list of pages in the order of page 18. `addresses.ts` says which switch each waits for (`BEHIND`), makes every link (`to`), and knows the addresses of before (`MOVED`): `/buying` leads to `/procurement` and `/today` to `/overview`, with what was chosen in them. `/materials` stays. Reports is not in the list before T090.
+- The menu says the whole names also when it is narrow, in two lines where they need them.
+- The page to open on is Overview when its switch is on and there is a plan, else Material Explorer. Whoever comes with an address and signs in gets that page.
+- Material Plan and Shortage Analysis have switches of their own, `plan` and `shortages`, and a placeholder each.
 
 ## Review

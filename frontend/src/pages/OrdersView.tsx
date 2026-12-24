@@ -1,7 +1,7 @@
 import { SearchInput, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
-import { orders, ordersExcel, type OrderRow } from "../api/orders";
+import { holds, orders, ordersExcel, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useTyped, useView } from "../hooks";
 import { Bar, Day, Do, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
@@ -18,11 +18,12 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const tab = VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0]!;
   const months = monthsOf(view.get("months"), plan);
   const text = view.get("q");
+  const [held, kind] = [view.get("held"), view.get("kind")];
   const [typed, type] = useTyped(text, (q) => view.set({ q }));
   const list = useList("orders", plan.revision, `${tab.id} ${months}`);
   const answer = useAnswer(`${plan.revision} ${months}`, () => orders(plan.revision, months), onStop);
 
-  const found = useMemo(() => (answer.data?.rows ?? []).filter((r) => wordsOf(text)(r.ref, r.product, r.soLine, r.sec)), [answer.data, text]);
+  const found = useMemo(() => (answer.data?.rows ?? []).filter((r) => wordsOf(text)(r.ref, r.product, r.soLine, r.sec) && (!held || holds(r, held, kind))), [answer.data, text, held, kind]);
   const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
   const { cutoff } = active;
   const columns: Column<OrderRow>[] = [
@@ -45,10 +46,10 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   );
   return (
     <DataPage
-      title="Orders"
+      title="MO Readiness"
       strip={
         <Top
-          title="Orders"
+          title="MO Readiness"
           views={
             <Views
               label="Orders by their state"
@@ -58,7 +59,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             />
           }
           filters={filters}
-          on={(text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+          on={(text ? 1 : 0) + (held ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
@@ -73,7 +74,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           answer={answer}
           failed="The orders could not be read"
           mayPublish={user.mayPublish}
-          label={`Orders: ${tab.label}`}
+          label={`MO Readiness: ${tab.label}`}
           toolbar={<Bar>{filters}</Bar>}
           columns={columns}
           rows={rows}

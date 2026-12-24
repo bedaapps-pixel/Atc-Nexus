@@ -8,18 +8,7 @@ export interface Named {
   uom: string;
   name: string;
 }
-/** The orders that hang on one answer. */
-export interface Weight {
-  /** Those that wait for it, and how many of them wait only through a part. */
-  orders: number;
-  throughParts: number;
-  /** Those that can start after it, and those of them due within 30 days. */
-  frees: number;
-  soon: number;
-  /** The first start of those that wait. None: no order does. */
-  first: string | null;
-}
-export interface Call extends Weight {
+export interface Call {
   /** `supplier:…`, or `po:…` and `transfer:…` where the file names none. */
   key: string;
   /** “Supplier not named” where the file names none. It stands for one purchase order or one transfer then. */
@@ -35,43 +24,23 @@ export interface Call extends Weight {
   others: number;
   /** How many days the oldest one is late. None: nothing is late. */
   oldest: number | null;
+  /** The orders that wait for the answer, and how many of them wait only through a part. */
+  orders: number;
+  throughParts: number;
+  /** Those that nothing else holds. */
+  frees: number;
+  /** The first Start of those that wait. None: no order does. */
+  first: string | null;
   /** The message was copied: who, and when. */
   copied: { at: string; by: string; version: number } | null;
   /** Of the deliveries that are asked about, for the search. */
   pos: string[];
   materials: Named[];
 }
-export interface ToBuy extends Named, Weight {
-  n: number;
-  /** `buy:code|unit`: the key of Orders. The address takes `code|unit`. */
-  key: string;
-  /** The quantity of “Buy” on Materials. */
-  qty: number;
-  /** The day it has to arrive. None: that day has passed, so as soon as possible. */
-  by: string | null;
-  /** What a release of the quality hold would add, as at an order: ask first. */
-  held: number;
-}
-export interface OnHold extends Named {
-  n: number;
-  held: number;
-  /** Short at the end of the worst month, what the hold would cover of it, and what stays short. */
-  short: number;
-  /** None: nothing is short at the end of a month, and an order waits all the same. */
-  relief: number | null;
-  rest: number;
-  orders: number;
-  first: string | null;
-}
 /** Two quantities that do not agree: neither buy nor bring forward until they do (C43). */
 export interface Two {
   deliveries: number | null;
   stockReport: number | null;
-}
-export interface Differing extends Named, Two {
-  n: number;
-  orders: number;
-  first: string | null;
 }
 /** The actions of page 14, in its order. */
 export type Action = "purchase" | "expedite" | "late" | "hold" | "verify";
@@ -80,10 +49,10 @@ export interface ActionRow extends Named {
   /** `late:ROW`, `expedite:ROW`, `purchase:CODE|UNIT`, `hold:…`, `verify:…`. */
   key: string;
   action: Action;
-  /** The material on Materials. None: no open order asks for it. */
+  /** The material in Material Explorer. None: no open order asks for it. */
   n: number | null;
   /**
-   * The part that the orders of these months need, as on Materials; of a hold what it would cover. 0: a late delivery
+   * The part that the orders of these months need, as on Material Explorer; of a hold what it would cover. 0: a late delivery
    * nobody needs now. None: the totals are to be verified, or the material has a fault.
    */
   qty: number | null;
@@ -146,11 +115,8 @@ export interface Buying {
   actions: ActionRow[];
   /** A material can stand under several actions, so the pairs of `all` are fewer than the others together. */
   counts: Record<Action | "all", Counted>;
-  /** The suppliers: most late deliveries first, then the oldest. */
+  /** The suppliers: most late deliveries first, then the oldest, then by name (R036). */
   calls: Call[];
-  buy: ToBuy[];
-  hold: OnHold[];
-  check: Differing[];
 }
 export interface Delivery {
   transfer: string;
@@ -197,8 +163,11 @@ export interface SupplierDetail {
 }
 export interface BuyDetail {
   request: string;
+  /** The quantity of “Buy” in Material Explorer. */
   qty: number;
+  /** The day it has to arrive. None: that day has passed, so as soon as possible. */
   by: string | null;
+  /** What a release of the quality hold would add, as at an order: ask first. */
   held: number;
   /** An order and its part both have the quantity, so these can be more than `qty` together. */
   orders: (Waiting & { qty: number })[];

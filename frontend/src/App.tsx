@@ -1,19 +1,19 @@
-import { Boxes, CircleUserRound, ClipboardList, Database, KeyRound, LayoutDashboard, LogOut, Moon, Search, Sun, SunMoon, Truck } from "lucide-react";
+import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, KeyRound, LayoutDashboard, LogOut, Moon, PackageX, Search, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, Suspense, useEffect, useEffectEvent, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
+import { isOpen, MOVED } from "./addresses";
 import { ApiError, get } from "./api/call";
 import type { Data } from "./api/data";
 import { me, signIn, signOut, type User } from "./api/session";
 import { forgetPlaces, useAct, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView } from "./pages";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PlanView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
 import { search as searchFor } from "./search";
-import { isOn, type Switch } from "./switches";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
@@ -94,26 +94,24 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
 interface PageEntry {
   href: string;
   label: string;
-  /** In the narrow menu, when the name is long. */
-  short?: string;
   icon: ReactNode;
+  /** Left out: Data, which the frame draws itself, since it holds the files that were chosen there. */
+  view?: {
+    Page: ComponentType<PageProps>;
+    /** What stands there before the first plan: for whoever uploads, and for whoever only reads. */
+    may: string;
+    reads: string;
+  };
 }
-interface NewPage extends PageEntry {
-  /** It is released when this is on (switches.ts). */
-  behind: Switch;
-  Page: ComponentType<PageProps>;
-  /** What stands there before the first plan: for whoever uploads, and for whoever only reads. */
-  may: string;
-  reads: string;
-}
-const OLD: PageEntry[] = [
-  { href: "/materials", label: "Materials", icon: <Boxes /> },
+/** Every page, in the order of the menu (p18). One that is not released yet (switches.ts) is left out, and the others keep their order. */
+const PAGES: PageEntry[] = [
+  { href: "/overview", label: "Overview", icon: <LayoutDashboard />, view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
+  { href: "/materials", label: "Material Explorer", icon: <Boxes />, view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
+  { href: "/plan", label: "Material Plan", icon: <ChartColumn />, view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
+  { href: "/orders", label: "MO Readiness", icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
+  { href: "/shortages", label: "Shortage Analysis", icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
+  { href: "/procurement", label: "Procurement", icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
   { href: "/data", label: "Data", icon: <Database /> },
-];
-const NEW: NewPage[] = [
-  { href: "/overview", label: "Overview", icon: <LayoutDashboard />, behind: "overview", Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." },
-  { href: "/orders", label: "Orders", icon: <ClipboardList />, behind: "orders", Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." },
-  { href: "/buying", label: "Buying and suppliers", short: "Buying", icon: <Truck />, behind: "buying", Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." },
 ];
 
 interface FrameProps {
@@ -127,8 +125,7 @@ interface FrameProps {
 function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
-  const released = NEW.filter((p) => isOn(p.behind));
-  const pages: PageEntry[] = [...OLD, ...released];
+  const pages = PAGES.filter((p) => isOpen(p.href));
   useEffect(() => forgetPlaces, []);
   const toast = useToast();
   const [searching, setSearching] = useState(false);
@@ -190,7 +187,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (!upload && old.state === "ready" && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
-  const items = pages.map(({ href, label, short, icon }) => ({ href, label, short, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
+  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
@@ -240,14 +237,25 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
-              <Route path="/" element={<Navigate to={active && isOn("overview") ? "/overview" : "/materials"} replace />} />
-              <Route path="/materials" element={<MaterialsView plan={plan.data} mayPublish={user.mayPublish} onStop={stop} />} />
-              <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />} />
-              {released.map(({ href, Page, may, reads }) => (
-                <Route key={href} path={href} element={active ? <Page plan={plan.data!} active={active} user={user} onStop={stop} /> : <NoPlan mayPublish={user.mayPublish} may={may} reads={reads} />} />
+              <Route path="/" element={<Navigate to={active && isOpen("/overview") ? "/overview" : "/materials"} replace />} />
+              {pages.map(({ href, label, view }) => (
+                <Route
+                  key={href}
+                  path={href}
+                  element={
+                    !view ? (
+                      <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
+                    ) : active ? (
+                      <view.Page plan={plan.data!} active={active} user={user} onStop={stop} />
+                    ) : (
+                      <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />
+                    )
+                  }
+                />
               ))}
-              {/* Not released yet: its address leads to Materials. */}
-              {NEW.filter((p) => !released.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}
+              {/* Not released yet: its address leads to Material Explorer. */}
+              {PAGES.filter((p) => !pages.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}
+              {Object.entries(MOVED).map(([from, now]) => <Route key={from} path={from} element={<Navigate to={{ pathname: now, search }} replace />} />)}
               <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
             </Routes>
           </Suspense>

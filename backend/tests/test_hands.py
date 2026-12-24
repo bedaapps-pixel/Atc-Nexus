@@ -20,6 +20,7 @@ from planning.store import save
 from tests.make import (
     CUTOFF,
     d,
+    day,
     fixture,
     line,
     need,
@@ -38,10 +39,6 @@ from tests.test_steps import family, made_up, shuffled
 NOV = date(2026, 11, 20)
 RM = ("RM-01", "KG")
 STEEL = line(50, "ST")  # what a blocked order waits for: nothing of it is there
-
-
-def day(n, month=12, year=2026):
-    return date(year, month, n)
 
 
 def row(p, ref):

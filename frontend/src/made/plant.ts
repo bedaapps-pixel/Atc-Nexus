@@ -5,10 +5,11 @@
  * answers.test.ts holds it against the real answers in answers.ts.
  */
 import { addDays, daysBetween } from "hadi-ui";
-import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Differing, Named, OnHold, Origin, SupplierDetail, ToBuy, Waiting } from "../api/buying";
+import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Origin, SupplierDetail, Waiting } from "../api/buying";
 import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
-import type { Critical, Do, LateSupplier, Overview, Readiness } from "../api/overview";
+import type { Critical, LateSupplier, Overview, Readiness } from "../api/overview";
 import { quantity } from "../quantity";
+import { ACTIONS } from "../words/buying";
 import { HELD } from "../words/orders";
 
 export const CUTOFF = "2026-12-20"; // the day of the files
@@ -415,9 +416,8 @@ export class Plant {
   private asked(key: string, months: number) {
     const waiting = this.in(months).filter((o) => o.waits.some((w) => w.key === key));
     const free = waiting.filter((o) => o.row.alone === key);
-    const soon = free.filter((o) => o.row.start && o.row.start <= addDays(CUTOFF, 30));
     const first = waiting.map((o) => o.row.start).filter((s) => s !== null).sort()[0] ?? null;
-    return { waiting, orders: waiting.length, throughParts: waiting.filter((o) => o.waits.filter((w) => w.key === key).every((w) => w.via !== o.row.ref)).length, frees: free.length, soon: soon.length, first };
+    return { waiting, orders: waiting.length, throughParts: waiting.filter((o) => o.waits.filter((w) => w.key === key).every((w) => w.via !== o.row.ref)).length, frees: free.length, first };
   }
   /** What orders wait for of a delivery. A part and the order above it wait for the same quantity, which counts once. */
   private needed(d: Brought, months: number) {
@@ -441,44 +441,24 @@ export class Plant {
       const s = SUPPLIERS[of[0]!.material.supplier]!;
       const asked = of.filter((d) => this.kindOf(d, months) !== "other");
       const mark = this.notes.get(key);
-      const { orders, throughParts, frees, soon, first } = this.asked(key, months);
+      const { orders, throughParts, frees, first } = this.asked(key, months);
       return {
         key, supplier: nameOf(of[0]!), country: s.country, origin: s.origin, dates: count("still", "date"), still: count("still"), earlier: count("earlier"), others: count("other"),
-        oldest: Math.max(...of.map(lateBy)) || null, orders, throughParts, frees, soon, first, copied: mark ? { at: mark.at, by: mark.by, version: mark.version } : null,
+        oldest: Math.max(...of.map(lateBy)) || null, orders, throughParts, frees, first, copied: mark ? { at: mark.at, by: mark.by, version: mark.version } : null,
         pos: [...new Set(asked.map((d) => d.po).filter(Boolean))], materials: [...new Set(asked.map((d) => d.material))].map(({ code, uom, name }) => ({ code, uom, name })),
       };
     });
-    const buy = MATERIALS.flatMap((m): ToBuy[] => {
-      const key = `buy:${m.code}|${m.uom}`;
-      const { orders, throughParts, frees, soon, first } = this.asked(key, months);
-      return orders ? [{ n: m.n, code: m.code, uom: m.uom, name: m.name, key, qty: this.toBuy(m, months), by: lastDay(first), held: m.held, orders, throughParts, frees, soon, first }] : [];
-    });
-    const waiting = (m: Material) => {
-      const of = this.in(months).filter((o) => o.waits.some((w) => w.material === m));
-      return { orders: of.length, first: of.map((o) => o.row.start).filter((d) => d !== null).sort()[0] ?? null };
-    };
-    const hold = MATERIALS.filter((m) => m.held && waiting(m).orders).map((m): OnHold => {
-      const short = this.toBuy(m, months);
-      // An order can wait for a delivery although nothing is short at the end of a month.
-      const relief = short ? Math.min(m.held, short) : null;
-      return { n: m.n, code: m.code, uom: m.uom, name: m.name, held: m.held, short, relief, rest: round(short - (relief ?? 0)), ...waiting(m) };
-    });
-    const check = MATERIALS.filter((m) => differs(m) && waiting(m).orders).map((m): Differing => ({ n: m.n, code: m.code, uom: m.uom, name: m.name, ...TWO, ...waiting(m) }));
     const day = (d: string | null) => d ?? "9999";
-    const early = (a: { first: string | null }, b: { first: string | null }) => day(a.first).localeCompare(day(b.first));
-    const lists = {
-      calls: calls.filter((c) => c.dates || c.earlier).sort((a, b) => b.dates - a.dates || (b.oldest ?? 0) - (a.oldest ?? 0) || early(a, b)),
-      buy: buy.sort(early),
-      hold: hold.sort(early),
-      check,
-    };
-    const actions = this.actions(lists, months);
+    // Most late deliveries, then the oldest, then by name; with none of them late, the first need first (R036).
+    const suppliers = calls.filter((c) => c.dates || c.earlier).sort((a, b) =>
+      b.dates - a.dates || (b.oldest ?? 0) - (a.oldest ?? 0) || (a.dates ? 0 : day(a.first).localeCompare(day(b.first))) || a.supplier.localeCompare(b.supplier) || a.key.localeCompare(b.key));
+    const actions = this.actions(suppliers, months);
     const count = (rows: ActionRow[]): Counted => ({ rows: rows.length, pairs: new Set(rows.map((r) => `${r.code}|${r.uom}`)).size });
-    const of = (action: Action) => count(actions.filter((r) => r.action === action));
-    return { actions, counts: { purchase: of("purchase"), expedite: of("expedite"), late: of("late"), hold: of("hold"), verify: of("verify"), all: count(actions) }, ...lists };
+    const each = Object.keys(ACTIONS).map((action) => [action, count(actions.filter((r) => r.action === action))]);
+    return { actions, counts: { ...(Object.fromEntries(each) as Record<Action, Counted>), all: count(actions) }, calls: suppliers };
   }
   /** Each action in a row of its own. Orders that wait only through a part are not counted here. */
-  private actions({ calls, buy, hold, check }: Pick<Buying, "calls" | "buy" | "hold" | "check">, months: number): ActionRow[] {
+  private actions(calls: Call[], months: number): ActionRow[] {
     const none = {
       supplier: null, supplierKey: null, country: null, origin: null, po: null, transfer: null, row: null, open: null, due: null, usable: null, target: null, daysEarlier: null, days: null,
       still: false, passed: false, hold: null, check: null,
@@ -487,9 +467,13 @@ export class Plant {
       const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && wanted(w)));
       return { orders: own.length, first: own.map((o) => o.row.start!).sort()[0] ?? null };
     };
-    const row = (action: Action, m: Named & { n: number }, qty: number | null, who: Pick<ActionRow, "orders" | "first">): ActionRow => ({
+    const row = (action: Action, m: Material, qty: number | null, who: Pick<ActionRow, "orders" | "first">): ActionRow => ({
       key: `${action}:${m.code}|${m.uom}`, action, n: m.n, code: m.code, uom: m.uom, name: m.name, qty, ...who, ...none,
     });
+    /** One row for each material that `some` is about and an order asks for, what is needed first at the top. */
+    const about = (some: (m: Material) => boolean, wanted: (m: Material) => (w: Wait) => boolean, make: (m: Material, who: ReturnType<typeof of>) => ActionRow) =>
+      MATERIALS.filter(some).map((m) => ({ m, who: of(wanted(m)) })).filter(({ who }) => who.orders).map(({ m, who }) => make(m, who))
+        .sort((a, b) => a.first!.localeCompare(b.first!) || a.code.localeCompare(b.code));
     return [
       ...calls.flatMap((c) => this.supplier(c.key, months)!.deliveries.filter((d) => d.kind !== "other").map((d): ActionRow => {
         const action = d.kind === "earlier" ? "expedite" : "late";
@@ -500,20 +484,17 @@ export class Plant {
           supplier: c.supplier, supplierKey: c.key, country: c.country, origin: c.origin, transfer, po, row: line, open, due, usable, target: days ? null : d.target, daysEarlier, days, still: d.kind === "still", passed,
         };
       })),
-      ...buy.map((b): ActionRow => {
-        const who = of((w) => w.key === b.key);
-        return { ...row("purchase", b, b.qty, who), supplier: "Unassigned", target: lastDay(who.first) };
+      ...about(() => true, (m) => (w) => w.kind === "buy" && w.material === m, (m, who) => ({ ...row("purchase", m, this.toBuy(m, months), who), supplier: "Unassigned", target: lastDay(who.first) })),
+      ...about((m) => m.held > 0, (m) => (w) => w.material === m, (m, who) => {
+        const short = this.toBuy(m, months);
+        // An order can wait for a delivery although nothing is short at the end of a month.
+        const relief = Math.min(m.held, short);
+        return { ...row("hold", m, relief, who), hold: { held: m.held, adds: m.held, month: short ? monthsFrom(months).at(-1)! : null, short, relief, rest: round(short - relief) } };
       }),
-      ...hold.map((h): ActionRow => {
-        const relief = h.relief ?? 0;
-        const month = h.short ? monthsFrom(months).at(-1)! : null;
-        return { ...row("hold", h, relief, of((w) => w.material?.n === h.n)), hold: { held: h.held, adds: h.held, month, short: h.short, relief, rest: h.rest } };
-      }),
-      ...check.map((x): ActionRow => {
-        const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && w.material?.n === x.n));
-        const receipts = DELIVERIES.filter((d) => d.material.n === x.n).map((d) => ({ transfer: d.transfer, po: d.po, row: d.row, open: d.extra, due: d.due }));
-        const orders = own.map((o) => ({ n: o.row.n, ref: o.row.ref, start: o.row.start! }));
-        return { ...row("verify", x, null, of((w) => w.material?.n === x.n)), check: { ...TWO, difference: TWO.deliveries - TWO.stockReport, orders, receipts } };
+      ...about(differs, (m) => (w) => w.material === m, (m, who) => {
+        const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && w.material === m));
+        const receipts = DELIVERIES.filter((d) => d.material === m).map((d) => ({ transfer: d.transfer, po: d.po, row: d.row, open: d.extra, due: d.due }));
+        return { ...row("verify", m, null, who), check: { ...TWO, difference: TWO.deliveries - TWO.stockReport, orders: own.map((o) => ({ n: o.row.n, ref: o.row.ref, start: o.row.start! })), receipts } };
       }),
     ];
   }
@@ -565,15 +546,16 @@ export class Plant {
     this.asked(key, months).waiting.map((o) => ({ n: o.row.n, ref: o.row.ref, start: o.row.start, through: o.waits.every((w) => w.key !== key || w.via !== o.row.ref), also: this.also(o, key) })).sort((a, b) => (a.start ?? "9999").localeCompare(b.start ?? "9999"));
 
   bought(n: number, months: number): BuyDetail | null {
-    const row = this.buying(months).buy.find((m) => m.n === n);
+    const row = this.buying(months).actions.find((r) => r.action === "purchase" && r.n === n);
     if (!row) return null;
-    const orders = this.waiting(row.key, months).map((w) => ({ ...w, qty: round(this.orders.find((o) => o.row.n === w.n)!.waits.filter((x) => x.key === row.key).reduce((s, x) => s + x.qty, 0)) }));
-    return { request: `${row.code}  ${row.name}\nQuantity: ${quantity(row.qty)} ${row.uom}\nNeeded ${by(row.by)}`, qty: row.qty, by: row.by, held: row.held, orders };
+    const key = `buy:${row.code}|${row.uom}`;
+    const orders = this.waiting(key, months).map((w) => ({ ...w, qty: round(this.orders.find((o) => o.row.n === w.n)!.waits.filter((x) => x.key === key).reduce((s, x) => s + x.qty, 0)) }));
+    return { request: `${row.code}  ${row.name}\nQuantity: ${quantity(row.qty)} ${row.uom}\nNeeded ${by(row.target)}`, qty: row.qty!, by: row.target, held: MATERIALS.find((m) => m.n === n)!.held, orders };
   }
 
   overview(months: number, revision: number, shown = 10): Overview {
     const wide = months === 1 ? 3 : months;
-    const { calls, buy, hold, check } = this.buying(wide);
+    const { actions: all, calls, counts } = this.buying(wide);
     const rows = this.in(months).map((o) => o.row);
     const groups = new Map<string, Readiness>();
     for (const r of rows) {
@@ -586,34 +568,27 @@ export class Plant {
 
     // What an order waits for with a component of its own.
     const own = this.in(wide).flatMap((o) => o.waits.filter((w) => w.via === o.row.ref).map((w) => ({ ...w, ref: o.row.ref, start: o.row.start })));
-    const late = new Set(this.orders.length ? DELIVERIES.filter(lateBy).map((d) => d.material) : []);
-    const named = [...late].filter((m) => !m.fault && own.some((w) => w.material === m));
-    const under: [Do, (m: Material) => boolean][] = [
-      ["purchase", (m) => buy.some((b) => b.n === m.n)], ["expedite", (m) => own.some((w) => w.kind === "advance" && w.material === m)], ["late", (m) => late.has(m)],
-      ["hold", (m) => hold.some((h) => h.n === m.n)], ["verify", (m) => check.some((c) => c.n === m.n)],
-    ];
-    const amount = (kind: Do, m: Material) => {
-      if (kind === "verify") return null;
-      if (kind === "hold") return hold.find((h) => h.n === m.n)!.relief;
-      const of = { purchase: "buy", expedite: "advance", late: "confirm" }[kind];
-      return round(own.filter((w) => w.kind === of && w.material === m).reduce((sum, w) => sum + w.qty, 0)) || null;
-    };
+    /** All the rows of one material under one action: their quantities together. */
+    const todo = (m: Material) => (Object.keys(ACTIONS) as Action[]).flatMap((kind) => {
+      const of = all.filter((r) => r.n === m.n && r.action === kind);
+      return of.length ? [{ kind, qty: kind === "verify" ? null : round(of.reduce((sum, r) => sum + (r.qty ?? 0), 0)) }] : [];
+    });
+    const late = all.filter((r) => r.action === "late" && (r.n === null || r.qty === null));
     const critical = MATERIALS.flatMap((m): Critical[] => {
       const affected = own.filter((w) => w.material === m && (w.kind !== "check" || differs(m)));
       const first = affected.map((w) => w.start).filter((s) => s !== null).sort()[0];
       if (!first) return [];
-      const actions = under.filter(([, has]) => has(m)).map(([kind]) => ({ kind, qty: amount(kind, m) }));
-      return [{ n: m.n, code: m.code, uom: m.uom, name: m.name, actions, orders: new Set(affected.map((w) => w.ref)).size, first }];
+      return [{ n: m.n, code: m.code, uom: m.uom, name: m.name, actions: todo(m), orders: new Set(affected.map((w) => w.ref)).size, first }];
     }).sort((a, b) => b.orders - a.orders || a.first.localeCompare(b.first) || a.code.localeCompare(b.code));
     const suppliers = calls.filter((c) => c.dates).map((c): LateSupplier => ({
       key: c.key, supplier: c.supplier, country: c.country, origin: c.origin, lines: c.dates, oldest: c.oldest!,
       orders: this.in(wide).filter((o) => o.waits.some((w) => w.key === c.key && w.kind === "confirm")).length,
-    })).sort((a, b) => b.lines - a.lines || b.oldest - a.oldest || a.key.localeCompare(b.key));
+    }));
     return {
       revision, cutoff: CUTOFF, months: { orders: monthsFrom(months), materials: monthsFrom(wide) },
       orders: { all: rows.length, ready: count("ready"), short: count("short"), unconfirmed: readiness.reduce((sum, r) => sum + r.unconfirmed, 0) },
-      pairs: Object.fromEntries(under.map(([kind, has]) => [kind, MATERIALS.filter(has).length])) as Overview["pairs"],
-      beside: late.size - named.length, readiness,
+      pairs: Object.fromEntries(Object.keys(ACTIONS).map((kind) => [kind, counts[kind as Action].pairs])) as Overview["pairs"],
+      beside: new Set(late.map((r) => `${r.code}|${r.uom}`)).size, readiness,
       critical: { count: critical.length, rows: critical.slice(0, shown) }, suppliers: { count: suppliers.length, rows: suppliers.slice(0, shown) },
     };
   }

@@ -41,5 +41,6 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+The page is a placeholder on the shared parts (`frontend/src/pages/PlanView.tsx`), behind the switch `plan`, at `/plan`. `to.plan(material, months)` makes its address: `open=code|unit`, and without a material the list.
 
 ## Review

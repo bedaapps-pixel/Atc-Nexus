@@ -87,18 +87,17 @@ def differs(pool: Pool, need: Need) -> bool:
     More receipts than the control: whoever counts on a receipt. Fewer: whoever is short, late or waits for an
     overdue one, because the missing part may be theirs.
     """
-    gap = pool.gap_to_control
-    if gap is None or not disagree(pool):
+    if not disagree(pool):
         return False
-    if gap > 0:
+    if pool.received > pool.control:
         return bool(need.overdue or need.dated)
     return bool(need.uncovered > 0 or need.late > 0 or need.overdue)
 
 
-def disagree(pool: Pool) -> bool:
-    """The deliveries of this material and the Incoming column of the stock report are not the same quantity."""
-    gap = pool.gap_to_control
-    return gap is not None and abs(gap) > TOLERANCE
+def disagree(material) -> bool:
+    """The deliveries of a material and the Incoming column of the stock report are not the same quantity: of one of
+    the calculation, or of a stored one."""
+    return material.control is not None and abs(material.received - material.control) > TOLERANCE
 
 
 def linked(orders: list[Order]) -> dict[int, list[Order]]:

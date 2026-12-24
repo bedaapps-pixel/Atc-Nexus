@@ -14,8 +14,8 @@ Procurement is read by supplier and by delivery line. This page says for a mater
 - Filters: period, component category, product group, SEC item, action.
 
 ## Calls
-`GET /api/shortages?revision=&months=` → `{revision, months, asks: [{group, sec}], rows: [{n, code, uom, name, category, opening, demand, incoming, credit, shortage, closing, actions: [{kind, qty}], first, orders, asks}]}`. `asks` of a row names who asks for it, by the place in the list of all.
-`POST /api/shortages.xlsx {revision, months, rows, shown}` as `materials.xlsx`. Refusals as T053.
+`GET /api/shortages?revision=&months=` → `{revision, months, asks: [{group, sec}], rows}`. A row is the head of T072 with `{category, demand, incoming, credit, shortage, closing, asks}`: `demand`, `incoming` and `shortage` over all the months (`shortage` is the monthly gaps added up), `closing` at the end of the last one, `credit` the part of the incoming that is late and has no day. `actions` are those of the head, `check` too, and are named by `ActionKind`: `buy`, `advance`, `confirm`, `hold`. `asks` of a row says who asks for it, by the place in the list of all: the page chooses rows with it, the server knows no filter.
+`POST /api/shortages.xlsx {revision, months, rows, shown}`: the same file as `/api/materials.xlsx`, called `Nexus Shortage Analysis DAY.xlsx`. Refusals: `stale` and what every address has; it does not wait for the steps.
 
 ## Done when
 - One code in two units is two rows, and quantities of different units are never added up (p20).
@@ -39,5 +39,6 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+The server side with T072: `store.shortages` and the file. The page is a placeholder on the shared parts (`frontend/src/pages/ShortageView.tsx`), behind the switch `shortages`, at `/shortages`; `to.shortages` has the names of its address.
 
 ## Review

@@ -1,4 +1,4 @@
-import { Badge, Button, DataAge, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -6,6 +6,7 @@ import { get, type ApiError } from "../api/call";
 import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Data, type Finding } from "../api/data";
 import type { User } from "../api/session";
 import { useAct, useLoad } from "../hooks";
+import { PlanLine } from "../parts";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 
 interface Props {
@@ -114,7 +115,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
 function InUse({ b, plan }: { b: Batch; plan: Data }) {
   const { format } = useHadi();
   return (
-    <Section title="The plan in use" end={<DataAge date={b.cutoff} today={plan.today} staleAfter={plan.staleAfter} />}>
+    <Section title="The plan in use" end={<PlanLine plan={plan} active={b} mayPublish={false} />}>
       <Facts
         items={[
           { label: "Files taken from Odoo", value: format.date(b.cutoff) },
@@ -343,7 +344,7 @@ function Others({ plan, mayPublish, busy, onUse }: { plan: Data; mayPublish: boo
   const rows = plan.published.filter((b) => !b.inUse);
   if (!rows.length && !plan.published.length) {
     if (!mayPublish) return <Notice>There is no plan yet. It shows here when one is published.</Notice>;
-    return plan.upload ? null : <Notice>There is no plan yet. When you publish the first one, <Link to="/materials">Materials</Link> shows what runs short.</Notice>;
+    return plan.upload ? null : <Notice>There is no plan yet. When you publish the first one, <Link to="/materials">Material Explorer</Link> shows what runs short.</Notice>;
   }
   if (!rows.length) return null;
   const ask = async (b: Batch) => {

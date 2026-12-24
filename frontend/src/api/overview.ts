@@ -1,10 +1,8 @@
 /** What the page Overview asks for (T056): the counts of page 17. Each one is the number of rows of the list it opens. */
-import type { Origin } from "./buying";
+import type { Action, Origin } from "./buying";
 import { once, query } from "./call";
 import type { State } from "./orders";
 
-/** The actions of page 14, as Procurement names them. */
-export type Do = "purchase" | "expedite" | "late" | "hold" | "verify";
 export interface Readiness {
   /** Empty: the orders without one, which stand last. */
   group: string;
@@ -18,8 +16,8 @@ export interface Critical {
   code: string;
   uom: string;
   name: string;
-  /** The quantity is the one of Materials. None: there is no quantity to act on. */
-  actions: { kind: Do; qty: number | null }[];
+  /** The quantity is the one of Material Explorer, as in the rows of Procurement. None: totals to verify. */
+  actions: { kind: Action; qty: number | null }[];
   /** The orders that lack some of it, get some of it after their Start, or count on a late delivery of it. */
   orders: number;
   /** The earliest Start of those. */
@@ -52,8 +50,8 @@ export interface Overview {
   /** `unconfirmed`: inside Data Issue, those that wait for a confirmed date. */
   orders: { all: number; ready: number; short: number; unconfirmed: number };
   /** Pairs of material and unit under each action of page 14. One pair can stand under several. */
-  pairs: Record<Do, number>;
-  /** Of `pairs.late`: those that Materials does not name, since no open order asks for them or their data has a fault. */
+  pairs: Record<Action, number>;
+  /** Of `pairs.late`: those that Material Explorer does not name, since no open order asks for them or their data has a fault. */
   beside: number;
   readiness: Readiness[];
   /** By how many orders they affect, then by the earliest need. */

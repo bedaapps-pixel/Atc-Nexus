@@ -1,6 +1,6 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy } from "lucide-react";
-import { Button, DataAge, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
+import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { isOpen } from "./addresses";
@@ -44,7 +44,7 @@ export interface TopProps {
   /** What went wrong with something that was asked for on this page. */
   fault?: string;
 }
-/** The one line over a page: its views, how old the data is, and Export at the far end, also beside an open panel. */
+/** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
 export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, excel, fault }: TopProps) {
   const small = useSmall();
   return (
@@ -56,7 +56,7 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
         on={on}
         actions={
           <>
-            <Age plan={plan} active={active} mayPublish={mayPublish} />
+            <PlanLine plan={plan} active={active} mayPublish={mayPublish} />
             {excel && <Excel {...excel} />}
           </>
         }
@@ -69,9 +69,19 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
 /** The filters in the bar of the table: `toolbar={<Bar>{filters}</Bar>}`. On a small screen they are in `Top`. */
 export const Bar = ({ children }: { children: ReactNode }) => (useSmall() ? null : children);
 
-export const Age = ({ plan, active, mayPublish }: { plan: Data; active: Batch; mayPublish: boolean }) => (
-  <DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} action={mayPublish && <Link to="/data" title="Upload new files">Upload</Link>} />
-);
+/** Which plan a page shows: “Files of 16 Dec 2026 · plan 12”. Files that are too old turn it amber, with their days and the way to newer ones (P011). */
+export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Batch; mayPublish: boolean }) {
+  const { format } = useHadi();
+  const days = daysBetween(active.cutoff, plan.today);
+  const old = days > plan.staleAfter;
+  return (
+    <span className="hd-age nx-plan" data-tone={old ? "warning" : undefined}>
+      Files of <b>{format.date(active.cutoff)}</b> · plan <b>{plan.revision}</b>
+      {old && ` · ${format.count(days, DAYS)} old`}
+      {old && mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}
+    </span>
+  );
+}
 
 /** The views of a page with their numbers. `null`: not known yet. Its room is kept, so that nothing moves when it comes. */
 export const Views = ({ tabs, ...rest }: { label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) => (
@@ -171,8 +181,9 @@ export function Waits({ of, mayPublish }: { of: "pending" | "never"; mayPublish:
   );
 }
 
-export const NoPlan = ({ mayPublish, may, reads }: { mayPublish: boolean; /** What Nexus does with the files. */ may: string; /** What shows here once there is a plan. */ reads: string }) => (
+export const NoPlan = ({ title, mayPublish, may, reads }: { /** The name of the page. */ title: string; mayPublish: boolean; /** What Nexus does with the files. */ may: string; /** What shows here once there is a plan. */ reads: string }) => (
   <div className="nx-scroll">
+    <h1 className="hd-sr">{title}</h1>
     <Empty title="No plan yet" action={mayPublish && <Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
       {mayPublish ? may : reads}
     </Empty>

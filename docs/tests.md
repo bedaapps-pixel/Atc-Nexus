@@ -24,14 +24,14 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
 | `backend/tests/test_steps.py`, `test_steps_store.py` | What an order waits for; where that is kept, also for the plans that are there, with two workers and a stop in the middle | the same |
 | `backend/tests/test_buying.py` | Procurement: each action on each delivery line, what to buy, what quality holds: the figures of the book, and the same as Materials on many made-up plans | the same |
-| `backend/tests/test_today.py` | Overview: the cards, the states, the critical materials and the late suppliers: the same as Procurement, Materials and MO Readiness on many made-up plans | the same |
-| `backend/tests/test_answers.py`, `frontend/src/made/answers.test.ts` | The types and the made-up answers of the pages are those of the server. The first keeps the real answers to one made-up plan, with every step, state, kind and cause, in `frontend/src/made/answers.ts`; `tsc` reads it as the types of `src/api`; the second holds the made-up plant against it. After a wanted change of an answer: `WRITE_ANSWERS=1 python -m pytest tests/test_answers.py` | `python -m pytest` in `backend`, then `npm run check` in `frontend` |
+| `backend/tests/test_overview.py` | Overview: the cards, the states, the critical materials and the late suppliers: the same as Procurement, Materials and MO Readiness on many made-up plans | the same |
+| `backend/tests/test_answers.py`, `frontend/src/made/answers.test.ts` | The types and the made-up answers of the pages are those of the server. The first keeps the real answers to one made-up plan, with every state, kind and cause, in `frontend/src/made/answers.ts`; `tsc` reads it as the types of `src/api`; the second holds the made-up plant against it. After a wanted change of an answer: `WRITE_ANSWERS=1 python -m pytest tests/test_answers.py` | `python -m pytest` in `backend`, then `npm run check` in `frontend` |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
-| `frontend/src/parts.test.tsx` | What is not released is not seen; a list in every state; `shown` against the table; the shared parts | the same |
+| `frontend/src/parts.test.tsx` | What is not released is not seen; the menu, the addresses of before and the page it opens on; which plan a page shows (T103); a list in every state; `shown` against the table; the shared parts | the same |
 | `frontend/e2e/nexus.spec.ts` | The whole, in a browser: 1440 wide, light and dark, a phone, readable by WCAG 2.2 AA, no head of a table is cut; no figure that a test opens is cut by its cell, its panel or the edge of a list, broken over two lines, or half under the first column, also in a browser whose scroll bars take room. Not looked at: the counts on the tabs of a phone, and figures that run into each other | the job `whole` of the checks |
-| `frontend/e2e/parts.spec.ts` | Rows 2 and 3 of piece 2: the frame and the shared parts at 1440, 1280 and 390, light and dark, by keyboard, late numbers, Back, what is off. It serves the pages itself with the answers of `src/made` | `npx playwright test parts.spec.ts` in `frontend`, without Nexus |
+| `frontend/e2e/parts.spec.ts` | Rows 2, 3 and 18 of piece 2: the frame, the line with the day of the files and the plan, the menu, and the shared parts at 1440, 1280 and 390, light and dark, by keyboard, late numbers, Back, what is off. It serves the pages itself with the answers of `src/made` | `npx playwright test parts.spec.ts` in `frontend`, without Nexus |
 | `python -m tools.sample FOLDER DATE plant` | Made-up files with as many rows as the plant's of 16 December 2026: 1,669 materials, 9,231 orders, 112,841 lines, 1,486 deliveries, about as many findings. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
@@ -122,26 +122,27 @@ P is the line in `product.md`.
 | | The same on a phone, out of the menu at the top | Each can be pressed | P14 |
 | | Search; Change my password; Sign out | The search; the form; the sign-in, and nothing of the plan is left with Back | P10 |
 | Ctrl K | Part of a code, words of a name in any order, a page | The material or page; Enter opens it | P7 |
-| Materials | Runs short, Waits for a delivery, To check, All | The counts are the rows; what each view means stands at the foot | P7 |
+| Material Explorer | Runs short, Waits for a delivery, To check, All | The counts are the rows; what each view means stands at the foot | P7 |
 | | Search box: a code, two words, something that is not there | Rows at once; “No material fits” with a way back | P7 |
 | | All actions: Check data, Confirm delivery, Bring forward, Buy, Review hold | Only rows with it, and it stands first in the row | P7 |
 | | All categories; 3, 6, 9, 12 months | The address changes, a reload keeps it. A longer period changes no month before it | P7 |
 | | A column: sort, filter, wider, hide, move; Views | After a reload widths and order stay, sorting and filter are gone, unless kept as a view | P7 |
-| | Export | The file has the rows, the order and the count of the screen; `Report notes` says of which day, plan and filter | P9 |
+| | Export | The file has the rows, the order and the count of the screen; the sheet `Report Notes` says of which day, plan and filter | P9 |
 | | The code of a material; arrow keys, Enter, Ctrl C | The panel; the cell is copied | P7 |
 | | − 100 % +; the button beside it | The table alone changes; it takes the whole width | P13 |
-| Materials | A material that is enough only with a late delivery | “if it comes” under the balance of those months, in the list and in the panel | P20 |
+| Material Explorer | A material that is enough only with a late delivery | “if it comes” under the balance of those months, in the list and in the panel | P20 |
 | Panel of a material | Read it from top to bottom | Opening + deliveries − needs is the balance, for each month. What an action says is the sum of its steps | P8 |
 | | The four figures that open a sum; the orders; the deliveries; the cross; Back | Each closes and opens; Back closes the panel once | P8 |
-| Data | Files of 5 days ago | “5 days old” in the colour of a warning, on both pages; on Materials with “Upload” beside it | P11 |
+| Every page | The line at the right of the top | “Files of 16 Dec 2026 · plan 12”: the day of the files and the revision (p17) | P11 |
+| | Files of 5 days ago | The line in the colour of a warning, with “5 days old” and, but for Data, “Upload” beside it | P11 |
 | | Drop the files, take one out, choose a day | The button waits for four files and a day | P1 |
-| | Check the files; go to Materials at once | A message there when it is done, and a 1 at Data | P3 |
+| | Check the files; go to Material Explorer at once | A message there when it is done, and a 1 at Data | P3 |
 | | Preview: the day; Drop the upload; Publish the plan of that day | The day of the new files with its weekday and how long ago, beside the day of the plan in use; the button says the same day. Dropping asks first, and “Keep it” or Escape deletes nothing. The plan in use stays; the new one is on the pages at once | P3, P4 |
 | | What was found: open each line, before publishing and after | The rows of the file, with their numbers. Before publishing: those of the new files, beside the count of the plan in use | P2, P3 |
 | | Correct a refused file under its own name, choose it once more | It takes the place of the old one | P1 |
 | | Other plans: Use this plan, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |
 | Two windows | Publish in one | The other says that somebody changed the plan, and shows the new one | P4 |
-| Phone | Materials, a material, the search, an upload | Nothing moves sideways but the table; code, month and what to do are in sight | P14 |
+| Phone | Material Explorer, a material, the search, an upload | Nothing moves sideways but the table; code, month and what to do are in sight | P14 |
 
 ## What must be refused
 
@@ -226,7 +227,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | A9, A17, A18, A39, A40 | T053 | In the list of orders |
 | A8, A13, A38, A40, A46 | T054 | In one order |
 | A19, A28, A30, A31, A32, A34, A35, A50, A52, A54, page 41 | T055 | In Procurement, `test_buying.py`; the names are those from before 24 December, 19:56, and stay where the figure stays: page 15, 16 and 41 `test_t055_page_…`, C43 and A50 `test_t055_c43_…`, `test_t055_a50_…`, A19 `test_t055_a19_…`, C36 `test_t055_c36_…`, C19 `test_t055_the_day_what_is_to_be_bought_…`, the others begin with their number: `test_a30_a31_c23_c24_c45_…`, `test_a32_…`, `test_a34_a35_c26_c27_…`, `test_a52_…`, `test_c21_c22_a28_…`, `test_c25_…`, `test_c47_a54_…` |
-| C5, C39, A9, A46 | T056 | In the answer of Overview, `test_today.py` (names as above); the order of p17 for materials (R035) and suppliers (R036): `test_c5_many_made_up_plans_agree_…`, `test_t056_c39_…`, `test_a9_…`, `test_a46_…`; page 14 `test_t056_every_late_delivery_…`, page 17 `test_t056_readiness_…` |
+| C5, C39, A9, A46 | T056 | In the answer of Overview, `test_overview.py` (names as above); the order of p17 for materials (R035) and suppliers (R036): `test_c5_many_made_up_plans_agree_…`, `test_t056_c39_…`, `test_a9_…`, `test_a46_…`; page 14 `test_t056_every_late_delivery_…`, page 17 `test_t056_readiness_…` |
 | A22, A40, A53, I05 by product, country, supplier | T058 | In the files; the reports of piece 3 again |
 | I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
 | A14, A47, A48, A49, I06, I09 | piece 3 | |

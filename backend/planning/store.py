@@ -19,6 +19,7 @@ from engine import model
 from engine.advice import Advice, Condition, advice_of, advise, freed
 from engine.model import ZERO, Plan, Stock
 from engine.months import WAITING, Month, counted_in, gap_at_start, ledger, overdue_demand
+from engine.readiness import disagree
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, next_month
 
 from . import bulk
@@ -260,7 +261,7 @@ def lines(batch_id: int, months: int) -> tuple[Line, ...]:
     served = _served(batch_id)
     for m in Material.objects.filter(batch_id=batch_id):
         series = [_month_in(x) for x in m.months[:months]]
-        advice = advise(series, fault=m.fault, unread=m.unread, freed=freed(m.on_hand, m.opening))
+        advice = advise(series, fault=m.fault, unread=m.unread, freed=freed(m.on_hand, m.opening), differ=disagree(m))
         until = next_month(series[-1].first)
         blind = m.unread and not any(Decimal(x["demand"]) for x in m.months)
         if blind:

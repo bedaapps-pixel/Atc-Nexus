@@ -9,7 +9,7 @@ The second view of Procurement: the same rows under their material, and the pane
 One material can need a purchase, an earlier day and an answer from quality at the same time.
 
 ## How
-`frontend/src/pages/BuyPanel.tsx`; the rows, filters and counts are those of `BuyingView.tsx` (T062), grouped by code and unit. `BuyTab.tsx` and `QualityTab.tsx` go: what they showed are two of the five actions.
+`frontend/src/pages/BuyPanel.tsx`; the rows, filters and counts are those of `BuyingView.tsx` (T062), grouped by code and unit. `BuyTab.tsx` and `QualityTab.tsx` are gone: what they showed are two of the five actions.
 - The heading of a material: code with its copy button, description, unit, affected orders.
 - For a hold it also says: on hold, short at the end of which month, what the hold would cover, what stays missing. For totals that differ: deliveries, stock report, difference, the orders it touches.
 

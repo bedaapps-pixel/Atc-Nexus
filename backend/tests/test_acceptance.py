@@ -22,6 +22,7 @@ from tests.make import (
     CUTOFF,
     WIRE,
     book,
+    day,
     fixture,
     line,
     need,
@@ -39,10 +40,6 @@ from tests.make import (
 )  # fmt: skip
 
 DEC = date(2026, 12, 1)
-
-
-def day(n, month=12, year=2026):
-    return date(year, month, n)
 
 
 def months(p, code="RM-01", uom="KG", n=6):
@@ -569,7 +566,7 @@ def test_t024_a_quantity_in_another_unit_is_not_shown_as_if_it_were_in_this_one(
     p = run([order("MO/1", day(3), 5)], [stock(9, uom="M", incoming=7)], [receipt(4, day(4))])
     x = pool(p)
     assert x.fault is Fault.UNIT and x.opening is None and x.on_hand is None and x.held is None
-    assert x.gap_to_control is None and not [f for f in p.findings if f.kind == "incoming_differs"]
+    assert x.control is None and not [f for f in p.findings if f.kind == "incoming_differs"]
 
 
 def test_t024_findings_about_the_stock_and_the_hold_name_their_own_file():
@@ -607,6 +604,18 @@ def test_t028_t034_a_hold_offers_what_of_it_would_cover_what_is_missing():
     # Held while an order waits for an overdue delivery: to be looked at, and there is nothing below zero to cover.
     p = run([order("MO/1", day(3), 9)], [stock(8, held=3)], [receipt(9, day(9, 11))])
     assert dict(advice(p).actions)[Action.HOLD] is None
+
+
+def test_r033_r008_an_incoming_below_zero_and_no_delivery_says_check_and_never_buy_p14():
+    """“Flag Data Issue and withhold”: nobody hangs on a delivery, since there is none, and the figures differ."""
+    a = advice(run([order("MO/1", day(5), 7)], [stock(2, held=1, incoming=-2)]))
+    assert a.disputed and a.actions == [(Action.CHECK, None), (Action.HOLD, 1)]
+    # What is known stays: how much is missing, since when, and who waits (A46).
+    assert a.conditions == [Condition.SHORT, Condition.CHECK] and (a.lowest, a.short_from, a.waiting) == (-6, day(1), 1)
+    # Within 0.001 they agree. And a difference that touches nobody holds nothing back.
+    assert dict(advice(run([order("MO/1", day(5), 7)], [stock(0, incoming="-0.001")])).actions) == {Action.BUY: 7}
+    enough = advice(run([order("MO/1", day(5), 7)], [stock(9, incoming=-2)]))
+    assert (enough.disputed, enough.conditions, enough.actions) == (False, [Condition.ENOUGH], [])
 
 
 def test_t034_a_fault_matters_when_an_order_of_these_months_asks():

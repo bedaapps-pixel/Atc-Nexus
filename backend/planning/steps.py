@@ -28,6 +28,9 @@ CANNOT = -1  # it cannot be done from the files kept with the plan. A version th
 
 Waits = dict[int, list[Held]]
 
+# The components that affect an order: some is missing, comes after the Start, or hangs on a late delivery (p14).
+AFFECTED = Q(uncovered__gt=0) | Q(late__gt=0) | Q(from_overdue__gt=0)
+
 
 # ------------------------------------------------------------------ writing
 

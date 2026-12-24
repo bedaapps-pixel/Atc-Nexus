@@ -222,8 +222,8 @@ test("refuses files of an earlier day, the same ones too, and says what can be d
 });
 
 test("shows what runs short, why, and what to do", async () => {
-  await page.getByRole("link", { name: "Materials" }).first().click();
-  await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
+  await page.getByRole("link", { name: "Material Explorer" }).first().click();
+  await expect(page.getByRole("table", { name: "Material Explorer: Runs short" })).toBeVisible();
   await quiet(page);
   await picture(page, "5-materials");
   const last = page.getByRole("columnheader").last();
@@ -245,13 +245,13 @@ test("shows what runs short, why, and what to do", async () => {
   await picture(page, "7b-data-dark");
   await readable(page, "data, dark");
   await page.goto("/materials");
-  await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Material Explorer: Runs short" })).toBeVisible();
 });
 
 test("narrows by what is to be done, and the address keeps it", async () => {
   await page.getByRole("combobox", { name: "What to do" }).selectOption({ label: "Buy" });
   await expect(page).toHaveURL(/do=buy/);
-  const table = page.getByRole("table", { name: "Materials: Runs short" });
+  const table = page.getByRole("table", { name: "Material Explorer: Runs short" });
   await expect(table.getByText(/^Buy/).first()).toBeVisible();
   await expect(table.getByText(/^Bring forward/)).toHaveCount(0);
   await page.reload();
@@ -264,8 +264,8 @@ test("gives the same rows to Excel", async () => {
   await page.getByRole("button", { name: "Export" }).click();
   const file = await saved;
   expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
-  const inFile = execFileSync("python3", ["-c", "import sys, openpyxl; print('\\n'.join(r[0].value for r in openpyxl.load_workbook(open(sys.argv[1], 'rb'))['Materials'].iter_rows(min_row=2)))", (await file.path())!], { encoding: "utf8" });
-  const onScreen = await page.getByRole("table", { name: "Materials: Runs short" }).locator("tbody tr > :first-child").allInnerTexts();
+  const inFile = execFileSync("python3", ["-c", "import sys, openpyxl; print('\\n'.join(r[0].value for r in openpyxl.load_workbook(open(sys.argv[1], 'rb'))['Data'].iter_rows(min_row=2)))", (await file.path())!], { encoding: "utf8" });
+  const onScreen = await page.getByRole("table", { name: "Material Explorer: Runs short" }).locator("tbody tr > :first-child").allInnerTexts();
   expect(inFile.trim().split("\n")).toEqual(onScreen.map((t) => t.trim()).filter(Boolean));
   expect(onScreen.length).toBeGreaterThan(3);
 });
@@ -324,7 +324,7 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await quiet(page);
   await picture(page, "15-data-two-plans");
   await page.goto("/materials?view=all");
-  const table = page.getByRole("table", { name: "Materials: All" });
+  const table = page.getByRole("table", { name: "Material Explorer: All" });
   await expect(table).toBeVisible();
   for (const width of [1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
@@ -403,7 +403,7 @@ test("cuts no figure where scroll bars take room, as on Windows", async ({ playw
     await there.setViewportSize({ width, height });
     for (const search of ["weighed", "millions"]) {
       await there.goto(`/materials?view=all&q=${search}`);
-      await there.getByRole("table", { name: "Materials: All" }).locator("tbody tr strong").first().click();
+      await there.getByRole("table", { name: "Material Explorer: All" }).locator("tbody tr strong").first().click();
       const months = there.getByRole("table", { name: /month by month/ });
       await expect(months).toBeVisible();
       expect(await months.evaluate((t) => { const body = t.closest<HTMLElement>(".hd-panel-body")!; return body.offsetWidth - body.clientWidth; }), "a bar that takes room").toBeGreaterThan(5);
@@ -419,7 +419,7 @@ test("cuts no figure where scroll bars take room, as on Windows", async ({ playw
 test("is whole in the dark, in what opens over a page, and at the door", async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/materials?view=all&q=x-0004");
-  await expect(page.getByRole("table", { name: "Materials: All" }).getByText("X-0004", { exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Material Explorer: All" }).getByText("X-0004", { exact: true })).toBeVisible();
   await picture(page, "21-one-row");
   await page.goto("/materials");
   await theme(page, "Dark");

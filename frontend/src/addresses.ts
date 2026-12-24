@@ -1,5 +1,6 @@
 /** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
-import type { State } from "./api/orders";
+import type { Action, Origin } from "./api/buying";
+import type { Kind, State } from "./api/orders";
 import { isOn, type Switch } from "./switches";
 import type { START } from "./words/orders";
 
@@ -9,8 +10,10 @@ export interface OrdersAt {
   months?: number;
   q?: string;
   start?: keyof typeof START;
-  /** The `key` of an answer, and only those it frees. */
+  /** The `key` of an answer: only those it holds. With `kind` only where that is what it holds them by, such as `confirm`: the orders beside a supplier on Overview. `holds` in api/orders asks both. */
   held?: string;
+  kind?: Kind;
+  /** Only those that one answer frees. */
   alone?: boolean;
   /** Inside Data Issue: only those that wait for a confirmed date. */
   unconfirmed?: boolean;
@@ -22,15 +25,26 @@ export interface OrdersAt {
   open?: string;
   part?: string;
 }
-export interface BuyingAt {
-  view?: "calls" | "buy" | "hold";
+export interface ProcurementAt {
+  /** `supplier` when it is left out. */
+  view?: "supplier" | "material";
   months?: number;
   q?: string;
-  origin?: string;
+  action?: Action;
+  origin?: Origin;
   /** The key of a supplier, or `code|unit`. */
   open?: string;
   part?: string;
 }
+export interface ShortagesAt {
+  months?: number;
+  q?: string;
+  category?: string;
+  group?: string;
+  sec?: string;
+  action?: Action;
+}
+type Of = { code: string; uom: string };
 
 const address = (page: string, of: object) => {
   const said = Object.entries(of).flatMap(([k, v]): [string, string][] => (v === undefined || v === "" || v === false ? [] : [[k, v === true ? "1" : String(v)]]));
@@ -42,13 +56,19 @@ export const to = {
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: number) => address("/orders", { view: "all", months, open: ref }),
-  buying: (of: BuyingAt = {}) => address("/buying", of),
-  supplier: (key: string, months?: number) => address("/buying", { months, open: key }),
-  material: (of: { code: string; uom: string }, months?: number) => address("/materials", { view: "all", months, open: `${of.code}|${of.uom}` }),
+  procurement: (of: ProcurementAt = {}) => address("/procurement", of),
+  supplier: (key: string, months?: number) => address("/procurement", { months, open: key }),
+  material: (of: Of, months?: number) => address("/materials", { view: "all", months, open: `${of.code}|${of.uom}` }),
+  /** Material Plan: one material, or the list of all of them. */
+  plan: (of?: Of, months?: number) => address("/plan", { months, open: of && `${of.code}|${of.uom}` }),
+  shortages: (of: ShortagesAt = {}) => address("/shortages", of),
   data: () => "/data",
 };
 
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/orders": "orders", "/buying": "buying" };
+/** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement" };
+/** Addresses of before. They lead to the page of today with all that was chosen in them. */
+export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
   const what = BEHIND[href.split("?")[0]!];

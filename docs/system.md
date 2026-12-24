@@ -156,12 +156,13 @@ flowchart TB
   views --> store["store: writes the results, reads what a page shows"]
   views -- "are the steps there" --> steps["steps: what each order waits for: writes it, counts it for every page"]
   store --> steps
-  web --> buying["buying: whom to call, what to buy, what quality holds, and the words that are sent"]
+  web --> buying["buying: Procurement: every action in a row of its own, the suppliers, and the words that are sent"]
   buying -- "counts" --> steps
   buying -- "quantities" --> store
-  web --> today["today: the four figures, the answers in their order, how ready the orders are"]
-  today -- "the rows and their order" --> buying
-  today -- "counts" --> steps
+  web --> overview["overview: the cards, how ready the orders are, the critical materials, the late suppliers"]
+  overview -- "actions, counts, suppliers" --> buying
+  overview -- "counts" --> steps
+  overview -- "the months of a material" --> store
   jobs -- "plans without steps" --> steps
   steps --> calc
   steps --> db
@@ -205,9 +206,9 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel file
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_buying (suppliers, what to buy, quality hold), test_today (what to do first), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
-frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts, switches.ts (what is not released yet), made/ (made-up answers, never in a build)
+frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
 scripts/             release, follow, backup, restore, lock; try-release, try-backup, try-worker, try-limits and try-back prove them

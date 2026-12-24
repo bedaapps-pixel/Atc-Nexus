@@ -1,14 +1,15 @@
-/** The words of buying: whom to call, what to ask, what to buy, and what quality holds. */
+/** The words of Procurement: its two views, its five actions, and what is asked of a supplier. */
 import type { Action, Delivery, Origin } from "../api/buying";
 import type { Tone } from "../words";
 import { UNCONFIRMED } from "./orders";
 
-/** The views of the page, in their order. */
+/** The two views of Procurement: the same rows, under their supplier or under their material (p18). */
 export const VIEWS = [
-  { id: "calls", label: "Call suppliers", means: "Who has the most late deliveries stands first, then who has the oldest.", none: "No supplier has to be called" },
-  { id: "buy", label: "Buy", means: "What has to arrive first stands first.", none: "Nothing has to be bought" },
-  { id: "hold", label: "Ask quality", means: "Stock in the quality hold (HM01 in Odoo) never counts. Releasing it may be quicker than buying.", none: "No stock on hold would help an order" },
+  { id: "supplier", label: "By Supplier", means: "One row is one action on one line of a delivery, or on one material. Who has the most late deliveries stands first, then who has the oldest." },
+  { id: "material", label: "By Material", means: "The same rows, each under its material in its unit." },
 ] as const;
+/** When there is no row, in either view. */
+export const NO_ACTION = "Nothing has to be bought, expedited or asked about";
 
 /** The actions of Procurement, in their order (p14). */
 export const ACTIONS: Record<Action, { label: string; means: string }> = {
@@ -34,23 +35,15 @@ export const DELIVERY: Record<Delivery["kind"], { title: string; label: string; 
 };
 /** Of `earlier`, whose own day has come since the files were made. */
 export const PASSED = { title: "Have they left?", means: "They were due by today: ask when they arrive" };
-export const STILL = "still coming?";
 export const SOON_AS_POSSIBLE = "as soon as possible";
 export const COPY = { message: "Copy the message", request: "Copy the request", not: "Not copied", done: (day: string) => `Copied ${day}` };
-
-/** “2 new dates, 1 earlier day”: what a supplier is asked, on the button of a row. */
-export function asks(dates: number, earlier: number): string {
-  const said = [dates && `${dates} new ${dates === 1 ? "date" : "dates"}`, earlier && `${earlier} earlier ${earlier === 1 ? "day" : "days"}`].filter(Boolean);
-  return said.join(", ") || "Nothing to ask";
-}
 
 /** What the figures count, for the card where the mouse rests (S13). */
 export const COUNTS = {
   frees: { label: "Can start after it", means: "Orders that nothing else holds: with this one answer they can start." },
-  soon: { label: "Within 30 days", means: "Those of them that are due within 30 days of the day of the files, or before it." },
-  later: { label: "Later", means: "Those of them that are due after 30 days." },
-  wait: { label: "Wait for it", means: "Orders that need this answer, alone or with others. An order and the order it makes a part for both count; Materials counts only the one whose component it is." },
+  wait: { label: "Wait for it", means: "Orders that need this answer, alone or with others. An order and the order it makes a part for both count; Material Explorer counts only the one whose component it is." },
 };
 
+export const ACTION_ROWS = { one: "action", other: "actions" };
 export const SUPPLIERS = { one: "supplier", other: "suppliers" };
 export const DELIVERIES = { one: "delivery", other: "deliveries" };

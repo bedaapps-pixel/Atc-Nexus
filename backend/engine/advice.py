@@ -10,6 +10,7 @@ from enum import StrEnum
 
 from .model import ZERO, Pool
 from .months import Month, ledger
+from .readiness import disagree
 
 
 class Condition(StrEnum):
@@ -37,7 +38,7 @@ class Advice:
     short_from: date | None
     lowest: Decimal | None
     waiting: int
-    disputed: bool  # the receipts and the stock report differ, and an order of these months hangs on it (C43)
+    disputed: bool  # the receipts and the stock report differ, and it matters to an order of these months (C43)
     months: Sequence[Month]
 
 
@@ -46,7 +47,8 @@ def freed(on_hand: Decimal | None, opening: Decimal | None) -> Decimal | None:
     return None if on_hand is None or opening is None else max(ZERO, on_hand) - opening
 
 
-def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal | None) -> Advice:
+def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal | None, differ: bool) -> Advice:
+    """`differ`: the deliveries of the material and its stock report say different totals."""
     waiting = sum(m.waiting for m in months)
     if fault and not unread and not any(m.demand for m in months):
         return Advice([Condition.ENOUGH], [], None, None, waiting, False, months)  # nobody asks for it here
@@ -55,7 +57,6 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal |
     closing = [m.closing for m in months if m.closing is not None]
     short_from = next((m.first for m in months if m.closing is not None and m.closing < 0), None)
     lowest = min(closing)
-    disputed = any(m.disputed for m in months)
     credit = months[0].credit or ZERO
     conditions = []
     if short_from:
@@ -67,6 +68,9 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal |
         return sum((getattr(m, name) for m in months), ZERO)
 
     buy, advance, used = total("buy"), total("advance"), total("credit_used")
+    # R033: whoever is late or not covered is to check too. With an Incoming below zero and no delivery at all nobody
+    # hangs on one, and there is a shortage all the same.
+    disputed = any(m.disputed for m in months) or (differ and (buy > 0 or advance > 0))
     if not conditions and (used > 0 or advance > 0):
         conditions.append(Condition.WAIT)
     if disputed or unread:
@@ -93,4 +97,5 @@ def advice_of(pool: Pool, cutoff: date, months: int) -> Advice:
         fault=pool.fault or "",
         unread=pool.unread,
         freed=freed(pool.on_hand, pool.opening),
+        differ=disagree(pool),
     )

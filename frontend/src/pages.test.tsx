@@ -566,7 +566,7 @@ describe("T038: every page in every state", () => {
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, ["a.xlsx", "b.xlsx", "c.xlsx"].map((n) => new File(["x"], n)));
     expect(screen.getByText("One more file is needed.")).toBeTruthy();
     await pickDay("5");
-    await userEvent.click(screen.getByRole("link", { name: /Materials/ }));
+    await userEvent.click(screen.getByRole("link", { name: "Material Explorer" }));
     await screen.findByText("RM-1");
     at({ today: "2030-01-13" });
     answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
@@ -658,8 +658,9 @@ describe("T038: every page in every state", () => {
   it.each([[4, false], [5, true]])("P11: files of %i days ago are called old: %s", async (days, old) => {
     at({ today: `2030-01-${10 + days}` });
     open("/materials");
-    const age = await screen.findByText(new RegExp(`${days} days`));
-expect(age.getAttribute("data-tone")).toBe(old ? "warning" : null);
+    await screen.findByText("RM-1");
+    const line = document.querySelector(".nx-plan")!;
+    expect([line.getAttribute("data-tone"), / days old/.test(line.textContent)]).toEqual([old ? "warning" : null, old]);
   });
 });
 

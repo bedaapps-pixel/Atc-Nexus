@@ -8,25 +8,25 @@ import "hadi-ui/styles.css";
 import "../app.css";
 import { to } from "../addresses";
 import { look } from "../look";
-import { Age, Code, CopyText, Day, Do, Excel, NoPlan, Period, To, Views, Waits } from "../parts";
+import { Code, CopyText, Day, Do, Excel, NoPlan, Period, PlanLine, To, Views, Waits } from "../parts";
 import { CUTOFF, TODAY } from "./plant";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 const plan = { revision: 7, today: TODAY, staleAfter: 4, defaultMonths: 6, upload: null, published: [], working: true };
-const active = { cutoff: CUTOFF } as Parameters<typeof Age>[0]["active"];
+const active = { cutoff: CUTOFF } as Parameters<typeof PlanLine>[0]["active"];
 const Row = ({ name, children }: { name: string; children: ReactNode }) => <Section title={name} level={2}>{children}</Section>;
 
 function Parts() {
   const [view, setView] = useState("ready");
   const [months, setMonths] = useState(6);
   const [said, say] = useState("");
-  const tabs = (count: (n: number) => number | null) => [["ready", "Ready to start", 81], ["buy", "Buy", 7], ["all", "All", 1240]].map(([value, label, n]) => ({ value: String(value), label: String(label), count: count(Number(n)) }));
-  const age = (cutoff: string) => <Age plan={plan} active={{ ...active, cutoff }} mayPublish />;
+  const tabs = (count: (n: number) => number | null) => [["ready", "Ready Now", 81], ["short", "Uncovered Shortage", 7], ["all", "All", 1240]].map(([value, label, n]) => ({ value: String(value), label: String(label), count: count(Number(n)) }));
+  const age = (cutoff: string) => <PlanLine plan={plan} active={{ ...active, cutoff }} mayPublish />;
   return (
     <main className="nx-scroll nx-page" aria-label="Shared parts">
       <h1>Shared parts</h1>
       <PageBar
-        label="Orders: views and filters"
+        label="MO Readiness: views and filters"
         views={<Views label="Views with their numbers" value={view} onChange={setView} tabs={tabs((n) => n)} />}
         filters={<><SearchInput label="Search" placeholder="Order, product or sales line" value="" onChange={() => undefined} /><Period months={months} plan={plan} onChange={(m) => setMonths(Number(m ?? 6))} /></>}
         actions={<>{age(CUTOFF)}<Excel busy={false} onWrite={() => say("Export was pressed.")} /></>}
@@ -47,8 +47,8 @@ function Parts() {
       </Row>
       <Row name="The steps are worked out"><Waits of="pending" mayPublish /></Row>
       <Row name="The steps cannot be worked out"><Waits of="never" mayPublish /></Row>
-      <Row name="No plan"><NoPlan mayPublish may="Nexus works out what each order waits for from four files of Odoo." reads="" /></Row>
-      <Row name="No plan, for whoever reads"><NoPlan mayPublish={false} may="" reads="What each order waits for shows here when a plan is published." /></Row>
+      <Row name="No plan"><NoPlan title="MO Readiness" mayPublish may="Nexus works out what each order waits for from four files of Odoo." reads="" /></Row>
+      <Row name="No plan, for whoever reads"><NoPlan title="MO Readiness" mayPublish={false} may="" reads="What each order waits for shows here when a plan is published." /></Row>
       <p role="log" aria-label="What was pressed">{said}</p>
     </main>
   );

@@ -179,7 +179,11 @@ def asked(monkeypatch):
         "order": [get(f"/api/orders/{r['n']}?revision=1") for r in orders["rows"]],
         "buying": buying,
         "supplier": {x["key"]: get(f"/api/buying/supplier?key={x['key']}&{plan}") for x in buying["calls"]},
-        "toBuy": {f"{x['code']}|{x['uom']}": get(f"/api/buying/material/{x['n']}?{plan}") for x in buying["buy"]},
+        "toBuy": {
+            f"{x['code']}|{x['uom']}": get(f"/api/buying/material/{x['n']}?{plan}")
+            for x in buying["actions"]
+            if x["action"] == "purchase"
+        },
         "overview": get(f"/api/overview?{plan}"),
         "reasons": reasons,
         "copied": copied,

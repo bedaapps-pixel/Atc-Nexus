@@ -39,5 +39,6 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+`BuyingView.tsx` is a placeholder with both views on the rows of `actions`; `CallsTab.tsx` is gone. The address is `/procurement`, the switch `procurement`; `to.procurement` and `to.supplier` make the links.
 
 ## Review

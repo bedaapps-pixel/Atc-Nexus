@@ -64,7 +64,7 @@ def test_t056_page_41_from_the_files(c):
                     "code": "RM-01",
                     "uom": "KG",
                     "name": "Test wire",
-                    "actions": [{"kind": "expedite", "qty": 5}, {"kind": "hold", "qty": None}],
+                    "actions": [{"kind": "expedite", "qty": 5}, {"kind": "hold", "qty": 0}],
                     "orders": 1,
                     "first": "2026-12-05",
                 }
@@ -389,15 +389,15 @@ def test_c5_many_made_up_plans_agree_with_the_lists_that_each_figure_opens(c):
         for pair, x in materials.items():
             for a in x["actions"]:
                 named[a["kind"]].add(pair)
+        disputed = {x.n for x in store.lines(batch.pk, wide) if x.advice.disputed}
         buying = asked(c, "buying", months=wide)
-        # The orders wait for the check with a component of their own, and not only through a part.
-        own = {w.material_n for w in Wait.objects.filter(batch=batch, kind="check") if w.order_n == w.via_n}
-        verify = {(x["code"], x["uom"]) for x in buying["check"] if x["n"] in own}
-        assert said["pairs"]["purchase"] == len(named["buy"] - verify) == len(buying["buy"]), seed
+        verify = {(x["code"], x["uom"]) for x in buying["actions"] if x["action"] == "verify"}
+        assert said["pairs"] == {k: n["pairs"] for k, n in buying["counts"].items() if k != "all"}, seed
+        assert said["pairs"]["purchase"] == len(named["buy"]), seed
         assert said["pairs"]["expedite"] == len(named["advance"]), seed
-        assert said["pairs"]["hold"] == len(named["hold"]) == len(buying["hold"]), seed
+        assert said["pairs"]["hold"] == len(named["hold"]), seed
         assert said["pairs"]["late"] == len(named["confirm"]) + said["beside"], seed
-        assert said["pairs"]["verify"] == len(verify), seed
+        assert said["pairs"]["verify"] == len({k for k, x in materials.items() if x["n"] in disputed}), seed
         lots = Receipt.objects.filter(batch=batch, overdue=True, counted=True)
         assert said["pairs"]["late"] == len(set(lots.values_list("code", "uom"))), seed
 
@@ -407,8 +407,11 @@ def test_c5_many_made_up_plans_agree_with_the_lists_that_each_figure_opens(c):
             assert x["n"] == m["n"] and x["actions"] and x["orders"] <= m["waiting"], (seed, x)
             if (x["code"], x["uom"]) not in verify:
                 assert x["orders"] == m["waiting"], (seed, x)
-                told = {NAMED[a["kind"]]: a["qty"] for a in m["actions"] if a["kind"] != "check"}
-                assert {a["kind"]: a["qty"] for a in x["actions"]} == told, (seed, x)
+                told = {NAMED[a["kind"]]: a["qty"] or 0 for a in m["actions"] if a["kind"] != "check"}
+                # One late delivery that no order needs yet is among them, with 0 (p18).
+                assert {a["kind"]: round(a["qty"], 9) for a in x["actions"]} == {
+                    k: round(q, 9) for k, q in told.items()
+                }, (seed, x)
             else:
                 assert not {"purchase", "expedite"} & {a["kind"] for a in x["actions"]}, (seed, x)
             seen["critical"] += 1
@@ -423,7 +426,7 @@ def test_c5_many_made_up_plans_agree_with_the_lists_that_each_figure_opens(c):
                 x["origin"],
                 sum(any((h["key"], h["kind"]) == (x["key"], "confirm") for h in r["held"]) for r in wide_rows),
             )
-            for x in sorted(buying["calls"], key=lambda x: (-x["dates"], -(x["oldest"] or 0)))
+            for x in buying["calls"]
             if x["dates"]
         ], seed
         assert sum(x["lines"] for x in said["suppliers"]["rows"]) == lots.count(), seed

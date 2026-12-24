@@ -36,8 +36,13 @@ body {
   align-items: center;
   gap: var(--hd-space-1);
 }
-.nx-day {
+.nx-day,
+.nx-plan {
   white-space: nowrap;
+}
+/* Files that are too old: the whole line says it. */
+.nx-plan[data-tone] b {
+  color: inherit;
 }
 /* A number on a view takes the room of four figures, also before it is there: late, it moves nothing. */
 .nx-views [role="tab"] b,
@@ -188,7 +193,7 @@ body {
   max-inline-size: 560px;
 }
 @media (max-width: 640px) {
-  /* Under how old the data is, over the whole width. */
+  /* Under the day of the files, over the whole width. */
   .nx-excel {
     flex: 1 1 100%;
   }

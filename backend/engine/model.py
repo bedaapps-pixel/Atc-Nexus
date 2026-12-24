@@ -216,10 +216,6 @@ class Pool:
     def received(self) -> Decimal:
         return sum((r.qty or ZERO for r in self.receipts), ZERO)
 
-    @property
-    def gap_to_control(self) -> Decimal | None:
-        return None if self.control is None else self.received - self.control
-
 
 @dataclass(slots=True)
 class OrderResult:

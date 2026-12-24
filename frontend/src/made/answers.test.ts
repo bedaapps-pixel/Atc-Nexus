@@ -31,13 +31,14 @@ const lines = (value: unknown) => [...told(value)].flatMap(([at, sorts]) => [...
 const plant = new Plant();
 const list = plant.list(6, 1);
 const buying = plant.buying(6);
+const toBuy = buying.actions.filter((r) => r.action === "purchase").map((r) => plant.bought(r.n!, 6)!);
 const stock = new Stockroom(plant);
 const pairs = {
   orders: [answers.orders, list],
   order: [answers.order, list.rows.map((r) => plant.one(r.n, 1))],
   buying: [answers.buying, buying],
   supplier: [Object.values(answers.supplier), buying.calls.map((c) => plant.supplier(c.key, 6))],
-  toBuy: [Object.values(answers.toBuy), buying.buy.map((m) => plant.bought(m.n, 6))],
+  toBuy: [Object.values(answers.toBuy), toBuy],
   overview: [answers.overview, plant.overview(6, 1, 99)],
   materials: [materialAnswers.list, { revision: 1, months: monthsFrom(6), rows: stock.list(6) }],
   material: [materialAnswers.detail, MATERIALS.map((m) => stock.detail(m.n, 6))],
@@ -67,7 +68,7 @@ describe("the made-up server speaks as the real one", () => {
     expect([...made].filter((line) => !real.has(line))).toEqual([]);
     const request = (text: string) => around(text).slice(1).join("\n");
     const asked = new Set(Object.values(answers.toBuy).map((m) => request(m.request)));
-    expect(buying.buy.map((m) => request(plant.bought(m.n, 6)!.request)).filter((text) => !asked.has(text))).toEqual([]);
+    expect(toBuy.map((m) => request(m.request)).filter((text) => !asked.has(text))).toEqual([]);
   });
 
   const ask = async (url: string, body?: object, server = pretend()) => {
