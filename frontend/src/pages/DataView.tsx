@@ -58,24 +58,33 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     }
   }
 
-  // Whoever works from the keyboard stood on a button that is gone once it did its work. They go on from the part it stood in.
+  // What the keyboard stood on can go: a button once it did its work, or all of an upload that somebody else dropped.
+  // Whoever worked there goes on from the part it stood in.
   const newFiles = useRef<HTMLDivElement>(null);
   const others = useRef<HTMLDivElement>(null);
-  const asked = useRef<{ from?: Data; part: RefObject<HTMLDivElement | null> } | null>(null);
+  const stood = useRef<{ on: Element; part: RefObject<HTMLDivElement | null> } | null>(null);
   useEffect(() => {
-    if (!asked.current || busy) return;
-    const { from, part } = asked.current;
-    if (!fault && document.activeElement === document.body) part.current?.focus({ preventScroll: true });
-    else if (!fault && (!from || from === plan)) {
-      // The button is still there: it goes with the next reading of the plan, if at all.
-      asked.current.from = plan;
-      return;
-    }
-    asked.current = null; // once only: later the place is theirs
-  }, [plan, busy, fault]);
+    const comes = ({ target }: FocusEvent) => {
+      if (!(target instanceof Element) || target.closest("[role=dialog], [role=alertdialog]")) return; // a question goes back to what asked it
+      stood.current = { on: target, part: others.current?.contains(target) ? others : newFiles };
+    };
+    /** They left it by themselves: the place is theirs. */
+    const goes = ({ target, relatedTarget }: FocusEvent) => {
+      if (!relatedTarget && document.hasFocus() && (target as Element).isConnected && !(target as Element).matches(":disabled")) stood.current = null;
+    };
+    document.addEventListener("focusin", comes);
+    document.addEventListener("focusout", goes);
+    return () => {
+      document.removeEventListener("focusin", comes);
+      document.removeEventListener("focusout", goes);
+    };
+  }, []);
+  useEffect(() => {
+    if (!stood.current || stood.current.on.isConnected || document.activeElement !== document.body) return;
+    stood.current.part.current?.focus({ preventScroll: true });
+  });
 
-  const act = (what: () => Promise<unknown>, said?: string, stays = false, part = newFiles) => {
-    asked.current = { part };
+  const act = (what: () => Promise<unknown>, said?: string, stays = false) => {
     setToldOf(null);
     setOfState(!stays);
     void run(what, () => said && toast(said)).finally(onChange);
@@ -124,7 +133,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
           ) : (
             active && <Checks key={active.id} title="What was found in the files" found={active.summary.findings} open={kind} onOpen={setKind} />
           )}
-          <Others part={others} plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`, false, others)} />
+          <Others part={others} plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`)} />
         </div>
       </Beside>
     </Page>
@@ -249,9 +258,9 @@ function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b
   type Group = (typeof GROUPS)[number];
   const count = (of: typeof conditions) => (g: Group) => g.of.reduce((n, c) => n + of[c], 0);
   const columns: Column<Group>[] = [
-    { id: "state", header: `In ${months} months`, value: (g) => g.label, width: 150, ...plain },
-    ...(against ? [{ id: "old", header: "In use now", kind: "number" as const, value: count(against.conditions), width: 104, ...plain }] : []),
-    { id: "new", header: "New plan", kind: "number", value: count(conditions), cell: (g) => <b>{format.number(count(conditions)(g))}</b>, width: 104, ...plain },
+    { id: "state", header: `In ${months} months`, value: (g) => g.label, width: 138, ...plain },
+    ...(against ? [{ id: "old", header: "In use now", kind: "number" as const, value: count(against.conditions), width: 110, ...plain }] : []),
+    { id: "new", header: "New plan", kind: "number", value: count(conditions), cell: (g) => <b>{format.number(count(conditions)(g))}</b>, width: 110, ...plain },
   ];
   return (
     <Section

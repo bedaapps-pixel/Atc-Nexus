@@ -6,6 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { createServer } from "vite";
+import { asOnWindows } from "./windows";
 
 /** Serves the pages with these switches on (src/switches.ts), until `go` is done. */
 async function serve(switches: string, go: (at: string) => Promise<void>) {
@@ -35,6 +36,7 @@ export const test = base.extend<Options, { served: string; off: string }>({
   played: [undefined, { option: true }],
   baseURL: async ({ served }, go) => go(served),
   page: async ({ page, menu, played }, go) => {
+    await asOnWindows(page.context());
     const faults: string[] = [];
     page.on("pageerror", (e) => faults.push(e.message));
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to (load|fetch)/.test(m.text()) && !played?.test(m.text())) faults.push(m.text()); });
@@ -55,8 +57,8 @@ export const inside = async (page: Page) => expect(await page.evaluate(() => doc
 
 /** On Windows a scroll bar takes 17 of the width; here it is drawn over the list. */
 export const BAR = 17;
-/** Where ours do not come, the letters of the system stand there. The widest are named, so that every machine tries the same ones. */
-export const wider = (page: Page) => page.addStyleTag({ content: '.hd-root { --hd-font-latin: "DejaVu Sans", Verdana, system-ui }' });
+/** Another computer has other letters. The widest are named, so that every machine tries the same ones. */
+export const wider = (page: Page) => page.addStyleTag({ content: '.hd-root.hd-root { --hd-font-latin: "DejaVu Sans", Verdana, system-ui !important }' });
 
 /** What is cut, half under a column that stays, or half out of sight. Empty when all is well. */
 export const cut = (page: Page) =>

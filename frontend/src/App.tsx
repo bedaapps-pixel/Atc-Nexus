@@ -9,7 +9,7 @@ import type { Data } from "./api/data";
 import { me, signIn, signOut, type User } from "./api/session";
 import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PlanView, ShortageView } from "./pages";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PlanView, RulesView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
@@ -254,6 +254,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                   }
                 />
               ))}
+              {isOpen("/rules") && <Route path="/rules" element={<RulesView onStop={stop} />} />}
               {/* Not released yet: its address leads to Material Explorer. */}
               {PAGES.filter((p) => !pages.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}
               {Object.entries(MOVED).map(([from, now]) => <Route key={from} path={from} element={<Navigate to={{ pathname: now, search }} replace />} />)}

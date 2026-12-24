@@ -13,6 +13,7 @@ const FILES = {
   "/shortages": () => import("./ShortageView"),
   "/procurement": () => import("./BuyingView"),
   "/data": () => import("./DataView"),
+  "/rules": () => import("./RulesView"),
 };
 const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
 
@@ -22,6 +23,7 @@ export const PlanView = lazy(() => arrived(FILES["/plan"]()).then((m) => ({ defa
 export const OrdersView = lazy(() => arrived(FILES["/orders"]()).then((m) => ({ default: m.OrdersView })));
 export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) => ({ default: m.ShortageView })));
 export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
+export const RulesView = lazy(() => arrived(FILES["/rules"]()).then((m) => ({ default: m.RulesView })));
 export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
 
 /** Fetches the page that an address leads to, before it is drawn. */

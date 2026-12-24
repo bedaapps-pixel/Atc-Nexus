@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -148,6 +148,48 @@ describe("the place of somebody who works from the keyboard", () => {
     sure.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(here()).toMatch(/^Other plans/));
+  });
+  const somebodyDropsIt = async () => {
+    at({});
+    window.dispatchEvent(new Event("focus")); // the page reads the plan again
+    await screen.findByRole("button", { name: "Check the files" });
+  };
+  it("goes on from the new files after somebody else dropped the upload", async () => {
+    at({ upload: waits });
+    open();
+    (await screen.findByRole("button", { name: /^Publish the plan of/ })).focus();
+    await somebodyDropsIt();
+    await waitFor(() => expect(here()).toMatch(/^New files/));
+  });
+  it("goes on from there also when the question was open meanwhile, and is answered with no", async () => {
+    at({ upload: waits });
+    open();
+    (await screen.findByRole("button", { name: "Drop the upload" })).focus();
+    await userEvent.keyboard("{Enter}");
+    const keep = within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep it" });
+    at({});
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(document.querySelector("form")).toBeTruthy());
+    keep.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(here()).toMatch(/^New files/));
+  });
+  it("is not taken from somebody who stands elsewhere, or who left the button by themselves", async () => {
+    at({ upload: waits });
+    open();
+    const publish = await screen.findByRole("button", { name: /^Publish the plan of/ });
+    publish.focus();
+    publish.blur();
+    await somebodyDropsIt();
+    expect(document.activeElement).toBe(document.body);
+    cleanup();
+    at({ upload: waits });
+    open();
+    await screen.findByRole("button", { name: /^Publish the plan of/ });
+    const link = screen.getByRole("navigation").querySelector("a")!;
+    link.focus();
+    await somebodyDropsIt();
+    expect(document.activeElement).toBe(link);
   });
   it("is not taken later, when the page reads the plan again after a refusal", async () => {
     at({ upload: waits });

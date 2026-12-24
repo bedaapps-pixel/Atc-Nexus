@@ -18,6 +18,8 @@ const RELEASED = {
   excel: true,
   /** “If material changed hands”, in the panel of an order. */
   hands: true,
+  /** “How Nexus counts”. T084 makes it a view of Settings. */
+  rules: false,
   /** Ctrl and K finds orders, suppliers and materials that nobody asks for. */
   find: true,
 };
