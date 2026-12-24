@@ -25,6 +25,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_steps.py`, `test_steps_store.py` | What an order waits for; where that is kept, also for the plans that are there, with two workers and a stop in the middle | the same |
 | `backend/tests/test_buying.py` | Procurement: each action on each delivery line, what to buy, what quality holds: the figures of the book, and the same as Materials on many made-up plans | the same |
 | `backend/tests/test_overview.py` | Overview: the cards, the states, the critical materials and the late suppliers: the same as Procurement, Materials and MO Readiness on many made-up plans | the same |
+| `backend/tests/test_lists_excel.py`, `frontend/e2e/xlsx.spec.ts` | The Excel files of MO Readiness, the readiness chart, Procurement and Material Plan: every cell against the answer of the page, the words of the pages, the figures of the book, a filter that changes no figure; and as a browser saves them | the same; the second as `nexus.spec.ts`, after it |
 | `backend/tests/test_answers.py`, `frontend/src/made/answers.test.ts` | The types and the made-up answers of the pages are those of the server. The first keeps the real answers to one made-up plan, with every state, kind and cause, in `frontend/src/made/answers.ts`; `tsc` reads it as the types of `src/api`; the second holds the made-up plant against it. After a wanted change of an answer: `WRITE_ANSWERS=1 python -m pytest tests/test_answers.py` | `python -m pytest` in `backend`, then `npm run check` in `frontend` |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
@@ -105,7 +106,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | I02 | Test | `test_i02_two_people_cannot_publish_over_each_other` |
 | I03 | Test | `test_i03_ten_publications_are_kept_and_an_older_one_can_be_used_again` |
 | I04 | Test | `test_i04_a_line_that_cannot_be_read_leaves_the_others_and_clears_when_it_is_put_right` |
-| I05 | In part | The materials file: passed (A9, T016). By product, country or supplier: piece 3 |
+| I05 | Test | The materials file: A9, T016. By product, country and supplier: `test_i05_filtered_by_group_country_and_supplier_each_row_keeps_its_figures`. The reports of piece 3 again |
 | I06 | Not in this piece | Piece 3: excluded materials |
 | I07 | Not in this piece | Piece 4: tasks |
 | I08 | Test | `test_i08_nothing_is_open_without_a_sign_in`, `test_i08_an_account_without_the_right_cannot_change_the_plan` |

@@ -154,7 +154,12 @@ flowchart TB
   web --> notes["notes: why an order did not start, which message was copied"]
   web --> orders["orders: the list of open orders, and who asks for a component"]
   web --> order["order: one order, what to do and its components"]
-  views --> excel["excel: the file"]
+  views --> excel["excel: the sheets, notes and checks of every file; the file of a list of materials"]
+  web --> lists["lists_excel: the files of MO Readiness, the readiness chart, Procurement and Material Plan"]
+  lists --> excel
+  lists -- "the rows of the pages" --> orders
+  lists -- "the actions" --> buying
+  lists -- "the months" --> store
   views --> store["store: writes the results, reads what a page shows"]
   views -- "are the steps there" --> steps["steps: what each order waits for: writes it, counts it for every page"]
   store --> steps
@@ -206,9 +211,9 @@ flowchart TB
 
 ```
 backend/engine/      the calculation: plain Python, tried on the worked examples
-backend/planning/    tables, the queue, the answers to the pages, the Excel file
+backend/planning/    tables, the queue, the answers to the pages, the Excel files
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
@@ -520,7 +525,7 @@ What is the same everywhere stands in the code: four days and the 25th in `engin
 
 - No figure is given without a sign-in. Open without one: the empty pages, signing in and out, “who am I”, and the health answer. Changing the plan needs the right to publish.
 - The session is kept as a digest: a copy of the database signs nobody in. It lasts eight hours. Five wrong passwords for one name wait a quarter of an hour; after twenty from one address each name has one try there, and whoever has no wrong one of their own still gets in.
-- A request says how large it is, and is refused before it is read when that is too much: 4 KB to sign in, 128 KB elsewhere, five files of 32 MB for an upload, and those only after it is known who sends them and that they may. `/tmp` holds 200 MB, one upload of the largest files, and nothing stays there. Forty requests that stop half way keep nobody waiting; more than that Traefik holds back (`compose.traefik.yaml`).
+- A request says how large it is, and is refused before it is read when that is too much: 4 KB to sign in, 512 KB for the rows of an Excel file of orders, actions or months, 128 KB elsewhere, five files of 32 MB for an upload, and those only after it is known who sends them and that they may. `/tmp` holds 200 MB, one upload of the largest files, and nothing stays there. Forty requests that stop half way keep nobody waiting; more than that Traefik holds back (`compose.traefik.yaml`).
 - The containers of the application run without rights of their own, with a disk they cannot write; that of the database must write. Only the application is on the network of the proxy.
 - Files are read in memory, by what is in them; formulas and errors in cells are refused; text in the Excel file is written as text.
 - Backups are encrypted. Without the key nobody opens one, the owner included.

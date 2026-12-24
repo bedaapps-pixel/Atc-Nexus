@@ -49,6 +49,6 @@ None.
 - On 200 made-up plans a program of its own counts from the kept rows alone: opening + credited − allocated = closing in each month where nothing is missing, and less by the gap where something is. There, allocated is all that the orders of the month have by its end, also from deliveries (`docs/system.md`), and not the column of that name.
 - Where only late deliveries come the page says so over them (C24). A material with a fault, and one whose order lines cannot be read, shows dashes and the reason.
 - On a phone the months, deliveries and orders are cards, and in the list the gap and the closing balance stand beside the month.
-- From Material Explorer the panel leads here (T072). The links of Shortage Analysis and Overview are built with those pages (T102, T064). An Excel file of the page: none, since it has no call of its own.
+- From Material Explorer the panel leads here (T072). The links of Shortage Analysis and Overview are built with those pages (T102, T064). The Excel file of the page came with T058.
 
 ## Review

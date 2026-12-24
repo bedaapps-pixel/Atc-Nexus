@@ -38,5 +38,15 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+`backend/planning/lists_excel.py`, with three calls: `orders.xlsx`, `buying.xlsx` and `plan.xlsx`. The two sheets, the notes, the check of the rows that are asked for and the line in `Event` are functions of `excel.py`, which the files of Material Explorer and Shortage Analysis use too. Every figure comes from the functions that answer the pages (`order_rows`, `actions`, `store.lines`): nothing is worked out for a file.
+
+- The green Export stands at the end of the bar of MO Readiness, Procurement, Overview and Material Plan, as on Material Explorer, behind the switch `excel`. On MO Readiness it goes to a second line where the seven views leave no room, seen at 1280.
+- `rows` are the `n` of the orders, and the `key` of each row of Procurement: a material can have several actions. A view of Procurement decides which columns stand first; the filters and the view stand under “Shown”.
+- An order has one row. The columns that begin with “What Holds It” are of the first thing that holds it; how many others there are stands beside it.
+- The chart of Overview: with `group`, with an empty one, or without. The server takes the orders itself.
+- Beyond the task, Material Plan: page 18 wants the Excel control in the same place on the operational views and names Material Plan among them. A row is a material in a month, `[n, month]`, as the list has it; of one open material its months. “Not requested” has no file: it is of page 17, and neither page 18 nor page 20 asks for one.
+- These three calls take 512 KB, since 20,000 rows of a plan are 205 KB; every other one still 128 KB (`web.py`).
+- With files of the plant's size and 12 months: 9,231 orders in about 2 seconds, 701 KB; 1,432 actions in under 1 second, 85 KB; 20,028 rows of the plan in about 2 seconds, 936 KB.
+- Read back with openpyxl, also as a browser saves it (`frontend/e2e/xlsx.spec.ts`). In Excel itself: not opened yet, row 12 of piece 2.
 
 ## Review
