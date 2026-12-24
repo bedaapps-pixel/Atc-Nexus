@@ -1,91 +1,359 @@
-import { SearchInput, type Column } from "hadi-ui";
+import { Button, Checkbox, Combobox, Empty, Field, Popover, SearchInput, Select, SidePanel, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo } from "react";
-import { holds, orders, ordersExcel, type OrderRow } from "../api/orders";
+import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useTyped, useView } from "../hooks";
-import { Bar, Day, Do, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Day, Do, List, MONTHS, Top, Views, useExcel, type PageProps } from "../parts";
+import { inList } from "../quantity";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { shown } from "../table";
-import { ORDERS } from "../words";
-import { STATE, VIEWS } from "../words/orders";
+import { DAYS, ORDERS } from "../words";
+import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, NO_SEC, PART_OF, START, STATE, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
+import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
 
-/** Not the page yet: T060 builds it here. It stands on every shared part, so that it shows how they are used. */
+/** What can be chosen for “what holds it” besides the keys of the server: a material whatever is asked about it, and a fault wherever it stands. */
+const MATERIAL = "material:";
+const CAUSE = "cause:";
+const NO_GROUP = "-";
+const NO_START = "none";
+const materialOf = (h: Held) => `${MATERIAL}${h.material}|${h.uom}`;
+
+const heldBy = (key: string, kind: string) => {
+  if (key.startsWith(MATERIAL)) return (r: OrderRow) => r.held.some((h) => h.material && materialOf(h) === key);
+  if (key.startsWith(CAUSE)) return (r: OrderRow) => r.held.some((h) => h.cause && CAUSE + h.cause === key);
+  return (r: OrderRow) => holds(r, key, kind);
+};
+/** By its Start, held against the day of the files; or in one month, `2027-01`; or without one. */
+function startsIn(which: string, cutoff: string): (r: OrderRow) => boolean {
+  const soon = addDays(cutoff, 30);
+  const by: Record<string, (r: OrderRow) => boolean> = {
+    come: (r) => r.passed !== null,
+    recent: (r) => !!r.passed && !r.old,
+    old: (r) => r.old,
+    soon: (r) => !!r.start && r.start <= soon,
+    later: (r) => !!r.start && r.start > soon,
+    [NO_START]: (r) => !r.start,
+  };
+  return by[which] ?? ((r) => !!r.start?.startsWith(which));
+}
+/** Its Start has passed, everything is there, and nobody said why it did not start. */
+const wantsReason = (r: OrderRow) => r.status === "ready" && !!r.passed;
+
+/** The months of the address. Overview leads here with one month too, and the rows have to be those it counted. */
+const monthsHere = (there: string, opens: number) => (/^([1-9]|1[0-2])$/.test(there) ? Number(there) : opens);
+
 export function OrdersView({ plan, active, user, onStop }: PageProps) {
+  const { format } = useHadi();
   const view = useView();
   const excel = useExcel(onStop);
-  const tab = VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0]!;
-  const months = monthsOf(view.get("months"), plan);
-  const text = view.get("q");
-  const [held, kind] = [view.get("held"), view.get("kind")];
-  const [typed, type] = useTyped(text, (q) => view.set({ q }));
-  const list = useList("orders", plan.revision, `${tab.id} ${months}`);
-  const answer = useAnswer(`${plan.revision} ${months}`, () => orders(plan.revision, months), onStop);
-
-  const found = useMemo(() => (answer.data?.rows ?? []).filter((r) => wordsOf(text)(r.ref, r.product, r.soLine, r.sec) && (!held || holds(r, held, kind))), [answer.data, text, held, kind]);
-  const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
+  const small = useMedia("(max-width: 900px)");
+  const phone = useMedia("(max-width: 640px)");
+  const { revision } = plan;
   const { cutoff } = active;
-  const columns: Column<OrderRow>[] = [
-    { id: "ref", header: "Order", value: (r) => r.ref, cell: (r) => <strong>{r.ref}</strong>, width: 150, pinned: true, filterable: false },
-    { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 130 },
-    { id: "product", header: "Product", value: (r) => r.product, width: 300, filterable: false },
-    { id: "state", header: "State", value: (r) => STATE[r.status].label, width: 170 },
-    { id: "do", header: "What to do", value: () => "", cell: (r) => <Do of={r.ref} onOpen={() => view.show(r.ref)}>Open</Do>, width: 130, filterable: false, sortable: false },
-  ];
-  const open = answer.data?.rows.find((r) => r.ref === view.open);
-  const write = () => {
-    const now = shown(rows, columns, list.state).rows;
-    excel.write(now.length, ORDERS, () => ordersExcel(plan.revision, months, tab.id, now.map((r) => r.n), tab.label));
-  };
-  const filters = (
+  const [asking, setAsking] = useState<{ orders: Asked[]; done: () => void } | null>(null);
+  /** How often a reason was written here: the panel is read again then. */
+  const [written, setWritten] = useState(0);
+
+  const tab = VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0]!;
+  const months = monthsHere(view.get("months"), plan.defaultMonths);
+  const text = view.get("q");
+  const [start, held, kind, group, odoo, material] = [view.get("start"), view.get("held"), view.get("kind"), view.get("group"), view.get("odoo"), view.get("material")];
+  const [alone, unconfirmed] = [!!view.get("alone"), !!view.get("unconfirmed")];
+  const [typed, type] = useTyped(text, (q) => view.set({ q }));
+  const list = useList("orders", revision, `${tab.id} ${months}`);
+
+  const answer = useAnswer(`${revision} ${months} ${material}`, () => (material ? ordersWith(material, revision, months) : orders(revision, months)), onStop);
+  const { data } = answer;
+  // What an order asks for is too much to be here, so the server looks for a component. The rest is found at once.
+  const code = text.trim();
+  const asks = useAnswer(code ? `${revision} ${months} ${code}` : null, () => ordersWith(code, revision, months), onStop);
+  const using = asks.old ? null : asks.data;
+
+  const all = useMemo(() => data?.rows ?? [], [data]);
+  /** All that is chosen but what holds it, whose choices are counted from these. */
+  const near = useMemo(() => {
+    const fits = wordsOf(text);
+    const asked = new Set(using?.rows.map((r) => r.n));
+    const starts = start ? startsIn(start, cutoff) : () => true;
+    return all.filter(
+      (r) => (fits(r.ref, r.product, r.soLine, r.sec) || asked.has(r.n)) && starts(r) && (!group || r.group === (group === NO_GROUP ? "" : group)) && (!odoo || r.state === odoo) && (!unconfirmed || r.unconfirmed),
+    );
+  }, [all, text, using, start, cutoff, group, odoo, unconfirmed]);
+  const found = useMemo(() => {
+    const by = held ? heldBy(held, kind) : () => true;
+    const answers = held && !held.startsWith(MATERIAL) && !held.startsWith(CAUSE);
+    return near.filter((r) => by(r) && (!alone || (answers ? r.alone === held : !!r.alone)));
+  }, [near, held, kind, alone]);
+  const inTab = (r: OrderRow) => tab.id === "all" || r.status === tab.id;
+  const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
+
+  const known = !!data && !answer.old && !asks.busy;
+  // Counted for the filter itself: how many rows it leaves, also while it is off.
+  const waitForDate = known ? rows.filter((r) => r.unconfirmed).length : null;
+  // Said only where a component may have been meant.
+  const unsearched = (material ? (data?.notSearched ?? 0) : 0) || (using && (using.rows.length || !rows.length) ? using.notSearched : 0);
+  const wide = months === plan.defaultMonths ? 0 : 1;
+  const chosen = [text, start, held, group, odoo, material, alone, unconfirmed].filter(Boolean).length;
+  const reset = () => view.set({ q: null, start: null, held: null, kind: null, group: null, odoo: null, material: null, alone: null, unconfirmed: null });
+
+  const ask = (of: OrderRow[], done: () => void = () => undefined) => setAsking({ orders: of.map((r) => ({ ref: r.ref, note: r.note })), done });
+  const columns = columnsOf({ format, cutoff, phone, onAsk: user.mayPublish ? (r) => ask([r]) : undefined });
+
+  const sets = (name: string) => (e: { target: { value: string } }) => view.set({ [name]: e.target.value });
+  const more = (
     <>
-      <SearchInput label="Search the orders" placeholder="Order, product or sales line" value={typed} onChange={type} />
-      <Period months={months} plan={plan} onChange={(m) => view.set({ months: m })} />
+      <Select className="nx-pick" aria-label="Product group" placeholder={FILTER.group} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NO_GROUP), group).map((g) => ({ value: g, label: g === NO_GROUP ? FILTER.noGroup : g }))} />
+      <Select className="nx-pick" aria-label="State in Odoo" placeholder={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s }))} />
+      <Checkbox label={ALONE.label} hint={ALONE.means} checked={alone} onChange={(e) => view.set({ alone: e.target.checked ? "1" : null })} />
     </>
   );
+  const inMore = [group, odoo, alone].filter(Boolean).length;
+  const waits = (tab.id === "all" || tab.id === "data" || unconfirmed) && (
+    <Button className="nx-waits" aria-pressed={unconfirmed} title={`${WAITS_FOR_DATE.label}. ${WAITS_FOR_DATE.means}`} onClick={() => view.set({ unconfirmed: unconfirmed ? null : "1" })}>
+      {UNCONFIRMED_SHORT} <b>{waitForDate === null ? "" : format.number(waitForDate)}</b>
+    </Button>
+  );
+  const filters = (
+    <>
+      <SearchInput label="Search the orders" placeholder={FILTER.search} value={typed} onChange={type} />
+      <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => view.set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={[...new Set([...MONTHS, months])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))} />
+      <Select className="nx-pick nx-start" aria-label="Start" placeholder={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format)} />
+      <span className="nx-held" data-on={!!held || undefined}>
+        <Field label="What holds it" hideLabel>
+          <Combobox
+            label="What holds it"
+            value={held ? valueOf(held, kind) : ""}
+            // Pressed once more, the one that is on goes off.
+            onChange={(v) => view.set({ held: v || null, kind: null })}
+            options={heldChoices(near.filter(inTab), all, held, kind)}
+          />
+        </Field>
+      </span>
+      {small ? more : (
+        <Popover label="More filters" trigger={<Button icon={<SlidersHorizontal />}>Filters{inMore > 0 && <b className="hd-pagebar-on">{inMore}</b>}</Button>}>
+          <div className="hd-pagebar-sheet">{more}</div>
+        </Popover>
+      )}
+      {material && <Button icon={<X />} aria-label={`Show also orders without the component ${material}`} onClick={() => view.set({ material: null })}>With {material}</Button>}
+      {!small && waits}
+    </>
+  );
+
+  const open = all.find((r) => r.ref === view.open);
+  // A part, or what a part is made for, can start after the months that are shown.
+  const beyond = useAnswer(view.open && known && !open ? `${revision} ${view.open}` : null, () => orders(revision, 12), onStop);
+  const opened = open ?? (view.open ? beyond.data?.rows.find((r) => r.ref === view.open) : undefined);
+
+  const write = () => {
+    const now = shown(rows, columns, list.state).rows;
+    const said = [tab.label, start && `start ${START[start as keyof typeof START] ?? start}`, held && `held by ${nameOf(all, held, kind)}`, group && (group === NO_GROUP ? FILTER.noGroup : group), odoo, material && `with ${material}`, alone && ALONE.label, unconfirmed && WAITS_FOR_DATE.label, code && `“${code}”`];
+    excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), said.filter(Boolean).join(", ")));
+  };
+  const afterWriting = () => {
+    asking?.done();
+    setAsking(null);
+    setWritten((n) => n + 1);
+    answer.again();
+  };
   return (
-    <DataPage
-      title="MO Readiness"
-      strip={
-        <Top
-          title="MO Readiness"
-          views={
-            <Views
-              label="Orders by their state"
-              value={tab.id}
-              onChange={(v) => view.set({ view: v === "all" ? null : v, open: null })}
-              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label, count: answer.data ? found.filter((r) => v.id === "all" || r.status === v.id).length : null }))}
-            />
-          }
-          filters={filters}
-          on={(text ? 1 : 0) + (held ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
-          plan={plan}
-          active={active}
-          mayPublish={user.mayPublish}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
-          fault={excel.fault}
-        />
-      }
-      table={
-        <List
-          key={tab.id}
-          list={list}
-          answer={answer}
-          failed="The orders could not be read"
-          mayPublish={user.mayPublish}
-          label={`MO Readiness: ${tab.label}`}
-          toolbar={<Bar>{filters}</Bar>}
-          columns={columns}
-          rows={rows}
-          rowKey={(r) => r.ref}
-          noun={ORDERS}
-          onOpen={(r) => view.show(r.ref)}
-          openKey={view.open}
-          note={tab.means}
-        />
-      }
-      panel={open && <OrderPanel key={open.ref} n={open.n} part={view.part} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} />}
-    />
+    <>
+      <DataPage
+        title="MO Readiness"
+        strip={
+          // On a phone the panel takes the place of the list, and the way back stands on top.
+          small && view.open ? (
+            <div className="nx-back"><Button variant="quiet" icon={<ChevronLeft />} onClick={view.close}>Back to the list</Button></div>
+          ) : <Top
+            title="MO Readiness"
+            views={
+              <>
+                <Views
+                  label="Orders by their state"
+                  value={tab.id}
+                  onChange={(v) => view.set({ view: v === "all" ? null : v, open: null, part: null })}
+                  tabs={VIEWS.map((v) => ({ value: v.id, label: v.label, count: known ? found.filter((r) => v.id === "all" || r.status === v.id).length : null }))}
+                />
+                {small && waits}
+              </>
+            }
+            filters={filters}
+            on={chosen - (unconfirmed ? 1 : 0) + wide}
+            plan={plan}
+            active={active}
+            mayPublish={user.mayPublish}
+            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
+            fault={excel.fault || (asks.error && !asks.busy && !answer.error ? `The components were not searched. ${asks.error.message}` : "")}
+          />
+        }
+        table={
+          <List
+            key={tab.id}
+            list={list}
+            // Before the server has looked for a component nobody can say that nothing is found.
+            answer={{ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }}
+            failed="The orders could not be read"
+            mayPublish={user.mayPublish}
+            label={`MO Readiness: ${tab.label}`}
+            // One column has no order to choose and nothing to hide.
+            plain={phone}
+            toolbar={phone ? undefined : <Bar>{filters}</Bar>}
+            columns={columns}
+            rows={rows}
+            rowKey={(r) => r.ref}
+            noun={ORDERS}
+            onOpen={(r) => view.show(r.ref)}
+            openKey={view.open}
+            bulk={user.mayPublish && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>Say why {format.count(of.length, ORDERS)} did not start</Button> : undefined}
+            empty={
+              chosen ? (
+                <Empty title={NONE_FITS.title} action={<Button onClick={reset}>Take the filters away</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
+              ) : (
+                <Empty title={tab.none} />
+              )
+            }
+            note={[tab.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}
+          />
+        }
+        panel={
+          view.open && data && !answer.error && (
+            opened ? (
+              <OrderPanel key={opened.ref} n={opened.n} turn={written} part={view.part} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
+            ) : !beyond.busy && known && (
+              <SidePanel title={view.open} onClose={view.close} panelKey={view.open}>
+                {beyond.error ? <p>{beyond.error.message}</p> : <p>It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use.</p>}
+              </SidePanel>
+            )
+          )
+        }
+      />
+      {asking && <ReasonDialog orders={asking.orders} onStop={(e) => { if (e.code === "changed") answer.again(); onStop(e); }} onClose={() => setAsking(null)} onWritten={afterWriting} />}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ the choices of the filters
+
+/** Each once, in their order. The one of the address stands there also when this plan does not have it: a filter that is on is seen. */
+const choices = (there: string[], on: string) => [...new Set(on ? [...there, on] : there)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+function startChoices(rows: OrderRow[], on: string, format: Format): Option[] {
+  const month = /^\d{4}-\d\d$/;
+  const there = rows.flatMap((r) => (r.start ? [r.start.slice(0, 7)] : []));
+  return [
+    ...Object.entries(START).map(([value, label]) => ({ value, label })),
+    ...choices(there, month.test(on) ? on : "").map((m) => ({ value: m, label: format.monthShort(`${m}-01`) })),
+    { value: NO_START, label: FILTER.noStart },
+  ];
+}
+
+/** A key, and by which kind it holds the order when the address says one. */
+const valueOf = (key: string, kind: string) => (kind ? `${kind} ${key}` : key);
+/** Who or what stands behind a key, in words. */
+function nameOf(rows: OrderRow[], key: string, kind: string): string {
+  const h = rows.flatMap((r) => r.held).find((x) => x.key === key || (x.material && materialOf(x) === key));
+  const what = key.slice(key.indexOf(":") + 1);
+  if (key.startsWith(CAUSE)) return WHY[what as keyof typeof WHY]?.says ?? what;
+  const name = !h ? what.replace("|", ", ") : key.startsWith(MATERIAL) || key.startsWith("buy:") ? `${h.material} ${h.name}` : h.kind === "check" || h.kind === "start" ? `${WHY[h.cause || "start"].says}${h.material && `: ${h.material}`}` : h.supplier || `${HELD.unnamed}, ${what}`;
+  const by = key.startsWith("buy:") ? "buy" : (kind as Kind | "");
+  return by ? `${name}: ${(TODO[by]?.label ?? by).toLowerCase()}` : name;
+}
+/** Suppliers, materials and faults, by how many of `rows` each holds. `all` has the names, also of what holds none of them. */
+function heldChoices(rows: OrderRow[], all: OrderRow[], on: string, kind: string): Option[] {
+  const by = new Map<string, { label: string; count: number }>();
+  for (const r of rows) {
+    const here = new Map<string, () => string>();
+    for (const h of r.held) {
+      if (h.material) here.set(materialOf(h), () => `${h.material} ${h.name}`);
+      if (h.cause) here.set(CAUSE + h.cause, () => WHY[h.cause || "start"].says);
+      else if (h.kind !== "buy") here.set(h.key, () => h.supplier || `${HELD.unnamed}, ${h.key.slice(h.key.indexOf(":") + 1)}`);
+    }
+    for (const [value, label] of here) {
+      const there = by.get(value);
+      if (there) there.count++;
+      else by.set(value, { label: label(), count: 1 });
+    }
+  }
+  const out: Option[] = [...by].map(([value, o]) => ({ value, ...o })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const now = on && valueOf(on, kind);
+  if (now && !by.has(now)) out.unshift({ value: now, label: nameOf(all, on, kind), count: rows.filter(heldBy(on, kind)).length });
+  return [{ value: "", label: FILTER.held }, ...out];
+}
+
+// ------------------------------------------------------------------ the row
+
+interface Drawn {
+  format: Format;
+  cutoff: string;
+  phone: boolean;
+  /** Left out for whoever only reads. */
+  onAsk?: (r: OrderRow) => void;
+}
+/** All of them stand in sight at 1440 with the menu open. What is chosen above narrows the rows, so their heads only sort. */
+function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] {
+  const own = { filterable: false };
+  const order: Column<OrderRow> = { id: "ref", header: "SEC item, order", value: (r) => [r.sec, r.ref].filter(Boolean).join(" "), pinned: true, ...own };
+  if (phone) return [{ ...order, header: "Order, state, what holds it", width: 320, cell: (r) => <OnPhone r={r} format={format} /> }];
+  return [
+    { ...order, width: 136, cell: (r) => <><strong>{r.sec || r.ref}</strong> <small>{r.sec ? r.ref : NO_SEC}</small></> },
+    {
+      id: "product", header: "Product", value: (r) => r.product, width: 200, ...own,
+      cell: (r) => <Two first={r.product} then={[r.soLine, r.parentN !== null && PART_OF].filter(Boolean).join(", ")} />,
+    },
+    { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 94, ...own },
+    { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 112, ...own },
+    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>, width: 168, ...own },
+    { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 214, sortable: false, ...own },
+    {
+      id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 134, ...own,
+      cell: (r) => (r.why ? <span className="nx-why hd-note" title={`${WHY[r.why].says}. ${WHY[r.why].means}`}>— {NO_DAY(r.why)}</span> : <span className="nx-day">{format.date(r.ready)}</span>),
+    },
+    { id: "late", header: "Days late", kind: "number", value: (r) => r.lateDays, cell: (r) => (r.lateDays ? <strong>{format.number(r.lateDays)}</strong> : format.number(r.lateDays)), width: 104, ...own },
+  ];
+}
+/** Two lines, each cut at the edge and whole in its title. */
+const Two = ({ first, then, more }: { first: string; then: string; more?: ReactNode }) => (
+  <span className="nx-two">
+    <span className="nx-one" title={first}>{first}</span>
+    {(then || more) && <span className="hd-note nx-tail"><span className="nx-one" title={then}>{then}</span>{more}</span>}
+  </span>
+);
+
+/** The thing, and who has to answer for it. */
+function told(h: Held, format: Format): { what: string; who: string } {
+  const what = h.material ? `${h.material} ${h.name}` : h.cause ? WHY[h.cause].says : (h.name || h.key);
+  if (h.kind === "check" || h.kind === "start") return { what, who: h.material && h.cause ? WHY[h.cause].says : TODO[h.kind].label };
+  if (h.kind === "buy") return { what, who: `${inList(h.qty)} ${h.uom}, ${HELD.buy.toLowerCase()}` };
+  // The days first: what the edge cuts is then a name, which the title has whole, and never a figure.
+  return { what, who: `${h.days ? `${format.count(h.days, DAYS)} late` : `Due ${format.date(h.due)}`}, ${h.supplier || HELD.unnamed}` };
+}
+const others = (r: OrderRow, format: Format) => r.held.slice(1).map((h) => told(h, format)).map(({ what, who }) => `${what}: ${who}`).join("\n");
+
+function Holds({ r, format, onAsk }: { r: OrderRow } & Pick<Drawn, "format" | "onAsk">) {
+  const [first, ...rest] = r.held;
+  if (first) {
+    const { what, who } = told(first, format);
+    return <Two first={what} then={who} more={rest.length > 0 && <b className="nx-more" title={others(r, format)}>+{rest.length}<span className="hd-sr"> more</span></b>} />;
+  }
+  if (!wantsReason(r)) return <span className="hd-muted">{NOTHING}</span>;
+  if (r.note && stands(r.note)) return <Two first={NOT_STARTED[r.note.choice as keyof typeof NOT_STARTED]} then={r.note.words || `${r.note.by}, ${format.date(r.note.at)}`} />;
+  if (!onAsk) return <span className="hd-muted">{NOTHING}</span>;
+  return <Do of={r.ref} onOpen={() => onAsk(r)}>{r.old ? ASK_WHY.old : ASK_WHY.other}</Do>;
+}
+
+/** On a phone the order, its state and what holds it, whole in one place. The rest is in the panel. */
+function OnPhone({ r, format }: { r: OrderRow; format: Format }) {
+  const [first, ...rest] = r.held;
+  const { what, who } = first ? told(first, format) : { what: "", who: "" };
+  const reason = r.note && stands(r.note) ? NOT_STARTED[r.note.choice as keyof typeof NOT_STARTED] : r.old ? ASK_WHY.old : ASK_WHY.other;
+  return (
+    <span className="nx-order">
+      <span className="nx-ends"><span><strong>{r.sec || r.ref}</strong> {r.sec && <span className="hd-muted">{r.ref}</span>}</span> <span>{r.start ? format.date(r.start) : FILTER.noStart}</span></span>{" "}
+      <Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{" "}
+      {first && <span className="nx-one">{what}</span>}{" "}
+      <span className="hd-note">{first ? `${who}${rest.length ? `, +${rest.length} more` : ""}` : r.why ? NO_DAY(r.why) : wantsReason(r) ? reason : r.product}</span>
+    </span>
   );
 }

@@ -1,9 +1,11 @@
 /** The words of an order: its state of page 12, what holds it, and why it did not start. */
-import type { Cause, Kind, OrderRow, Reason, State, Why } from "../api/orders";
+import type { Cause, Kind, OrderHead, OrderRow, Reason, State, Why } from "../api/orders";
 import { FAULT, FINDING, type Tone } from "../words";
 
 /** Wherever an order or a delivery hangs on a late delivery without a new date (C24). */
 export const UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed";
+/** The same where there is no room for it: on the button of the filter and in a row. The whole of it stands in the title. */
+export const UNCONFIRMED_SHORT = "Delivery date unconfirmed";
 
 /** The five states of page 12, and “No material lines”. `none`: what an empty view of it says. */
 export const STATE: Record<State, { label: string; tone: Tone; means: string; none: string }> = {
@@ -102,3 +104,45 @@ export const ALONE = { label: "One thing holds it", means: "One answer, and it c
 /** Inside Data Issue: the filter and the mark of those that wait for a confirmed date (p17). */
 export const WAITS_FOR_DATE = { label: UNCONFIRMED, means: "It counts on a late delivery, and the supplier has given no new date." };
 export const PART_OF = "part of another";
+export const NO_SEC = "No SEC item";
+export const NOTHING = "Nothing";
+
+/** In a row: why there is no day on which the order can start (p18). */
+export const NO_DAY = (why: Why) => (why === "date_unconfirmed" ? UNCONFIRMED_SHORT : WHY[why].says);
+/** In the panel, after the state: whether it can start, and when. `day` writes a date, `days` a number of them. */
+export function canStart(o: OrderHead, day: (iso: string) => string, days: (n: number) => string): string {
+  if (o.why === "date_unconfirmed") return `${WAITS_FOR_DATE.means.slice(0, -1)}, so no day can be promised.`;
+  if (o.why === "uncovered") return `${STATE.short.means} ${WHY.uncovered.means}`;
+  if (o.status === "none") return WHY[o.why || "no_material"].means;
+  if (o.why) return `${WHY[o.why].says}. ${WHY[o.why].means}`;
+  if (o.status === "ready") return STATE.ready.means;
+  const from = o.ready ? `It can start on ${day(o.ready)}` : "";
+  if (o.status === "late") return `${STATE.late.means} ${from}${o.lateDays ? `, ${days(o.lateDays)} late` : ""}.`;
+  return `${STATE[o.status].means}${from && ` ${from}.`}`;
+}
+
+/** What a filter of the address is called on its control. */
+export const FILTER = {
+  search: "Order, product, SEC, material",
+  start: "Any start",
+  noStart: "No start date",
+  held: "Held by anything",
+  group: "All product groups",
+  noGroup: "No product group",
+  odoo: "Any state in Odoo",
+};
+/** Where a search found nothing. */
+export const NONE_FITS = { title: "No order fits", means: "A component is found by its whole code." };
+
+/** Writing why orders did not start. The number is said before anything is written. */
+export const REASON_FORM = {
+  title: (orders: string) => `Why did ${orders} not start?`,
+  write: (orders: string) => `Write it for ${orders}`,
+  over: (orders: string) => `Write it over that, for ${orders}`,
+  done: (orders: string) => `The reason of ${orders} is written.`,
+  back: (orders: string) => `The reason of ${orders} is taken back.`,
+  replaces: (n: number) => `${n} of them already ${n === 1 ? "has" : "have"} a reason. The new one takes its place, and the record of changes keeps the old one.`,
+  most: 500,
+  tooMany: (n: string) => `A reason goes to 500 orders at once, and ${n} are ticked. Tick fewer.`,
+  letters: 300,
+};

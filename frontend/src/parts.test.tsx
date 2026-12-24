@@ -39,6 +39,8 @@ const menu = async () => within((await screen.findAllByRole("navigation"))[0]!).
 const heads = () => screen.getAllByRole("columnheader").map((h) => h.textContent);
 /** The first cell of each row that is drawn. */
 const drawn = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("th, td")!.textContent);
+/** MO Readiness: the numbers of the orders that are drawn, which stand beside a SEC item and a tick. */
+const drawnOrders = () => screen.getAllByRole("row").slice(1).map((r) => /P\/\w+\/\d+/.exec(r.textContent!)![0]);
 
 describe("what is not released", () => {
   it("is not in the menu", async () => {
@@ -194,9 +196,9 @@ describe("a list in every state", () => {
     open("/orders?view=late");
     await screen.findByRole("table");
     await waitFor(() => expect(drawn().length).toBeGreaterThan(5));
-    await userEvent.click(screen.getByRole("button", { name: /^Order$/ }));
-    await userEvent.click(screen.getByRole("button", { name: /^Order$/ })); // the last number first
-    const rows = drawn();
+    await userEvent.click(screen.getByRole("button", { name: "SEC item, order" }));
+    await userEvent.click(screen.getByRole("button", { name: "SEC item, order" })); // the last one first
+    const rows = drawnOrders();
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     Object.assign(URL, { createObjectURL: () => "blob:1", revokeObjectURL: () => undefined });
     await userEvent.click(screen.getByRole("button", { name: "Export" }));
@@ -209,20 +211,20 @@ describe("a list in every state", () => {
   it("finds the same rows after Back", async () => {
     const router = open("/orders?view=short");
     await waitFor(() => expect(drawn().length).toBeGreaterThan(5));
-    await userEvent.click(screen.getByRole("button", { name: /^Order$/ }));
-    await userEvent.click(screen.getByRole("button", { name: /^Order$/ })); // the last one first
-    const rows = drawn();
+    await userEvent.click(screen.getByRole("button", { name: "SEC item, order" }));
+    await userEvent.click(screen.getByRole("button", { name: "SEC item, order" })); // the last one first
+    const rows = drawnOrders();
     await router.navigate("/procurement");
     await screen.findByRole("table", { name: /Procurement: By Supplier/ });
     await router.navigate(-1);
     await screen.findByRole("table", { name: /MO Readiness/ });
-    expect(drawn()).toEqual(rows);
+    expect(drawnOrders()).toEqual(rows);
     // Whoever comes by the menu begins anew.
     await router.navigate("/procurement");
     await screen.findByRole("table", { name: /Procurement: By Supplier/ });
     await router.navigate("/orders?view=short");
     await screen.findByRole("table", { name: /MO Readiness/ });
-    expect(drawn()).not.toEqual(rows);
+    expect(drawnOrders()).not.toEqual(rows);
   });
 });
 
