@@ -241,7 +241,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | A22, A40, A53, I05 by product, country, supplier | T058 | In the files; the reports of piece 3 again |
 | I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
 | A14, A47, A48, A49, I06, I09 | piece 3 | |
-| I07 | piece 4 | |
+| I07 | T121, T127 | Tasks, accounts and rights outlive a going back |
 
 ## The scenarios for piece 3
 
@@ -254,3 +254,15 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | p19, kept views | T088, T090 | Two computers, one name |
 
 A look at a deduction, a change of the list and a publication at the same moment: T083 and T086 hold them against each other. By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with MO Readiness and Procurement before and after; one pair taken off and undone; each report opened in Excel by a person.
+
+## The scenarios for the eight reports and the team
+
+| Scenario | Task | Where |
+|---|---|---|
+| C5, C46 for all eight; I05 by product, country, supplier | T110 to T113, T115 | Each report against its page |
+| QC hold impact and Verify supply, each accepted by a person (p19) | T113, T115 | By hand |
+| I07 | T116, T121, T127 | A task changed, then the plan of yesterday: person, days, history, rights and accounts stay |
+| I08 | T117, T118, T127 | Every address with every role, without the page; closing ends the session |
+| The clock test of p22 | T121 | 6 days in all, 3 with the last, and the same a day later |
+| p22, handing over before closing | T118, T127 | The account closes with its tasks handed over |
+

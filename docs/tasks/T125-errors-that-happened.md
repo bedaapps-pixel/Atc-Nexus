@@ -1,0 +1,34 @@
+# T125 · Errors that happened
+State: planned. After: T116. Feature: P055. Rules: R065. Batch: 4.
+Release: own, the team (T127). Book: p21 (no credentials in logs); the longer document (page of errors).
+
+## What
+When Nexus itself fails, the person gets a number, and a Super Admin finds that number with what failed and how often.
+
+## Why now
+The owner had to point out this page in the old one. Today it takes someone who reads the records of the server.
+
+## How
+- The server writes an own fault of an address, of the worker, or one that a page sends in: where, kind, version, first, last, how often. The same fault is one line that counts up.
+- Not in it: an address's question, a name, a figure, what was typed, the text of a fault that might hold one of these. The place in the program and the kind are enough.
+- What a page sends in is limited: 10 in an hour for each session, 1 KB, and only while signed in.
+- View Errors in Settings, with “Mark as looked at”. Lines older than a year go.
+
+## Done when
+- A fault in each of the three places: a number for the person, a line here with the same number.
+- 1,000 times the same: one line that says 1,000.
+- A fault whose words hold a material code and a password: neither stands in the line.
+- Writing the line fails too: the person still gets the ordinary answer.
+
+## Test
+- `test_t125_…` in the new file `backend/tests/test_faults.py`; `frontend/src/pages/faults.test.tsx`.
+
+## Checked by
+written on 24 December 2026; to be read by someone who did not write it
+
+## Questions
+None.
+
+## Built
+
+## Review

@@ -85,12 +85,15 @@ On 24 December 2026, 18:52 in Riyadh, the owner said: “رجّع الاتنين
 
 | No. | A person can | For whom | Rules | Done when | State |
 |---|---|---|---|---|---|
-| P051 | Take each of the eight reports of page 19, and see the effect of the quality hold and the totals that differ | Everyone | R048 | Each figure is the one of its page. Every need of an order says which share comes from stock and which from which delivery (p19) | agreed, 24 December 2026, as the book has it; plan and drawing to be shown |
-| P052 | Have an account of one's own with the rights one needs, and no more | Everyone; giving rights: the owner | none yet | Reading, publishing, exporting, leaving out, going back, closing tasks and accounts are rights of their own (p21). Nobody gets a right without the owner's yes for that person | agreed, 24 December 2026, as the book has it; plan and drawing to be shown |
-| P053 | Give a colleague a task about an order, a material or a supplier, and see what is open | Everyone | none yet | A task has one person, a day and a state, and leads back to what it is about. Closing another's task is a right of its own (p22) | agreed, 24 December 2026, as the book has it; plan and drawing to be shown |
-| P054 | See who did what, and be told inside the application what concerns oneself | Everyone | none yet | An upload, a going back, a left out material and a changed right each leave a line that nobody can change (p21, p22) | agreed, 24 December 2026, as the book has it; plan and drawing to be shown |
+| P051 | Take each of the eight reports of page 19, and see the effect of the quality hold and the totals that differ | Everyone | R048, R050 to R052 | Each figure is the one of its page. Every need of an order says which share comes from stock and which from which delivery (p19) | agreed, 24 December 2026, as the book has it; plan and drawing made, to be shown |
+| P052 | Have an account of one's own with the rights one needs, and no more | Everyone; giving rights: the owner | R053 to R057, R066 | Reading, publishing, exporting, leaving out, going back, closing tasks and accounts are rights of their own (p21). Nobody gets a right without the owner's yes for that person | agreed, 24 December 2026, as the book has it; plan and drawing made, to be shown |
+| P053 | Give a colleague a task about an order, a material or a supplier, and see what is open | Everyone | R058 to R061, R064 | A task has one person, a day and a state, and leads back to what it is about. Closing another's task is a right of its own (p22) | agreed, 24 December 2026, as the book has it; plan and drawing made, to be shown |
+| P054 | See who did what, and be told inside the application what concerns oneself | Who did what: a Super Admin (p21). Being told: everyone | R062, R063 | An upload, a going back, a left out material and a changed right each leave a line that nobody can change (p21, p22) | agreed, 24 December 2026, as the book has it; plan and drawing made, to be shown |
+| P055 | Find the number a colleague was told when Nexus failed, with what failed and how often | Super Admin | R065 | No figure of the plant, no name and nothing typed stands in it | proposed |
+| P056 | Look up how the common tasks are done, and how Nexus is looked after | Everyone; the second part a Super Admin | none | Somebody new does three tasks with the guide alone | proposed |
+| P057 | Have one's photo, position and department at one's account | Everyone, each their own | none | A photo is small, and only who is signed in sees it | proposed |
 
-Tasks: T104 (P051), T105 (P052, P053, P054).
+Tasks: T110 to T115 (P051), T116 to T127 (P052 to P057). They came out of T104 and T105. Every line of pages 19, 21 and 22, and what is left out and why: `piece-4-book.md`. P054 said “Everyone” for who did what; p21 gives it to the Super Admin alone, and so does the plan. What happened to a task everyone sees, in the task.
 
 ## Later pieces
 

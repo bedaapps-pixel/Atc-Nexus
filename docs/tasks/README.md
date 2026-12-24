@@ -148,5 +148,41 @@ On 24 December 2026, 18:52 in Riyadh, the owner said to bring back both: the eig
 
 | Task | What it is | After | Release | Specification | State |
 |---|---|---|---|---|---|
-| [T104](T104-eight-reports.md) | The eight reports of page 19 | T089, T090, T096 | own | C4, C5, C36, C43; p14, p19, p20 | planned |
-| [T105](T105-the-team.md) | The team: a plan and a drawing | T096 | none | I07; p19 (rights of a report), p21, p22 | planned |
+| [T104](T104-eight-reports.md) | The eight reports of page 19: split into T110 to T115 | T089, T090, T096 | own | C4, C5, C36, C43; p14, p19, p20 | planned |
+| [T105](T105-the-team.md) | The team: a plan and a drawing, in T116 to T127 | T096 | none | I07; p19 (rights of a report), p21, p22 | plan and drawing made; the owner has not seen them yet |
+
+Planned on 24 December 2026, in the evening. Every line of pages 19, 21 and 22 stands in [piece-4-book.md](../piece-4-book.md), with its task or with why not.
+
+| Task | What it is | After | Release | Specification | State |
+|---|---|---|---|---|---|
+| [T110](T110-one-frame-for-eight-reports.md) | One frame for eight reports, from the server | T089 | own, the eight reports (T115) | C5, C46; p19, p20 | planned |
+| [T111](T111-report-requirements.md) | Requirements: every need, and where it comes from | T110 | own, the eight reports (T115) | C1, C4, C5; p13, p19, p23 (source row) | planned |
+| [T112](T112-report-projection.md) | Projection: a material, a month, a row | T110 | own, the eight reports (T115) | C5, C19, C20, C24; p11, p19, p20 | planned |
+| [T113](T113-reports-for-purchasing.md) | Procurement meeting, Expedite delivery, QC hold impact, Verify supply | T110, T055 | own, the eight reports (T115) | C21 to C27, C36, C43, A28 to A32, A46, A50, A52; p14, p19 | planned |
+| [T114](T114-reports-page.md) | The Reports page: eight, one opened, views kept | T110, T088, T090 | own, the eight reports (T115) | p3, p18 (visual contract), p19; I10 | planned |
+| [T115](T115-release-eight-reports.md) | The eight reports held against their pages, and released | T111, T112, T113, T114, T096 | own, the eight reports (T115) | C5, C46; p19, p20; the lines of the tasks it holds | planned |
+| [T116](T116-tables-of-the-team.md) | The tables of the team | T082 | none | p5, p21, p22, p23 (identity and tasks); I07 | planned |
+| [T117](T117-rights-in-one-place.md) | Rights in one place, and every address looks | T116 | own, the team (T127) | p21 (matrix, server-side authorization); I08 | planned |
+| [T118](T118-accounts-from-the-server.md) | Accounts: made, changed, closed, from the server | T117 | own, the team (T127) | p21 (accounts, profile, last administrator, sessions, rate controls); I08 | planned |
+| [T119](T119-accounts-page.md) | Settings: Accounts, who may do what, and my account | T118, T084 | own, the team (T127) | p18 (visual contract), p21, p22 (Settings boundaries) | planned |
+| [T120](T120-activity.md) | Activity: who did what, with its result | T117 | own, the team (T127) | p21 (record, view activity history), p22 (audit changes); I07 | planned |
+| [T121](T121-tasks-from-the-server.md) | Tasks: given, handed over, completed, from the server | T116, T117 | own, the team (T127) | p5, p22 (every row of its table, clock test); I07 | planned |
+| [T122](T122-tasks-page.md) | The Tasks page | T121 | own, the team (T127) | p18 (visual contract), p22 (My Tasks, Team Tasks, Completed, detail) | planned |
+| [T123](T123-task-from-a-panel.md) | A task from an order, a material, a supplier, a delivery, a report | T122, T114 | own, the team (T127) | p13, p18 (one panel), p22 | planned |
+| [T124](T124-notices.md) | Notices: the bell and the list | T121, T118 | own, the team (T127) | p22 (visible refresh notice); the longer document (notices inside the application only) | planned |
+| [T125](T125-errors-that-happened.md) | Errors that happened | T116 | own, the team (T127) | p21 (no credentials in logs); the longer document (page of errors) | planned |
+| [T126](T126-guides.md) | Guides, for whoever uses it and whoever runs it | T119, T122, T124 | own, the team (T127) | p24 (setup, backup, restore, rollback); the longer document (guides) | planned |
+| [T127](T127-release-the-team.md) | The team as a whole, held against pages 21 and 22, and released | T118, T119, T120, T122, T123, T124, T125, T126, T096 | own, the team (T127) | I07, I08; p21, p22, p24 | planned |
+
+## What can be built side by side
+
+Reports and team do not touch each other until T123 and can be built at the same time. No two tasks of one row write the same file, but for one line each in `nexus/urls.py` and `App.tsx`.
+
+| Step | Reports | Team |
+|---|---|---|
+| 1 | T110 | T116, then T117: both write what every address asks |
+| 2 | T111, T112, T113 (one file each in `planning/reports/`), and T114 on made-up answers | T118, T120, T121 (one file each in `backend/team/`), T125; T122 on made-up answers |
+| 3 | **T115: the release**, or together with T127 | T119, T123, T124. T123 waits for T114 too |
+| 4 | | T126, then **T127: the release** |
+
+**What does not wait for the owner's answers:** T110 to T115 read answers that are there and change no right. T116 to T125 can be built with the rights of today (R066). What waits for his yes: opening the table of rights (one constant in T117), and each account and each right for a named person, after the release.
