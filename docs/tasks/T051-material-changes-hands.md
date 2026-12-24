@@ -33,7 +33,7 @@ New file `backend/engine/hands.py`. It works on copies of the pools that are tou
 ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
 
 ## Questions
-Change 2 waits for the owner's own yes.
+Change 2 has the owner's yes of 24 December.
 
 ## Built
 

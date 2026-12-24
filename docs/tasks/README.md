@@ -58,7 +58,7 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 
 # The tasks of piece 2
 
-Planned on 24 December 2026, before any code. They wait for the owner's yes, and T059 also for the repairs to Materials and Data. “Release” is the merge the task goes out with; “Book” names the rules (C), scenarios (A, I) and pages (p) of the specification of 17 December 2026 that the task has to prove.
+Planned on 24 December 2026, before any code. The owner's yes: the same day, 17:19 in Riyadh. T059 waits for the repairs to Materials and Data. “Release” is the merge the task goes out with; “Book” names the rules (C), scenarios (A, I) and pages (p) of the specification of 17 December 2026 that the task has to prove.
 
 | Task | What it is | After | Release | Book | State |
 |---|---|---|---|---|---|

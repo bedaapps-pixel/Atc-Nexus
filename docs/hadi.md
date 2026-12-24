@@ -15,11 +15,12 @@
 | 24 December, 12:41 UTC | Every check comes before the release and none after it. This takes the place of “the site is looked at afterwards” in the line above: only the release itself is followed, that it ended and the site answers | The owner, for all applications |
 | 24 December, 13:34 UTC | Finish Nexus to the end, by the logic of the specification and held against it, without faults and as fast as possible. No yes to a changed calculation | The owner |
 | 24 December, 13:53 and 13:59 UTC | Go as the specification says: in six open points to the letter, and in general without asking where it gives an answer. What was decided before stays | The owner |
+| 24 December, 17:19 in Riyadh | Yes to the whole plan of piece 2, with the steps of an order in the order of 23 December (1,674 orders stand under “to buy”) and the question “still needed?”. Two points are not counted yet: they are counted on the trial copy, and when they move many orders the number is said before that page goes out | The owner, by the button “الخطة كلها” |
 | 24 December | What cannot be taken back asks first, “Drop the upload” too, in each state where it stands | The review by S01 to S24 (S22) |
 
 ## Piece 2
 
-Planned on 24 December 2026 by the way for something that exists (`--way existing`), as batch 2; its number is the next free one when it is opened, and `renumber` before the first merge (the repairs to Materials and Data take numbers too). Papers first: `product.md` P021 to P037, `design.md`, `system.md` R020 to R033 and D011 to D016, `tasks/README.md` T050 to T073, `old-functions.md`. Read by three readers who wrote none of it; the last repairs were not read again. Waits for the owner's yes.
+Planned on 24 December 2026 by the way for something that exists (`--way existing`), as batch 2; its number is the next free one when it is opened, and `renumber` before the first merge (the repairs to Materials and Data take numbers too). Papers first: `product.md` P021 to P037, `design.md`, `system.md` R020 to R033 and D011 to D016, `tasks/README.md` T050 to T073, `old-functions.md`. Read by three readers who wrote none of it; their repairs were read by a fourth, whose seven findings are repaired. The owner's yes: 24 December, 17:19 in Riyadh.
 
 ## Piece 3
 
