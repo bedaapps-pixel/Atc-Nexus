@@ -102,6 +102,13 @@
       "at": "2026-12-24T21:28:57.938Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T21:28:58.180Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A separate agent that did not build it looked for other places that take the day from another clock, and looked at the empty backup once more: it may be released.",
+      "mark": "ec1a8cb76465"
     }
   ],
   "was": [
