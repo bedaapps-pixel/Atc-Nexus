@@ -1,0 +1,20 @@
+{
+  "piece": "L002",
+  "name": "The gates of Hadi 0.17.0 in the place of 0.16.0",
+  "way": "short",
+  "opened": "2026-12-24T10:43:23.571Z",
+  "log": [
+    {
+      "at": "2026-12-24T10:43:23.807Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T10:43:23.869Z",
+      "do": "decide",
+      "id": "L002-D1",
+      "kind": "permission",
+      "what": "hadi-gate from Hadi 0.17.0 in the place of 0.16.0: its three files under .github. New in it: going back to an earlier version of the code needs no review and no yes. Who may say yes, and what it may do on GitHub, stay as they are"
+    }
+  ]
+}
