@@ -20,7 +20,7 @@ from .buying import Do, actions, calls, counts
 from .models import Batch, Need, Order, Wait
 from .steps import AFFECTED, answers, in_period
 from .store import lines, number
-from .web import call, months_of, with_steps
+from .web import Stop, call, months_of, with_steps
 
 AND_THE_NEXT_TWO = 3  # what the figures of the materials cover when one month is asked for (p17)
 SHOWN = 10  # rows of a list of this page; `count` says how many there are
@@ -30,7 +30,11 @@ type ToDo = dict[str, Decimal | None]  # by action of page 14: how much. None: t
 
 @call("GET")
 def overview(request):
+    """`critical=all`: every critical material, in place of the first ten (p17: a figure opens its records)."""
     site, months = with_steps(request.GET.get("revision")), months_of(request)
+    asked = request.GET.get("critical", "")
+    if asked not in ("", "all"):
+        raise Stop(400, "bad_request", "critical is all, or it is left out.")
     batch = site.active
     wide = AND_THE_NEXT_TWO if months == 1 else months
     starts = dict(in_period(batch, wide).values_list("n", "start"))
@@ -53,7 +57,7 @@ def overview(request):
         "pairs": pairs,
         "beside": beside,
         "readiness": readiness,
-        "critical": _critical(batch, wide, starts, todo),
+        "critical": _critical(batch, wide, starts, todo, None if asked else SHOWN),
         "suppliers": {
             "count": len(suppliers),
             "rows": [
@@ -107,9 +111,11 @@ def _readiness(orders: QuerySet[Order], unsure: set[int]) -> list[dict[str, Any]
     ]
 
 
-def _critical(batch: Batch, months: int, starts: Mapping[int, date | None], todo: Mapping[int, ToDo]) -> dict[str, Any]:
-    """The materials that affect the most orders, then the earliest need. An order is affected when it lacks some of
-    the material, gets some of it after its Start, or counts on a late delivery of it."""
+def _critical(
+    batch: Batch, months: int, starts: Mapping[int, date | None], todo: Mapping[int, ToDo], most: int | None
+) -> dict[str, Any]:
+    """The materials that affect the most orders, then the earliest need: the first `most`, or all of them. An order is
+    affected when it lacks some of the material, gets some of it after its Start, or counts on a late delivery of it."""
     orders: dict[int, set[int]] = defaultdict(set)
     for material, n in Need.objects.filter(AFFECTED, batch=batch).values_list("material_n", "order_n"):
         if n in starts:
@@ -129,6 +135,6 @@ def _critical(batch: Batch, months: int, starts: Mapping[int, date | None], todo
                 "orders": len(orders[x.n]),
                 "first": first[x.n],
             }
-            for x in found[:SHOWN]
+            for x in found[:most]
         ],
     }

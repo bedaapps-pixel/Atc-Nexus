@@ -92,15 +92,15 @@ export const Views = ({ tabs, ...rest }: { label: string; value: string; onChang
 
 export const MONTHS = [3, 6, 9, 12];
 /** The months of the address, or those a plan opens with. */
-export const monthsOf = (there: string, plan: Data) => MONTHS.find((m) => String(m) === there) ?? plan.defaultMonths;
-/** `null`: the months a plan opens with, so the address leaves them out. */
+export const monthsOf = (there: string, plan: Data) => [1, ...MONTHS].find((m) => String(m) === there) ?? plan.defaultMonths;
+/** `null`: the months a plan opens with, so the address leaves them out. One month is a choice only where Overview led to it (p17). */
 export const Period = ({ months, plan, onChange }: { months: number; plan: Data; onChange: (months: string | null) => void }) => (
   <Select
     className="nx-pick"
     aria-label="Period"
     value={String(months)}
     onChange={(e) => onChange(Number(e.target.value) === plan.defaultMonths ? null : e.target.value)}
-    options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))}
+    options={(months === 1 ? [1, ...MONTHS] : MONTHS).map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))}
   />
 );
 

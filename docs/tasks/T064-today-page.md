@@ -36,5 +36,16 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+24 December 2026. `OverviewView.tsx`, `words/overview.ts`, a block at the end of `app.css`; behind the switch `overview`.
+
+- **Every figure is a link made by `to`**, with the months of its own figure (`months.orders` or `months.materials` of the answer). A 0 is no link, and where the page behind it is not released the figure stands without one. A bar and the part of Data Issue that waits for a day carry the product group too. A supplier opens his late lines with his panel, his orders those that count on them (`held` with `kind=confirm`), the foot every late line.
+- **The bars** are drawn here on one scale, with the state's name and number beside each; the colours are the tones of the states. The two parts of Data Issue are two steps of its violet, and the link under it carries the mark of its part. Red and amber are too near each other for some eyes (checked with the validator of `dataviz`), so the words carry the meaning.
+- **One Export**, the green one at the top (p18), writes the orders of the chart (`view: readiness`, with the group). The drawing has a second button at the chart; two buttons for one file were not built. It shows with the switch `excel` (T058).
+- **All critical materials**: “Show all 27” puts the rest under the first ten (`all=1` in the address). For that the server knows `GET /api/overview?critical=all`. The drawing led to Shortage Analysis, which lists every material and so not those that were counted.
+- **What stands in full** beside a material is the action Material Explorer names first; one with nothing to do now stands last. A material opens its panel in Material Explorer (the drawing: Material Plan), as T056 has it.
+- **One month**: `monthsOf` and `Period` in `parts.tsx` know it now, or a link for one month would have opened six.
+- A group in the address that these months do not have stays chosen, and the chart says that it has no order.
+
+Run: `overview.test.tsx`, 29 tests, each figure held against the rows its address opens, on the made-up plant and on the answers of the server; `e2e/overview.spec.ts`, 15 tests, at 1440, 1280 and 390, light and dark, the last one on a running Nexus with 4,803 orders, for 1, 3 and 6 months, with and without a group. Not done: the five seconds of someone who did not build it, and the pages behind the links, which are built at the same time.
 
 ## Review

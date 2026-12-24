@@ -60,4 +60,6 @@ export interface Overview {
   suppliers: First<LateSupplier>;
 }
 
-export const overview = (revision: number, months: number) => once<Overview>(`/api/overview?${query({ revision, months })}`, revision, 120_000);
+/** `all`: every critical material, in place of the first ten. */
+export const overview = (revision: number, months: number, all = false) =>
+  once<Overview>(`/api/overview?${query({ revision, months, critical: all ? "all" : undefined })}`, revision, 120_000);

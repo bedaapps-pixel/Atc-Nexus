@@ -76,7 +76,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/materials/idle") return [200, { revision, ...stock.idle(ask.get("q") ?? "") }];
     if (path === "/api/orders") return [200, plant.list(months, revision, ask.get("material") ?? "")];
     if (/^\/api\/orders\/\d+$/.test(path)) return ((o) => (o ? [200, o] : refuse("goneOrder")))(plant.one(n, revision)) as [number, unknown];
-    if (path === "/api/overview") return [200, plant.overview(months, revision)];
+    if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];
