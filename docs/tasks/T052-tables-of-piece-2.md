@@ -10,23 +10,26 @@ The pages have to open in under five seconds and read, not work out.
 
 ## How
 Tables (`backend/planning/models.py`, migration `0002`), all of them added, none changed or emptied:
-- `Order`: `step`, `alone`, `held` (how many answers), all empty at first. `Batch`: `steps` (the version of the rules they were made with, 0 = not yet).
-- `Part` (batch, n): parent, child. `Wait` (batch, n): order, via, need, kind, key, material, receipt, supplier, quantity.
+- `Order`: `step`, `alone`, `held` (how many answers). `Batch`: `rules` (the version of the calculation it was worked out with, p23; 0 = before there was one, −1 = could not be done again). Each has a default in the database itself (`db_default`), so that the version before this one can still write.
+- `Part` (batch, n): parent, child. `Wait` (batch, n): order, via, need, kind, key, material, receipt, supplier, quantity. `Idle` (batch, n): what the stock file holds and no open order asks for: code, unit, name, on hand, held.
+- None of these ties is held by the database (`db_constraint=False`), so that the version before can still delete a plan; rows left behind are taken away by the worker of this one.
 - `Note`: kind (`reason`, `message`), about (order number or supplier), choice, words, by, at, version. It belongs to no plan and outlives it.
 New file `backend/planning/steps.py` writes them, called by `store.save` in the same transaction, and gives every page the same `answers(batch, months)`: who has to answer, how many orders wait, how many can start after it.
-`jobs.py`: when the worker is free it fills the steps of published plans with `steps` below the version, the one in use first, from the files that are kept with them. Then the revision grows by one, so that open pages read again. The rows of piece 1 are left as they are but for the state of an order that R021 or R022 corrects.
+`jobs.py`: when the worker is free it works out the steps of published plans whose `rules` are below the version, the one in use first, from the files kept with them, one plan in one transaction. The revision does not change, so nobody is told that the plan changed and no waiting preview is refused; `/api/revision` says when the steps are there, and the new pages ask again. The rows of piece 1 stay as they are but for the state of an order that R021 or R022 corrects, which no page shows today. When the calculation or the excluded materials (piece 3) change, the same road is taken.
 The drawing of the tables in `docs/system.md` changes with it.
 
 ## Done when
 - A new upload has its steps in the same transaction: cut off half way, there is neither plan nor step.
 - A plan published before the release gets its steps by itself; until then its pages say that they are being worked out, and Materials works as before.
-- Going back to the version before this one works without a change to the tables.
-- A plan whose files cannot be read any more says so on the pages, and stops nothing.
+- The version before this one, on the new tables: uploads, publishes, drops an upload, goes back to an older plan and cleans up. Then this one again: no row without its plan is left.
+- A preview that waits while the steps are filled can still be published (I02).
+- A plan whose files cannot be read any more is marked, says so on the pages, and is not tried again and again.
 - The upload of the plant-sized sample takes no more than 3 seconds longer than before.
+- Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
 - `test_t052_…` in the new file `backend/tests/test_steps_store.py`.
-- `scripts/try-release.sh` from the version on `main` with a published plan to this one and back (row 1 of piece 2 in `docs/tests.md`).
+- `scripts/try-release.sh` from the version on `main` with a published plan to this one and back, with an upload, a drop and a clean-up on the old one (row 1 of piece 2 in `docs/tests.md`).
 
 ## Checked by
 nobody yet

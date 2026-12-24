@@ -10,7 +10,7 @@ With it the pages can be built side by side, each in its own files.
 
 ## How
 Begins after the repairs to Materials and Data are on `main`, and takes over what they made.
-- `App.tsx`: each page is loaded when it is opened. `PAGES` names a page with `on: false` until its release: no menu, and its address leads to Materials.
+- `App.tsx`: each page is loaded when it is opened. `PAGES` names a page with `on: false` until its release: no menu, and its address leads to Materials. The same switch holds the parts of release 4: Export, material that changes hands, the wider search. A link to something that is off is not shown.
 - `frontend/src/api.ts` becomes `api/` with a file for each page; `words.ts` gets `words/orders.ts`, `words/buying.ts`, `words/today.ts`.
 - `parts.tsx`: the filters in the bar of the table (`Bar`), the code with its copy button (`Code`), a day with “12 days ago” (`Day`), the button of a row that opens its panel (`Do`), a page kept in the address (`useView`).
 - Made-up answers for each page in `frontend/src/made/`, in the shape of “Calls”, so that a page does not wait for the server.

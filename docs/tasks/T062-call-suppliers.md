@@ -1,5 +1,5 @@
 # T062 · Buying: whom to call, and the message
-State: planned. After: T059. Feature: P026. Rules: R023, R024, R027, R029, R031. Batch: 2.
+State: planned. After: T055, T057, T059. Feature: P026. Rules: R023, R024, R027, R029, R031. Batch: 2.
 Release: 2. Book: C23, C24, C47, A30, A32; p14, p18 (Procurement Follow-up).
 
 ## What
@@ -13,6 +13,7 @@ One call settles many orders.
 
 ## Done when
 - The message names each purchase order, material, quantity and day, first what may not come any more, then new dates, then earlier days.
+- The deliveries show open and needed quantity, day, usable day, the day to ask for and how much earlier; the transfer and the row of the file open with one press.
 - The message holds no order number of the plant, no stock and no other supplier.
 - After copying the row says “Copied 22 Dec”; a second supplier is not marked with it.
 - Copying that the browser refuses says so and shows the text to mark by hand.

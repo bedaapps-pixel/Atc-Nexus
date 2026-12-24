@@ -14,7 +14,7 @@ The switch of T059 for Today becomes on. Before it: the whole road on a temporar
 ## Done when
 - Every task it names is done, and every test of the application passes.
 - The reader's findings that matter are repaired, the others are lines in the list.
-- With a plan in use Nexus opens on Today; the address of a page still opens that page.
+- With a plan in use Nexus opens on Today; the address of a page still opens that page. Each of the four figures is the number of rows of the page it opens, on the same plan.
 - The version before opens again in the copy, with the tables as they are now.
 - After the merge: the release ended and the site answers. Nothing else is looked at there.
 

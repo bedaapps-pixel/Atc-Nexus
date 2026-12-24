@@ -9,7 +9,7 @@ Orders, suppliers, materials to buy: the rows and the order of the screen as an 
 Buying works in Excel, and a list that is sent has to say of which day it is.
 
 ## How
-New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes and formats is taken out into functions that both use; the materials file stays the same, byte for byte but for its date. Not here: the three reports of piece 3.
+New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes and formats is taken out into functions that both use; the materials file stays the same, byte for byte but for its date. The button Export of the new tables is put in here; until then those tables have none. Not here: the three reports of piece 3.
 
 ## Calls
 `POST /api/orders.xlsx`, `POST /api/buying.xlsx {revision, months, view, rows, shown}` as `materials.xlsx`.
@@ -22,6 +22,7 @@ New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes
 - Filtered by product group, country and supplier: the same figures for each row as without the filter (I05).
 - A file asked for from a plan that is not in use any more is refused (I02).
 - An export leaves its line in `Event`.
+- Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
 - `test_t058_…` in the new file `backend/tests/test_lists_excel.py`, read back with openpyxl.

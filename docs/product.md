@@ -52,6 +52,7 @@ Planned on 24 December 2026, waits for the owner's yes. Drawings: `design.md`. T
 | P031 | Find an order, a sales line, a purchase order, a supplier or a SEC item with Ctrl K, and go from material to order to supplier and back | Everyone | | Three steps there and three back, each as it was left | assumed |
 | P032 | Go on with the plans that are there | Planner | R020 | Plans published before get their steps by themselves, without a new upload | assumed |
 | P033 | Work with it at the size of the plant | Everyone | | Every page opens in under five seconds with 9,000 orders, on a desk and on a phone, light and dark | assumed |
+| P035 | Read on Materials what the comparison with the specification found missing: older need under its own month, the orders a delivery goes to with their quantities, transfer and row, the first start affected | Planner | R004, R007 | Scenario A42, to the digit; no figure of the page changes | assumed |
 | P034 | Open Today and know where to begin | Planner | R024, R027, R028 | Someone who did not build it says in five seconds what to do first and why | assumed |
 
 The tasks look after the promises both ways: each line has a task that names it, and T071 holds the whole against them.
@@ -60,7 +61,7 @@ The tasks look after the promises both ways: each line has a task that names it,
 
 What he asked for or agreed to that is not in piece 1. Whoever plans a piece takes its lines from here; none is dropped without telling him.
 
-3. **Reports and settings:** three reports first, kept views, excluded materials, the same need written twice, the rules to read, half-month and week. A kept view that holds its filters, not only its columns. A trace from a figure to its line in Odoo's file, and on to the order.
+3. **Reports and settings:** three reports first, kept views, excluded materials, the same need written twice, the rules to read, half-month and week, a range of months of one's own (p17, p20: a later first month begins with the balance before it). A kept view that holds its filters, not only its columns. A trace from a figure to its line in Odoo's file, and on to the order.
 4. **The team:** accounts, rights, activity, tasks and notices, when someone besides the owner uses it. The right to close any task is one of its own (“Task Manager”, 19 December). Notices inside the application only. His photo at his account, and a page of errors that happened: he had to point both out in the old one.
 
 ## Compared with the longer document (MASTER_PROMPT)

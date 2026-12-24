@@ -83,6 +83,7 @@ At least three ways were tried on the drawn rows for each page.
 | The work | Answers, the one that frees the most first | Orders, the earliest start first; under To check the correction that clears the most first | Suppliers, who frees the most first; materials, what has to arrive first |
 | Why | Opens the list behind it | The panel: what holds it, parts orders, its shares | The panel: deliveries, the orders that wait and what else holds them |
 | What to do | The button names the answer that is wanted | “Buy 4”, “Ask for a new date”, “Say why” | Copy the message or the request |
+| The order of the rows | First who frees the most orders due within 30 days of the day of the files, then later ones, then who holds the most, then the earliest start | Ready: start passed within 30 days, then older, then to come. Others: earliest start | As Today; what has to arrive first |
 | Costs most to miss | An order that could start and did not | The same | A supplier many orders hang on |
 | Not here | Materials nobody waits for: Materials. Figures without a next step: reports, piece 3 | The hour of a start: no meaning (C17). End date, produced quantity: Odoo | Prices: outside planning. Deliveries nobody waits for: folded under the supplier |
 
@@ -104,12 +105,15 @@ Two proposals nobody asked for: “can start after it” with “one thing holds
 | Orders, To buy | `docs/shots/plan-2/03-orders-to-buy.png` |
 | Orders, No new date, with the panel and what if material changed hands | `docs/shots/plan-2/04-order-panel.png`, dark `docs/shots/plan-2/09-dark-orders.png`, phone `docs/shots/plan-2/11-phone-order.png` |
 | Orders, To check | `docs/shots/plan-2/05-to-check.png` |
+| Materials, with what T072 adds | No drawing: lines in the panel that is there |
 | Orders, Arrives late and All | The same table as To buy; two more columns: can start on, days late |
 | Buying, Call suppliers, with the panel | `docs/shots/plan-2/06-call-suppliers.png`, phone `docs/shots/plan-2/12-phone-suppliers.png` |
 | Buying, Buy, with the panel | `docs/shots/plan-2/07-buy.png` |
 | Buying, Ask quality | `docs/shots/plan-2/08-ask-quality.png` |
 
 Measured on the drawings: rows in sight at 1280×720: 9 on Today, 12 on Orders. No page moves sideways at any width; with a panel open at 1440 the table inside does, by 28 to 174 pixels.
+
+The pictures leave out what the tasks add: the view On its way and No material under All, “ask about the others too”, transfer and row, open and needed quantity in the panel of a supplier (T055, T062), the causes of a fault (T061). “Wait for it” counts an order and the order it makes a part for; Materials counts only the one whose component it is. The figure says so when the mouse rests on it.
 
 ## The presses of the three common tasks
 

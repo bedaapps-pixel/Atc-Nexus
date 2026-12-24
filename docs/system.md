@@ -25,11 +25,11 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R017 | Nothing is given out of a material that is not in the stock file, has no quantity or no unit there, is asked for in another unit (nothing is converted), or has an order whose number cannot be read or two orders with the same day and number: it is a data issue, for all its orders | Stock 50 and two orders of 5 with one number and one day: both get nothing, both say why | agreed, longer document, sections 11, 14 and 17 |
 | R018 | An order that waits for the parts of another order takes the state of that one, when it is more severe | A panel whose frame has a short material: the panel is short | agreed, longer document, section 18 |
 | R019 | The states of a material: runs short; or, if it does not, waits for an overdue delivery; or waits for a delivery with a day; or enough. “To check” stands beside the first ones when figures do not agree, and alone when nothing is known. “Review hold” names what the held stock would cover (p14) | Short of 30 with 40 held: a hold of 30 to review | agreed, 17 December 2026 |
-| R020 | An order has one step, the first of these that is true: to check, to buy, no new date, arrives late, on its way, ready. It stands beside the state of page 12, which is kept (**differs from the book**, see below) | One material not covered and one on an overdue delivery: “to buy”, and both are named | assumed, waits for the owner |
+| R020 | An order has one step, the first of these that is true: to check, to buy, no new date, arrives late, on its way, ready; and “no material” when nothing it asks for counts (p12). It stands beside the state of page 12, which is kept (**differs from the book**, see below) | One material not covered and one on an overdue delivery: “to buy”, and both are named | assumed, waits for the owner |
 | R021 | An order whose parts order has no components or no start is a data issue too (C11, p13) | A panel whose frame order is empty: to check, and not ready | assumed, waits for the owner |
-| R022 | An order is late when its last material can be used only after its own Start, also when it is a material of its parts order (p12: the latest day of all included components) | Start 5 December, last material of the frame on the 9th: 4 days late | assumed, waits for the owner |
+| R022 | An order is late when its last material can be used only after its own Start, also when it is a material of its parts order (p12: the latest day of all included components) | Start 5 December, the frame starts on the 10th and its last material can be used on the 9th: 4 days late, and the two starts do not fit. Nothing is to be brought forward: for the frame it is in time. An order whose Start has passed and that stock covers today is ready, not late | assumed, waits for the owner |
 | R023 | An order is held by its own components and by those of the orders that make its parts; it counts under the supplier of each (p13) | The steel of the frame is late: the panel waits for the supplier of the steel | agreed, 23 December 2026 (question 4) |
-| R024 | One answer frees an order when nothing else holds it: one supplier, one material to buy, or one fault in the data | Two late deliveries of one supplier: one call. Of two suppliers: no single call | assumed |
+| R024 | One answer frees an order when nothing else holds it: one supplier, one material to buy, or one fault in the data | Two late deliveries of one supplier: one call. Of two suppliers: no single call. After a fault is put right nobody knows yet what the order waits for, so a fault is never said to free one | assumed |
 | R025 | Letting go is a view: the order and its parts orders stand last in the queue for the stock they hold, everything else by R004, and the orders that become ready are named | 10 held by a blocked order, a later one needs 10: it could start | assumed, waits for the owner |
 | R026 | A move is a view: a quantity from the stock share of one order to another, both and all others worked out again (C35, A43). Nothing is stored and Odoo is not told | Copper 100 moves to the later order: that one is ready, the first lacks 100 copper and still 50 steel | assumed |
 | R027 | Whom to call, and Today, count only the late deliveries that an order waits for. The others stay in sight, apart (p14, p18) | 9 overdue, 6 of them waited for: 6 calls, and 3 under “others” | assumed, waits for the owner |
@@ -38,6 +38,7 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R030 | The day something has to arrive that is still to be bought is found as in R012 | Start 5 January: 4 January. Start 1 January: 31 December, usable on the 1st. Start 28 December: 24 December, since what comes from the 25th on is usable on 1 January | assumed |
 | R031 | A supplier from Saudi Arabia is local, from another named country import, else not known; blanks at the ends and capitals do not matter (p14) | “ saudi arabia ”: local. “-”: not known | agreed, 17 December 2026 |
 | R032 | A reason stays with the number of its order over later uploads. Whoever may publish writes it; the other sees who wrote what and when (p21, p22) | “Waits for a machine”, written on Monday, stands there after Thursday's upload | assumed |
+| R033 | While the figures of a material differ (R008) or cannot be known (R017), every order that does not get it from stock is to check, and neither the order nor Buying nor Today says buy or bring forward. What nothing covers stays in sight (C43, A46, p14) | Delivery 10, stock report 8; A needs 10, B 5: both to check, and not “buy 5” | assumed |
 
 ### Where piece 2 leaves the specification
 
@@ -46,6 +47,7 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | p12, p17, C39, C45, A52 | An order that is covered only by an overdue delivery is a data issue | It is, and stays so in `status`. On the pages it stands under a step of its own, “No new date” | The owner chose it on 23 December, after seeing the difference; that is what the yes is asked for |
 | p12, A46 | A data issue stands before a shortage | A fault in the files still does. A missing date of a supplier does not: “to buy” comes first | The same |
 | p17 | Overdue suppliers by number of lines; critical materials by number of orders, then by day | By how many orders the answer lets start | Asked for on 22 December: whom to call first |
+| p14, p18, C24 | “Overdue Incoming, Delivery Date Unconfirmed” | “No new date”; the help of the word says the longer one | Shorter, and it says what to ask |
 | p17 | The program opens on an overview with counts and a chart by product group | It opens on Today. The counts are there or one press away; no chart | The seven pages of 23 December |
 | p17 | A range of one's own beside 3 and 6 months | 3, 6, 9 and 12 months from the month of the files | A range of one's own comes with half-months and weeks, piece 3 |
 | p18 | Procurement by supplier and by material, with a filter by action | By supplier under Call suppliers and by material under Buy and Ask quality; a late delivery by material on the Materials page. “Verify supply” stands under To check | Two pages for one question would show one figure twice |
@@ -292,7 +294,7 @@ erDiagram
     int held "how many answers it waits for"
   }
   BATCH {
-    int steps "with which version of the rules; 0 = not yet"
+    int rules "version of the calculation; 0 = before, -1 = cannot be done again"
   }
   PART {
     int batch_id PK
@@ -308,7 +310,7 @@ erDiagram
     int need_n FK "may be empty"
     int material_n FK "may be empty"
     int receipt_n FK "may be empty"
-    string kind "check, buy, confirm, advance"
+    string kind "check, start, buy, confirm, advance"
     string key "who has to answer"
     decimal qty
   }
@@ -324,7 +326,7 @@ erDiagram
   }
 ```
 
-`Part` and `Wait` go with their batch. `Note` belongs to no batch and is never deleted; one for each kind and order or supplier.
+`Idle` (batch, n; code, unit, name, on hand, held) keeps what is in stock and nobody asks for. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these ties, so that the version before this one can still delete a plan. New columns have their default in the database, so that it can still write one. `Note` belongs to no batch and is never deleted; one for each kind and order or supplier.
 
 Two tables stand by themselves: `SignInTry` (name, address, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 

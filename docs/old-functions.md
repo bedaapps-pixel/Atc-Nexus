@@ -19,6 +19,7 @@ From its guide, its requirements and its corrections (until commit a4b1f0f). Whe
 | Compare a transfer, with suggested givers and every other order that changes | T051, T065 |
 | Correction of 22 December: an order whose parts order is empty is not ready | T050 (R021) |
 | Copy buttons for codes | T059 |
+| Materials in stock that no order asks for | T066, by search |
 | **Overlap Review** | Piece 3: the order written twice |
 | **Shortage Analysis** | |
 | Materials that need action, months, quantities | Built, piece 1; by product group, SEC item and category: piece 3 with the report |

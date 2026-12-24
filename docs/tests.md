@@ -182,7 +182,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 
 | Row | Who, where | Does | Must see | Seen, by whom, when |
 |---|---|---|---|---|
-| 1 | Release, on the copy | A published plan on the version of `main`, then this one, then back | Steps there within a minute; before that the pages say so; going back opens the old pages with the same figures | |
+| 1 | Release, on the copy | A published plan on the version of `main`, then this one, then back; on the old one an upload, a publication, a dropped upload, the clean-up; then this one again | Steps there within a minute; before that the pages say so; a waiting preview can be published; the old version works in full; no row without its plan is left | |
 | 2 | Planner, 1280 and 390 | Opens every page of piece 1 with the switches off | Nothing is new, nothing moved | |
 | 3 | Planner, keyboard only | Filters, copies a code, opens and closes a panel | Each has its ring and its name; Escape closes; the place in the list stays | |
 | 4 | Planner | Orders: each view, each filter, 3 and 12 months | The number on the view is the number of rows; a filter changes no figure | |
@@ -203,6 +203,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | A7, A11, A12, A18, A30, A32, A38, A46, A50, A52 | T050 | The state of page 12 has its tests; now also the step and what holds the order |
 | A43 | T051, T065 | New |
 | I02 | T052, T053, T058 | For the new answers and files |
+| A41, A42 | T072 | Shown on Materials |
 | A9, A17, A18, A39, A40 | T053 | In the list of orders |
 | A8, A13, A38, A40, A46 | T054 | In one order |
 | A19, A28, A30, A31, A32, A34, A35, A50, A52, A54, page 41 | T055 | In the calls and the list to buy |

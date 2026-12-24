@@ -19,6 +19,7 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A013 | Compare what a move of material between two orders would do | 2026-12-22 | P025 |
 | A014 | A message for the supplier, to copy | 2026-12-23 | P026 |
 | A015 | Copy buttons for codes, and the question about held stock before an order is called blocked | 2026-12-23 | P023 |
+| A021 | Ready orders whose start has passed: ask the reason | 2026-12-23 | P029 |
 | A016 | Seven pages in the order of the day: Data, Materials, Today, Orders, Buying and suppliers, Reports, Follow-up | 2026-12-23 | P034 |
 | A017 | The three reports: what to buy, late from suppliers, readiness of orders | 2026-12-23 | later: piece 3 |
 | A018 | Excluded materials, the order written twice, the rules to read, half-month and week, kept views | 2026-12-23 | later: piece 3 |

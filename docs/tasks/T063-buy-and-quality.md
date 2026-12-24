@@ -1,5 +1,5 @@
 # T063 · Buying: what to buy, and what quality holds
-State: planned. After: T062. Feature: P027, P028. Rules: R012, R019, R030. Batch: 2.
+State: planned. After: T055, T062. Feature: P027, P028. Rules: R012, R019, R030. Batch: 2.
 Release: 2. Book: C13, C14, C36, A19, A52; p14, p18.
 
 ## What
@@ -14,7 +14,7 @@ The quantity and the day in one line that can be sent.
 ## Done when
 - The quantity is the one on Materials, and a link opens the material there.
 - What has to arrive first stands first; a day that has passed says “as soon as possible”.
-- Quality lists only holds that would help an order, with how much of the shortage they would cover.
+- Quality lists only holds that would help an order: on hold, short at month end, what it would cover, still short.
 
 ## Test
 - `frontend/src/pages/buy.test.tsx`; the browser test `buy` in the new file `frontend/e2e/buy.spec.ts`.

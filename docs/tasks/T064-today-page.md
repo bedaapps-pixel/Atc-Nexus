@@ -1,5 +1,5 @@
 # T064 · The Today page
-State: planned. After: T059. Feature: P034. Rules: R024, R027, R028. Batch: 2.
+State: planned. After: T056, T059. Feature: P034. Rules: R024, R027, R028. Batch: 2.
 Release: 3. Book: C39, C45; p17 (Overview).
 
 ## What

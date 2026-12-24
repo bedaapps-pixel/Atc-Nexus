@@ -6,13 +6,13 @@ Release: 1. Book: C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40; p12, p13, 
 One answer with every order of the period: what the row shows and what the filters need.
 
 ## Why now
-The page filters by itself, as Materials does, so that a filter never asks the server.
+The page filters by itself, as Materials does. Only the filter by a component asks the server, since every order has many.
 
 ## How
 New file `backend/planning/orders.py`, one line in `nexus/urls.py`. It reads `Order`, `Part`, `Wait` and `Note`, joined once and not for each row.
 
 ## Calls
-`GET /api/orders?revision=&months=` → `{revision, months, steps: {step: count}, rows: [{n, ref, start, passed, product, sec, group, qty, uom, state, step, ready, lateDays, secFrom, parentN, held: [{kind, name, supplier, days}], more, alone, note}]}`. 409 `stale` for another plan, 409 `steps_pending` while they are being worked out, 400 for months outside 1 to 12. Whoever is signed in may.
+`GET /api/orders?revision=&months=` → `{revision, months, steps: {step: count}, rows: [{n, ref, start, passed, product, sec, group, qty, uom, state, soLine, secFrom, step, why, ready, lateDays, parentN, held: [{key, kind, material, name, supplier, qty, uom, days}], alone, note}]}`: `held` has every answer the order waits for, `why` the reason for “no material”, for a fault, or for no day. 409 `stale` for another plan, 409 `steps_pending` while they are being worked out, 400 for months outside 1 to 12. Whoever is signed in may.
 
 ## Done when
 - The counts of the steps are the rows of each step, in the same period.
@@ -23,6 +23,7 @@ New file `backend/planning/orders.py`, one line in `nexus/urls.py`. It reads `Or
 - `&material=` gives the orders that ask for that code, also through a parts order (p18: search by component).
 - What is not known is empty and not 0.
 - With 10,000 orders the answer takes less than 1.5 seconds.
+- Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
 - `test_t053_…` in the new file `backend/tests/test_orders.py`; the time in T067.

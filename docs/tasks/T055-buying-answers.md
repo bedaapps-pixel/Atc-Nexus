@@ -12,19 +12,26 @@ Forty late deliveries are a few calls.
 New file `backend/planning/buying.py`. It counts with `answers` of T052. The quantity to buy is the one `engine/advice.py` gives the Materials page. The words of the message are made here, so that the page and the Excel file say the same.
 
 ## Calls
-`GET /api/buying?revision=&months=` → `{calls: […], buy: […], hold: […]}`. `GET /api/buying/supplier?name=` → `{message, still, dates, earlier, others, orders}`. `GET /api/buying/material/N` → `{request, by, held, orders}`. 404 `gone`; else as T053.
+`GET /api/buying?revision=&months=` → `{calls: [{key, supplier, country, origin, dates, earlier, still, others, oldest, orders, throughParts, frees, soon, first, copied, pos, materials}], buy: [{n, code, uom, name, qty, by, held, orders, frees, soon, first}], hold: [{n, code, uom, name, held, short, relief, rest, orders, first}]}`.
+`GET /api/buying/supplier?key=&revision=&months=` → `{message, deliveries: [{transfer, po, row, material, name, uom, open, needed, due, days, usable, target, daysEarlier, kind: still|date|earlier|other, serves: [{ref, qty}]}], orders: [{n, ref, start, also}]}`.
+`GET /api/buying/material/N?revision=&months=` → `{request, qty, by, held, orders: [{n, ref, start, qty, also}]}`. 404 `gone`; else as T053.
 
 ## Done when
 - “Buy” of a material is the same quantity here and on Materials, for 3, 6 and 12 months.
-- A late delivery that no order waits for is not counted among the calls. It is still shown, under its supplier as “others”, and a supplier who has only such ones stands at the foot of the list (p14, p18).
+- A late delivery that no order waits for is not counted among the calls. It is still shown, under its supplier as “others”, and a supplier who has only such ones stands at the foot of the list (p14, p18). That holds as well for a delivery of a material that no open order asks for at all.
+- The message asks about what is waited for; “ask about the others too” adds the rest.
+- Each delivery names its transfer and the row of the file, and the orders it goes to with the quantity of each (p17, p18).
+- Held stock: short at the end of the worst month, what the hold would cover, what stays short; the same figures as “Review hold” on Materials (p14).
+- A quantity that a parts order and its parent both wait for is counted once; the orders are both counted, and it says how many of them wait through a part.
 - For each delivery: the open quantity and, apart from it, the part that orders wait for; its day, the day it can be used, the day to ask for and how many days earlier that is (p14).
 - The made-up plant of page 41: bring forward 5 KG to 4 December, two lines of one purchase order, one order waits, nothing to buy. The bushing of page 16: 36 to bring forward, 4 to buy. The cable of page 15: 19,854.94 to bring forward, 71,000 to confirm, nothing to buy.
 - An order that waits for the material of its parts order counts under that supplier, and once.
 - “ saudi arabia ” is Local, another country Import, a blank one, “-”, “N/A” or “Unknown” is Not known.
 - One code in two units is two materials.
 - Two spellings of one supplier are two suppliers, as in Odoo; nothing is guessed.
-- A material under C43 suspicion has neither “buy” nor “earlier day”, and stands under the data to check.
-- A delivery without a supplier stands under “Supplier not named”.
+- A material under C43 suspicion has neither “buy” nor “earlier day”, and stands under the data to check with both quantities.
+- Deliveries without a supplier stand under “Supplier not named”, one row for each purchase order.
+- Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
 - `test_t055_…` in the new file `backend/tests/test_buying.py`.

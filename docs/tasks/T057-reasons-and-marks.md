@@ -12,14 +12,15 @@ Whoever may publish writes a reason to one order or to many at once, and the cop
 New file `backend/planning/notes.py`. Written with the version that was read; `Event` says who, when and what it was before. A reason stays with the number of the order over later uploads.
 
 ## Calls
-`POST /api/notes/reasons {orders: [{ref, version}], choice, words}` and `POST /api/notes/messages {supplier, version}` → the new notes. 403 without the right to publish, 409 `changed` with the note that stands there now, 400 for more than 500 orders, an unknown choice or words over 300 letters. Taking a reason back is a choice of its own.
+`POST /api/notes/reasons {orders: [{ref, version}], choice, words}` and `POST /api/notes/messages {supplier, version}` → the new notes. 403 without the right to publish, 409 `changed` with the note that stands there now, Choices: waits for a part or a machine; started, Odoo is not up to date; postponed; not needed any more; another reason (with words). 400 for more than 500 orders, an unknown choice or words over 300 letters. Taking a reason back is a choice of its own.
 
 ## Done when
 - Two people write a reason to one order: the second sees what the first wrote and nothing is lost.
 - 20 orders, one of them changed by now: none is written, and the answer names the one.
-- Whoever only reads sees the reasons and has no button.
+- Whoever only reads sees reasons and marks and has no button for a reason. Copying a message works for everyone; it leaves its mark only when whoever may publish copies it.
 - After the next upload the reason still stands at the order.
 - `Event` holds the reason before and after.
+- Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
 - `test_t057_…` in the new file `backend/tests/test_notes.py`, the first line with two connections at once.

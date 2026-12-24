@@ -23,6 +23,7 @@ New file `backend/engine/hands.py`. It works on copies of the pools that are tou
 - Moving more than the giver holds from stock, to itself, or between two units is refused with its reason.
 - A parent order whose state changes through its parts order is in the list.
 - The plan before and after the question is the same, row for row.
+- Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
 - `test_t051_…` in the new file `backend/tests/test_hands.py`; the first is A43 with the book's own figures.
