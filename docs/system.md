@@ -147,6 +147,9 @@ flowchart TB
   web --> buying["buying: whom to call, what to buy, what quality holds, and the words that are sent"]
   buying -- "counts" --> steps
   buying -- "quantities" --> store
+  web --> today["today: the four figures, the answers in their order, how ready the orders are"]
+  today -- "the rows and their order" --> buying
+  today -- "counts" --> steps
   jobs -- "plans without steps" --> steps
   steps --> calc
   steps --> db
@@ -181,7 +184,7 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel file
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_buying (suppliers, what to buy, quality hold), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_buying (suppliers, what to buy, quality hold), test_today (what to do first), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/, words.ts, api.ts (everything that is asked of the server)
 frontend/vendor/     hadi-ui, as it was taken in

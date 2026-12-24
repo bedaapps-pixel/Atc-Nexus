@@ -24,6 +24,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
 | `backend/tests/test_steps.py`, `test_steps_store.py` | What an order waits for; where that is kept, also for the plans that are there, with two workers and a stop in the middle | the same |
 | `backend/tests/test_buying.py` | Whom to call, what to buy, what quality holds: the figures of the book, and the same as Materials on many made-up plans | the same |
+| `backend/tests/test_today.py` | What to do first and how ready the orders are: the same as Buying, Materials and Orders on many made-up plans | the same |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
@@ -214,6 +215,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | A9, A17, A18, A39, A40 | T053 | In the list of orders |
 | A8, A13, A38, A40, A46 | T054 | In one order |
 | A19, A28, A30, A31, A32, A34, A35, A50, A52, A54, page 41 | T055 | In the calls and the list to buy, `test_buying.py`: page 15, 16 and 41 `test_t055_page_…`, C43 and A50 `test_t055_c43_…`, `test_t055_a50_…`, A19 `test_t055_a19_…`, C36 `test_t055_c36_…`, C19 `test_t055_the_day_what_is_to_be_bought_…`, the others begin with their number: `test_a30_a31_c23_c24_c45_…`, `test_a32_…`, `test_a34_a35_c26_c27_…`, `test_a52_…`, `test_c21_c22_a28_…`, `test_c25_…`, `test_c47_a54_…` |
+| C5, C39, A9, A46 | T056 | In the answer of Today, `test_today.py`: `test_c5_many_made_up_plans_agree_…`, `test_t056_c39_…`, `test_a9_…`, `test_a46_…`; page 14 `test_t056_every_late_delivery_…`, page 17 `test_t056_readiness_…` |
 | A22, A40, A53, I05 by product, country, supplier | T058 | In the files; the reports of piece 3 again |
 | I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
 | A14, A47, A48, A49, I06, I09 | piece 3 | |
