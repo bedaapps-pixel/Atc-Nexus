@@ -1,23 +1,23 @@
 # The server, publishing, backup, the way back
 
-First the page of the release, in the owner's language, as Hadi's `release.md` asks for it. It says plainly that Nexus is not ready to be released by itself yet. After it, in English, how each part works.
+First the page of the release, in the owner's language, as Hadi's `release.md` asks for it. It says plainly what is still missing before Nexus is released by itself with nothing left to try. After it, in English, how each part works.
 
 ## التجربة والنشر: Nexus
 
-**الخلاصة:** لأ، Nexus لسه مش جاهز ينشر لوحده. التجربة والاختبارات جاهزة وشغالة. أهم الناقص عند السيرفر: النسخة الجديدة مش متركبة عليه، وكلود ما يقدرش يفتح الموقع الشغال ويجربه بعد النشر.
+**الخلاصة:** نص الطريق. Nexus الجديد شغال على الموقع من يوم 24 ديسمبر 2026، حوالي 12:08 بتوقيت جرينتش، وأي دمج في `main` ينجح في الاختبارات بينزل على الموقع لوحده. لسه: أول نشر تلقائي ما اتجربش، والتأكد من الموقع بعد النشر محتاج كلود يشتغل من السيرفر نفسه، لأن جهازه المؤقت ممنوع يفتح الموقع.
 
-اتكتبت يوم 24 ديسمبر 2026، من الكود ومن بصّة على السيرفر من غير أي تغيير عليه. واتقارنت نفس اليوم بقالب النشر الرسمي في هادي 0.17.1.
+اتكتبت يوم 24 ديسمبر 2026، من الكود ومن بصّة على السيرفر، واتعدلت نفس اليوم بعد التركيب من تقرير المحادثة اللي ركّبته. واتقارنت بقالب النشر الرسمي في هادي 0.17.1.
 
-**لحد ما الناقص يخلص:** هادي بيقول مفيش حاجة تنزل للمصنع لوحدها، وأي نشر يبقى بكلمة بيدا. وده ماشي مع شرط بيدا نفسه إن الموقع يتبصّ عليه بعد النشر، لأن كلود ما يقدرش يفتحه دلوقتي. والدمج النهارده مش بيوصل للمصنع أصلًا.
+**النشر بيمشي إزاي دلوقتي:** تلقائي بشروط بيدا: نسخة مؤقتة تتفتح وتتجرب، والاختبارات كلها تنجح، ومراجع تاني يراجع، وبعد النشر الموقع يتبصّ عليه وتكون فيه نسخة نرجعلها. لو شرط منهم ما اتعملش، مفيش دمج. وكل دمج دلوقتي نشر فعلي على الموقع، حتى دمج الأوراق.
 
 ### الوضع النهارده
 
 - **بيستخدمه مين:** مخطط واحد في الأول، حسب مواصفات النسخة الجديدة.
 - **ساعات الهدوء:** مش معروفة. السجل المتاح بيغطي حوالي يوم واحد بس، وأكتر حركة فيه كانت من 11 الصبح لـ 2 الضهر بتوقيت الرياض. اللي يحددها بيدا.
-- **مكان التطبيق والبيانات:** سيرفر بيدا على Hostinger، والبيانات في قاعدة بيانات على نفس السيرفر. اللي شغال دلوقتي هو Nexus القديم (نسخة `a4b1f0f`).
+- **مكان التطبيق والبيانات:** سيرفر بيدا على Hostinger، والبيانات في قاعدة بيانات على نفس السيرفر. اللي شغال دلوقتي هو Nexus الجديد (نسخة `bf087cd`)، والقديم (`a4b1f0f`) شغال جنبه ببياناته ومن غير عنوان، للرجوع.
 - **المستودع:** خاص.
-- **التعديل بيوصل للمصنع إزاي:** النهارده مش بيوصل لوحده. الدمج بيشغّل الاختبارات (حوالي 3 دقايق ونص)، وبعدها يحرّك فرع `live`، ومفيش حاجة على السيرفر بتتابعه. بعد التركيب السيرفر هيبص عليه كل دقيقة. وقت البناء على السيرفر مش معروف، ما اتقاسش.
-- **المكتوب في تعليمات التطبيق عن الدمج والنشر:** اتعدل لقرار بيدا يوم 24 ديسمبر: النشر تلقائي بشروطه، وتركيب النسخة الجديدة مكان القديمة لسه بكلمته.
+- **التعديل بيوصل للمصنع إزاي:** الدمج بيشغّل الاختبارات (حوالي 3 دقايق ونص)، وبعدها يحرّك فرع `live`، والسيرفر بيبص عليه كل دقيقة وينزّل الجديد لوحده. أول مرة لسه ما حصلتش، ووقت البناء على السيرفر ما اتقاسش. وقت تبديل النسخة ممكن الموقع يقطع ثواني، أو القديم يرد لحظات.
+- **المكتوب في تعليمات التطبيق عن الدمج والنشر:** اتعدل لقرار بيدا يوم 24 ديسمبر: النشر تلقائي بشروطه، وتركيب النسخة الجديدة مكان القديمة تم بكلمته.
 
 ### كلود بيفتحه ويجربه إزاي
 
@@ -37,9 +37,9 @@ First the page of the release, in the owner's language, as Hadi's `release.md` a
 ### الرجوع للنسخة اللي قبلها
 
 - **لو النسخة الجديدة ما قامتش:** السيرفر بيرجّع اللي قبلها لوحده. ولو جداول البيانات اتغيرت بيرجّع معاها نسخة البيانات اللي اتاخدت قبل النشر بلحظة.
-- **لو قامت وفيها غلط:** كلود يرجّع الكود بطلب دمج، ويقدر يعملها لوحده على جيت هاب. بأمر واحد من هادي، والفاحص ما بيطلبش فيه مراجعة ولا موافقة. بس لو الرجوع هيلغي صلاحية أو قاعدة أو مسح بيدا وافق عليه، أو أبعد من آخر كود مختلف كان شغال، كلود يسأل بيدا الأول. غير كده الرجوع مستثنى من انتظار كلمة بيدا، حتى لو النشر العادي لسه مستنيها. ولو الاختبارات اتأخرت والموقع عطلان، الدمج ممكن يكمّل من غيرها ويتكتب السبب، بس السيرفر ما بياخدش النسخة غير لما الاختبارات تنجح بعد الدمج. الاختبارات بتاخد حوالي 7 دقايق (مرة على الطلب ومرة بعد الدمج)، وبعدها البناء على السيرفر.
+- **لو قامت وفيها غلط:** كلود يرجّع الكود بطلب دمج، ويقدر يعملها لوحده على جيت هاب. بأمر واحد من هادي، والفاحص ما بيطلبش فيه مراجعة ولا موافقة. بس لو الرجوع هيلغي صلاحية أو قاعدة أو مسح بيدا وافق عليه، أو أبعد من آخر كود مختلف كان شغال، كلود يسأل بيدا الأول. ولو الاختبارات اتأخرت والموقع عطلان، الدمج ممكن يكمّل من غيرها ويتكتب السبب، بس السيرفر ما بياخدش النسخة غير لما الاختبارات تنجح بعد الدمج. الاختبارات بتاخد حوالي 7 دقايق (مرة على الطلب ومرة بعد الدمج)، وبعدها البناء على السيرفر.
 - **البيانات ما بترجعش مع الكود.** ولو الرجوع هيضيّع حاجة الناس سجلتها: ما نرجعش، ونقفل الجزء الغلطان لو ينفع، ونسأل بيدا في وقتها.
-- **اتجربت قبل كده؟** على نسخ تجريبية أيوه: إرجاع السيرفر لوحده يوم 23 و24 ديسمبر ببديل لـ Docker، وأمر الرجوع الجديد يوم 24 ديسمبر ورجّع نفس الكود وساب السجلات. على السيرفر الحقيقي لأ.
+- **اتجربت قبل كده؟** على نسخ تجريبية أيوه: إرجاع السيرفر لوحده يوم 23 و24 ديسمبر ببديل لـ Docker، وأمر الرجوع الجديد يوم 24 ديسمبر ورجّع نفس الكود وساب السجلات. على السيرفر الحقيقي: الموقع رجع للقديم وبعدها للجديد يوم 24 ديسمبر. لكن الرجوع من نسخة جديدة لنسخة جديدة قبلها لسه ما اتجربش هناك.
 - **النسخة القديمة بتشتغل بعد تغيير قاعدة البيانات؟** مش معروف. النظام بيعتمد على إرجاع البيانات مش على إن النسخة القديمة تتوافق معاها، فأي رفع اتعمل بعد النشر ممكن يضيع لو رجعنا بيها.
 
 ### بعد النشر
@@ -48,7 +48,7 @@ First the page of the release, in the owner's language, as Hadi's `release.md` a
 - **بنفتح إيه:** الخامات، تفاصيل خامة، والبيانات، من غير رفع ولا نشر خطة. ونبص على S03 وS04 وS06 وS13 وS20 بالصفوف الحقيقية.
 - **بصّة تانية:** على سجل الأعطال بعد أول ساعات شغل فعلي، بتذكير يتعمل وقت النشر.
 - **نشرة واحدة في المرة:** اللي بعدها ما تنزلش غير لما اللي قبلها تتشاف شغالة.
-- **كلود يقدر يفتح النسخة الشغالة؟** لأ. عنوان الموقع مقفول على جهازه، ومفيش حساب مشاهدة ليه.
+- **كلود يقدر يفتح النسخة الشغالة؟** من السيرفر أيوه، واتعملت يوم التركيب. من جهازه المؤقت لأ: العنوان مقفول عليه. ومفيش حساب مشاهدة ليه.
 - **سجل الأعطال:** على السيرفر، وكلود يقدر يقراه من الوصول الحالي. النهارده في آخر 24 ساعة: صفر أعطال. السجل بيتمسح لما الحاوية تتعمل من جديد.
 - **اللي يتحسب عطل ونرجع بسببه:** الموقع ما بيفتحش، الدخول أو رفع الملفات أو نشر الخطة ما بيكملش، رقم غلط، سطر ضاع أو اتكرر، أو أعطال جديدة في السجل.
 
@@ -56,12 +56,12 @@ First the page of the release, in the owner's language, as Hadi's `release.md` a
 
 | الناقص | الحل | تكلفة، مرة أو في الشهر (المصدر والتاريخ) | مطلوب إيه من بيدا، وفين |
 |---|---|---|---|
-| النسخة الجديدة مش على السيرفر، وهو مش بيتابع الدمج | تركيب أول مرة بالخطوات المكتوبة، والقديمة تفضل موجودة للرجوع | مفيش | كلمته إن التركيب يكمل، في محادثة المشروع |
-| كلود ما يقدرش يفتح الموقع بعد النشر | السماح لعنوان الموقع في إعدادات بيئة كلود، وحساب مشاهدة بس | مفيش | السماح بالعنوان من إعدادات البيئة، والموافقة على الحساب في محادثة المشروع |
-| جيت هاب مش بيسأل الموقع بعد النشر | تسجيل اسم الموقع في متغيرات المستودع `NEXUS_DOMAIN` | مفيش | يضيفه من إعدادات المستودع |
+| أول نشر تلقائي ما اتجربش | أول دمج جاي يتابعه كلود لحد ما الموقع يقول رقم النسخة الجديدة | مفيش | مفيش |
+| كلود ما يقدرش يفتح الموقع من جهازه المؤقت بعد النشر، من السيرفر بس | السماح لعنوان الموقع في إعدادات بيئة كلود، وحساب مشاهدة بس | مفيش | السماح بالعنوان من إعدادات البيئة، والموافقة على الحساب في محادثة المشروع |
+| جيت هاب مش بيسأل الموقع بعد النشر | تسجيل اسم الموقع في متغيرات المستودع `NEXUS_DOMAIN` | مفيش | يضيف الاسم `NEXUS_DOMAIN` وقيمته `nexus.bedaaps.tech` من [صفحة المتغيرات](https://github.com/bedaapps-pixel/Atc-Nexus/settings/variables/actions/new) |
 | الذاكرة ضيقة: المتاح 3.3 جيجا من غير ذاكرة احتياطية، والنسخة الجديدة حدها الأقصى 3 جيجا والقديمة شغالة جنبها | ذاكرة احتياطية 4 جيجا من الديسك (فاضي 69 جيجا) | مفيش | موافقته في محادثة المشروع |
 | ما اتأكدناش إن النسخة القديمة بتشتغل على قاعدة البيانات بعد تعديلها، والقالب بيوقف النشر التلقائي بسببها | أي تعديل يغيّر قاعدة البيانات تتجرب معاه النسخة اللي قبله على نسخة مليانة | مفيش | مفيش |
-| الرجوع ما اتجربش على السيرفر الحقيقي | يتجرب مع التركيب: الجديدة تاخد العنوان وترجّعه وتاخده تاني، زي خطوات التركيب | مفيش | مفيش غير كلمة التركيب |
+| الرجوع بين نسختين جداد ما اتجربش على السيرفر. الرجوع للقديم اتجرب | يتجرب مع أول تعديلين صغيرين | مفيش | مفيش |
 | ما اتأكدناش بسطر مكتوب إن النسخة المؤقتة مفصولة عن المصنع | يتعمل أول ما كلود يقدر يفتح الموقع | مفيش | نفس السماح بالعنوان |
 | النسخ الاحتياطية على نفس السيرفر بس، ولو ضاع تضيع معاه | نسخة ونسخة من المفتاح في مكان تاني | مش معروفة، حسب المكان | يختار المكان |
 | 14 بند من قايمة S01 لـ S24 مش متحققين | التصليحات بترتيبها في نفس الملف | مفيش | مفيش |
@@ -72,11 +72,9 @@ First the page of the release, in the owner's language, as Hadi's `release.md` a
 كل سطر لوحده، ومفيش تنفيذ قبلها:
 
 - **تكلفة جديدة:** مفيش إلا لو بيدا اختار مكان مدفوع للنسخ الاحتياطية أو خطة جيت هاب.
-- **مفتاح جديد:** السيرفر يقرا مستودع Nexus بس، من غير كتابة.
 - **حساب جديد:** كلود يشوف بيانات Nexus على الموقع، من غير رفع ولا نشر.
 - **عنوان مسموح:** جهاز كلود يوصل لموقع Nexus.
 - **ذاكرة احتياطية:** 4 جيجا على السيرفر.
-- **تغيير طريقة وصول التعديلات للمصنع:** السيرفر يتابع الدمج وينزّل لوحده. الرجوع: إيقاف المتابعة، والقديمة ترجع مكانها بأمر واحد.
 
 The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس”.
 
@@ -88,9 +86,9 @@ The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس
 4. When it is not well, the version before it comes back by itself, and the data of a moment before with it if the tables had changed. The bad one is not tried again; a newer one is.
 5. The check `live` on GitHub is green only when the site answers with the new version.
 
-**Not yet so:** on 24 December 2026, about 09:30 UTC, the server had no `/opt/nexus` and no `nexus-follow.timer`. The old Nexus answers there, and nothing on the server looks at `live`. Until the part “Installing it, once” is done, which waits for the owner's word, a merge moves `live` and changes nothing on the site, and the check `live` is green without having asked the site.
+**So since 24 December 2026, about 12:08 UTC:** the new Nexus (`bf087cd`) answers at the address and the server follows `live`. The first release by itself has not been seen yet. The old Nexus still runs beside it, without the address. The check `live` is green without having asked the site until the variable `NEXUS_DOMAIN` is set.
 
-**A merge into `main` is the release.** The owner decided on 24 December 2026 that a finished piece is published without waiting for him, under the conditions in `hadi.md`; he looks at the live site. **Not yet so either:** one of the conditions is that the live site is looked at after the release, and Claude cannot open it. Until what is missing in the page above is done, nothing is released to the plant without the owner's word. Putting the new Nexus in the place of the old one on the server is not part of that and waits for his word. This is a rule and not a lock: GitHub does not offer protected branches for a private repository on the present plan, so whoever may write to the repository could also move `live`. Who may: the owner, and the sessions he gave the repository to.
+**A merge into `main` is the release.** The owner decided on 24 December 2026 that a finished piece is published without waiting for him, under the conditions in `hadi.md`; he looks at the live site. One of the conditions is that the live site is looked at after the release: Claude can do that from the server, not from its cloud environment. Whoever merges sees to it first that this look is possible. This is a rule and not a lock: GitHub does not offer protected branches for a private repository on the present plan, so whoever may write to the repository could also move `live`. Who may: the owner, and the sessions he gave the repository to.
 
 A release may be cut off anywhere, by a restart or a full disk. A note stands in `.git/nexus-begun` until it is done, and the next minute goes on from there; after the third try the version before comes back.
 
@@ -103,8 +101,8 @@ From the day `.github/hadi-gate.mjs` (Hadi 0.17.1; the way it came in and was re
 - **Merge with `node .github/hadi-gate.mjs merge NUMBER` and in no other way.** It judges once more, looks at every other check on that very version, and only then merges. It cannot know whether the change was opened and tried in a temporary copy, nor whether the site is well afterwards: whoever merges sees to both. It refuses while `calculation-and-server`, `pages` or `whole` never ran on that very version, was skipped or is not green: they are named in `.github/hadi-gate.json` (`--checks`, since Hadi 0.17.1). `ci.yml` runs on `main` and on branches named `claude/…`, so work stands on such a branch. When one of the three gets another name in `ci.yml`, or a new one comes, `init --checks` says it anew, with the owner's yes.
 - **It is no lock.** GitHub offers none here, as said above. The merge button and a direct push to `main` still work, and `live` still moves when the checks of `ci.yml` pass, since it does not ask `hadi-gate`. The run on `main` then turns red and says what went past, after the fact.
 - The owner's yes counts from the GitHub name in `.github/hadi-gate.json`, `muhamedbeda10-sudo`, written by hand on the pull request. For a cost or a changed calculation his yes in the conversation is enough, noted with `agree` in his own words.
-- **To go back a version** the check asks for no piece, no review and no yes, since Hadi 0.17.0. `git fetch origin`, a new branch named `claude/…` from `origin/main`, `node .github/hadi-gate.mjs back VERSION`, commit, `check`, push, a pull request, and `merge` when `calculation-and-server`, `pages` and `whole` are there and green on it. VERSION is a commit that ran on the server: `/api/health` on the site names the one that runs, and so does `NEXUS_VERSION` in the server's `.env`; `docker image ls nexus` there still has the one before it, beside the one that runs and any that did not start. Without the server, `git log --first-parent --oneline origin/main -- . ':!docs' ':!*.md' ':!.github'` lists the commits that changed the application, newest first. Not each of them ran: take the newest one below the broken one whose check `live` on GitHub is green, and not one that `main` went back from. When `back` leaves nothing to commit, that code is what `main` has already: take the next one, and pass over what `back` then says about a piece. The first version of the new Nexus on the server has none before it: its way back is the old Nexus, below. None of the new Nexus had run on the server on 24 December. “It is not here” in a shallow copy of the repository: `git fetch --unshallow origin`. The check takes any earlier commit of `main`, also one in between that never ran or whose checks were red, but not one that `main` went back from already. The code is as it was; the papers stay, so `system.md` may say a newer rule than the code follows until it is put right. The data does not go back with the code. When the broken version changed the tables, the older code meets the new ones, and that was not tried: try it on a copy first, or ask the owner about `scripts/restore.sh`, which loses what was recorded since.
-- **The check does not ask, whoever goes back does.** The owner is asked first, also while the site is broken, when going back takes back a permission, an agreed rule or a deletion they said yes to, when it would lose what people recorded, or when it goes further than the code that ran just before. Any other way back needs no word, also while other releases still wait for it.
+- **To go back a version** the check asks for no piece, no review and no yes, since Hadi 0.17.0. `git fetch origin`, a new branch named `claude/…` from `origin/main`, `node .github/hadi-gate.mjs back VERSION`, commit, `check`, push, a pull request, and `merge` when `calculation-and-server`, `pages` and `whole` are there and green on it. VERSION is a commit that ran on the server: `/api/health` on the site names the one that runs, and so does `NEXUS_VERSION` in the server's `.env`; `docker image ls nexus` there still has the one before it, beside the one that runs and any that did not start. Without the server, `git log --first-parent --oneline origin/main -- . ':!docs' ':!*.md' ':!.github'` lists the commits that changed the application, newest first. Not each of them ran: take the newest one below the broken one whose check `live` on GitHub is green, and not one that `main` went back from. When `back` leaves nothing to commit, that code is what `main` has already: take the next one, and pass over what `back` then says about a piece. The first version of the new Nexus on the server has none before it: its way back is the old Nexus, below. The first one of the new Nexus there is bf087cd, since 24 December 2026. “It is not here” in a shallow copy of the repository: `git fetch --unshallow origin`. The check takes any earlier commit of `main`, also one in between that never ran or whose checks were red, but not one that `main` went back from already. The code is as it was; the papers stay, so `system.md` may say a newer rule than the code follows until it is put right. The data does not go back with the code. When the broken version changed the tables, the older code meets the new ones, and that was not tried: try it on a copy first, or ask the owner about `scripts/restore.sh`, which loses what was recorded since.
+- **The check does not ask, whoever goes back does.** The owner is asked first, also while the site is broken, when going back takes back a permission, an agreed rule or a deletion they said yes to, when it would lose what people recorded, or when it goes further than the code that ran just before. Any other way back needs no word.
 - **Never to the old Nexus this way.** Its `ci.yml` has other checks and no `live`, so nothing would reach the server. Commits before 68461fa have no `live` either. The way back to the old one is `scripts/server/first-day.sh back`, and the owner is asked first.
 - **When the three checks did not run on a going back, or not to their end,** `merge` refuses and says how to go on: `merge NUMBER --unchecked "what is broken"`. It is for going back alone; one of the three that failed still holds it. Here it wins less than it seems: `live` moves only when the three have passed on `main`, so with GitHub Actions down nothing reaches the server this way either. Then the only quick way is the old Nexus, while it still stands, and the owner is asked. It is for a site that is broken while the checks of the branch are late, and the message to the owner says that it was used.
 - **Not the button “Revert” of GitHub:** its branch is called `revert-…`, where `ci.yml` does not run, so `merge` refuses it. `--unchecked` would let it through, but do not use it here: use `back`. The button also takes back the log and the agreed rules, and later GitHub may refuse it for a conflict in a file of the record.

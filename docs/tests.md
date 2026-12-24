@@ -155,8 +155,8 @@ P is the line in `product.md`.
 
 | What | Why | When |
 |---|---|---|
-| Anything on the plant's server: the clocks, the certificate, a restart, how fast it opens there | Nothing is installed before the owner's yes | On the first day, with the old Nexus still there to go back to |
-| The check `live` | The branch moved on 24 December, but the question to the site was passed over: the server does not follow it yet (`release.md`) | On the first day |
+| On the plant's server: a restart, and a release that comes by itself. The switch to the new Nexus, back to the old one and to the new one again was done there on 24 December | The new Nexus is there since that day only | With the next merge |
+| The check `live` | It passes over the question to the site until `NEXUS_DOMAIN` is set (`release.md`) | When the owner has set it |
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
 | A14, A43, A47, A48, A49, I06, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |
