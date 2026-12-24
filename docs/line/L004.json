@@ -1,0 +1,44 @@
+{
+  "piece": "L004",
+  "name": "Today, Orders, Buying and suppliers",
+  "way": "existing",
+  "fault": "none",
+  "opened": "2026-12-24T14:22:56.714Z",
+  "log": [
+    {
+      "at": "2026-12-24T14:23:01.299Z",
+      "do": "skip",
+      "station": 1,
+      "why": "Done before this piece was opened, on 24 December 2026, and shown to the owner on one page with the plan: docs/product.md"
+    },
+    {
+      "at": "2026-12-24T14:23:01.346Z",
+      "do": "skip",
+      "station": 2,
+      "why": "Done before this piece was opened, on 24 December 2026, and shown to the owner on one page with the plan: docs/product.md P021 to P037"
+    },
+    {
+      "at": "2026-12-24T14:23:01.397Z",
+      "do": "skip",
+      "station": 3,
+      "why": "Done before this piece was opened, on 24 December 2026, and shown to the owner on one page with the plan: docs/old-functions.md and docs/asks.md"
+    },
+    {
+      "at": "2026-12-24T14:23:01.447Z",
+      "do": "skip",
+      "station": 4,
+      "why": "Done before this piece was opened, on 24 December 2026, and shown to the owner on one page with the plan: docs/design.md and docs/shots/plan-2"
+    },
+    {
+      "at": "2026-12-24T14:23:01.500Z",
+      "do": "skip",
+      "station": 5,
+      "why": "Done before this piece was opened, on 24 December 2026, and shown to the owner on one page with the plan: docs/system.md R020 to R033, D011 to D016"
+    },
+    {
+      "at": "2026-12-24T14:23:04.293Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}
