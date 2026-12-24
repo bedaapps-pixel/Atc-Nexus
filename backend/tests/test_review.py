@@ -103,6 +103,7 @@ def test_t045_a_name_is_one_name_in_large_and_small_letters():
 @pytest.mark.django_db(transaction=True)
 def test_t048_two_at_the_very_same_moment():
     """K033: not one after the other, but in two connections at once."""
+    Site.objects.get_or_create(pk=1)  # a test of this kind that ran before empties the tables
     a, b = person("a"), person("b")
     first = publish(a)
     publish(a, more(9))

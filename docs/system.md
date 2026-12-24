@@ -140,6 +140,7 @@ flowchart LR
 flowchart TB
   pages["frontend/src: pages, panel, words"] -- "/api/…" --> web["web: signed in, may they, the plan still the same, errors, tries"]
   web --> views["views: is the input right; upload, publish, go back, drop"]
+  web --> notes["notes: why an order did not start, which message was copied"]
   views --> excel["excel: the file"]
   views --> store["store: writes the results, reads what a page shows"]
   views -- "are the steps there" --> steps["steps: what each order waits for: writes it, counts it for every page"]
@@ -153,6 +154,7 @@ flowchart TB
   store --> calc
   views -- "reads the heads of the files" --> calc
   excel -- "words of the rules" --> calc
+  notes --> db
   store --> db[("tables: models")]
   views -- "upload, pointer to the plan in use" --> db
   jobs -- "states, clean-up" --> db
@@ -178,7 +180,7 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel file
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/, words.ts, api.ts (everything that is asked of the server)
 frontend/vendor/     hadi-ui, as it was taken in
@@ -365,7 +367,7 @@ erDiagram
   }
 ```
 
-`Idle` keeps what is in stock and no open order asks for in that unit. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these three ties, so that the version before this one, which does not know the tables, can still delete a plan. The clean-up takes away what it leaves behind. New columns have their default in the database, so that it can still write a plan. `Note` belongs to no batch and is never deleted; there is one for each kind and order or supplier. Nothing writes one yet (T057).
+`Idle` keeps what is in stock and no open order asks for in that unit. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these three ties, so that the version before this one, which does not know the tables, can still delete a plan. The clean-up takes away what it leaves behind. New columns have their default in the database, so that it can still write a plan. `Note` belongs to no batch and is never deleted; there is one for each kind and order or supplier. `planning/notes.py` writes them (T057): `choice` is `waits`, `started`, `postponed`, `not_needed`, `other` or `back`, and `back` means that the reason was taken back. `about` of a message is the key of who answers, as in `Wait`: `supplier:…`, or `po:…` and `transfer:…` where the file names no supplier.
 
 **From the waits to a page.** Every page counts with `answers(batch, months)` in `planning/steps.py`: for each key who waits, whom it frees, which deliveries are to be asked about and for which of them somebody waits. Each late delivery that counts is in it, also when nobody waits for it, when its material has a fault, or when no order asks for it (R027).
 
@@ -471,7 +473,7 @@ Why the ties are so:
 | What goes wrong | What stops it here |
 |---|---|
 | Decimals drift | D005 |
-| Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file. Accounts made on the server do not stand there |
+| Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file, wrote a reason or copied a message (each with what stood there before). Accounts made on the server do not stand there |
 | The same files twice | The same files for the same day as the plan in use are known by their content and refused. With a later day they are a new plan, with an earlier one they are refused as all files are (p5). A wrong day is put right by using a kept plan again whose day is not after the right one, then sending the files with the right day, and the classification with them when that plan has another one: the page says so until the next plan is published. When that plan was made from the same files for the right day, using it again is all |
 | Two people publish | A lock, the revision, and one upload at a time |
 | Two people write a reason to one order (piece 2) | Each writes against the version they read; the second is shown the first one's |
