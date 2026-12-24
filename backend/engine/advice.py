@@ -34,7 +34,8 @@ class Action(StrEnum):
 @dataclass(slots=True)
 class Advice:
     conditions: list[Condition]
-    actions: list[tuple[Action, Decimal | None]]  # None: there is no quantity to act on
+    # 0: nothing of it is needed, and it is worth a question all the same. None, only to check: there is no quantity.
+    actions: list[tuple[Action, Decimal | None]]
     short_from: date | None
     lowest: Decimal | None
     waiting: int
@@ -79,7 +80,7 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal |
     if disputed or unread:
         actions.append((Action.CHECK, None))
     if credit > 0:  # every overdue delivery is asked about, also one that no order needs yet (page 14)
-        actions.append((Action.CONFIRM, used or None))
+        actions.append((Action.CONFIRM, used))
     if not disputed:  # no order to buy or to hurry on figures that do not agree (C43)
         if advance > 0:
             actions.append((Action.ADVANCE, advance))
@@ -87,7 +88,7 @@ def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal |
             actions.append((Action.BUY, buy))
     if freed and (buy > 0 or advance > 0 or used > 0):
         # What of it would cover the lowest month (page 14). It is worth a look also when nothing is below zero.
-        actions.append((Action.HOLD, min(-lowest, freed) if lowest < 0 else None))
+        actions.append((Action.HOLD, min(max(ZERO, -lowest), freed)))
     return Advice(conditions or [Condition.ENOUGH], actions, short_from, lowest, waiting, disputed, months)
 
 

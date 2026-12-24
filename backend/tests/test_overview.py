@@ -35,7 +35,7 @@ def critical(c, **what):
 
 
 def late(c, **what):
-    return [(x["supplier"], x["lines"], x["oldest"], x["orders"]) for x in asked(c, **what)["suppliers"]["rows"]]
+    return [(x["supplier"], x["lines"], x["oldest"], x["ordersForLate"]) for x in asked(c, **what)["suppliers"]["rows"]]
 
 
 # ------------------------------------------------------------ the examples of the book
@@ -155,6 +155,7 @@ def test_c43_verify_supply_withholds_buying_and_bringing_forward_p14(c):
     assert [(x["code"], x["actions"]) for x in said["critical"]["rows"]] == [
         ("RM-01", [{"kind": "verify", "qty": None}]),
         ("RM-02", [{"kind": "verify", "qty": None}]),
+        ("GONE", [{"kind": "data", "qty": None}]),
     ]
 
 
@@ -295,7 +296,7 @@ def test_t056_one_month_shows_the_materials_of_the_next_two_as_well_p17(c):
     assert (one["orders"], one["pairs"], one["critical"]["count"]) == (
         {"all": 1, "ready": 0, "short": 1, "unconfirmed": 0}, NONE | {"purchase": 2, "late": 1}, 3,
     )  # fmt: skip
-    assert one["suppliers"]["rows"][0]["orders"] == 1  # as the materials
+    assert one["suppliers"]["rows"][0]["ordersForLate"] == 1  # as the materials
     assert three["orders"]["all"] == 3 and all(one[k] == three[k] for k in ("pairs", "critical", "suppliers"))
     two, all_of_them = asked(c, months=2), asked(c)
     assert len(two["months"]["materials"]) == 2 and two["critical"]["count"] == 2
@@ -408,24 +409,23 @@ def test_c5_many_made_up_plans_agree_with_the_lists_that_each_figure_opens(c):
         lots = Receipt.objects.filter(batch=batch, overdue=True, counted=True)
         assert said["pairs"]["late"] == len(set(lots.values_list("code", "uom"))), seed
 
-        # Material Explorer by code. Who waits there is affected here, unless a fault or a difference makes them wait.
+        # Material Explorer by code: the same number of affected orders, also with a fault or two totals that differ (R035).
         for x in said["critical"]["rows"]:
             m = materials[x["code"], x["uom"]]
-            assert x["n"] == m["n"] and x["actions"] and x["orders"] <= m["waiting"], (seed, x)
-            if (x["code"], x["uom"]) not in verify:
-                assert x["orders"] == m["waiting"], (seed, x)
-                told = {NAMED[a["kind"]]: a["qty"] or 0 for a in m["actions"] if a["kind"] != "check"}
-                # One late delivery that no order needs yet is among them, with 0 (p18).
-                assert {a["kind"]: round(a["qty"], 9) for a in x["actions"]} == {
-                    k: round(q, 9) for k, q in told.items()
-                }, (seed, x)
-            else:
-                assert not {"purchase", "expedite"} & {a["kind"] for a in x["actions"]}, (seed, x)
+            assert x["n"] == m["n"] and (x["orders"], x["first"]) == (m["waiting"], m["first"]), (seed, x)
+            told = {NAMED[a["kind"]]: a["qty"] for a in m["actions"] if a["kind"] != "check"}
+            does = {a["kind"]: a["qty"] for a in x["actions"]}
+            # With a fault a late delivery is named here too, and how much of it is needed is not known.
+            assert {k: q for k, q in does.items() if q is not None} == told and does, (seed, x)
+            if (x["code"], x["uom"]) in verify:
+                assert "verify" in does and not {"purchase", "expedite"} & does.keys(), (seed, x)
             seen["critical"] += 1
 
         # Procurement by supplier: who has a late line, how many, and who waits for one of them.
         wide_rows = asked(c, "orders", months=wide)["rows"]
-        assert [(x["key"], x["lines"], x["oldest"], x["origin"], x["orders"]) for x in said["suppliers"]["rows"]] == [
+        assert [
+            (x["key"], x["lines"], x["oldest"], x["origin"], x["ordersForLate"]) for x in said["suppliers"]["rows"]
+        ] == [
             (
                 x["key"],
                 x["dates"],

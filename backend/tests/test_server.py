@@ -10,11 +10,13 @@ import openpyxl
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
+from django.db import DatabaseError, connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from planning import jobs, store
-from planning.models import Batch, Event, Need, SignInTry, Site, User
+from planning.models import BATCH_TABLES, STEP_TABLES, Batch, Event, Need, Order, SignInTry, Site, User
 from tests.make import fixture, order_row, receipt_row, stock_row
 
 pytestmark = pytest.mark.django_db
@@ -309,8 +311,9 @@ def test_t036_what_is_not_known_is_not_zero():
     assert d["months"][0]["demand"] is None and d["lowest"] is None
     r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="")
     cells = [x.value for x in openpyxl.load_workbook(io.BytesIO(r.content))["Data"][2]]
-    # Need and balance of six months; need, shortage and closing balance of the period; who waits, and what is older.
-    assert cells.count("unknown") == 17
+    # Need and balance of six months; need, shortage and closing balance of the period; who waits, and what is older;
+    # and how much of it is to be bought, brought forward, taken from late deliveries or from a hold.
+    assert cells.count("unknown") == 21
 
     row, d = one(c, fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), 9, uom="PC")]))
     assert [d["needs"][0][k] for k in ("qty", "fromStock", "fromOverdue", "fromDated", "uncovered", "gapAtStart")] == [
@@ -520,6 +523,49 @@ def test_t018_the_excel_file_and_the_page_use_the_same_words():
     words = (Path(__file__).parents[2] / "frontend/src/words.ts").read_text(encoding="utf-8")
     for said in (*CONDITIONS.values(), *NAMES.values()):
         assert f'"{said}"' in words, said
+
+
+def asked_to_count(do) -> list[str]:
+    """The questions for new statistics while this is done. None of them inside a transaction of `jobs`, where the
+    tables would stay taken for as long as it lasts."""
+    with CaptureQueriesContext(connection) as q:
+        do()
+    asked, deep = [], 0
+    for text in (str(x["sql"]) for x in q):
+        deep += text.startswith("SAVEPOINT") - text.startswith("RELEASE SAVEPOINT")
+        if text.startswith("ANALYZE"):
+            assert deep == 0, text
+            asked.append(text)
+    return asked
+
+
+def test_the_database_looks_at_a_plan_as_soon_as_it_is_written(monkeypatch):
+    """Until it does, a page of a large plan takes a minute and a half in place of half a second."""
+    c = person()
+    send(c)
+    (asked,) = asked_to_count(work)
+    assert all(f'"{t._meta.db_table}"' in asked for t in BATCH_TABLES)
+    batch = Batch.objects.get()
+    post(c, f"/api/uploads/{batch.pk}/publish", revision=0)
+    Batch.objects.update(rules=0)
+    (asked,) = asked_to_count(jobs.fill_steps)
+    assert all(f'"{t._meta.db_table}"' in asked for t in (*STEP_TABLES, Order))
+    assert asked_to_count(jobs.fill_steps) == []
+    send(c, fixture() | {"stock": b"no file"})
+    assert asked_to_count(work) == [] and Batch.objects.latest("pk").state == "refused"
+
+
+def test_a_plan_stays_ready_when_the_database_goes_away_before_it_has_looked(monkeypatch):
+    c = person()
+    send(c)
+
+    def away(_):
+        raise DatabaseError("gone")
+
+    monkeypatch.setattr(jobs.bulk, "count", away)
+    with pytest.raises(DatabaseError):  # the worker tries its connection again
+        work()
+    assert Batch.objects.get().state == "ready"
 
 
 def test_t023_the_worker_takes_an_upload_up_again_after_an_outage(monkeypatch):
@@ -756,7 +802,7 @@ def test_t037_each_column_of_the_excel_file_holds_its_own_figure():
         and y["Exceptions"] == "Data Issue"
     )
     z = by_code["RM-02"]
-    assert (z["State"], z["Orders Affected"], z["Purchase Required"], z["Oldest Was Due"]) == ("Enough", 0, None, None)
+    assert (z["State"], z["Orders Affected"], z["Purchase Required"], z["Oldest Was Due"]) == ("Enough", 0, 0, None)
     assert notes["Shown"] == "Runs short" and notes["Snapshot date"] == "01 Dec 2026" and notes["Rows"] == "3"
     assert notes["Period"] == "Dec 2026 to May 2027" and notes["Plan revision"] == "1"
 

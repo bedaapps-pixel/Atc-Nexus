@@ -1,5 +1,6 @@
 /** The words of Overview (p17): what its cards count, its chart and its two lists. The states are those of words/orders, the actions those of words/buying. */
 import type { Action, Origin } from "../api/buying";
+import type { ToDo } from "../api/materials";
 import type { Tone } from "../words";
 
 /** The periods of page 17: the month of the files, three months, six months. */
@@ -37,15 +38,19 @@ export const CHART = {
 export const CRITICAL = {
   label: "Critical materials",
   order: "most affected orders first, then the earliest need",
-  means: "An order is affected when it lacks some of the material, gets some of it after its Start, or counts on a late delivery of it.",
+  means: "An order is affected when it lacks some of the material, gets some of it after its Start, counts on a late delivery of it, or when its data has to be put right first.",
   empty: "No order lacks a material or waits for one",
   differ: "The two totals differ",
+  fault: "Put its data right first",
 };
 export const OVERDUE = {
   label: "Overdue suppliers",
   order: "most late lines first, then the oldest",
   empty: "No delivery is late",
   all: "Open every late delivery",
+  /** The head of the number, and its name for a screen reader. Procurement counts beside them who only wants an earlier day. */
+  wait: "Orders wait for them",
+  waitFor: (name: string) => `Orders that wait for the late lines of ${name}: `,
 };
 /** Where a supplier is: said plainly, also when the file does not say it (p17). */
 export const FROM: Record<Origin, (country: string) => string> = {
@@ -54,5 +59,5 @@ export const FROM: Record<Origin, (country: string) => string> = {
   unknown: () => "Unknown: no country in the file",
 };
 /** Which of several actions stands in full beside a material: as on Material Explorer, and one with nothing to do now stands last. */
-export const FIRST: Action[] = ["verify", "late", "expedite", "purchase", "hold"];
-export const TONE: Record<Action, Tone> = { verify: "unknown", late: "warning", expedite: "info", purchase: "danger", hold: "neutral" };
+export const FIRST: ToDo[] = ["data", "verify", "late", "expedite", "purchase", "hold"];
+export const TONE: Record<ToDo, Tone> = { data: "unknown", verify: "unknown", late: "warning", expedite: "info", purchase: "danger", hold: "neutral" };

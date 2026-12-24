@@ -417,7 +417,12 @@ export class Plant {
     const waiting = this.in(months).filter((o) => o.waits.some((w) => w.key === key));
     const free = waiting.filter((o) => o.row.alone === key);
     const first = waiting.map((o) => o.row.start).filter((s) => s !== null).sort()[0] ?? null;
-    return { waiting, orders: waiting.length, throughParts: waiting.filter((o) => o.waits.filter((w) => w.key === key).every((w) => w.via !== o.row.ref)).length, frees: free.length, first };
+    return { waiting, orders: waiting.length, throughParts: waiting.filter((o) => o.waits.filter((w) => w.key === key).every((w) => w.via !== o.row.ref)).length, ordersForLate: waiting.filter((o) => o.waits.some((w) => w.key === key && w.kind === "confirm")).length, frees: free.length, first };
+  }
+  /** Whom a material affects with a component of their own, each order once: one number on every page (R035). */
+  private affected(m: Material, months: number) {
+    const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && w.material === m));
+    return { orders: own.length, first: own.map((o) => o.row.start!).sort()[0] ?? null };
   }
   /** What orders wait for of a delivery. A part and the order above it wait for the same quantity, which counts once. */
   private needed(d: Brought, months: number) {
@@ -441,10 +446,10 @@ export class Plant {
       const s = SUPPLIERS[of[0]!.material.supplier]!;
       const asked = of.filter((d) => this.kindOf(d, months) !== "other");
       const mark = this.notes.get(key);
-      const { orders, throughParts, frees, first } = this.asked(key, months);
+      const { orders, ordersForLate, throughParts, frees, first } = this.asked(key, months);
       return {
         key, supplier: nameOf(of[0]!), country: s.country, origin: s.origin, dates: count("still", "date"), still: count("still"), earlier: count("earlier"), others: count("other"),
-        oldest: Math.max(...of.map(lateBy)) || null, orders, throughParts, frees, first, copied: mark ? { at: mark.at, by: mark.by, version: mark.version } : null,
+        oldest: Math.max(...of.map(lateBy)) || null, orders, ordersForLate, throughParts, frees, first, copied: mark ? { at: mark.at, by: mark.by, version: mark.version } : null,
         pos: [...new Set(asked.map((d) => d.po).filter(Boolean))], materials: [...new Set(asked.map((d) => d.material))].map(({ code, uom, name }) => ({ code, uom, name })),
       };
     });
@@ -456,11 +461,7 @@ export class Plant {
     const count = (rows: ActionRow[]): Counted => ({ rows: rows.length, pairs: new Set(rows.map((r) => `${r.code}|${r.uom}`)).size });
     const each = Object.keys(ACTIONS).map((action) => [action, count(actions.filter((r) => r.action === action))]);
     // For By Material: each order once, whatever it waits for of the material (T063).
-    const pairs = [...new Set(actions.map((r) => r.code))].map(find).map((m) => {
-      const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && w.material === m));
-      const known = !m.fault || differs(m);
-      return { n: m.code === "PW-0001" ? null : m.n, code: m.code, uom: m.uom, name: m.name, orders: known ? own.length : null, first: known ? (own.map((o) => o.row.start!).sort()[0] ?? null) : null };
-    });
+    const pairs = [...new Set(actions.map((r) => r.code))].map(find).map((m) => ({ n: m.code === "PW-0001" ? null : m.n, code: m.code, uom: m.uom, name: m.name, ...this.affected(m, months) }));
     const materials = pairs.sort((a, b) => (b.orders ?? 0) - (a.orders ?? 0) || day(a.first).localeCompare(day(b.first)) || a.code.localeCompare(b.code));
     return { actions, materials, counts: { ...(Object.fromEntries(each) as Record<Action, Counted>), all: count(actions) }, calls: suppliers };
   }
@@ -574,23 +575,22 @@ export class Plant {
     const readiness = [...groups.values()].sort((a, b) => Number(!a.group) - Number(!b.group) || a.group.localeCompare(b.group) || STATES.indexOf(a.state) - STATES.indexOf(b.state));
     const count = (state: State) => rows.filter((r) => r.status === state).length;
 
-    // What an order waits for with a component of its own.
-    const own = this.in(wide).flatMap((o) => o.waits.filter((w) => w.via === o.row.ref).map((w) => ({ ...w, ref: o.row.ref, start: o.row.start })));
-    /** All the rows of one material under one action: their quantities together. */
-    const todo = (m: Material) => (Object.keys(ACTIONS) as Action[]).flatMap((kind) => {
-      const of = all.filter((r) => r.n === m.n && r.action === kind);
-      return of.length ? [{ kind, qty: kind === "verify" ? null : round(of.reduce((sum, r) => sum + (r.qty ?? 0), 0)) }] : [];
-    });
+    /** All the rows of one material under one action: their quantities together. Of one with a fault none is known. */
+    const todo = (m: Material): Critical["actions"] => {
+      const fault = !!m.fault && !differs(m);
+      const kinds = (Object.keys(ACTIONS) as Action[]).flatMap((kind) => {
+        const of = all.filter((r) => r.n === m.n && r.action === kind);
+        return of.length ? [{ kind, qty: fault || kind === "verify" ? null : round(of.reduce((sum, r) => sum + (r.qty ?? 0), 0)) }] : [];
+      });
+      return fault ? [...kinds, { kind: "data", qty: null }] : kinds;
+    };
     const late = all.filter((r) => r.action === "late" && (r.n === null || r.qty === null));
     const critical = MATERIALS.flatMap((m): Critical[] => {
-      const affected = own.filter((w) => w.material === m && (w.kind !== "check" || differs(m)));
-      const first = affected.map((w) => w.start).filter((s) => s !== null).sort()[0];
-      if (!first) return [];
-      return [{ n: m.n, code: m.code, uom: m.uom, name: m.name, actions: todo(m), orders: new Set(affected.map((w) => w.ref)).size, first }];
+      const { orders, first } = this.affected(m, wide);
+      return first ? [{ n: m.n, code: m.code, uom: m.uom, name: m.name, actions: todo(m), orders, first }] : [];
     }).sort((a, b) => b.orders - a.orders || a.first.localeCompare(b.first) || a.code.localeCompare(b.code));
     const suppliers = calls.filter((c) => c.dates).map((c): LateSupplier => ({
-      key: c.key, supplier: c.supplier, country: c.country, origin: c.origin, lines: c.dates, oldest: c.oldest!,
-      orders: this.in(wide).filter((o) => o.waits.some((w) => w.key === c.key && w.kind === "confirm")).length,
+      key: c.key, supplier: c.supplier, country: c.country, origin: c.origin, lines: c.dates, oldest: c.oldest!, ordersForLate: c.ordersForLate,
     }));
     return {
       revision, cutoff: CUTOFF, months: { orders: monthsFrom(months), materials: monthsFrom(wide) },

@@ -125,6 +125,7 @@ class Answer:
     material_n: int | None = None  # what has to be bought or checked
     orders: dict[int, date | None] = field(default_factory=dict)  # who waits for it, and the Start of each
     own: set[int] = field(default_factory=set)  # those of them that wait with a component of their own, not of a part
+    unsure: set[int] = field(default_factory=set)  # those that count on a late delivery without a confirmed date (C24)
     frees: set[int] = field(default_factory=set)  # those of them that nothing else holds (R024)
     deliveries: set[int] = field(default_factory=set)  # to ask about: every late one, and those to bring forward (R027)
     waited: set[int] = field(default_factory=set)  # those of them that orders wait for
@@ -161,6 +162,8 @@ def answers(batch: Batch, months: int) -> dict[str, Answer]:
         a.orders[order] = start
         if via == order:
             a.own.add(order)
+        if kind == Kind.CONFIRM:
+            a.unsure.add(order)
         if only == key:
             a.frees.add(order)
         if receipt is None:

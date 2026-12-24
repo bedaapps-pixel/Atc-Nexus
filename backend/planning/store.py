@@ -236,6 +236,8 @@ class Line:
 
     @property
     def waiting(self) -> int | None:
+        """The orders it affects, each once: the one number of every page (R035). Some of it is missing, comes after the
+        Start or has no confirmed day, or it cannot be judged: it has a fault, or its two totals differ."""
         return None if self.blind else self.advice.waiting
 
     @property
@@ -276,6 +278,11 @@ def lines(batch_id: int, months: int) -> tuple[Line, ...]:
         )
     out.sort(key=lambda x: (x.advice.short_from or date.max, -x.advice.waiting, x.code, x.uom))
     return tuple(out)
+
+
+def by_affected(orders: int | None, first: date | None, code: str, uom: str) -> tuple:
+    """R035: what affects the most orders first, then the earliest need, then the code."""
+    return (-(orders or 0), first or date.max, code, uom)
 
 
 def _by_month(of: Iterable[tuple[date, Decimal, Any]], firsts: list[date]) -> list[Decimal]:
@@ -381,7 +388,7 @@ def to_do(x: Line, late: bool) -> dict[str, Decimal | None]:
     out = {}
     for action, name in DO.items():
         if action in done:
-            out[name] = done[action] or ZERO
+            out[name] = done[action]
         elif action == Action.CONFIRM and late:
             out[name] = None if x.fault else ZERO
     if x.advice.disputed:
@@ -395,7 +402,7 @@ def shortages(batch_id: int, months: int) -> dict[str, Any]:
     """One row for each code and unit, over the whole period (p18): what affects the most orders first, then the
     earliest need (R035). What a page filters by group or SEC item are the rows: `asks` names the orders that ask, by
     their place in the list of all. No quantity follows a filter."""
-    rows = sorted(lines(batch_id, months), key=lambda x: (-(x.waiting or 0), x.first or date.max, x.code, x.uom))
+    rows = sorted(lines(batch_id, months), key=lambda x: by_affected(x.waiting, x.first, x.code, x.uom))
     asked = _asked(batch_id, next_month(rows[0].advice.months[-1].first)) if rows else {}
     asks = {pair: i for i, pair in enumerate(sorted({pair for of in asked.values() for pair in of}))}
     since = late_since(batch_id)

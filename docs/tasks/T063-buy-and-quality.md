@@ -35,7 +35,7 @@ None.
 ## Built
 The view By Material in `BuyingView.tsx` and `BuyPanel.tsx`; `BuyTab.tsx` and `QualityTab.tsx` are gone.
 
-- **The orders a material affects come from the server** (`materials` in `/api/buying`): each order once, though several of its rows may speak of it, so the page cannot add them up. A material with a fault says “Whom it affects is not known”.
+- **The orders a material affects come from the server** (`materials` in `/api/buying`): each order once, though several of its rows may speak of it, so the page cannot add them up. One of which no order line can be read says “Whom it affects is not known”; any other with a fault has its number.
 - The sentence of a hold and of two totals stands in the heading here, and in the row itself in By Supplier.
 - The panel holds everything about the material, whatever is filtered: verify, purchase, deliveries to ask about, hold. The row that was pressed says where it begins. A quantity on hold is named beside the purchase and never taken off.
 - A code leads to this panel, and from there to Material Explorer and Material Plan.

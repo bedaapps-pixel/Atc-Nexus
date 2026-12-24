@@ -19,8 +19,8 @@ Forty late deliveries are a few calls, and one material can need more than one a
 - `supplier` is “Unassigned” for a purchase, null for a hold and for totals to verify. `origin`: `local`, `import`, `unknown` (R031).
 - `hold`: `{held, adds, month, short, relief, rest}`: the month that ends lowest, the deficit at its end, relief = the smaller of deficit and what a release adds, what stays missing. `check`: `{deliveries, stockReport, difference, orders, receipts}`.
 - `counts`: for each action and for `all`, `{rows, pairs}`. A pair is a code in a unit; Overview counts pairs (T056).
-- `materials`: each code and unit that has a row, `{n, code, uom, name, orders, first}`: the orders it affects, each once, the most first, then the earliest need (R035; added with T063). `orders` is null where a fault hides them.
-- `calls`: one entry for each supplier with a late delivery or one to expedite: late lines, the oldest, more than 60 days late, to expedite, orders that wait, orders its answer would free, the mark of T057. Most late lines first, then the oldest (R036).
+- `materials`: each code and unit that has a row, `{n, code, uom, name, orders, first}`: the orders it affects, each once, the most first, then the earliest need (R035; added with T063). `orders` is null only where no order line that asks for it can be read.
+- `calls`: one entry for each supplier with a late delivery or one to expedite: late lines, the oldest, more than 60 days late, to expedite, orders that wait for any answer of his (`orders`), those of them that wait for a late line (`ordersForLate`, the number of Overview), orders its answer would free, the mark of T057. Most late lines first, then the oldest (R036).
 
 `GET /api/buying/supplier?key=&revision=&months=` → `{message, deliveries: […], orders: […]}`: each delivery with transfer, row, open and needed quantity, the day it was due, the day it can be used, the day to ask for, days earlier or days overdue, and the orders it goes to with the quantity of each.
 `GET /api/buying/material/N?revision=&months=` → `{request, qty, by, held, orders: […]}`.

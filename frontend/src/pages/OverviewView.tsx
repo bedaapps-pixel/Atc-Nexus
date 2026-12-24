@@ -13,6 +13,7 @@ import { DAYS, MATERIALS, ORDERS, type Tone } from "../words";
 import { ACTIONS, SUPPLIERS } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
 import { CHART, COVERS, CRITICAL, FIRST, FROM, HEADS, OF_MATERIALS, OF_ORDERS, OVERDUE, span, SPANS, TONE } from "../words/overview";
+import { TO_DO } from "../words/shortages";
 
 /** In the address: the orders without a product group. */
 const NO_GROUP = "-";
@@ -245,13 +246,13 @@ function Suppliers({ of }: { of: Overview }) {
       {!count ? (
         <Empty title={OVERDUE.empty} />
       ) : (
-        <Ranked of={id} heads={[["Supplier"], ["Late lines", "number"], ["Oldest", "number"], ["Orders wait", "number"]]}>
+        <Ranked of={id} heads={[["Supplier"], ["Late lines", "number"], ["Oldest", "number"], [OVERDUE.wait, "number"]]}>
           {rows.map((s) => (
             <tr key={s.key}>
               <th scope="row"><To href={to.procurement({ action: "late", months, open: s.key })} or={name(s)}>{name(s)}</To><small>{FROM[s.origin](s.country)}</small></th>
               <td data-kind="number"><b>{format.number(s.lines)}</b></td>
               <td data-kind="number">{format.count(s.oldest, DAYS)}</td>
-              <td data-kind="number">{s.orders ? <To href={to.orders({ months, held: s.key, kind: "confirm" })} or={format.number(s.orders)}><span className="hd-sr">Orders that wait for {name(s)}: </span>{format.number(s.orders)}</To> : 0}</td>
+              <td data-kind="number">{s.ordersForLate ? <To href={to.orders({ months, held: s.key, kind: "confirm" })} or={format.number(s.ordersForLate)}><span className="hd-sr">{OVERDUE.waitFor(name(s))}</span>{format.number(s.ordersForLate)}</To> : 0}</td>
             </tr>
           ))}
         </Ranked>
@@ -302,14 +303,14 @@ function Materials({ of, all, onAll }: { of: Overview; all: boolean; onAll: (on:
 function ToDo({ of }: { of: Critical }) {
   const [first, ...more] = of.actions.toSorted((a, b) => Number(a.qty === 0) - Number(b.qty === 0) || FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));
   if (!first) return null;
-  const names = more.map((a) => ACTIONS[a.kind].label).join(", ");
+  const names = more.map((a) => TO_DO[a.kind].label).join(", ");
   return (
     <>
       <span className="nx-actions">
-        <Badge tone={TONE[first.kind]}>{ACTIONS[first.kind].label}</Badge>
+        <Badge tone={TONE[first.kind]}>{TO_DO[first.kind].label}</Badge>
         {more.length > 0 && <span className="nx-more hd-note" title={names}><span aria-hidden>+{more.length}</span><span className="hd-sr">and {names}</span></span>}
       </span>
-      <small>{first.qty === null ? CRITICAL.differ : `${inList(first.qty)} ${of.uom}`}</small>
+      <small>{first.qty === null ? (first.kind === "data" ? CRITICAL.fault : CRITICAL.differ) : `${inList(first.qty)} ${of.uom}`}</small>
     </>
   );
 }

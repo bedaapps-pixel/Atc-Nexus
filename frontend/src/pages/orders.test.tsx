@@ -119,7 +119,7 @@ describe("a link from another page opens exactly its rows", () => {
     ["Uncovered Shortage", to.orders({ view: "short", months: 6 }), overview.orders.short],
     ["waiting for a date", to.orders({ view: "data", unconfirmed: true, months: 6 }), overview.orders.unconfirmed],
     ...overview.readiness.map((r): [string, string, number] => [`${r.state} of ${r.group || "no group"}`, to.orders({ view: r.state, group: r.group || "-", months: 6 }), r.orders]),
-    ...overview.suppliers.rows.map((s): [string, string, number] => [`beside ${s.key} on Overview`, to.orders({ held: s.key, kind: "confirm", months: 6 }), s.orders]),
+    ...overview.suppliers.rows.map((s): [string, string, number] => [`beside ${s.key} on Overview`, to.orders({ held: s.key, kind: "confirm", months: 6 }), s.ordersForLate]),
     ...buying.calls.flatMap((c): [string, string, number][] => [
       [`beside ${c.key} in Procurement`, to.orders({ held: c.key, months: 6 }), c.orders],
       [`freed by ${c.key}`, to.orders({ held: c.key, alone: true, months: 6 }), c.frees],

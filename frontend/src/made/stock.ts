@@ -116,10 +116,10 @@ export class Stockroom {
     if (differs(m) || blind) conditions.push("check");
     const actions: Action[] = [
       ...(m.fault || blind ? [{ kind: "check" as const, qty: null }] : []),
-      ...(known && late ? [{ kind: "confirm" as const, qty: used || null }] : []),
+      ...(known && late ? [{ kind: "confirm" as const, qty: used }] : []),
       ...(slow ? [{ kind: "advance" as const, qty: slow }] : []),
       ...(buy ? [{ kind: "buy" as const, qty: buy }] : []),
-      ...(known && m.held && (buy || slow || used) ? [{ kind: "hold" as const, qty: lowest! < 0 ? Math.min(m.held, -lowest!) : null }] : []),
+      ...(known && m.held && (buy || slow || used) ? [{ kind: "hold" as const, qty: Math.min(m.held, Math.max(0, -lowest!)) }] : []),
     ];
     const said = blind ? lines.map((l) => ({ ...l, opening: l === lines[0] ? opening : null, demand: null, fromStock: null, gap: null, closing: null, hangs: false })) : lines;
     const lined = needs.map(({ line }): NeedLine => {
@@ -173,7 +173,7 @@ export class Stockroom {
 function toDo(row: MaterialRow, m: Material, late: boolean): ShortageRow["actions"] {
   const qty = (kind: Action["kind"]) => row.actions.find((a) => a.kind === kind)?.qty;
   const fault = m.fault && !differs(m);
-  const all = { purchase: qty("buy"), expedite: qty("advance"), late: qty("confirm") ?? (late ? (fault ? null : 0) : undefined), hold: qty("hold") === null ? 0 : qty("hold") };
+  const all = { purchase: qty("buy"), expedite: qty("advance"), late: qty("confirm") ?? (late ? (fault ? null : 0) : undefined), hold: qty("hold") };
   return [
     ...(["purchase", "expedite", "late", "hold"] as const).flatMap((kind) => ((q) => (q === undefined ? [] : [{ kind, qty: q }]))(all[kind])),
     ...(differs(m) ? [{ kind: "verify" as const, qty: null }] : []),

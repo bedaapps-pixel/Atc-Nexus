@@ -7,7 +7,7 @@ import { useAct, useAnswer } from "../hooks";
 import { Code, CopyText, To, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, ORDERS } from "../words";
-import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS } from "../words/buying";
+import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS } from "../words/buying";
 
 export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
   months: number;
@@ -36,7 +36,7 @@ export function SupplierPanel({ call, plan, months, mayPublish, onStop, onClose,
     <SidePanel title={call.supplier} sub={from(call)} onClose={onClose} panelKey={call.key}>
       <p>
         {call.dates ? <><b>{format.count(call.dates, LATE_LINES)}</b>, the oldest {format.count(call.oldest!, DAYS)}. </> : "Nothing is late. "}
-        {call.orders ? <span title={COUNTS.wait}>{format.count(call.orders, ORDERS)} {call.orders === 1 ? "waits" : "wait"} for this supplier{call.frees ? `; ${call.frees} of them for nothing else` : ""}.</span> : "No order waits for this supplier now."}
+        <span title={COUNTS.wait}>{WAITS(call.orders, call.ordersForLate, format.count(call.orders, ORDERS))}{call.frees > 0 && `; ${call.frees} can start after its answer`}.</span>
       </p>
       {error && !busy ? (
         <Failed title="The supplier could not be read" onRetry={again}>{error.message}</Failed>

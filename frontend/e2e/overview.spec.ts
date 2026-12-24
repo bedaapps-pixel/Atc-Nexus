@@ -117,7 +117,7 @@ test("by keyboard alone: every figure is reached and named, and a bar says its s
     if (/^Uncovered Shortage \d+$/.test(said)) await expect(page.getByRole("tooltip").first()).toContainText(/^\d+ of \d+ orders\. Something is covered by neither/);
     met.push(said);
   }
-  const says = [/^Ready Now \d+ of \d+ open orders/, /^Purchase required \d+ materials/, /^Product group of this chart$/, /^Data Issue \d+$/, /^\d+ of them: Overdue Incoming — Delivery Date Unconfirmed$/, /^Orders that wait for Norrvik Steel: \d+$/, /^Show all \d+$/];
+  const says = [/^Ready Now \d+ of \d+ open orders/, /^Purchase required \d+ materials/, /^Product group of this chart$/, /^Data Issue \d+$/, /^\d+ of them: Overdue Incoming — Delivery Date Unconfirmed$/, /^Orders that wait for the late lines of Norrvik Steel: \d+$/, /^Show all \d+$/];
   for (const what of says) expect(met.filter((m) => what.test(m)), String(what)).toHaveLength(1);
 });
 

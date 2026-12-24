@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import io
 from collections.abc import Sequence
+from decimal import Decimal
 
 import xlsxwriter
 from django.utils import timezone
 
 from engine.advice import Condition
+from engine.model import ZERO
 from engine.rules import months_from
 
 from .models import Site, User
@@ -27,6 +29,13 @@ WHOLE, PART = "#,##0;[Red]-#,##0", "#,##0.00;[Red]-#,##0.00"
 UNKNOWN = "unknown"
 EXCEPTIONS = {"verify": "Verify Supply", "data": "Data Issue"}
 UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed"  # C24
+
+
+def none_of(x: Line, action: str) -> Decimal | None:
+    """The quantity of an action that is not to be done: 0, or not known. Of a material with a fault nothing is known;
+    while its two totals differ, not how much to buy or to bring forward (C43)."""
+    withheld = x.advice.disputed and action in ("purchase", "expedite")
+    return None if x.fault or x.blind or withheld else ZERO
 
 
 def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, user: User, report: str) -> bytes:
@@ -92,10 +101,8 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         put(r, c + 7, x.older)
         done = to_do(x, x.n in since)
         for i, action in ((8, "purchase"), (9, "expedite"), (10, "late"), (14, "hold")):
-            if action in done:
-                put(r, c + i, done[action])
-        if (credit := x.advice.months[0].credit) != 0:
-            put(r, c + 11, credit)
+            put(r, c + i, done.get(action, none_of(x, action)))
+        put(r, c + 11, credit := x.advice.months[0].credit)
         if credit:
             sheet.write_datetime(r, c + 12, since[x.n], date_)
             put(r, c + 13, (batch.cutoff - since[x.n]).days)

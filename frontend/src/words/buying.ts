@@ -71,7 +71,14 @@ export const COPY = {
 /** What the figures count, for the card where the mouse rests (S13). */
 export const COUNTS = {
   frees: "Orders that nothing else holds: with this one answer they can start.",
-  wait: "Orders that need its answer, alone or with others, also those that wait only through a part that is made for them.",
+  wait: "Orders that need its answer about a late line or an earlier day, alone or with others, also those that wait only through a part that is made for them.",
+};
+
+/** Who waits for a supplier, and for what: `late` of all those `orders` wait for a late line, the number of Overview. The others wait only for an earlier day. */
+export const WAITS = (orders: number, late: number, said: string) => {
+  if (!orders) return "No order waits";
+  const wait = `${said} ${orders === 1 ? "waits" : "wait"}`;
+  return late === orders ? `${wait} for late lines` : late ? `${wait}, ${late} of them for late lines` : `${wait} for an earlier day`;
 };
 
 export const ACTION_ROWS = { one: "action", other: "actions" };

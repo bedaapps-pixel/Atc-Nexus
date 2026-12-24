@@ -10,7 +10,7 @@ import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
 import { useWholeColumns } from "../whole";
 import { MATERIALS, ORDERS } from "../words";
-import { ACTIONS, ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS } from "../words/buying";
+import { ACTIONS, ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS } from "../words/buying";
 import { BuyPanel, RequestPanel, holdSays, requestOf, verifySays } from "./BuyPanel";
 import { SupplierPanel, from } from "./SupplierPanel";
 
@@ -361,7 +361,7 @@ function SupplierHead({ id, group }: { id: string; group: Group }) {
       <button type="button" id={id} className="hd-link" data-opens={c.key}>{nameOf(c)}</button>
       <span>{from(c)}</span>
       {c.dates > 0 && <b data-tone="warning">{format.count(c.dates, LATE_LINES)}, oldest {c.oldest} {c.oldest === 1 ? "day" : "days"}</b>}
-      <span title={COUNTS.wait}>{c.orders ? `${format.count(c.orders, ORDERS)} ${c.orders === 1 ? "waits" : "wait"}` : "No order waits"}</span>
+      <span title={COUNTS.wait}>{WAITS(c.orders, c.ordersForLate, format.count(c.orders, ORDERS))}</span>
       {c.frees > 0 && <span className="hd-muted" title={COUNTS.frees}>{c.frees} can start after its answer</span>}
       <Button data-opens={c.key} aria-label={`Message to ${nameOf(c)}`}>Message</Button>
       {c.copied && <span className="hd-note" title={`By ${c.copied.by}`}>{COPY.done(format.dateShort(c.copied.at))}</span>}
