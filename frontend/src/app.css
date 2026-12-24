@@ -859,6 +859,7 @@ a.nx-over-bar:hover {
   column-gap: 2px;
 }
 .nx-both > .hd-open {
+  min-block-size: 24px;
   max-inline-size: 100%;
   overflow-wrap: anywhere;
 }

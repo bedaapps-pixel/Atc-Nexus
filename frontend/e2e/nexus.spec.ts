@@ -387,7 +387,8 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await picture(page, "17-many-foot-1920");
   // A row half under the heads counts as one that is too small to press, so it is moved whole into sight first.
   await table.evaluate((t) => {
-    const heads = t.querySelector("thead tr:last-child")!.getBoundingClientRect().bottom;
+    // The cells of the head stay in sight, not their row.
+    const heads = t.querySelector("thead tr:last-child th")!.getBoundingClientRect().bottom;
     const half = [...t.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect()).find((r) => r.top < heads && r.bottom > heads);
     if (half) t.parentElement!.scrollTop -= heads - half.top;
   });
