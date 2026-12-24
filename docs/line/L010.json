@@ -10,6 +10,28 @@
       "do": "start",
       "station": 6,
       "why": "The last reader of the release without a gap named rare cases in which releases stop until somebody looks, or nobody answers for want of room."
+    },
+    {
+      "at": "2026-12-24T21:09:08.091Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Locks that a killed git leaves are taken away and half files are put right; when nobody answers and there is no room, the version before starts again from the image it has, and its release is over, so no backup from before is put back over what is entered then."
+    },
+    {
+      "at": "2026-12-24T21:09:08.266Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T21:09:08.313Z",
+      "do": "pass",
+      "station": 7,
+      "note": "try-release.sh: all scenes ok; the two new ones and the note were seen to fail without their repair. try-gap.sh with real containers on the text before the last repair, which touches only the way with no room: nine scenes ok, 30,046 requests counted in the first seven, every one answered."
+    },
+    {
+      "at": "2026-12-24T21:09:08.638Z",
+      "do": "start",
+      "station": 8
     }
   ],
   "was": [
