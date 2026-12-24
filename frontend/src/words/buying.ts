@@ -47,6 +47,7 @@ export const UNASSIGNED = { label: "Unassigned", means: "No supplier until there
 export const NO_SUPPLIER = { label: "No supplier", means: "Asked inside the plant" };
 
 /** The parts of the panel of a supplier, in the order of the message: first what may not come any more. */
+export const DELIVERIES = { one: "delivery", other: "deliveries" };
 export const DELIVERY = {
   late: { title: UNCONFIRMED, means: "Ask for a new date. Their old one has passed, so no day is promised." },
   passed: { title: "Have they left?", means: "They were due by today. Ask when they arrive." },
