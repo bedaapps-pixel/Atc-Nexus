@@ -19,6 +19,17 @@
       "at": "2026-12-24T08:50:59.308Z",
       "do": "start",
       "station": 7
+    },
+    {
+      "at": "2026-12-24T08:52:35.702Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Refused: code without a piece, open tests and review, code changed after review. Passed: a finished piece, papers only. On a copy, docs/tests.md"
+    },
+    {
+      "at": "2026-12-24T08:52:36.122Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
