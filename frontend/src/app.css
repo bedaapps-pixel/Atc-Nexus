@@ -16,11 +16,12 @@ body {
 }
 .nx-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   overflow: hidden;
 }
-/* How many more there are stays one word, also on a phone. */
+/* How many more there are stays one word, also on a phone, and goes under a long badge before it is cut. */
 .nx-more {
   flex: none;
 }

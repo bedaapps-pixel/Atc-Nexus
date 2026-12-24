@@ -26,13 +26,14 @@ async function whole(page: Page, where: string) {
   );
   expect(cut.map((h) => `${where}: “${h}” is cut`)).toEqual([]);
 }
-/** A figure that is cut reads as another one: “1,234,5…”. Every one that is drawn stands whole in its cell, those on a badge too. */
+/** A figure that is cut reads as another one: “1,234,5…”. Every one that is drawn stands whole in its cell, those on a badge too. Only what a test opens is seen. */
 async function figures(page: Page, where: string) {
   const cut = await page.getByRole("cell").evaluateAll((cells) =>
     cells.flatMap((cell) => {
       const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
       const room = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
       for (let t = texts.nextNode(); t; t = texts.nextNode()) {
+        if (t.parentElement!.closest(".nx-one")) continue; // a description is cut on purpose, and whole in its title
         if (!/^\s*[−\d]/.test(t.nodeValue!)) continue; // on a badge the figure is a text of its own
         const line = document.createRange();
         line.selectNodeContents(t);
