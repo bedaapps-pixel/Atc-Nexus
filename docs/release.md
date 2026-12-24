@@ -1,5 +1,83 @@
 # The server, publishing, backup, the way back
 
+First the page of the release, in the owner's language, as Hadi's `release.md` asks for it. It says plainly that Nexus is not ready to be released by itself yet. After it, in English, how each part works.
+
+## التجربة والنشر: Nexus
+
+**الخلاصة:** لأ، Nexus لسه مش جاهز ينشر لوحده. التجربة والاختبارات جاهزة وشغالة. أهم الناقص عند السيرفر: النسخة الجديدة مش متركبة عليه، وكلود ما يقدرش يفتح الموقع الشغال ويجربه بعد النشر.
+
+اتكتبت يوم 24 ديسمبر 2026، من الكود ومن بصّة على السيرفر من غير أي تغيير عليه. واتقارنت نفس اليوم بقالب النشر الرسمي في هادي 0.17.0.
+
+**لحد ما الناقص يخلص:** هادي بيقول مفيش حاجة تنزل للمصنع لوحدها، وأي نشر يبقى بكلمة بيدا. وده ماشي مع شرط بيدا نفسه إن الموقع يتبصّ عليه بعد النشر، لأن كلود ما يقدرش يفتحه دلوقتي. والدمج النهارده مش بيوصل للمصنع أصلًا.
+
+### الوضع النهارده
+
+- **بيستخدمه مين:** مخطط واحد في الأول، حسب مواصفات النسخة الجديدة.
+- **ساعات الهدوء:** مش معروفة. السجل المتاح بيغطي حوالي يوم واحد بس، وأكتر حركة فيه كانت من 11 الصبح لـ 2 الضهر بتوقيت الرياض. اللي يحددها بيدا.
+- **مكان التطبيق والبيانات:** سيرفر بيدا على Hostinger، والبيانات في قاعدة بيانات على نفس السيرفر. اللي شغال دلوقتي هو Nexus القديم (نسخة `a4b1f0f`).
+- **المستودع:** خاص.
+- **التعديل بيوصل للمصنع إزاي:** النهارده مش بيوصل لوحده. الدمج بيشغّل الاختبارات (حوالي 3 دقايق ونص)، وبعدها يحرّك فرع `live`، ومفيش حاجة على السيرفر بتتابعه. بعد التركيب السيرفر هيبص عليه كل دقيقة. وقت البناء على السيرفر مش معروف، ما اتقاسش.
+- **المكتوب في تعليمات التطبيق عن الدمج والنشر:** اتعدل لقرار بيدا يوم 24 ديسمبر: النشر تلقائي بشروطه، وتركيب النسخة الجديدة مكان القديمة لسه بكلمته.
+
+### كلود بيفتحه ويجربه إزاي
+
+| البند | الإجابة |
+|---|---|
+| النسخة المؤقتة بتشتغل فين، وبأنهي أمر | على جهاز كلود المؤقت. بـ Docker الأمر `scripts/try.sh`. ومن غير Docker بقاعدة بيانات محلية، ودي اتجربت النهارده واشتغلت |
+| قاعدة بياناتها | لوحدها، فاضية وبتتعمل من جديد كل مرة |
+| البيانات اللي فيها | ملفات أودو متألفة: عينة صغيرة، وعينة 1,200 خامة بأسماء طويلة |
+| اتأكدنا إزاي إنها مش واصلة لبيانات المصنع | قاعدة البيانات كانت على عنوان محلي ومفاتيحها للتجربة بس، وجهاز كلود أصلًا ممنوع يوصل لعنوان الموقع. القالب بيطلب كمان كتابة سطر والتأكد إنه مش في الموقع، ودي ما اتعملتش لأن كلود ما يقدرش يفتح الموقع |
+| نسخ المعاينة اللي الاستضافة بتعملها بتقرا بيانات مين | مفيش نسخ معاينة |
+| حساب لكل نوع مستخدم | فيه نوعين: بيشوف بس، وبيشوف وينشر الخطة. في المتصفح اتجرب حساب النشر، وحساب المشاهدة عليه اختبارات آلية |
+| الرسايل والمواعيد والربط بأنظمة تانية | مفيش رسايل ولا ربط مباشر. أودو بيدخل بملفات بس، ومفيش كتابة عليه |
+| أهم المهام اللي بتتجرب كل مرة | الدخول، رفع الملفات ونشر الخطة، رفض ملفات غلط، الخامات الناقصة وسببها، البحث، تصدير الإكسيل، الموبايل، الفاتح والغامق. 10 تجارب في المتصفح، ونجحت كلها النهارده |
+| كل الصفحات اتراجعت على قايمة ملاحظات هادي (S01 لـ S24)؟ | أيوه، يوم 24 ديسمبر على النسخة المؤقتة: 10 بنود متحققة و14 لأ. التفاصيل والتصليحات في ملفات المشروع، `release/nexus-readiness.md`، ولسه ما اتصلحش حاجة |
+| اللي ما ينفعش يتجرب هنا | برنامج إكسيل نفسه، والسيرفر الحقيقي: الشهادة، إعادة التشغيل، والسرعة |
+
+### الرجوع للنسخة اللي قبلها
+
+- **لو النسخة الجديدة ما قامتش:** السيرفر بيرجّع اللي قبلها لوحده. ولو جداول البيانات اتغيرت بيرجّع معاها نسخة البيانات اللي اتاخدت قبل النشر بلحظة.
+- **لو قامت وفيها غلط:** كلود يرجّع الكود بطلب دمج، ويقدر يعملها لوحده على جيت هاب. بأمر واحد ومن غير مراجعة، من هادي 0.17.0. الاختبارات بتاخد حوالي 7 دقايق (مرة على الطلب ومرة بعد الدمج)، وبعدها البناء على السيرفر.
+- **البيانات ما بترجعش مع الكود.** ولو الرجوع هيضيّع حاجة الناس سجلتها: ما نرجعش، ونقفل الجزء الغلطان لو ينفع، ونسأل بيدا في وقتها.
+- **اتجربت قبل كده؟** على نسخ تجريبية أيوه: إرجاع السيرفر لوحده يوم 23 و24 ديسمبر ببديل لـ Docker، وأمر الرجوع الجديد يوم 24 ديسمبر ورجّع نفس الكود وساب السجلات. على السيرفر الحقيقي لأ.
+- **النسخة القديمة بتشتغل بعد تغيير قاعدة البيانات؟** مش معروف. النظام بيعتمد على إرجاع البيانات مش على إن النسخة القديمة تتوافق معاها، فأي رفع اتعمل بعد النشر ممكن يضيع لو رجعنا بيها.
+
+### بعد النشر
+
+- **بنعرف منين إن الجديدة هي اللي شغالة:** عنوان الفحص في الموقع بيقول رقم النسخة وإن العامل الخلفي شغال. وجيت هاب مجهّز يسأله بعد كل نشر، بس الخطوة دي متخطّية لأن اسم الموقع مش متسجل عنده.
+- **بنفتح إيه:** الخامات، تفاصيل خامة، والبيانات، من غير رفع ولا نشر خطة. ونبص على S03 وS04 وS06 وS13 وS20 بالصفوف الحقيقية.
+- **بصّة تانية:** على سجل الأعطال بعد أول ساعات شغل فعلي، بتذكير يتعمل وقت النشر.
+- **نشرة واحدة في المرة:** اللي بعدها ما تنزلش غير لما اللي قبلها تتشاف شغالة.
+- **كلود يقدر يفتح النسخة الشغالة؟** لأ. عنوان الموقع مقفول على جهازه، ومفيش حساب مشاهدة ليه.
+- **سجل الأعطال:** على السيرفر، وكلود يقدر يقراه من الوصول الحالي. النهارده في آخر 24 ساعة: صفر أعطال. السجل بيتمسح لما الحاوية تتعمل من جديد.
+- **اللي يتحسب عطل ونرجع بسببه:** الموقع ما بيفتحش، الدخول أو رفع الملفات أو نشر الخطة ما بيكملش، رقم غلط، سطر ضاع أو اتكرر، أو أعطال جديدة في السجل.
+
+### الناقص
+
+| الناقص | الحل | تكلفة، مرة أو في الشهر (المصدر والتاريخ) | مطلوب إيه من بيدا، وفين |
+|---|---|---|---|
+| النسخة الجديدة مش على السيرفر، وهو مش بيتابع الدمج | تركيب أول مرة بالخطوات المكتوبة، والقديمة تفضل موجودة للرجوع | مفيش | كلمته إن التركيب يكمل، في محادثة المشروع |
+| كلود ما يقدرش يفتح الموقع بعد النشر | السماح لعنوان الموقع في إعدادات بيئة كلود، وحساب مشاهدة بس | مفيش | السماح بالعنوان من إعدادات البيئة، والموافقة على الحساب في محادثة المشروع |
+| جيت هاب مش بيسأل الموقع بعد النشر | تسجيل اسم الموقع في متغيرات المستودع `NEXUS_DOMAIN` | مفيش | يضيفه من إعدادات المستودع |
+| الذاكرة ضيقة: المتاح 3.3 جيجا من غير ذاكرة احتياطية، والنسخة الجديدة حدها الأقصى 3 جيجا والقديمة شغالة جنبها | ذاكرة احتياطية 4 جيجا من الديسك (فاضي 69 جيجا) | مفيش | موافقته في محادثة المشروع |
+| ما اتأكدناش إن النسخة القديمة بتشتغل على قاعدة البيانات بعد تعديلها، والقالب بيوقف النشر التلقائي بسببها | أي تعديل يغيّر قاعدة البيانات تتجرب معاه النسخة اللي قبله على نسخة مليانة | مفيش | مفيش |
+| الرجوع ما اتجربش على السيرفر الحقيقي | يتجرب مع التركيب: الجديدة تاخد العنوان وترجّعه وتاخده تاني، زي خطوات التركيب | مفيش | مفيش غير كلمة التركيب |
+| ما اتأكدناش بسطر مكتوب إن النسخة المؤقتة مفصولة عن المصنع | يتعمل أول ما كلود يقدر يفتح الموقع | مفيش | نفس السماح بالعنوان |
+| النسخ الاحتياطية على نفس السيرفر بس، ولو ضاع تضيع معاه | نسخة ونسخة من المفتاح في مكان تاني | مش معروفة، حسب المكان | يختار المكان |
+| 14 بند من قايمة S01 لـ S24 مش متحققين | التصليحات بترتيبها في نفس الملف | مفيش | مفيش |
+| الفاحص بيبلّغ وما بيمنعش | قفل فرع النشر من جيت هاب، ومحتاج خطة مدفوعة | خطة Team بـ 4 دولار للمستخدم في الشهر (صفحة أسعار جيت هاب، نسخة 6 ديسمبر 2026). سعر Pro مش مكتوب فيها | اختياري. من غيره الدمج بأمر الفاحص بس |
+
+### محتاج موافقة
+
+كل سطر لوحده، ومفيش تنفيذ قبلها:
+
+- **تكلفة جديدة:** مفيش إلا لو بيدا اختار مكان مدفوع للنسخ الاحتياطية أو خطة جيت هاب.
+- **مفتاح جديد:** السيرفر يقرا مستودع Nexus بس، من غير كتابة.
+- **حساب جديد:** كلود يشوف بيانات Nexus على الموقع، من غير رفع ولا نشر.
+- **عنوان مسموح:** جهاز كلود يوصل لموقع Nexus.
+- **ذاكرة احتياطية:** 4 جيجا على السيرفر.
+- **تغيير طريقة وصول التعديلات للمصنع:** السيرفر يتابع الدمج وينزّل لوحده. الرجوع: إيقاف المتابعة، والقديمة ترجع مكانها بأمر واحد.
+
 The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس”.
 
 ## How a version comes to the server
@@ -22,7 +100,7 @@ Nothing reaches into the server: it asks, with a key that can only read this one
 
 From the day `.github/hadi-gate.mjs` (Hadi 0.17.0; the way it came in and was renewed: `docs/line/`) is on `main`, every change to the code belongs to a piece of work in `docs/line/`, and the check `hadi-gate` says on its pull request what is still missing: a station that is open, a task that was not reviewed, code that changed after its review, or a yes of the owner for one of the five things that wait for it. Papers alone (`docs/`, `.md`) pass without a piece, except an agreed rule in `system.md` that changed. How each step is told: `gates.md` of Hadi's skill, and the first lines of the file itself.
 
-- **Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way.** It judges once more, looks at every other check on that very version, and only then merges. It cannot know whether the change was opened and tried in a temporary copy, nor whether the site is well afterwards: whoever merges sees to both. It looks only at the checks that ran: `ci.yml` runs on `main` and on branches named `claude/…`, so work stands on such a branch, and `calculation-and-server`, `pages` and `whole` have to be there and green.
+- **Merge with `node .github/hadi-gate.mjs merge NUMBER` and in no other way.** It judges once more, looks at every other check on that very version, and only then merges. It cannot know whether the change was opened and tried in a temporary copy, nor whether the site is well afterwards: whoever merges sees to both. It looks only at the checks that ran: `ci.yml` runs on `main` and on branches named `claude/…`, so work stands on such a branch, and `calculation-and-server`, `pages` and `whole` have to be there and green.
 - **It is no lock.** GitHub offers none here, as said above. The merge button and a direct push to `main` still work, and `live` still moves when the checks of `ci.yml` pass, since it does not ask `hadi-gate`. The run on `main` then turns red and says what went past, after the fact.
 - The owner's yes counts from the GitHub name in `.github/hadi-gate.json`, `muhamedbeda10-sudo`, written by hand on the pull request. For a cost or a changed calculation his yes in the conversation is enough, noted with `agree` in his own words.
 - **To go back a version** no piece, no review and no yes is asked, since Hadi 0.17.0. A new branch named `claude/…` from `main` as it is now, `node .github/hadi-gate.mjs back VERSION` with the commit `main` stood at before, commit, `check`, a pull request, and `merge` when the checks are green. The code is as it was, the papers and the log of the piece stay, and the check says to which version it goes. The button “Revert” of GitHub passes too, and takes the record away with the code: the check says how to bring it back. A version that `main` went back from does not come again that way: it takes the whole road, with a new review. The data does not go back with the code: the version before has to live with the tables as they are. When the site is down and there is no time for it, the revert goes to `main` straight: `live` takes it.
@@ -79,7 +157,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 
 ## Every day
 
-| | |
+| What | How |
 |---|---|
 | Is it well? | `https://nexus.bedaaps.tech/api/health`: the version, and whether the worker was seen |
 | What went wrong with a release? | It did not start: `.git/nexus-release.log`. It was not built: `journalctl -u nexus-follow` |

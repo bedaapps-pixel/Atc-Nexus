@@ -175,3 +175,14 @@ Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of th
 | The gate taken out | Waits for the owner; a yes written through Claude does not count, one by his hand does |
 | A changed figure in the example of an agreed rule | Refused until it is said with `decide` and the owner's yes stands beside it |
 | Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |
+
+The same again on 24 December with Hadi 0.17.0, all as above, and besides:
+
+| Tried | Seen |
+|---|---|
+| The change from 0.16.0 to 0.17.0, judged by 0.16.0 | Refused while its stations are open, then waits for the owner. His yes written through Claude does not count; the one by hand opens it, and `merge` merged it into the copy |
+| `back` to the version before, with no piece | Passed and merged. The code is that of the version before, the papers are untouched |
+| The version it went back from, once more | Refused: it takes the whole road again |
+| `pass 7` that says nothing of an ask that lands in the short change | Refused; taken when it says what was done and seen |
+
+Hadi's own tests of the check at 0.17.0: 102 passed, none skipped.
