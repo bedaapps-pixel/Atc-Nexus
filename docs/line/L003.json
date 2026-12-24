@@ -31,6 +31,34 @@
       "at": "2026-12-24T13:34:24.316Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T13:45:52.795Z",
+      "do": "start",
+      "station": 6,
+      "why": "The reviewer: on a phone a message covers the red button and a press on its cross went through and deleted; one sentence was untrue for an upload that failed; documents contradicted each other"
+    },
+    {
+      "at": "2026-12-24T13:45:52.847Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Messages stand at the top of a phone while a question is open; the sentence stands only where files were refused; release.md, tests.md, hadi.md and checklist.md agree"
+    },
+    {
+      "at": "2026-12-24T13:45:53.081Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T13:45:53.130Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S22 again on a new trial copy: the reviewer's own script, which deleted the upload before, deletes nothing now (message at y 24, answers at y 780). 77 of 77 pages, 10 of 10 browser with a new step for it, none skipped; the 201 server tests ran before and nothing of the server changed"
+    },
+    {
+      "at": "2026-12-24T13:45:53.546Z",
+      "do": "start",
+      "station": 8
     }
   ],
   "was": [

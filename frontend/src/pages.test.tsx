@@ -470,7 +470,7 @@ describe("T038: every page in every state", () => {
   it.each([
     ["ready", { summary }, true],
     ["refused", { problems: ["Row 7: there is no quantity."] }, true],
-    ["failed", {}, true],
+    ["failed", { problems: ["The calculation stopped twice. Upload the files again."] }, true],
     ["waiting", {}, false], // the worker is silent
   ])("asks before an upload that is %s is deleted, and deletes nothing without a yes", async (state, more, working) => {
     at({ working, upload: { ...mine, state, ...more } });

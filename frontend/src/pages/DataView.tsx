@@ -70,7 +70,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   const drop = async (b: Batch) => {
     const yes = await confirm({
       title: "Drop the upload?",
-      body: `The files of ${format.date(b.cutoff)} are deleted and not published.${b.problems.length ? " What has to be put right in them is no longer shown." : ""} To have them back, upload them again.${active ? " The plan in use stays as it is." : ""}`,
+      body: `The files of ${format.date(b.cutoff)} are deleted and not published.${b.state === "refused" ? " What has to be put right in them is no longer shown." : ""} To have them back, upload them again.${active ? " The plan in use stays as it is." : ""}`,
       confirm: "Drop the upload",
       cancel: "Keep it",
       danger: true,

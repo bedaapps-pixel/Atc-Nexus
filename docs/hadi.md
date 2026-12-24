@@ -44,6 +44,7 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 
 ## Left over, on purpose
 
+- **Two faults of the library, told to Hadi:** on a phone a message stands over the answers of a question, and a press goes through it (put right here in `app.css`); and when a question closes, the focus is on nothing, where it should be on the button that asked.
 - **A fault of the library:** what opens out of a drawer or a dialog (menu, list, calendar) is drawn behind it, since `--hd-z-menu` is 40 and `--hd-z-dialog` 50. On a phone nobody could sign out. Put right here with the token in `app.css`; to be put right in Hadi, also in 0.12.0.
 - The filter of “Short from” says “1 Feb 2030” where the cell says “Feb”: a column gives one value for sorting and for its filter. Proposed to Hadi.
 - The sentences of the pages in one place, so that Arabic can be added: before the first Arabic page.

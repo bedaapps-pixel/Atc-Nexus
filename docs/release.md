@@ -12,7 +12,7 @@ The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس
 
 **So since 24 December 2026, about 12:08 UTC:** the new Nexus (`bf087cd`) answers at the address and the server follows `live`, so every merge into `main` comes to the site by itself, papers too. The first one that does is followed on the server to its end. The old Nexus still runs beside it, without the address. The check `live` is green without having asked the site until the variable `NEXUS_DOMAIN` is set in the repository.
 
-**A merge into `main` is the release.** The owner decided on 24 December 2026 that a finished piece is published without waiting for him, under the conditions in `hadi.md`; he looks at the live site. Every check comes before the merge. After it only the release itself is followed: it ended, the site answers with the new version, and there is one to go back to. This is a rule and not a lock: GitHub does not offer protected branches for a private repository on the present plan, so whoever may write to the repository could also move `live`. Who may: the owner, and the sessions he gave the repository to.
+**A merge into `main` is the release.** The owner decided on 24 December 2026 that a finished piece is published without waiting for him, under the conditions in `hadi.md`; the owner may look at the live site when they like. Every check comes before the merge. After it only the release itself is followed: it ended, the site answers with the new version, and there is one to go back to. This is a rule and not a lock: GitHub does not offer protected branches for a private repository on the present plan, so whoever may write to the repository could also move `live`. Who may: the owner, and the sessions he gave the repository to.
 
 A release may be cut off anywhere, by a restart or a full disk. A note stands in `.git/nexus-begun` until it is done, and the next minute goes on from there; after the third try the version before comes back.
 
@@ -92,6 +92,6 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 
 ## Tried, and not
 
-Tried: the image started, used, backed up, spoilt and restored in the checks; the releases that go wrong, and one that is cut off at each of its steps, played with a stand-in for docker (`scripts/try-release.sh`); requests that are too large, cut off or stop half way (`scripts/try-limits.sh`), and the lines of `compose.traefik.yaml` once by hand behind a Traefik 3.6. **Not tried yet:** any of it on the plant's server.
+Tried: the image started, used, backed up, spoilt and restored in the checks; the releases that go wrong, and one that is cut off at each of its steps, played with a stand-in for docker (`scripts/try-release.sh`); requests that are too large, cut off or stop half way (`scripts/try-limits.sh`), and the lines of `compose.traefik.yaml` once by hand behind a Traefik 3.6. On the plant's server, on 24 December: the installation, the backup and its way back, the switch to the new Nexus and back to the old one. **Not tried there yet:** a release that comes by itself, and going back from one new version to the one before.
 
 Open: a flood from many addresses at once is stopped by neither Nexus nor these lines. While one address floods the sign-in, Traefik lets one try a second through for everybody there, and the page then says that Nexus does not answer.
