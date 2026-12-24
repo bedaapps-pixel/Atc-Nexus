@@ -36,5 +36,31 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 Change 2 has the owner's yes of 24 December.
 
 ## Built
+`backend/engine/hands.py`: `let_go(sheet, order)`, `move(sheet, giver, receiver, (code, unit), quantity)` and `givers(sheet, receiver, (code, unit))`; orders are named by their row. Nothing calls it yet: T065 does.
+
+What each gives back: the orders that were asked about, before and after (step, state of page 12, the day it can start, days late, what holds it), then every other order whose step or day changes. `let_go` also says what is held from stock and which orders start. A refused move raises `Refused` with its reason (`same_order`, `quantity`, `unit`, `not_asked`, `fault`, `holds`, `lacks`) and, for the last two, the most that can go.
+
+What it needs (`Sheet`), all of it to be had from the tables. `sheet(plan)` makes it from a plan just worked out:
+- `cutoff`; `orders` by row (row, number and Start are enough); `children` by row (`Part` of T052).
+- `faults` by row: the `Wait` rows of kind `check` without a need whose `via` is the order itself; the middle of `data:…:…` is the fault. The first one is enough.
+- `pools(keys)`: materials whole, with everyone who asks and every delivery that counts (`Material`, `Need`, `Take`, `Receipt`; `control` goes into `Stock.incoming`).
+- `lines(orders)`: the needs of these orders with their material, its fault, stock and counted deliveries. Asked only for the orders in question, those whose shares change, those above them, and their families.
+
+Changed in the files around, without another figure: `allocate.py` gives out stock and deliveries in two functions (`share`, `cover`), and `readiness.py` and `steps.py` can judge some orders alone (`judge_orders`, `waits_of`, `faults_of`). 12,000 made-up plans and one of the plant's size give the same digest before and after.
+
+Chosen where the text was open:
+- Letting go: the order and its parts orders stand last for the stock alone. For deliveries they keep their turn (R025: “for the stock they hold, everything else by R004”).
+- “Held before” is an order that something holds (T050). One that was on its way and becomes ready stands among the other changes, not among those that start.
+- Any open order can be asked to let go, also one that is ready.
+- More than the receiver has not yet from stock is refused (`lacks`): a share above the need would break need = shares + missing. What it waits for from a delivery can be moved to it. Zero and less, and a material with a fault (R017), are refused too.
+- The giver and the receiver are the orders whose own component it is. If a parts order lacks it, that one is the receiver, and the order above stands in the list.
+- Suggested givers: as the task has them, whoever starts last first, as in the drawing, with the quantity that would help. An order that waits for this material alone is not one. A parts order of the receiver can be one, though the receiver waits for it all the same.
+- `same_step`, more than the task asks: orders whose step and day stay but that lack more, or wait for something else. Without it “No other order changes” could be said while 5 to buy become 10.
+
+Run: 35 tests in `test_hands.py`. One takes 500 made-up plans: every order lets go and up to four moves in each; the shares are held against a second calculation that gives out piece by piece, the answer against the whole plan judged again, and the same files with other row numbers give the same answers. One writes 40 plans into the tables and reads them back: the same answers. 32 faults put into `hands.py` one at a time each made a test fail. All 287 tests of the server passed.
+
+Time, on a made-up plan of 9,000 orders, 1,700 materials and 99,114 lines, in memory: `let_go` 19 ms in the middle of 400 orders, the longest 204 ms; `move` 4 ms and 21 ms; `givers` 5 ms and 78 ms. A bolt that every order asks for: below 130 ms. Read from the tables with a simple reader: 0.4 s in the middle of 60 orders, 1.6 to 1.9 s for the largest order of all (104 materials), about four fifths of it reading. T065 has to read with care to stay under its 2 seconds. Measured with Python's own clean-up of memory held off: in a process that holds a whole plan of this size, that clean-up can add up to 1.8 s now and then; the server holds none.
+
+Not tried: the plant's own files, and the tables of T052, which are not there yet (links and faults came from the calculation).
 
 ## Review

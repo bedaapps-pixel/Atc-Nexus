@@ -7,15 +7,15 @@ waits for, its own and those of the orders that make its parts. It reads the pla
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
 from .model import Need, Order, OrderResult, Plan, Pool, Receipt, Status
-from .readiness import differs, disagree, family_of, linked, usable_after
-from .rules import OLD_START, STILL_COMING, is_material
+from .readiness import Line, differs, disagree, family_of, faults_of, linked, usable_after
+from .rules import OLD_START, STILL_COMING
 
 
 class Step(StrEnum):
@@ -66,17 +66,28 @@ def waits(plan: Plan) -> dict[int, list[Wait]]:
     orders = [r.order for r in plan.orders]
     children = linked(orders)
     families = {o.row: family_of(o, children) for o in orders}
-    needs: dict[int, list[tuple[Pool, Need]]] = defaultdict(list)
-    own: dict[int, list[Wait]] = defaultdict(list)
-    for o in orders:
-        own[o.row] += _order_faults(o)
+    lines: dict[int, list[Line]] = defaultdict(list)
     for pool in plan.pools.values():
         for need in pool.needs:
-            needs[need.order.row].append((pool, need))
-            own[need.order.row] += _line(pool, need)
-    family_needs = {row: [n for m in family for n in needs[m.row]] for row, family in families.items()}
-    beside = {o.row: _parts(o, children.get(o.row, ()), family_needs) for o in orders}
-    return {o.row: _once(w for m in families[o.row] for w in (*own[m.row], *beside[m.row])) for o in orders}
+            lines[need.order.row].append((pool, need))
+    return waits_of(families, families, children, lines, {o.row: faults_of(o) for o in orders})
+
+
+def waits_of(
+    wanted: Iterable[int],
+    families: Mapping[int, list[Order]],
+    children: Mapping[int, Sequence[Order]],
+    lines: Mapping[int, Sequence[Line]],
+    faults: Mapping[int, tuple[str, ...]],
+) -> dict[int, list[Wait]]:
+    """The same for some orders. `families` has to hold every member of a family too."""
+    family_lines = {row: [x for m in family for x in lines.get(m.row, ())] for row, family in families.items()}
+    own = {}
+    for row, (o, *_) in families.items():
+        own[row] = [Wait(Kind.CHECK, f"data:{why}:{o.ref}", o) for why in faults.get(row, ())[:1]]
+        own[row] += [w for pool, need in lines.get(row, ()) for w in _line(pool, need)]
+        own[row] += _parts(o, children.get(row, ()), family_lines)
+    return {row: _once(w for m in families[row] for w in own[m.row]) for row in wanted}
 
 
 def _once(found: Iterable[Wait]) -> list[Wait]:
@@ -84,29 +95,16 @@ def _once(found: Iterable[Wait]) -> list[Wait]:
     return list({(w.kind, w.key, id(w.need), id(w.receipt)): w for w in found}.values())
 
 
-def _parts(order: Order, parts: Sequence[Order], family_needs: dict[int, list[tuple[Pool, Need]]]) -> list[Wait]:
+def _parts(order: Order, parts: Sequence[Order], family_lines: Mapping[int, list[Line]]) -> list[Wait]:
     """What holds the order in its parts and not the parts themselves, since they start later."""
     out = []
     for part in parts:
-        needs = family_needs[part.row]
+        needs = family_lines[part.row]
         if _clash(order, part, [n for _, n in needs]):
             out.append(_start(part))
         # Late for this order only, on figures that do not agree. What is late for the part too is said there (R033).
         out += [_differ(p, n) for p, n in needs if disagree(p) and usable_after(n, order.start) and not n.late]
     return out
-
-
-def _order_faults(o: Order) -> list[Wait]:
-    def check(why: str) -> list[Wait]:
-        return [Wait(Kind.CHECK, f"data:{why}:{o.ref}", o)]
-
-    if not o.components:
-        return check("no_components")
-    if o.start is None:
-        return check("no_start")
-    if any((not c.category or is_material(c.category)) and o.unread(c) for c in o.components):
-        return check("line_unread")
-    return []
 
 
 def _differ(pool: Pool, need: Need) -> Wait:
