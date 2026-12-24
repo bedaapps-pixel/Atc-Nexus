@@ -9,7 +9,7 @@ Where rights, profiles, tasks, notices and errors live. Only added; nothing is r
 Every other task of the team writes into them, and they can lie there unused for a while.
 
 ## How
-Drawing in `docs/system.md`, “What piece 4 adds”. A new part of the server, `backend/team/`, with its own steps in the database, so that it never waits for `planning/migrations`. Two columns go to tables that are there: `User.engineer` and `Event.result`, `Event.ref`, `Event.kind`, each with its default in the database, since the old and the new version run beside each other for half a minute at a release.
+Drawing in `docs/system.md`, “What piece 4 adds”. A new part of the server, `backend/team/`, with its own steps in the database, so that it never waits for `planning/migrations`. Four columns go to tables that are there: `User.engineer` and `Event.result`, `Event.ref`, `Event.kind`, each with its default in the database, since the old and the new version run beside each other for half a minute at a release.
 - `Grant`, `Profile`, `Photo`, `Task`, `Turn`, `TaskLine`, `Notice`, `Fault`.
 - The database itself holds: one grant for a person and right; one open turn for a task; a task that is done has a day and a person; one task for one press (`key`).
 - The database refuses to change or delete a row of `Event` and `TaskLine` (a trigger). The clean-up touches neither.
