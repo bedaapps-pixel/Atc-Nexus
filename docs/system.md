@@ -2,29 +2,29 @@
 
 ## The rules
 
-The numbers in brackets are of the specification of 17 December 2026: C and A its rules and scenarios, p its pages. Each rule stands in one place, nearly all of them in `backend/engine`; where another part does it, the rule says so. A reader who did not write this page held it against the code on 23 December.
+The numbers in brackets are of the specification of 17 December 2026: C and A its rules and scenarios, p its pages. Each rule stands in one place, nearly all of them in `backend/engine`; where another part does it, the rule says so. A reader who did not write this page held it against the code on 23 December. “State” begins with `agreed`, `assumed` or `replaced`, and `hadi-gate` reads it: a rule that was agreed and changes waits for the owner. The three without a number come from the longer document (`MASTER_PROMPT`).
 
-| No. | Rule | Example |
-|---|---|---|
-| R001 | Only orders Confirmed, In Progress or To Close ask (C10) | Six orders of 5, one in each state: 15 |
-| R002 | Usable now = on hand less quality hold, once for each material and unit, never below zero (C36, C29). A hold without a unit or a quantity makes it unknown | 100 with 40 held: 60. −2 on hand: 0 |
-| R003 | What Odoo reserved and “Free To Use” count for nothing (C15, C16) | 10 on hand, 2 “Free To Use”: 10 can be used |
-| R004 | Stock and then deliveries go to the orders by start day, then by order number, never by the hour (C35). Overdue deliveries are given out before those with a day to come | Stock 100 for 60, 30 and 60 on one day: 60, 30, 10 |
-| R005 | A delivery counts when it is Ready, from a vendor, with a code, a quantity, a day, and the unit of the stock file (C27). One that does not count is still shown at its material, with the reason | Draft 10, Ready 5, Ready without a code 20: 5 |
-| R006 | It is usable the day after its day; from the 25th on, on the first of the next month (C19) | 21 December: 22 December. 25 December: 1 January |
-| R007 | A delivery is overdue when its day is before the day of the files. Without a new date it covers a need, but promises no day (C45) | 12 needed, 12 overdue: 0 to buy, and the order is a data issue |
-| R008 | Deliveries and the stock report's “Incoming” may differ by 0.001 (C43). More deliveries: whoever hangs on one is to check. Fewer: whoever is short, late or waits for an overdue one. While they differ, nothing is said about buying or bringing forward | Deliveries 10, stock report 9.9995: the same. 9.998: differs |
-| R009 | One state for a line: data issue, short, late, covered, ready; the order takes the most severe (p12) | An order with one line in stock and one not covered: short |
-| R010 | The balance of a month = the one before + deliveries usable in it − what its orders need. The first month also holds what is older | Pages 15 and 16 |
-| R011 | Four measures of what is missing (p11), side by side in the panel of a material, the last two also in the Excel file: at the Start of the order, at the end of the month for its own orders, the balance carried on, and what no delivery covers. The first is a dash for an order that started before the day of the files | Stock 2 left of 10, 7 needed, 5 usable two days later: 5, 0, 0, 0 |
-| R012 | The day to ask a supplier for is the last one that is usable by the Start, never before today (p14) | Start 5 December: 4 December. Read on the 5th: “as soon as possible” |
-| R013 | Every overdue delivery of a material that open orders ask for is asked about, also when they have enough without it (p14). Not while the material has a fault: then its data comes first | Stock 10 for 10 needed, 4 overdue: enough, and still “Confirm delivery” |
-| R014 | What cannot be known is a dash, in Excel “unknown”, never 0 (A40): the balance of a material none of whose lines can be read, the shares of a line whose material has a fault (`planning/store.py`) | One order line without a quantity: need —, balance —, and not 0 and 5 |
-| R015 | Nothing is rounded before it is shown (C46): `quantity.ts` on the page, `excel.py` in the file | 1.024 + 1.024 is shown as 2.05 |
-| R016 | Only materials of the categories Raw Material and Consumables are planned (`engine/rules.py`) | A line of another category does not ask |
-| R017 | Nothing is given out of a material that is not in the stock file, has no quantity or no unit there, is asked for in another unit (nothing is converted), or has an order whose number cannot be read or two orders with the same day and number: it is a data issue, for all its orders | Stock 50 and two orders of 5 with one number and one day: both get nothing, both say why |
-| R018 | An order that waits for the parts of another order takes the state of that one, when it is more severe | A panel whose frame has a short material: the panel is short |
-| R019 | The states of a material: runs short; or, if it does not, waits for an overdue delivery; or waits for a delivery with a day; or enough. “To check” stands beside the first ones when figures do not agree, and alone when nothing is known. “Review hold” names what the held stock would cover (p14) | Short of 30 with 40 held: a hold of 30 to review |
+| No. | Rule | Example | State |
+|---|---|---|---|
+| R001 | Only orders Confirmed, In Progress or To Close ask (C10) | Six orders of 5, one in each state: 15 | agreed, 17 December 2026 |
+| R002 | Usable now = on hand less quality hold, once for each material and unit, never below zero (C36, C29). A hold without a unit or a quantity makes it unknown | 100 with 40 held: 60. −2 on hand: 0 | agreed, 17 December 2026 |
+| R003 | What Odoo reserved and “Free To Use” count for nothing (C15, C16) | 10 on hand, 2 “Free To Use”: 10 can be used | agreed, 17 December 2026 |
+| R004 | Stock and then deliveries go to the orders by start day, then by order number, never by the hour (C35). Overdue deliveries are given out before those with a day to come | Stock 100 for 60, 30 and 60 on one day: 60, 30, 10 | agreed, 17 December 2026 |
+| R005 | A delivery counts when it is Ready, from a vendor, with a code, a quantity, a day, and the unit of the stock file (C27). One that does not count is still shown at its material, with the reason | Draft 10, Ready 5, Ready without a code 20: 5 | agreed, 17 December 2026 |
+| R006 | It is usable the day after its day; from the 25th on, on the first of the next month (C19) | 21 December: 22 December. 25 December: 1 January | agreed, 17 December 2026 |
+| R007 | A delivery is overdue when its day is before the day of the files. Without a new date it covers a need, but promises no day (C45) | 12 needed, 12 overdue: 0 to buy, and the order is a data issue | agreed, 17 December 2026 |
+| R008 | Deliveries and the stock report's “Incoming” may differ by 0.001 (C43). More deliveries: whoever hangs on one is to check. Fewer: whoever is short, late or waits for an overdue one. While they differ, nothing is said about buying or bringing forward | Deliveries 10, stock report 9.9995: the same. 9.998: differs | agreed, 19 December 2026 |
+| R009 | One state for a line: data issue, short, late, covered, ready; the order takes the most severe (p12) | An order with one line in stock and one not covered: short | agreed, 17 December 2026 |
+| R010 | The balance of a month = the one before + deliveries usable in it − what its orders need. The first month also holds what is older | Pages 15 and 16 | agreed, 17 December 2026 |
+| R011 | Four measures of what is missing (p11), side by side in the panel of a material, the last two also in the Excel file: at the Start of the order, at the end of the month for its own orders, the balance carried on, and what no delivery covers. The first is a dash for an order that started before the day of the files | Stock 2 left of 10, 7 needed, 5 usable two days later: 5, 0, 0, 0 | agreed, 17 December 2026 |
+| R012 | The day to ask a supplier for is the last one that is usable by the Start, never before today (p14) | Start 5 December: 4 December. Read on the 5th: “as soon as possible” | agreed, 17 December 2026 |
+| R013 | Every overdue delivery of a material that open orders ask for is asked about, also when they have enough without it (p14). Not while the material has a fault: then its data comes first | Stock 10 for 10 needed, 4 overdue: enough, and still “Confirm delivery” | agreed, 17 December 2026 |
+| R014 | What cannot be known is a dash, in Excel “unknown”, never 0 (A40): the balance of a material none of whose lines can be read, the shares of a line whose material has a fault (`planning/store.py`) | One order line without a quantity: need —, balance —, and not 0 and 5 | agreed, 17 December 2026 |
+| R015 | Nothing is rounded before it is shown (C46): `quantity.ts` on the page, `excel.py` in the file | 1.024 + 1.024 is shown as 2.05 | agreed, 17 December 2026 |
+| R016 | Only materials of the categories Raw Material and Consumables are planned (`engine/rules.py`) | A line of another category does not ask | agreed, longer document, section 11 |
+| R017 | Nothing is given out of a material that is not in the stock file, has no quantity or no unit there, is asked for in another unit (nothing is converted), or has an order whose number cannot be read or two orders with the same day and number: it is a data issue, for all its orders | Stock 50 and two orders of 5 with one number and one day: both get nothing, both say why | agreed, longer document, sections 11, 14 and 17 |
+| R018 | An order that waits for the parts of another order takes the state of that one, when it is more severe | A panel whose frame has a short material: the panel is short | agreed, longer document, section 18 |
+| R019 | The states of a material: runs short; or, if it does not, waits for an overdue delivery; or waits for a delivery with a day; or enough. “To check” stands beside the first ones when figures do not agree, and alone when nothing is known. “Review hold” names what the held stock would cover (p14) | Short of 30 with 40 held: a hold of 30 to review | agreed, 17 December 2026 |
 
 Decided by the owner: the difference in both directions, six months and up to twelve (19 December); lines that miss something are marked (23 December).
 

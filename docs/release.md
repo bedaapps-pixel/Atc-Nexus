@@ -10,11 +10,25 @@ The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس
 4. When it is not well, the version before it comes back by itself, and the data of a moment before with it if the tables had changed. The bad one is not tried again; a newer one is.
 5. The check `live` on GitHub is green only when the site answers with the new version.
 
-**A merge into `main` is the release.** So nothing is merged before the owner has said yes to that piece. This is a rule and not a lock: GitHub does not offer protected branches for a private repository on the present plan, so whoever may write to the repository could also move `live`. Who may: the owner, and the sessions he gave the repository to.
+**Not yet so:** on 24 December 2026, about 09:30 UTC, the server had no `/opt/nexus` and no `nexus-follow.timer`. The old Nexus answers there, and nothing on the server looks at `live`. Until the part “Installing it, once” is done, which waits for the owner's word, a merge moves `live` and changes nothing on the site, and the check `live` is green without having asked the site.
+
+**A merge into `main` is the release.** The owner decided on 24 December 2026 that a finished piece is published without waiting for him, under the conditions in `hadi.md`; he looks at the live site. Putting the new Nexus in the place of the old one on the server is not part of that and waits for his word. This is a rule and not a lock: GitHub does not offer protected branches for a private repository on the present plan, so whoever may write to the repository could also move `live`. Who may: the owner, and the sessions he gave the repository to.
 
 A release may be cut off anywhere, by a restart or a full disk. A note stands in `.git/nexus-begun` until it is done, and the next minute goes on from there; after the third try the version before comes back.
 
 Nothing reaches into the server: it asks, with a key that can only read this one repository. The plan spoke of a key that starts the release from outside; this does the same without a door.
+
+## The gates before a merge
+
+From the day `.github/hadi-gate.mjs` (Hadi 0.16.0) is on `main`, every change to the code belongs to a piece of work in `docs/line/`, and the check `hadi-gate` says on its pull request what is still missing: a station that is open, a task that was not reviewed, code that changed after its review, or a yes of the owner for one of the five things that wait for it. Papers alone (`docs/`, `.md`) pass without a piece, except an agreed rule in `system.md` that changed. How each step is told: `gates.md` of Hadi's skill, and the first lines of the file itself.
+
+- **Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way.** It judges once more, looks at every other check on that very version, and only then merges. It cannot know whether the change was opened and tried in a temporary copy, nor whether the site is well afterwards: whoever merges sees to both. It looks only at the checks that ran: `ci.yml` runs on `main` and on branches named `claude/…`, so work stands on such a branch, and `calculation-and-server`, `pages` and `whole` have to be there and green.
+- **It is no lock.** GitHub offers none here, as said above. The merge button and a direct push to `main` still work, and `live` still moves when the checks of `ci.yml` pass, since it does not ask `hadi-gate`. The run on `main` then turns red and says what went past, after the fact.
+- The owner's yes counts from the GitHub name in `.github/hadi-gate.json`, `muhamedbeda10-sudo`, written by hand on the pull request. For a cost or a changed calculation his yes in the conversation is enough, noted with `agree` in his own words.
+- **To go back a version** a plain revert is refused, because it also takes away the log of the piece it undoes. On a new branch named `claude/…`: `git revert --no-commit COMMIT`, then `git checkout origin/main -- docs/line`, and the same for `docs/checks` and `docs/asks.md` where they exist. Then `node .github/hadi-gate.mjs new "…" --way short --fault L…` with the number of the piece that is undone, `start 6`, commit, and stations 6 to 8 as for any short change. When the site is down and there is no time for it, the revert goes to `main` as before: `live` takes it, only the run of `hadi-gate` is red.
+- **What it does not see:** data deleted or permissions changed in a Django migration, since it reads only `.sql` files for that. Whoever writes such a migration says it with `decide delete` or `decide permission`.
+- To take the gates out again: a short piece that removes `.github/hadi-gate.mjs`, `.github/hadi-gate.json` and `.github/workflows/hadi-gate.yml`, with `decide permission "hadi-gate taken out"` and the owner's yes by hand.
+- The merge that brings the gates in is an ordinary one, squashed into one commit: `merge` works from the next pull request on.
 
 ## Installing it, once
 
@@ -72,7 +86,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | No room | A release needs 4 GB and changes nothing without them. Images of old versions go by themselves; what Docker keeps of every build is shared with the plant's other applications, so it is cleared by whoever looks after the server: `docker builder prune --filter until=168h` |
 | A backup now | `scripts/backup.sh`, prints where it is |
 | Bring one back | `scripts/restore.sh FILE --yes`. What is there now is backed up first |
-| Go back a version | Revert the commit on `main`. It comes like any other version |
+| Go back a version | Revert the commit on `main`. It comes like any other version. How it passes the gates: “The gates before a merge” |
 | The old one is wanted back at once | `scripts/server/install.sh --take-away; scripts/server/first-day.sh back` |
 | An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close` |
 

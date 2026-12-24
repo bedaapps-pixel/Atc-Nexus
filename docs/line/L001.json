@@ -1,0 +1,77 @@
+{
+  "piece": "L001",
+  "name": "The gates of Hadi before every merge",
+  "way": "short",
+  "opened": "2026-12-24T08:48:39.170Z",
+  "log": [
+    {
+      "at": "2026-12-24T08:48:39.292Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T08:50:59.117Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The three files of hadi-gate from Hadi 0.15.1, unchanged; release.md and hadi.md say how it is used"
+    },
+    {
+      "at": "2026-12-24T08:50:59.308Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T08:52:35.702Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Refused: code without a piece, open tests and review, code changed after review. Passed: a finished piece, papers only. On a copy, docs/tests.md"
+    },
+    {
+      "at": "2026-12-24T08:52:36.122Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T08:58:22.908Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by someone who did not put it in: the three files are Hadi 0.15.1 unaltered, own trial refused and passed. 8 findings on what the documents said, repaired in release.md and hadi.md; the State column of the rules is left to who built piece 1",
+      "mark": "24893942bb2e"
+    },
+    {
+      "at": "2026-12-24T09:31:40.688Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.16.0 is out, and the gates go in from it"
+    },
+    {
+      "at": "2026-12-24T09:34:23.276Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The three files are what init of Hadi 0.16.0 writes; the rules have their State; the documents follow the owner's decision of 24 December"
+    },
+    {
+      "at": "2026-12-24T09:34:23.469Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T09:34:23.521Z",
+      "do": "pass",
+      "station": 7,
+      "note": "The trials of docs/tests.md on a copy with 0.16.0, all as written; Hadi's own 81 tests of the gate pass"
+    },
+    {
+      "at": "2026-12-24T09:34:23.952Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T09:40:54.943Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A second reader who did not put it in: files equal to 0.16.0, own trial refused, passed and went back as written, no rule changed. Nothing stops the merge; what the documents said was put right after it",
+      "mark": "4a0a922a1c06"
+    }
+  ]
+}

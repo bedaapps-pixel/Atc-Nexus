@@ -1,6 +1,6 @@
 # The reviews of piece 1
 
-At most two rounds of repairs. What is still open after them goes to the owner with its name, and nothing is published before his yes.
+At most two rounds of repairs. What is still open after them goes to the owner with its name, and nothing of piece 1 is published before his yes. What holds since 24 December stands in `hadi.md`.
 
 ## Review 1, of commit `35da1c1`
 
