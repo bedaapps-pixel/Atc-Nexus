@@ -92,6 +92,7 @@ test("the list opens a material from the keyboard, and Back finds the list as it
   const rows = page.locator("tbody tr:not([aria-hidden])");
   await page.getByRole("searchbox", { name: "Search the materials" }).fill("crepe");
   await expect(page).toHaveURL(/q=crepe/);
+  await expect(rows.filter({ hasNotText: /crepe/i })).toHaveCount(0); // drawn a moment after the address
   await page.getByRole("columnheader", { name: "Demand" }).getByRole("button").first().click();
   await expect(page.getByRole("columnheader", { name: "Demand" })).toHaveAttribute("aria-sort", /ending/);
   const before = await rows.allInnerTexts();

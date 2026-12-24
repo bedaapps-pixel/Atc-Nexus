@@ -1,56 +1,9 @@
-/**
- * The frame and the shared parts of the new pages, in a browser and with the made-up answers of src/made. It serves
- * them itself, once with every page switched on and once with none, and needs no Nexus.
- */
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Locator, type Page } from "@playwright/test";
-import { join } from "node:path";
-import { createServer, type ViteDevServer } from "vite";
-
-const servers: ViteDevServer[] = [];
-let on = "";
-let off = "";
-const serve = async (switches: string) => {
-  process.env.VITE_ON = switches;
-  const root = join(import.meta.dirname, "..");
-  const server = await createServer({ root, configFile: join(root, "vite.config.ts"), mode: "made", logLevel: "error", server: { port: 0, host: "127.0.0.1", hmr: false, watch: null } });
-  servers.push(server);
-  return (await server.listen()).resolvedUrls!.local[0]!.replace(/\/$/, "");
-};
-base.beforeAll(async () => {
-  on = await serve("all");
-  off = await serve("none");
-});
-base.afterAll(async () => {
-  delete process.env.VITE_ON;
-  await Promise.all(servers.map((s) => s.close()));
-});
-
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const SCREENS = [
-  { name: "1440", of: { viewport: { width: 1440, height: 900 } } },
-  { name: "1280", of: { viewport: { width: 1280, height: 800 } } },
-  { name: "390", of: PHONE },
-];
-/** Whatever breaks on the way is a fault, also when the page goes on. */
-const test = base.extend({
-  page: async ({ page }, go) => {
-    const faults: string[] = [];
-    page.on("pageerror", (e) => faults.push(e.message));
-    page.on("console", (m) => { if (m.type() === "error" && !/Failed to (load|fetch)|error occurred in/.test(m.text())) faults.push(m.text()); });
-    await go(page);
-    expect(faults).toEqual([]);
-  },
-});
+/** The frame and the shared parts of the new pages, in a browser: with every page switched on, and with none. */
+import { expect, type Locator, type Page } from "@playwright/test";
+import { inside, readable, SCREENS, test } from "./made";
 
 const list = (page: Page) => page.locator(".nx-list .hd-scroll");
 const rows = (page: Page) => page.getByRole("table").getByRole("row");
-const readable = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
-};
-/** The page stands on its screen and is not moved sideways. */
-const inside = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 /** What a thumb has to meet: 44 by 44, except a word in a sentence. */
 const small = (page: Page) =>
   page.locator("button, select, input, a.hd-btn, [role=tab]").evaluateAll((all) =>
@@ -81,7 +34,7 @@ for (const { name, of } of SCREENS) {
   test.describe(name, () => {
     test.use(of);
 
-    test("nothing new is seen while it is off", async ({ page }) => {
+    test("nothing new is seen while it is off", async ({ page, off }) => {
       for (const at of ["/", "/materials", "/data", "/overview", "/today", "/plan", "/orders?view=all", "/shortages", "/procurement", "/buying"]) {
         await page.goto(off + at);
         await expect(page.getByRole(at === "/data" ? "main" : "table").first()).toBeVisible();
@@ -95,7 +48,7 @@ for (const { name, of } of SCREENS) {
 
     for (const theme of ["light", "dark"] as const)
       test(`every shared part is whole and can be read, ${theme}`, async ({ page }) => {
-        await page.goto(`${on}/parts?theme=${theme}`);
+        await page.goto(`/parts?theme=${theme}`);
         await expect(page.getByRole("heading", { name: "Shared parts" })).toBeVisible();
         await expect(page.locator(".hd-root").first()).toHaveAttribute("data-theme", theme);
         await readable(page);
@@ -103,7 +56,7 @@ for (const { name, of } of SCREENS) {
         if (name === "390") expect(await small(page)).toEqual([]);
         for (const at of ["/orders?view=all&open=P/MO/26013", "/procurement", "/overview", "/plan", "/shortages", "/orders?made=never"]) {
           await page.emulateMedia({ colorScheme: theme });
-          await page.goto(on + at);
+          await page.goto(at);
           await expect(page.locator(".nx-list tbody tr, .hd-panel h2, .nx-scroll h3, .nx-scroll [role=status]").first()).toBeAttached();
           await readable(page);
           await inside(page);
@@ -114,7 +67,7 @@ for (const { name, of } of SCREENS) {
       const pages = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data"];
       for (const made of ["", "old"])
         for (const at of pages) {
-          await page.goto(`${on}${at}${made && `?made=${made}`}`);
+          await page.goto(`${at}${made && `?made=${made}`}`);
           const line = page.locator(".nx-plan");
           await expect(line).toHaveText(made ? /^Files of 20 Dec 2026 · plan 7 · 9 days old( Upload)?$/ : "Files of 20 Dec 2026 · plan 7");
           await page.evaluate(() => document.fonts.ready);
@@ -136,7 +89,7 @@ for (const { name, of } of SCREENS) {
     });
 
     test("a late number moves nothing", async ({ page }) => {
-      await page.goto(`${on}/orders?made=slow`);
+      await page.goto("/orders?made=slow");
       const places = () =>
         page.locator("[role=tab], .hd-pagebar, .hd-pagebar button, .nx-excel, .nx-plan, .nx-list").evaluateAll((all) =>
           all.map((e) => { const r = e.getBoundingClientRect(); return `${e.className || e.tagName} ${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.width)}`; }),
@@ -151,7 +104,7 @@ for (const { name, of } of SCREENS) {
     });
 
     test("Back finds the same rows at the same place", async ({ page }) => {
-      await page.goto(`${on}/orders?view=all`);
+      await page.goto("/orders?view=all");
       await expect(rows(page).nth(3)).toBeVisible();
       const first = () =>
         list(page).evaluate((box) => {
@@ -200,7 +153,7 @@ test.describe("by keyboard alone", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test("each shared part is reached, has its ring and its name", async ({ page }) => {
-    await page.goto(`${on}/parts?theme=light`);
+    await page.goto("/parts?theme=light");
     await expect(page.getByRole("heading", { name: "Shared parts" })).toBeVisible();
     const met: string[] = [];
     for (let i = 0; i < 40; i++) {
@@ -219,7 +172,7 @@ test.describe("by keyboard alone", () => {
 
   test("filters, opens a panel, copies its code and closes it, and the list stays", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto(`${on}/orders?view=short`);
+    await page.goto("/orders?view=short");
     await expect(rows(page).nth(3)).toBeVisible();
     await page.getByRole("searchbox", { name: "Search the orders" }).or(page.getByLabel("Search the orders")).first().focus();
     await page.keyboard.type("transformer");
@@ -254,23 +207,26 @@ test.describe("by keyboard alone", () => {
 });
 
 test("the button of a row is as large as the others", async ({ page }) => {
-  await page.goto(`${on}/parts`);
+  await page.goto("/parts");
   const high = (name: string) => page.getByRole("button", { name }).evaluate((e) => e.getBoundingClientRect().height);
   expect(await high("Buy 4 materials: P/MO/26001")).toBe(await high("Export"));
 });
 
-test("a page that did not arrive says so, and the menu stays", async ({ page }) => {
-  await page.route(/OrdersView/, (r) => r.abort());
-  await page.goto(`${on}/materials`);
-  await page.getByRole("navigation").getByRole("link", { name: "MO Readiness" }).click();
-  await expect(page.getByText("This page did not open")).toBeVisible();
-  await page.getByRole("navigation").getByRole("link", { name: "Data" }).click();
-  await expect(page).toHaveURL(/\/data$/);
-  await expect(page.getByText("This page did not open")).toHaveCount(0);
+test.describe("without a connection", () => {
+  test.use({ played: /error occurred in/ });
+  test("a page that did not arrive says so, and the menu stays", async ({ page }) => {
+    await page.route(/OrdersView/, (r) => r.abort());
+    await page.goto("/materials");
+    await page.getByRole("navigation").getByRole("link", { name: "MO Readiness" }).click();
+    await expect(page.getByText("This page did not open")).toBeVisible();
+    await page.getByRole("navigation").getByRole("link", { name: "Data" }).click();
+    await expect(page).toHaveURL(/\/data$/);
+    await expect(page.getByText("This page did not open")).toHaveCount(0);
+  });
 });
 
 test("a text the browser does not copy is marked", async ({ page }) => {
-  await page.goto(`${on}/parts?made=nocopy`);
+  await page.goto("/parts?made=nocopy");
   await page.getByRole("button", { name: "Copy the message" }).click();
   await expect(page.getByText(/The text is marked/)).toBeVisible();
   expect(await page.evaluate(() => String(getSelection()))).toContain("Dear Hexley Gauges,");

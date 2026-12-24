@@ -1,53 +1,17 @@
 /**
  * MO Readiness and the panel of an order (T060, T061) in a browser, switched on and with the made-up answers of
- * src/made. It serves them itself, as parts.spec.ts does, and needs no Nexus.
+ * src/made.
  */
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
-import { join } from "node:path";
-import { createServer, type ViteDevServer } from "vite";
-
-let server: ViteDevServer;
-let at = "";
-base.beforeAll(async () => {
-  process.env.VITE_ON = "orders,materials,procurement,buying";
-  const root = join(import.meta.dirname, "..");
-  server = await createServer({ root, configFile: join(root, "vite.config.ts"), mode: "made", logLevel: "error", server: { port: 0, host: "127.0.0.1", hmr: false, watch: null } });
-  at = (await server.listen()).resolvedUrls!.local[0]!.replace(/\/$/, "");
-});
-base.afterAll(async () => {
-  delete process.env.VITE_ON;
-  await server.close();
-});
-
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-/** Whatever breaks on the way is a fault, also when the page goes on. */
-const test = base.extend<{ wide: boolean }>({
-  /** The menu with its words, as whoever opens it finds it. */
-  wide: [false, { option: true }],
-  page: async ({ page, wide }, go) => {
-    const faults: string[] = [];
-    page.on("pageerror", (e) => faults.push(e.message));
-    page.on("console", (m) => { if (m.type() === "error" && !/Failed to (load|fetch)/.test(m.text())) faults.push(m.text()); });
-    await page.addInitScript((narrow) => localStorage.setItem("hadi.menu.narrow", String(narrow)), !wide);
-    await go(page);
-    expect(faults).toEqual([]);
-  },
-});
+import { expect, type Page } from "@playwright/test";
+import { inside, PHONE, readable, test } from "./made";
 
 const box = (page: Page) => page.locator(".nx-list .hd-scroll");
 const panel = (page: Page) => page.getByRole("complementary");
 const open = async (page: Page, path: string) => {
-  await page.goto(at + path);
+  await page.goto(path);
   await expect(page.locator(".nx-list tbody th").or(panel(page).getByRole("heading", { name: "More about it" })).first()).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
 };
-const readable = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
-};
-/** The page does not move sideways. */
-const inside = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 /** The columns in sight, up to where the list covers what its edge would cut. One that stands there in part is marked. */
 const heads = (page: Page) =>
   box(page).evaluate((e) => {
@@ -72,7 +36,7 @@ const EVERY = ["SEC item, order", "Product", "Quantity", "Start", "State", "What
 
 for (const theme of ["light", "dark"] as const)
   test.describe(`at a desk, ${theme}`, () => {
-    test.use({ colorScheme: theme, wide: true, viewport: { width: 1440, height: 900 } });
+    test.use({ colorScheme: theme, menu: "open", viewport: { width: 1440, height: 900 } });
 
     test("every column is in sight with the menu open, and whole columns only beside a panel", async ({ page }) => {
       await open(page, "/orders");
@@ -92,9 +56,9 @@ for (const theme of ["light", "dark"] as const)
     });
   });
 
-for (const wide of [true, false])
-  test.describe(`1280 by 720, the menu ${wide ? "open" : "closed"}`, () => {
-    test.use({ wide, viewport: { width: 1280, height: 720 } });
+for (const menu of ["open", "closed"] as const)
+  test.describe(`1280 by 720, the menu ${menu}`, () => {
+    test.use({ menu, viewport: { width: 1280, height: 720 } });
     test("shows nine rows or more, and nothing moves sideways", async ({ page }) => {
       await open(page, "/orders");
       expect(await whole(page)).toBeGreaterThanOrEqual(9);

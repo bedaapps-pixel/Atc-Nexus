@@ -1,15 +1,12 @@
 /**
- * Shortage Analysis in a browser, on the server and the made-up files. It runs where its switch is on: elsewhere its
- * address leads to Material Explorer, and every test here is left out.
+ * Shortage Analysis in a browser, on the running Nexus and the made-up files. Where its switch is off every test here is
+ * left out.
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { has, signIn } from "./running";
 
-const samples = process.env.NEXUS_SAMPLES!;
-const OWN = "Ann-chose-this-2030";
 interface Row {
   code: string; uom: string; opening: number | null; demand: number | null; incoming: number | null; shortage: number | null; closing: number | null; waiting: number | null;
   first: string | null; actions: { kind: string; qty: number | null }[];
@@ -22,45 +19,13 @@ test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh", reducedMotion: "reduce" })).newPage();
   page.on("pageerror", (e) => faults.push(e.message));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("status of 4") && faults.push(m.text()));
-  await signIn();
-  await page.goto("/data");
-  await expect(page.locator('input[type="file"]')).toBeAttached();
-  if (await page.getByText("No plan yet").or(page.getByText("There is no plan")).count() || !(await page.locator(".nx-plan").count())) await publish();
+  await signIn(page);
 });
 test.beforeEach(async () => {
-  await page.goto("/shortages");
-  await expect(page.getByRole("table").first()).toBeVisible();
-  test.skip(!page.url().includes("/shortages"), "Shortage Analysis is not switched on in this build");
+  test.skip(!(await has(page, "Shortage Analysis")), "Shortage Analysis is not switched on in this Nexus");
 });
 test.afterAll(() => expect(faults).toEqual([]));
 
-/** Alone on an empty server, or after the other specs, which chose a password of her own. */
-async function signIn() {
-  await page.goto("/");
-  for (const password of [OWN, "Try-Nexus-2030"]) {
-    await page.getByLabel(/name/i).first().fill("ann");
-    await page.locator('input[type="password"]').fill(password);
-    await page.getByRole("button", { name: /sign in/i }).click();
-    await expect(page.getByText(/not right|wrong/i).or(page.getByLabel("The password you were given")).or(page.getByRole("navigation").first())).toBeVisible();
-    if (!(await page.getByText(/not right|wrong/i).count())) break;
-  }
-  if (await page.getByLabel("The password you were given").count()) {
-    await page.getByLabel("The password you were given").fill("Try-Nexus-2030");
-    await page.getByLabel("New password", { exact: true }).fill(OWN);
-    await page.getByLabel("New password again").fill(OWN);
-    await page.getByRole("button", { name: "Save the password" }).click();
-  }
-  await expect(page.getByRole("navigation").first()).toBeVisible();
-}
-async function publish() {
-  await page.locator('input[type="file"]').setInputFiles(readdirSync(samples).map((f) => join(samples, f)));
-  await page.getByText("Choose a date").click();
-  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date());
-  await page.getByRole("grid").getByRole("button", { name: day, exact: true }).click();
-  await page.getByRole("button", { name: "Check the files" }).click();
-  await page.getByRole("button", { name: /^Publish the plan of/ }).click({ timeout: 60_000 });
-  await expect(page.locator(".nx-plan")).toBeVisible();
-}
 const ask = <T,>(path: string) => page.evaluate((at) => fetch(at).then((r) => r.json()), path) as Promise<T>;
 const table = () => page.getByRole("table", { name: "Shortage Analysis" });
 /** Opens the page and waits for its first row. */

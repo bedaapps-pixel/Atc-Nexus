@@ -1,33 +1,57 @@
-/** What the browser tests of the pages of materials share: the pages with the answers of src/made, and what is cut. */
+/**
+ * What the browser tests of the pages share: the pages with the answers of src/made, what is cut, and what can be read.
+ * They need no Nexus and share nothing, so they run side by side (playwright.config.ts).
+ */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { createServer } from "vite";
 
+/** Serves the pages with these switches on (src/switches.ts), until `go` is done. */
+async function serve(switches: string, go: (at: string) => Promise<void>) {
+  process.env.VITE_ON = switches;
+  const root = join(import.meta.dirname, "..");
+  const server = await createServer({ root, configFile: join(root, "vite.config.ts"), mode: "made", logLevel: "error", server: { port: 0, host: "127.0.0.1", hmr: false, watch: null } });
+  const { resolvedUrls } = await server.listen();
+  delete process.env.VITE_ON;
+  await go(resolvedUrls!.local[0]!.replace(/\/$/, ""));
+  await server.close();
+}
+interface Options {
+  /** The menu as whoever comes finds it: with its words, or narrow. Left out: as it is for the first visit. */
+  menu: "open" | "closed" | undefined;
+  /** A fault that is played: it is no fault of the page. */
+  played: RegExp | undefined;
+}
 /** An address begins with that of the served pages: `page.goto("/plan")`. Whatever breaks on the way is a fault, also when the page goes on. */
-export const test = base.extend<object, { served: string }>({
-  served: [
-    // eslint-disable-next-line no-empty-pattern -- Playwright reads from here what a fixture needs: nothing
-    async ({}, go) => {
-      process.env.VITE_ON = "all";
-      const root = join(import.meta.dirname, "..");
-      const server = await createServer({ root, configFile: join(root, "vite.config.ts"), mode: "made", logLevel: "error", server: { port: 0, host: "127.0.0.1", hmr: false, watch: null } });
-      const { resolvedUrls } = await server.listen();
-      delete process.env.VITE_ON;
-      await go(resolvedUrls!.local[0]!);
-      await server.close();
-    },
-    { scope: "worker" },
-  ],
+export const test = base.extend<Options, { served: string; off: string }>({
+  /** Every page, switched on. */
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads from here what a fixture needs: nothing
+  served: [({}, go) => serve("all", go), { scope: "worker" }],
+  /** The address of the pages with every switch off, as a release has them until then. */
+  // eslint-disable-next-line no-empty-pattern
+  off: [({}, go) => serve("none", go), { scope: "worker" }],
+  menu: [undefined, { option: true }],
+  played: [undefined, { option: true }],
   baseURL: async ({ served }, go) => go(served),
-  page: async ({ page }, go) => {
+  page: async ({ page, menu, played }, go) => {
     const faults: string[] = [];
     page.on("pageerror", (e) => faults.push(e.message));
-    page.on("console", (m) => { if (m.type() === "error" && !/Failed to (load|fetch)/.test(m.text())) faults.push(m.text()); });
+    page.on("console", (m) => { if (m.type() === "error" && !/Failed to (load|fetch)/.test(m.text()) && !played?.test(m.text())) faults.push(m.text()); });
+    if (menu) await page.addInitScript((narrow) => localStorage.setItem("hadi.menu.narrow", String(narrow)), menu === "closed");
     await go(page);
     expect(faults).toEqual([]);
   },
 });
+
+export const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+export const SCREENS = [
+  { name: "1440", of: { viewport: { width: 1440, height: 900 } } },
+  { name: "1280", of: { viewport: { width: 1280, height: 800 } } },
+  { name: "390", of: PHONE },
+];
+/** The page stands on its screen and is not moved sideways. */
+export const inside = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
 /** On Windows a scroll bar takes 17 of the width; here it is drawn over the list. */
 export const BAR = 17;
@@ -68,8 +92,10 @@ export const cut = (page: Page) =>
     }
     return [...new Set(out)];
   });
-export const readable = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+/** `within`: only that part, where the rest was looked at before. It takes seconds for a list of hundreds of rows. */
+export const readable = async (page: Page, within?: string) => {
+  const look = new AxeBuilder({ page });
+  const { violations } = await (within ? look.include(within) : look).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
 };
 export const openMenu = async (page: Page) => {

@@ -301,7 +301,7 @@ interface Drawn {
   /** Left out for whoever only reads. */
   onAsk?: (r: OrderRow) => void;
 }
-/** All of them stand in sight at 1440 with the menu open. What is chosen above narrows the rows, so their heads only sort. */
+/** All of them stand in sight at 1440 with the menu open, and at 1280 with it closed. What is chosen above narrows the rows, so their heads only sort. */
 function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] {
   const own = { filterable: false };
   const order: Column<OrderRow> = { id: "ref", header: "SEC item, order", value: (r) => [r.sec, r.ref].filter(Boolean).join(" "), pinned: true, ...own };
@@ -309,18 +309,18 @@ function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] 
   return [
     { ...order, width: 136, cell: (r) => <><strong>{r.sec || r.ref}</strong> <small>{r.sec ? r.ref : NO_SEC}</small></> },
     {
-      id: "product", header: "Product", value: (r) => r.product, width: 200, ...own,
+      id: "product", header: "Product", value: (r) => r.product, width: 184, ...own,
       cell: (r) => <Two first={r.product} then={[r.soLine, r.parentN !== null && PART_OF].filter(Boolean).join(", ")} />,
     },
     { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 94, ...own },
     { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 112, ...own },
     { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>, width: 168, ...own },
-    { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 214, sortable: false, ...own },
+    { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 208, sortable: false, ...own },
     {
       id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 134, ...own,
       cell: (r) => (r.why ? <span className="nx-why hd-note" title={`${WHY[r.why].says}. ${WHY[r.why].means}`}>— {NO_DAY(r.why)}</span> : <span className="nx-day">{format.date(r.ready)}</span>),
     },
-    { id: "late", header: "Days late", kind: "number", value: (r) => r.lateDays, cell: (r) => (r.lateDays ? <strong>{format.number(r.lateDays)}</strong> : format.number(r.lateDays)), width: 104, ...own },
+    { id: "late", header: "Days late", kind: "number", value: (r) => r.lateDays, cell: (r) => (r.lateDays ? <strong>{format.number(r.lateDays)}</strong> : format.number(r.lateDays)), width: 100, ...own },
   ];
 }
 /** Two lines, each cut at the edge and whole in its title. */

@@ -44,6 +44,14 @@ body {
 .nx-plan[data-tone] b {
   color: inherit;
 }
+/* Where the line over a page takes two, they stand close: the rows below need the height. */
+.hd-fillpage > .hd-pagebar {
+  row-gap: 2px;
+  padding-block-end: 4px;
+}
+.hd-fillpage .hd-toolbar {
+  row-gap: 4px;
+}
 /* The views of a page move in their own strip where they have no room, and not the page: seven with their numbers do not fit at 1280 beside an open menu. */
 .nx-views {
   min-inline-size: 0;
@@ -202,9 +210,10 @@ body {
   max-inline-size: 560px;
 }
 @media (max-width: 640px) {
-  /* Under the day of the files, over the whole width. */
-  .nx-excel {
-    flex: 1 1 100%;
+  /* Beside the day of the files: over the whole width it would take a row of the list. */
+  .hd-pagebar-actions .nx-excel {
+    flex: none;
+    margin-inline-start: auto;
   }
   .hd-panel-body {
     padding-inline: var(--hd-gutter);

@@ -1,11 +1,22 @@
 import { defineConfig } from "@playwright/test";
+import { availableParallelism } from "node:os";
 
-/** Runs in CI against the real thing (scripts/try.sh), with made-up data from backend/tools/sample.py. */
+/** They need a Nexus that runs, with made-up data of backend/tools/sample.py. The first signs in, uploads and publishes; the others read what it left. */
+const FIRST = "nexus.spec.ts";
+const AFTER = ["links.spec.ts", "shortages.spec.ts"];
+
+/** `--project nexus`: the running Nexus alone, as a release has it. Without it also every page that is switched on. .github/workflows/ci.yml runs both. */
 export default defineConfig({
   testDir: "e2e",
-  fullyParallel: false,
-  workers: 1,
+  workers: availableParallelism(),
   timeout: 60_000,
   reporter: "list",
   use: { baseURL: process.env.NEXUS_URL ?? "http://localhost:8010", viewport: { width: 1440, height: 900 }, trace: "retain-on-failure", launchOptions: { args: ["--font-render-hinting=none"] } /* or letters run together */, actionTimeout: 15_000 },
+  projects: [
+    { name: "nexus", testMatch: FIRST },
+    { name: "after", testMatch: AFTER, dependencies: ["nexus"] },
+    { name: "warm", testMatch: "warm.ts" },
+    // They serve their pages themselves and share nothing (e2e/made.ts).
+    { name: "pages", testIgnore: [FIRST, ...AFTER], fullyParallel: true, dependencies: ["warm"] },
+  ],
 });

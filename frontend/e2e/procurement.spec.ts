@@ -1,59 +1,21 @@
 /**
- * Procurement (T062, T063) in a browser, switched on and with the made-up answers of src/made. It serves them itself, as
- * parts.spec.ts does, and needs no Nexus.
+ * Procurement (T062, T063) in a browser, switched on and with the made-up answers of src/made.
  */
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
-import { join } from "node:path";
-import { createServer, type ViteDevServer } from "vite";
+import { expect, type Page } from "@playwright/test";
+import { inside, PHONE, readable, SCREENS, test } from "./made";
 
-let server: ViteDevServer;
-let at = "";
-base.beforeAll(async () => {
-  process.env.VITE_ON = "procurement";
-  const root = join(import.meta.dirname, "..");
-  server = await createServer({ root, configFile: join(root, "vite.config.ts"), mode: "made", logLevel: "error", server: { port: 0, host: "127.0.0.1", hmr: false, watch: null } });
-  at = (await server.listen()).resolvedUrls!.local[0]!.replace(/\/$/, "");
-});
-base.afterAll(async () => {
-  delete process.env.VITE_ON;
-  await server.close();
-});
-
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const SCREENS = [
-  { name: "1440", of: { viewport: { width: 1440, height: 900 } } },
-  { name: "1280", of: { viewport: { width: 1280, height: 800 } } },
-  { name: "390", of: PHONE },
-];
-/** Whatever breaks on the way is a fault, also when the page goes on. The menu stands open, as it does for whoever comes first. */
-const test = base.extend({
-  page: async ({ page }, go) => {
-    const faults: string[] = [];
-    page.on("pageerror", (e) => faults.push(e.message));
-    page.on("console", (m) => { if (m.type() === "error" && !/Failed to (load|fetch)/.test(m.text())) faults.push(m.text()); });
-    await page.addInitScript(() => localStorage.setItem("hadi.menu.narrow", "false"));
-    await go(page);
-    expect(faults).toEqual([]);
-  },
-});
+test.use({ menu: "open" });
 
 const box = (page: Page) => page.locator(".nx-list .hd-scroll");
 const rows = (page: Page) => page.locator(".nx-groups tbody tr:not(.nx-group)");
 const panel = (page: Page) => page.getByRole("complementary");
 const open = async (page: Page, path: string) => {
-  await page.goto(at + path);
+  await page.goto(path);
   await expect(page.locator(".nx-groups tbody th").or(panel(page)).first()).toBeAttached({ timeout: 20_000 });
   if (path.includes("open=")) await expect(panel(page).getByRole("heading").first()).toBeVisible();
   await expect(page.locator(".hd-loading")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
 };
-const readable = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
-};
-/** The page does not move sideways. */
-const inside = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 /** Figures, days and the words over them that their cell cuts. A name that is too long ends in “…” and is whole in its title. A row out of sight keeps the height it had, so all are drawn for this. */
 const cut = async (page: Page) => {
   await page.addStyleTag({ content: ".nx-groups tbody tr { content-visibility: visible !important; }" });
@@ -86,10 +48,10 @@ for (const { name, of } of SCREENS)
         const panels = ["supplier:Hexley+Gauges", "supplier:Meridian+Electrical+Components+and+Industrial+Insulation+Trading+Company+Limited", "po:P03131", "unassigned", "PB-0030|KG&part=hold", "CR-0015|KG", "PW-0001|PC"];
         for (const path of ["/procurement", "/procurement?view=material", "/procurement?action=hold", "/procurement?q=nowhere", ...panels.map((p) => `/procurement?view=material&open=${p}`)]) {
           if (path.includes("nowhere")) {
-            await page.goto(at + path);
+            await page.goto(path);
             await expect(page.getByText("No action fits")).toBeVisible();
           } else await open(page, path);
-          await readable(page);
+          await readable(page, path.includes("open=") ? ".hd-panel" : undefined);
           await inside(page);
           expect({ path, cut: await cut(page) }).toEqual({ path, cut: [] });
         }
@@ -97,7 +59,7 @@ for (const { name, of } of SCREENS)
 
     test("every state says what it is", async ({ page }) => {
       for (const [made, words] of [["never", /cannot be worked out/], ["pending", /works out what each order waits for/], ["failed", /could not be read/], ["noplan", /./]] as const) {
-        await page.goto(`${at}/procurement?made=${made}`);
+        await page.goto(`/procurement?made=${made}`);
         await expect(page.getByRole("main").getByText(words).first()).toBeVisible();
         await inside(page);
         await readable(page);
@@ -154,7 +116,7 @@ test.describe("call a supplier", () => {
   });
 
   test("when the browser refuses, the text is marked, and the request opens to mark it", async ({ page }) => {
-    await page.goto(`${at}/procurement?made=nocopy&open=supplier:Dune+Wire+Works`);
+    await page.goto("/procurement?made=nocopy&open=supplier:Dune+Wire+Works");
     await panel(page).getByRole("button", { name: "Copy the message" }).click();
     await expect(page.getByText(/The text is marked/)).toBeVisible();
     expect(await page.evaluate(() => String(getSelection()))).toContain("Dear Dune Wire Works,");
