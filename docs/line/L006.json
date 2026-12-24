@@ -1,0 +1,17 @@
+{
+  "piece": "L006",
+  "name": "A release leaves nobody without an answer",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T15:31:07.625Z",
+  "log": [
+    {
+      "at": "2026-12-24T15:40:31.564Z",
+      "do": "start",
+      "station": 6
+    }
+  ],
+  "was": [
+    "L005"
+  ]
+}

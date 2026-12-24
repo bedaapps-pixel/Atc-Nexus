@@ -53,6 +53,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - uses: actions/setup-node@v5
@@ -70,6 +71,10 @@ jobs:
       - run: ./scripts/try-worker.sh
       - run: ./scripts/try-backup.sh
       - run: ./scripts/try-limits.sh
+      # Five minutes with real containers behind a Traefik, so only when something of a release changed.
+      - run: |
+          SINCE=$([ "$GITHUB_REF" = refs/heads/main ] && git rev-parse HEAD^ || git merge-base origin/main HEAD)
+          if git diff --quiet "$SINCE" HEAD -- compose.yaml compose.traefik.yaml Dockerfile scripts .github/workflows/ci.yml; then echo "Nothing of a release changed."; else ./scripts/try-gap.sh; fi
       - if: always()
         run: docker compose -p nexus-try logs --no-color | tail -200
         env: { NEXUS_DOMAIN: x, NEXUS_SECRET_KEY: x, POSTGRES_PASSWORD: x }

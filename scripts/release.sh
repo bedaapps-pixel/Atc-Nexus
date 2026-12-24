@@ -25,16 +25,62 @@ tables() { docker compose exec -T db psql -qtA -U nexus -d nexus -c "select coun
 # The files of that version, and nothing else that git would leave in their place.
 files_of() { git checkout --quiet --detach "$1" && [ "$(git rev-parse HEAD)" = "$(git rev-parse "$1^{commit}")" ]; }
 start() {
-  NEXUS_VERSION=$1 docker compose up -d --no-build --wait --wait-timeout 180 && # the application and the worker both say they are well
-    runs "$1" &&
-    remember "$1"
+  local was
+  was=$(docker compose ps -q app)
+  KEPT=
+  if beside "$1" "$was"; then
+    KEPT=$was
+    in_turn "$1" "$was"
+  else
+    [ "$(image_of "$was" 2>/dev/null)" = "nexus:$1" ] || say "$1 takes the place of what runs: no answer for a few seconds."
+    NEXUS_VERSION=$1 docker compose up -d --no-build --wait --wait-timeout 180 # the application and the worker both say they are well
+  fi && runs "$1" && remember "$1"
 }
+image_of() { docker inspect -f '{{.Config.Image}}' "$1"; }
 # What the containers were really started from.
 runs() {
   local of
   for of in app worker; do
-    [ "$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -q "$of")")" = "nexus:$1" ] || { say "The $of does not run $1."; return 1; }
+    [ "$(image_of "$(docker compose ps -q "$of")")" = "nexus:$1" ] || { say "The $of does not run $1."; return 1; }
   done
+}
+# Whether that version can stand beside the one that answers now. It cannot when a port of this computer goes to the
+# application, for only one can have it, nor when the settings of the application or the database changed with the
+# version: two applications that tell Traefik different things are both left out by it.
+beside() {
+  local as; as=$(docker inspect -f '{{.Config.Image}}' "$2" 2>/dev/null) || return 1
+  [ "$as" != "nexus:$1" ] &&
+    [ "$(docker inspect -f '{{.State.Health.Status}} {{len .HostConfig.PortBindings}}' "$2")" = "healthy 0" ] &&
+    same app "$2" "${as#nexus:}" && same db "$(docker compose ps -q db)" "$1"
+}
+# The settings of a service as they stand in the files now, but for its version, and the ones its container was made with.
+same() {
+  local now
+  now=$(NEXUS_VERSION=$3 docker compose config --hash "$1") &&
+    [ "${now##* }" = "$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$2")" ]
+}
+# The new one starts beside the old one. When it is well, the old one says that it is not, and Traefik, which sends visitors
+# only to a container that is well, leaves it out. It goes when it has answered what it had begun. Meanwhile it works on
+# the new tables: what a version takes out of them goes one release after its last use.
+in_turn() {
+  local -x NEXUS_VERSION=$1
+  local new
+  docker compose run --rm --no-deps -T prepare >>.git/nexus-release.log 2>&1 </dev/null &&
+    docker compose up -d --no-build --no-deps --wait --wait-timeout 180 worker &&
+    docker compose up -d --no-build --no-deps --no-recreate --scale app=2 --wait --wait-timeout 180 app &&
+    new=$(docker compose ps -q app | grep -vxF "$2") &&
+    [ "$(image_of "$new")" = "nexus:$1" ] &&
+    leaves "$2" &&
+    { docker compose rm --force prepare >/dev/null 2>&1 || true; } # of a version before, whose image it would hold
+}
+leaves() {
+  docker exec "$1" touch /tmp/leaving || return 1
+  for _ in $(seq 1 60); do
+    [ "$(docker inspect -f '{{.State.Health.Status}}' "$1")" = healthy ] || break
+    sleep "${NEXUS_PAUSE:-1}"
+  done
+  sleep "${NEXUS_PAUSE:-3}" # Traefik looks at what changed every two seconds
+  docker stop --time 60 "$1" >/dev/null && docker rm "$1" >/dev/null
 }
 
 main() {
@@ -67,6 +113,7 @@ main() {
   else
     # From here on something else may run than .env says, until one of the two is seen to work.
     echo "$NEW $((TIMES + 1)) ${BEFORE:-0} $BACKUP" >.git/nexus-begun
+    : >.git/nexus-release.log
     if [ "$TIMES" -lt 3 ] && start "$NEW"; then
       rm -f .git/nexus-begun .git/nexus-tried
       # The one before stays, for the way back.
@@ -76,7 +123,9 @@ main() {
     fi
     say "$NEW does not work here."
     # Kept in the folder: the containers it stands in are gone a moment later.
-    docker compose logs --no-color --tail 200 prepare app worker >.git/nexus-release.log 2>&1 || true
+    docker compose logs --no-color --tail 200 prepare app worker >>.git/nexus-release.log 2>&1 || true
+    # The one that answered before still does. What was started beside it goes.
+    [ -z "${KEPT:-}" ] || docker compose ps -aq app | grep -vxF "$KEPT" | xargs -r docker rm --force >/dev/null || true
     say "What it said is in .git/nexus-release.log."
     echo "$NEW" >.git/nexus-tried
   fi

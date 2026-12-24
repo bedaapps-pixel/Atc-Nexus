@@ -6,6 +6,7 @@ AWAY=$(mktemp -d)
 trap 'rm -rf "$AWAY"' EXIT
 umask 022
 export NEXUS_VERSION=of-the-shell # whoever sits there may have one: .env says which version it is
+export NEXUS_PAUSE=0
 export TMPDIR=$AWAY NOW=$AWAY/now GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
 mkdir "$NOW" "$AWAY/bin"
@@ -22,16 +23,41 @@ if [ -s "$NOW/cut" ]; then
   if [ "$LEFT" -lt 1 ]; then rm "$NOW/cut"; : >"$NOW/was-cut"; [ "$V" = "" ] || true; kill -9 0; fi
 fi
 case "$*" in
+  "inspect "*$'\n'*) echo "no such object" >&2; exit 1 ;; # two names in one: there is more than one application
   "build "*) T=${*: -2:1}; T=${T#nexus:}; was "build $(cat what)" && exit 1; grep -qx "$T" "$NOW/images" || echo "$T" >>"$NOW/images" ;;
   "compose up"*" db") [ ! -e "$NOW/no-db" ] ;;
+  "compose run"*" prepare") # the tables only: the application that answers stays
+    ! was "tables $(cat what)" || echo 9 >"$NOW/tables" ;;
+  "compose up"*" worker") echo "$V" >"$NOW/worker"; ! was "worker $(cat what)" ;;
+  "compose up"*"--scale app=2"*)
+    grep -qx "$V" "$NOW/images" || { echo "no image $V" >&2; exit 1; }
+    was "liar $(cat what)" && exit 0 # says yes, and nothing new stands there
+    N=$(($(cat "$NOW/count" 2>/dev/null || echo 0) + 1)); echo "$N" >"$NOW/count"
+    echo "app$N $V" >>"$NOW/apps"
+    if was "start $(cat what)"; then exit 1; fi ;;
   "compose up"*)
     grep -qx "$V" "$NOW/images" || { echo "no image $V" >&2; exit 1; }
     was "tables $(cat what)" && echo 9 >"$NOW/tables"
     if was "liar $(cat what)"; then exit 0; fi # says yes, and the old containers stay
-    echo "$V" >"$NOW/runs"
+    # In the place of what runs, unless that is the same: then it is left alone.
+    if [ "$(cut -d' ' -f2 "$NOW/apps")" != "$V" ]; then
+      echo "GAP" >>"$NOW/log"
+      N=$(($(cat "$NOW/count" 2>/dev/null || echo 0) + 1)); echo "$N" >"$NOW/count"
+      echo "app$N $V" >"$NOW/apps"
+    fi
+    echo "$V" >"$NOW/worker"
     if was "start $(cat what)"; then exit 1; fi ;;
-  "compose ps -q "*) echo "${*: -1}" ;;
-  "inspect "*) echo "nexus:$(cat "$NOW/runs")" ;;
+  "compose ps "*" app") cut -d' ' -f1 "$NOW/apps" ;;
+  "compose ps "*) echo "${*: -1}" ;;
+  "compose config --hash "*) echo "${*: -1} $(cat "$NOW/settings")" ;;
+  "compose rm "*) ;;
+  "exec app"*) echo "$2" >"$NOW/leaving" ;;
+  "stop "*|"rm "*) W=${*: -1}; [ "$1" != stop ] || [ "$(wc -l <"$NOW/apps")" -gt 1 ] || echo "GAP" >>"$NOW/log"
+    [ "$1" = stop ] || sed -i "/^$W /d" "$NOW/apps" ;;
+  "inspect "*Health*) if [ "$(cat "$NOW/leaving" 2>/dev/null)" = "${*: -1}" ]; then echo "unhealthy"; else case "$*" in *PortBindings*) echo "healthy $(cat "$NOW/ports")" ;; *) echo healthy ;; esac; fi ;;
+  "inspect "*config-hash*) echo as-made ;;
+  "inspect "*" worker") echo "nexus:$(cat "$NOW/worker")" ;;
+  "inspect "*) grep -q "^${*: -1} " "$NOW/apps" || exit 1; echo "nexus:$(sed -n "s/^${*: -1} //p" "$NOW/apps")" ;;
   "compose exec"*) cat "$NOW/tables" ;;
   "image ls"*) cat "$NOW/images" ;;
   "image rm"*) shift 2; for i in "$@"; do sed -i "/^${i#nexus:}$/d" "$NOW/images"; done ;;
@@ -56,26 +82,33 @@ A=$(push a)
 git clone --quiet "$AWAY/origin" "$AWAY/server"
 cd "$AWAY/server"
 echo "NEXUS_SECRET_KEY=kept" >.env
-echo 1 >"$NOW/tables"; : >"$NOW/images"; echo nothing >"$NOW/runs"
+echo 1 >"$NOW/tables"; : >"$NOW/images"; : >"$NOW/apps"; echo nothing >"$NOW/worker"
+echo 0 >"$NOW/ports"; echo as-made >"$NOW/settings"
+runs_now() { [ "$(cut -d' ' -f2 "$NOW/apps")" = "$(cat "$NOW/worker")" ] && cat "$NOW/worker" || echo "$(cat "$NOW/apps"), worker $(cat "$NOW/worker")"; }
 
 next() { (cd "$AWAY/work" && push "$1"); }
 bad() { printf '%s\n' "$@" >"$NOW/bad"; }
 go() { : >"$NOW/log"; CODE=0; ./scripts/release.sh >"$NOW/out" 2>&1 || CODE=$?; }
 wants() { # what is played, exit code, version that runs, sentence
   local ok=1
-  [ "$CODE" = "$2" ] && [ "$(cat "$NOW/runs")" = "$3" ] && [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" = "$3" ] || ok=0
+  [ "$CODE" = "$2" ] && [ "$(runs_now)" = "$3" ] && [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" = "$3" ] || ok=0
   [ "$(git rev-parse --short=12 HEAD)" = "$3" ] && grep -q "$4" "$NOW/out" && grep -qx "NEXUS_SECRET_KEY=kept" .env || ok=0
-  [ $ok = 1 ] || { echo "FAILED: $1 (exit $CODE, runs $(cat "$NOW/runs"), wanted $3)"; cat "$NOW/out" "$NOW/log"; exit 1; }
+  [ $ok = 1 ] || { echo "FAILED: $1 (exit $CODE, runs $(runs_now), wanted $3)"; cat "$NOW/out" "$NOW/log"; exit 1; }
   # The image keeps the rights of these files, and does not run as the one who took them out.
   [ "$(stat -c %a what)" = 644 ] && [ "$(stat -c %a .env)" = 600 ] || { echo "FAILED: $1: rights of the files"; exit 1; }
   echo "ok: $1"
 }
 
 bad; go; wants "the first release, with nothing before it" 0 "$A" "Nexus runs $A"
+gap() { grep -qx GAP "$NOW/log"; } # there was a moment when no application stood there
 B=$(next b); go; wants "a good release" 0 "$B" "Nexus runs $B"
+if gap; then echo "FAILED: a good release left nobody to answer"; exit 1; fi
 grep -qx backup "$NOW/log" || { echo "FAILED: no backup before a release"; exit 1; }
 grep -q -- "--no-recreate.* db$" "$NOW/log" || { echo "FAILED: the database was replaced before it was backed up"; exit 1; }
 C=$(next c); bad "start c"; go; wants "a version that does not start" 1 "$B" "$B is back"
+if gap; then echo "FAILED: a bad version took the good one away before it was well"; exit 1; fi
+bad "worker c"; go; wants "one whose worker does not start" 1 "$B" "$B is back"
+if gap; then echo "FAILED: a bad worker took the application away"; exit 1; fi
 if grep -q "^restore" "$NOW/log"; then echo "FAILED: the data was put back without need"; exit 1; fi
 bad "start c" "tables c"; go; wants "one that changed the tables and does not start" 1 "$B" "$B is back"
 [ "$(cat "$NOW/tables")" = 1 ] && grep -q "^restore /saved --yes" "$NOW/log" || { echo "FAILED: the tables of $C stayed"; exit 1; }
@@ -86,6 +119,10 @@ touch "$NOW/no-db"; go; wants "a database that does not start" 1 "$B" "nothing w
 touch left && chmod a-w . && echo b2 >what; go; chmod u+w .; git checkout --quiet what
 if [ "$(id -u)" != 0 ]; then wants "files that cannot be taken out" 1 "$B" "Nothing was changed"; fi
 bad; go; wants "the same version, put right" 0 "$C" "Nexus runs $C"
+echo changed >"$NOW/settings"; D=$(next d0); go; wants "other settings of the application, in the place of the old one" 0 "$D" "Nexus runs $D"
+gap || { echo "FAILED: two applications with different settings stood side by side"; exit 1; }; echo as-made >"$NOW/settings"
+echo 1 >"$NOW/ports"; C=$(next d1); go; wants "a port of this computer, that only one can have" 0 "$C" "Nexus runs $C"
+gap || { echo "FAILED: two applications wanted one port"; exit 1; }; echo 0 >"$NOW/ports"
 D=$(next d); go; wants "one more" 0 "$D" "Nexus runs $D"
 [ "$(sort "$NOW/images")" = "$(printf '%s\n' "$C" "$D" | sort)" ] || { echo "FAILED: old images stay: $(cat "$NOW/images")"; exit 1; }
 # The clock: it brings a new version, leaves the one that runs alone, and does not try a bad one twice.
@@ -97,7 +134,7 @@ F=$(next f); bad "start f"; follow; wants "the clock, with a bad version" 1 "$D"
 follow; [ $CODE = 0 ] && [ ! -s "$NOW/log" ] || { echo "FAILED: the clock tried the bad version again"; exit 1; }
 G=$(next g); bad; follow; wants "the clock, with the version that puts it right" 0 "$G" "Nexus runs $G"
 D=$G
-bad "start d" "start c"; : >"$NOW/runs"; E=$(next e); bad "start e" "start g"; go
+bad "start d" "start c"; echo "app0 nothing" >"$NOW/apps"; E=$(next e); bad "start e" "start g"; go
 [ $CODE = 2 ] && [ -s .git/nexus-begun ] && grep -q "NEXUS IS DOWN" "$NOW/out" || { echo "FAILED: both versions are broken, and it did not say so"; cat "$NOW/out"; exit 1; }
 echo "ok: both versions broken says that Nexus is down ($E, $D)"
 
@@ -117,8 +154,8 @@ for kind in good bad; do
     rm -f "$NOW/cut"
     for _ in 1 2 3 4 5; do ./scripts/follow.sh >>"$NOW/out" 2>&1 || true; done
     [ $kind = bad ] || GOOD=$V
-    [ "$(cat "$NOW/runs")" = "$GOOD" ] && [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" = "$GOOD" ] && [ ! -e .git/nexus-begun ] && [ "$(cat "$NOW/tables")" = 1 ] ||
-      { echo "FAILED: cut off at call $n of a $kind version: runs $(cat "$NOW/runs"), wanted $GOOD"; cat "$NOW/out" .env; exit 1; }
+    [ "$(runs_now)" = "$GOOD" ] && [ "$(sed -n 's/^NEXUS_VERSION=//p' .env)" = "$GOOD" ] && [ ! -e .git/nexus-begun ] && [ "$(cat "$NOW/tables")" = 1 ] ||
+      { echo "FAILED: cut off at call $n of a $kind version: runs $(runs_now), wanted $GOOD"; cat "$NOW/out" .env; exit 1; }
   done
   rm -f "$NOW/cut"
   [ $kind = bad ] || GOOD=$V
@@ -130,5 +167,5 @@ cp .env "$AWAY/env"
 if (trap '' XFSZ; ulimit -f 0; eval "$(sed -n '/^remember()/,/^}/p' scripts/release.sh)"; remember 0123456789ab) 2>/dev/null; then echo "FAILED: a full disk was not noticed"; exit 1; fi
 cmp -s .env "$AWAY/env" || { echo "FAILED: a full disk took the secrets"; exit 1; }
 F=$(next room); NEXUS_ROOM_MB=999999999 ./scripts/follow.sh >"$NOW/out" 2>&1 && { echo "FAILED: released without room"; exit 1; }
-grep -q "nothing was changed" "$NOW/out"; ./scripts/follow.sh >/dev/null 2>&1; [ "$(cat "$NOW/runs")" = "$F" ] || { echo "FAILED: not taken when there was room again"; exit 1; }
+grep -q "nothing was changed" "$NOW/out"; ./scripts/follow.sh >/dev/null 2>&1; [ "$(runs_now)" = "$F" ] || { echo "FAILED: not taken when there was room again"; exit 1; }
 echo "ok: a full disk changes nothing, and the version comes when there is room"
