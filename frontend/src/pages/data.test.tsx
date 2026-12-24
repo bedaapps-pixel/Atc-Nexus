@@ -119,6 +119,23 @@ describe("the place of somebody who works from the keyboard", () => {
     await screen.findByRole("button", { name: "Check the files" });
     await waitFor(() => expect(here()).toMatch(/^New files/));
   });
+  it("goes on from there also when the plan was read while the question stood open", async () => {
+    at({ upload: waits });
+    answers["/api/uploads/2/withdraw"] = [200, {}];
+    open();
+    (await screen.findByRole("button", { name: "Drop the upload" })).focus();
+    await userEvent.keyboard("{Enter}");
+    const sure = within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Drop the upload" });
+    const read = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).startsWith("/api/data")).length;
+    const before = read();
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(read()).toBeGreaterThan(before));
+    at({});
+    sure.focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("button", { name: "Check the files" });
+    await waitFor(() => expect(here()).toMatch(/^New files/));
+  });
   const old = { ...inUse, id: 7, cutoff: "2026-12-01", inUse: false };
   it("goes on from the other plans after one of them is used again", async () => {
     at({ published: [inUse, old] });

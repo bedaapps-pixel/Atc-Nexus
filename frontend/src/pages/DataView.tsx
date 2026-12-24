@@ -58,17 +58,21 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   // Whoever works from the keyboard stood on a button that is gone once it did its work. They go on from the part it stood in.
   const newFiles = useRef<HTMLDivElement>(null);
   const others = useRef<HTMLDivElement>(null);
-  const asked = useRef<{ from: Data; part: RefObject<HTMLDivElement | null> } | null>(null);
+  const asked = useRef<{ from?: Data; part: RefObject<HTMLDivElement | null> } | null>(null);
   useEffect(() => {
     if (!asked.current || busy) return;
     const { from, part } = asked.current;
     if (!fault && document.activeElement === document.body) part.current?.focus({ preventScroll: true });
-    else if (!fault && from === plan) return;
+    else if (!fault && (!from || from === plan)) {
+      // The button is still there: it goes with the next reading of the plan, if at all.
+      asked.current.from = plan;
+      return;
+    }
     asked.current = null; // once only: later the place is theirs
   }, [plan, busy, fault]);
 
   const act = (what: () => Promise<unknown>, said?: string, stays = false, part = newFiles) => {
-    asked.current = { from: plan, part };
+    asked.current = { part };
     setToldOf(null);
     setOfState(!stays);
     void run(what, () => said && toast(said)).finally(onChange);
