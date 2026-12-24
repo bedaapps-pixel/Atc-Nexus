@@ -110,7 +110,7 @@ git checkout --quiet -B main
 mkdir scripts
 cp "$HERE/release.sh" "$HERE/follow.sh" "$HERE/lock.sh" scripts/
 # Their real work is proved by try-backup.sh. Here it matters when they are called, and with what.
-printf '#!/usr/bin/env bash\n[ ! -e "$NOW/no-backup" ] || exit 1\necho backup >>"$NOW/log"\ncp "$NOW/tables" "$NOW/saved"\ncp "$NOW/entered" "$NOW/saved-entered"\necho /saved\n' >scripts/backup.sh
+printf '#!/usr/bin/env bash\n[ ! -e "$NOW/no-backup" ] || exit 1\n[ ! -e "$NOW/empty-backup" ] || exit 0\necho backup >>"$NOW/log"\ncp "$NOW/tables" "$NOW/saved"\ncp "$NOW/entered" "$NOW/saved-entered"\necho /saved\n' >scripts/backup.sh
 printf '#!/usr/bin/env bash\necho "restore $*" >>"$NOW/log"\ncp "$NOW/saved" "$NOW/tables"\ncp "$NOW/saved-entered" "$NOW/entered"\ndocker compose up -d app worker\n' >scripts/restore.sh
 chmod +x scripts/*.sh
 echo .env >.gitignore
@@ -210,8 +210,15 @@ echo 1 >"$NOW/tables"; bad; rm -f .git/nexus-tried; B=$(next b22); go; wants "th
 echo new >"$AWAY/work/added"; B=$(next b23); : >.git/index.lock; echo half >what; echo ne >added; go; wants "files that git left half changed" 0 "$B" "Nexus runs $B"
 echo new >"$AWAY/work/added-too"; B=$(next b231); echo ne >added-too; go; wants "a new file that git left, and no lock" 0 "$B" "Nexus runs $B"
 [ "$(cat added added-too)" = "$(printf 'new\nnew')" ] || { echo "FAILED: half a file stayed"; exit 1; }
+B=$(next b2311); : >.git/HEAD.lock; : >.git/refs/remotes/origin/live.lock; rm scripts/backup.sh; ./scripts/follow.sh >"$NOW/out" 2>&1 && [ "$(runs_now)" = "$B" ] || { echo "FAILED: locks that git left keep the next version out"; cat "$NOW/out"; exit 1; }
+echo "ok: locks that git left, and a file that is missing"
+# Cut off when nobody stood there, and the disk is full since.
+next b2312 >/dev/null; : >"$NOW/apps"; echo "$B 1 1 /saved" >.git/nexus-begun; : >"$NOW/log"; NEXUS_ROOM_MB=999999999 ./scripts/follow.sh >"$NOW/out" 2>&1 || true
+[ "$(runs_now)" = "$B" ] && ! grep -qE "^(build|backup|restore)" "$NOW/log" || { echo "FAILED: nobody answers for want of room"; cat "$NOW/out" "$NOW/log"; exit 1; }
+[ ! -e .git/nexus-begun ] || { echo "FAILED: a backup from before is still named, and people work again"; exit 1; }
+B=$(git -C "$AWAY/work" rev-parse --short=12 HEAD); go; wants "nobody stood there and the disk was full, and then there is room" 0 "$B" "Nexus runs $B"
 # A bad one whose way back is not at its end, and after it one that cannot be built: neither is backed up every minute.
-next b232 >/dev/null; bad "start b232" "worker b231"; go; C=$(next b233); bad "build b233" "worker b231"; : >"$NOW/all"
+next b232 >/dev/null; bad "start b232" "worker b2312"; go; C=$(next b233); bad "build b233" "worker b2312"; : >"$NOW/all"
 for _ in 1 2 3 4 5 6; do ./scripts/follow.sh >"$NOW/out" 2>&1 || true; cat "$NOW/log" >>"$NOW/all"; : >"$NOW/log"; done
 [ "$(grep -cx backup "$NOW/all")" -le 2 ] && [ "$(serves)" = "$B" ] || { echo "FAILED: $(grep -cx backup "$NOW/all") backups for one that cannot be built"; cat "$NOW/out"; exit 1; }
 bad; go; wants "one that cannot be built, and the worker of the one before comes back late" 1 "$B" "$B is back"
@@ -239,6 +246,7 @@ bad "start c" "tables c"; go; wants "one that changed the tables and does not st
 bad "liar c"; go; wants "one where the old containers go on running" 1 "$B" "$B is back"
 bad "build c"; go; wants "one that cannot be built" 1 "$B" "Nothing was changed"
 bad; touch "$NOW/no-backup"; go; wants "a backup that fails" 1 "$B" "nothing was changed"; rm "$NOW/no-backup"
+touch "$NOW/empty-backup"; go; wants "a backup that says nothing" 1 "$B" "nothing was changed"; rm "$NOW/empty-backup"
 touch "$NOW/no-db"; go; wants "a database that does not start" 1 "$B" "nothing was changed"; rm "$NOW/no-db"
 touch left && chmod a-w . && echo b2 >what; go; chmod u+w .; git checkout --quiet what
 if [ "$(id -u)" != 0 ]; then wants "files that cannot be taken out" 1 "$B" "Nothing was changed"; fi

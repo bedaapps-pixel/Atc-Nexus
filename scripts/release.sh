@@ -184,11 +184,21 @@ leave_it() {
   exit 1
 }
 
+# Whether visitors are sent to one that is well, whatever its version; or to one that may be in a moment.
+somebody() {
+  local each how
+  for each in $(serving); do how=$(health "$each") && [[ $how = healthy || $how = "${1:-healthy}" ]] && return 0; done
+  return 1
+}
 room() { [ "$(free)" -ge "${NEXUS_ROOM_MB:-4000}" ]; }
 
 main() {
-  # Killed while git was changing the files: some are of the one version and some of the other, and git refuses to go on.
-  if [ -e .git/index.lock ] && [ "$(free)" -ge 200 ]; then rm -f .git/index.lock; git reset --quiet --hard; fi
+  # Killed while git was changing the files: some are of the one version and some of the other, one may be missing, and a
+  # lock that nobody holds any more keeps git from going on.
+  if [ "$(free)" -ge 200 ]; then
+    rm -f .git/index.lock .git/HEAD.lock
+    git diff --quiet HEAD || git reset --quiet --hard || true # what it could not put right is said below
+  fi
   git fetch --quiet origin +live:refs/remotes/origin/live
   NEW=$(git rev-parse --short=12 origin/live)
   OLD=$(version)
@@ -203,7 +213,7 @@ main() {
       OLD=$BEGUN TIMES=0 BEFORE= BACKUP=
     elif [ -n "$OLD" ]; then
       # Those of the one that was cut off may be of no use.
-      ! room || files_of "$OLD" || true
+      files_of "$OLD" || true
       # As long as one of the two answers, people work with it, and its data is newer than that backup.
       # A new one is made below, and the note must not name the old one until then.
       for each in $(serving); do
@@ -226,19 +236,32 @@ main() {
     # Tried often enough, or known to be bad. Only the way back did not come to its end: no backup and no image for that.
     echo "$NEW" >.git/nexus-tried || true
     files_of "$OLD" && start "$OLD" && remember "$OLD" && rm -f .git/nexus-begun && say "$OLD is back." && exit 1
-    for each in $(serving); do
-      [ "$(health "$each")" != healthy ] || { say "Nexus answers ($(image_of "$each")), but $OLD is not whole yet. The next minute tries again."; exit 1; }
-    done
+    if somebody; then say "Nexus answers, but $OLD is not whole yet. The next minute tries again."; exit 1; fi
     say "NEXUS IS DOWN. $OLD did not start. The next minute tries again. The newest backup is the last one in the folder of the backups."
     exit 2
   fi
   if ! room; then
     say "There is less than ${NEXUS_ROOM_MB:-4000} MB of room, so nothing was changed."
+    # Cut off when nobody was there to answer. The version before has its image still, so it needs no room.
+    if [ -n "$OLD" ] && ! somebody starting; then
+      files_of "$OLD" || true
+      if start "$OLD"; then
+        # That release is over. What people enter from here on is newer than its backup; the next one makes its own.
+        rm -f .git/nexus-begun
+        say "$OLD answers again."
+      elif somebody; then
+        say "Nexus answers, but $OLD is not whole yet. The next minute tries again."
+      else
+        say "NEXUS IS DOWN, and there is no room to put it right."
+        exit 2
+      fi
+    fi
     exit 1
   fi
   if [ -n "$OLD" ] && [ -z "$BACKUP" ]; then
     # Also when Nexus is down: that is when the data is most needed. The database stays the one that is there.
-    if ! { docker compose up -d --no-build --no-recreate --wait db && BEFORE=$(tables) && BACKUP=$(./scripts/backup.sh); }; then
+    # It says where it is. A script that a killed git left empty says nothing, and says so without a fault.
+    if ! { docker compose up -d --no-build --no-recreate --wait db && BEFORE=$(tables) && BACKUP=$(./scripts/backup.sh) && [ -n "$BACKUP" ]; }; then
       say "There is no backup of now, so nothing was changed."
       exit 1
     fi
