@@ -33,5 +33,14 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+The view By Material in `BuyingView.tsx` and `BuyPanel.tsx`; `BuyTab.tsx` and `QualityTab.tsx` are gone.
+
+- **The orders a material affects come from the server** (`materials` in `/api/buying`): each order once, though several of its rows may speak of it, so the page cannot add them up. A material with a fault says “Whom it affects is not known”.
+- The sentence of a hold and of two totals stands in the heading here, and in the row itself in By Supplier.
+- The panel holds everything about the material, whatever is filtered: verify, purchase, deliveries to ask about, hold. The row that was pressed says where it begins. A quantity on hold is named beside the purchase and never taken off.
+- A code leads to this panel, and from there to Material Explorer and Material Plan.
+- “Unassigned” opens all purchases that are shown as one text, for a browser that refuses to copy.
+
+Run: `src/pages/buy.test.tsx` (13 tests); the browser test `buy` stands in `e2e/procurement.spec.ts`, not in a file of its own. In a real Nexus with 9,040 orders the quantity to purchase was the one of Material Explorer for every material at 1, 3, 6 and 12 months (0, 24, 292 and 1,059).
 
 ## Review

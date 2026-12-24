@@ -166,7 +166,7 @@ describe("a list in every state", () => {
     await router.navigate("/procurement?months=3"); // the second question
     await waitFor(() => expect(asked.at(-1)).toBe("/api/buying?revision=7&months=3"));
     const answer = fetch;
-    let go = () => undefined as void;
+    let go: (() => void) | undefined;
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       if (url === "/api/data") await new Promise<void>((r) => (go = r)); // the new plan takes its time
       return answer(url, init);
@@ -174,7 +174,8 @@ describe("a list in every state", () => {
     await router.navigate("/procurement?months=9"); // the third: refused, the plan is number 8
     await new Promise((r) => setTimeout(r, 100));
     expect(screen.queryByText("The actions could not be read")).toBeNull();
-    go();
+    await waitFor(() => expect(go).toBeDefined()); // a long list is drawn first
+    go!();
     await waitFor(() => expect(asked.at(-1)).toBe("/api/buying?revision=8&months=9"));
     expect(await screen.findByText("Somebody changed the plan in use. You see the new one.")).toBeTruthy();
     expect(screen.queryByText("The actions could not be read")).toBeNull();

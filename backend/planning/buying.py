@@ -146,7 +146,11 @@ def actions(
         *_on_deliveries(batch, months, found, suppliers, today),
         *(
             _row(Do.PURCHASE, material_key(x), _material(x), qty, len(a.own), needed)
-            | {"supplier": UNASSIGNED, "target": ask_for(needed, today)}
+            | {
+                "supplier": UNASSIGNED,
+                "target": (target := ask_for(needed, today)),
+                "request": _request(x, qty, target),
+            }
             for x, qty, a, needed in _buys(batch, months, found)
         ),
         *sorted(_to_review(batch, months), key=_first_need),
@@ -191,7 +195,7 @@ def _row(
         "orders": orders,
         "first": first,
         **dict.fromkeys(("supplier", "supplierKey", "country", "origin", "po", "transfer", "row", "open")),
-        **dict.fromkeys(("due", "usable", "target", "daysEarlier", "days")),
+        **dict.fromkeys(("due", "usable", "target", "daysEarlier", "days", "request")),
         "still": False,
         "passed": False,
         "hold": None,
@@ -320,6 +324,20 @@ def _to_verify(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]
     return out
 
 
+def materials(batch: Batch, months: int, rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The materials of the rows, for By Material: who affects the most orders first, then the earliest need, then the
+    code (R035). A row counts the orders of one action; here each order that waits for the material counts once, as on
+    Material Explorer. None: its data has a fault, so whom it affects is not known."""
+    known = {(x.code, x.uom): x for x in lines(batch.pk, months)}
+    out = []
+    for pair, name in {(x["code"], x["uom"]): x["name"] for x in rows}.items():
+        x = known.get(pair)  # None: no open order asks for it, and a delivery of it is late
+        orders = 0 if x is None else None if x.fault else x.waiting
+        first = x.first if x and orders else None
+        out.append({"n": x and x.n, "code": pair[0], "uom": pair[1], "name": name, "orders": orders, "first": first})
+    return sorted(out, key=lambda x: (-(x["orders"] or 0), x["first"] or date.max, x["code"], x["uom"]))
+
+
 def counts(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
     """For each action its rows, and its pairs of material and unit, in which Overview counts (p14, p17). A pair can
     stand under several actions, so those of `all` are fewer than the others together."""
@@ -336,6 +354,7 @@ def buying(request):
     return {
         "actions": [x | {"qty": number(x["qty"])} for x in rows],
         "counts": counts(rows),
+        "materials": materials(batch, months, rows),
         "calls": suppliers,
     }
 
@@ -474,7 +493,7 @@ def to_buy(request, n: int):
     for order, some in Wait.objects.filter(batch=batch, key=a.key).values_list("order_n", "qty"):
         each[order] += some
     return {
-        "request": f"{x.code}  {x.name}\nQuantity: {quantity(qty)} {x.uom}\nNeeded {_by(by)}",
+        "request": _request(x, qty, by),
         "qty": number(qty),
         "by": by,
         "held": number(freed(x.on_hand, x.opening)),  # what a release would add, as at an order
@@ -495,6 +514,11 @@ def quantity(q: Decimal) -> str:
 
 def _by(day: date | None) -> str:
     return f"by {_day(day)}" if day else "as soon as possible"
+
+
+def _request(x: Line, qty: Decimal, by: date | None) -> str:
+    """What is handed over to be bought, of one material."""
+    return f"{x.code}  {x.name}\nQuantity: {quantity(qty)} {x.uom}\nNeeded {_by(by)}"
 
 
 def message(name: str, rows: Iterable[Mapping[str, Any]]) -> str:

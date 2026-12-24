@@ -301,3 +301,255 @@ body {
 .hd-panel .nx-shares :is(th, td)[data-kind="number"] {
   padding-inline: 2px;
 }
+
+/* ---------- Procurement ---------- */
+.nx-actions-bar .hd-segmented > * {
+  gap: 4px;
+  padding-inline: 9px;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
+.nx-actions-bar .hd-segmented > * > span {
+  color: var(--hd-text);
+  font-size: var(--hd-fs-table);
+}
+.nx-actions-bar .hd-search {
+  flex: 1 1 200px;
+  max-inline-size: 260px;
+}
+.nx-choose {
+  display: grid;
+  gap: var(--hd-space-3);
+  inline-size: min(300px, 80vw);
+}
+/* Its headings are as wide as what is in sight of it, however far it is moved. */
+.nx-room {
+  container-type: inline-size;
+}
+/* Drawn as blocks, and its roles are said in the page: so a browser leaves out the work for rows that are out of sight. */
+.nx-groups {
+  display: block;
+  min-inline-size: 1044px;
+}
+.nx-groups :is(thead, tbody) {
+  display: block;
+}
+.nx-groups thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--hd-z-sticky);
+}
+.nx-groups tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--cells);
+}
+.nx-groups :is(th, td) {
+  display: block;
+  align-content: center;
+  padding-inline: 6px;
+}
+/* As high as what stands in it: a block does not grow past its height as a table cell does. */
+.nx-groups tbody :is(th, td) {
+  block-size: auto;
+  min-block-size: var(--hd-row);
+}
+.nx-groups tbody:last-child {
+  border-block-end: 1px solid var(--hd-border);
+}
+.hd-root .nx-groups tbody tr:nth-child(n) > :is(th, td) {
+  border-block-end: 0;
+}
+.nx-groups .nx-two {
+  grid-template-columns: minmax(0, 1fr);
+}
+.nx-groups tr > :first-child {
+  padding-inline-start: var(--hd-gutter);
+}
+.nx-groups tr > :last-child {
+  padding-inline-end: var(--hd-gutter);
+}
+@media (min-width: 641px) {
+  .nx-groups tbody tr {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 47px;
+  }
+  .nx-groups tr.nx-group {
+    contain-intrinsic-block-size: auto 39px;
+  }
+  /* The line between two rows is what is seen of the lower one itself. At the foot of a row it is lost wherever a row that is left out of the work ends between two points of the screen. */
+  .nx-groups tbody tr {
+    padding-block-start: 1px;
+    background: var(--hd-border);
+  }
+  /* In place while the others move, as its name for the row. */
+  .nx-groups [data-pin] {
+    inset-inline-start: 0;
+  }
+}
+/* What to do and with which material: one name for the row, which stays in place. */
+.nx-pair {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+.nx-groups .nx-pair > * {
+  min-inline-size: 0;
+}
+.nx-groups .hd-link.nx-one {
+  max-inline-size: 100%;
+}
+.nx-groups .nx-code {
+  gap: 0;
+  overflow-wrap: anywhere;
+}
+.nx-groups .nx-code .hd-btn {
+  inline-size: 26px;
+  min-block-size: 26px;
+}
+.nx-groups .nx-code svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.nx-of {
+  display: none;
+}
+.nx-soon {
+  white-space: normal;
+}
+.nx-says {
+  grid-column: span 4;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
+.nx-groups tr.nx-group > td {
+  grid-column: 1 / -1;
+  min-block-size: 0;
+  padding: 5px 0;
+  overflow: visible;
+  background: var(--hd-quiet);
+}
+.nx-head {
+  position: sticky;
+  inset-inline-start: var(--hd-gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  inline-size: max-content;
+  /* What is covered at its end, so that no column stands half in sight, is no room for it either. */
+  max-inline-size: calc(100cqi - 2 * var(--hd-gutter) - var(--cover, 0px));
+}
+.nx-head > .nx-one {
+  max-inline-size: 260px;
+}
+/* A long name takes a line of its own, and the next line stands close under it. */
+.nx-head > .hd-link {
+  min-block-size: 24px;
+}
+.nx-head > .hd-btn {
+  min-block-size: 28px;
+}
+.nx-head-code {
+  display: inline-flex;
+  align-items: center;
+}
+/* The code stands there already, as the name of the heading: only its copy button is wanted. */
+.nx-head-code .nx-code > span {
+  display: none;
+}
+.nx-near {
+  gap: var(--hd-space-3);
+}
+.nx-asked > li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 170px;
+  justify-items: start;
+}
+.nx-asked > li > .hd-row {
+  inline-size: 100%;
+}
+.nx-more-of {
+  font-weight: 400;
+}
+.nx-serves {
+  inline-size: 100%;
+}
+.nx-serves > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--hd-space-3);
+  padding-block: 3px;
+}
+@media (max-width: 640px) {
+  /* Each row is a card: what to do and how much, the material, then a line for every two figures. */
+  .nx-groups {
+    min-inline-size: 0;
+  }
+  .nx-groups thead {
+    display: none;
+  }
+  .nx-groups tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: var(--hd-space-2) var(--hd-gutter);
+    border-block-start: 1px solid var(--hd-border);
+    background: var(--hd-surface);
+  }
+  .nx-groups tbody tr > :is(th, td),
+  .nx-groups tbody tr > :is(:first-child, :last-child) {
+    min-block-size: 0;
+    padding: 3px 0;
+    white-space: normal;
+  }
+  .nx-groups tbody tr > td[data-none] {
+    display: none;
+  }
+  .nx-groups tbody tr > th {
+    grid-area: 1 / 1 / 2 / 3;
+    z-index: auto;
+  }
+  .nx-groups tr > [data-id="qty"] {
+    grid-area: 1 / 2;
+    place-self: start end;
+  }
+  .nx-groups [data-id="qty"] .nx-of {
+    display: none;
+  }
+  .nx-groups [data-id="open"],
+  .nx-groups [data-kind="number"] {
+    text-align: start;
+  }
+  .nx-groups .nx-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .nx-groups [data-kind] .nx-two,
+  .nx-groups [data-id="po"] .nx-two,
+  .nx-groups [data-kind] .nx-one {
+    display: inline;
+    white-space: normal;
+  }
+  .nx-groups [data-kind] .nx-two > * + *::before {
+    content: " ";
+  }
+  .nx-of {
+    display: inline;
+    color: var(--hd-muted);
+  }
+  .nx-groups tr.nx-group,
+  .nx-groups .nx-says {
+    grid-column: 1 / -1;
+  }
+  .nx-groups tr.nx-group {
+    display: block;
+    background: var(--hd-quiet);
+  }
+  .nx-head {
+    position: static;
+    inline-size: auto;
+    max-inline-size: none;
+  }
+  .nx-head > .hd-btn {
+    min-block-size: var(--hd-touch);
+  }
+}

@@ -82,6 +82,8 @@ export interface ActionRow extends Named {
   still: boolean;
   /** To expedite by the day of the files, and its own day has come since: ask whether it has left. */
   passed: boolean;
+  /** What is handed over to be bought. Only of a purchase. */
+  request: string | null;
   hold: HoldReview | null;
   check: Totals | null;
 }
@@ -110,11 +112,21 @@ export interface Counted {
   /** Different pairs of material and unit: what Overview counts. */
   pairs: number;
 }
+/** A material of the rows. */
+export interface Affecting extends Named {
+  /** None: no open order asks for it. */
+  n: number | null;
+  /** The orders it affects under any action, each once, as on Material Explorer. None: its data has a fault, so nobody knows. */
+  orders: number | null;
+  first: string | null;
+}
 export interface Buying {
   /** Every action in a row: first supplier by supplier, in the order of `calls`, then what is about a material. */
   actions: ActionRow[];
   /** A material can stand under several actions, so the pairs of `all` are fewer than the others together. */
   counts: Record<Action | "all", Counted>;
+  /** The materials of the rows: most affected orders first, then the earliest need (R035). */
+  materials: Affecting[];
   /** The suppliers: most late deliveries first, then the oldest, then by name (R036). */
   calls: Call[];
 }
