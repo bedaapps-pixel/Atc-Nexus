@@ -9,6 +9,28 @@
       "at": "2026-12-24T15:40:31.564Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-24T15:40:31.791Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The new application starts beside the old one, the old one leaves Traefik by its own health check and then ends; the old way stays for changed settings, a cut release and data that is put back"
+    },
+    {
+      "at": "2026-12-24T15:40:32.038Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T15:40:32.110Z",
+      "do": "pass",
+      "station": 7,
+      "note": "With real containers behind a Traefik 3.6: a good release, one that does not start, the one that puts it right, asked 13,546 times and answered every time, pages with their own program; one that spoils the tables, data put back. try-release.sh: 19 scenes, among them cut off at each of 50 calls. The first trial of the retry way lost 4 of 1,448 and was given up"
+    },
+    {
+      "at": "2026-12-24T15:40:32.585Z",
+      "do": "start",
+      "station": 8
     }
   ],
   "was": [
