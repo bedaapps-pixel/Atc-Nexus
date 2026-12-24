@@ -1,7 +1,7 @@
 /** Every word a person reads that belongs to a state, an action or a fault. Another language would replace this file. */
-import type { ActionKind, Condition, LineStatus } from "./api";
+import type { ActionKind, Condition, LineStatus } from "./api/materials";
 
-type Tone = "success" | "info" | "warning" | "danger" | "unknown" | "neutral";
+export type Tone = "success" | "info" | "warning" | "danger" | "unknown" | "neutral";
 
 export const CONDITION: Record<Condition, { label: string; tone: Tone; means: string }> = {
   short: { label: "Runs short", tone: "danger", means: "The balance falls below zero at the end of a month." },

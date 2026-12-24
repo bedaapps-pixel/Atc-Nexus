@@ -33,5 +33,18 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 To Hadi: the buttons of a table (Views, Columns) should become signs when a panel leaves no room. Until it answers they go to a second line. And: a table that tells the page which rows it shows; with that `shown` can go.
 
 ## Built
+**Seeing a page before its release.** `cd frontend && npm run made` opens Nexus with every page on and made-up answers, without a server. `?made=` chooses what it meets, several at once, until `?made=` takes it away: `one`, `calm`, `empty`, `noplan`, `old`, `reads`, `pending`, `never`, `stale`, `changed`, `failed`, `slow`, `nocopy` (`src/made/server.ts` says what each is). `/parts` shows the shared parts alone. For a trial against a server: `VITE_ON=orders,buying` (or `all`) with `npm run dev` or `npm run build`. In a test: `vi.stubEnv("VITE_ON", "all")` and `vi.stubGlobal("fetch", pretend("reads"))`. A release turns a `false` into `true` in `src/switches.ts`: `orders`, `buying`, `today`, `excel`, `hands`, `find`.
+
+**What a page stands on.**
+- `parts.tsx`: `PageProps`, `Top` (views, age of the data, Export), `Bar` (filters in the table's bar; on a small screen `Top` has them), `Views` (`count: null` is “late”, its room is kept), `Period`, `useExcel`, `List` (the table in every state), `Waits`, `Day`, `Do`, `Code`, `CopyText`, `To` (a link, or what stands there while the page is off).
+- `hooks.ts`: `useView` (`get`, `set`, `open`, `part`, `show`, `follow`, `close`), `useAnswer` (asks again by itself while the steps are worked out), `useList` (sort, filters and place, found again by Back), `copy`.
+- `table.ts`: `shown` and `ticked`. `addresses.ts`: `to` makes every link. `api/orders.ts`, `buying.ts`, `today.ts`: the calls and their types. `words/`: the names of steps, kinds, reasons and choices.
+- The pages stand as working placeholders on all of it: `OrdersView`, `OrderPanel`, `BuyingView` with `CallsTab`, `SupplierPanel`, `BuyTab`, `BuyPanel`, `QualityTab`, and `TodayView`. Each is built in its own file.
+
+**What differs.** The switch is `src/switches.ts`, not `on: false` in `PAGES`, because parts of pages hang on it too. The menu keeps Materials and Data on top, and the new pages come under them; the drawings show Data first. The panel calls of material that changes hands come with T065; only their switch is here. The build stops when a page imports something of `src/made`.
+
+**What was run**, 24 December 2026. `npm run check`: 141 tests, 88 of them those of piece 1, changed only in two import paths. The whole app with every switch off: 32 browser tests, 12 of piece 1 and 20 new. 27 breakages were put in on purpose, one at a time; the tests met 26, three of them only after a test was sharpened, and the last was a line that was not needed and is gone. Materials and Data before and after, 24 pictures (1440, 1280, 390; light, dark; list, filter, panel, Data): the same, but for up to 11 values of colour that differ by 1 of 255 at a shadow, as they do between two pictures of the old one. First load, gzip −9: 191,276 bytes before; 194,108 for Materials (+2,832) and 192,529 for Data (+1,253). In `dist` no made-up name is found.
+
+**Left.** The table counts its rows as 34 px high before they are drawn, and rows with two lines are 47: the scroll bar grows on the way down. Every row is reached and Back finds its place (tested). To Hadi.
 
 ## Review

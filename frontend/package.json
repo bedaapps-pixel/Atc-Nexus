@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "made": "vite --mode made",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit && eslint . && vitest run && npx --no -- hadi-check src",
     "test": "vitest run"

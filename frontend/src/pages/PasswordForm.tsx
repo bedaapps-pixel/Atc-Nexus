@@ -1,6 +1,6 @@
 import { Button, Dialog, Field, Notice, TextInput } from "hadi-ui";
 import { useState, type ReactNode } from "react";
-import { newPassword, signOut, type User } from "../api";
+import { newPassword, signOut, type User } from "../api/session";
 import { useAct } from "../hooks";
 
 interface Props {

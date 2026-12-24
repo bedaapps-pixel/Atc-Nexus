@@ -1,0 +1,254 @@
+/** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
+import { Copy } from "lucide-react";
+import { Button, DataAge, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
+import { useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { isOpen } from "./addresses";
+import type { ApiError } from "./api/call";
+import type { Batch, Data } from "./api/data";
+import type { User } from "./api/session";
+import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
+import { useWholeColumns } from "./whole";
+import { DAYS } from "./words";
+
+/** What the frame gives to a page. It is opened only when there is a plan. */
+export interface PageProps {
+  plan: Data;
+  /** The plan in use. The days of a page are counted from its `cutoff`, the day of the files. */
+  active: Batch;
+  user: User;
+  /** Every refusal goes here: the frame then asks who is signed in, or reads the plan again. */
+  onStop: (e: ApiError) => void;
+}
+
+/** From here down a panel takes the place of the list, and the filters wait behind their button. */
+const useSmall = () => useMedia("(max-width: 900px)");
+
+// ------------------------------------------------------------------ above the list
+
+export interface TopProps {
+  /** Names the bar for a screen reader: “Orders”. */
+  title: string;
+  views: ReactNode;
+  /** The same as in the `Bar` of the table. Here they stand on a small screen, behind their button. */
+  filters?: ReactNode;
+  /** How many of them are on: the button says it. */
+  on?: number;
+  /** The page has no table whose bar holds the filters, so they stand here on a desk too. */
+  noTable?: boolean;
+  plan: Data;
+  active: Batch;
+  mayPublish: boolean;
+  /** From `useExcel`. Left out: no button. */
+  excel?: ExcelProps;
+  /** What went wrong with something that was asked for on this page. */
+  fault?: string;
+}
+/** The one line over a page: its views, how old the data is, and Export at the far end, also beside an open panel. */
+export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, excel, fault }: TopProps) {
+  const small = useSmall();
+  return (
+    <>
+      <PageBar
+        label={`${title}: views and filters`}
+        views={views}
+        filters={small || noTable ? filters : undefined}
+        on={on}
+        actions={
+          <>
+            <Age plan={plan} active={active} mayPublish={mayPublish} />
+            {excel && <Excel {...excel} />}
+          </>
+        }
+      />
+      {fault && <Notice tone="danger">{fault}</Notice>}
+    </>
+  );
+}
+
+/** The filters in the bar of the table: `toolbar={<Bar>{filters}</Bar>}`. On a small screen they are in `Top`. */
+export const Bar = ({ children }: { children: ReactNode }) => (useSmall() ? null : children);
+
+export const Age = ({ plan, active, mayPublish }: { plan: Data; active: Batch; mayPublish: boolean }) => (
+  <DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} action={mayPublish && <Link to="/data" title="Upload new files">Upload</Link>} />
+);
+
+/** The views of a page with their numbers. `null`: not known yet. Its room is kept, so that nothing moves when it comes. */
+export const Views = ({ tabs, ...rest }: { label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) => (
+  <div className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined}>
+    <Tabs {...rest} tabs={tabs.map((t) => ({ ...t, count: t.count ?? undefined }))} />
+  </div>
+);
+
+export const MONTHS = [3, 6, 9, 12];
+/** The months of the address, or those a plan opens with. */
+export const monthsOf = (there: string, plan: Data) => MONTHS.find((m) => String(m) === there) ?? plan.defaultMonths;
+/** `null`: the months a plan opens with, so the address leaves them out. */
+export const Period = ({ months, plan, onChange }: { months: number; plan: Data; onChange: (months: string | null) => void }) => (
+  <Select
+    className="nx-pick"
+    aria-label="Period"
+    value={String(months)}
+    onChange={(e) => onChange(Number(e.target.value) === plan.defaultMonths ? null : e.target.value)}
+    options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))}
+  />
+);
+
+interface ExcelProps {
+  onWrite: () => void;
+  busy: boolean;
+}
+/** The green button, in one place on every page (p18). */
+export const Excel = ({ onWrite, busy }: ExcelProps) => (
+  <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>Export</Button>
+);
+/** Writes a file once, however often it is pressed, and says how much is in it. */
+export function useExcel(onStop: (e: ApiError) => void) {
+  const { format } = useHadi();
+  const toast = useToast();
+  const { busy, fault, act } = useAct(onStop);
+  const write = (count: number, noun: { one: string; other: string }, send: () => Promise<void>) => {
+    if (busy) return;
+    if (!count) return toast(`No ${noun.one} is on the page, so there is nothing to write.`);
+    void act(send, () => toast(`${format.count(count, noun)} written to Excel.`));
+  };
+  return { busy, fault, write };
+}
+
+// ------------------------------------------------------------------ the list
+
+export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" | "onState" | "fill" | "loading" | "busy" | "error"> {
+  /** From `useList`. */
+  list: ListState;
+  /** From `useAnswer`: what the rows were read from. */
+  answer: Answered<unknown>;
+  /** “The orders could not be read”. */
+  failed: string;
+  mayPublish: boolean;
+  /** Without Views and Columns over it, for a list that is the same for everyone. */
+  plain?: boolean;
+}
+/**
+ * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
+ * is in it. A list wider than its room shows no figure cut by the edge, and Back finds it as it was left.
+ */
+export function List<T>({ list, answer, failed, mayPublish, plain, ...table }: ListProps<T>) {
+  const box = useRef<HTMLDivElement>(null);
+  useWholeColumns(box);
+  useSpot(box, list.spot);
+  const { data, error, busy, old, again, waits } = answer;
+  if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
+  // The plan is another one by now: the frame reads it, and the list follows.
+  const reading = busy || error?.code === "stale";
+  return (
+    <div ref={box} className="nx-list">
+      <DataTable
+        {...table}
+        fill
+        name={plain ? undefined : list.name}
+        state={list.state}
+        onState={list.onState}
+        loading={reading && (!data || old || !!error)}
+        busy={reading}
+        error={error && !reading ? { title: failed, body: error.message, onRetry: again } : undefined}
+      />
+    </div>
+  );
+}
+
+/** The plan is there, and what its orders wait for is not. */
+export function Waits({ of, mayPublish }: { of: "pending" | "never"; mayPublish: boolean }) {
+  return (
+    <div className="nx-scroll" role="status">
+      {of === "pending" ? (
+        <Empty title="Nexus works out what each order waits for">This takes about a minute, once after an update. The page shows it by itself when it is there.</Empty>
+      ) : (
+        <Empty title="What the orders of this plan wait for cannot be worked out" action={mayPublish && <Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
+          {mayPublish ? "Its files are too old for that. Upload new ones, and it shows here." : "Its files are too old for that. It shows here when new ones are published."}
+        </Empty>
+      )}
+    </div>
+  );
+}
+
+export const NoPlan = ({ mayPublish, may, reads }: { mayPublish: boolean; /** What Nexus does with the files. */ may: string; /** What shows here once there is a plan. */ reads: string }) => (
+  <div className="nx-scroll">
+    <Empty title="No plan yet" action={mayPublish && <Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
+      {mayPublish ? may : reads}
+    </Empty>
+  </div>
+);
+
+// ------------------------------------------------------------------ in a row, in a panel
+
+/** “12 days ago”, counted from the day of the files. Empty: it is that day, or still to come. */
+export function ago(format: Format, day: string | null, from: string): string {
+  const passed = day ? daysBetween(day, from) : 0;
+  return passed > 0 ? `${format.count(passed, DAYS)} ago` : "";
+}
+/** A day, with how long ago it was under it. `from` is the day of the files: `active.cutoff`. */
+export function Day({ day, from }: { day: string | null; from: string }) {
+  const { format } = useHadi();
+  const said = ago(format, day, from);
+  if (!said) return <span className="nx-day">{format.date(day)}</span>;
+  return (
+    <span className="nx-two nx-day">
+      <span>{format.date(day)}</span>
+      <span className="hd-note">{said}</span>
+    </span>
+  );
+}
+
+/** The button of a row. It names what is to be done and opens the panel there: `onOpen={() => view.show(ref, "buy")}`. */
+export const Do = ({ children, of, more = [], onOpen }: { children: string; /** The row, for who hears it: “P/MO/00012”. */ of: string; /** What else is to be done, in words. */ more?: string[]; onOpen: () => void }) => (
+  <span className="nx-do">
+    <Button aria-label={`${children}: ${of}`} onClick={onOpen}>{children}</Button>
+    {more.length > 0 && <span className="nx-more" title={more.join(", ")}>+{more.length}</span>}
+  </span>
+);
+
+/** A code with its copy button, which opens nothing. Not in the first column of a table: that whole cell is a button. */
+export function Code({ children }: { children: string }) {
+  const toast = useToast();
+  return (
+    <span className="nx-code">
+      <span>{children}</span>
+      <IconButton
+        variant="quiet"
+        label={`Copy ${children}`}
+        icon={<Copy />}
+        onClick={(e) => {
+          e.stopPropagation();
+          void copy(children).then((done) => toast(done ? `${children} is copied.` : `The browser did not copy ${children}. Mark it and copy it by hand.`));
+        }}
+      />
+    </span>
+  );
+}
+
+/** A text to be sent, and the button that copies it. When the browser refuses, the text is marked, to be copied by hand. */
+export function CopyText({ text, label, done, onCopied }: { text: string; /** “Copy the message”. */ label: string; /** “The message is copied.” */ done: string; onCopied?: () => void }) {
+  const toast = useToast();
+  const words = useRef<HTMLParagraphElement>(null);
+  const [refused, setRefused] = useState(false);
+  const press = async () => {
+    const went = await copy(text);
+    setRefused(!went);
+    if (went) {
+      toast(done);
+      onCopied?.();
+    } else if (words.current) getSelection()?.selectAllChildren(words.current);
+  };
+  return (
+    <div className="nx-copy">
+      <p ref={words} className="nx-words">{text}</p>
+      {refused && <Notice tone="warning">The browser did not copy it. The text is marked: copy it by hand.</Notice>}
+      <Button variant="main" icon={<Copy />} onClick={() => void press()}>{label}</Button>
+    </div>
+  );
+}
+
+/** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
+export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>
+  isOpen(href) ? <HadiLink className="hd-link" href={href}>{children}</HadiLink> : or;
+

@@ -25,6 +25,44 @@ body {
 .nx-more {
   flex: none;
 }
+/* The button of a row, with its ring whole, and the count of what else is to be done. */
+.nx-do {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+.nx-code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+}
+.nx-day {
+  white-space: nowrap;
+}
+/* A number on a view takes the room of four figures, also before it is there: late, it moves nothing. */
+.nx-views [role="tab"] b,
+.nx-views[data-late] [role="tab"]:not(:has(b))::after {
+  box-sizing: border-box;
+  min-inline-size: 3.6em;
+  font-size: var(--hd-fs-note);
+  text-align: center;
+}
+.nx-views[data-late] [role="tab"]:not(:has(b))::after {
+  content: "";
+}
+/* A text to be sent, as it is sent. */
+.nx-copy {
+  display: grid;
+  justify-items: start;
+  gap: var(--hd-space-3);
+}
+.nx-copy > p {
+  inline-size: 100%;
+  padding: var(--hd-space-3) var(--hd-space-4);
+  border-radius: var(--hd-radius-control);
+  background: var(--hd-quiet);
+  white-space: pre-line;
+}
 .nx-scroll {
   flex: 1;
   align-content: start;
@@ -150,6 +188,10 @@ body {
   max-inline-size: 560px;
 }
 @media (max-width: 640px) {
+  /* Under how old the data is, over the whole width. */
+  .nx-excel {
+    flex: 1 1 100%;
+  }
   .hd-panel-body {
     padding-inline: var(--hd-gutter);
   }

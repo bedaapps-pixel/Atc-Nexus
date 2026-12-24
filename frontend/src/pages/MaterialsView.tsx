@@ -1,18 +1,17 @@
-import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, SidePanel, Tabs, useHadi, useMedia, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DataTable, Empty, Notice, PageBar, SearchInput, Select, SidePanel, Tabs, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, useRef } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { keyOf, materials, materialsExcel, type ApiError, type Condition, type Data, type MaterialRow } from "../api";
-import { useAct, useLoad, useTable, useTyped } from "../hooks";
+import type { ApiError } from "../api/call";
+import type { Data } from "../api/data";
+import { keyOf, materials, materialsExcel, type Condition, type MaterialRow } from "../api/materials";
+import { useAct, useLoad, useTable, useTyped, useView } from "../hooks";
+import { Age, NoPlan, Period, monthsOf } from "../parts";
 import { inList } from "../quantity";
 import { finder } from "../search";
+import { ticked } from "../table";
 import { useWholeColumns } from "../whole";
 import { ACTION, HANGS, MATERIALS, TABS } from "../words";
 import { MaterialPanel } from "./MaterialPanel";
-
-const MONTHS = [3, 6, 9, 12];
-/** What the table calls a cell with nothing in it. */
-const NONE = "\0";
 
 interface Props {
   plan: Data;
@@ -23,37 +22,23 @@ interface Props {
 export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   const { format } = useHadi();
   const toast = useToast();
-  const [at, setAt] = useSearchParams();
-  const go = useNavigate();
-  const { state } = useLocation();
+  const { get, set, open, show, close } = useView();
   const { busy: writing, fault, act } = useAct(onStop);
   const [table, setTable] = useTable("materials", plan.revision);
   const phone = useMedia("(max-width: 640px)");
   const narrow = useMedia("(max-width: 389px)");
   const list = useRef<HTMLDivElement>(null);
   useWholeColumns(list);
-  const tab = TABS.find((t) => t.id === at.get("view")) ?? TABS[0]!;
+  const tab = TABS.find((t) => t.id === get("view")) ?? TABS[0]!;
   const view = tab.id;
-  const months = MONTHS.find((m) => String(m) === at.get("months")) ?? plan.defaultMonths;
-  const text = at.get("q") ?? "";
-  const category = at.get("category") ?? "";
-  const todo = at.get("do") ?? "";
-  const open = at.get("open");
+  const months = monthsOf(get("months"), plan);
+  const text = get("q");
+  const category = get("category");
+  const todo = get("do");
 
   const active = plan.published.find((b) => b.inUse);
   const { data, error, busy, again } = useLoad(active ? `${plan.revision} ${months}` : null, () => materials(plan.revision, months), onStop);
 
-  /** The address holds everything that is chosen, so a page can be sent to someone. A material that is opened is a step, and Back closes it. */
-  const set = (change: Record<string, string | null>, opens = false) =>
-    setAt(
-      (old) => {
-        const next = new URLSearchParams(old);
-        for (const [k, v] of Object.entries(change)) if (v) next.set(k, v); else next.delete(k);
-        return next;
-      },
-      { replace: !opens, state: { opens: opens || (state?.opens && "open" in change && Object.keys(change).length === 1 && change.open !== null) } },
-    );
-  const close = () => (state?.opens ? void go(-1) : set({ open: null }));
   const [typed, type] = useTyped(text, (q) => set({ q }));
 
   const found = useMemo(() => {
@@ -70,13 +55,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
     return (
       <DataPage
         title="Materials"
-        table={
-          <div className="nx-scroll">
-            <Empty title="No plan yet" action={mayPublish && <Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
-              {mayPublish ? "Nexus works out what runs short from four files of Odoo." : "What runs short shows here when a plan is published."}
-            </Empty>
-          </div>
-        }
+        table={<NoPlan mayPublish={mayPublish} may="Nexus works out what runs short from four files of Odoo." reads="What runs short shows here when a plan is published." />}
       />
     );
 
@@ -87,16 +66,12 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
     category && `category ${category}`,
     text && `“${text}”`,
   ].filter(Boolean).join(", ");
-  /** The ticks in the heads of the table, in words: the Excel file says which rows it holds. */
-  const ticks = Object.entries(table.filters)
-    .filter(([, of]) => of.length)
-    .map(([id, of]) => `${columns.find((c) => c.id === id)?.header ?? id}: ${of.map((v) => (/^\d{4}-\d\d-\d\d$/.test(v) ? format.monthShort(v) : v === NONE ? "—" : v)).join(" or ")}`);
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const excel = (list: MaterialRow[]) => {
     if (writing) return;
     if (!list.length) return toast("No material is on the page, so there is nothing to write.");
     void act(
-      () => materialsExcel(data?.revision ?? 0, months, list.map((r) => r.n), [shown, ...ticks].join(", ")),
+      () => materialsExcel(data?.revision ?? 0, months, list.map((r) => r.n), [shown, ...ticked(columns, table, format.monthShort)].join(", ")),
       () => toast(`${format.count(list.length, MATERIALS)} written to Excel.`),
     );
   };
@@ -122,10 +97,10 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
                 <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
                 <Select className="nx-pick" aria-label="What to do" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
                 <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
-                <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={MONTHS.map((m) => ({ value: String(m), label: `${m} months` }))} />
+                <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
               </>
             }
-            actions={<DataAge date={active.cutoff} today={plan.today} staleAfter={plan.staleAfter} action={mayPublish && <Link to="/data" title="Upload new files">Upload</Link>} />}
+            actions={<Age plan={plan} active={active} mayPublish={mayPublish} />}
           />
           {fault && <Notice tone="danger">{fault}</Notice>}
         </>
@@ -152,7 +127,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
                 <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>Show all materials</Button>} />
               )
             }
-            onOpen={(r) => set({ open: keyOf(r) }, !open)}
+            onOpen={(r) => show(keyOf(r))}
             onExport={rows.length ? excel : undefined}
             busy={writing}
             openKey={open}

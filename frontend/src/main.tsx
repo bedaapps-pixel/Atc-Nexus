@@ -5,7 +5,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
+import { fetchPage } from "./pages";
 
+// The page of the address comes along with who is signed in, and not after it.
+fetchPage(location.pathname);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
