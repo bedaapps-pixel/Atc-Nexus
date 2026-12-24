@@ -25,15 +25,19 @@ def judge(
     children = linked(orders)
     families = {o.row: family_of(o, children) for o in orders}
     asked = {row: [n for m in family for n in needs.get(m.row, [])] for row, family in families.items()}
-    too_late = {o.row for o in orders if o.start and _last(asked[o.row], o.start)}
+    differing = {id(n) for pool in pools.values() if disagree(pool) for n in pool.needs}
+    too_late: dict[int, set[str]] = {}
+    for o in orders:
+        after = [n for n in asked[o.row] if usable_after(n, o.start)]
+        too_late[o.row] = {"incoming_differs" if id(n) in differing else "late" for n in after}
     results = [_order(o, families[o.row], asked[o.row], too_late, inputs.cutoff, findings) for o in orders]
     _identify(inputs, results)
     return results
 
 
-def _last(needs: list[Need], start: date) -> bool:
+def usable_after(need: Need, start: date | None) -> bool:
     """R022: a material that can be used only after this Start, also one of a part that starts later itself."""
-    return any(n.last_usable and n.last_usable > start for n in needs if n.qty > 0)
+    return bool(start and need.qty > 0 and need.last_usable and need.last_usable > start)
 
 
 def judge_line(pool: Pool, need: Need) -> tuple[Status, str]:
@@ -104,7 +108,12 @@ def family_of(order: Order, children: dict[int, list[Order]]) -> list[Order]:
 
 
 def _order(
-    o: Order, family: list[Order], needs: list[Need], too_late: set[int], cutoff: date, findings: list[Finding]
+    o: Order,
+    family: list[Order],
+    needs: list[Need],
+    too_late: dict[int, set[str]],
+    cutoff: date,
+    findings: list[Finding],
 ) -> OrderResult:
     """The materials of the order and of the parts that are made for it. Each keeps its own Start."""
     if not o.components:  # C11
@@ -133,8 +142,12 @@ def _order(
         status, reasons = Status.DATA, ["line_unread", *reasons]
     if empty:
         status, reasons = Status.DATA, [*empty, *reasons]
-    if status is Status.COVERED and any(m.row in too_late for m in family):
-        status, reasons = Status.LATE, [*reasons, "late"]  # R022, and R018 for a part of which that is true
+    after = set().union(*(too_late[m.row] for m in family))  # R022, and R018 for a part of which that is true
+    reasons += sorted(after - set(reasons))
+    if "incoming_differs" in after:
+        status = Status.DATA  # late on figures that do not agree: to check, whichever Start it is late for (C43, R033)
+    elif after and status is Status.COVERED:
+        status = Status.LATE
     r = OrderResult(o, status, needs, reasons=reasons)
     # A date is promised only when every line has one (p12, "Readiness dates").
     if status in (Status.READY, Status.COVERED, Status.LATE):

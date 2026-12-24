@@ -14,7 +14,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from .model import Need, Order, OrderResult, Plan, Pool, Receipt, Status
-from .readiness import differs, disagree, family_of, linked
+from .readiness import differs, disagree, family_of, linked, usable_after
 from .rules import OLD_START, STILL_COMING, is_material
 
 
@@ -66,20 +66,34 @@ def waits(plan: Plan) -> dict[int, list[Wait]]:
     orders = [r.order for r in plan.orders]
     children = linked(orders)
     families = {o.row: family_of(o, children) for o in orders}
-    needs: dict[int, list[Need]] = defaultdict(list)
+    needs: dict[int, list[tuple[Pool, Need]]] = defaultdict(list)
     own: dict[int, list[Wait]] = defaultdict(list)
     for o in orders:
         own[o.row] += _order_faults(o)
     for pool in plan.pools.values():
         for need in pool.needs:
-            needs[need.order.row].append(need)
+            needs[need.order.row].append((pool, need))
             own[need.order.row] += _line(pool, need)
     family_needs = {row: [n for m in family for n in needs[m.row]] for row, family in families.items()}
-    starts = {
-        o.row: [_start(part) for part in children.get(o.row, ()) if _clash(o, part, family_needs[part.row])]
-        for o in orders
-    }
-    return {o.row: [w for m in families[o.row] for w in (*own[m.row], *starts[m.row])] for o in orders}
+    beside = {o.row: _parts(o, children.get(o.row, ()), family_needs) for o in orders}
+    return {o.row: _once(w for m in families[o.row] for w in (*own[m.row], *beside[m.row])) for o in orders}
+
+
+def _once(found: Iterable[Wait]) -> list[Wait]:
+    """The same need can be found late for more than one order above it."""
+    return list({(w.kind, w.key, id(w.need), id(w.receipt)): w for w in found}.values())
+
+
+def _parts(order: Order, parts: Sequence[Order], family_needs: dict[int, list[tuple[Pool, Need]]]) -> list[Wait]:
+    """What holds the order in its parts and not the parts themselves, since they start later."""
+    out = []
+    for part in parts:
+        needs = family_needs[part.row]
+        if _clash(order, part, [n for _, n in needs]):
+            out.append(_start(part))
+        # Late for this order only, on figures that do not agree. What is late for the part too is said there (R033).
+        out += [_differ(p, n) for p, n in needs if disagree(p) and usable_after(n, order.start) and not n.late]
+    return out
 
 
 def _order_faults(o: Order) -> list[Wait]:
@@ -95,6 +109,10 @@ def _order_faults(o: Order) -> list[Wait]:
     return []
 
 
+def _differ(pool: Pool, need: Need) -> Wait:
+    return Wait(Kind.CHECK, f"data:incoming_differs:{material_key(pool)}", need.order, need)
+
+
 def _line(pool: Pool, need: Need) -> list[Wait]:
     if need.qty <= 0:
         return []
@@ -103,7 +121,7 @@ def _line(pool: Pool, need: Need) -> list[Wait]:
     out = [Wait(Kind.CONFIRM, supplier_key(r), need.order, need, r, q) for r, q in need.overdue]
     if differs(pool, need) or (disagree(pool) and (need.late > 0 or need.uncovered > 0)):
         # Neither buy nor bring forward on figures that do not agree (C43). A late delivery is asked about all the same.
-        return [Wait(Kind.CHECK, f"data:incoming_differs:{material_key(pool)}", need.order, need), *out]
+        return [_differ(pool, need), *out]
     if need.uncovered > 0:
         out.append(Wait(Kind.BUY, f"buy:{material_key(pool)}", need.order, need, qty=need.uncovered))
     out += [

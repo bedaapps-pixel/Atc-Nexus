@@ -52,6 +52,8 @@ Changes 1 and 4 and the two corrections have the owner's yes of 24 December. Wha
 ## Built
 `backend/engine/steps.py` (`waits`, `step`, `alone`, `still_needed`, `still_coming`), and R021 and R022 in `engine/readiness.py`. Nothing calls it yet: T052 writes it.
 Differs from the plan: a delivery without a supplier is keyed `po:…` or `transfer:…`, not under `supplier:`, so that no supplier of that name can fall together with it. The pair of starts is looked at between each order and the part made for it, on every level, and an order above takes “late” from a part that is late by R022 (R018).
+After the review: an order that is late only by its part, on figures that differ, is to check (R033; the rule and the task said two things, the rule holds); “late” stands among the reasons also when something is short; the shuffle gives every row of every file another number.
+Left: when an order asks for one material in two lines, the state of page 12 (not the step) can follow the order of the lines, as before this task: 55 of 122,938 made-up orders.
 Run: 29 tests in `test_steps.py`, one of them on 2,000 made-up plans: an order has something that holds it exactly when page 12 holds it back, no sum moves, shuffled rows give the same steps, every step occurs. All 239 tests of the server passed, none skipped.
 
 ## Review
