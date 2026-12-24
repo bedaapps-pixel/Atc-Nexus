@@ -51,13 +51,13 @@ export function useWholeColumns(within: RefObject<HTMLElement | null>): void {
       say("--cover-end", outer.right - seen.left - box.clientLeft - box.clientWidth);
       say("--cover-high", box.clientHeight);
     };
-    const tells = "onscrollend" in window; // an older Safari does not say when a list has come to rest
     let timer = 0;
     let was = box.scrollLeft;
     let stood = was; // where it rested last
     let turned = 0; // how far the wheel was turned sideways since
     let down = 0; // and up or down: a list that is read downwards drifts a little
     const rest = () => {
+      window.clearTimeout(timer);
       const by = Math.abs(turned) > down ? turned : 0;
       turned = down = 0;
       if (Math.abs(by) >= 40 && Math.abs(box.scrollLeft - stood) < 2) {
@@ -73,7 +73,8 @@ export function useWholeColumns(within: RefObject<HTMLElement | null>): void {
       was = box.scrollLeft;
       say("--cover", 0);
       window.clearTimeout(timer);
-      if (!tells) timer = window.setTimeout(rest, 400);
+      // An older Safari does not say when a list has come to rest, and Chrome may say it before it tells of the last move.
+      timer = window.setTimeout(rest, 400);
     };
     const wheel = (e: WheelEvent) => {
       const unit = e.deltaMode ? 40 : 1; // some browsers count lines

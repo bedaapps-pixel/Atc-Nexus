@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,6 +9,24 @@ const files = readdirSync(samples).map((f) => join(samples, f));
 const many = process.env.NEXUS_MANY!;
 const password = "Ann-chose-this-2030";
 
+/**
+ * The pages take the letters of the computer, and this one is not a Windows. So they are read with Selawik, which Microsoft
+ * made as wide as Segoe UI (e2e/letters). What holds with other letters is asked by a test of its own.
+ */
+const letters = [400, 600, 700].map((weight) => ({ weight: String(weight), file: readFileSync(join(import.meta.dirname, "letters", `selawik-latin-${weight}-normal.woff2`)).toString("base64") }));
+const asOnWindows = async (context: BrowserContext) => {
+  await context.addInitScript((of) => {
+    for (const { weight, file } of of) {
+      const face = new FontFace("Selawik", Uint8Array.from(atob(file), (c) => c.charCodeAt(0)), { weight });
+      document.fonts.add(face);
+      void face.load();
+    }
+    const css = new CSSStyleSheet();
+    css.replaceSync(".hd-root { --hd-font-latin: Selawik !important }");
+    document.adoptedStyleSheets.push(css);
+  }, letters);
+  return context;
+};
 /** Every head of every table on the page is whole, whatever is open beside it. A tenth of a pixel is enough for an “…”. */
 async function whole(page: Page, where: string) {
   const cut = await page.getByRole("columnheader").evaluateAll((heads) =>
@@ -45,6 +63,9 @@ const figures = async (page: Page, where: string) =>
           line.setEnd(t, found.index + found[0].length);
           const at = line.getBoundingClientRect();
           if (!at.width) continue;
+          const pin = of.closest("tr")?.querySelector("[data-pin]");
+          const stays = pin && !pin.contains(of) && getComputedStyle(pin).position === "sticky" ? pin.getBoundingClientRect() : null;
+          if (stays && at.right <= stays.right + 0.5) continue; // wholly under the column that stays, so out of sight
           const say = (how: string) => cut.push(`${found[0]} of “${t.nodeValue!.trim()}” ${how}`);
           if (new Set([...line.getClientRects()].map((r) => Math.round(r.top))).size > 1) say("is broken over two lines");
           for (let box = of; box !== document.body; box = box.parentElement!) {
@@ -59,8 +80,7 @@ const figures = async (page: Page, where: string) =>
             if (css.overflowX !== "visible" && (at.left < left - 0.02 || at.right > right + 0.02) && !(moves && (at.right <= left + 0.5 || at.left >= right - 0.5))) say(`is cut by ${box.tagName}.${box.className}`);
             if (/hidden|clip/.test(css.overflowY) && (at.top < room.top - 1 || at.bottom > room.bottom + 1)) say(`is cut in height by ${box.tagName}.${box.className}`);
           }
-          const stays = of.closest("tr")?.querySelector("[data-pin]");
-          if (stays && !stays.contains(of) && getComputedStyle(stays).position === "sticky" && at.left < stays.getBoundingClientRect().right - 0.5 && at.right > stays.getBoundingClientRect().right + 0.5) say("is half under the first column");
+          if (stays && at.left < stays.right - 0.5 && at.right > stays.right + 0.5) say("is half under the first column");
         }
       }
       return cut;
@@ -133,7 +153,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 const faults: string[] = [];
 test.beforeAll(async ({ browser }) => {
-  page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh", reducedMotion: "reduce" })).newPage();
+  page = await (await asOnWindows(await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh", reducedMotion: "reduce" }))).newPage();
   page.on("pageerror", (e) => faults.push(e.message));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("status of 4") && faults.push(m.text()));
 });
@@ -378,7 +398,7 @@ test("holds as many materials as a plant has, with long codes and names, on ever
 test("cuts no figure where scroll bars take room, as on Windows", async ({ playwright }) => {
   // The browser of a test hides them otherwise, and with them what they cover.
   const real = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
-  const there = await (await real.newContext({ storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin })).newPage();
+  const there = await (await asOnWindows(await real.newContext({ storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin }))).newPage();
   for (const [width, height] of [[1280, 720], [1440, 900], [1920, 945]] as const) {
     await there.setViewportSize({ width, height });
     for (const search of ["weighed", "millions"]) {
@@ -394,6 +414,34 @@ test("cuts no figure where scroll bars take room, as on Windows", async ({ playw
     }
   }
   await real.close();
+});
+
+test("cuts no figure and no head with the letters of another computer", async ({ browser }) => {
+  for (const latin of ["system-ui", "DejaVu Sans"]) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    await context.addInitScript((of) => {
+      const css = new CSSStyleSheet();
+      css.replaceSync(`.hd-root { --hd-font-latin: ${of} !important }`);
+      document.adoptedStyleSheets.push(css);
+    }, latin);
+    const there = await context.newPage();
+    for (const search of ["weighed", "millions"]) {
+      await there.goto(`/materials?view=all&q=${search}`);
+      const table = there.getByRole("table", { name: "Materials: All" });
+      await expect(table.locator("tbody tr strong").first()).toBeVisible();
+      await picture(there, `20c-${latin.replace(" ", "-")}-${search}`);
+      await table.locator("tbody tr strong").first().click();
+      await expect(there.getByRole("table", { name: /month by month/ })).toBeVisible();
+      await picture(there, `20c-${latin.replace(" ", "-")}-${search}-open`);
+      await fits(there);
+    }
+    // A phone has letters of its own too: the month and what to do still stand in sight beside the code.
+    await there.setViewportSize({ width: 390, height: 844 });
+    await there.goto("/materials?view=all&q=weighed");
+    await expect(there.getByRole("table", { name: "Materials: All" }).locator("tbody tr strong").first()).toBeVisible();
+    if (latin === "system-ui") await picture(there, "20c-phone");
+    await context.close();
+  }
 });
 
 test("is whole in the dark, in what opens over a page, and at the door", async () => {

@@ -1,9 +1,10 @@
 import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, SidePanel, Tabs, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { keyOf, materials, materialsExcel, type ApiError, type Condition, type Data, type MaterialRow } from "../api";
 import { useAct, useLoad, useTable, useTyped } from "../hooks";
+import { figureWidth } from "../letters";
 import { inList } from "../quantity";
 import { finder } from "../search";
 import { useWholeColumns } from "../whole";
@@ -30,6 +31,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   const [table, setTable] = useTable("materials", plan.revision);
   const phone = useMedia("(max-width: 640px)");
   const narrow = useMedia("(max-width: 389px)");
+  const [figure] = useState(figureWidth);
   const list = useRef<HTMLDivElement>(null);
   useWholeColumns(list);
   const tab = TABS.find((t) => t.id === at.get("view")) ?? TABS[0]!;
@@ -64,7 +66,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
   // The one of the address stands in the list also when this plan does not have it: a filter that is on is seen.
   const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...(category ? [category] : [])])].sort(), [data, category]);
-  const columns = useMemo(() => columnsOf(data?.months ?? [], format.monthShort, todo, phone, narrow), [data?.months, format, todo, phone, narrow]);
+  const columns = useMemo(() => columnsOf(data?.months ?? [], format.monthShort, todo, phone, narrow, figure), [data?.months, format, todo, phone, narrow, figure]);
 
   if (!active)
     return (
@@ -176,25 +178,25 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
 }
 
 /** Six months stand in sight on a screen of 1440, also with seven figures below zero in each: the last one stands at the edge and has less room. On a phone the month and what to do come right after the code. */
-function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean, narrow: boolean): Column<MaterialRow>[] {
+function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean, narrow: boolean, figure: number): Column<MaterialRow>[] {
   const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: narrow ? 96 : phone ? 126 : 156, pinned: true, filterable: false };
   const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <span className="nx-one" title={r.name}>{r.name}</span>, width: 130, filterable: false };
-  const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100 };
+  const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 108 };
   const act: Column<MaterialRow> = {
     id: "do",
     header: "What to do",
     value: (r) => r.actions.map((a) => ACTION[a.kind].label).join(", "),
     cell: (r) => <Actions of={r.actions} first={todo} />,
-    width: phone ? 184 : 190,
+    width: phone ? 184 : Math.max(190, Math.round(figure * 2.8)),
     filterable: false,
     sortable: false,
   };
   return [
     code,
     ...(phone ? [short, act, name] : [name, short, act]),
-    { id: "waiting", header: "Waiting", kind: "number", value: (r) => r.waiting, width: 84 },
-    { id: "uom", header: "Unit", value: (r) => r.uom, width: 66, filterable: false, sortable: false },
-    { id: "opening", header: "Usable", kind: "number", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 86, filterable: false },
+    { id: "waiting", header: "Waiting", kind: "number", value: (r) => r.waiting, width: 90 },
+    { id: "uom", header: "Unit", value: (r) => r.uom, width: 69, filterable: false, sortable: false },
+    { id: "opening", header: "Usable", kind: "number", value: (r) => r.opening, cell: (r) => inList(r.opening), width: figure + 17, filterable: false },
     ...months.map((m, i): Column<MaterialRow> => ({
       id: `m${i}`,
       header: month(m),
@@ -207,7 +209,7 @@ function columnsOf(months: string[], month: (iso: string) => string, todo: strin
         ) : (
           <span data-tone={(r.balances[i] ?? 0) < 0 ? "danger" : undefined}>{inList(r.balances[i])}</span>
         ),
-      width: i === months.length - 1 ? 95 : 89,
+      width: figure + (i === months.length - 1 ? 26 : 20),
       filterable: false,
     })),
   ];
