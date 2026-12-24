@@ -142,6 +142,11 @@ flowchart TB
   web --> views["views: is the input right; upload, publish, go back, drop"]
   views --> excel["excel: the file"]
   views --> store["store: writes the results, reads what a page shows"]
+  views -- "are the steps there" --> steps["steps: what each order waits for: writes it, counts it for every page"]
+  store --> steps
+  jobs -- "plans without steps" --> steps
+  steps --> calc
+  steps --> db
   jobs["jobs: the queue, one upload from start to end, the clean-up"] --> store
   excel --> store
   jobs --> calc
@@ -157,11 +162,13 @@ flowchart TB
     allocate["allocate: who gets what"]
     advice["advice: what to do"]
     months["months: month by month"]
+    waits["steps: what an order waits for, whose answer frees it"]
     readiness["readiness: the state of a line and an order"]
     model["model: what an order, a need, a delivery is; usable stock"]
     rules["rules: each fixed rule once"]
     advice --> months --> readiness
     allocate --> readiness
+    waits --> readiness
     readiness --> model --> rules
     workbooks --> model
   end
@@ -171,12 +178,12 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel file
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_server (the road of an upload), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/, words.ts, api.ts (everything that is asked of the server)
 frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
-scripts/             release, follow, backup, restore, lock; try-release, try-backup, try-worker and try-limits prove them
+scripts/             release, follow, backup, restore, lock; try-release, try-backup, try-worker, try-limits and try-back prove them
 scripts/server/      install: what is done once on the server
 .github/workflows/   the checks; on the main branch they move `live` when all are green
 docs/                this
@@ -184,7 +191,7 @@ docs/                this
 
 ## The data
 
-One upload is a *batch*: its files, and what was found in them and worked out from them. The files are written when they arrive, the results later by the worker, all in one go; a preview that must be compared again gets new results in place of the old. After publishing nothing of it changes. `Site` is one row that says which batch is in use; its *revision* grows with every change. The pages send the revision they were read at with each question about the plan; when it is another one by now, the answer is a refusal, and the page reads again.
+One upload is a *batch*: its files, and what was found in them and worked out from them. The files are written when they arrive, the results later by the worker, all in one go; a preview that must be compared again gets new results in place of the old. After publishing no figure of it changes; only what each order waits for is filled in when it is not there, and the state of an order is put right by R021 and R022 (D014). `Site` is one row that says which batch is in use; its *revision* grows with every change. The pages send the revision they were read at with each question about the plan; when it is another one by now, the answer is a refusal, and the page reads again.
 
 ```mermaid
 erDiagram
@@ -228,6 +235,8 @@ erDiagram
     int compared_with "the revision its preview speaks of; may be empty"
     json summary
     json problems
+    int rules "version of the calculation; 0 = no steps yet, -1 = cannot be done again"
+    int begun "how often filling in the steps was begun and not finished"
   }
   SOURCE_FILE {
     int id PK
@@ -256,6 +265,9 @@ erDiagram
     string status
     json reasons
     date ready
+    string step "empty until worked out"
+    string alone "the one answer that frees it; may be empty"
+    int held "how many answers it waits for"
   }
   NEED {
     int batch_id PK
@@ -300,7 +312,7 @@ erDiagram
   }
 ```
 
-**What piece 2 adds** (planned; nothing that is there is changed or emptied):
+**What each order waits for** (T052). Written with the plan; a plan that was published before there was any gets it later, from its own files.
 
 ```mermaid
 erDiagram
@@ -308,17 +320,11 @@ erDiagram
   ORDER ||--o{ PART : "is parent or child in"
   BATCH ||--o{ WAIT : "holds"
   ORDER ||--o{ WAIT : "waits with"
-  NEED ||--o{ WAIT : "is why"
+  NEED |o--o{ WAIT : "is why"
   RECEIPT |o--o{ WAIT : "is asked about in"
   MATERIAL |o--o{ WAIT : "is missing in"
-  ORDER {
-    string step "empty until worked out"
-    string alone "the one answer that frees it; may be empty"
-    int held "how many answers it waits for"
-  }
-  BATCH {
-    int rules "version of the calculation; 0 = before, -1 = cannot be done again"
-  }
+  BATCH ||--o{ IDLE : "knows"
+  USER ||--o{ NOTE : "writes"
   PART {
     int batch_id PK
     int n PK
@@ -331,15 +337,25 @@ erDiagram
     int order_n FK
     int via_n FK "the order whose component it is"
     int need_n FK "may be empty"
-    int material_n FK "may be empty"
-    int receipt_n FK "may be empty"
     string kind "check, start, buy, confirm, advance"
     string key "who has to answer"
-    decimal qty
+    int material_n FK "may be empty"
+    int receipt_n FK "may be empty"
+    string supplier
+    decimal qty "may be empty"
+  }
+  IDLE {
+    int batch_id PK
+    int n PK
+    string code
+    string uom
+    string name
+    decimal on_hand "may be empty"
+    decimal held "may be empty"
   }
   NOTE {
     int id PK
-    string kind "reason, message"
+    string kind "reason, message; one of each"
     string about "number of the order, or the supplier"
     string choice
     string words
@@ -349,7 +365,11 @@ erDiagram
   }
 ```
 
-`Idle` (batch, n; code, unit, name, on hand, held) keeps what is in stock and nobody asks for. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these ties, so that the version before this one can still delete a plan. New columns have their default in the database, so that it can still write one. `Note` belongs to no batch and is never deleted; one for each kind and order or supplier.
+`Idle` keeps what is in stock and no open order asks for in that unit. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these three ties, so that the version before this one, which does not know the tables, can still delete a plan. The clean-up takes away what it leaves behind. New columns have their default in the database, so that it can still write a plan. `Note` belongs to no batch and is never deleted; there is one for each kind and order or supplier. Nothing writes one yet (T057).
+
+**From the waits to a page.** Every page counts with `answers(batch, months)` in `planning/steps.py`: for each key who waits, whom it frees, which deliveries are to be asked about and for which of them somebody waits. Each late delivery that counts is in it, also when nobody waits for it, when its material has a fault, or when no order asks for it (R027).
+
+**A plan without steps.** `Batch.rules` is the version of the calculation. The worker looks for published plans whose version is older, or that have an order without a step, when no upload waits: the one in use first, one plan in one transaction, 6 to 7 seconds each at the size of the plant. `/api/revision` says `steps`: `ready`, `pending` or `never`; it is left out while there is no plan. The figures of the plan have to come out the same: material, order and shares are compared in the database, and if one differs no step is written. Such a plan, and one whose files cannot be read, gets −1 (`never`) and is not tried again. After a stop in the middle it is tried again, three times in all.
 
 **What piece 3 adds** (planned; only added):
 
@@ -415,7 +435,7 @@ erDiagram
 
 `Pair` and `Deduction` go with their plan and are not emptied when it is worked out again. `Excluded` and `KeptView` belong to no plan.
 
-Two tables stand by themselves: `SignInTry` (name, address, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
+Two more tables stand by themselves: `SignInTry` (name, address, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 
 Why the ties are so:
 
@@ -430,6 +450,8 @@ Why the ties are so:
 | Batch | One that is not published, at most (the database holds this) | Who published, when | Refused or failed after a day, a preview after an hour, published after the ten newest, never the one in use nor the one that was in use before it. Any that is not published: also when a person drops it, or anyone sends a new upload |
 | Material | Code and unit in a batch | Quantities that the files do not say: empty and not 0 | With its batch |
 | Order, need, receipt | The row in its file | Start, quantity, day | With its batch |
+| Part, wait, idle | The row in its batch | What a wait is about, when it is no material or no delivery | With its batch; after a deletion by the version before, at the next clean-up |
+| Note | One for each kind and order or supplier | | Never |
 | Event | | | Never |
 
 ## The road of an upload, and what if it stops
@@ -442,6 +464,7 @@ Why the ties are so:
 | 4. The person looks. An hour | It is dropped, and the page says so |
 | 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that the plan changed, and nothing is done twice. Another plan came between: the first press is told so, and the preview is compared again by itself before anything can be published. If its day is earlier than that of the other plan, it is refused |
 | 6. Every open page that is in sight learns of the new revision within a minute, another when it is looked at again | A page that asks with the old one is told to read again |
+| Filling in the steps of an older plan, when nobody uploads | Nothing of it was written, and the plan is as before. It is tried again, three times in all; then the plan says that it has none. An upload that comes meanwhile waits for one plan at most. Two workers never take the same one, and nobody who publishes or goes back waits for it. A plan that is being filled in is not cleaned up until the next time |
 
 ## The protections
 
@@ -461,7 +484,7 @@ Why the ties are so:
 
 What differs from server to server comes from the environment: the address, the keys, the port, the network of the proxy, where backups go, how much room a release wants. Those a person must fill in stand in `.env.example`; the others have a value that works, and stand in `compose.yaml`, `backend/nexus/settings.py` and the scripts that read them. Nobody writes a secret into this repository.
 
-What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour and ten plans in `planning/jobs.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
+What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour, ten plans and the tries in `planning/jobs.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
 
 ## What protects it
 

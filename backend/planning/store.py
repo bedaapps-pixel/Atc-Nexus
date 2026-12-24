@@ -4,33 +4,35 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass, replace
 from datetime import date
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
-from django.db import connection
-
 from engine.advice import Advice, Condition, advice_of, advise, freed
-from engine.model import Plan
+from engine.model import Plan, Stock
 from engine.months import Month, gap_at_start, ledger
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, next_month
 
+from . import bulk
 from .models import BATCH_TABLES, Batch, Finding, Material, Need, Order, Receipt, Take
+from .steps import Found
 
 # ------------------------------------------------------------------ writing
 
 
-def save(batch: Batch, plan: Plan) -> None:
-    """Replaces whatever an attempt before this one left behind. The caller holds the transaction."""
+def save(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> None:
+    """Replaces whatever an attempt before this one left behind. The caller holds the transaction. `stock` is the whole
+    file: the plan knows only what is asked for."""
     for table in BATCH_TABLES:
         table.objects.filter(batch=batch).delete()
-    places = {key: n for n, key in enumerate(sorted(plan.pools), start=1)}
+    places = _places(plan)
     pools = sorted(plan.pools.items())
+    found = Found(plan, stock, places)
 
-    _copy(
+    bulk.copy(
         Material,
         (
             (
@@ -52,56 +54,9 @@ def save(batch: Batch, plan: Plan) -> None:
             for key, p in pools
         ),
     )
-    _copy(
-        Order,
-        (
-            (
-                batch.pk,
-                r.order.row,
-                r.order.ref,
-                r.order.start,
-                r.order.state,
-                r.order.category,
-                r.order.product,
-                r.order.qty,
-                r.order.uom,
-                r.order.so_line,
-                r.order.source,
-                r.sec,
-                r.sec_from,
-                r.group,
-                r.status.value,
-                json.dumps(r.reasons),
-                r.ready,
-                r.late_days,
-            )
-            for r in plan.orders
-        ),
-    )
-    _copy(
-        Need,
-        (
-            (
-                batch.pk,
-                n.component.row,
-                places[key],
-                n.order.row,
-                place,
-                n.qty,
-                n.from_stock,
-                n.from_overdue,
-                n.from_dated,
-                n.late,
-                n.uncovered,
-                n.status.value,
-                n.reason,
-                n.last_usable,
-            )
-            for key, p in pools
-            for place, n in enumerate(p.needs, start=1)
-        ),
-    )
-    _copy(
+    bulk.copy(Order, _orders(batch, plan, found))
+    bulk.copy(Need, _needs(batch, plan, places))
+    bulk.copy(
         Receipt,
         (
             (
@@ -134,24 +89,91 @@ def save(batch: Batch, plan: Plan) -> None:
         for need in p.needs
         for receipt, q in [*need.overdue, *need.dated]
     )
-    _copy(Take, ((batch.pk, n, *t) for n, t in enumerate(takes, start=1)))
-    _copy(
+    bulk.copy(Take, ((batch.pk, n, *t) for n, t in enumerate(takes, start=1)))
+    bulk.copy(
         Finding,
         (
             (batch.pk, n, str(f.kind), f.role, f.row, f.ref, f.code, f.detail)
             for n, f in enumerate(plan.findings, start=1)
         ),
     )
+    found.write(batch)
 
 
-def _copy(table: type, rows: Iterable[tuple]) -> None:
-    names = ", ".join(connection.ops.quote_name(f.column) for f in table._meta.local_concrete_fields)
-    with (
-        connection.cursor() as cursor,
-        cursor.copy(f"COPY {connection.ops.quote_name(table._meta.db_table)} ({names}) FROM STDIN") as out,
+def add_steps(batch: Batch, plan: Plan, stock: Iterable[Stock]) -> bool:
+    """The steps of a plan that is published, worked out from its own files. Its figures stay as they are (D004): only
+    the state of an order is put right by R021 and R022. The caller holds the transaction.
+
+    False, and nothing is written: the files give other figures today than those that were published. Steps that speak
+    of one plan do not stand beside the figures of another.
+    """
+    places = _places(plan)
+    found = Found(plan, stock, places)
+    materials = bulk.Beside(Material, ((n, *key) for key, n in places.items()), ("n", "code", "uom"))
+    orders = bulk.Beside(Order, _orders(batch, plan, found))
+    needs = bulk.Beside(Need, _needs(batch, plan, places))
+    if not (
+        materials.same(batch.pk, ("n", "code", "uom"))
+        and orders.same(batch.pk, ("n", "ref", "start"))
+        and needs.same(
+            batch.pk, ("n", "material_n", "order_n", "qty", "from_stock", "from_overdue", "from_dated", "uncovered")
+        )
     ):
-        for row in rows:
-            out.write_row(row)
+        return False
+    orders.put(batch.pk, ("status", "reasons", "ready", "late_days", "step", "alone", "held"))
+    found.write(batch)
+    return True
+
+
+def _places(plan: Plan) -> dict[tuple[str, str], int]:
+    """The `n` of each material."""
+    return {key: n for n, key in enumerate(sorted(plan.pools), start=1)}
+
+
+def _orders(batch: Batch, plan: Plan, found: Found) -> Iterator[tuple]:
+    for r in plan.orders:
+        yield (
+            batch.pk,
+            r.order.row,
+            r.order.ref,
+            r.order.start,
+            r.order.state,
+            r.order.category,
+            r.order.product,
+            r.order.qty,
+            r.order.uom,
+            r.order.so_line,
+            r.order.source,
+            r.sec,
+            r.sec_from,
+            r.group,
+            r.status.value,
+            json.dumps(r.reasons),
+            r.ready,
+            r.late_days,
+            *found.of(r),
+        )
+
+
+def _needs(batch: Batch, plan: Plan, places: dict[tuple[str, str], int]) -> Iterator[tuple]:
+    for key, p in sorted(plan.pools.items()):
+        for place, n in enumerate(p.needs, start=1):
+            yield (
+                batch.pk,
+                n.component.row,
+                places[key],
+                n.order.row,
+                place,
+                n.qty,
+                n.from_stock,
+                n.from_overdue,
+                n.from_dated,
+                n.late,
+                n.uncovered,
+                n.status.value,
+                n.reason,
+                n.last_usable,
+            )
 
 
 def _month_out(m: Month) -> dict[str, Any]:

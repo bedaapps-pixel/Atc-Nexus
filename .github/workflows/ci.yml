@@ -50,7 +50,7 @@ jobs:
   # The real image with its database and worker, used the way a person uses it.
   whole:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30 # two images more than the rest of it: the version before, and this one again
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -70,6 +70,7 @@ jobs:
       - run: ./scripts/try-worker.sh
       - run: ./scripts/try-backup.sh
       - run: ./scripts/try-limits.sh
+      - run: ./scripts/try-back.sh
       - if: always()
         run: docker compose -p nexus-try logs --no-color | tail -200
         env: { NEXUS_DOMAIN: x, NEXUS_SECRET_KEY: x, POSTGRES_PASSWORD: x }

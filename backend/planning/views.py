@@ -21,7 +21,7 @@ from psycopg import Cursor
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
 
-from . import store
+from . import steps, store
 from .excel import materials_book
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
@@ -123,7 +123,10 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
 
 @call("GET")
 def revision(request):
-    return {"revision": Site.objects.values_list("revision", flat=True).get(pk=1), "today": timezone.localdate()}
+    """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
+    site = Site.objects.select_related("active").get(pk=1)
+    out = {"revision": site.revision, "today": timezone.localdate()}
+    return out | {"steps": steps.standing(site.active)} if site.active else out
 
 
 @call("GET")

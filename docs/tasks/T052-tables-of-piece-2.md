@@ -38,5 +38,23 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+Migration `0002_steps` (four tables, two columns on `Batch`, three on `Order`, one index; 0.7 s on ten plans of the plant's size), `planning/steps.py` (writes, `standing`, `answers`, `sweep`), `planning/bulk.py` (COPY, and the comparison of what was worked out again with what is kept), `jobs.fill_steps` for the plans that are there, `steps` in `/api/revision`, `scripts/try-back.sh` in the job `whole` (whose limit went from 20 to 30 minutes).
+
+Chosen where the text left it open:
+- One column more than planned, `Batch.begun`: a plan at which the program is killed or the database fails is tried three times, then marked −1. After a fault of the database the worker leaves the old plans alone for five minutes. Without it one bad plan could stop the worker again and again.
+- The steps are only written when material, order and shares come out as they were published; else the plan gets −1 and nothing is written. Steps of one calculation never stand beside figures of another.
+- `/api/revision` says `ready`, `pending` or `never`, and says nothing while there is no plan. The refusals of the pages (409) come with the pages, T053.
+- `answers` has the faults in the files too, under their own kinds, and they free nobody; Today leaves them out (T056). Every late delivery that counts is in it, also when its material has a fault: R027 goes before the last sentence of R013, which speaks of Materials.
+- `deliveries` and `waited` are the rows of the deliveries, not only how many: T055 has to show them. Deliveries to bring forward are in both, as T056 counts them.
+- `Idle` goes by code and unit: stock in KG of a code that is only asked for in PC is in it.
+- `Note.by` is held by the database, as every tie to a person: nobody is ever deleted, in either version.
+- `try-back.sh` goes back to `live`, not to `main`: that is what the factory runs, and on `main` itself `main` is this version already.
+- A preview that the version before made gets its steps after it is published, not before.
+- `clean_up` leaves a plan that is just being filled in until the next time: before that two workers could have held each other up.
+
+Measured on 24 December 2026 with made-up files of 8,974 orders and 110,594 lines (12,000 waits), in turns on one database with a plan in use, six times each: an upload worked out in 7.0 to 8.4 s before (middle 8.1) and 8.8 to 9.8 s now (middle 9.1), so 1 s more where 3 are allowed; the writing in it 1.9 and 3.2 s; most memory 266 and 268 MB. The version before is as fast on the new tables as on its own. Ten plans published by the version of `main` got their steps in 65 s, one after the other, at most 356 MB. `answers` 57 ms, the question whether the steps are there 1 ms, the look for plans without steps 4 ms each second, the clean-up of rows without a plan 22 ms.
+
+Run: 36 tests in `test_steps_store.py`, three of them with two connections at once and one with a connection that is cut; 17 faults put in one at a time, each noticed. All 288 tests of the server, none changed. The ten browser tests against the whole of it on this machine. A worker killed twice in the middle of a plan of the plant's size, then two at once: the same rows, to the last one.
+`try-back.sh` was played from start to end with the code of `main` (`e6ca59e`) and this one as real programs on one PostgreSQL 16, and a stand-in for docker: all 21 points good. **With real images it has not run yet:** there is no Docker here. Not run either: shellcheck.
 
 ## Review
