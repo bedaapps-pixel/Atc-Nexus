@@ -32,6 +32,41 @@
       "at": "2026-12-24T19:34:07.349Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T19:47:28.026Z",
+      "do": "start",
+      "station": 6,
+      "why": "The first reader found that a slash, taken as a space, lost a code like RM/12/5 among others."
+    },
+    {
+      "at": "2026-12-24T19:47:28.072Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A slash is searched as it stands; only the spaces around it do not count, in what is typed and in what is searched. This replaces the rule of the first build, a slash as a space. 90 page tests of 90, two of them new."
+    },
+    {
+      "at": "2026-12-24T19:47:28.265Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T19:47:28.312Z",
+      "do": "pass",
+      "station": 7,
+      "note": "On a fresh copy again, after the repair: 12 browser tests of 12, and by hand raw material/ins gives the same five rows with and without spaces."
+    },
+    {
+      "at": "2026-12-24T19:47:28.702Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T19:47:28.753Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Two separate agents that did not build it. The first stopped it: 12/5 no longer brought the code RM/12/5 first. Repaired. The second compared the new rule with the old on 400,000 made-up pairs and tried it at 1440 and 390: it may be released. What it leaves open: words typed around a slash with spaces, as in bolt / 40, are now one.",
+      "mark": "f17db2a0aaa3"
     }
   ]
 }
