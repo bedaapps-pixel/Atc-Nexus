@@ -160,3 +160,17 @@ P is the line in `product.md`.
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
 | A14, A43, A47, A48, A49, I06, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |
+
+## The gates before a merge
+
+Run on 24 December 2026 on a copy of this repository with the gate on its main version, and a stand-in for GitHub's answers. Nothing was merged here. On GitHub itself only the run on the branch that brings the gate in was seen, green; the first pull request after its merge is the first real judgement.
+
+| Tried | Seen |
+|---|---|
+| Code without a piece in `docs/line/` | Refused, `merge` too |
+| A piece whose tests and review are open | Refused, both named |
+| Code changed after its review | Refused |
+| Every station closed | Passed, and `merge` merged it into the copy's main version |
+| Papers only | Passed |
+| The gate taken out | Waits for the owner; a yes written through Claude does not count, one by his hand does |
+| Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |

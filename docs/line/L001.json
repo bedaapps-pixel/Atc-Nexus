@@ -8,6 +8,17 @@
       "at": "2026-12-24T08:48:39.292Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-24T08:50:59.117Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The three files of hadi-gate from Hadi 0.15.1, unchanged; release.md and hadi.md say how it is used"
+    },
+    {
+      "at": "2026-12-24T08:50:59.308Z",
+      "do": "start",
+      "station": 7
     }
   ]
 }
