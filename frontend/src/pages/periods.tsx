@@ -74,4 +74,4 @@ export function named(t: { first: string; last?: string | null }, by: By, format
 /** Where a month begins, a line stands before its first period. */
 export const begins = (t: Span) => t.last !== null && t.first.endsWith("-01");
 /** “−200 on 1 Mar”: what is missing on that day, whatever its period ends with (A26). */
-export const MissedOn = ({ of, format, say = quantity }: { of: Missed; format: Format; say?: typeof quantity }) => <small className="nx-missed">{say(of.qty)} on {format.dateShort(of.day)}</small>;
+export const MissedOn = ({ of, format, say = quantity }: { of: Missed; format: Format; say?: typeof quantity }) => <small className="nx-missed"><span>{say(of.qty)}</span> <span>on {format.dateShort(of.day)}</span></small>;

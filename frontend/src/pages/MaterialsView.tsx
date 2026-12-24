@@ -334,7 +334,8 @@ function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }:
         {t.last === null ? <Late of={r.credit} /> : <Below r={r} i={i} format={format} />}
       </Figure>
     ),
-    width: rows.some((r) => missedAt(r, i)) ? MISSED : i === periods.length - 1 ? 104 : 92,
+    // The line before a month takes 1.
+    width: rows.some((r) => missedAt(r, i)) ? MISSED : i === periods.length - 1 ? 104 : begins(t) ? 93 : 92,
   };
 }
 const idleColumns = (phone: boolean, narrow: boolean, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
