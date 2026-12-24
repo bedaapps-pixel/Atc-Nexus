@@ -1,10 +1,10 @@
 /** The frame of the new pages: what is not released is not seen, and the parts they share do what they say. */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DataTable, emptyState, HadiProvider, ToastProvider, type Column, type TableState } from "hadi-ui";
 import type { ReactNode } from "react";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { answers } from "./made/answers";
 import { isOpen, to } from "./addresses";
 import { forget } from "./api/call";
@@ -14,6 +14,9 @@ import { CUTOFF, MATERIALS, Plant } from "./made/plant";
 import { pretend, type Scene } from "./made/server";
 import { Code, CopyText, Day, Do, Period, PlanLine, To, Views } from "./parts";
 import { shown, ticked } from "./table";
+
+/** The first to open a page would wait until its file is made ready, on a busy machine longer than a test waits for anything. */
+beforeAll(() => Promise.all(Object.values(import.meta.glob("./pages/*View.tsx")).map((file) => file())), 60_000);
 
 const asked: string[] = [];
 const serve = (...scenes: Scene[]) => {
@@ -163,24 +166,31 @@ describe("a list in every state", () => {
     expect(screen.queryByRole("link", { name: "Upload the Odoo files" })).toBeNull();
   });
   it("reads the plan again when it is another one by now", async () => {
-    serve("stale");
-    const router = open("/procurement");
-    await screen.findByRole("table", { name: /Procurement: By Supplier/ });
-    await router.navigate("/procurement?months=3"); // the second question
-    await waitFor(() => expect(asked.at(-1)).toBe("/api/buying?revision=7&months=3"));
+    // One row on the list: hundreds, drawn at each of the four answers, took longer on a busy machine than a test may.
+    serve("one", "stale");
     const answer = fetch;
-    let go: (() => void) | undefined;
+    let let8 = () => {};
+    const plan8 = new Promise<void>((r) => (let8 = r));
+    let refused = false;
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      if (url === "/api/data") await new Promise<void>((r) => (go = r)); // the new plan takes its time
-      return answer(url, init);
+      const answered = await answer(url, init);
+      if (answered.status === 409) refused = true;
+      if (url === "/api/data" && refused) await plan8; // the new plan takes its time
+      return answered;
     });
-    await router.navigate("/procurement?months=9"); // the third: refused, the plan is number 8
-    await new Promise((r) => setTimeout(r, 100));
+    const list = () => screen.findByRole("table", { name: /Procurement: By Supplier/ });
+    const router = open("/procurement");
+    await list();
+    await act(() => router.navigate("/procurement?months=3")); // the second question
+    await list();
+    await act(() => router.navigate("/procurement?months=9")); // the third: refused, the plan is number 8
+    await waitFor(() => expect(asked.slice(-2)).toEqual(["/api/buying?revision=7&months=9", "/api/data"]));
+    expect(refused).toBe(true);
     expect(screen.queryByText("The actions could not be read")).toBeNull();
-    await waitFor(() => expect(go).toBeDefined()); // a long list is drawn first
-    go!();
-    await waitFor(() => expect(asked.at(-1)).toBe("/api/buying?revision=8&months=9"));
+    act(let8);
     expect(await screen.findByText("Somebody changed the plan in use. You see the new one.")).toBeTruthy();
+    await list();
+    expect(asked.at(-1)).toBe("/api/buying?revision=8&months=9");
     expect(screen.queryByText("The actions could not be read")).toBeNull();
   });
   it("says what could not be read, and tries again", async () => {

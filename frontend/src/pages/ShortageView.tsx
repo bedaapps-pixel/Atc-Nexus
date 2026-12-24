@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { to } from "../addresses";
 import { keyOf, shortages, shortagesExcel, type ShortageRow, type ToDo } from "../api/materials";
-import { useAnswer, useList, useTyped, useView } from "../hooks";
+import { useAnswer, useList, useView } from "../hooks";
 import { Bar, List, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
@@ -15,14 +15,13 @@ import { NONE, NO_DAY, NO_GROUP, NO_SEC, SHORTAGE, TO_DO, plantWide } from "../w
 /** How much is missing of each material in all, and how much by which action (p18). A filter chooses rows; no quantity follows it. */
 export function ShortageView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
-  const { get, set } = useView();
+  const { get, set, typed, type } = useView();
   const go = useNavigate();
   const excel = useExcel(onStop);
   const phone = useMedia("(max-width: 640px)");
   const months = monthsOf(get("months"), plan);
   const [text, category, group, sec] = [get("q"), get("category"), get("group"), get("sec")];
   const action = Object.hasOwn(TO_DO, get("action")) ? (get("action") as ToDo) : "";
-  const [typed, type] = useTyped(text, (q) => set({ q }));
   const list = useList("shortages", plan.revision, JSON.stringify([months, text, category, group, sec, action]));
   const answer = useAnswer(`${plan.revision} ${months}`, () => shortages(plan.revision, months), onStop);
   const { data } = answer;

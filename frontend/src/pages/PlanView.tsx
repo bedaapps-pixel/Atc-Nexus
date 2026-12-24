@@ -4,7 +4,7 @@ import { DataPage } from "hadi-ui/templates";
 import { useMemo, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { keyOf, material, materials, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
-import { useAnswer, useList, useLoad, useTyped, useView } from "../hooks";
+import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { Bar, Code, List, Period, To, Top, Views, monthsOf, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
@@ -21,10 +21,9 @@ import { Older, monthOf, overdue } from "./MaterialPanel";
  * here is no calculation. `open=code|unit` holds the material, and without one the page is the list of all of them.
  */
 export function PlanView({ plan, active, user, onStop }: PageProps) {
-  const { get, set, open, show } = useView();
+  const { get, set, typed, type, open, show } = useView();
   const months = monthsOf(get("months"), plan);
   const text = get("q");
-  const [typed, type] = useTyped(text, (q) => set({ q }));
   const answer = useAnswer(`${plan.revision} ${months}`, () => materials(plan.revision, months), onStop);
   const { data, error, busy, again } = answer;
   const period = <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />;

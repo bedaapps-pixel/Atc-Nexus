@@ -2,7 +2,7 @@ import { Button, Empty, Facts, SearchInput, Select, SidePanel, Status, useHadi, 
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
 import { idleMaterials, keyOf, materials, materialsExcel, type ActionKind, type Condition, type IdleMaterial, type MaterialRow } from "../api/materials";
-import { useAnswer, useList, useTable, useTyped, useView } from "../hooks";
+import { useAnswer, useList, useTable, useView } from "../hooks";
 import { Bar, Code, CopyButton, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
@@ -13,7 +13,7 @@ import { MaterialPanel, partOf } from "./MaterialPanel";
 
 export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
-  const { get, set, open, part, show, close } = useView();
+  const { get, set, typed, type, open, part, show, close } = useView();
   const excel = useExcel(onStop);
   const phone = useMedia("(max-width: 640px)");
   const narrow = useMedia("(max-width: 389px)");
@@ -31,7 +31,6 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const nobody = useAnswer(`${plan.revision} ${text}`, () => idleMaterials(text, plan.revision), onStop);
   const { data, error, busy } = answer;
 
-  const [typed, type] = useTyped(text, (q) => set({ q }));
 
   const found = useMemo(() => {
     const fits = finder(text);
