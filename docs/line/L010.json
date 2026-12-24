@@ -39,6 +39,12 @@
       "station": 8,
       "note": "Two separate agents that did not build it. The first read the whole of the change with the scripts around it: it may be released, with six points for the list; four of them are repaired. The second looked at that repair, ran all scenes: it may be released, with two small edges left, both only on a full disk.",
       "mark": "eae91c9dcab8"
+    },
+    {
+      "at": "2026-12-24T21:12:08.142Z",
+      "do": "start",
+      "station": 6,
+      "why": "On GitHub, where the trial does not run as root, files that git cannot put right ended the release with git's own words."
     }
   ],
   "was": [

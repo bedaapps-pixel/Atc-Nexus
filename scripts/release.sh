@@ -197,7 +197,7 @@ main() {
   # lock that nobody holds any more keeps git from going on.
   if [ "$(free)" -ge 200 ]; then
     rm -f .git/index.lock .git/HEAD.lock
-    git diff --quiet HEAD || git reset --quiet --hard
+    git diff --quiet HEAD || git reset --quiet --hard || true # what it could not put right is said below
   fi
   git fetch --quiet origin +live:refs/remotes/origin/live
   NEW=$(git rev-parse --short=12 origin/live)
