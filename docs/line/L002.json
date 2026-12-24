@@ -114,6 +114,19 @@
       "at": "2026-12-24T11:50:17.640Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T12:01:07.666Z",
+      "do": "withdraw",
+      "id": "L002-D4",
+      "why": "It left out part of what is loosened, as the review found"
+    },
+    {
+      "at": "2026-12-24T12:01:07.738Z",
+      "do": "decide",
+      "id": "L002-D5",
+      "kind": "permission",
+      "what": "hadi-gate from Hadi 0.17.1 in the place of 0.16.0: its three files under .github. Looser: (1) code that goes back to an earlier commit of main needs no piece, no review and no yes, also where that undoes a permission, an agreed rule or a deletion the owner had said yes to; records of the work may go with it; the data does not go back. (2) Such a going back may be merged while tests did not run, still run or were cut off, when it is said what is broken; a test that failed still stops it. (3) In any merge a cancelled run no longer counts when a newer one of the same name passed, nor a cancelled run of this check itself. (4) A rule that is not agreed (proposed, undecided, refused) can be changed or removed with no yes. (5) A feature that is only proposed may be missing from a plan without a word. Stricter: the command merge refuses any other change on which calculation-and-server, pages or whole did not run or was skipped; the standing rule to go on no longer covers the plan of large work; asks and pages need better proof. The merge button of GitHub is still not locked. Whose yes counts, and what the check may do on GitHub, stay as they are"
     }
   ]
 }
