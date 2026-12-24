@@ -69,6 +69,8 @@ body {
   white-space: pre-line;
 }
 .nx-scroll {
+  /* The hidden words of a table are placed from here, and not from the page, which grew by them into empty space. */
+  position: relative;
   flex: 1;
   align-content: start;
   overflow: auto;
@@ -200,16 +202,6 @@ body {
   .hd-notice > .hd-grow {
     flex-basis: calc(100% - 40px);
   }
-  /* A question stands at the foot of a phone, where messages stand too: one of them covered “Drop the upload”, and
-     a press on its cross went through to it. Messages stand at the top while a question is open (told to Hadi). */
-  .hd-root:has(.hd-dialog:not(.hd-palette)) .hd-toasts {
-    inset-block: var(--hd-space-5) auto;
-  }
-}
-/* On a phone the account's menu opens out of the drawer, and hadi-ui 0.10.2 draws it behind (also 0.12.0; told to Hadi).
-   So theme, password and signing out could not be pressed. Take this out when the library puts menus over dialogs. */
-.hd-root {
-  --hd-z-menu: 55;
 }
 
 /* ------ MO Readiness ------ */

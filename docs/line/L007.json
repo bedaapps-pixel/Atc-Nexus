@@ -1,0 +1,47 @@
+{
+  "piece": "L007",
+  "name": "The library Hadi 0.17.5",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T19:07:05.330Z",
+  "log": [
+    {
+      "at": "2026-12-24T19:13:43.437Z",
+      "do": "start",
+      "station": 6,
+      "why": "The library is renewed to 0.17.5, whose list of repairs touches the question, the message and the double press; the page of the data was scrolled past its end on a phone."
+    },
+    {
+      "at": "2026-12-24T19:13:43.483Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Library 0.17.5 in, one rule of our own added (an area that scrolls keeps its hidden parts inside), two temporary ones taken out. Types, lint and hadi-check clean, 88 page tests of 88."
+    },
+    {
+      "at": "2026-12-24T19:13:43.674Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T19:13:43.719Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Fresh copy with made-up files on top of pull request 37: 12 browser tests of 12, with new steps for the cross of a message over a question, a double press that sends one request, and the end of the page Data. Walked by hand at 390 and 1440: focus goes to Cancel and back to the opener, a double press on the opener sends nothing. Page Data in an empty copy at 390 was 109 px too long without the rule, 0 with it."
+    },
+    {
+      "at": "2026-12-24T19:13:44.135Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T19:13:53.967Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Two separate agents that did not build it read the change and tried it on their own copy, one on 0.17.3 and one on the step to 0.17.5: both said it may be released. Pull request 37 was taken in after that; the only place where both had changed the same lines was the browser test, whose steps for dropping an upload are kept from both.",
+      "mark": "d70f4c5f5776"
+    }
+  ],
+  "was": [
+    "L006"
+  ]
+}

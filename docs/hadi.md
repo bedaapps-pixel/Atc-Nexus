@@ -19,6 +19,7 @@
 | 24 December, 18:52 in Riyadh | The team with tasks and rights (p21, p22) and all eight reports (p19) come back into the plan, after piece 3. A plan and a drawing come first. A new account and a right for a named person each wait for a yes of their own | The owner: “رجّع الاتنين” |
 | 24 December, 19:56 in Riyadh | Follow the specification in everything, and take back what he had changed. So the states of page 12 take the place of the steps on every page, and the pages, their names and their order are those of pages 17 and 18. This ends what the line of 13:59 says of earlier decisions, and the steps of the line of 17:19 | The owner |
 | 24 December | What cannot be taken back asks first, “Drop the upload” too, in each state where it stands | The review by S01 to S24 (S22) |
+| 24 December | `hadi-ui` 0.17.5 in place of 0.10.2. It puts right what was told to Hadi: a press on a message no longer goes through to the answer under it, a menu out of a drawer stands above it, the focus comes back when a question closes, and the page no longer scrolls into empty space beside an open material. A second quick press no longer falls on what lies under a window that the first one closed (0.17.4). Our own lines for the first two are out of `app.css` | The coordinator, with the answer of the Hadi project |
 
 ## Piece 2
 
@@ -57,8 +58,6 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 
 ## Left over, on purpose
 
-- **Two faults of the library, told to Hadi:** on a phone a message stands over the answers of a question, and a press goes through it (put right here in `app.css`); and when a question closes, the focus is on nothing, where it should be on the button that asked.
-- **A fault of the library:** what opens out of a drawer or a dialog (menu, list, calendar) is drawn behind it, since `--hd-z-menu` is 40 and `--hd-z-dialog` 50. On a phone nobody could sign out. Put right here with the token in `app.css`; to be put right in Hadi, also in 0.12.0.
 - The filter of “Short from” says “1 Feb 2030” where the cell says “Feb”: a column gives one value for sorting and for its filter. Proposed to Hadi.
 - The sentences of the pages in one place, so that Arabic can be added: before the first Arabic page.
 - A temporary password that ends by itself: with the accounts, piece 4.

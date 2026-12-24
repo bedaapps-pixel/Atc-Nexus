@@ -385,6 +385,12 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await page.mouse.wheel(0, 200_000);
   await page.waitForTimeout(400);
   await picture(page, "17-many-foot-1920");
+  // A row half under the heads counts as one that is too small to press, so it is moved whole into sight first.
+  await table.evaluate((t) => {
+    const heads = t.querySelector("thead tr:last-child")!.getBoundingClientRect().bottom;
+    const half = [...t.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect()).find((r) => r.top < heads && r.bottom > heads);
+    if (half) t.parentElement!.scrollTop -= heads - half.top;
+  });
   await readable(page, "many");
   await page.mouse.wheel(0, -200_000);
   await table.getByText(/LONG-CODE/).first().click();
@@ -487,14 +493,25 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   expect(said.y + said.height).toBeLessThanOrEqual(keep.y);
   await picture(page, "30a-phone-message-over-a-question-dark");
   await page.unroute("**/api/revision");
+  await message.getByRole("button").last().click();
+  await expect(message).toBeHidden();
+  await expect(page.getByRole("alertdialog", { name: "Drop the upload?" })).toBeVisible();
   await page.getByRole("button", { name: "Keep it" }).click();
   await page.reload();
   await expect(page.getByRole("button", { name: /^Publish the plan of/ })).toBeVisible();
-  await drop.click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Drop the upload" }).click();
+  // Two quick presses are one answer: the second falls neither on the answer again nor on what lies under the question.
+  const sent: string[] = [];
+  page.on("request", (r) => r.method() !== "GET" && sent.push(r.url()));
+  await drop.dblclick();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  expect(sent).toHaveLength(0);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Drop the upload" }).dblclick();
   await expect(page.getByText("The upload is dropped. The plan in use did not change.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Publish the plan of/ })).toBeHidden();
+  expect(sent).toHaveLength(1);
   await quiet(page);
+  // The page ends where the last thing on it does.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   await page.goto("/materials?view=wait");
   await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
   await picture(page, "30b-phone-waits-dark");
