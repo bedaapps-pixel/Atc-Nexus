@@ -8,9 +8,10 @@ As many rows, codes as long and figures of as many digits, two decimals among th
 
 import random
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
+from zoneinfo import ZoneInfo
 
 from tests.make import (
     ORDER_COLUMNS,
@@ -157,5 +158,5 @@ def write(folder: Path, today: date, size: Size) -> None:
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[3:] not in ([], ["plant"]):
         sys.exit(__doc__)
-    on = date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date.today()
+    on = date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else datetime.now(ZoneInfo("Asia/Riyadh")).date()
     write(Path(sys.argv[1]), on, plant() if sys.argv[3:] == ["plant"] else Size(MATERIALS, orders=60))
