@@ -1,5 +1,5 @@
 # T050 · The step of an order, and what holds it
-State: planned. After: none. Feature: P021. Rules: R018, R020, R021, R022, R023, R024, R028, R029. Batch: 2.
+State: done. After: none. Feature: P021. Rules: R018, R020, R021, R022, R023, R024, R028, R029. Batch: 2.
 Release: 1. Book: C1, C2, C11, C23, C24, C30, C39, C43, C45, A7, A11, A12, A18, A30, A32, A38, A46, A50, A52; p12, p13, p14.
 
 ## What
@@ -57,3 +57,4 @@ Left: when an order asks for one material in two lines, the state of page 12 (no
 Run: 38 tests in `test_steps.py`, one of them on 2,000 made-up plans: an order has something that holds it exactly when page 12 holds it back, no sum moves, shuffled rows give the same steps, every step occurs. All 254 tests of the server passed, none skipped.
 
 ## Review
+ok: a reader who did not build it, 24 December 2026, with a calculation of their own from the text of the rules: 369,359 orders of made-up plans, one place where the task and R033 said two things, and tests that let ten faults through. Repaired. A second reader held the repair against the same calculation, extended by R033: 590,677 orders, no difference; one test was missing and is there. Not seen: the plant's own files (T068 counts R022 and R025 on them).
