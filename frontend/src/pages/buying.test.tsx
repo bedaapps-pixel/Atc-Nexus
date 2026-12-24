@@ -11,7 +11,7 @@ import { App } from "../App";
 import { answers } from "../made/answers";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
-import { ACTIONS } from "../words/buying";
+import { ACTIONS } from "../words/actions";
 
 const posted: Record<string, unknown>[] = [];
 /** `real`: the list and the suppliers are those that the tests of the server wrote down. */
@@ -71,7 +71,7 @@ describe("the suppliers and what is under them", () => {
     const by = Object.fromEntries((await groups()).map((g) => [g.name, g.head]));
     expect(by["Dune Wire Works"]).toMatch(/Local, saudi arabia2 late lines, oldest 21 days4 orders wait for late lines3 can start after its answerMessage$/);
     expect(by["Hexley Gauges"]).toMatch(/Import, Germany1 late line, oldest 77 days.*Copied 3 Dec$/);
-    expect(by["Norrvik Steel"]).toMatch(/Country not known1 late line, oldest 78 days2 orders wait, 1 of them for late linesMessage$/);
+    expect(by["Norrvik Steel"]).toMatch(/Unknown country1 late line, oldest 78 days2 orders wait, 1 of them for late linesMessage$/);
     expect(by["Juniper Pallets"]).toContain("No order waits");
   });
 
@@ -168,7 +168,7 @@ describe("the filters", () => {
 
   it("say it when nothing fits, and lead back to all", async () => {
     const router = open("/procurement?q=nowhere&action=hold&view=material");
-    await userEvent.click(await screen.findByRole("button", { name: "Show all actions" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Take the filters off" }));
     expect(router.state.location.search).toBe("?view=material");
     expect(await all()).toHaveLength(MADE.length);
   });
@@ -193,7 +193,7 @@ describe("the message to a supplier", () => {
     const part = (await within(await panel()).findByRole("heading", { name: "Overdue Incoming — Delivery Date Unconfirmed (1)" })).closest("section")!;
     expect(part.textContent).toContain("77 days overdue");
     expect(part.textContent).toContain("Still coming?");
-    expect(part.textContent).toContain("Transfer IN/1, row 2 in the file of the transfers");
+    expect(part.textContent).toContain("Transfer IN/1, row 2 of the transfers");
     expect(part.textContent).not.toMatch(/usable from/i);
     for (const title of ["Have they left? (1)", "Ask for an earlier day (1)", "Orders that wait (3)"]) expect(within(await panel()).getByRole("heading", { name: title })).toBeTruthy();
   });
@@ -290,7 +290,7 @@ describe("the list and its panels", () => {
     vi.stubGlobal("fetch", ((answer) => (url: string, init?: RequestInit) => (url.startsWith("/api/buying?") ? Promise.resolve(new Response(JSON.stringify({ ...answers.buying, actions: [], materials: [], calls: [] }))) : answer(url, init)))(pretend()));
     open("/procurement?view=material");
     expect(await screen.findByText("Nothing has to be bought, expedited or asked about")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Show all actions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take the filters off" })).toBeNull();
   });
 
   it.each([

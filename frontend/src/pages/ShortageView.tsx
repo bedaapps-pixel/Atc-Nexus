@@ -9,8 +9,9 @@ import { Bar, List, Period, To, Top, monthsOf, useExcel, type PageProps } from "
 import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
 import { shown, ticked } from "../table";
-import { FAULT, MATERIALS } from "../words";
-import { NONE, NO_DAY, NO_GROUP, NO_SEC, SHORTAGE, TO_DO, plantWide } from "../words/shortages";
+import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
+import { TO_DO } from "../words/actions";
+import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
 
 /** How much is missing of each material in all, and how much by which action (p18). A filter chooses rows; no quantity follows it. */
 export function ShortageView({ plan, active, user, onStop }: PageProps) {
@@ -44,7 +45,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   const clear = () => set({ q: null, category: null, group: null, sec: null, action: null });
   const write = () => {
     const now = shown(rows, columns, list.state).rows;
-    const said = [action && TO_DO[action].label, category && `Category ${category}`, group && (group === NONE ? NO_GROUP : `Product group ${group}`), sec && (sec === NONE ? NO_SEC : `SEC item ${sec}`), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean);
+    const said = [action && TO_DO[action].label, category && `Category ${category}`, group && (group === NONE ? GROUP.none : `Product group ${group}`), sec && (sec === NONE ? NO_SEC : `SEC item ${sec}`), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean);
     excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), said.join(", ") || "All materials that need something"));
   };
 
@@ -52,8 +53,8 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
     <>
       <SearchInput label="Search the materials" placeholder="Code, name or category" value={typed} onChange={type} />
       <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
-      <Pick label="Component category" all="All categories" value={category} of={all.map((r) => r.category)} onChange={(v) => set({ category: v })} />
-      <Pick label="Product group" all="All groups" value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, NO_GROUP)} onChange={(v) => set({ group: v, sec: secsOf(v).includes(sec) ? sec : null })} />
+      <Pick label="Category" all="All categories" value={category} of={all.map((r) => r.category)} onChange={(v) => set({ category: v })} />
+      <Pick label="Product group" all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} onChange={(v) => set({ group: v, sec: secsOf(v).includes(sec) ? sec : null })} />
       <Pick label="SEC item" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} onChange={(v) => set({ sec: v })} />
       <Select className="nx-pick" aria-label="Action" placeholder="All actions" value={action} onChange={(e) => set({ action: e.target.value })} options={Object.entries(TO_DO).map(([value, a]) => ({ value, label: a.label }))} />
     </>
@@ -84,7 +85,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             fault={excel.fault}
           />
           {(group || sec) && (
-            <Notice tone="warning" action={<Button onClick={() => set({ group: null, sec: null })}>Show all rows</Button>}>
+            <Notice tone="warning" action={<Button onClick={() => set({ group: null, sec: null })}>{NO_FILTERS}</Button>}>
               <b>Plant-wide quantities.</b> {plantWide(group, sec)}
             </Notice>
           )}
@@ -103,7 +104,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={keyOf}
             noun={MATERIALS}
-            onOpen={(r) => void go(to.material(r, months))}
+            onOpen={(r) => void go(to.short(r, months))}
             note={
               <>
                 {SHORTAGE}
@@ -112,7 +113,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             }
             empty={
               filtered ? (
-                <Empty title="No material fits" action={<Button onClick={clear}>Show all rows</Button>}>
+                <Empty title="No material fits" action={<Button onClick={clear}>{NO_FILTERS}</Button>}>
                   Here stands what needs something. A material that has enough is in Material Explorer.
                 </Empty>
               ) : data?.rows.length ? (

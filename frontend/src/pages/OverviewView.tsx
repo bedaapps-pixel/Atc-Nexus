@@ -9,14 +9,12 @@ import { useAnswer, useList, useView, type ListState } from "../hooks";
 import { To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { isOn } from "../switches";
-import { DAYS, MATERIALS, ORDERS, type Tone } from "../words";
-import { ACTIONS, SUPPLIERS } from "../words/buying";
+import { DAYS, GROUP, MATERIALS, NONE, ORDERS, type Tone } from "../words";
+import { ACTIONS, FIRST, TO_DO } from "../words/actions";
+import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
-import { CHART, COVERS, CRITICAL, FIRST, FROM, HEADS, OF_MATERIALS, OF_ORDERS, OVERDUE, span, SPANS, TONE } from "../words/overview";
-import { TO_DO } from "../words/shortages";
+import { CHART, COVERS, CRITICAL, HEADS, OF_MATERIALS, OF_ORDERS, OVERDUE, span, SPANS } from "../words/overview";
 
-/** In the address: the orders without a product group. */
-const NO_GROUP = "-";
 const STATES = Object.keys(STATE) as State[];
 
 /** The first page: how many orders and materials stand where, and with whom to begin (p17). Each figure opens the rows it counts. */
@@ -31,9 +29,9 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const { data, error, busy, old, again, waits } = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
   const box = useSpotOf(spot, !!data);
 
-  const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NO_GROUP) === group);
+  const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
-  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? (group === NO_GROUP ? "" : group) : undefined));
+  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? (group === NONE ? "" : group) : undefined));
 
   const body = () => {
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
@@ -110,7 +108,7 @@ function Cards({ of }: { of: Overview }) {
     <Card icon={icon} tone={STATE[id].tone} name={STATE[id].label} n={orders[id]} says={OF_ORDERS[id](every)} href={to.orders({ view: id, months: months.orders })} />
   );
   const action = (id: keyof typeof OF_MATERIALS, icon: ReactNode) => (
-    <Card icon={icon} tone={TONE[id]} name={ACTIONS[id].label} n={pairs[id]} says={OF_MATERIALS[id][pairs[id] === 1 ? "one" : "other"]} href={to.procurement({ view: "material", action: id, months: months.materials })} />
+    <Card icon={icon} tone={ACTIONS[id].tone} name={ACTIONS[id].label} n={pairs[id]} says={OF_MATERIALS[id][pairs[id] === 1 ? "one" : "other"]} href={to.procurement({ view: "material", action: id, months: months.materials })} />
   );
   return (
     <div className="nx-over-cards">
@@ -169,11 +167,11 @@ function Readiness({ of, group, count, onGroup }: { of: Overview; group: string;
   const id = useId();
   const { format } = useHadi();
   const { orders: months } = lengths(of);
-  const groups = [...new Set(of.readiness.map((x) => x.group || NO_GROUP))];
+  const groups = [...new Set(of.readiness.map((x) => x.group || NONE))];
   // One that these months do not have stays chosen, and the chart says that it has no order.
   if (group && !groups.includes(group)) groups.push(group);
   const bars = STATES.map((state) => {
-    const here = of.readiness.filter((x) => x.state === state && (!group || (x.group || NO_GROUP) === group));
+    const here = of.readiness.filter((x) => x.state === state && (!group || (x.group || NONE) === group));
     return { state, n: here.reduce((sum, x) => sum + x.orders, 0), waits: here.reduce((sum, x) => sum + x.unconfirmed, 0) };
   });
   const most = Math.max(...bars.map((b) => b.n));
@@ -189,7 +187,7 @@ function Readiness({ of, group, count, onGroup }: { of: Overview; group: string;
           aria-label={CHART.pick}
           value={group}
           onChange={(e) => onGroup(e.target.value)}
-          options={[{ value: "", label: CHART.all }, ...groups.map((g) => ({ value: g, label: g === NO_GROUP ? CHART.none : g }))]}
+          options={[{ value: "", label: GROUP.all }, ...groups.map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))]}
         />
       }
     >
@@ -249,7 +247,7 @@ function Suppliers({ of }: { of: Overview }) {
         <Ranked of={id} heads={[["Supplier"], ["Late lines", "number"], ["Oldest", "number"], [OVERDUE.wait, "number"]]}>
           {rows.map((s) => (
             <tr key={s.key}>
-              <th scope="row"><To href={to.procurement({ action: "late", months, open: s.key })} or={name(s)}>{name(s)}</To><small>{FROM[s.origin](s.country)}</small></th>
+              <th scope="row"><To href={to.procurement({ action: "late", months, open: s.key })} or={name(s)}>{name(s)}</To><small>{whence(s.origin, s.country)}</small></th>
               <td data-kind="number"><b>{format.number(s.lines)}</b></td>
               <td data-kind="number">{format.count(s.oldest, DAYS)}</td>
               <td data-kind="number">{s.ordersForLate ? <To href={to.orders({ months, held: s.key, kind: "confirm" })} or={format.number(s.ordersForLate)}><span className="hd-sr">{OVERDUE.waitFor(name(s))}</span>{format.number(s.ordersForLate)}</To> : 0}</td>
@@ -285,10 +283,10 @@ function Materials({ of, all, onAll }: { of: Overview; all: boolean; onAll: (on:
       {!count ? (
         <Empty title={CRITICAL.empty} />
       ) : (
-        <Ranked of={id} heads={[["Material"], ["What to do"], [small ? "Orders" : "Affected orders", "number"], ...(small ? [] : [["Earliest need", "number"] as [string, "number"]])]}>
+        <Ranked of={id} heads={[["Material"], ["What to do"], [small ? "Orders" : "Affected orders", "number"], ...(small ? [] : [["First affected start", "number"] as [string, "number"]])]}>
           {rows.map((m) => (
             <tr key={`${m.code}|${m.uom}`}>
-              <th scope="row"><To href={to.material(m, months)} or={m.code}>{m.code}</To><small className="nx-one" title={m.name}>{m.name}</small></th>
+              <th scope="row"><To href={to.short(m, months)} or={m.code}>{m.code}</To><small className="nx-one" title={m.name}>{m.name}</small></th>
               <td><ToDo of={m} />{small && <small>needed {format.date(m.first)}</small>}</td>
               <td data-kind="number"><b>{format.number(m.orders)}</b></td>
               {!small && <td data-kind="number">{format.date(m.first)}</td>}
@@ -307,7 +305,7 @@ function ToDo({ of }: { of: Critical }) {
   return (
     <>
       <span className="nx-actions">
-        <Badge tone={TONE[first.kind]}>{TO_DO[first.kind].label}</Badge>
+        <Badge tone={TO_DO[first.kind].tone}>{TO_DO[first.kind].label}</Badge>
         {more.length > 0 && <span className="nx-more hd-note" title={names}><span aria-hidden>+{more.length}</span><span className="hd-sr">and {names}</span></span>}
       </span>
       <small>{first.qty === null ? (first.kind === "data" ? CRITICAL.fault : CRITICAL.differ) : `${inList(first.qty)} ${of.uom}`}</small>

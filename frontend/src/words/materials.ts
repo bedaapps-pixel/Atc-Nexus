@@ -1,18 +1,16 @@
 /** The words of Material Explorer and of the panel of a material. */
 import type { Action, ActionKind } from "../api/materials";
-import type { Tone } from "../words";
-import { ACTIONS } from "./buying";
+import { ACTIONS, DATA_ISSUE } from "./actions";
 
 /** What the calculation asks for, under the names of page 14: they are those of Procurement and of the Excel file. */
-export const DO: Record<ActionKind, { label: string; tone: Tone }> = {
-  buy: { label: ACTIONS.purchase.label, tone: "danger" },
-  advance: { label: ACTIONS.expedite.label, tone: "info" },
-  confirm: { label: ACTIONS.late.label, tone: "warning" },
-  hold: { label: ACTIONS.hold.label, tone: "neutral" },
-  check: { label: ACTIONS.verify.label, tone: "unknown" },
+export const DO: Record<ActionKind, (typeof ACTIONS)["purchase"]> = {
+  buy: ACTIONS.purchase,
+  advance: ACTIONS.expedite,
+  confirm: ACTIONS.late,
+  hold: ACTIONS.hold,
+  check: ACTIONS.verify,
 };
 /** `check` also stands for something in the files that cannot be read. Then no two totals differ, and there is no supply to verify. */
-export const DATA_ISSUE = "Data Issue";
 export const doing = (a: Action, disputed: boolean) => (a.kind === "check" && !disputed ? DATA_ISSUE : DO[a.kind].label);
 
 /** Why an order is to check, in a cell. The deliveries say it in full: `UNCONFIRMED` in words/orders.ts. */

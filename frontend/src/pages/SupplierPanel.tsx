@@ -7,7 +7,7 @@ import { useAct, useAnswer } from "../hooks";
 import { Code, CopyText, To, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, ORDERS } from "../words";
-import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS } from "../words/buying";
+import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS, source, whence } from "../words/buying";
 
 export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
   months: number;
@@ -15,9 +15,6 @@ export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
   /** To another panel of this page: Back returns to this one. */
   onFollow: (key: string) => void;
 }
-
-/** “Import, Sweden”. */
-export const from = ({ origin, country }: Pick<Call, "origin" | "country">) => (origin === "unknown" && !country ? "Country not known" : [ORIGIN[origin].label, country].filter(Boolean).join(", "));
 
 /** One supplier: the message, the deliveries it speaks of, and the orders that wait for the answer. */
 export function SupplierPanel({ call, plan, months, mayPublish, onStop, onClose, onFollow, onCopied }: PanelProps & { call: Call; mayPublish: boolean; onCopied: () => void }) {
@@ -33,7 +30,7 @@ export function SupplierPanel({ call, plan, months, mayPublish, onStop, onClose,
   };
   const of = (part: keyof typeof DELIVERY) => (data?.deliveries ?? []).filter((d) => partOf(d) === part);
   return (
-    <SidePanel title={call.supplier} sub={from(call)} onClose={onClose} panelKey={call.key}>
+    <SidePanel title={call.supplier} sub={whence(call.origin, call.country)} onClose={onClose} panelKey={call.key}>
       <p>
         {call.dates ? <><b>{format.count(call.dates, LATE_LINES)}</b>, the oldest {format.count(call.oldest!, DAYS)}. </> : "Nothing is late. "}
         <span title={COUNTS.wait}>{WAITS(call.orders, call.ordersForLate, format.count(call.orders, ORDERS))}{call.frees > 0 && `; ${call.frees} can start after its answer`}.</span>
@@ -93,7 +90,7 @@ function Line({ d, months, onFollow }: { d: Delivery; months: number; onFollow: 
       {part === "earlier" && <span>Ask for it {d.target ? <>by <b>{format.date(d.target)}</b>, {format.count(d.daysEarlier!, DAYS)} earlier</> : <b>{SOON_AS_POSSIBLE}</b>}</span>}
       <span>{needs(d)}</span>
       {d.check && <span>The deliveries say {quantity(d.check.deliveries)} {d.uom} and the stock report {quantity(d.check.stockReport)}: no earlier day is asked for until they agree.</span>}
-      <span className="hd-note">{source(d.transfer, d.row)}</span>
+      <span className="hd-note">{source(d.row, d.transfer)}</span>
       {d.serves.length > 0 && <Serves d={d} months={months} />}
     </li>
   );
@@ -120,9 +117,6 @@ const needs = (d: Delivery) => {
   if (!d.needed) return partOf(d) === "other" ? "" : "No order needs it now.";
   return d.needed < d.open ? `Orders need ${quantity(d.needed)} ${d.uom} of it.` : "Orders need all of it.";
 };
-/** Where a delivery stands in the files (p18). */
-export const source = (transfer: string, row: number) => `Transfer ${transfer}, row ${row} in the file of the transfers`;
-
 /** The orders that wait, the earliest start first, and what else holds each. With `uom` also how much each needs. */
 export function OrdersThatWait({ label, rows, months, uom }: { label: string; rows: (Waiting & { qty?: number })[]; months: number; uom?: string }) {
   const { format } = useHadi();

@@ -1,6 +1,7 @@
 /** The words of an order: its state of page 12, what holds it, and why it did not start. */
 import type { Cause, Kind, OrderHead, OrderRow, Reason, State, Why } from "../api/orders";
 import { FAULT, FINDING, type Tone } from "../words";
+import { ACTIONS, DATA_ISSUE } from "./actions";
 
 /** Wherever an order or a delivery hangs on a late delivery without a new date (C24). */
 export const UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed";
@@ -9,7 +10,7 @@ export const UNCONFIRMED_SHORT = "Delivery date unconfirmed";
 
 /** The five states of page 12, and “No material lines”. `none`: what an empty view of it says. */
 export const STATE: Record<State, { label: string; tone: Tone; means: string; none: string }> = {
-  data: { label: "Data Issue", tone: "unknown", means: "Something is unknown, or the order counts on a late delivery without a confirmed date.", none: "No order has a data issue" },
+  data: { label: DATA_ISSUE, tone: "unknown", means: "Something is unknown, or the order counts on a late delivery without a confirmed date.", none: "No order has a data issue" },
   short: { label: "Uncovered Shortage", tone: "danger", means: "Something is covered by neither stock nor an open delivery.", none: "No order has an uncovered shortage" },
   late: { label: "Late Material", tone: "warning", means: "Everything has a date, some of it after the start.", none: "No order waits for late material" },
   covered: { label: "Covered by Incoming", tone: "info", means: "What is not in stock arrives in time.", none: "No order is covered by incoming deliveries" },
@@ -28,13 +29,13 @@ export const VIEWS: { id: State | "all"; label: string; means: string; none: str
  * place of an `advance` with `come`.
  */
 export const TODO: Record<Kind | "hold" | "come", { label: string; tone: Tone }> = {
-  check: { label: "Put right in Odoo", tone: "unknown" },
-  start: { label: "Set the starts right", tone: "warning" },
-  hold: { label: "Ask quality", tone: "neutral" },
-  buy: { label: "Buy", tone: "danger" },
-  confirm: { label: "Ask for a new date", tone: "warning" },
-  advance: { label: "Ask for an earlier day", tone: "info" },
-  come: { label: "Ask when it arrives", tone: "warning" },
+  check: { label: "Put right in Odoo", tone: ACTIONS.verify.tone },
+  start: { label: "Set the starts right", tone: ACTIONS.late.tone },
+  hold: { label: "Ask quality", tone: ACTIONS.hold.tone },
+  buy: { label: "Buy", tone: ACTIONS.purchase.tone },
+  confirm: { label: "Ask for a new date", tone: ACTIONS.late.tone },
+  advance: { label: "Ask for an earlier day", tone: ACTIONS.expedite.tone },
+  come: { label: "Ask when it arrives", tone: ACTIONS.late.tone },
 };
 /** Under `come`, in place of the day it may arrive on. */
 export const COME = "It was due by today. Has it left, and when does it arrive?";
@@ -104,7 +105,6 @@ export const ALONE = { label: "One thing holds it", means: "One answer, and it c
 /** Inside Data Issue: the filter and the mark of those that wait for a confirmed date (p17). */
 export const WAITS_FOR_DATE = { label: UNCONFIRMED, means: "It counts on a late delivery, and the supplier has given no new date." };
 export const PART_OF = "part of another";
-export const NO_SEC = "No SEC item";
 export const NOTHING = "Nothing";
 
 /** In a row: why there is no day on which the order can start (p18). */
@@ -127,8 +127,6 @@ export const FILTER = {
   start: "Any start",
   noStart: "No start date",
   held: "Held by anything",
-  group: "All product groups",
-  noGroup: "No product group",
   odoo: "Any state in Odoo",
 };
 /** Where a search found nothing. */

@@ -1,6 +1,5 @@
-/** The words of Procurement: its two views, its five actions, and what is asked of a supplier. */
-import type { Action, Origin } from "../api/buying";
-import type { Tone } from "../words";
+/** The words of Procurement: its two views and what is asked of a supplier. */
+import type { Origin } from "../api/buying";
 import { UNCONFIRMED } from "./orders";
 
 /** The two views of Procurement: the same rows, under their supplier or under their material (p18). `means` says their order. */
@@ -11,20 +10,16 @@ export const VIEWS = [
 /** When there is no row, in either view. */
 export const NO_ACTION = "Nothing has to be bought, expedited or asked about";
 
-/** The actions of Procurement, in their order (p14). */
-export const ACTIONS: Record<Action, { label: string; tone: Tone; means: string }> = {
-  purchase: { label: "Purchase required", tone: "danger", means: "What no stock and no open delivery covers" },
-  expedite: { label: "Expedite delivery", tone: "info", means: "It can be used only after an order starts" },
-  late: { label: "Late delivery", tone: "warning", means: "Its day has passed. Ask for a new one, also when no order needs it now" },
-  hold: { label: "QC hold review", tone: "neutral", means: "Stock on hold of a material that orders miss. It never counts until it is released" },
-  verify: { label: "Verify Supply", tone: "unknown", means: "The deliveries and the stock report say different totals. Neither buy nor expedite until they agree" },
-};
-
 export const ORIGIN: Record<Origin, { label: string; means: string }> = {
   local: { label: "Local", means: "From Saudi Arabia" },
   import: { label: "Import", means: "From another country" },
   unknown: { label: "Unknown", means: "The files name no country" },
 };
+/** Where a supplier is (p17): “Import, Sweden”. */
+export const whence = (origin: Origin, country: string) => (country ? `${ORIGIN[origin].label}, ${country}` : origin === "unknown" ? "Unknown country" : ORIGIN[origin].label);
+
+/** Where a delivery stands in the files (p18). Without a purchase order its transfer is its name, said before. */
+export const source = (row: number, transfer = "") => `${transfer ? `Transfer ${transfer}, row` : "Row"} ${row} of the transfers`;
 
 /** The columns of a row. */
 export const COLUMNS = {

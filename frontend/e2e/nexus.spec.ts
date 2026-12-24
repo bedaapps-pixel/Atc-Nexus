@@ -253,7 +253,7 @@ test("shows what runs short, why, and what to do", async () => {
 });
 
 test("narrows by what is to be done, and the address keeps it", async () => {
-  await page.getByRole("combobox", { name: "What to do" }).selectOption({ label: "Purchase required" });
+  await page.getByRole("combobox", { name: "Action" }).selectOption({ label: "Purchase required" });
   await expect(page).toHaveURL(/do=buy/);
   const table = page.getByRole("table", { name: "Material Explorer: Runs short" });
   const some = await table.locator("tbody tr strong").allInnerTexts();
@@ -262,7 +262,7 @@ test("narrows by what is to be done, and the address keeps it", async () => {
   await table.locator("tbody tr strong").first().click();
   await expect(page.getByRole("complementary").getByText("Purchase required")).toBeVisible();
   await page.getByRole("complementary").getByRole("button", { name: "Close" }).click();
-  await page.getByRole("combobox", { name: "What to do" }).selectOption("");
+  await page.getByRole("combobox", { name: "Action" }).selectOption("");
 });
 
 test("gives the same rows to Excel", async () => {

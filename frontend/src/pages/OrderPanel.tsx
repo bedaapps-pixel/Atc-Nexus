@@ -6,8 +6,8 @@ import { bring, useAnswer } from "../hooks";
 import { Code, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { isOn } from "../switches";
-import { DAYS, ROLE } from "../words";
-import { ASK_WHY, COME, HELD, NOT_STARTED, NO_SEC, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
+import { DAYS, NO_SEC, ROLE } from "../words";
+import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
 

@@ -7,8 +7,9 @@ import { useAnswer } from "../hooks";
 import { Code, CopyText, To } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, MATERIALS, ORDERS } from "../words";
-import { ACTIONS, COME, COPY, SOON_AS_POSSIBLE, STILL, UNASSIGNED } from "../words/buying";
-import { OrdersThatWait, from, source, type PanelProps } from "./SupplierPanel";
+import { ACTIONS } from "../words/actions";
+import { COME, COPY, SOON_AS_POSSIBLE, STILL, UNASSIGNED, source, whence } from "../words/buying";
+import { OrdersThatWait, type PanelProps } from "./SupplierPanel";
 
 /** What a hold would cover (p14). It is supply nowhere. */
 export function holdSays(format: Format, h: HoldReview): string {
@@ -76,7 +77,7 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
                 {check.receipts.map((r) => (
                   <li key={r.row}>
                     <span className="hd-row"><b><Code>{r.po || r.transfer}</Code></b><span className="hd-end">{quantity(r.open)} {m.uom}, due {format.date(r.due)}</span></span>
-                    <span className="hd-note">{source(r.transfer, r.row)}</span>
+                    <span className="hd-note">{source(r.row, r.transfer)}</span>
                   </li>
                 ))}
               </ul>
@@ -112,7 +113,7 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
           <Part of="hold" title={ACTIONS.hold.label} note={`${ACTIONS.hold.means}.`}>
             <Facts
               items={[
-                { label: "On hold", value: `${quantity(hold.held)} ${m.uom}` },
+                { label: "QC Hold", value: `${quantity(hold.held)} ${m.uom}` },
                 ...(hold.adds < hold.held ? [{ label: "Of it in stock", value: `${quantity(hold.adds)} ${m.uom}` }] : []),
                 ...(hold.month
                   ? [{ label: `Short at the end of ${format.monthShort(hold.month)}`, value: `${quantity(hold.short)} ${m.uom}` }, { label: "The hold would cover", value: `${quantity(hold.relief)} ${m.uom}` }, { label: "Still short", value: `${quantity(hold.rest)} ${m.uom}` }]
@@ -140,7 +141,7 @@ function Line({ r, onFollow }: { r: ActionRow; onFollow: (key: string) => void }
         <Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge>
         <span className="hd-end">{r.qty === null ? "" : <><b>{quantity(r.qty)}</b> of </>}{quantity(r.open)} {r.uom}</span>
       </span>
-      <span><button type="button" className="hd-link" onClick={() => onFollow(r.supplierKey!)}>{r.supplier}</button>, {from({ origin: r.origin!, country: r.country! })}</span>
+      <span><button type="button" className="hd-link" onClick={() => onFollow(r.supplierKey!)}>{r.supplier}</button>, {whence(r.origin!, r.country!)}</span>
       <Code>{r.po || r.transfer!}</Code>
       {late ? (
         <Status tone="warning">Was due {format.date(r.due)}, {format.count(r.days!, DAYS)} overdue{r.still && `. ${STILL}`}</Status>
@@ -149,7 +150,7 @@ function Line({ r, onFollow }: { r: ActionRow; onFollow: (key: string) => void }
       )}
       {!late && <span>{r.passed ? COME : r.target ? <>Ask for it by <b>{format.date(r.target)}</b>, {format.count(r.daysEarlier!, DAYS)} earlier</> : <>Ask for it <b>{SOON_AS_POSSIBLE}</b></>}</span>}
       <span>{r.first ? <>Needed by {format.date(r.first)}, {format.count(r.orders!, ORDERS)}</> : r.orders === null ? "How much of it orders need is not known." : "No order of these months needs it."}</span>
-      <span className="hd-note">{source(r.transfer!, r.row!)}</span>
+      <span className="hd-note">{source(r.row!, r.transfer!)}</span>
     </li>
   );
 }

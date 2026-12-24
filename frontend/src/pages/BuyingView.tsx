@@ -9,10 +9,11 @@ import { Bar, Code, Period, Top, Views, Waits, monthsOf, type PageProps } from "
 import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
 import { useWholeColumns } from "../whole";
-import { MATERIALS, ORDERS } from "../words";
-import { ACTIONS, ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS } from "../words/buying";
+import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
+import { ACTIONS } from "../words/actions";
+import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
 import { BuyPanel, RequestPanel, holdSays, requestOf, verifySays } from "./BuyPanel";
-import { SupplierPanel, from } from "./SupplierPanel";
+import { SupplierPanel } from "./SupplierPanel";
 
 const DO = Object.keys(ACTIONS) as Action[];
 type By = (typeof VIEWS)[number]["id"];
@@ -94,7 +95,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
         >
           <div className="nx-choose">
             {more}
-            {chosen > 0 && <Button onClick={() => view.set({ supplier: null, origin: null, country: null, material: null })}>Take the filters off</Button>}
+            {chosen > 0 && <Button onClick={() => view.set({ supplier: null, origin: null, country: null, material: null })}>{NO_FILTERS}</Button>}
           </div>
         </Popover>
       )}
@@ -146,7 +147,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           toolbar={<>{actions}<Bar>{filters}</Bar></>}
           empty={
             data?.actions.length ? (
-              <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>Show all actions</Button>} />
+              <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />
             ) : (
               <Empty title={NO_ACTION} />
             )
@@ -358,7 +359,7 @@ function SupplierHead({ id, group }: { id: string; group: Group }) {
   return (
     <>
       <button type="button" id={id} className="hd-link" data-opens={c.key}>{nameOf(c)}</button>
-      <span>{from(c)}</span>
+      <span>{whence(c.origin, c.country)}</span>
       {c.dates > 0 && <b data-tone="warning">{format.count(c.dates, LATE_LINES)}, oldest {c.oldest} {c.oldest === 1 ? "day" : "days"}</b>}
       <span title={COUNTS.wait}>{WAITS(c.orders, c.ordersForLate, format.count(c.orders, ORDERS))}</span>
       {c.frees > 0 && <span className="hd-muted" title={COUNTS.frees}>{c.frees} can start after its answer</span>}
@@ -395,7 +396,7 @@ const SupplierOf = ({ r }: { r: ActionRow }) =>
   r.supplierKey ? (
     <span className="nx-two">
       <button type="button" className="hd-link nx-one" title={r.supplier!} data-opens={r.supplierKey}>{r.supplier}</button>
-      <span className="hd-note nx-one">{from({ origin: r.origin!, country: r.country! })}</span>
+      <span className="hd-note nx-one">{whence(r.origin!, r.country!)}</span>
     </span>
   ) : (
     <span className="hd-muted">{r.action === "purchase" ? UNASSIGNED.label : NO_SUPPLIER.label}</span>

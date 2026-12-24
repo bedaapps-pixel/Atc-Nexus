@@ -111,11 +111,11 @@ describe("each figure opens exactly the rows it counts", () => {
     expect(groups).toBe(all);
   });
 
-  it("a critical material opens its panel in Material Explorer, for the months of its own figures", async () => {
+  it("a critical material opens in Material Plan, for the months of its own figures", async () => {
     open("/overview?months=1");
     const table = await screen.findByRole("table", { name: "Critical materials" });
     const [m] = plant.overview(1, 7).critical.rows;
-    expect(within(table).getAllByRole("link")[0]!.getAttribute("href")).toBe(`/materials?${new URLSearchParams({ view: "all", months: "3", open: `${m!.code}|${m!.uom}` })}`);
+    expect(within(table).getAllByRole("link")[0]!.getAttribute("href")).toBe(`/plan?${new URLSearchParams({ months: "3", open: `${m!.code}|${m!.uom}` })}`);
   });
 
   it.each([["/orders", "MO Readiness: All"], ["/materials?view=all", "Material Explorer: All"]])("one month in the address of %s stays one month there", async (at, name) => {
@@ -168,7 +168,7 @@ describe("what the page says", () => {
     expect(first(await screen.findByRole("table", { name: "Critical materials" }))).toEqual(critical.rows.map((m) => m.code));
     const table = screen.getByRole("table", { name: "Overdue suppliers" });
     expect(first(table)).toEqual(suppliers.rows.map((s) => (s.key.startsWith("supplier:") ? s.supplier : `${s.supplier}, ${s.key.split(":")[1]}`)));
-    for (const says of ["Local, Saudi Arabia", "Import, Sweden", "Unknown: no country in the file"]) expect(within(table).getAllByText(says).length).toBeGreaterThan(0);
+    for (const says of ["Local, Saudi Arabia", "Import, Sweden", "Unknown country"]) expect(within(table).getAllByText(says).length).toBeGreaterThan(0);
   });
   it("shows what is to be done now before what asks for nothing, and never a quantity where the totals differ", async () => {
     serve([], {

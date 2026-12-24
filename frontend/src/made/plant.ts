@@ -10,7 +10,7 @@ import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine,
 import type { Critical, LateSupplier, Overview, Readiness } from "../api/overview";
 import { quantity } from "../quantity";
 import { wordsOf } from "../search";
-import { ACTIONS } from "../words/buying";
+import { ACTIONS } from "../words/actions";
 import { HELD } from "../words/orders";
 
 export const CUTOFF = "2026-12-20"; // the day of the files

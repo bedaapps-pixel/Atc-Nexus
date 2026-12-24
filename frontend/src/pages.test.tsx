@@ -366,7 +366,7 @@ describe("T031: the pages keep up with the person", () => {
     });
     expect(box.value).toBe("plate 77");
     expect(await screen.findByText("No material fits")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Show all materials" }));
+    await userEvent.click(screen.getByRole("button", { name: "Take the filters off" }));
     await waitFor(() => expect(box.value).toBe(""));
   });
   it("tells wherever the person is that an upload is ready, and until when it waits", async () => {
@@ -603,7 +603,7 @@ describe("T038: every page in every state", () => {
     for (const [view, says] of [["short", "Nothing runs short in 6 months"], ["wait", "Nothing waits for a delivery in 6 months"], ["check", "Nothing has to be checked"], ["all", "No open order asks for a material"]] as const) {
       open(`/materials?view=${view}`);
       expect(await screen.findByText(says)).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Show all materials" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Take the filters off" })).toBeNull();
       cleanup();
     }
   });

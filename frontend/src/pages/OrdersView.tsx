@@ -5,19 +5,18 @@ import { useMemo, useState, type ReactNode } from "react";
 import { OF_MATERIAL } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useView } from "../hooks";
-import { Bar, Day, Do, List, MONTHS, Top, Views, useExcel, type PageProps } from "../parts";
+import { Bar, Day, Do, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { shown } from "../table";
-import { DAYS, ORDERS } from "../words";
-import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, NO_SEC, PART_OF, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
+import { DAYS, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
+import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
 import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
 
 /** What can be chosen for “what holds it” besides the keys of the server: a material whatever is asked about it, and a fault wherever it stands. */
 const CAUSE = "cause:";
-const NO_GROUP = "-";
 const NO_START = "none";
 const materialOf = (h: Held) => `${OF_MATERIAL}${h.material}|${h.uom}`;
 
@@ -48,9 +47,6 @@ const saysOf = (text: string) => {
   return (r: OrderRow) => fits(r.ref, r.product, r.soLine, r.sec);
 };
 
-/** The months of the address. Overview leads here with one month too, and the rows have to be those it counted. */
-const monthsHere = (there: string, opens: number) => (/^([1-9]|1[0-2])$/.test(there) ? Number(there) : opens);
-
 export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
   const view = useView();
@@ -64,7 +60,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const [written, setWritten] = useState(0);
 
   const tab = VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0]!;
-  const months = monthsHere(view.get("months"), plan.defaultMonths);
+  const months = monthsOf(view.get("months"), plan);
   const text = view.get("q");
   const [start, held, kind, group, odoo, material] = [view.get("start"), view.get("held"), view.get("kind"), view.get("group"), view.get("odoo"), view.get("material")];
   const [alone, unconfirmed] = [!!view.get("alone"), !!view.get("unconfirmed")];
@@ -84,7 +80,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const asked = new Set(using?.rows.map((r) => r.n));
     const starts = start ? startsIn(start, cutoff) : () => true;
     return all.filter(
-      (r) => (says(r) || asked.has(r.n)) && starts(r) && (!group || r.group === (group === NO_GROUP ? "" : group)) && (!odoo || r.state === odoo) && (!unconfirmed || r.unconfirmed),
+      (r) => (says(r) || asked.has(r.n)) && starts(r) && (!group || r.group === (group === NONE ? "" : group)) && (!odoo || r.state === odoo) && (!unconfirmed || r.unconfirmed),
     );
   }, [all, text, using, start, cutoff, group, odoo, unconfirmed]);
   const found = useMemo(() => {
@@ -115,7 +111,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const sets = (name: string) => (e: { target: { value: string } }) => view.set({ [name]: e.target.value });
   const more = (
     <>
-      <Select className="nx-pick" aria-label="Product group" placeholder={FILTER.group} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NO_GROUP), group).map((g) => ({ value: g, label: g === NO_GROUP ? FILTER.noGroup : g }))} />
+      <Select className="nx-pick" aria-label="Product group" placeholder={GROUP.all} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NONE), group).map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))} />
       <Select className="nx-pick" aria-label="State in Odoo" placeholder={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s }))} />
       <Checkbox label={ALONE.label} hint={ALONE.means} checked={alone} onChange={(e) => view.set({ alone: e.target.checked ? "1" : null })} />
     </>
@@ -129,7 +125,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const filters = (
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
-      <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => view.set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={[...new Set([...MONTHS, months])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))} />
+      <Period months={months} plan={plan} onChange={(m) => view.set({ months: m })} />
       <Select className="nx-pick nx-start" aria-label="Start" placeholder={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format)} />
       <span className="nx-held" data-on={!!held || undefined}>
         <Field label="What holds it" hideLabel>
@@ -159,7 +155,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
 
   const write = () => {
     const now = shown(rows, columns, list.state).rows;
-    const said = [tab.label, start && `start ${START[start as keyof typeof START] ?? start}`, held && `held by ${nameOf(all, held, kind)}`, group && (group === NO_GROUP ? FILTER.noGroup : group), odoo, material && `with ${material}`, alone && ALONE.label, unconfirmed && WAITS_FOR_DATE.label, code && `“${code}”`];
+    const said = [tab.label, start && `start ${START[start as keyof typeof START] ?? start}`, held && `held by ${nameOf(all, held, kind)}`, group && (group === NONE ? GROUP.none : group), odoo, material && `with ${material}`, alone && ALONE.label, unconfirmed && WAITS_FOR_DATE.label, code && `“${code}”`];
     excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), said.filter(Boolean).join(", ")));
   };
   const afterWriting = () => {
@@ -219,7 +215,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             bulk={user.mayPublish && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>Say why {format.count(of.length, ORDERS)} did not start</Button> : undefined}
             empty={
               chosen ? (
-                <Empty title={NONE_FITS.title} action={<Button onClick={reset}>Take the filters away</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
+                <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
               ) : (
                 <Empty title={tab.none} />
               )

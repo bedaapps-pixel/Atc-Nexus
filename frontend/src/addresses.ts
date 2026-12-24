@@ -67,6 +67,8 @@ export const to = {
   waiting: (of: Of, months?: number) => address("/orders", { months, held: `${OF_MATERIAL}${of.code}|${of.uom}` }),
   /** Material Plan: one material, or the list of all of them. */
   plan: (of?: Of, months?: number) => address("/plan", { months, open: of && `${of.code}|${of.uom}` }),
+  /** Why a material is short, from a list that names it: Material Plan (T101), and the panel of Material Explorer until that page is released. */
+  short: (of: Of, months?: number) => (isOn("plan") ? to.plan(of, months) : to.material(of, months)),
   shortages: (of: ShortagesAt = {}) => address("/shortages", of),
   data: () => "/data",
 };

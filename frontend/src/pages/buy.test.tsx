@@ -9,7 +9,7 @@ import { App } from "../App";
 import { answers } from "../made/answers";
 import { Plant } from "../made/plant";
 import { pretend } from "../made/server";
-import { ACTIONS } from "../words/buying";
+import { ACTIONS } from "../words/actions";
 
 /** `list`: what the server says instead of the made-up plant. */
 const serve = (list?: Pick<Buying, "actions" | "calls" | "materials">, toBuy?: unknown) => {
@@ -132,7 +132,7 @@ describe("the panel of a material", () => {
   it("counts a hold nowhere as supply: it covers the smaller of what is short and what is held (p14)", async () => {
     open("/procurement?view=material&open=PB-0030|KG&part=hold");
     const part = await section(/^QC hold review$/);
-    expect(facts(part)).toEqual({ "On hold": "83 KG", "Short at the end of May": "2,160.72 KG", "The hold would cover": "83 KG", "Still short": "2,077.72 KG" });
+    expect(facts(part)).toEqual({ "QC Hold": "83 KG", "Short at the end of May": "2,160.72 KG", "The hold would cover": "83 KG", "Still short": "2,077.72 KG" });
     for (const r of MADE.actions) if (r.hold?.month) expect([r.qty, r.hold.rest]).toEqual([Math.min(r.hold.short, r.hold.adds), Math.round((r.hold.short - r.hold.relief) * 100) / 100]);
     expect((await section(/^Purchase required$/)).textContent).toContain("2,160.72 KG, needed as soon as possible"); // the hold is not taken off
   });
@@ -142,7 +142,7 @@ describe("the panel of a material", () => {
     const part = await section(/^Verify Supply$/);
     expect(facts(part)).toEqual({ Deliveries: "420 KG", "Stock report": "385.5 KG", Difference: "34.5 KG" });
     expect(part.textContent).toMatch(/It touches 5 orders:/);
-    expect(part.textContent).toMatch(/Transfer RM01\/IN\/\d+, row \d+ in the file of the transfers/);
+    expect(part.textContent).toMatch(/Transfer RM01\/IN\/\d+, row \d+ of the transfers/);
     for (const other of [/^Purchase required$/, /^Deliveries to ask about/]) expect(within(await panel()).queryByRole("heading", { name: other })).toBeNull();
     expect(actionsOf((await drawn()).find((g) => g.textContent.startsWith("CR-0015"))!)).toEqual(["Verify Supply"]);
   });

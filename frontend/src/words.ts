@@ -27,6 +27,16 @@ export const FAULT: Record<string, string> = {
   no_rank: "An order that asks for it has no number at its end, so its turn is not known.",
 };
 
+/** Of a material whose orders name it in lines that cannot be read. */
+export const UNREAD = "None of the order lines that ask for it can be read, so what it needs is not known.";
+
+/** In an address and in a list of choices: those that have none. */
+export const NONE = "-";
+export const GROUP = { all: "All product groups", none: "No product group" };
+export const NO_SEC = "No SEC item";
+/** Where the filters leave nothing. */
+export const NO_FILTERS = "Take the filters off";
+
 export const ROLE: Record<string, string> = {
   orders: "Manufacturing orders",
   stock: "Stock on hand",

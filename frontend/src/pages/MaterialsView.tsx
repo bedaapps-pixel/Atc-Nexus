@@ -7,7 +7,7 @@ import { Bar, Code, CopyButton, List, Period, Top, Views, monthsOf, useExcel, ty
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
-import { HANGS, MATERIALS, TABS } from "../words";
+import { HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, OLDER, PRESS } from "../words/materials";
 import { MaterialPanel, partOf } from "./MaterialPanel";
 
@@ -49,7 +49,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   );
 
   const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label }));
-  const words = [tab.label, todo && DO[todo as ActionKind]?.label, category && `category ${category}`, text && `“${text}”`].filter(Boolean).join(", ");
+  const words = [tab.label, todo && DO[todo as ActionKind]?.label, category && `Category ${category}`, text && `“${text}”`].filter(Boolean).join(", ");
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const unasked = open && nobody.data?.rows.find((r) => keyOf(r) === open);
   const write = () => {
@@ -62,7 +62,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
       <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
       {!idle && (
         <>
-          <Select className="nx-pick" aria-label="What to do" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
+          <Select className="nx-pick" aria-label="Action" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
           <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
           <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
         </>
@@ -110,7 +110,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               columns={idleColumns(phone, narrow, (r) => show(keyOf(r)))}
               rows={nobody.data?.rows ?? []}
               rowKey={keyOf}
-              empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>Show all of them</Button>} /> : IDLE.none}
+              empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
               note={nobody.data && nobody.data.total > nobody.data.rows.length ? `${IDLE.means} The first ${nobody.data.rows.length} of ${format.number(nobody.data.total)}, by code: search for the others.` : IDLE.means}
             />
           ) : (
@@ -128,7 +128,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
                 !text && !category && !todo ? (
                   <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
                 ) : (
-                  <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>Show all materials</Button>} />
+                  <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>{NO_FILTERS}</Button>} />
                 )
               }
               note={

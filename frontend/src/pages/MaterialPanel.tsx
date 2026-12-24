@@ -6,7 +6,8 @@ import { keyOf, material, type MaterialDetail, type MonthLine, type NeedLine, ty
 import { useLoad } from "../hooks";
 import { Code, CopyButton, To } from "../parts";
 import { quantity } from "../quantity";
-import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS } from "../words";
+import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
+import { source } from "../words/buying";
 import { DO, REASON, doing } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
 
@@ -149,7 +150,7 @@ function Story({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
   if (m.fault && m.conditions.includes("enough")) return <p>No order asks for it through the end of {format.month(m.months[m.months.length - 1]?.first)}. {FAULT[m.fault]}</p>;
   if (m.fault) return <Notice tone="unknown">{FAULT[m.fault]}</Notice>;
-  if (m.waiting === null) return <Notice tone="unknown">None of the order lines that ask for it can be read, so what it needs is not known.</Notice>;
+  if (m.waiting === null) return <Notice tone="unknown">{UNREAD}</Notice>;
   const orders = m.waiting > 0 && ` ${format.count(m.waiting, ORDERS)} ${m.waiting === 1 ? "is" : "are"} affected${m.first ? `, the first starts ${format.date(m.first)}` : ""}.`;
   const last = m.months[m.months.length - 1];
   if (m.shortFrom)
@@ -353,7 +354,7 @@ function Deliveries({ m, period }: { m: MaterialDetail; period: number }) {
             {rest.map((r) => (
               <li key={r.n}>
                 <span>{r.po || r.ref}, {quantity(r.qty)} {r.uom}</span>
-                <span className="hd-note">{NOT_COUNTED[r.whyNot]}. {from(r)}</span>
+                <span className="hd-note">{NOT_COUNTED[r.whyNot]}. {source(r.n, r.po && r.ref)}</span>
               </li>
             ))}
           </ul>
@@ -362,9 +363,6 @@ function Deliveries({ m, period }: { m: MaterialDetail; period: number }) {
     </Section>
   );
 }
-
-/** Where it stands in the files (p18). Material Plan says it too. */
-const from = (r: ReceiptLine) => (r.po && r.ref ? `Transfer ${r.ref}, row ${r.n}` : `Row ${r.n}`) + " of the transfers";
 
 function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: number }) {
   const { format } = useHadi();
@@ -389,7 +387,7 @@ function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: num
       ) : (
         <Status tone={r.late > 0 ? "warning" : "info"}>Due {format.date(r.scheduled)}, usable {format.date(r.usable)}</Status>
       )}
-      <span className="hd-note">{from(r)}</span>
+      <span className="hd-note">{source(r.n, r.po && r.ref)}</span>
       {r.serves > 0 ? (
         <Fold title={`Goes to ${format.count(r.serves, ORDERS)}`}>
           <Rows of={r.orders.map((o) => ({ key: o.n, ref: o.ref, sec: o.sec, start: o.start, qty: o.qty }))} uom={uom} period={period} />

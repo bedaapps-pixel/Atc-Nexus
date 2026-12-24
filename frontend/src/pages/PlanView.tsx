@@ -9,11 +9,11 @@ import { Bar, Code, List, Period, To, Top, Views, monthsOf, type PageProps } fro
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { useWholeColumns } from "../whole";
-import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS } from "../words";
+import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { DELIVERIES } from "../words/buying";
 import { REASON } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
-import { DELIVERY, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, UNREAD, VIEWS } from "../words/plan";
+import { DELIVERY, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
 import { Older, monthOf, overdue } from "./MaterialPanel";
 
 /**
@@ -137,7 +137,7 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
         <Facts
           items={[
             { label: "On hand", value: quantity(m.onHand) },
-            { label: "QC hold", value: quantity(m.held) },
+            { label: "QC Hold", value: quantity(m.held) },
             { label: "Usable", value: quantity(m.opening) },
             { label: "Affected orders", value: format.number(m.waiting) },
             { label: "First affected start", value: format.date(m.first) },
@@ -343,7 +343,7 @@ function Every({ plan, answer, text, mayPublish, toolbar, onOpen, onAll }: Every
         rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
         noun={ROWS}
         onOpen={(l) => onOpen(l.r)}
-        empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>Show all materials</Button>} /> : "No open order asks for a material"}
+        empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}
         note={LIST}
       />
     </div>

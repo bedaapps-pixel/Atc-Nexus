@@ -57,7 +57,7 @@ describe("the list", () => {
   it("T072: names the actions as page 14 does, and asks Verify Supply only where two totals differ", async () => {
     open("/materials?view=all");
     await rowOf("RM-01");
-    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: "What to do" });
+    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: "Action" });
     expect([...box.options].map((o) => o.text)).toEqual(["All actions", "Purchase required", "Expedite delivery", "Late delivery", "QC hold review", "Verify Supply"]);
     await userEvent.selectOptions(box, "Verify Supply");
     await waitFor(() => expect(screen.queryByRole("button", { name: "RM-01" })).toBeNull());

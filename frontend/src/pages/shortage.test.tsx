@@ -10,7 +10,7 @@ import { App } from "../App";
 import { materialAnswers } from "../made/materials";
 import { pretend, type Scene } from "../made/server";
 import { inList } from "../quantity";
-import { TO_DO } from "../words/shortages";
+import { TO_DO } from "../words/actions";
 
 const real: Shortages = materialAnswers.shortages;
 /** One that nothing is to be done about: every order has it in time. */
@@ -65,21 +65,21 @@ describe("Shortage Analysis", () => {
     expect(screen.getByText(`${needs.length} materials`, { selector: "b" }).parentElement!.textContent).toBe(`${needs.length} materials that need something, December 2026 to May 2027`);
     expect(await row("RM-01")).toEqual({
       Code: "RM-01", Description: "Name of RM-01KG", Category: "WireRaw Material", Usable: "10", Demand: "182.5", Receipts: "11440 late", Shortage: "82.5", Closing: "−58.5",
-      "What to do, how much": "Purchase required58.5Expedite delivery74Late delivery40QC hold review2", "First start": "9 Oct 2026", Orders: "5",
+      "What to do, how much": "Purchase required58.5Expedite delivery74Late delivery40QC hold review2", "First affected start": "9 Oct 2026", "Affected orders": "5",
     });
     // Late, and nobody needs it: the quantity is 0, as in Procurement.
     expect((await row("ZERO"))["What to do, how much"]).toBe("Late delivery0");
   });
   it("names the actions as Procurement does", () => {
-    expect(Object.values(TO_DO).map((a) => a.label)).toEqual(["Purchase required", "Expedite delivery", "Late delivery", "QC hold review", "Verify Supply", "Check data"]);
+    expect(Object.values(TO_DO).map((a) => a.label)).toEqual(["Purchase required", "Expedite delivery", "Late delivery", "QC hold review", "Verify Supply", "Data Issue"]);
   });
   it("shows a dash for what is not known, and no quantity to buy or expedite where the totals differ", async () => {
     open();
     const absent = await row("ABSENT");
-    expect([absent.Usable, absent.Demand, absent.Shortage, absent.Closing, absent["What to do, how much"]]).toEqual(["—", "3", "—", "—", "Check data"]);
+    expect([absent.Usable, absent.Demand, absent.Shortage, absent.Closing, absent["What to do, how much"]]).toEqual(["—", "3", "—", "—", "Data Issue"]);
     expect(screen.getAllByTitle("This material is not in the stock file, so nobody can say how much there is.").length).toBe(1);
     const blind = await row("BLIND");
-    expect([blind.Demand, blind.Shortage, blind.Orders, blind["First start"]]).toEqual(["—", "—", "—", ""]);
+    expect([blind.Demand, blind.Shortage, blind["Affected orders"], blind["First affected start"]]).toEqual(["—", "—", "—", ""]);
     expect((await row("UNIT")).Receipts).toBe("—");
     expect((await row("DIFFER"))["What to do, how much"]).toBe("Verify Supply");
   });
@@ -124,7 +124,7 @@ describe("its filters", () => {
     expect(screen.getByText(/what orders without a product group ask for/)).toBeTruthy();
     const none = real.asks.findIndex((a) => !a.group);
     expect(await codes()).toEqual(real.rows.filter((r) => r.actions.length && r.asks.includes(none)).map((r) => r.code));
-    await userEvent.click(screen.getByRole("button", { name: "Show all rows" }));
+    await userEvent.click(screen.getByRole("button", { name: "Take the filters off" }));
     await waitFor(async () => expect(await codes()).toEqual(all));
   });
   it("asks one order for both, the group and the SEC item", async () => {
@@ -143,7 +143,7 @@ describe("its filters", () => {
     await userEvent.type(screen.getByRole("searchbox", { name: "Search the materials" }), "wire held"); // in its category and in its code
     await waitFor(async () => expect(await codes()).toEqual(["HELD"]));
     expect(router.state.location.search).toBe("?q=wire+held");
-    await pick("Component category", "Raw Material / Wire");
+    await pick("Category", "Raw Material / Wire");
     await pick("Period", "3 months");
     await waitFor(() => expect(router.state.location.search).toBe("?q=wire+held&category=Raw+Material+%2F+Wire&months=3"));
     expect(asked.filter((a) => a.path.startsWith("/api/shortages")).map((a) => a.path)).toEqual(["/api/shortages?months=6&revision=7", "/api/shortages?months=3&revision=7"]);
@@ -167,6 +167,15 @@ describe("what a row and the green button do", () => {
     await waitFor(async () => expect((await codes())[0]).toBe(first));
     expect(router.state.location.search).toBe("?action=purchase&months=3");
   });
+  it("opens Material Plan once that page is released", async () => {
+    vi.stubEnv("VITE_ON", "shortages,plan");
+    serve("plant");
+    const router = open("/shortages?months=3");
+    const [first] = await codes();
+    const uom = (await drawn())[0]!.querySelectorAll(".hd-note")[0]!.textContent!;
+    await userEvent.click(within((await drawn())[0]!).getByRole("button", { name: first! }));
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe(to.plan({ code: first!, uom }, 3)));
+  });
   it("writes the rows of the screen in their order, and names every filter that is on", async () => {
     open("/shortages?group=-&action=purchase&q=name");
     await userEvent.click(within(await table()).getByRole("button", { name: "Code" }));
@@ -182,7 +191,7 @@ describe("what a row and the green button do", () => {
     await userEvent.click(screen.getByRole("button", { name: "Export" }));
     expect(await screen.findByText("No material is on the page, so there is nothing to write.")).toBeTruthy();
     expect(asked.some((a) => a.path.endsWith(".xlsx"))).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: "Show all rows" }));
+    await userEvent.click(screen.getByRole("button", { name: "Take the filters off" }));
     expect((await codes()).length).toBeGreaterThan(3);
   });
 });

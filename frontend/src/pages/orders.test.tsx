@@ -216,7 +216,7 @@ describe("the search and the filters", () => {
   });
   it("offers the way back when nothing fits", async () => {
     const router = open("/orders?view=late&group=Nobody&q=xyz");
-    await userEvent.click(await screen.findByRole("button", { name: "Take the filters away" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Take the filters off" }));
     await waitFor(() => expect(foot()).toBe(plant.filter((r) => r.status === "late").length));
     expect(router.state.location.search).toBe("?view=late");
   });

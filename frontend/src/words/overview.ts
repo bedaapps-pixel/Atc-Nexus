@@ -1,7 +1,5 @@
-/** The words of Overview (p17): what its cards count, its chart and its two lists. The states are those of words/orders, the actions those of words/buying. */
-import type { Action, Origin } from "../api/buying";
-import type { ToDo } from "../api/materials";
-import type { Tone } from "../words";
+/** The words of Overview (p17): what its cards count, its chart and its two lists. The states are those of words/orders, the actions those of words/actions. */
+import type { Action } from "../api/buying";
 
 /** The periods of page 17: the month of the files, three months, six months. */
 export const SPANS = [1, 3, 6];
@@ -25,8 +23,6 @@ export const HEADS = { orders: "Orders", materials: "Materials, each code and un
 
 export const CHART = {
   title: (orders: string) => `Readiness of ${orders}`,
-  all: "All product groups",
-  none: "No product group",
   pick: "Product group of this chart",
   /** The group changes nothing else, and the page says so. */
   alone: (excel: boolean) => `The product group changes only this chart${excel ? " and its Excel file" : ""}.`,
@@ -52,12 +48,3 @@ export const OVERDUE = {
   wait: "Orders wait for them",
   waitFor: (name: string) => `Orders that wait for the late lines of ${name}: `,
 };
-/** Where a supplier is: said plainly, also when the file does not say it (p17). */
-export const FROM: Record<Origin, (country: string) => string> = {
-  local: () => "Local, Saudi Arabia",
-  import: (country) => `Import, ${country}`,
-  unknown: () => "Unknown: no country in the file",
-};
-/** Which of several actions stands in full beside a material: as on Material Explorer, and one with nothing to do now stands last. */
-export const FIRST: ToDo[] = ["data", "verify", "late", "expedite", "purchase", "hold"];
-export const TONE: Record<ToDo, Tone> = { data: "unknown", verify: "unknown", late: "warning", expedite: "info", purchase: "danger", hold: "neutral" };
