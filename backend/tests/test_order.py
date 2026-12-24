@@ -19,7 +19,7 @@ from planning.models import Batch, Order, Part
 from planning.order import NEXT
 from tests.make import CUTOFF, day, fixture, order_row, receipt_row, stock_row
 from tests.test_notes import give, said
-from tests.test_orders import ASKS_FOR_PART, PART, VENDOR, keep, listed, of, panel, stocks
+from tests.test_orders import ASKS_FOR_PART, PART, VENDOR, keep, listed, of, panel, publish_before, stocks
 from tests.test_server import fresh, more, person, post, publish  # noqa: F401
 from tests.test_steps import made_up
 
@@ -45,10 +45,10 @@ def look(c, ref, status=200):
     return r.json()
 
 
-def one(files, ref="P/MO/1", cutoff=CUTOFF):
+def one(files, ref="P/MO/1", put=publish):
     """The files published, and the order opened."""
     c = person()
-    publish(c, fixture(**files), cutoff=cutoff.isoformat())
+    put(c, fixture(**files))
     return look(c, ref)
 
 
@@ -160,7 +160,7 @@ def test_a8_c4_nothing_is_made_up_and_each_fault_says_cause_file_row_and_what_to
         hold=[stock_row("KEPT", None)],
     )
     c = person()
-    publish(c, fixture(**files))
+    publish_before(c, fixture(**files))
     rows = {1: ("no_stock", "stock", None), 2: ("unit", "stock", 2), 3: ("stock_value", "stock", 3)}
     for i, (why, file, row) in (rows | {5: ("stock_value", "hold", 2)}).items():
         d = look(c, f"P/MO/{i}")
@@ -186,7 +186,7 @@ def test_a40_zero_is_zero_five_is_five_and_what_is_not_known_is_empty():
         order_row(None, None, None, code="U"),
         order_row(None, None, 1, code="U"),
     ]
-    d = one(dict(orders=lines, **stocks(Z=9, F=9, U=9)))
+    d = one(dict(orders=lines, **stocks(Z=9, F=9, U=9)), put=publish_before)
     assert shares(d) == [
         ("Z", 0, 0, 0, 0, 0, 0),
         ("F", 0, 0, 0, 0, 0, 0),
@@ -207,7 +207,7 @@ def test_t054_every_component_that_cannot_be_read_is_named_with_all_it_lacks():
         order_row(None, None, 5, code="B", category=None),
         order_row(None, None, 5, code=None),
     ]
-    d = one(dict(orders=lines, **stocks(A=9, B=9)))
+    d = one(dict(orders=lines, **stocks(A=9, B=9)), put=publish_before)
     assert [of(t["check"], "cause", "row") for t in d["todo"]] == [
         ("no_quantity", 2),
         ("no_category", 3),
@@ -370,8 +370,8 @@ def test_r023_what_an_order_and_its_part_both_lack_is_one_thing_by_the_earlier_s
 def test_r022_a_component_that_cannot_be_read_stands_at_its_own_order():
     lines = [
         order_row("P/MO/1", day(9), 1, **ASKS_FOR_PART),
-        order_row(None, None, None, code="OWN"),
-        order_row("P/MO/2", day(4), None, code="BELOW", source="P/MO/1", **PART),
+        order_row(None, None, 5, code="OWN", category=None),
+        order_row("P/MO/2", day(4), 5, code="BELOW", category=None, source="P/MO/1", **PART),
     ]
     c = person()
     publish(c, fixture(orders=lines, **stocks(OWN=9, BELOW=9)))

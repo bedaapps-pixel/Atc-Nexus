@@ -20,7 +20,8 @@ from planning.models import Batch, Site
 from planning.notes import CHOICES
 from planning.order import MISSING, NEXT
 from tests.make import day, fixture, order_row, receipt_row, stock_row
-from tests.test_server import fresh, person, post, publish  # noqa: F401
+from tests.test_orders import publish_before
+from tests.test_server import fresh, person, post  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 FILE = Path(__file__).parents[2] / "frontend/src/made/answers.ts"
@@ -139,7 +140,7 @@ def asked(monkeypatch):
     monkeypatch.setattr("django.utils.timezone.localdate", lambda: READ_ON)
     monkeypatch.setattr("planning.notes.timezone", SimpleNamespace(now=lambda: datetime(2026, 12, 3, 7, 5, tzinfo=UTC)))
     c = person()
-    publish(c, a_bit_of_everything())
+    publish_before(c, a_bit_of_everything())  # so that what only an older plan can say is there too
 
     def get(url, status=200):
         r = c.get(url)

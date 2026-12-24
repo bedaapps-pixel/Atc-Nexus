@@ -4,6 +4,7 @@ answer: C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40, p12, p13, p18."""
 import random
 from collections import Counter
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.db import connection
@@ -42,6 +43,13 @@ def show(files, more=""):
     c = person()
     publish(c, fixture(**files))
     return listed(c, more)
+
+
+def publish_before(c, files):
+    """A plan published before T100: a missing quantity or unit was marked then, and did not stop the files. Such plans
+    are still there, and an old one can be used again."""
+    with patch("engine.workbooks._given"):
+        return publish(c, files)
 
 
 def stocks(**has):
@@ -259,7 +267,9 @@ def test_a40_what_is_not_known_is_empty_and_not_zero():
         order_row(None, None, 1, code="U"),
         order_row("P/MO/2", day(5), 0, code="Z"),
     ]
-    rows = show(dict(orders=lines, **stocks(Z=9, F=9, U=9)))
+    c = person()
+    publish_before(c, fixture(orders=lines, **stocks(Z=9, F=9, U=9)))
+    rows = listed(c)
     row = rows["P/MO/1"]
     assert of(row, "qty", "uom", "ready", "lateDays", "note", "parentN", "passed") == (None, "", *[None] * 5)
     assert of(row, "step", "why", "alone") == ("check", "line_unread", "")
@@ -325,9 +335,9 @@ def test_p18_the_search_by_component_finds_the_orders_that_ask_for_it_also_throu
     assert ask(c, "material=")["rows"] == list(everything.values())
 
 
-def test_p18_a_component_without_a_quantity_is_found_too_and_one_that_asks_for_zero_is_not():
+def test_p18_a_component_without_a_category_is_found_too_and_one_that_asks_for_zero_is_not():
     lines = [
-        order_row("P/MO/1", day(5), None, code="U"),
+        order_row("P/MO/1", day(5), 3, code="U", category=None),
         order_row("P/MO/2", day(5), 0, code="U"),
         order_row("P/MO/3", day(5), 3, code="U", uom="M"),  # another unit is the same code
         order_row("P/MO/4", day(1, 6, 2027), 3, code="U"),
@@ -471,7 +481,7 @@ def test_t053_the_plans_that_are_kept_beside_it_say_nothing_in_this_one():
     turned["orders"] = [
         order_row("P/MO/5", day(5), 1, code="AAA"),
         top,
-        order_row(None, None, None, code="RM-01"),
+        order_row(None, None, 5, code="RM-01", category=None),
         *parts,
         other,
     ]
