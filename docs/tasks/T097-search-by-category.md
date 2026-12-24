@@ -13,4 +13,4 @@ Whoever typed a category into the search got nothing, though the path of the cat
 `pages.test.tsx`
 
 ## Built
-Before: “insulation” found nothing in a category “Raw Material / Insulation”. After: its materials, in the list, the file and the search with Ctrl and K. A “/” counts as a space, so the path can be typed as it stands, with or without spaces. One rule for all, in `search.ts`. No figure and no calculation is touched.
+Before: “insulation” found nothing in a category “Raw Material / Insulation”. After: its materials, in the list, the file and the search with Ctrl and K. The path can be typed with or without the spaces around its “/”, and a “/” in a code or a size is searched as it stands. One rule for all, in `search.ts`. No figure and no calculation is touched.

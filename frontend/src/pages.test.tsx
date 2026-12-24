@@ -7,6 +7,7 @@ import { forget } from "./api";
 import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";
+import { nearest } from "./search";
 import { spare } from "./whole";
 
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
@@ -249,6 +250,16 @@ it("T097: a part of the path of a category finds its materials, in the list, in 
   await userEvent.type(await screen.findByRole("combobox", { name: /search/i }), "insul");
   await screen.findByRole("option", { name: /RM-1/ });
   expect(screen.getAllByRole("option").map((o) => /RM-\d/.exec(o.textContent)?.[0])).toEqual(["RM-3", "RM-1", "RM-4"]);
+});
+
+it("T097: a slash in a code or a size is searched as it stands, and one in the path with or without its spaces", () => {
+  const of = (code: string, name: string, category = "Raw Material / Wire") => ({ code, name, category });
+  const rows = [of("BOLT-12-5", "Bolt 2, 1 of 12"), of("RM/12/5", "Plate"), of("RM-41", "Elbow 1/2 in"), of("RM-42", "Paper", "Raw Material / Insulation")];
+  const finds = (text: string) => nearest(text, rows).map((r) => r.code);
+  expect(finds("12/5")).toEqual(["RM/12/5"]);
+  expect(finds("elbow 1/2")).toEqual(["RM-41"]);
+  expect(finds("1/2")).toEqual(["RM-41"]);
+  for (const text of ["material/ins", "raw material / ins", "ins raw"]) expect(finds(text)).toEqual(["RM-42"]);
 });
 
 it("T017: opens the search on a phone with a press", async () => {

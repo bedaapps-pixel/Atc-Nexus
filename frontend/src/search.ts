@@ -5,10 +5,12 @@ interface Named {
   name: string;
   category: string;
 }
+/** The path of a category stands with spaces around its slashes, and is typed without them as often. */
+const plain = (text: string) => fold(text).replace(/\s*\/\s*/g, "/");
 const every = (text: string, of: (m: Named) => string) => {
-  const words = fold(text).split(/[\s/]+/).filter(Boolean);
+  const words = plain(text).split(/\s+/).filter(Boolean);
   return (m: Named) => {
-    const all = fold(of(m));
+    const all = plain(of(m));
     return words.every((w) => all.includes(w));
   };
 };
