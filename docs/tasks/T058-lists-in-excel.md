@@ -1,5 +1,5 @@
 # T058 · The new lists in Excel
-State: planned. After: T053, T055. Feature: P030. Rules: R014, R015, R030. Batch: 2.
+State: planned. After: T053, T055, T060, T062, T063, T072. Feature: P030. Rules: R014, R015, R030. Batch: 2.
 Release: 4. Book: C5, C15, C46, A9, A22, A40, A53, I02, I05, I10; p20.
 
 ## What

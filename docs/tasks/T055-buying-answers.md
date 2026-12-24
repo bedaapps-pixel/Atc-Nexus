@@ -30,7 +30,7 @@ New file `backend/planning/buying.py`. It counts with `answers` of T052. The qua
 - One code in two units is two materials.
 - Two spellings of one supplier are two suppliers, as in Odoo; nothing is guessed.
 - A material under C43 suspicion has neither “buy” nor “earlier day”, and stands under the data to check with both quantities.
-- Deliveries without a supplier stand under “Supplier not named”, one row for each purchase order.
+- Deliveries without a supplier stand under “Supplier not named”, one row for each purchase order, which is also the key of the message mark.
 - Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test

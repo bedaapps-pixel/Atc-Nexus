@@ -1,6 +1,6 @@
 # T072 · Materials: what the book asks and the page does not say yet
-State: planned. After: none. Feature: P035. Rules: R004, R007. Batch: 2.
-Release: 4. Book: C24, C33, C34, A41, A42; p11, p14, p17, p18, p20.
+State: planned. After: T059. Feature: P035. Rules: R004, R007. Batch: 2.
+Release: own. Book: C24, C33, C34, A41, A42; p11, p14, p17, p18, p20.
 
 ## What
 Four gaps in the page of piece 1 that the comparison with the book found on 24 December.
@@ -9,7 +9,7 @@ Four gaps in the page of piece 1 that the comparison with the book found on 24 D
 The orders and suppliers of this piece lead into this panel, and it has to say the same.
 
 ## How
-Begins after the repairs to Materials and Data are on `main`. Only `store.material_detail`, `MaterialPanel.tsx`, `MaterialsView.tsx` and `excel.py`; no figure changes, they are only shown.
+`planning/store.py` (`material_detail`, `material_rows`), `excel.py`, `api/materials.ts`, `MaterialPanel.tsx`, `MaterialsView.tsx`; no figure changes, they are only shown. It has no switch: it is a release of its own, with a trial on a temporary copy, a reader who did not build it, S01 to S24 on Materials, and the version to go back to.
 
 ## Done when
 - Under the need of the first month stands how much of it is older, and in the panel the month it comes from: “Overdue November 2026” (C33, C34). With October 30 and November 80 open, 60 coming in December and 50 in January: December covers 30 and 30, January the last 50, still named November (A42).

@@ -15,7 +15,7 @@ Tables (`backend/planning/models.py`, migration `0002`), all of them added, none
 - None of these ties is held by the database (`db_constraint=False`), so that the version before can still delete a plan; rows left behind are taken away by the worker of this one.
 - `Note`: kind (`reason`, `message`), about (order number or supplier), choice, words, by, at, version. It belongs to no plan and outlives it.
 New file `backend/planning/steps.py` writes them, called by `store.save` in the same transaction, and gives every page the same `answers(batch, months)`: who has to answer, how many orders wait, how many can start after it.
-`jobs.py`: when the worker is free it works out the steps of published plans whose `rules` are below the version, the one in use first, from the files kept with them, one plan in one transaction. The revision does not change, so nobody is told that the plan changed and no waiting preview is refused; `/api/revision` says when the steps are there, and the new pages ask again. The rows of piece 1 stay as they are but for the state of an order that R021 or R022 corrects, which no page shows today. When the calculation or the excluded materials (piece 3) change, the same road is taken.
+`jobs.py`: when the worker is free it works out the steps of published plans whose `rules` are below the version, or that have an order without a step (the version before may have written them again), the one in use first, from the files kept with them, one plan in one transaction. The revision does not change, so nobody is told that the plan changed and no waiting preview is refused; `/api/revision` says when the steps are there, and the new pages ask again. The rows of piece 1 stay as they are but for the state of an order that R021 or R022 corrects, which no page shows today. When the calculation or the excluded materials (piece 3) change, the same road is taken.
 The drawing of the tables in `docs/system.md` changes with it.
 
 ## Done when
@@ -29,7 +29,7 @@ The drawing of the tables in `docs/system.md` changes with it.
 
 ## Test
 - `test_t052_…` in the new file `backend/tests/test_steps_store.py`.
-- `scripts/try-release.sh` from the version on `main` with a published plan to this one and back, with an upload, a drop and a clean-up on the old one (row 1 of piece 2 in `docs/tests.md`).
+- A new script, `scripts/try-back.sh`, with the two real images and one database (`try-release.sh` plays docker and has none): from the version on `main` with a published plan to this one, back, an upload, a publication, a drop and a clean-up on the old one, then this one again (row 1 of piece 2 in `docs/tests.md`).
 
 ## Checked by
 nobody yet

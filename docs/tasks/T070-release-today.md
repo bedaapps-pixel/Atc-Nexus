@@ -20,7 +20,7 @@ The switch of T059 for Today becomes on. Before it: the whole road on a temporar
 
 ## Test
 - The rows of piece 2 in `docs/tests.md` that name Today, walked and signed by the reader.
-- `scripts/try-release.sh`.
+- `scripts/try-release.sh`, `scripts/try-back.sh`.
 
 ## Checked by
 nobody yet

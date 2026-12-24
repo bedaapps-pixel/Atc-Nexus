@@ -70,7 +70,7 @@ Planned on 24 December 2026, before any code. They wait for the owner's yes, and
 | [T055](T055-buying-answers.md) | Suppliers, buying and quality hold, from the server | T052 | 2 | C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p41 | planned |
 | [T056](T056-today-answers.md) | What to do first, from the server | T052 | 3 | C5, C39, A9, A46; p14, p17 (Overview) | planned |
 | [T057](T057-reasons-and-marks.md) | Why an order did not start, and which message was copied | T052 | 1 | p21 (the server decides who may, the record of changes), p22 (two people at once); the reason itself is not in the book | planned |
-| [T058](T058-lists-in-excel.md) | The new lists in Excel | T053, T055 | 4 | C5, C15, C46, A9, A22, A40, A53, I02, I05, I10; p20 | planned |
+| [T058](T058-lists-in-excel.md) | The new lists in Excel | T053, T055, T060, T062, T063, T072 | 4 | C5, C15, C46, A9, A22, A40, A53, I02, I05, I10; p20 | planned |
 | [T059](T059-frame-for-new-pages.md) | The frame for the new pages | none | 1 | p18 (navigation, visual contract), I10 | planned |
 | [T060](T060-orders-page.md) | The Orders page | T053, T057, T059 | 1 | C2, C10, C39, C45; p12, p18 (MO Readiness), I05 | planned |
 | [T061](T061-order-panel.md) | The panel of an order | T054, T059 | 1 | C30, C33, C45, A7, A38, A46; p12, p13, p18 (one panel) | planned |
@@ -83,7 +83,7 @@ Planned on 24 December 2026, before any code. They wait for the owner's yes, and
 | [T068](T068-release-orders.md) | Release 1: Orders | T050, T052, T053, T054, T057, T060, T061, T067 | 1 | The lines of the tasks it holds | planned |
 | [T069](T069-release-buying.md) | Release 2: Buying and suppliers | T055, T062, T063, T068 | 2 | The lines of the tasks it holds | planned |
 | [T070](T070-release-today.md) | Release 3: Today | T056, T064, T069 | 3 | The lines of the tasks it holds | planned |
-| [T072](T072-materials-by-the-book.md) | Materials: what the book asks and the page does not say yet | none | 4 | C24, C33, C34, A41, A42; p11, p14, p17, p18, p20 | planned |
+| [T072](T072-materials-by-the-book.md) | Materials: what the book asks and the page does not say yet | T059 | own | C24, C33, C34, A41, A42; p11, p14, p17, p18, p20 | planned |
 | [T071](T071-piece-2-whole.md) | Piece 2 as a whole, and its papers | T058, T065, T066, T070, T072 | 4 | Every line named in T050 to T066; p24, p40 | planned |
 
 ## What can be built side by side
@@ -92,10 +92,10 @@ No two tasks of one row write the same file. Each answer of the server has its �
 
 | Step | Side by side | Then |
 |---|---|---|
-| 1 | T050 (calculation), T059 (frame), T072 (Materials) | T072 goes out when it is ready |
-| 2 | T051, T052, T067; the pages T060, T061, T062, T064 are begun on made-up answers | |
+| 1 | T050 (calculation), T059 (frame) | |
+| 2 | T051, T052, T067, T072 (Materials); the pages T060, T061, T062, T064 are begun on made-up answers | T072 is a release of its own, with its own trial |
 | 3 | T053, T054, T055, T056, T057 | **Release 1: Orders** (T068), as soon as T053, T054, T057, T060, T061 and T067 are there |
-| 4 | T058, T063, T065 | **Release 2: Buying** (T069), **Release 3: Today** (T070) |
-| 5 | T066 | **Release 4** (T071): Excel, material that changes hands, search |
+| 4 | T063, T065 | **Release 2: Buying** (T069), **Release 3: Today** (T070) |
+| 5 | T058, T066 | **Release 4** (T071): Excel, material that changes hands, search |
 
-“After” says what a task needs to be finished; a page may be begun as soon as T059 is there. A task that is merged before its release changes nothing that anyone sees: what is not released is off (T059). The three reports of piece 3 read the same answers (T052) and hold up none of these.
+“After” says what a task needs to be finished; a page may be begun as soon as T059 is there. A task that is merged before its release changes nothing that anyone sees: what is not released is off (T059). T072 is seen at once, and is tried as a release. The three reports of piece 3 read the same answers (T052) and hold up none of these.

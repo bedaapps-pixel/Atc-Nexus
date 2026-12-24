@@ -20,7 +20,7 @@ The switch of T059 for Orders becomes on. Before it: the whole road on a tempora
 
 ## Test
 - The rows of piece 2 in `docs/tests.md` that name Orders, walked and signed by the reader.
-- `scripts/try-release.sh`.
+- `scripts/try-release.sh`, `scripts/try-back.sh`.
 
 ## Checked by
 nobody yet

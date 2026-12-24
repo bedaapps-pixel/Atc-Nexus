@@ -10,10 +10,10 @@ Everything on the three pages is counted from this. Until it stands, every page 
 
 ## How
 New file `backend/engine/steps.py`, plain Python, no database. It reads the `Plan` that `allocate.plan` gives and changes none of it.
-- `waits(plan)` gives, for each order, its waits: kind (`check`, `buy`, `confirm`, `advance`), the order whose component it is, the need, the material, the delivery, the supplier, the quantity, and the key of who answers (`data:…`, `buy:…`, `supplier:…`). A delivery without a supplier has a key of its own.
-- A material whose deliveries and stock report differ (R008), or that has a fault, gives only `check` to every line that stock does not cover: nothing is said about buying or bringing forward, as on Materials (R033).
-- `advance` goes by the Start of the order whose component it is. When the parts order starts after the order it is for, and only that makes the order late, the wait is `start`: put the two days right in Odoo (R022).
-- `step(…)` takes the first that is true: to check, to buy, no new date, arrives late, on its way, ready; no material when nothing it asks for counts.
+- `waits(plan)` gives, for each order, its waits: kind (`check`, `start`, `buy`, `confirm`, `advance`), the order whose component it is, the need, the material, the delivery, the supplier, the quantity, and the key of who answers (`data:…`, `buy:…`, `supplier:…`). Deliveries without a supplier are keyed by their purchase order.
+- A line whose state is a fault (R008, R017), and also a line that is late or not covered while the figures of its material differ, gets `check` and neither `buy` nor `advance`, as on Materials. What it takes from an overdue delivery keeps its `confirm` beside it. A line that is covered in time and that R008 does not touch gets nothing (R033).
+- `advance` goes by the Start of the order whose component it is. Whenever the parts order starts after the order it is for, and its material can be used only after the Start of that one, there is a wait `start` as well, beside an `advance` if both hold: put the two days right in Odoo (R022). Its key is `data:start:` with the number of the parts order, and like every fault it frees nothing.
+- `step(…)` takes the first that is true: to check (a `check`; a `start` alone is “arrives late”), to buy, no new date, arrives late, on its way, ready; no material when nothing it asks for counts.
 - `alone(…)` is the key of the one answer that everything hangs on, or empty.
 - `engine/readiness.py`: an order whose parts order has no components or no start is a data issue (R021). An order whose last material can be used only after its own Start is late, also when the material belongs to its parts order (R022). `Order.status` stays the state of page 12 beside the new step.
 - 30 and 60 days stand once each in `engine/rules.py`.
@@ -24,10 +24,14 @@ New file `backend/engine/steps.py`, plain Python, no database. It reads the `Pla
 - An order that only counts on an overdue delivery is “no new date”; one whose figures differ (C43) stays “to check”.
 - An order whose parts order has no components is “to check”, and names that parts order.
 - An order of 5 December whose parts order starts on 10 December and gets its last delivery on the 9th is “arrives late” by 4 days, and says that the two starts do not fit. Nothing is to be brought forward, here as on Materials.
+- The same with a delivery usable on the 12th: 7 days late, both waits, and the call to the supplier does not free it.
+- Order of 15 December, parts order of the 5th, its material usable on the 9th: “arrives late” with 0 days for the order itself, because its part is 4 days late (R018).
 - An order whose Start has passed and that stock covers today is ready, not late (p12).
 - Stock 0, a delivery of 10, the stock report says 8; A needs 10, B 5: both are to check, and nowhere stands “buy 5”.
+- Need 10, a delivery of 10 in time, the stock report says 12: on its way, as on Materials.
+- 10 on an overdue delivery, the stock report says 8: to check, and the supplier is still asked for a new date.
 - Need 10, the stock report says 3, no delivery: to check; the 10 that nothing covers stay in sight (A46), and no answer is said to free the order.
-- Two materials of one supplier are one answer (`alone` names the supplier); of two suppliers, or of two deliveries without a supplier, they are none.
+- Two materials of one supplier are one answer (`alone` names the supplier); of two suppliers, or of two purchase orders without a supplier, they are none.
 - PCON instead of MO in a number changes nothing (A11, A12).
 - The step is the same for 3, 6 and 12 months, and after the rows of the files are shuffled.
 - The steps of all orders add up to the number of open orders, and every order that is held has at least one wait.
@@ -36,7 +40,7 @@ New file `backend/engine/steps.py`, plain Python, no database. It reads the `Pla
 
 ## Test
 - `test_t050_…`, one for each line above, in the new file `backend/tests/test_steps.py`.
-- Property test on 2,000 made-up plans: the sums, and that the step is never better than page 12 says.
+- Property test on 2,000 made-up plans: the sums, and that no order is ready or on its way that page 12 holds back.
 
 ## Checked by
 nobody yet
