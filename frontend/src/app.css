@@ -973,6 +973,13 @@ a.nx-over-bar:hover {
   align-items: end;
   gap: var(--hd-space-2);
 }
+/* A long unit leaves the material half of the line, and breaks between its words. */
+.nx-hands .nx-ends > .nx-day {
+  flex-shrink: 0;
+  max-inline-size: 50%;
+  white-space: normal;
+  text-align: end;
+}
 .nx-hands [data-old] {
   opacity: 0.6;
 }

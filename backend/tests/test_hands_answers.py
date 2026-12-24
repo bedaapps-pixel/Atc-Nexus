@@ -116,15 +116,22 @@ def test_t065_without_a_quantity_it_is_as_much_as_can_change_hands():
     assert lacks(d["giver"]["after"]) == {"RM-01": 3}
 
 
-def test_t065_the_most_that_can_go_is_taken_as_the_page_knows_it():
-    """Two lines of 17 digits have more digits together than a page can write: what it sends back is all of it."""
-    a, b = 0.12345678901234568, 1.0000000000000002
+@pytest.mark.parametrize(("a", "b"), [(0.0001234567890122, 1234.56789022345), (0.0001234567890123, 1234.56789012345)])
+def test_t065_the_most_that_can_go_is_taken_as_the_page_knows_it(a, b):
+    """Two lines have more digits together than a page can write. What it sends back, a little more than there is or a
+    little less, is all of it: nobody is told to buy the billionth part of a kilogram."""
     c = open_plan(
-        orders=[order_row("P/MO/1", day(5), a), order_row(None, None, b), order_row("P/MO/2", day(9), 5)],
-        **stocks(RM_01=1.1234567890123459),
+        orders=[
+            order_row("P/MO/1", day(5), a),
+            order_row(None, None, b),
+            order_row("P/MO/2", day(9), a),
+            order_row(None, None, b),
+        ],
+        **stocks(RM_01=1234.5681),
     )
     most = moving(c)["qty"]
-    assert moving(c, qty=repr(most)) == moving(c)
+    d = moving(c, qty=repr(most))
+    assert d == moving(c) and lacks(d["receiver"]["after"]) == {}
 
 
 def test_t065_every_other_order_that_changes_is_named_with_before_and_after():

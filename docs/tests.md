@@ -37,6 +37,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `frontend/e2e/plan.spec.ts` | Material Plan: no figure cut at 1440, 1280 and 390, light and dark, menu open and closed, with −9,999,999.99 everywhere and in wider letters; the page does not move sideways; axe; the keyboard; the way from Material Explorer and back | the same as the one above |
 | `frontend/e2e/parts.spec.ts` | Rows 2, 3 and 18 of piece 2: the frame, the line with the day of the files and the plan, the menu, and the shared parts at 1440, 1280 and 390, light and dark, by keyboard, late numbers, Back, what is off. It serves the pages itself with the answers of `src/made` | `npx playwright test parts.spec.ts` in `frontend`, without Nexus |
 | `frontend/src/pages/overview.test.tsx`, `frontend/e2e/overview.spec.ts` | Rows 10 and 14 of piece 2: each figure of Overview against the rows its address opens, what the page says in every state, and how it stands at 1440, 1280 and 390, light and dark, by keyboard and on the way back. The last test of the second asks the running Nexus, and is left out where Overview is off | `npx playwright test overview.spec.ts` in `frontend` |
+| `backend/tests/test_hands_answers.py`, `frontend/src/pages/hands.test.tsx`, `frontend/e2e/hands.spec.ts` | Row 11 of piece 2: A43 and C35 on the answers of the server, that no row of the database changes, each reason why a move is refused; the panel on those answers; in a browser at 1440, 1280 and 390, light and dark, by keyboard, nothing cut in wider letters, nothing but reading | `npx playwright test hands.spec.ts` in `frontend`, without Nexus |
 | `python -m tools.sample FOLDER DATE plant` | Made-up files with as many rows as the plant's of 16 December 2026: 1,669 materials, 9,231 orders, 112,841 lines, 1,486 deliveries, about as many findings. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
@@ -222,7 +223,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | | Task | |
 |---|---|---|
 | A7, A11, A12, A18, A30, A32, A38, A46, A50, A52 | T050 | The state of page 12 has its tests; now also what holds the order, and who has to answer next (inside, R020) |
-| A43 | T051, T065 | New |
+| A43, C35 | T051, T065 | `test_hands.py`: `test_a43_…`; on the answers `test_t065_a43_…`, `test_t065_c35_…` |
 | C3, C5, A10, I01, I02, I03 | T052 | On what is kept, `test_steps_store.py`: `test_t052_a_new_upload_has_its_steps_page_41_c3`, `test_c5_…`, `test_a10_…`, `test_i01_…`, `test_i02_…`, `test_i03_p5_…` |
 | I02 | T053, T058 | For the new answers and files |
 | A41, A42 | T072 | Shown on Material Explorer |

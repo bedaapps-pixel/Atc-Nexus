@@ -92,16 +92,28 @@ def _quantity(text: str) -> Decimal | None:
         raise Stop(400, "bad_request", UNREADABLE) from None
 
 
+MORE = Decimal("1e30")  # than any order has
+
+
+def _most(of: Sheet, giver: int, receiver: int, material: Key) -> Decimal | None:
+    try:
+        move(of, giver, receiver, material, MORE)
+    except Refused as e:
+        return e.most
+    return None
+
+
 def _moved(of: Sheet, giver: int, receiver: int, material: Key, asked: Decimal | None):
     """The answer, and the quantity it is for. All that can change hands is known here to its last digit, and the page
-    knows it as it is written there: both are the same quantity."""
+    knows it as it is written there, a little more or a little less: both are the same quantity."""
+    most = _most(of, giver, receiver, material)
+    if most and (asked is None or (asked.is_finite() and number(asked) == number(most))):
+        asked = most
     try:
-        return move(of, giver, receiver, material, asked if asked is not None else Decimal("1e30")), asked
+        return move(of, giver, receiver, material, MORE if asked is None else asked), asked
     except Refused as e:
-        if e.most and (asked is None or number(asked) == number(e.most)):
-            return move(of, giver, receiver, material, e.most), e.most
-        most = f"{quantity(e.most)} {material[1]}" if e.most else ""
-        said = NOTHING_LEFT if e.most == 0 else REFUSED[e.why].format(most=most)
+        left = f"{quantity(e.most)} {material[1]}" if e.most else ""
+        said = NOTHING_LEFT if e.most == 0 else REFUSED[e.why].format(most=left)
         raise Stop(400, e.why.value, said) from None
 
 
