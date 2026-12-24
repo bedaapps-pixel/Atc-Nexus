@@ -379,6 +379,12 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await page.mouse.wheel(0, 200_000);
   await page.waitForTimeout(400);
   await picture(page, "17-many-foot-1920");
+  // A row half under the heads counts as one that is too small to press, so it is moved whole into sight first.
+  await table.evaluate((t) => {
+    const heads = t.querySelector("thead tr:last-child")!.getBoundingClientRect().bottom;
+    const half = [...t.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect()).find((r) => r.top < heads && r.bottom > heads);
+    if (half) t.parentElement!.scrollTop -= heads - half.top;
+  });
   await readable(page, "many");
   await page.mouse.wheel(0, -200_000);
   await table.getByText(/LONG-CODE/).first().click();
