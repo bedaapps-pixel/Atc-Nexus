@@ -50,6 +50,23 @@ body {
 .hd-panel .hd-table :is(th, td) {
   padding-inline: 6px;
 }
+@media (max-width: 389px) {
+  .hd-panel .hd-table :is(th, td) {
+    padding-inline: 4px;
+  }
+  /* Moving and hiding the columns of such a small table has no room here: its headings have. */
+  .hd-panel .hd-th-menu {
+    display: none;
+  }
+}
+/* Only for whole.ts to find the table in. */
+.nx-list {
+  display: contents;
+}
+/* From where its months begin: in the middle of them it could stand out of sight. */
+.nx-list .hd-groups > th {
+  text-align: start;
+}
 .nx-lines > li {
   display: grid;
   gap: 2px;

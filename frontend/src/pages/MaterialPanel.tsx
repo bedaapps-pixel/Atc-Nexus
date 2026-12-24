@@ -1,4 +1,4 @@
-import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, useHadi, type Column } from "hadi-ui";
+import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, useHadi, useMedia, type Column } from "hadi-ui";
 import type { ReactNode } from "react";
 import { get, type ApiError, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api";
 import { useLoad } from "../hooks";
@@ -133,14 +133,17 @@ function WhatToDo({ m }: { m: MaterialDetail }) {
   );
 }
 
-/** The two tables here are 358 wide, the room of a phone of 390, and hold −1,234,567.89 whole. */
+/** Its tables are 358 wide, the room of a phone of 390, or 328, that of one of 360. Both hold −9,999,999.99 whole. */
+const useNarrow = () => useMedia("(max-width: 389px)");
+
 function Months({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
+  const narrow = useNarrow();
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: 72 },
-    { id: "need", header: "Need", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: 92 },
-    { id: "coming", header: "Coming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: 92 },
-    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: 102 },
+    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: narrow ? 50 : 72 },
+    { id: "need", header: "Need", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: narrow ? 89 : 92 },
+    { id: "coming", header: "Coming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: narrow ? 89 : 92 },
+    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: narrow ? 100 : 102 },
   ];
   return (
     <Section title={`Month by month, in ${m.uom}`} level={3} note={<Opening m={m} />}>
@@ -247,6 +250,7 @@ function Delivery({ r, uom }: { r: ReceiptLine; uom: string }) {
 
 function Needs({ m }: { m: MaterialDetail }) {
   const { format } = useHadi();
+  const narrow = useNarrow();
   const columns: Column<NeedLine>[] = [
     {
       id: "order",
@@ -258,9 +262,9 @@ function Needs({ m }: { m: MaterialDetail }) {
           <span className="hd-note">{format.date(n.start)}</span>
         </span>
       ),
-      width: 136,
+      width: narrow ? 117 : 142,
     },
-    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: 98 },
+    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: narrow ? 89 : 92 },
     {
       id: "status",
       header: "State",
@@ -285,7 +289,7 @@ function Needs({ m }: { m: MaterialDetail }) {
           <Status tone={LINE[n.status].tone}>{REASON[n.reason] ?? LINE[n.status].label}</Status>
         </Explained>
       ),
-      width: 124,
+      width: narrow ? 122 : 124,
     },
   ];
   return (

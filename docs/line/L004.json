@@ -31,6 +31,34 @@
       "at": "2026-12-24T14:05:49.454Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T14:17:53.286Z",
+      "do": "start",
+      "station": 6,
+      "why": "The reviewer: with a material open the edge of the list cut its figures, more than before; the test did not see it; a phone of 360 cut the balance"
+    },
+    {
+      "at": "2026-12-24T14:17:53.356Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The list comes to rest between two columns (whole.ts); the panel's tables fit a phone of 360; the test looks at every box that clips, broken figures and the first column"
+    },
+    {
+      "at": "2026-12-24T14:17:53.646Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:17:53.713Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S04, S06: on the trial copy with the plant's sizes, list alone and beside an open material on 1280, 1440 and 1920, moved by wheel and arrow keys, larger letters: every figure whole at rest, the cell in focus always whole; panel whole on 360 and 390. 203 of 203 server, 80 of 80 pages, 10 of 10 browser, none skipped"
+    },
+    {
+      "at": "2026-12-24T14:17:54.220Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }

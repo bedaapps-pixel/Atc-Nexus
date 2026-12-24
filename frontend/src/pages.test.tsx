@@ -7,6 +7,7 @@ import { forget } from "./api";
 import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";
+import { atRest } from "./whole";
 
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
 const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
@@ -42,6 +43,24 @@ const pickDay = async (day: string) => {
   await userEvent.click(within(await screen.findByRole("grid")).getAllByRole("button").find((b) => b.getAttribute("aria-label")!.startsWith(`${day} `))!);
 };
 const open = (at: string) => render(<MemoryRouter initialEntries={[at]}><App /></MemoryRouter>);
+
+describe("a list that is wider than its room", () => {
+  // A first column that moves of 130, then five of 90: 580 in all.
+  const starts = [156, 286, 376, 466, 556, 646];
+  it("shows whole columns only, and leaves the rest of the room empty", () => {
+    expect(atRest(starts, 736, 580, 0, true)).toEqual({ left: 0, spare: 0 });
+    expect(atRest(starts, 736, 400, 0, true)).toEqual({ left: 0, spare: 0 });
+    expect(atRest(starts, 736, 350, 0, true)).toEqual({ left: 0, spare: 40 });
+  });
+  it("rests at the next column the way it was going, and never goes further than the last one needs", () => {
+    expect(atRest(starts, 736, 350, 20, true)).toEqual({ left: 130, spare: 80 });
+    expect(atRest(starts, 736, 350, 120, false)).toEqual({ left: 0, spare: 40 });
+    expect(atRest(starts, 736, 350, 230, true)).toEqual({ left: 310, spare: 80 });
+  });
+  it("leaves a column alone that is wider than the room", () => {
+    expect(atRest([0, 500], 600, 300, 0, true)).toEqual({ left: 0, spare: 0 });
+  });
+});
 
 describe("quantity", () => {
   it("never hides a shortage by rounding it", () => {

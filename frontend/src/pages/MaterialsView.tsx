@@ -1,11 +1,12 @@
 import { Badge, Button, DataAge, DataTable, Empty, Notice, PageBar, SearchInput, Select, SidePanel, Tabs, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { keyOf, materials, materialsExcel, type ApiError, type Condition, type Data, type MaterialRow } from "../api";
 import { useAct, useLoad, useTable, useTyped } from "../hooks";
 import { inList } from "../quantity";
 import { finder } from "../search";
+import { useWholeColumns } from "../whole";
 import { ACTION, HANGS, MATERIALS, TABS } from "../words";
 import { MaterialPanel } from "./MaterialPanel";
 
@@ -28,6 +29,9 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   const { busy: writing, fault, act } = useAct(onStop);
   const [table, setTable] = useTable("materials", plan.revision);
   const phone = useMedia("(max-width: 640px)");
+  const narrow = useMedia("(max-width: 389px)");
+  const list = useRef<HTMLDivElement>(null);
+  useWholeColumns(list);
   const tab = TABS.find((t) => t.id === at.get("view")) ?? TABS[0]!;
   const view = tab.id;
   const months = MONTHS.find((m) => String(m) === at.get("months")) ?? plan.defaultMonths;
@@ -60,7 +64,7 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
   // The one of the address stands in the list also when this plan does not have it: a filter that is on is seen.
   const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...(category ? [category] : [])])].sort(), [data, category]);
-  const columns = useMemo(() => columnsOf(data?.months ?? [], format.monthShort, todo, phone), [data?.months, format, todo, phone]);
+  const columns = useMemo(() => columnsOf(data?.months ?? [], format.monthShort, todo, phone, narrow), [data?.months, format, todo, phone, narrow]);
 
   if (!active)
     return (
@@ -127,32 +131,34 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
         </>
       }
       table={
-        <DataTable
-          key={view}
-          fill
-          label={`Materials: ${tab.label}`}
-          name="materials"
-          state={table}
-          onState={setTable}
-          columns={columns}
-          rows={rows}
-          rowKey={keyOf}
-          noun={MATERIALS}
-          loading={busy}
-          error={error && !busy ? { title: "The materials could not be read", body: error.message, onRetry: again } : undefined}
-          empty={
-            !text && !category && !todo ? (
-              <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
-            ) : (
-              <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>Show all materials</Button>} />
-            )
-          }
-          onOpen={(r) => set({ open: keyOf(r) }, !open)}
-          onExport={rows.length ? excel : undefined}
-          busy={writing}
-          openKey={open}
-          note={tab.means}
-        />
+        <div ref={list} className="nx-list">
+          <DataTable
+            key={view}
+            fill
+            label={`Materials: ${tab.label}`}
+            name="materials"
+            state={table}
+            onState={setTable}
+            columns={columns}
+            rows={rows}
+            rowKey={keyOf}
+            noun={MATERIALS}
+            loading={busy}
+            error={error && !busy ? { title: "The materials could not be read", body: error.message, onRetry: again } : undefined}
+            empty={
+              !text && !category && !todo ? (
+                <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
+              ) : (
+                <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>Show all materials</Button>} />
+              )
+            }
+            onOpen={(r) => set({ open: keyOf(r) }, !open)}
+            onExport={rows.length ? excel : undefined}
+            busy={writing}
+            openKey={open}
+            note={tab.means}
+          />
+        </div>
       }
       panel={
         open && data && !busy && !error && (
@@ -170,8 +176,8 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
 }
 
 /** Six months stand in sight on a screen of 1440, also with seven figures below zero in each: the last one stands at the edge and has less room. On a phone the month and what to do come right after the code. */
-function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean): Column<MaterialRow>[] {
-  const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 126 : 156, pinned: true, filterable: false };
+function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean, narrow: boolean): Column<MaterialRow>[] {
+  const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: narrow ? 96 : phone ? 126 : 156, pinned: true, filterable: false };
   const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <span className="nx-one" title={r.name}>{r.name}</span>, width: 130, filterable: false };
   const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100 };
   const act: Column<MaterialRow> = {
