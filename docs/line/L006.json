@@ -1,0 +1,95 @@
+{
+  "piece": "L006",
+  "name": "A release leaves nobody without an answer",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T15:31:07.625Z",
+  "log": [
+    {
+      "at": "2026-12-24T15:40:31.564Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T15:40:31.791Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The new application starts beside the old one, the old one leaves Traefik by its own health check and then ends; the old way stays for changed settings, a cut release and data that is put back"
+    },
+    {
+      "at": "2026-12-24T15:40:32.038Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T15:40:32.110Z",
+      "do": "pass",
+      "station": 7,
+      "note": "With real containers behind a Traefik 3.6: a good release, one that does not start, the one that puts it right, asked 13,546 times and answered every time, pages with their own program; one that spoils the tables, data put back. try-release.sh: 19 scenes, among them cut off at each of 50 calls. The first trial of the retry way lost 4 of 1,448 and was given up"
+    },
+    {
+      "at": "2026-12-24T15:40:32.585Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T16:15:45.904Z",
+      "do": "start",
+      "station": 6,
+      "why": "The reviewer: the word that tells the old one to leave was never taken back, so a cut release followed by a build that fails could take the address down unseen; a docker stop that fails threw the good version out"
+    },
+    {
+      "at": "2026-12-24T16:15:46.154Z",
+      "do": "pass",
+      "station": 6,
+      "note": "tidy before every start; the new one is looked at once more before the old one goes, and from then on nothing about the old one speaks against it; a limit for a change of tables that has to wait; try-gap refuses to run on the server"
+    },
+    {
+      "at": "2026-12-24T16:15:46.388Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T16:15:46.442Z",
+      "do": "pass",
+      "station": 7,
+      "note": "try-release.sh: 25 scenes, cut off at each call for a good, a bad and an unbuilt version; four spoilt copies of release.sh are each noticed. try-gap.sh with real containers, 7 scenes: 12,882 requests in the first three, all answered; cut while the old one leaves and then nothing can be built: answers 40 s later"
+    },
+    {
+      "at": "2026-12-24T16:15:47.298Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T17:02:27.523Z",
+      "do": "start",
+      "station": 6,
+      "why": "The second reviewer: a stopped container that a cut release left behind made the next good version be refused; and the last line did not say when something still answers"
+    },
+    {
+      "at": "2026-12-24T17:02:27.571Z",
+      "do": "pass",
+      "station": 6,
+      "note": "tidy also takes away stopped ones and keeps a leaving one only when nothing else is healthy; taking away and telling to leave are tried more than once; a change of tables waits 5 s for a lock, up to 5 times; the last line says Nexus answers but the release did not come to its end"
+    },
+    {
+      "at": "2026-12-24T17:02:27.783Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T17:02:27.834Z",
+      "do": "pass",
+      "station": 7,
+      "note": "try-release.sh whole: 31 lines ok in 2 minutes, among them cut off at every call for a good, a bad, an unbuilt and a newer version; spoilt copies of release.sh are noticed. try-gap.sh with real containers behind Traefik: 24,794 requests in three scenes, all answered; cut while the old one leaves and then nothing can be built: it answers; tables changed and not starting: data put back"
+    },
+    {
+      "at": "2026-12-24T17:02:28.279Z",
+      "do": "start",
+      "station": 8
+    }
+  ],
+  "was": [
+    "L005"
+  ]
+}
