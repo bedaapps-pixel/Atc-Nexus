@@ -1,11 +1,11 @@
 import { Badge, Button, Empty, Failed, Link, Loading, Segmented, Select, Tooltip, useHadi, useMedia } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { CircleCheck, CircleX, ClockAlert, FastForward, ShieldQuestionMark, ShoppingCart } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { isOpen, to } from "../addresses";
 import { overview, type Critical, type LateSupplier, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
-import { useAnswer, useList, useView, type ListState } from "../hooks";
+import { useAnswer, useView } from "../hooks";
 import { To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { isOn } from "../switches";
@@ -25,9 +25,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const months = SPANS.find((m) => String(m) === view.get("months")) ?? plan.defaultMonths;
   const group = view.get("group");
   const all = !!view.get("all");
-  const { spot } = useList("overview", plan.revision, String(months));
   const { data, error, busy, old, again, waits } = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
-  const box = useSpotOf(spot, !!data);
 
   const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
@@ -39,7 +37,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     if (!data) return <div className="nx-scroll"><Loading rows={12} /></div>;
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));
     return (
-      <div ref={box} className="nx-scroll nx-over" aria-busy={busy} data-old={old || undefined}>
+      <div className="nx-scroll nx-over" aria-busy={busy} data-old={old || undefined}>
         <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials)}</p>
         <Cards of={data} />
         <div className="nx-over-first">
@@ -74,20 +72,6 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
       table={body()}
     />
   );
-}
-
-/** Back finds the page where it was left, as `useSpot` does for a list. */
-function useSpotOf(spot: ListState["spot"], there: boolean) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const room = box.current;
-    if (!room || !there) return;
-    room.scrollTop = spot.get().top;
-    const moved = () => spot.put(room.scrollTop, 0);
-    room.addEventListener("scroll", moved, { passive: true });
-    return () => room.removeEventListener("scroll", moved);
-  }, [spot, there]);
-  return box;
 }
 
 const lengths = (of: Overview) => ({ orders: of.months.orders.length, materials: of.months.materials.length });
@@ -247,7 +231,7 @@ function Suppliers({ of }: { of: Overview }) {
         <Ranked of={id} heads={[["Supplier"], ["Late lines", "number"], ["Oldest", "number"], [OVERDUE.wait, "number"]]}>
           {rows.map((s) => (
             <tr key={s.key}>
-              <th scope="row"><To href={to.procurement({ action: "late", months, open: s.key })} or={name(s)}>{name(s)}</To><small>{whence(s.origin, s.country)}</small></th>
+              <th scope="row"><To href={to.procurement({ action: "late", months, supplier: s.key, open: s.key })} or={name(s)}>{name(s)}</To><small>{whence(s.origin, s.country)}</small></th>
               <td data-kind="number"><b>{format.number(s.lines)}</b></td>
               <td data-kind="number">{format.count(s.oldest, DAYS)}</td>
               <td data-kind="number">{s.ordersForLate ? <To href={to.orders({ months, held: s.key, kind: "confirm" })} or={format.number(s.ordersForLate)}><span className="hd-sr">{OVERDUE.waitFor(name(s))}</span>{format.number(s.ordersForLate)}</To> : 0}</td>

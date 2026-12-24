@@ -2,11 +2,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
-import { createMemoryRouter, Router, RouterProvider, type Location, type To } from "react-router";
+import { createMemoryRouter, Outlet, Router, RouterProvider, type Location, type To } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { forget } from "./api/call";
-import { useView } from "./hooks";
+import { forgetPlaces, useBack, useOpened, useView } from "./hooks";
 import { pretend } from "./made/server";
 
 /** What the page has in its hands, also when it was drawn long ago. */
@@ -136,4 +136,41 @@ it("a figure that is pressed on Material Explorer keeps what was typed and chose
   const now = new URLSearchParams(address());
   expect([now.get("category"), now.get("q"), now.get("open")?.split("|")[0]]).toEqual([category, code, code]);
   expect(screen.getByRole("complementary")).toBeTruthy();
+});
+
+describe("Back to a panel", () => {
+  const Around = () => {
+    useBack();
+    return <Outlet />;
+  };
+  /** Its lines come a moment after it. */
+  function Panel() {
+    const [there, setThere] = useState(false);
+    const [open, setOpen] = useOpened("all of it");
+    useEffect(() => {
+      const timer = setTimeout(() => setThere(true), 20);
+      return () => clearTimeout(timer);
+    }, []);
+    return <div className="hd-panel-body" data-testid="panel">{there && <button aria-expanded={open} onClick={() => setOpen(!open)}>All of it</button>}</div>;
+  }
+  const panel = () => screen.getByTestId("panel");
+  it("finds it as it was left, and a new step begins at its top", async () => {
+    forgetPlaces();
+    const router = createMemoryRouter([{ element: <Around />, children: [{ path: "/orders", element: <Panel /> }, { path: "/data", element: "Data" }] }], { initialEntries: ["/orders?open=1"] });
+    render(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByRole("button", { expanded: false }));
+    panel().scrollTop = 300;
+    fireEvent.scroll(panel());
+    await act(() => router.navigate("?open=1&group=Coils", { replace: true })); // a choice on the page
+    fireEvent.pointerDown(document.body);
+    await act(() => router.navigate("/data"));
+    expect(screen.queryByTestId("panel")).toBeNull();
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole("button", { expanded: true })).toBeTruthy();
+    await waitFor(() => expect(panel().scrollTop).toBe(300));
+    await act(() => router.navigate("/data"));
+    await act(() => router.navigate("/orders?open=1"));
+    expect(await screen.findByRole("button", { expanded: false })).toBeTruthy();
+    expect(panel().scrollTop).toBe(0);
+  });
 });

@@ -7,7 +7,7 @@ import { isOpen, MOVED } from "./addresses";
 import { ApiError, get } from "./api/call";
 import type { Data } from "./api/data";
 import { me, signIn, signOut, type User } from "./api/session";
-import { forgetPlaces, useAct, useLoad, useWhileSeen } from "./hooks";
+import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
 import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PlanView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
@@ -127,6 +127,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
   useEffect(() => forgetPlaces, []);
+  useBack();
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");

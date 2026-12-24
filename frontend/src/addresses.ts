@@ -32,6 +32,8 @@ export interface ProcurementAt {
   q?: string;
   action?: Action;
   origin?: Origin;
+  /** The key of a supplier: only the rows of that one. */
+  supplier?: string;
   /** The key of a supplier, or `code|unit`. */
   open?: string;
   part?: string;

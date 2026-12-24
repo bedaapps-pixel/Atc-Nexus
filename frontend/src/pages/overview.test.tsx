@@ -58,7 +58,7 @@ function rowsAt(href: string, from: Lists): { rows: number; pairs: number } {
     return { rows: rows.length, pairs: NaN };
   }
   expect(pathname).toBe("/procurement");
-  const rows = from.buying(months).actions.filter((r: ActionRow) => r.action === ask("action") && (!ask("open") || r.supplierKey === ask("open")));
+  const rows = from.buying(months).actions.filter((r: ActionRow) => r.action === ask("action") && (!ask("supplier") || r.supplierKey === ask("supplier")));
   return { rows: rows.length, pairs: new Set(rows.map((r) => `${r.code}|${r.uom}`)).size };
 }
 const plant = new Plant();

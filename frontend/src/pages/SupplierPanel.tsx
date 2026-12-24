@@ -3,7 +3,7 @@ import { useState } from "react";
 import { markCopied, supplier, type Call, type Delivery, type Waiting } from "../api/buying";
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
-import { useAct, useAnswer } from "../hooks";
+import { useAct, useAnswer, useOpened } from "../hooks";
 import { Code, CopyText, To, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, ORDERS } from "../words";
@@ -98,7 +98,7 @@ function Line({ d, months, onFollow }: { d: Delivery; months: number; onFollow: 
 /** The orders it goes to, in their turn. Drawn when somebody asks: a supplier can have hundreds of deliveries. */
 function Serves({ d, months }: { d: Delivery; months: number }) {
   const { format } = useHadi();
-  const [seen, setSeen] = useState(false);
+  const [seen, setSeen] = useOpened(`orders of ${d.row}`);
   return (
     <>
       <button type="button" className="hd-link nx-more-of" aria-expanded={seen} aria-label={`${d.po || d.transfer}, row ${d.row}, goes to ${format.count(d.serves.length, ORDERS)}`} onClick={() => setSeen(!seen)}>Goes to {format.count(d.serves.length, ORDERS)}</button>

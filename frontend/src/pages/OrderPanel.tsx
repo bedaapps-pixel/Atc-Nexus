@@ -1,8 +1,8 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
-import { bring, useAnswer } from "../hooks";
+import { bring, useAnswer, useOpened } from "../hooks";
 import { Code, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { isOn } from "../switches";
@@ -192,7 +192,7 @@ const FIGURES: { head: string; of: (l: OrderLine) => number | null }[] = [
 ];
 /** What holds it, and the rest on demand (p18). The name stands over the figures, so that seven digits have their room. */
 function Materials({ data, months, format }: Shown) {
-  const [every, setEvery] = useState(false);
+  const [every, setEvery] = useOpened(`all of ${data.order.ref}`);
   const holding = data.lines.filter((l) => l.holds);
   const lines = every ? data.lines : holding;
   const unknown = data.noStart.length > 0 && <Notice tone="unknown">{NO_START(data.noStart)}</Notice>;

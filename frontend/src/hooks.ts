@@ -1,6 +1,6 @@
 import { emptyState, useStored, type TableState } from "hadi-ui";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ApiError } from "./api/call";
 
 export interface Loaded<T> {
@@ -202,7 +202,17 @@ interface Place extends Pick<TableState, "sort" | "filters"> {
 }
 /** By the step in the history of the browser. */
 const places = new Map<string, Place>();
-export const forgetPlaces = () => places.clear();
+/** The same for what is no list: how far a panel was moved, and what was opened in it. */
+const left = new Map<string, Record<string, unknown>>();
+export const forgetPlaces = () => {
+  places.clear();
+  left.clear();
+};
+function write<T>(to: Map<string, T>, key: string, what: T) {
+  to.delete(key); // the newest stands last
+  to.set(key, what);
+  if (to.size > 50) to.delete(to.keys().next().value!);
+}
 
 export interface ListState {
   name: string;
@@ -226,9 +236,7 @@ export function useList(name: string, plan: number, of = ""): ListState {
   const { spot } = now;
   const { sort, filters } = state;
   useEffect(() => {
-    places.delete(key); // the newest stands last
-    places.set(key, { plan, sort, filters, spot });
-    if (places.size > 50) places.delete(places.keys().next().value!);
+    write(places, key, { plan, sort, filters, spot });
   }, [key, plan, sort, filters, spot]);
   return { name, state, onState, spot };
 }
@@ -260,6 +268,86 @@ export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
       room.removeEventListener("scroll", moved);
     };
   });
+}
+/** What is moved as a whole: a panel, and a page that is no list. */
+const WHOLE = [".hd-panel-body", ".nx-scroll"];
+/** How far such a box is moved: which line or row stands at its top, the last that begins there or above, and how much of it is above. */
+interface Moved {
+  top: number;
+  line: number;
+  over: number;
+}
+const linesOf = (box: Element) => [...box.querySelectorAll("li, tr")];
+const overOf = (box: Element, line: Element) => box.getBoundingClientRect().top - line.getBoundingClientRect().top;
+const movedOf = (box: Element): Moved => {
+  const lines = box.scrollTop ? linesOf(box) : [];
+  const line = lines.findLastIndex((l) => l.clientHeight && overOf(box, l) >= 0);
+  return { top: box.scrollTop, line, over: line < 0 ? 0 : overOf(box, lines[line]!) };
+};
+/** False: what it was moved to is not there yet. Lines out of sight have a height that is guessed (app.css), so the line counts and not the way to it. */
+function moveTo(box: Element | null, { top, line, over }: Moved): boolean {
+  if (!box) return false;
+  if (line < 0) {
+    box.scrollTop = top;
+    return Math.abs(box.scrollTop - top) < 2;
+  }
+  const at = linesOf(box)[line];
+  if (!at) return false;
+  box.scrollTop += over - overOf(box, at);
+  return Math.abs(over - overOf(box, at)) < 2;
+}
+/** Once, around all pages: Back finds a panel, and a page that is no list, where they were left. */
+export function useBack(): void {
+  const { key } = useLocation();
+  const how = useNavigationType();
+  const last = useRef(key);
+  useLayoutEffect(() => {
+    const before = how === "POP" ? left.get(key) : undefined; // a step that is new has a key of its own
+    // A choice on a page is the same step under another key.
+    const now = { ...(before ?? (how === "REPLACE" ? left.get(last.current) : undefined)) };
+    last.current = key;
+    write(left, key, now);
+    const note = () => WHOLE.forEach((one) => { const box = document.querySelector(one); if (box) now[one] = movedOf(box); });
+    /** They stand there when nothing came any more for a moment: a panel that begins at a part of it moves itself there first. */
+    let waits = before ? WHOLE.filter((one) => (now[one] as Moved | undefined)?.top) : [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => { waits = []; watch.disconnect(); };
+    const put = () => waits.map((one) => moveTo(document.querySelector(one), now[one] as Moved)).every(Boolean);
+    const settle = () => {
+      clearTimeout(timer);
+      if (put()) timer = setTimeout(() => (put() ? stop() : settle()), 100);
+    };
+    const watch = new MutationObserver(settle);
+    if (waits.length) {
+      watch.observe(document.body, { childList: true, subtree: true });
+      settle();
+    }
+    const moved = ({ target }: Event) => {
+      if (waits.length || !(target instanceof Element && WHOLE.some((w) => target.matches(w)))) return;
+      clearTimeout(timer);
+      timer = setTimeout(note, 100);
+    };
+    // Whoever moves it goes on from where it stands, and what is pressed may lead away.
+    const byHand = () => {
+      if (waits.length) stop();
+      note();
+    };
+    const hands = ["wheel", "touchstart", "pointerdown", "keydown"];
+    document.addEventListener("scroll", moved, { capture: true, passive: true });
+    for (const h of hands) document.addEventListener(h, byHand, { capture: true, passive: true });
+    return () => {
+      clearTimeout(timer);
+      watch.disconnect();
+      document.removeEventListener("scroll", moved, { capture: true });
+      for (const h of hands) document.removeEventListener(h, byHand, { capture: true });
+    };
+  }, [key, how]);
+}
+/** What was opened in a panel, by its name there: Back finds it open. */
+export function useOpened(name: string): [boolean, (open: boolean) => void] {
+  const { key } = useLocation();
+  const [open, setOpen] = useState(() => !!left.get(key)?.[name]);
+  return [open, (next) => { setOpen(next); left.set(key, Object.assign(left.get(key) ?? {}, { [name]: next })); }];
 }
 /** The box in which a table is moved. */
 function scroller(table: HTMLElement | null | undefined): HTMLElement | null {
