@@ -946,13 +946,18 @@ def test_t100_every_missing_one_is_told_at_once_and_zero_is_none_of_them():
 
 def test_t100_a_row_without_a_code_is_left_out_whole_and_an_order_without_a_start_is_marked():
     files = fixture(
-        orders=[order_row("P/MO/1", None, 8), order_row("P/MO/2", day(5), 7)],
+        orders=[
+            order_row("P/MO/1", None, 8),
+            order_row("P/MO/2", day(5), 7),
+            order_row("P/MO/3", day(6), 1),
+            {"Components/Product/Name": "Freight"},
+        ],
         stock=[stock_row("RM-01", 9), stock_row("RM-02", 0), stock_row(None, None, None, uom="")],
         receipts=[_late(), receipt_row(None, None, None, code=None, uom="")],
     )
     p = plan(read(files))
     assert (result(p, "P/MO/1").status, result(p, "P/MO/1").reasons) == (Status.DATA, ["no_start"])
-    assert result(p, "P/MO/2").status is Status.READY
+    assert (result(p, "P/MO/2").status, result(p, "P/MO/3").status) == (Status.READY, Status.DATA)
     assert {"stock_no_code", "receipt_no_code", "no_start"} <= {f.kind for f in p.findings}
 
 

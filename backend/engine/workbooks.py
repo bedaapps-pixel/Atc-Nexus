@@ -128,6 +128,7 @@ class Sheet:
     heads: list[str]
     rows: list[list[Any]]
     problems: Problems
+    whole: bool = True  # a missing quantity or unit stops the file
 
     def where(self, row: int) -> str:
         return f"{self.name}, row {row}"
@@ -144,8 +145,12 @@ class Sheet:
         return out if len(out) == len(wanted) else None
 
 
-def read_batch(files: list[Upload], cutoff: date, reference: Upload | None = None) -> Batch:
-    """Four exports, and a fifth file when the classification changed. `reference` is the one kept from before."""
+def read_batch(files: list[Upload], cutoff: date, reference: Upload | None = None, *, whole: bool = True) -> Batch:
+    """Four exports, and a fifth file when the classification changed. `reference` is the one kept from before.
+
+    `whole=False` for the files of a published plan: one from before T100 may lack a quantity or a unit, and stays as
+    it is.
+    """
     problems = Problems()
     sheets = [s for f in files if (s := _open(f, problems))]
     for s in sheets:
@@ -156,6 +161,8 @@ def read_batch(files: list[Upload], cutoff: date, reference: Upload | None = Non
         roles[REFERENCE] = kept
     # A file that is missing or cannot be opened does not hide what is wrong in the others (p5: all at once).
     findings: list[Finding] = []
+    for s in roles.values():
+        s.whole = whole
     orders = _orders(roles[ORDERS]) if ORDERS in roles else []
     stock = _stock(roles[STOCK], roles.get(HOLD), findings) if STOCK in roles else []
     receipts = _receipts(roles[RECEIPTS]) if RECEIPTS in roles else []
@@ -319,7 +326,7 @@ def _day(s: Sheet, row: int, head: str, v: Any) -> date | None:
 def _given(s: Sheet, row: int, r: dict[str, Any], heads: Iterable[str], of: str) -> None:
     """A quantity or a unit that is not there stops the file: nothing is worked out from what nobody knows (p8)."""
     for head in heads:
-        if _empty(r[head]):
+        if s.whole and _empty(r[head]):
             s.problems.say(f"{s.where(row)}: “{head}” is empty for {of}. Fill it in in Odoo and export the file again.")
 
 
@@ -368,13 +375,14 @@ def _orders(s: Sheet) -> list[Order]:
         if not out:
             s.problems.say(f"{s.where(n)}: a component before the first order.")
             continue
-        of = _text(r[COMPONENT["c_code"]]) or _text(r[COMPONENT["c_name"]]) or "a component"
-        _given(s, n, r, (COMPONENT["c_qty"], COMPONENT["c_uom"]), f"{of} in the order {out[-1].ref}")
+        code = _text(r[COMPONENT["c_code"]])
+        if code:  # without one the line is left out whole, and its order is marked (D54)
+            _given(s, n, r, (COMPONENT["c_qty"], COMPONENT["c_uom"]), f"{code} in the order {out[-1].ref}")
         bom = _text(r[COMPONENT["bom"]])
         out[-1].components.append(
             Component(
                 n,
-                _text(r[COMPONENT["c_code"]]),
+                code,
                 _text(r[COMPONENT["c_name"]]),
                 _text(r[COMPONENT["c_category"]]),
                 _text(r[COMPONENT["c_uom"]]),
@@ -410,6 +418,8 @@ def _stock(s: Sheet, hold: Sheet | None, findings: list[Finding]) -> list[Stock]
         # Without “Incoming” its deliveries cannot be held against anything (p7).
         _given(s, n, r, ("Quantity On Hand", "Unit of Measure", "Incoming"), code)
         out[code] = line
+        if line.incoming is None:
+            findings.append(Finding("stock_no_incoming", STOCK, n, "", code, line.name))
         if line.on_hand is not None and line.on_hand < 0:  # C29
             findings.append(Finding("stock_negative", STOCK, n, "", code, f"{line.on_hand} {line.uom}"))
     if not hold or not held_columns:
@@ -435,6 +445,8 @@ def _stock(s: Sheet, hold: Sheet | None, findings: list[Finding]) -> list[Stock]
             hold.problems.say(f"{hold.where(n)}: {code} is in {uom} here and in {line.uom} in the stock file.")
         line.hold_row = n
         line.held = _number(hold, n, "Quantity On Hand", r["Quantity On Hand"])
+        if not uom:  # so much of what is not said, and nobody guesses it (p7): usable is not known
+            line.held = None
         if line.held is not None and line.on_hand is not None and line.held > max(line.on_hand, Decimal(0)):
             findings.append(Finding("hold_above_stock", HOLD, n, "", code, f"{line.held} of {line.on_hand} {line.uom}"))
     return list(out.values())

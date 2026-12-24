@@ -16,7 +16,7 @@ The owner, 24 December, 19:56 in Riyadh: in everything as the book has it, and w
 - Everything that is missing is told at once; a zero is not missing.
 - A stock or transfer row without a code is left out, whatever else it lacks (C27, C28). A component without a code marks its order, and the known lines go on (I04).
 - An order without a Start is a data issue; the file is taken.
-- A plan published before with such a line stays as it is.
+- A plan published before with such a line stays as it is, and gets what it waits for like every other.
 - On the plant's files of 16 December nothing is refused that was taken, or it is said how many lines and which kind.
 
 ## Test
@@ -34,6 +34,6 @@ As planned. Read so, where the book says two things: A40 speaks of an unknown qu
 Page 8 also asks for the owner's word on a new receiving store. Its deliveries are counted as before and stand in the list “Delivery to another store”, which now says to ask him; the book does not say to stop them, and the plant's files have none.
 
 On the plant's files of 16 December (trial copy, wiped afterwards): taken, nothing missing in any of the five. 9,231 orders, none with another state; no order without a Start among 9,322, so none of the others would change with it either. The figures are those of `release.md`, mark by mark.
-Run: 344 tests of the server and 88 of the pages; ten of the new ones are one for each empty cell.
+Run: 345 tests of the server, 88 of the pages and the 12 of the browser on files made anew; ten of the new ones are one for each empty cell. On GitHub the browser test had failed before: the made-up files had lost their line that cannot be read.
 
 ## Review

@@ -113,7 +113,8 @@ def write(folder: Path, today: date, size: Size) -> None:
             if size.lines and r.randrange(70):  # the small sample says it of no line, the plant's files of most
                 row["Components/BoM Line/Component"] = f"[{code}] {name}"
             orders.append(row | {"Components/Product/Name": name})
-    orders.append(order_row("P/PCON/00061", today + timedelta(days=9), 4, code=None, uom=materials[11][2]))
+    code, _, uom, *_ = materials[11]
+    orders.append(order_row("P/PCON/00061", None, 4, code=code, uom=uom))
     stocks, hold, receipts, n = [], [], [], 0
     arrivals = [(0, 2, 3, 1, 2)[i % 5] for i in range(len(materials))]
     if size.receipts:
