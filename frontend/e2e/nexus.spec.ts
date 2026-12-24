@@ -399,6 +399,16 @@ test("cuts no figure where scroll bars take room, as on Windows", async ({ playw
   // The browser of a test hides them otherwise, and with them what they cover.
   const real = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   const there = await (await asOnWindows(await real.newContext({ storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin }))).newPage();
+  // Six months in sight on 1440, also in a list so long that its bar stands beside them. That bar is 17 wide on Windows;
+  // this browser may draw one of 15, which leaves the columns two more.
+  await there.setViewportSize({ width: 1440, height: 900 });
+  await there.goto("/materials?view=all");
+  await there.addStyleTag({ content: ".hd-scroll { scrollbar-width: auto !important } .hd-scroll::-webkit-scrollbar { inline-size: 17px; block-size: 17px }" });
+  const list = there.locator(".nx-list .hd-scroll");
+  await expect(list.locator("tbody tr strong").first()).toBeVisible();
+  await expect.poll(() => list.evaluate((l: HTMLElement) => l.offsetWidth - l.clientWidth)).toBeGreaterThanOrEqual(15);
+  const beside = await list.evaluate((l: HTMLElement) => l.offsetWidth - l.clientWidth);
+  await expect.poll(() => list.evaluate((l: HTMLElement) => l.scrollWidth - l.clientWidth + (17 - (l.offsetWidth - l.clientWidth)))).toBeLessThanOrEqual(17 - beside);
   for (const [width, height] of [[1280, 720], [1440, 900], [1920, 945]] as const) {
     await there.setViewportSize({ width, height });
     for (const search of ["weighed", "millions"]) {

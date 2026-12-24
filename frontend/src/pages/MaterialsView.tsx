@@ -177,10 +177,10 @@ export function MaterialsView({ plan, mayPublish, onStop }: Props) {
   );
 }
 
-/** Six months stand in sight on a screen of 1440, also with seven figures below zero in each: the last one stands at the edge and has less room. On a phone the month and what to do come right after the code. */
+/** Six months stand in sight on a screen of 1440 beside a scroll bar of Windows, also with seven figures below zero in each: the last one stands at the edge and has less room. On a phone the month and what to do come right after the code. */
 function columnsOf(months: string[], month: (iso: string) => string, todo: string, phone: boolean, narrow: boolean, figure: number): Column<MaterialRow>[] {
   const code: Column<MaterialRow> = { id: "code", header: "Material", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: narrow ? 96 : phone ? 126 : 156, pinned: true, filterable: false };
-  const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <span className="nx-one" title={r.name}>{r.name}</span>, width: 130, filterable: false };
+  const name: Column<MaterialRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <span className="nx-one" title={r.name}>{r.name}</span>, width: phone ? 130 : 113, filterable: false };
   const short: Column<MaterialRow> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 108 };
   const act: Column<MaterialRow> = {
     id: "do",

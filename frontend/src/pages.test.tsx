@@ -77,6 +77,7 @@ describe("quantity", () => {
 });
 
 it("keeps to a look that can be read", () => expect(lookFaults(look)).toEqual([]));
+it("has the letters of the computer, as page 18 of the book asks", () => expect(look.font?.latin).toBe("system-ui"));
 
 it("asks who it is first", async () => {
   answers["/api/me"] = [200, { csrf: "t", user: null }];
@@ -327,7 +328,7 @@ describe("T030: the table shows what the person came for", () => {
     await screen.findByText("RM-1");
     const widths = [...document.querySelectorAll("col")].map((c) => parseFloat(c.style.width || c.style.inlineSize));
     expect(widths.length).toBeGreaterThan(12);
-    expect(widths.reduce((a, b) => a + (b || 0), 0)).toBeLessThanOrEqual(1440 - 88);
+    expect(widths.reduce((a, b) => a + (b || 0), 0)).toBeLessThanOrEqual(1440 - 88 - 17); // the menu, and a scroll bar of Windows
   });
   it("puts the month and what to do beside the code on a phone", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));
