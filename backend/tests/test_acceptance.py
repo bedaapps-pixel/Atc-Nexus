@@ -462,11 +462,11 @@ def test_a45_a_file_that_is_missing_or_wrong_stops_everything():
     assert "there twice" in refused(fixture() | {"again": fixture()["orders"]})
 
 
-def test_missing_values_are_marked_and_wrong_ones_refused():
-    rows = [order_row("P/MO/1", day(3), None), order_row(None, None, 3), order_row("P/MO/2", None, 4)]
+def test_a_missing_start_is_marked_and_wrong_values_are_refused():
+    rows = [order_row("P/MO/1", day(3), 3), order_row("P/MO/2", None, 4)]
     p = plan(read(fixture(orders=rows)))
-    assert {"no_quantity", "no_start"} <= {f.kind for f in p.findings} and need(p, "P/MO/1").from_stock == 3
-    assert result(p, "P/MO/1").status is result(p, "P/MO/2").status is Status.DATA
+    assert "no_start" in {f.kind for f in p.findings} and need(p, "P/MO/1").from_stock == 3
+    assert (result(p, "P/MO/1").status, result(p, "P/MO/2").status) == (Status.READY, Status.DATA)
     assert "is not a number" in refused(fixture(orders=[order_row("P/MO/1", day(3), "many")]))
     assert "is not a date" in refused(fixture(orders=[order_row("P/MO/1", "soon", 3)]))
     assert "is below zero" in refused(fixture(orders=[order_row("P/MO/1", day(3), -3)]))
@@ -577,9 +577,9 @@ def test_t024_findings_about_the_stock_and_the_hold_name_their_own_file():
     (f,) = (f for f in p.findings if f.kind == "incoming_differs")
     assert (f.role, f.row, f.detail) == ("stock", pool(p).stock.row, "deliveries 4, stock report 7")
     stocks = [stock_row("RM-01", 12, 6), stock_row("RM-02", 0), stock_row("RM-03", 0)]
-    files = fixture(stock=stocks, hold=[stock_row("RM-02", 0), stock_row("RM-01", None)])
-    p = plan(read_batch(uploads(files), DEC).inputs)
-    assert [(f.role, f.row) for f in p.findings if f.kind == "stock_value"] == [("hold", 3)]
+    batch = read(fixture(stock=stocks, hold=[stock_row("RM-02", 0), stock_row("RM-01", 2)]))
+    next(s for s in batch.stock if s.code == "RM-01").held = None  # a plan from before T100 can still be like this
+    assert [(f.role, f.row) for f in plan(batch).findings if f.kind == "stock_value"] == [("hold", 3)]
 
 
 def test_t025_enough_means_that_no_order_waits():
@@ -769,14 +769,14 @@ def test_i01_the_order_of_the_rows_changes_no_order_and_equal_days_follow_the_fi
 
 
 def test_i04_a_line_that_cannot_be_read_leaves_the_others_and_clears_when_it_is_put_right():
-    rows = [order_row("P/MO/1", day(3), 8), order_row(None, None, None, code="RM-02")]
+    rows = [order_row("P/MO/1", day(3), 8), order_row(None, None, 5, code=None)]
     p = plan(read(fixture(orders=rows)))
     assert need(p, "P/MO/1").from_stock == 8 and result(p, "P/MO/1").status is Status.DATA
-    assert "no_quantity" in {f.kind for f in p.findings}
+    assert "no_code" in {f.kind for f in p.findings}
     rows[1] = order_row(None, None, 5, code="RM-02")
     stocks = [stock_row("RM-01", 12, 6), stock_row("RM-02", 9)]
     p = plan(read(fixture(orders=rows, stock=stocks)))
-    assert result(p, "P/MO/1").status is Status.READY and "no_quantity" not in {f.kind for f in p.findings}
+    assert result(p, "P/MO/1").status is Status.READY and "no_code" not in {f.kind for f in p.findings}
 
 
 # ------------------------------------------------------------ the edges: each of these faults was put in, and nobody saw it
@@ -912,11 +912,48 @@ def test_t036_a_closed_order_or_a_part_made_here_does_not_stop_an_upload():
     assert "two categories" in refused(fixture(orders=mixed))
 
 
-def test_t036_a_stock_row_without_its_incoming_is_told_about():
-    batch = read(fixture(stock=[stock_row("RM-01", 12, None), stock_row("RM-02", 0, 0)]))
-    assert [(f.kind, f.row, f.code) for f in batch.findings if f.kind == "stock_no_incoming"] == [
-        ("stock_no_incoming", 2, "RM-01")
-    ]
+# ------------------------------------------------------------ T100: a quantity or a unit that is missing (p8)
+
+
+def _late():
+    return receipt_row("TEST/IN/01", day(6), 4)
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"orders": [order_row("P/MO/1", day(3), None)]}, "orders.xlsx, row 2: “Components/Real Quantity” is empty for RM-01 in the order P/MO/1."),
+        ({"orders": [order_row("P/MO/1", day(3), 8), order_row(None, None, 3, uom="")]}, "orders.xlsx, row 3: “Components/UoM” is empty for RM-01 in the order P/MO/1."),
+        ({"orders": [order_row("P/MO/1", day(3), 8), order_row("P/MO/2", day(3), None, state="Done")]}, "orders.xlsx, row 3: “Components/Real Quantity” is empty for RM-01 in the order P/MO/2."),
+        ({"stock": [stock_row("RM-01", None), stock_row("RM-02", 0)]}, "stock.xlsx, row 2: “Quantity On Hand” is empty for RM-01."),
+        ({"stock": [stock_row("RM-01", 9), stock_row("RM-02", 0, uom="")]}, "stock.xlsx, row 3: “Unit of Measure” is empty for RM-02."),
+        ({"stock": [stock_row("RM-01", 9, None), stock_row("RM-02", 0)]}, "stock.xlsx, row 2: “Incoming” is empty for RM-01."),
+        ({"hold": [stock_row("RM-01", None)]}, "hold.xlsx, row 2: “Quantity On Hand” is empty for RM-01."),
+        ({"hold": [stock_row("RM-01", 2, uom="")]}, "hold.xlsx, row 2: “Unit of Measure” is empty for RM-01."),
+        ({"receipts": [_late(), receipt_row(None, None, None)]}, "receipts.xlsx, row 3: “Operations/Quantity” is empty for RM-01 in the transfer TEST/IN/01."),
+        ({"receipts": [receipt_row("TEST/IN/01", day(6), 4, uom="")]}, "receipts.xlsx, row 2: “Operations/Unit of Measure” is empty for RM-01 in the transfer TEST/IN/01."),
+    ],
+)  # fmt: skip
+def test_t100_a_missing_quantity_or_unit_stops_the_file_and_names_its_row(change, says):
+    assert refused(fixture(**change)) == f"{says} Fill it in in Odoo and export the file again."
+
+
+def test_t100_every_missing_one_is_told_at_once_and_zero_is_none_of_them():
+    rows = [order_row("P/MO/1", day(3), None, uom=""), order_row(None, None, 0)]
+    said = refused(fixture(orders=rows, receipts=[receipt_row("TEST/IN/01", day(6), None)]))
+    assert said.count("is empty for") == 3 and "row 3" not in said
+
+
+def test_t100_a_row_without_a_code_is_left_out_whole_and_an_order_without_a_start_is_marked():
+    files = fixture(
+        orders=[order_row("P/MO/1", None, 8), order_row("P/MO/2", day(5), 7)],
+        stock=[stock_row("RM-01", 9), stock_row("RM-02", 0), stock_row(None, None, None, uom="")],
+        receipts=[_late(), receipt_row(None, None, None, code=None, uom="")],
+    )
+    p = plan(read(files))
+    assert (result(p, "P/MO/1").status, result(p, "P/MO/1").reasons) == (Status.DATA, ["no_start"])
+    assert result(p, "P/MO/2").status is Status.READY
+    assert {"stock_no_code", "receipt_no_code", "no_start"} <= {f.kind for f in p.findings}
 
 
 def test_t036_an_order_that_is_short_and_waits_for_an_overdue_one_says_both():

@@ -85,6 +85,7 @@ Planned on 24 December 2026, before any code. The owner's yes: the same day, 17:
 | [T070](T070-release-today.md) | Release 3: Today | T056, T064, T069 | 3 | The lines of the tasks it holds | planned |
 | [T072](T072-materials-by-the-book.md) | Materials: what the book asks and the page does not say yet | T052, T059 | own | C24, C33, C34, A41, A42; p11, p14, p17, p18, p20 | planned |
 | [T073](T073-older-day-is-refused.md) | An older day is always refused | none | own | p5; A45 | done |
+| [T100](T100-missing-quantity-is-refused.md) | A file with a missing quantity or unit is refused | none | own | p8; C1, C27, C28, C46, A40, I04 | planned |
 | [T071](T071-piece-2-whole.md) | Piece 2 as a whole, and its papers | T058, T065, T066, T070, T072, T073 | 4 | Every line named in T050 to T066; p24, p40 | planned |
 
 ## What can be built side by side

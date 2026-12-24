@@ -76,7 +76,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | A37 | Test | `test_a37_stock_below_zero_is_zero_supply` |
 | A38 | Test | `test_a38_the_parts_order_counts_under_its_parent` |
 | A39 | Test | `test_a39_the_parts_of_a_semi_finished_order_are_materials_like_any_other` |
-| A40 | Test | `test_a40_zero_and_unknown_are_not_the_same` |
+| A40 | Test | `test_a40_zero_and_unknown_are_not_the_same`; in an upload a missing quantity is refused (p8), `test_t100_…` |
 | A41 | Test | `test_a41_backlog_is_served_first_and_shown_once` |
 | A42 | Test | `test_a42_an_old_shortage_is_carried_and_not_added_again` |
 | A43 | Not in this piece | Piece 2: the comparison between two orders |
