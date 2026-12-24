@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from planning import notes, views
+from planning import notes, orders, views
 
 urlpatterns = [
     path("api/me", views.me),
@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/materials", views.materials),
     path("api/materials.xlsx", views.materials_excel),
     path("api/materials/<int:n>", views.material),
+    path("api/orders", orders.orders),
     path("api/notes/reasons", notes.reasons),
     path("api/notes/messages", notes.messages),
     path("api/health", views.health),
