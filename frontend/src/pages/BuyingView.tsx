@@ -4,7 +4,7 @@ import { DataPage } from "hadi-ui/templates";
 import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { buying, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
-import { copy, useAnswer, useList, useSpot, useTyped, useView, type Answered, type ListState } from "../hooks";
+import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { Bar, Code, Period, Top, Views, Waits, monthsOf, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
@@ -33,7 +33,6 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const action = DO.find((a) => a === view.get("action"));
   const origin = (Object.keys(ORIGIN) as Origin[]).find((o) => o === view.get("origin"));
   const [country, who, material] = [view.get("country"), view.get("supplier"), view.get("material")];
-  const [typed, type] = useTyped(text, (q) => view.set({ q }));
   const list = useList("procurement", plan.revision, [tab.id, months, action, origin, country, who, material].join(" "));
   // Asked for again when the day changes: a day to ask for that was still to come yesterday may have passed.
   const answer = useAnswer(`${plan.revision} ${months} ${plan.today}`, () => buying(plan.revision, months), onStop);
@@ -79,7 +78,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const chosen = [who, origin, country, material].filter(Boolean).length;
   const filters = (
     <>
-      <SearchInput label="Search the actions" placeholder="Supplier, country, PO, material" value={typed} onChange={type} />
+      <SearchInput label="Search the actions" placeholder="Supplier, country, PO, material" value={view.typed} onChange={view.type} />
       <Period months={months} plan={plan} onChange={(m) => view.set({ months: m })} />
       {small ? (
         more
@@ -147,7 +146,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           toolbar={<>{actions}<Bar>{filters}</Bar></>}
           empty={
             data?.actions.length ? (
-              <Empty title="No action fits" action={<Button onClick={() => { type(""); view.set(NONE); }}>Show all actions</Button>} />
+              <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>Show all actions</Button>} />
             ) : (
               <Empty title={NO_ACTION} />
             )

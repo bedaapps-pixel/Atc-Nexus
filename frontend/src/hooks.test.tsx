@@ -1,0 +1,139 @@
+/** What is chosen and typed on a page while it is not drawn yet, as with a list of thousands of rows. */
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useEffect, useState } from "react";
+import { createMemoryRouter, Router, RouterProvider, type Location, type To } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "./App";
+import { forget } from "./api/call";
+import { useView } from "./hooks";
+import { pretend } from "./made/server";
+
+/** What the page has in its hands, also when it was drawn long ago. */
+const hands: { view?: ReturnType<typeof useView> } = {};
+const view = { set: (c: Parameters<ReturnType<typeof useView>["set"]>[0]) => hands.view!.set(c), show: (key: string) => hands.view!.show(key), close: () => hands.view!.close() };
+function Page() {
+  const now = useView();
+  useEffect(() => void (hands.view = now));
+  return <input aria-label="Search" value={now.typed} onChange={(e) => now.type(e.target.value)} />;
+}
+const open = (...at: string[]) => {
+  const router = createMemoryRouter([{ path: "/orders", element: <Page /> }, { path: "*", element: <App /> }], { initialEntries: at });
+  render(<RouterProvider router={router} />);
+  return { router, address: () => router.state.location.search };
+};
+const box = () => screen.getByLabelText<HTMLInputElement>("Search");
+const letters = (text: string) => fireEvent.change(box(), { target: { value: text } });
+
+beforeEach(() => {
+  vi.unstubAllEnvs();
+  forget();
+  localStorage.clear();
+  vi.stubGlobal("fetch", pretend("one"));
+});
+
+describe("what is chosen on a page", () => {
+  it("holds both of two changes that come before the page is drawn again", () => {
+    const { address } = open("/orders?start=old");
+    act(() => {
+      view.set({ q: "coil" });
+      view.set({ group: "Coils", start: null });
+    });
+    expect(address()).toBe("?q=coil&group=Coils");
+  });
+  it("holds a change that a part of the page makes that was drawn long ago", () => {
+    const { address } = open("/orders");
+    const before = hands.view!;
+    act(() => view.set({ group: "Coils" }));
+    act(() => before.show("P/MO/1"));
+    expect(address()).toBe("?group=Coils&open=P%2FMO%2F1");
+  });
+  it("closes a panel once, however often it is asked to", async () => {
+    const { router, address } = open("/data", "/orders?q=coil");
+    act(() => view.show("P/MO/1"));
+    act(() => {
+      view.close();
+      view.close();
+    });
+    await waitFor(() => expect(address()).toBe("?q=coil"));
+    expect(router.state.location.pathname).toBe("/orders");
+  });
+});
+
+describe("what is typed in the search of a page", () => {
+  it("is in the address before a row that is opened at once, which stays open, and Back finds it", async () => {
+    const { router, address } = open("/orders");
+    letters("coil");
+    act(() => view.show("P/MO/1"));
+    expect(address()).toBe("?q=coil&open=P%2FMO%2F1");
+    await act(() => new Promise((r) => setTimeout(r, 300))); // the letters would come now
+    expect(address()).toBe("?q=coil&open=P%2FMO%2F1");
+    act(() => view.close());
+    await waitFor(() => expect(address()).toBe("?q=coil"));
+    expect(box().value).toBe("coil");
+    expect(router.state.historyAction).toBe("POP");
+  });
+  it("is not lost to a filter that is chosen at once", () => {
+    const { address } = open("/orders");
+    letters("coil");
+    act(() => view.set({ group: "Coils" }));
+    expect(address()).toBe("?q=coil&group=Coils");
+  });
+  it("goes with one press, also before it was in the address", async () => {
+    const { address } = open("/orders?group=Coils");
+    letters("coil");
+    act(() => view.set({ q: null, group: null }));
+    expect(box().value).toBe("");
+    await act(() => new Promise((r) => setTimeout(r, 300)));
+    expect(address()).toBe("");
+  });
+  it("follows an address that Back or a link changed, and keeps the letters that came after those that were sent", async () => {
+    const { router, address } = open("/orders?q=oil");
+    await act(() => router.navigate("/orders?q=coil"));
+    expect(box().value).toBe("coil");
+    await act(() => router.navigate(-1));
+    expect(box().value).toBe("oil");
+    letters("oil b");
+    await waitFor(() => expect(address()).toBe("?q=oil+b"));
+    letters("oil ba");
+    expect(box().value).toBe("oil ba");
+    await waitFor(() => expect(address()).toBe("?q=oil+ba"));
+  });
+});
+
+it("the box keeps its letters while the page of the new address is still drawn", async () => {
+  /** What is on its way: a long list makes the address of a page wait like this. */
+  const coming: (() => void)[] = [];
+  function Slow() {
+    const [location, setLocation] = useState<Partial<Location>>({ pathname: "/orders", search: "" });
+    const replace = (to: To, state: unknown) => void coming.push(() => setLocation({ ...(to as Partial<Location>), state, key: `${coming.length}` }));
+    return <Router location={location} navigator={{ createHref: String, go: vi.fn(), push: replace, replace }}><Page /></Router>;
+  }
+  render(<Slow />);
+  letters("coil");
+  await waitFor(() => expect(coming).toHaveLength(1));
+  expect(box().value).toBe("coil");
+  letters("coil 1");
+  act(() => coming[0]!());
+  expect(box().value).toBe("coil 1");
+  await waitFor(() => expect(coming).toHaveLength(2));
+  act(() => coming[1]!());
+  expect(hands.view!.get("q")).toBe("coil 1");
+});
+
+it("a figure that is pressed on Material Explorer keeps what was typed and chosen", async () => {
+  vi.stubGlobal("fetch", pretend());
+  const { address } = open("/materials?view=all");
+  await screen.findByRole("table");
+  const pick = screen.getByRole<HTMLSelectElement>("combobox", { name: "Category" });
+  await userEvent.selectOptions(pick, pick.options[1]!.value);
+  const category = new URLSearchParams(address()).get("category");
+  expect(category).toBeTruthy();
+  const code = screen.getAllByRole("row").at(-1)!.querySelector("button strong")!.textContent!;
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: code } });
+  await userEvent.click(screen.getByRole("button", { name: code }));
+  await act(() => new Promise((r) => setTimeout(r, 300)));
+  const now = new URLSearchParams(address());
+  expect([now.get("category"), now.get("q"), now.get("open")?.split("|")[0]]).toEqual([category, code, code]);
+  expect(screen.getByRole("complementary")).toBeTruthy();
+});

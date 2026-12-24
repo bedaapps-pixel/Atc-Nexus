@@ -1,5 +1,5 @@
 import { emptyState, useStored, type TableState } from "hadi-ui";
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "./api/call";
 
@@ -88,27 +88,6 @@ export function useWhileSeen(run: () => void, every: number | null): void {
   }, [every]);
 }
 
-/** Text that is typed into the address. The box keeps the letters itself, since the address takes them a moment later. */
-export function useTyped(there: string, put: (text: string) => void): [string, (text: string) => void] {
-  const [text, setText] = useState(there);
-  const [sent, setSent] = useState(there);
-  if (there !== sent) {
-    // The address changed: by these letters, or by Back, a link or a button.
-    setSent(there);
-    setText(there);
-  }
-  const send = useEffectEvent((next: string) => {
-    setSent(next);
-    put(next);
-  });
-  useEffect(() => {
-    if (text === there) return;
-    const timer = setTimeout(() => send(text), 200);
-    return () => clearTimeout(timer);
-  }, [text, there]);
-  return [text, setText];
-}
-
 /** Widths, order and hidden columns are the person's own and stay. A sort or a filter of last week would hide rows, so it ends with the page. */
 export function useTable(name: string, plan: number, before?: Pick<TableState, "sort" | "filters">): [TableState, (next: TableState) => void] {
   const [kept, keep] = useStored<Partial<TableState>>(`table.${name}`, {});
@@ -129,33 +108,84 @@ export function useTable(name: string, plan: number, before?: Pick<TableState, "
 }
 
 type Change = Record<string, string | null>;
-/** What is chosen on a page, kept in its address, so that it can be sent to someone and Back finds it again. */
+/** Typed letters go into the address when the next one does not come for so long. */
+const PAUSE = 200;
+/**
+ * What is chosen on a page, kept in its address, so that it can be sent to someone and Back finds it again.
+ * The page is drawn a moment after its address changes, with a long list a good moment: so what was chosen last stands
+ * in `now`, and every change begins from there and not from what is drawn.
+ */
 export function useView() {
   const [at, setAt] = useSearchParams();
   const go = useNavigate();
   const { state } = useLocation();
-  /** A row that is opened is a step of its own, and Back closes it. Everything else changes the step the person is on. */
-  const set = (change: Change, opens = false) =>
-    setAt(
-      (old) => {
-        const next = new URLSearchParams(old);
-        for (const [k, v] of Object.entries(change)) if (v) next.set(k, v); else next.delete(k);
-        return next;
-      },
-      { replace: !opens, state: { opens: opens || (state?.opens && !!change.open && Object.keys(change).every((k) => k === "open" || k === "part")) } },
-    );
-  const open = at.get("open");
+  /** `opens`: this step was made by opening a row, so Back closes it. `typed`: letters that are not in the address yet. */
+  const now = useRef({ at, opens: !!state?.opens, typed: null as string | null });
+  const there = at.get("q") ?? "";
+  // The box keeps the letters itself. Only an address that others changed (Back, a link) changes them.
+  const [box, setBox] = useState({ text: there, sent: there, there });
+  if (box.there !== there) setBox(there === box.sent ? { ...box, there } : { text: there, sent: there, there });
+  useLayoutEffect(() => {
+    const typed = (now.current.at.get("q") ?? "") === (at.get("q") ?? "") ? now.current.typed : null;
+    now.current = { at, opens: !!state?.opens, typed };
+  }, [at, state]);
+
+  const step = (change: Change, replace: boolean, opens: boolean) => {
+    const next = new URLSearchParams(now.current.at);
+    for (const [k, v] of Object.entries(change)) if (v) next.set(k, v); else next.delete(k);
+    now.current = { at: next, opens, typed: "q" in change ? null : now.current.typed };
+    if ("q" in change) setBox((b) => ({ ...b, text: change.q ?? "", sent: change.q ?? "" }));
+    setAt(next, { replace, state: { opens } });
+  };
+  /** The letters that wait, before anything else: Back then finds the list they made. */
+  const settle = () => {
+    if (now.current.typed !== null) step({ q: now.current.typed }, true, false);
+  };
+  /** Everything that is chosen changes the step the person is on. */
+  const set = (change: Change) => {
+    if (!("q" in change)) settle();
+    // Another row in the panel that is open: Back closes it still.
+    const moves = !!change.open && Object.keys(change).every((k) => k === "open" || k === "part");
+    step(change, true, now.current.opens && moves);
+  };
+  const paused = useEffectEvent(settle);
+  const { text, sent } = box;
+  useEffect(() => {
+    if (text === sent) return;
+    const timer = setTimeout(() => paused(), PAUSE);
+    return () => clearTimeout(timer);
+  }, [text, sent]);
   return {
     /** Empty when nothing is chosen. */
     get: (name: string) => at.get(name) ?? "",
     set,
+    /** The search of the page, `q` in its address: what stands in its box, and what a letter does. */
+    typed: text,
+    type: (letters: string) => {
+      now.current.typed = letters === (now.current.at.get("q") ?? "") ? null : letters;
+      setBox((b) => ({ ...b, text: letters }));
+    },
     /** The key of the row whose panel is open, and the part of the panel to begin at. */
-    open,
+    open: at.get("open"),
     part: at.get("part") ?? "",
-    show: (key: string, part?: string) => set({ open: key, part: part ?? null }, !open),
+    /** A row that is opened is a step of its own, and Back closes it. */
+    show: (key: string, part?: string) => {
+      settle();
+      const change = { open: key, part: part ?? null };
+      if (now.current.at.has("open")) set(change); else step(change, false, true);
+    },
     /** From one panel to another, such as to a part made for the order: Back returns to the first. */
-    follow: (key: string) => setAt((old) => { const next = new URLSearchParams(old); next.set("open", key); next.delete("part"); return next; }),
-    close: () => (state?.opens ? void go(-1) : set({ open: null, part: null })),
+    follow: (key: string) => {
+      settle();
+      step({ open: key, part: null }, false, false);
+    },
+    close: () => {
+      settle();
+      if (!now.current.at.has("open")) return; // pressed twice
+      if (!now.current.opens) return set({ open: null, part: null });
+      now.current.at.delete("open");
+      void go(-1);
+    },
   };
 }
 

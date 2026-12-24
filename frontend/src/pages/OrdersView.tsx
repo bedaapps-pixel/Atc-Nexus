@@ -3,7 +3,7 @@ import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
-import { useAnswer, useList, useTyped, useView } from "../hooks";
+import { useAnswer, useList, useView } from "../hooks";
 import { Bar, Day, Do, List, MONTHS, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { wordsOf } from "../search";
@@ -62,7 +62,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const text = view.get("q");
   const [start, held, kind, group, odoo, material] = [view.get("start"), view.get("held"), view.get("kind"), view.get("group"), view.get("odoo"), view.get("material")];
   const [alone, unconfirmed] = [!!view.get("alone"), !!view.get("unconfirmed")];
-  const [typed, type] = useTyped(text, (q) => view.set({ q }));
   const list = useList("orders", revision, `${tab.id} ${months}`);
 
   const answer = useAnswer(`${revision} ${months} ${material}`, () => (material ? ordersWith(material, revision, months) : orders(revision, months)), onStop);
@@ -118,7 +117,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   );
   const filters = (
     <>
-      <SearchInput label="Search the orders" placeholder={FILTER.search} value={typed} onChange={type} />
+      <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
       <Select className="nx-pick" aria-label="Period" value={String(months)} onChange={(e) => view.set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={[...new Set([...MONTHS, months])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))} />
       <Select className="nx-pick nx-start" aria-label="Start" placeholder={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format)} />
       <span className="nx-held" data-on={!!held || undefined}>
