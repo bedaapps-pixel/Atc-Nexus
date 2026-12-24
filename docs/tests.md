@@ -156,7 +156,7 @@ P is the line in `product.md`.
 | What | Why | When |
 |---|---|---|
 | On the plant's server: a release that comes by itself, a restart, how fast it opens there | The new Nexus is there since 24 December, and none has come by itself yet (`release.md`) | With the first merge after it |
-| The check `live` | It asked nobody while the site had no name in the repository's settings (`NEXUS_DOMAIN`) | With the first merge after it |
+| The check `live` | It could ask nobody before `NEXUS_DOMAIN` was set in the repository on 24 December | With the first merge after it |
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
 | A14, A43, A47, A48, A49, I06, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |

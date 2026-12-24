@@ -95,7 +95,7 @@ body {
   }
   /* A question stands at the foot of a phone, where messages stand too: one of them covered “Drop the upload”, and
      a press on its cross went through to it. Messages stand at the top while a question is open (told to Hadi). */
-  .hd-root:has(.hd-dialog) .hd-toasts {
+  .hd-root:has(.hd-dialog:not(.hd-palette)) .hd-toasts {
     inset-block: var(--hd-space-5) auto;
   }
 }
