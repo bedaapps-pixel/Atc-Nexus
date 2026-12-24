@@ -127,6 +127,27 @@
       "id": "L002-D5",
       "kind": "permission",
       "what": "hadi-gate from Hadi 0.17.1 in the place of 0.16.0: its three files under .github. Looser: (1) code that goes back to an earlier commit of main needs no piece, no review and no yes, also where that undoes a permission, an agreed rule or a deletion the owner had said yes to; records of the work may go with it; the data does not go back. (2) Such a going back may be merged while tests did not run, still run or were cut off, when it is said what is broken; a test that failed still stops it. (3) In any merge a cancelled run no longer counts when a newer one of the same name passed, nor a cancelled run of this check itself. (4) A rule that is not agreed (proposed, undecided, refused) can be changed or removed with no yes. (5) A feature that is only proposed may be missing from a plan without a word. Stricter: the command merge refuses any other change on which calculation-and-server, pages or whole did not run or was skipped; the standing rule to go on no longer covers the plan of large work; asks and pages need better proof. The merge button of GitHub is still not locked. Whose yes counts, and what the check may do on GitHub, stay as they are"
+    },
+    {
+      "at": "2026-12-24T12:06:33.480Z",
+      "do": "withdraw",
+      "id": "L002-D5",
+      "why": "One point more is said: hadi-gate itself need not have run on GitHub for a going back"
+    },
+    {
+      "at": "2026-12-24T12:06:33.554Z",
+      "do": "decide",
+      "id": "L002-D6",
+      "kind": "permission",
+      "what": "hadi-gate from Hadi 0.17.1 in the place of 0.16.0: its three files under .github. Looser: (1) code that goes back to an earlier commit of main needs no piece, no review and no yes, also where that undoes a permission, an agreed rule or a deletion the owner had said yes to; records of the work may go with it; the data does not go back. (2) Such a going back may be merged while tests did not run, still run or were cut off, when it is said what is broken; a test that failed still stops it. Nor need the check of hadi-gate on GitHub have run: the command judges once more itself. (3) In any merge a cancelled run no longer counts when a newer one of the same name passed, nor a cancelled run of this check itself. (4) A rule that is not agreed (proposed, undecided, rejected) can be changed or removed with no yes. (5) A feature that is only proposed may be missing from a plan without a word. Stricter: the command merge refuses any other change on which calculation-and-server, pages or whole did not run or was skipped; the standing rule to go on no longer covers the plan of large work; asks and pages need better proof. The merge button of GitHub is still not locked. Whose yes counts, and what the check may do on GitHub, stay as they are"
+    },
+    {
+      "at": "2026-12-24T12:06:33.622Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Two independent readers who did not build it. The first: the three files are those of tag v0.17.1, the cases played hold; the decision and the way back were not whole. The second: the decision is true, one point more to say and the way back put more exactly. All of it is corrected in the words they proposed",
+      "sheet": 3,
+      "mark": "a77294e5485b"
     }
   ]
 }
