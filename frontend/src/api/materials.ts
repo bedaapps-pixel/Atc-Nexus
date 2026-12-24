@@ -1,4 +1,5 @@
 /** What Material Explorer, Material Plan, Shortage Analysis and the panel of a material ask for. Every quantity is plant-wide. */
+import type { Action as Do } from "./buying";
 import { download, get, once, query } from "./call";
 
 export type Condition = "short" | "risk" | "wait" | "check" | "enough";
@@ -65,9 +66,15 @@ export interface IdleMaterials {
   total: number;
   rows: IdleMaterial[];
 }
+/** The actions of page 14, as Procurement names them. `data`: something in the files has to be put right first. */
+export type ToDo = Do | "data";
 /** One code in one unit over the whole period. */
-export interface ShortageRow extends MaterialHead {
+export interface ShortageRow extends Omit<MaterialHead, "actions"> {
+  /** What its rows in Procurement say together, in the order of page 14. 0: a late delivery nobody needs now. None: not known. */
+  actions: { kind: ToDo; qty: number | null }[];
   category: string;
+  /** A name of `FAULT`, or empty: why nothing can be said of it. */
+  fault: string;
   demand: number | null;
   incoming: number | null;
   /** The part of the incoming that is late and has no day. */
@@ -84,6 +91,9 @@ export interface Shortages {
   months: string[];
   /** Each product group with each SEC item that asks for something. Empty: not known. For the filters: they choose rows and change no quantity. */
   asks: { group: string; sec: string }[];
+  /** Materials with a late delivery that no open order asks for: under Late delivery in Procurement, and in no row here. */
+  lateUnasked: number;
+  /** What affects the most orders first, then the earliest need (R035). */
   rows: ShortageRow[];
 }
 export interface MonthLine {

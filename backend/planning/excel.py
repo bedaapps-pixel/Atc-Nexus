@@ -8,12 +8,11 @@ from collections.abc import Sequence
 import xlsxwriter
 from django.utils import timezone
 
-from engine.advice import Action, Condition
-from engine.model import ZERO
+from engine.advice import Condition
 from engine.rules import months_from
 
 from .models import Site, User
-from .store import Line, late_since
+from .store import Line, late_since, to_do
 
 # The words of the page (frontend/src/words.ts). A test holds the two together.
 CONDITIONS = {
@@ -26,6 +25,7 @@ CONDITIONS = {
 # A whole number stays whole. Excel would write "12." for it with one format for both.
 WHOLE, PART = "#,##0;[Red]-#,##0", "#,##0.00;[Red]-#,##0.00"
 UNKNOWN = "unknown"
+EXCEPTIONS = {"verify": "Verify Supply", "data": "Data Issue"}
 UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed"  # C24
 
 
@@ -50,7 +50,8 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         columns += [f"{month} Demand{' + Backlog' if i == 0 else ''}", f"{month} Incoming", f"{month} Balance"]
     after = len(columns)
     columns += [
-        "UoM", "Category", "Usable Opening", "State", "Short From", "Orders Affected", "First Affected Start",
+        "UoM", "Category", "Usable Opening", "Demand of the Period", "Incoming of the Period", "Shortage of the Period",
+        "Closing Balance", "State", "Short From", "Orders Affected", "First Affected Start",
         f"Overdue Demand in {firsts[0]:%b %Y}", "Purchase Required", "Expedite Delivery", "Late Delivery", UNCONFIRMED,
         "Oldest Was Due", "Days Overdue", "QC Hold Review", "Exceptions",
     ]  # fmt: skip
@@ -78,6 +79,10 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         sheet.write_string(r, c, x.uom, text)
         sheet.write_string(r, c + 1, x.category, text)
         put(r, c + 2, x.opening)
+        # Not rounded, as everywhere. The closing balance is the last month's: balances are carried, never added (p11).
+        for i, q in enumerate((*map(x.total, ("demand", "incoming", "gap")), x.advice.months[-1].closing), start=3):
+            put(r, c + i, q)
+        c += 4
         sheet.write_string(r, c + 3, ", ".join(CONDITIONS[k] for k in x.advice.conditions))
         if x.advice.short_from:
             sheet.write_datetime(r, c + 4, x.advice.short_from, day)
@@ -85,26 +90,24 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
         if x.first:
             sheet.write_datetime(r, c + 6, x.first, date_)
         put(r, c + 7, x.older)
-        done = dict(x.advice.actions)
-        for i, action in enumerate((Action.BUY, Action.ADVANCE, Action.CONFIRM), start=8):
-            if q := done.get(action):
-                put(r, c + i, q)
+        done = to_do(x, x.n in since)
+        for i, action in ((8, "purchase"), (9, "expedite"), (10, "late"), (14, "hold")):
+            if action in done:
+                put(r, c + i, done[action])
         if (credit := x.advice.months[0].credit) != 0:
             put(r, c + 11, credit)
         if credit:
             sheet.write_datetime(r, c + 12, since[x.n], date_)
             put(r, c + 13, (batch.cutoff - since[x.n]).days)
-        if Action.HOLD in done:
-            put(r, c + 14, done[Action.HOLD] or ZERO)
-        if Action.CHECK in done:
-            sheet.write_string(r, c + 15, "Verify Supply" if x.advice.disputed else "Data Issue")
+        if unsure := ", ".join(name for of, name in EXCEPTIONS.items() if of in done):
+            sheet.write_string(r, c + 15, unsure)
 
     sheet.freeze_panes(1, 2)
     sheet.set_row(0, 48)
     sheet.set_column(0, 0, 24)
     sheet.set_column(1, 1, 48)
     sheet.set_column(2, len(columns) - 1, 13)
-    for c, width in ((after + 1, 26), (after + 3, 28), (after + 11, 26)):
+    for c, width in ((after + 1, 26), (after + 7, 28), (after + 15, 26), (after + 19, 26)):
         sheet.set_column(c, c, width)
     if rows:
         sheet.autofilter(0, 0, len(rows), len(columns) - 1)
@@ -139,6 +142,12 @@ def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, us
                 "due.",
             ),
             ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that month."),
+            (
+                "Shortage of the Period",
+                "What the orders of each month miss at its end, added up over the months. Each need counts in its own "
+                "month, so nothing is counted twice, as it would be if the balances were added.",
+            ),
+            ("Closing Balance", "The balance at the end of the last month of the period."),
             ("Orders Affected", "The orders of these months that miss the material, or have no certain day for it."),
             ("Purchase Required", "What no open delivery covers."),
             ("Expedite Delivery", "What comes on a known day, and after the Start of its order."),

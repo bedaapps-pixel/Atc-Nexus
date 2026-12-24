@@ -16,7 +16,7 @@ from django.db.models import CharField, F, Min, Value
 from django.db.models.functions import Concat
 
 from engine import model
-from engine.advice import Advice, Condition, advice_of, advise, freed
+from engine.advice import Action, Advice, Condition, advice_of, advise, freed
 from engine.model import ZERO, Plan, Stock
 from engine.months import WAITING, Month, counted_in, gap_at_start, ledger, overdue_demand
 from engine.readiness import disagree
@@ -365,18 +365,49 @@ def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
     ]
 
 
+# The actions of a material as Procurement names them (`buying.Do`), in the order of page 14.
+DO = {Action.BUY: "purchase", Action.ADVANCE: "expedite", Action.CONFIRM: "late", Action.HOLD: "hold"}
+
+
+def to_do(x: Line, late: bool) -> dict[str, Decimal | None]:
+    """How much is to be done about a material under each action of page 14: what its rows in Procurement say together.
+    None: not known, and never zero. `verify`: its two totals differ. `data`: something of it cannot be read.
+
+    `late`: a delivery of it is overdue. That is asked about also when nobody needs it, which is 0, and when a fault
+    hides how much is needed (R027)."""
+    done = dict(x.advice.actions)
+    out = {}
+    for action, name in DO.items():
+        if action in done:
+            out[name] = done[action] or ZERO
+        elif action == Action.CONFIRM and late:
+            out[name] = None if x.fault else ZERO
+    if x.advice.disputed:
+        out["verify"] = None
+    if Action.CHECK in done and (x.fault or x.unread):
+        out["data"] = None
+    return out
+
+
 def shortages(batch_id: int, months: int) -> dict[str, Any]:
-    """One row for each code and unit, over the whole period (p18). What a page filters by group or SEC item are the
-    rows: `asks` names the orders that ask, by their place in the list of all. No quantity follows a filter."""
-    rows = lines(batch_id, months)
+    """One row for each code and unit, over the whole period (p18): what affects the most orders first, then the
+    earliest need (R035). What a page filters by group or SEC item are the rows: `asks` names the orders that ask, by
+    their place in the list of all. No quantity follows a filter."""
+    rows = sorted(lines(batch_id, months), key=lambda x: (-(x.waiting or 0), x.first or date.max, x.code, x.uom))
     asked = _asked(batch_id, next_month(rows[0].advice.months[-1].first)) if rows else {}
     asks = {pair: i for i, pair in enumerate(sorted({pair for of in asked.values() for pair in of}))}
+    since = late_since(batch_id)
+    unasked = Receipt.objects.filter(batch_id=batch_id, overdue=True, counted=True, material_n=None)
     return {
         "asks": [{"group": group, "sec": sec} for group, sec in asks],
+        # Procurement asks about these too. No open order asks for them, so they have no row here.
+        "lateUnasked": unasked.values("code", "uom").distinct().count(),
         "rows": [
             _head(x)
             | {
+                "actions": [{"kind": kind, "qty": number(q)} for kind, q in to_do(x, x.n in since).items()],
                 "category": x.category,
+                "fault": x.fault,
                 "demand": number(x.total("demand")),
                 "incoming": number(x.total("incoming")),
                 "credit": number(x.advice.months[0].credit),

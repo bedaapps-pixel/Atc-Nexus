@@ -39,6 +39,19 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
-The server side with T072: `store.shortages` and the file. The page is a placeholder on the shared parts (`frontend/src/pages/ShortageView.tsx`), behind the switch `shortages`, at `/shortages`; `to.shortages` has the names of its address.
+The server side with T072: `store.shortages` and the file. The page on 24 December 2026, behind the switch `shortages`, at `/shortages`: `frontend/src/pages/ShortageView.tsx`, `words/shortages.ts`.
+
+Chosen, and where it differs from “Calls”:
+- `actions` of a row are named and counted as in Procurement (`purchase`, `expedite`, `late`, `hold`, `verify`), and `data` for what has to be put right in the files. `store.to_do` makes them, for the page and for the file. So a late delivery that nobody needs is 0 and not empty, and one of a material with a fault is named, with an unknown quantity.
+- Added to the answer: `fault` of a row, and `lateUnasked`, the materials with a late delivery that no open order asks for. They have no row here; the page says how many Procurement has. With them the pairs of each action are as many as on Overview.
+- The rows come from the server in the order of R035.
+- The page shows the materials that need something; one that has enough is looked up in Material Explorer.
+- A press on a row opens the panel in Material Explorer (`to.material`), not Material Plan as in the drawing. Back finds the list with its filters.
+- An order has to have both the product group and the SEC item that are chosen.
+- The file, here and of Material Explorer, has four more columns after the months: demand, incoming and shortage of the period, and the closing balance. “Late Delivery” and “QC Hold Review” say 0 where the page does.
+
+“Orders” counts as Material Explorer does: also the orders that a difference of the two totals or a fault puts under Data Issue. Overview's critical materials leave those out, so such a material can have more orders here than there.
+
+Run: `test_t102_…`, `test_r035_…` and `test_p20_the_file_of_the_shortage_analysis_…` in `backend/tests/test_material_book.py` (150 made-up plans, each period of the page, all twelve months for every tenth); `frontend/src/pages/shortage.test.tsx`; `frontend/e2e/shortages.spec.ts` with 1,684 materials. The answer for these took 0.6 seconds for six months, 0.7 for twelve. Not run: desktop Excel.
 
 ## Review
