@@ -6,7 +6,7 @@ import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate }
 import { ApiError, get, keyOf, materials, me, signIn, signOut, type Data, type User } from "./api";
 import { useAct, useLoad, useWhileSeen } from "./hooks";
 import { look } from "./look";
-import { finder } from "./search";
+import { nearest } from "./search";
 import { DataView, type Draft } from "./pages/DataView";
 import { MaterialsView } from "./pages/MaterialsView";
 import { PasswordForm } from "./pages/PasswordForm";
@@ -156,7 +156,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (!revision || !defaultMonths) return [];
     const { rows } = await materials(revision, defaultMonths).catch((e: ApiError) => ({ rows: e.message }));
     if (typeof rows === "string") return [{ id: "fault", label: `The materials could not be searched. ${rows}`, group: "Materials", run: () => undefined }];
-    const found = rows.filter(finder(text)).slice(0, 20);
+    const found = nearest(text, rows).slice(0, 20);
     const months = pathname.startsWith("/materials") && new URLSearchParams(search).get("months");
     return found.map((r) => ({
       id: `m${r.n}`,

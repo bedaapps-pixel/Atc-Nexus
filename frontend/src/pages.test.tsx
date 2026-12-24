@@ -231,6 +231,26 @@ it("T017: finds the same with Ctrl and K as on the page", async () => {
   expect(await screen.findByRole("option", { name: /RM-2/ })).toBeTruthy();
 });
 
+it("T097: a part of the path of a category finds its materials, in the list, in its Excel file and with Ctrl and K", async () => {
+  const of = (n: number, category: string, name = "Plate") => ({ ...row, n, code: `RM-${n}`, name, category });
+  answers["/api/materials"] = [200, { revision: 1, months, rows: [of(1, "Raw Material / Insulation / Paper"), of(2, "Raw Material / Wire"), of(3, "Consumables", "Insulation tape"), of(4, "Raw Material / Insulation")] }];
+  answers["/api/materials.xlsx"] = [200, {}];
+  open("/materials?view=all");
+  await screen.findByText("RM-2");
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search the materials" }), "material/insul");
+  await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
+  for (const code of ["RM-1", "RM-4"]) expect(screen.getByText(code)).toBeTruthy();
+  expect(screen.queryByText("RM-3")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
+  const asked = () => JSON.parse(String(vi.mocked(fetch).mock.calls.filter(([u]) => u === "/api/materials.xlsx").at(-1)?.[1]?.body));
+  await waitFor(() => expect(asked()).toMatchObject({ rows: [1, 4], shown: "All, “material/insul”" }));
+  // With Ctrl and K those whose own name has the word come first: a category can hold hundreds.
+  await userEvent.keyboard("{Control>}k{/Control}");
+  await userEvent.type(await screen.findByRole("combobox", { name: /search/i }), "insul");
+  await screen.findByRole("option", { name: /RM-1/ });
+  expect(screen.getAllByRole("option").map((o) => /RM-\d/.exec(o.textContent)?.[0])).toEqual(["RM-3", "RM-1", "RM-4"]);
+});
+
 it("T017: opens the search on a phone with a press", async () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} }));
   open("/materials");
