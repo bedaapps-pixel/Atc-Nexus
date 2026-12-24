@@ -39,6 +39,18 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
-`BuyingView.tsx` is a placeholder with both views on the rows of `actions`; `CallsTab.tsx` is gone. The address is `/procurement`, the switch `procurement`; `to.procurement` and `to.supplier` make the links.
+`BuyingView.tsx` (filters, the table of both views), `SupplierPanel.tsx`, `words/buying.ts`; `CallsTab.tsx` is gone. The address is `/procurement`, the switch `procurement`; `to.procurement` and `to.supplier` make the links.
+
+- **The table is drawn here and not by `DataTable`**, which has no headings between its rows: so there is no sorting by a column and no hiding of one. The order is the one of the server (R036). It keeps the list's place, zoom, whole columns and states of the shared parts. A year of a large plant has over a thousand rows: the first screen is drawn first, and a browser leaves out the rows that are out of sight.
+- **The counts stand on the filters and count what the other filters leave**, so each says how many rows it shows when it is pressed. The figures in the heading of a supplier speak of the whole supplier and are not changed by a filter.
+- Period and search stand beside the actions; supplier, purchase type, country and material under “Filters”. All are in the address: `action`, `origin`, `country`, `supplier`, `material`, `q`, `months`.
+- `open` in the address opens a panel and narrows nothing: from Overview “Overdue suppliers” the panel begins with the message, and its “Overdue Incoming — Delivery Date Unconfirmed” holds exactly the late rows that were counted.
+- Two purchase orders without a supplier are two headings, “Supplier not named, P03131”.
+- A delivery that was due between the day of the files and today says “Ask when it arrives” in place of a day.
+- The mark goes through T057: another one's mark is shown and the next copy goes through; who only reads copies without a mark; a copy that the browser refuses leaves none.
+- The server gives the text to hand over at each purchase (`request`), so that “Copy the request” over “Unassigned” copies all that is shown without a question for each.
+- Left out: the button Excel of the drawing. Its file comes with T058.
+
+Run: `src/pages/buying.test.tsx` (38 tests, on the answers that the tests of the server wrote down and on the made-up plant) and `e2e/procurement.spec.ts` (20, with `buy` of T063 in the same file: at 1440, 1280 and 390, light and dark, with axe). Looked at with 9,040 orders in a real Nexus.
 
 ## Review

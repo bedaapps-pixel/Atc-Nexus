@@ -455,13 +455,20 @@ export class Plant {
     const actions = this.actions(suppliers, months);
     const count = (rows: ActionRow[]): Counted => ({ rows: rows.length, pairs: new Set(rows.map((r) => `${r.code}|${r.uom}`)).size });
     const each = Object.keys(ACTIONS).map((action) => [action, count(actions.filter((r) => r.action === action))]);
-    return { actions, counts: { ...(Object.fromEntries(each) as Record<Action, Counted>), all: count(actions) }, calls: suppliers };
+    // For By Material: each order once, whatever it waits for of the material (T063).
+    const pairs = [...new Set(actions.map((r) => r.code))].map(find).map((m) => {
+      const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && w.material === m));
+      const known = !m.fault || differs(m);
+      return { n: m.code === "PW-0001" ? null : m.n, code: m.code, uom: m.uom, name: m.name, orders: known ? own.length : null, first: known ? (own.map((o) => o.row.start!).sort()[0] ?? null) : null };
+    });
+    const materials = pairs.sort((a, b) => (b.orders ?? 0) - (a.orders ?? 0) || day(a.first).localeCompare(day(b.first)) || a.code.localeCompare(b.code));
+    return { actions, materials, counts: { ...(Object.fromEntries(each) as Record<Action, Counted>), all: count(actions) }, calls: suppliers };
   }
   /** Each action in a row of its own. Orders that wait only through a part are not counted here. */
   private actions(calls: Call[], months: number): ActionRow[] {
     const none = {
       supplier: null, supplierKey: null, country: null, origin: null, po: null, transfer: null, row: null, open: null, due: null, usable: null, target: null, daysEarlier: null, days: null,
-      still: false, passed: false, hold: null, check: null,
+      still: false, passed: false, request: null, hold: null, check: null,
     };
     const of = (wanted: (w: Wait) => boolean) => {
       const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && wanted(w)));
@@ -484,7 +491,7 @@ export class Plant {
           supplier: c.supplier, supplierKey: c.key, country: c.country, origin: c.origin, transfer, po, row: line, open, due, usable, target: days ? null : d.target, daysEarlier, days, still: d.kind === "still", passed,
         };
       })),
-      ...about(() => true, (m) => (w) => w.kind === "buy" && w.material === m, (m, who) => ({ ...row("purchase", m, this.toBuy(m, months), who), supplier: "Unassigned", target: lastDay(who.first) })),
+      ...about(() => true, (m) => (w) => w.kind === "buy" && w.material === m, (m, who) => ({ ...row("purchase", m, this.toBuy(m, months), who), supplier: "Unassigned", target: lastDay(who.first), request: this.request(m, this.toBuy(m, months), lastDay(who.first)) })),
       ...about((m) => m.held > 0, (m) => (w) => w.material === m, (m, who) => {
         const short = this.toBuy(m, months);
         // An order can wait for a delivery although nothing is short at the end of a month.
@@ -498,6 +505,7 @@ export class Plant {
       }),
     ];
   }
+  private request = (m: Material, qty: number, target: string | null) => `${m.code}  ${m.name}\nQuantity: ${quantity(qty)} ${m.uom}\nNeeded ${by(target)}`;
   toBuy(m: Material, months: number): number {
     const each = this.in(months).flatMap((o) => o.waits.filter((w) => w.kind === "buy" && w.material === m && w.via === o.row.ref).map((w) => w.qty));
     return Math.round(each.reduce((s, q) => s + q, 0) * 100) / 100;
@@ -550,7 +558,7 @@ export class Plant {
     if (!row) return null;
     const key = `buy:${row.code}|${row.uom}`;
     const orders = this.waiting(key, months).map((w) => ({ ...w, qty: round(this.orders.find((o) => o.row.n === w.n)!.waits.filter((x) => x.key === key).reduce((s, x) => s + x.qty, 0)) }));
-    return { request: `${row.code}  ${row.name}\nQuantity: ${quantity(row.qty)} ${row.uom}\nNeeded ${by(row.target)}`, qty: row.qty!, by: row.target, held: MATERIALS.find((m) => m.n === n)!.held, orders };
+    return { request: row.request!, qty: row.qty!, by: row.target, held: MATERIALS.find((m) => m.n === n)!.held, orders };
   }
 
   overview(months: number, revision: number, shown = 10): Overview {

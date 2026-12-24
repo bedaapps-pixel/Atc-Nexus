@@ -12,13 +12,14 @@ Forty late deliveries are a few calls, and one material can need more than one a
 `backend/planning/buying.py`; the name of the file and of the address stay. It counts with `answers` of T052. The quantities are the ones `engine/advice.py` gives Material Explorer: nothing is worked out twice. The words of the message are made here, so that the page and the Excel file say the same.
 
 ## Calls
-`GET /api/buying?revision=&months=` → `{actions, counts, calls}`.
-- `actions`: one row for each action on one receipt line, one for each code and unit to purchase, one for each hold to review, one for each difference to verify: `{key, action, n, code, uom, name, qty, orders, first, supplier, supplierKey, country, origin, po, transfer, row, open, due, usable, target, daysEarlier, days, still, passed, hold, check}`.
+`GET /api/buying?revision=&months=` → `{actions, counts, materials, calls}`.
+- `actions`: one row for each action on one receipt line, one for each code and unit to purchase, one for each hold to review, one for each difference to verify: `{key, action, n, code, uom, name, qty, orders, first, supplier, supplierKey, country, origin, po, transfer, row, open, due, usable, target, daysEarlier, days, still, passed, request, hold, check}`. `request`: the text to hand over, of a purchase only (added with T062).
 - `action`: `purchase`, `expedite`, `late`, `hold` or `verify`. What an action does not know is null.
 - `open` is the whole line, `qty` the part that orders need. `first` is “needed by”: the first affected start. `target`: the day to ask for; null for a purchase or an expedite: as soon as possible; always null for a late one, since no day is promised (p14). `daysEarlier` = `due` − `target`; `days`: days overdue.
 - `supplier` is “Unassigned” for a purchase, null for a hold and for totals to verify. `origin`: `local`, `import`, `unknown` (R031).
 - `hold`: `{held, adds, month, short, relief, rest}`: the month that ends lowest, the deficit at its end, relief = the smaller of deficit and what a release adds, what stays missing. `check`: `{deliveries, stockReport, difference, orders, receipts}`.
 - `counts`: for each action and for `all`, `{rows, pairs}`. A pair is a code in a unit; Overview counts pairs (T056).
+- `materials`: each code and unit that has a row, `{n, code, uom, name, orders, first}`: the orders it affects, each once, the most first, then the earliest need (R035; added with T063). `orders` is null where a fault hides them.
 - `calls`: one entry for each supplier with a late delivery or one to expedite: late lines, the oldest, more than 60 days late, to expedite, orders that wait, orders its answer would free, the mark of T057. Most late lines first, then the oldest (R036).
 
 `GET /api/buying/supplier?key=&revision=&months=` → `{message, deliveries: […], orders: […]}`: each delivery with transfer, row, open and needed quantity, the day it was due, the day it can be used, the day to ask for, days earlier or days overdue, and the orders it goes to with the quantity of each.

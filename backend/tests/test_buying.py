@@ -179,6 +179,7 @@ def test_p41_p19_two_action_lines_of_one_purchase_order_with_all_they_say(c):
         "days": None,
         "still": False,
         "passed": False,
+        "request": None,
         "hold": None,
         "check": None,
     }
@@ -906,7 +907,7 @@ def test_t055_with_nothing_to_do_every_list_is_empty(c):
     use([order("MO/1", day(5), 5)], [stock(5)])
     said = get(c)
     assert set(said.pop("counts")) == {"purchase", "expedite", "late", "hold", "verify", "all"} and counted(c) == {}
-    assert said == {"actions": [], "calls": []}
+    assert said == {"actions": [], "materials": [], "calls": []}
 
 
 def test_t055_a_name_with_signs_is_a_name_and_nothing_else(c):
@@ -926,6 +927,41 @@ def test_t055_a_quantity_is_written_as_the_page_writes_it(q, text):
 
 
 # ------------------------------------------------------------ many made-up plans
+
+
+def test_t063_the_materials_by_the_orders_they_affect_each_order_once_r035(c):
+    """One order waits for two actions of A: it counts once. C is needed before B. D is late and nobody asks for it."""
+    use(
+        [
+            order("MO/1", day(5), line(9, "A"), line(5, "C")),
+            order("MO/2", day(6), line(5, "A")),
+            order("MO/3", day(8), line(5, "B")),
+        ],
+        [stock(0, code=x) for x in "ABCD"],
+        [receipt(3, NOV, "A"), receipt(4, day(9), "A"), receipt(2, NOV, "D")],
+    )
+    said = get(c)
+    assert [(x["code"], x["orders"], x["first"]) for x in said["materials"]] == [
+        ("A", 2, "2026-12-05"), ("C", 1, "2026-12-05"), ("B", 1, "2026-12-08"), ("D", 0, None),
+    ]  # fmt: skip
+    of_a = {x["action"]: x["orders"] for x in said["actions"] if x["code"] == "A"}
+    assert set(of_a) == {"purchase", "expedite", "late"} and sum(of_a.values()) > 2
+    assert said["materials"][3]["n"] is None and said["materials"][3]["name"]
+
+
+def test_t063_whom_a_material_with_a_fault_affects_is_not_known(c):
+    use([order("MO/1", day(5), 5)], [stock(None)], [receipt(3, NOV)])
+    (x,) = get(c)["materials"]
+    assert (x["orders"], x["first"]) == (None, None)
+
+
+def test_t062_the_request_stands_at_each_purchase_as_in_its_panel(c, clock):
+    use([order("MO/1", day(5), 5)], [stock(0)])
+    for today, by_ in ((CUTOFF, "by 4 Dec 2026"), (day(20), "as soon as possible")):
+        clock(today)
+        (row,) = rows_of(c)
+        assert row["request"] == f"RM-01  Name of RM-01\nQuantity: 5 KG\nNeeded {by_}"
+        assert row["request"] == get(c, f"/material/{row['n']}")["request"]
 
 
 def the_rows_are_those_of_materials(said, says, waits, batch, months, inside):
@@ -967,6 +1003,12 @@ def the_rows_are_those_of_materials(said, says, waits, batch, months, inside):
             assert (x["qty"] or 0) <= x["open"] and (x["qty"] is None or bool(x["qty"]) == bool(x["orders"]))
             assert x["action"] == "late" or x["qty"] > 0
         assert x["target"] is None or CUTOFF.isoformat() <= x["target"] < x["first"]
+    # By Material: the same materials, with who waits for each as on Materials.
+    affects = {(x.code, x.uom): (x.waiting, x.first) for x in store.lines(batch.pk, months) if not x.fault}
+    assert {(x["code"], x["uom"]) for x in said["materials"]} == {(x["code"], x["uom"]) for x in rows}
+    for x in said["materials"]:
+        if x["orders"]:
+            assert (x["orders"], date.fromisoformat(x["first"])) == affects[x["code"], x["uom"]]
     for action, n in said["counts"].items():
         some = [x for x in rows if action in ("all", x["action"])]
         assert n == {"rows": len(some), "pairs": len({(x["code"], x["uom"]) for x in some})}
