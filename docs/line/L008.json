@@ -4,5 +4,34 @@
   "way": "short",
   "fault": "none",
   "opened": "2026-12-24T19:31:59.301Z",
-  "log": []
+  "log": [
+    {
+      "at": "2026-12-24T19:31:59.638Z",
+      "do": "start",
+      "station": 6,
+      "why": "Whoever types a category into the search finds nothing today, though its path stands with every material (book, page 17)."
+    },
+    {
+      "at": "2026-12-24T19:32:12.207Z",
+      "do": "pass",
+      "station": 6,
+      "note": "search.ts reads the path of the category too, and a slash as a space; the search with Ctrl and K puts first what has the words in its own code or name. Types, lint and hadi-check clean, 89 page tests of 89, one of them new."
+    },
+    {
+      "at": "2026-12-24T19:32:12.404Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T19:34:06.574Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Fresh copy with made-up files: 12 browser tests of 12. Walked by hand at 1440 with paths of categories put in by the browser: raw material/ins finds the same five rows with and without spaces, in the list and with Ctrl and K."
+    },
+    {
+      "at": "2026-12-24T19:34:07.349Z",
+      "do": "start",
+      "station": 8
+    }
+  ]
 }
