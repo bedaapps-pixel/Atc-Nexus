@@ -72,6 +72,25 @@
       "note": "Two readers who did not put it in, each with trials of their own: the three files are those of 0.17.0 unaltered, and 0.16.0 holds the change for the owner. What the documents and the decision said of going back, of taking the gates out and of who releases was put right after them; the last wording was not read by a third",
       "sheet": 3,
       "mark": "5c3bc7cecfa1"
+    },
+    {
+      "at": "2026-12-24T11:46:35.588Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.17.1 is out and repairs both faults found here in 0.17.0"
+    },
+    {
+      "at": "2026-12-24T11:46:35.719Z",
+      "do": "withdraw",
+      "id": "L002-D3",
+      "why": "It speaks of 0.17.0, and 0.17.1 goes in"
+    },
+    {
+      "at": "2026-12-24T11:46:35.796Z",
+      "do": "decide",
+      "id": "L002-D4",
+      "kind": "permission",
+      "what": "hadi-gate from Hadi 0.17.1 in the place of 0.16.0: its three files under .github. Looser: the check lets the code go back to an earlier commit of main with no review and no yes, also where that takes back a permission, an agreed rule or a deletion the owner had said yes to, and also while the tests did not run, when it is said what is broken. The data does not go back. A rule that is only proposed can be written anew with no yes. Stricter: any other merge is refused while calculation-and-server, pages or whole did not run on it; the plan of large work needs the owner's own yes; asks and pages need better proof. Whose yes counts, and what the check may do on GitHub, stay as they are"
     }
   ]
 }
