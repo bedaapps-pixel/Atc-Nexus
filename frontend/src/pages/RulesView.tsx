@@ -45,6 +45,7 @@ function Read({ of }: { of: Rules }) {
             { label: "Materials that count", value: `The categories ${all(of.materialRoots)}, with all that stands below them` },
             { label: "How much", value: "The real quantity of each component, as the order has it" },
             { label: "Who gets it first", value: "The order with the earlier start. On the same day, the lower order number" },
+            { label: "An order without a start", value: "Takes no material and is a data issue, until the files have its start" },
           ]}
         />
       </Section>
@@ -72,7 +73,7 @@ function Read({ of }: { of: Rules }) {
           ]}
         />
       </Section>
-      <Words title="The state of an order" note="An order takes the first of these that is true." of={Object.values(STATE)} as={Status} />
+      <Words title="The state of an order" note="The first of these that one of its materials has, its own or of a part that is made for it." of={Object.values(STATE)} as={Status} />
       <Words title="The state of one material in an order" of={(Object.keys(LINE_MEANS) as (keyof typeof LINE)[]).map((k) => ({ ...LINE[k], means: LINE_MEANS[k] }))} as={Status} />
       <Words title="The state of a material" of={[...GROUPS.map(({ label, means, of: [first] }) => ({ label, means, tone: CONDITION[first!].tone })), CONDITION.excluded]} as={Status} />
       <Words title="What to do about a material" of={Object.values(TO_DO)} as={Badge} />

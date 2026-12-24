@@ -22,13 +22,13 @@ for (const { name, of } of SCREENS)
         await expect(page.getByRole("heading", { name: "What to do about an order" })).toBeAttached({ timeout: 20_000 });
         if (process.env.PICTURES) await page.locator(".nx-rules").evaluate((e) => (e.scrollTop = 0)).then(() => page.screenshot({ path: `${process.env.PICTURES}/rules-${name}-${theme}.png` }));
         await page.getByRole("heading", { name: "What to do about an order" }).scrollIntoViewIfNeeded();
-        await expect(page.getByText("It was due by today and is not in stock yet.")).toBeAttached();
+        await expect(page.getByText("It was due by today, and the files do not have it in stock yet.")).toBeAttached();
       });
   });
 
 test("the last line can be reached with the wheel and with the keyboard", async ({ page }) => {
   await page.goto("/settings/rules");
-  const last = page.getByText("It was due by today and is not in stock yet.");
+  const last = page.getByText("It was due by today, and the files do not have it in stock yet.");
   await expect(last).toBeAttached({ timeout: 20_000 });
   await page.mouse.move(700, 500);
   await page.mouse.wheel(0, 20_000);

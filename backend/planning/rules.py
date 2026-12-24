@@ -18,10 +18,14 @@ from .web import call
 @call("GET")
 def fixed(request):
     today = timezone.localdate()
-    early = date(today.year, 12, rules.DEFERRAL_DAY - 1)
-    late = early + timedelta(days=1)
-    # Both for an order that starts in January: one on the first, where the end of the month before counts, one later.
-    starts = (date(today.year + 1, 1, 1), date(today.year + 1, 1, 5))
+    late = date(today.year, 12, rules.DEFERRAL_DAY)
+    early = late - timedelta(days=1)
+    # Early in a month, on its first day, and at its end, where the day before the start would be too late.
+    starts = (
+        date(today.year + 1, 1, 5),
+        date(today.year + 1, 1, 1),
+        date(today.year, 12, min(31, rules.DEFERRAL_DAY + 3)),
+    )
     return {
         "version": steps.RULES,
         "orderStates": sorted(rules.OPEN_STATES),

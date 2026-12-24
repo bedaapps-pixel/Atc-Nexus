@@ -7,8 +7,8 @@ export const FIXED = (version: number) => `These rules are fixed. Nobody can cha
 
 /** Of one material of one order. */
 export const LINE_MEANS: Record<LineStatus, string> = {
-  data: "Something about it is missing or does not agree, or only a late delivery without a new date covers it.",
-  short: "Neither stock nor a delivery covers all of it.",
+  data: "Something about it is missing or does not agree, or it is covered only with a late delivery that has no new date.",
+  short: "Part of it is covered by neither stock nor a delivery.",
   late: "A delivery covers it, and can be used only after the order starts.",
   covered: "A delivery covers it and can be used by the start.",
   ready: "Usable stock covers it.",
@@ -19,6 +19,6 @@ export const TODO_MEANS: Record<keyof typeof TODO, string> = {
   hold: "Stock on quality hold could cover what is missing. Ask before you buy.",
   buy: "No stock and no open delivery covers it.",
   confirm: "The day of the delivery has passed. Ask the supplier when it comes.",
-  advance: "The delivery can be used only after the start. Ask for a day before it.",
-  come: "It was due by today and is not in stock yet.",
+  advance: "The delivery can be used only after the start. Nexus says which day to ask for, and it can be earlier than the day before the start.",
+  come: "It was due by today, and the files do not have it in stock yet.",
 };

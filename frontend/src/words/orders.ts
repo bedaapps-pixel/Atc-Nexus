@@ -10,7 +10,7 @@ export const UNCONFIRMED_SHORT = "Delivery date unconfirmed";
 
 /** The five states of page 12, and “No material lines”. `none`: what an empty view of it says. */
 export const STATE: Record<State, { label: string; tone: Tone; means: string; none: string }> = {
-  data: { label: DATA_ISSUE, tone: "unknown", means: "Something is unknown, or the order counts on a late delivery without a confirmed date.", none: "No order has a data issue" },
+  data: { label: DATA_ISSUE, tone: "unknown", means: "Something is unknown, or a material is covered only with a late delivery that has no confirmed date.", none: "No order has a data issue" },
   short: { label: "Uncovered Shortage", tone: "danger", means: "Something is covered by neither stock nor an open delivery.", none: "No order has an uncovered shortage" },
   late: { label: "Late Material", tone: "warning", means: "Everything has a date, some of it after the start.", none: "No order waits for late material" },
   covered: { label: "Covered by Incoming", tone: "info", means: "What is not in stock arrives in time.", none: "No order is covered by incoming deliveries" },

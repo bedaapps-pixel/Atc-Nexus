@@ -2,7 +2,7 @@
  * Procurement (T062, T063) in a browser, switched on and with the made-up answers of src/made.
  */
 import { expect, type Page } from "@playwright/test";
-import { inside, PHONE, readable, SCREENS, test } from "./made";
+import { BAR, inside, PHONE, readable, SCREENS, test } from "./made";
 
 test.use({ menu: "open" });
 
@@ -76,11 +76,12 @@ for (const { name, of } of SCREENS)
     });
   });
 
-for (const [width, height] of [[1440, 900], [1280, 800]] as const)
+for (const [width, height] of [[1440, 900], [1280, 800], [1280 - BAR, 800]] as const)
   test(`at ${width} with the menu open every column is in sight`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, "/procurement");
     await expect(page.getByRole("navigation").getByRole("link", { name: "Procurement" })).toBeVisible();
+    expect((await page.getByRole("navigation").first().boundingBox())!.width).toBeGreaterThan(150);
     const seen = await box(page).evaluate((e) => {
       const { left, right } = e.getBoundingClientRect();
       return [...e.querySelectorAll("thead th")].filter((h) => { const r = h.getBoundingClientRect(); return r.left >= left - 1 && r.right <= right + 1; }).map((h) => h.textContent);

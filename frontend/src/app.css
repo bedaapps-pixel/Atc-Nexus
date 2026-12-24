@@ -213,6 +213,10 @@ body {
 .nx-close {
   max-inline-size: 560px;
 }
+/* Three columns that nobody hides, moves or filters. Under a thumb the button for it cut their heads. */
+.nx-close .hd-th-menu {
+  display: none;
+}
 @media (max-width: 640px) {
   /* Beside the day of the files: over the whole width it would take a row of the list. */
   .hd-pagebar-actions .nx-excel {
@@ -368,7 +372,7 @@ body {
 /* Drawn as blocks, and its roles are said in the page: so a browser leaves out the work for rows that are out of sight. */
 .nx-groups {
   display: block;
-  min-inline-size: 1044px;
+  min-inline-size: 1024px; /* beside the open menu on 1280, less a scroll bar of Windows */
 }
 .nx-groups :is(thead, tbody) {
   display: block;

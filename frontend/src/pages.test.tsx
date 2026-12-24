@@ -80,6 +80,11 @@ describe("quantity", () => {
 });
 
 it("keeps to a look that can be read", () => expect(lookFaults(look)).toEqual([]));
+it("stands in the letters of the computer, as page 18 of the book asks", async () => {
+  open("/materials");
+  await screen.findByRole("navigation");
+  expect(document.querySelector<HTMLElement>(".hd-root")!.style.getPropertyValue("--hd-font-latin")).toMatch(/^system-ui/);
+});
 
 it("asks who it is first", async () => {
   answers["/api/me"] = [200, { csrf: "t", user: null }];
