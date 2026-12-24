@@ -69,21 +69,22 @@ def test_p41_p14_the_example_of_page_41():
     batch = publish(c)
     d = look(c, "P/MO/00002")
     n = Order.objects.get(batch=batch, ref="P/MO/00002").n
-    assert set(d) == {"revision", "order", "step", "todo", "lines", "parts", "partOf", "note"}
+    assert set(d) == {"revision", "order", "todo", "lines", "noStart", "parts", "partOf", "note"}
     # What the list says of it is what the panel says of it.
     row = listed(c)["P/MO/00002"]
     assert d["order"] == {k: v for k, v in row.items() if k not in ("parentN", "held", "note")} and row["n"] == n
-    assert (d["step"], d["parts"], d["partOf"], d["note"], d["revision"]) == ("late", [], None, None, 1)
+    assert (d["noStart"], d["parts"], d["partOf"], d["note"], d["revision"]) == ([], [], None, None, 1)
     assert d["lines"] == [
         {
             "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 7, "stock": 2, "overdue": 0,
-            "dated": 5, "late": 5, "missing": 0, "last": "2026-12-07", "noDay": False, "check": None,
+            "dated": 5, "late": 5, "missing": 0, "last": "2026-12-07", "noDay": False,
+            "holds": True, "check": None,
         }
     ]  # fmt: skip
     assert d["todo"] == [
         {
             "key": VENDOR, "kind": "advance", "material": "RM-01", "name": "Test wire", "qty": qty, "uom": "KG",
-            "held": 2, "by": "2026-12-04", "supplier": "Test Vendor",
+            "held": 2, "by": "2026-12-04", "come": False, "supplier": "Test Vendor",
             "delivery": {
                 "transfer": "TEST/IN/01", "po": "PO-01", "row": row_, "due": "2026-12-06", "usable": "2026-12-07",
             },
@@ -92,7 +93,7 @@ def test_p41_p14_the_example_of_page_41():
         for qty, row_ in ((4, 2), (1, 3))
     ]  # fmt: skip
     ready = look(c, "P/PCON/00001")
-    assert (ready["step"], ready["todo"], ready["order"]["ready"]) == ("ready", [], "2026-12-01")
+    assert (ready["order"]["status"], ready["todo"], ready["order"]["ready"]) == ("ready", [], "2026-12-01")
 
 
 def test_t054_every_component_adds_up_page_16(today):
@@ -132,7 +133,7 @@ def test_c8_c33_the_cable_of_page_15_to_the_digit(today):
     a = look(c, "P/MO/1")
     assert shares(a) == [("RM-01", 100497.25, 23616.84, 71000, 5880.41, 5880.41, 0)]
     assert [of(t, "kind", "qty") for t in a["todo"]] == [("confirm", 71000), ("advance", 5880.41)]
-    assert a["step"] == "confirm" and a["order"]["ready"] is None
+    assert of(a["order"], "status", "unconfirmed", "why", "ready") == ("data", True, "date_unconfirmed", None)
     b = look(c, "P/MO/2")
     assert shares(b) == [("RM-01", 15135, 0, 0, 1160.47, 0, 13974.53)]
 
@@ -169,7 +170,7 @@ def test_a8_c4_nothing_is_made_up_and_each_fault_says_cause_file_row_and_what_to
         assert of(line, *SHARES, "last", "noDay") == (5, *[None] * 6, True)
         assert of(line["check"], "cause", "file", "row", "deliveries", "stockReport") == (why, file, row, None, None)
         assert todo["check"] == line["check"] and of(todo, "kind", "qty", "by", "held") == ("check", None, None, None)
-        assert of(d["order"], "step", "why", "ready", "lateDays") == ("check", why, None, None)
+        assert of(d["order"], "status", "why", "ready", "lateDays") == ("data", why, None, None)
         assert line["check"]["next"].endswith("then upload the files again.")
     assert "in KG" in look(c, "P/MO/2")["lines"][0]["check"]["next"]
     d = look(c, "P/MO/4")
@@ -188,17 +189,17 @@ def test_a40_zero_is_zero_five_is_five_and_what_is_not_known_is_empty():
     ]
     d = one(dict(orders=lines, **stocks(Z=9, F=9, U=9)), put=publish_before)
     assert shares(d) == [
+        ("U", None, None, None, None, None, None),  # it holds the order
         ("Z", 0, 0, 0, 0, 0, 0),
         ("F", 0, 0, 0, 0, 0, 0),
         ("F", 5, 5, 0, 0, 0, 0),
-        ("U", None, None, None, None, None, None),
         ("U", 1, 1, 0, 0, 0, 0),
     ]
-    assert [line["noDay"] for line in d["lines"]] == [False, False, False, True, False]
+    assert [of(line, "noDay", "holds") for line in d["lines"]] == [(True, True)] + [(False, False)] * 4
     [todo] = d["todo"]
     assert of(todo, "kind", "material", "name", "qty") == ("check", "U", "Test wire", None)
     assert of(todo["check"], "cause", "file", "row", "ref") == ("no_quantity", "orders", 5, "P/MO/1")
-    assert d["lines"][3]["check"] == todo["check"] and "lacks its quantity." in todo["check"]["next"]
+    assert d["lines"][0]["check"] == todo["check"] and "lacks its quantity." in todo["check"]["next"]
 
 
 def test_t054_every_component_that_cannot_be_read_is_named_with_all_it_lacks():
@@ -265,9 +266,35 @@ def test_a46_a_shortage_that_is_known_stays_in_sight_under_a_fault():
     lines = [order_row("P/MO/1", day(3), 5), order_row(None, None, 5, code="RM-02")]
     d = one(dict(orders=lines, receipts=[receipt_row("IN/1", day(9), 1, code="ELSE")], stock=[
         stock_row("RM-01", 0), stock_row("ELSE", 1, 1)], hold=[stock_row("ELSE", 0)]))  # fmt: skip
-    assert of(d["order"], "step", "status", "why") == ("check", "data", "no_stock")
-    assert shares(d) == [("RM-01", 5, 0, 0, 0, 0, 5), ("RM-02", 5, None, None, None, None, None)]
+    assert of(d["order"], "status", "why") == ("data", "no_stock")
+    assert shares(d) == [("RM-02", 5, None, None, None, None, None), ("RM-01", 5, 0, 0, 0, 0, 5)]
+    assert all(line["holds"] for line in d["lines"])
     assert [of(t, "kind", "material", "qty") for t in d["todo"]] == [("check", "RM-02", None), ("buy", "RM-01", 5)]
+
+
+def test_r021_an_order_without_a_start_says_so_and_shows_no_half_of_its_components():
+    """Its lines without a category or a code are known from what was found in the files, the others are not kept: the
+    first alone would look like all it asks for. The same in the panel of the order it is a part of."""
+    own = [order_row(None, None, 5, code="OWN", category=None), order_row(None, None, 2, code=None)]
+    lines = [
+        order_row("P/MO/1", day(9), 1, **ASKS_FOR_PART),
+        order_row(None, None, 1),
+        order_row("P/MO/2", None, 4, code="CU", source="P/MO/1", **PART),
+        *own,
+        order_row("P/MO/3", None, 4, code="CU"),
+        *own,
+    ]
+    c = person()
+    publish(c, fixture(orders=lines, **stocks(RM_01=1, CU=0, OWN=9)))
+    for ref in ("P/MO/2", "P/MO/3"):
+        d = look(c, ref)
+        assert (d["lines"], d["noStart"]) == ([], [ref])
+        assert of(d["order"], "status", "why", "start", "ready") == ("data", "no_start", None, None)
+        assert [t["check"]["cause"] for t in d["todo"]] == ["no_start"]
+    top = look(c, "P/MO/1")
+    assert [of(line, "code", "via", "holds") for line in top["lines"]] == [("RM-01", "", False)]
+    assert (top["noStart"], top["order"]["why"]) == (["P/MO/2"], "no_start")
+    assert [of(t["check"], "cause", "ref") for t in top["todo"]] == [("no_start", "P/MO/2")]
 
 
 # ------------------------------------------------------------ the components
@@ -287,7 +314,7 @@ def test_c44_c8_the_components_own_code_and_quantity_stand_and_not_those_of_the_
         "Components/Quantity To Consume": 7, "Components/Quantity": 9,
     }  # fmt: skip
     d = one(dict(orders=[line], **stocks(X=200)))
-    assert shares(d) == [("X", 200, 200, 0, 0, 0, 0)] and d["step"] == "ready"
+    assert shares(d) == [("X", 200, 200, 0, 0, 0, 0)] and d["order"]["status"] == "ready"
 
 
 def test_a7_p12_the_day_it_can_start_is_the_one_of_its_last_material():
@@ -295,7 +322,10 @@ def test_a7_p12_the_day_it_can_start_is_the_one_of_its_last_material():
     lots = [receipt_row("IN/1", day(4), 5, code="RM-02")]
     d = one(dict(orders=lines, receipts=lots, **stocks(RM_01=5, RM_02=(0, 5))))
     assert of(d["order"], "ready", "lateDays", "why") == ("2026-12-05", 2, "")
-    assert [of(line, "last", "noDay") for line in d["lines"]] == [(None, False), ("2026-12-05", False)]
+    assert [of(line, "code", "last", "noDay", "holds") for line in d["lines"]] == [
+        ("RM-02", "2026-12-05", False, True),
+        ("RM-01", None, False, False),
+    ]
 
 
 def test_p12_without_a_day_it_says_which_component_has_none():
@@ -330,6 +360,21 @@ def test_r012_the_day_to_arrive_by_is_measured_from_the_day_it_is_read(today):
         assert {t["by"] for t in look(c, "P/MO/00002")["todo"]} == {by}
 
 
+def test_p14_a_delivery_whose_day_has_come_since_the_files_is_not_to_be_brought_forward(today):
+    """Files of the 1st, a delivery of the 3rd for a Start of the 2nd and one of the 9th for the same. Read on the 2nd
+    both are to come as soon as possible. From the 3rd on the first was due: has it left, and when does it arrive?"""
+    lines = [order_row("P/MO/1", day(2), 5, code="SOON"), order_row(None, None, 5, code="LATER")]
+    lots = [receipt_row("IN/1", day(3), 5, code="SOON"), receipt_row("IN/2", day(9), 5, code="LATER")]
+    c = person()
+    publish(c, fixture(orders=lines, receipts=lots, **stocks(SOON=(0, 5), LATER=(0, 5))))
+    for now, came in ((day(2), False), (day(3), True), (day(5), True)):
+        today(now)
+        assert [of(t, "kind", "material", "by", "come", "days") for t in look(c, "P/MO/1")["todo"]] == [
+            ("advance", "SOON", None, came, None),
+            ("advance", "LATER", None, False, None),
+        ]
+
+
 # ------------------------------------------------------------ the parts
 
 
@@ -345,13 +390,13 @@ def test_a38_c30_p13_the_copper_of_a_part_stands_under_the_order_above_and_names
     top, part = look(c, "P/MO/1"), look(c, "P/MO/2")
     # The frame itself is no material: only the wire and the copper are there, each once.
     assert [of(line, "code", "via", "need", "missing") for line in top["lines"]] == [
+        ("CU", "P/MO/2", 5, 5),  # what holds it stands first, wherever it is
         ("RM-01", "", 1, 0),
-        ("CU", "P/MO/2", 5, 5),
     ]
     assert [of(line, "code", "via") for line in part["lines"]] == [("CU", "")]
     n = {o: d["order"]["n"] for o, d in (("P/MO/1", top), ("P/MO/2", part))}
-    assert top["parts"] == [{"n": n["P/MO/2"], "ref": "P/MO/2", "step": "buy"}] and top["partOf"] is None
-    assert part["partOf"] == {"n": n["P/MO/1"], "ref": "P/MO/1", "step": "buy"} and part["parts"] == []
+    assert top["parts"] == [{"n": n["P/MO/2"], "ref": "P/MO/2", "status": "short"}] and top["partOf"] is None
+    assert part["partOf"] == {"n": n["P/MO/1"], "ref": "P/MO/1", "status": "short"} and part["parts"] == []
     # By the Start of the part: that is when the copper is needed.
     assert [of(t, "kind", "qty", "by") for t in top["todo"]] == [("buy", 5, "2026-12-01")]
 
@@ -397,7 +442,7 @@ def test_t054_an_order_without_a_material_says_whether_it_asks_for_zero():
     rows = listed(c)
     for ref in ("P/MO/1", "P/MO/2"):
         d = look(c, ref)
-        assert (d["step"], d["todo"], d["order"]["why"]) == ("none", [], rows[ref]["why"])
+        assert (d["order"]["status"], d["todo"], d["order"]["why"]) == ("none", [], rows[ref]["why"])
     assert rows["P/MO/1"]["why"] != rows["P/MO/2"]["why"]
 
 
@@ -423,7 +468,7 @@ def test_r021_r022_a_fault_of_a_part_names_that_part():
     [todo] = look(c, "P/MO/1")["todo"]
     assert of(todo["check"], "cause", "file", "row", "ref") == ("no_components", "orders", 3, "P/MO/2")
     d = look(c, "P/MO/3")
-    assert of(d["order"], "step", "ready", "lateDays") == ("late", "2026-12-09", 4)
+    assert of(d["order"], "status", "ready", "lateDays") == ("late", "2026-12-09", 4)
     [todo] = d["todo"]
     assert todo["kind"] == "start" and of(todo["check"], "cause", "row", "ref") == ("start", 5, "P/MO/4")
     assert todo["check"]["next"].startswith("P/MO/4 starts after P/MO/3, the order it is made for.")
@@ -454,6 +499,7 @@ def test_r029_more_than_60_days_late_asks_whether_it_is_still_coming(days, still
     d = one(dict(orders=[order_row("P/MO/1", day(5), 5)], receipts=lots, **stocks(RM_01=(0, 5))))
     [todo] = d["todo"]
     assert of(todo, "kind", "days", "still", "by") == ("confirm", days, still, "2026-12-04")
+    assert todo["come"] is False  # late by the files already: its days say so
     assert todo["delivery"] == {
         "transfer": "IN/1", "po": "PO-01", "row": 2, "due": due.isoformat(), "usable": None,
     }  # fmt: skip
@@ -469,12 +515,25 @@ def test_t054_what_one_answer_settles_stands_together():
     lots.append(lot(4, day(9, 11), "D", "North"))
     d = one(dict(orders=lines, receipts=lots, **stocks(A=(0, 5), B=(0, 5), C=(0, 5), D=(0, 5), E=0)))
     assert [of(t, "supplier", "kind", "material") for t in d["todo"]] == [
-        ("", "buy", "E"),
         ("South", "confirm", "B"),
         ("North", "confirm", "D"),  # the one that is late for longer first
         ("North", "confirm", "C"),
         ("North", "advance", "A"),
+        ("", "buy", "E"),  # an uncovered line is less severe than a delivery without a day (p12)
     ]
+    assert [(line["code"], line["holds"]) for line in d["lines"]] == [(x, True) for x in "BCDEA"]
+
+
+def test_p12_a_line_stands_by_the_most_severe_thing_that_holds_it():
+    """The first hangs on a late delivery and has another that comes too late, the second on a late one alone."""
+    lines = [order_row("P/MO/1", day(5), 5, code="TWO"), order_row(None, None, 5, code="ONE")]
+    lots = [
+        receipt_row("IN/1", day(20, 11), 2, code="TWO"),
+        receipt_row("IN/2", day(9), 3, code="TWO"),
+        receipt_row("IN/3", day(20, 11), 5, code="ONE"),
+    ]
+    d = one(dict(orders=lines, receipts=lots, **stocks(TWO=(0, 5), ONE=(0, 5))))
+    assert [of(line, "code", "overdue", "late") for line in d["lines"]] == [("TWO", 2, 3), ("ONE", 5, 0)]
 
 
 def test_p18_the_panel_says_all_that_stands_in_the_row_and_the_reason():
@@ -523,7 +582,19 @@ def test_t054_c4_every_order_of_sixty_made_up_plans_is_what_the_calculation_says
                     parts = (x.from_stock, x.from_overdue, x.from_dated, x.late, x.uncovered)
                     want.append((m.code, "" if o is r.order else o.ref, x.qty, *(parts if not m.fault else [None] * 5)))
             read = [line for line in d["lines"] if line["need"] is not None]
-            assert [of(line, "code", "via", *SHARES) for line in read] == want, seed
+            assert Counter(of(line, "code", "via", *SHARES) for line in read) == Counter(want), seed
+            # What holds it stands first, and the rest as in the file, those of its parts after its own.
+            holds = [line["holds"] for line in d["lines"]]
+            assert holds == sorted(holds, reverse=True)
+            rest = [of(line, "code", "via", *SHARES) for line in d["lines"] if not line["holds"]]
+            left = iter(want)
+            assert all(line in left for line in rest), seed
+            about = {id(w.need.component) for w in held[r.order.row] if w.need}
+            unread = sum(line["need"] is None for line in d["lines"])
+            assert sum(holds) == len(about) + unread
+            head = rows[r.order.ref]
+            assert d["order"] == {k: v for k, v in head.items() if k not in ("parentN", "held", "note")}, seed
+            assert [t["key"] for t in d["todo"]][:1] == [w["key"] for w in head["held"]][:1]
             for line in read:
                 if line["stock"] is not None:
                     assert line["need"] == line["stock"] + line["overdue"] + line["dated"] + line["missing"]
@@ -540,11 +611,17 @@ def test_t054_c4_every_order_of_sixty_made_up_plans_is_what_the_calculation_says
             why = any(line["noDay"] for line in d["lines"]) or any(
                 t["check"] and t["check"]["cause"] in ("no_start", "no_components") for t in d["todo"]
             )
-            assert (d["order"]["ready"] is None) == (why or d["step"] == "none"), (seed, r.order.ref)
-            seen[f"step {d['step']}"] += 1
+            assert (d["order"]["ready"] is None) == (why or d["order"]["status"] == "none"), (seed, r.order.ref)
+            # Of an order without a Start nothing is said but that, here and where it is a part (R021).
+            unknown = [o for o in family if o.components and not o.start]
+            assert d["noStart"] == [o.ref for o in unknown]
+            assert not {o.ref for o in unknown} & {line["via"] or r.order.ref for line in d["lines"]}, seed
+            seen[f"state {d['order']['status']}"] += 1
+            seen["no start"] += bool(unknown)
     causes = {"no_start", "no_components", "no_quantity", "no_unit", "no_code", "start", "no_stock", "incoming_differs"}
-    assert {x for x in seen if x[:4] != "step"} == causes | {"buy", "confirm", "advance"}, seen
-    assert len([x for x in seen if x[:4] == "step"]) == 7
+    assert seen["no start"]
+    assert {x for x in seen if x[:5] != "state"} == causes | {"buy", "confirm", "advance", "no start"}, seen
+    assert len([x for x in seen if x[:5] == "state"]) == 6
 
 
 # ------------------------------------------------------------ what is refused

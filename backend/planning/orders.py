@@ -4,19 +4,22 @@ reads what was worked out with the plan and works out nothing again (R014, R015,
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date
 from typing import Any
 
+from django.db.models import OuterRef, Subquery
+
+from engine.model import SEVERITY, Status
 from engine.rules import months_from, rank
-from engine.steps import Kind, Step, still_needed
+from engine.steps import Kind, still_needed
 
 from . import notes, steps
 from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
 from .store import number
 from .web import call, months_of, with_steps
 
-# What holds an order, in the order of the steps (R020): the first one is what the row says to do.
+# What holds an order with lines that are equally severe: what is to be put right first, then what is to be bought.
 TURN = {kind.value: i for i, kind in enumerate((Kind.CHECK, Kind.BUY, Kind.CONFIRM, Kind.ADVANCE, Kind.START))}
 # A component that could not be read has no need. That it is there is said by what was found in the file.
 UNREAD = ("no_category", "no_code", "no_quantity", "no_unit")
@@ -26,12 +29,15 @@ UNREAD = ("no_category", "no_code", "no_quantity", "no_unit")
 def orders(request):
     site = with_steps(request.GET.get("revision"))
     months = months_of(request)
-    rows = order_rows(site.active, months, request.GET.get("material", "").strip())
-    count = Counter(r["step"] for r in rows)
+    material = request.GET.get("material", "").strip()
+    rows = order_rows(site.active, months, material)
+    count = Counter(r["status"] for r in rows)
     return {
         "revision": site.revision,
         "months": months_from(site.active.cutoff, months),
-        "steps": {step.value: count[step] for step in Step},
+        "states": {state.value: count[state] for state in Status},
+        "unconfirmed": sum(r["unconfirmed"] for r in rows),
+        "notSearched": _not_searched(site.active, months, rows) if material else 0,
         "rows": rows,
     }
 
@@ -45,24 +51,24 @@ def order_rows(batch: Batch, months: int, material: str = "") -> list[dict[str, 
     if material:
         found = found.filter(n__in=asking(batch, material))
     found = sorted(found, key=lambda o: (o.start or date.max, rank(o.ref) or (0, 0), o.ref))
-    held = _held(batch)
+    held = _held(batch, [o.n for o in found])
     parents = dict(Part.objects.filter(batch=batch).values_list("child_n", "parent_n"))
     reasons = notes.standing(Note.Kind.REASON, Order.objects.filter(batch=batch).values("ref"))
-    zero = asks_for_zero(batch, {o.n for o in found if o.step == Step.NONE})
+    zero = asks_for_zero(batch, {o.n for o in found if o.status == Status.NONE})
     return [
-        head(o, batch.cutoff, next((w["key"] for w in held.get(o.n, ())), ""), zero)
+        head(o, batch.cutoff, waits := held.get(o.n, []), zero)
         | {
             "parentN": parents.get(o.n),
-            "held": held.get(o.n, []),
+            "held": waits,
             "note": notes.shown(reasons[o.ref]) if o.ref in reasons else None,
         }
         for o in found
     ]
 
 
-def head(o: Order, cutoff: date, first: str, zero: Collection[int]) -> dict[str, Any]:
-    """What the list and the panel both say of an order. What is not known is empty (R014). `first`: the key of the
-    first thing that holds it. `zero`: the orders that ask for 0 of what they need."""
+def head(o: Order, cutoff: date, held: Sequence[Mapping[str, Any]], zero: Collection[int]) -> dict[str, Any]:
+    """What the list and the panel both say of an order. What is not known is empty (R014). `held`: what holds it, in
+    turn, with its `kind` and its `key`. `zero`: the orders that ask for 0 of what they need."""
     return {
         "n": o.n,
         "ref": o.ref,
@@ -78,40 +84,62 @@ def head(o: Order, cutoff: date, first: str, zero: Collection[int]) -> dict[str,
         "uom": o.uom,
         "state": o.state,
         "soLine": o.so_line,
-        "step": o.step,
         "status": o.status,
-        "why": _why(o, first, zero),
+        # Inside Data Issue: it waits for the new date of a late delivery (C24, p17), alone or beside a fault.
+        "unconfirmed": o.status == Status.DATA and any(w["kind"] == Kind.CONFIRM for w in held),
+        "why": _why(o, held, zero),
         "ready": o.ready,
         "lateDays": o.late_days,
         "alone": o.alone,
     }
 
 
-def _why(o: Order, first: str, zero: Collection[int]) -> str:
-    """Why there is no day on which it can start, or no step: the first fault in the files, or what has no day."""
-    if o.step == Step.NONE:
+def _why(o: Order, held: Sequence[Mapping[str, Any]], zero: Collection[int]) -> str:
+    """Why there is no day on which it can start: what holds it first, a fault in the files by its name. Empty where
+    there is a day."""
+    if o.status == Status.NONE:
         return "zero" if o.n in zero else "no_material"
-    if o.step == Step.CHECK:
-        return cause(first)
-    return {Step.BUY: "uncovered", Step.CONFIRM: "date_unconfirmed"}.get(o.step, "")
+    if o.status not in (Status.DATA, Status.SHORT):
+        return ""
+    return cause(held[0]["key"]) or ("date_unconfirmed" if o.status == Status.DATA else "uncovered")
 
 
 def cause(key: str) -> str:
-    """The fault in the key of who has to put it right: `data:no_start:P/MO/1`."""
-    return key.split(":", 2)[1]
+    """The fault in the key of who has to put it right, `data:no_start:P/MO/1`. Empty for every other key."""
+    what, _, rest = key.partition(":")
+    return rest.partition(":")[0] if what == "data" else ""
 
 
-def _held(batch: Batch) -> dict[int, list[dict[str, Any]]]:
+def turn(kind: str, line: str | None, n: int) -> tuple[int, int, int]:
+    """What holds an order most stands first: by the state of the line it is about (p12), so that the first thing is
+    always one that gives the order its state. `line`: that state, none for what is about a whole order. `n`: of the
+    wait."""
+    if kind == Kind.START:
+        state = Status.LATE
+    elif kind == Kind.CHECK and line != Status.SHORT:  # figures that differ can stand at a line that is in time
+        state = Status.DATA
+    else:
+        state = line
+    return SEVERITY[state], TURN[kind], n
+
+
+def _held(batch: Batch, orders: Collection[int]) -> dict[int, list[dict[str, Any]]]:
     """By order: one entry for each thing it waits for. Who answers for more than one has one key."""
     materials = {m.n: m for m in Material.objects.filter(batch=batch).only("code", "name", "uom")}
     receipts = {r.n: r for r in Receipt.objects.filter(batch=batch).only("scheduled", "overdue")}
     out: dict[int, list[dict[str, Any]]] = defaultdict(list)
-    for w in sorted(Wait.objects.filter(batch=batch), key=lambda w: (TURN[w.kind], w.n)):
+    line = Need.objects.filter(batch=batch, n=OuterRef("need_n")).values("status")
+    waits = Wait.objects.filter(batch=batch, order_n__in=orders).annotate(line=Subquery(line))
+    rows = waits.values_list(
+        "order_n", "n", "kind", "key", "material_n", "receipt_n", "supplier", "qty", "line", named=True
+    )
+    for w in sorted(rows, key=lambda w: turn(w.kind, w.line, w.n)):
         m, r = materials.get(w.material_n), receipts.get(w.receipt_n)
         out[w.order_n].append(
             {
                 "key": w.key,
                 "kind": w.kind,
+                "cause": cause(w.key),
                 "material": m.code if m else "",
                 "name": m.name if m else "",
                 "supplier": w.supplier,
@@ -134,12 +162,18 @@ def asks_for_zero(batch: Batch, none: Collection[int]) -> set[int]:
 
 def asking(batch: Batch, code: str) -> set[int]:
     """The orders that ask for this code, in whatever unit, and those they make a part for (p18). Blanks at the ends
-    and capitals do not matter."""
+    and capitals do not matter. What an order without a Start asks for is not kept with the plan: `_not_searched`."""
     materials = Material.objects.filter(batch=batch, code__iexact=code).values("n")
     out = set(Need.objects.filter(batch=batch, material_n__in=materials, qty__gt=0).values_list("order_n", flat=True))
     unread = Finding.objects.filter(batch=batch, kind__in=UNREAD, code__iexact=code).values("ref")
-    out |= set(Order.objects.filter(batch=batch, ref__in=unread).values_list("n", flat=True))
+    out |= set(Order.objects.filter(batch=batch, ref__in=unread, start__isnull=False).values_list("n", flat=True))
     return above(out, Part.objects.filter(batch=batch).values_list("parent_n", "child_n"))
+
+
+def _not_searched(batch: Batch, months: int, rows: Iterable[Mapping[str, Any]]) -> int:
+    """How many orders of the period have components that nobody looked at, because they have no Start."""
+    unknown = steps.in_period(batch, months).filter(start=None, reasons__contains=["no_start"])
+    return len(set(unknown.values_list("n", flat=True)) - {r["n"] for r in rows})
 
 
 def above(orders: Iterable[int], pairs: Iterable[tuple[int, int]]) -> set[int]:

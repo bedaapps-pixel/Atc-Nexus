@@ -1,9 +1,7 @@
-/** What the page Orders and the panel of an order ask for (T053, T054, T057). */
+/** What MO Readiness and the panel of an order ask for (T053, T054, T057; p12, p18). */
 import { ApiError, download, forget, get, once, query, read, send } from "./call";
 
-/** The one thing an order waits for next (R020). */
-export type Step = "ready" | "buy" | "confirm" | "late" | "way" | "check" | "none";
-/** The state of page 12 of the specification. It stands beside the step. */
+/** The five states of page 12 in their order, the most severe first, and `none`: no material lines. */
 export type State = "data" | "short" | "late" | "covered" | "ready" | "none";
 /** What is asked of whoever has to answer. `start`: a part starts after the order it is made for. */
 export type Kind = "check" | "start" | "buy" | "confirm" | "advance";
@@ -13,6 +11,8 @@ export interface Held {
   /** Who has to answer: `supplier:…`, `po:…`, `transfer:…`, `buy:code|unit` or `data:fault:…`. */
   key: string;
   kind: Kind;
+  /** What is wrong in the files, with `check` and `start`. Else empty. */
+  cause: Fault | "start" | "";
   /** The code. Empty: it is about the order itself, or about a part made for it. */
   material: string;
   name: string;
@@ -70,9 +70,10 @@ export interface OrderHead {
   soLine: string;
   /** Where the SEC item comes from. */
   secFrom: "direct" | "sales_line" | "ambiguous" | "unassigned";
-  step: Step;
   status: State;
-  /** Why there is no day on which it can start. Empty: `ready` has one. */
+  /** Of a Data Issue: it waits for the new date of a late delivery, alone or beside a fault (C24, p17). */
+  unconfirmed: boolean;
+  /** Why there is no day on which it can start: what holds it first. Empty: `ready` has one. */
   why: Why | "";
   /** The day it can start. None: nobody can promise one. */
   ready: string | null;
@@ -84,7 +85,7 @@ export interface OrderHead {
 export interface OrderRow extends OrderHead {
   /** The order it makes a part for. That one can be outside the period, and then has no row. */
   parentN: number | null;
-  /** What the step says stands first. */
+  /** The most severe first: what gives the order its state (p12). Empty: nothing holds it. */
   held: Held[];
   note: Note | null;
 }
@@ -92,7 +93,16 @@ export interface Orders {
   revision: number;
   /** The first day of each month of the period. */
   months: string[];
-  steps: Record<Step, number>;
+  /** How many of the rows are in each state, in the order of the book. Together all of them. */
+  states: Record<State, number>;
+  /** How many of the Data Issues wait for a confirmed date. */
+  unconfirmed: number;
+  /**
+   * With a search by component: the orders of the period without a Start that are not among the rows. What they ask for
+   * is not kept with the plan, so nobody looked at it, nor for the orders they are made for. Without one it is 0.
+   */
+  notSearched: number;
+  /** The earliest Start first, then by number; without a Start last (R004). */
   rows: OrderRow[];
 }
 
@@ -108,6 +118,11 @@ export interface Todo {
   held: number | null;
   /** The last day it may arrive on. None with `buy`, `confirm` and `advance`: it has passed, so as soon as possible. */
   by: string | null;
+  /**
+   * With `advance`: the day of the delivery came between the files and today, so there is nothing to bring forward. It
+   * was due by today: has it left, and when does it arrive? `by` is none then.
+   */
+  come: boolean;
   supplier: string;
   /** `usable` is none for one that is late. */
   delivery: { transfer: string; po: string; row: number; due: string | null; usable: string | null } | null;
@@ -149,19 +164,24 @@ export interface OrderLine {
   last: string | null;
   /** Nobody can say when all of it is there, so the order has no day either. */
   noDay: boolean;
+  /** It is among what holds the order: such lines stand first. The others are for “Show all materials” (p18). */
+  holds: boolean;
   check: Check | null;
 }
 export interface Named {
   n: number;
   ref: string;
-  step: Step;
+  status: State;
 }
 export interface OrderDetail {
   revision: number;
   order: OrderHead;
-  step: Step;
+  /** What holds the order most stands first. */
   todo: Todo[];
+  /** First those that hold it, the most severe first, then the others: its own before those of its parts. */
   lines: OrderLine[];
+  /** The order itself or parts of it that have no Start: what they ask for is not known here, so `lines` has none of it. */
+  noStart: string[];
   /** Every order below it, on every level. */
   parts: Named[];
   partOf: Named | null;

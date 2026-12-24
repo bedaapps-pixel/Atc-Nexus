@@ -14,19 +14,20 @@ from django.db.models import Q
 from django.utils import timezone
 
 from engine.advice import freed
-from engine.model import Fault
+from engine.model import Fault, Status
 from engine.rules import ask_for
-from engine.steps import Kind, Step, still_coming
+from engine.steps import Kind, still_coming
 from engine.workbooks import ORDERS
 
 from . import notes
 from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
-from .orders import TURN, UNREAD, asks_for_zero, cause, head
+from .orders import UNREAD, asks_for_zero, cause, head, turn
 from .store import number
 from .web import Stop, call, with_steps
 
 DIFFER = "incoming_differs"
 AGAIN = "then upload the files again."
+LAST = (9,)  # the turn of a line that holds nothing
 # What to do in Odoo about a fault (A011). `ref` is the order it stands at, `above` the one that it is made for, `uom`
 # the unit the orders ask in, `found` what was found in the file.
 NEXT = {
@@ -65,9 +66,15 @@ class Read:
     needs: list[Need]
     materials: dict[int, Material]
     receipts: dict[int, Receipt]
+    turns: dict[int, tuple[int, int, int]] = field(init=False)  # by the `n` of a wait, which stand in this order
     found: dict[tuple[str, str], Finding] = field(default_factory=dict)  # faults of a material, by kind and code
     # By the row of the component: what it lacks. It cannot be read, so it is no need.
     unread: dict[int, list[Finding]] = field(default_factory=lambda: defaultdict(list))
+
+    def __post_init__(self) -> None:
+        lines = {need.n: need.status for need in self.needs}
+        self.turns = {w.n: turn(w.kind, lines.get(w.need_n), w.n) for w in self.waits}
+        self.waits.sort(key=lambda w: self.turns[w.n])
 
 
 def order_detail(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
@@ -75,14 +82,14 @@ def order_detail(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
     if x is None:
         return None
     o, above = x.order, x.above.get(n)
-    zero = asks_for_zero(batch, {n} if o.step == Step.NONE else set())
-    first = min(x.waits, key=lambda w: (TURN[w.kind], w.n), default=None)
+    zero = asks_for_zero(batch, {n} if o.status == Status.NONE else set())
     note = notes.standing(Note.Kind.REASON, [o.ref]).get(o.ref)
     return {
-        "order": head(o, batch.cutoff, first.key if first else "", zero),
-        "step": o.step,
+        "order": head(o, batch.cutoff, [{"key": w.key, "kind": w.kind} for w in x.waits], zero),
         "todo": _todo(x, today),
         "lines": _lines(x),
+        # The order itself or parts of it: what they ask for is not kept with the plan, so no line of them is there.
+        "noStart": [m.ref for m in x.family if _no_start(m)],
         "parts": [_named(p) for p in x.family[1:]],
         "partOf": _named(above) if above else None,
         "note": notes.shown(note) if note else None,
@@ -90,7 +97,13 @@ def order_detail(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
 
 
 def _named(o: Order) -> dict[str, Any]:
-    return {"n": o.n, "ref": o.ref, "step": o.step}
+    return {"n": o.n, "ref": o.ref, "status": o.status}
+
+
+def _no_start(o: Order) -> bool:
+    """It has components, and nobody knows when they are needed. The lines that cannot be read are known all the same,
+    and alone they would look like all it asks for."""
+    return o.start is None and "no_start" in o.reasons
 
 
 # ------------------------------------------------------------------ reading
@@ -120,7 +133,7 @@ def _read(batch: Batch, n: int) -> Read | None:
         {m.n: m for m in Material.objects.filter(batch=batch, n__in=asked).defer("months")},
         {r.n: r for r in Receipt.objects.filter(batch=batch, n__in={w.receipt_n for w in waits if w.receipt_n})},
     )
-    codes, refs = {m.code for m in out.materials.values()}, [o.ref for o in out.family]
+    codes, refs = {m.code for m in out.materials.values()}, [o.ref for o in out.family if not _no_start(o)]
     of_materials = Q(kind__in=[*Fault, DIFFER], code__in=codes)
     for f in Finding.objects.filter(of_materials | Q(kind__in=UNREAD, ref__in=refs), batch=batch).order_by("n"):
         if f.kind in UNREAD:
@@ -142,11 +155,17 @@ def _below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
 
 
 def _lines(x: Read) -> list[dict[str, Any]]:
-    """The order's own first, then those of its parts orders, each in the order of the file. Two equal lines of one
-    order are two lines (A13)."""
+    """First what holds the order, in turn (p18). Then the rest: the order's own, then those of its parts orders, each
+    in the order of the file. Two equal lines of one order are two lines (A13)."""
+    holds: dict[int, tuple[int, int, int]] = {}
+    for w in x.waits:
+        if w.need_n:
+            holds.setdefault(w.need_n, x.turns[w.n])  # the most severe of a line comes first
+    unread = {w.via_n: x.turns[w.n] for w in x.waits if cause(w.key) == "line_unread"}
     to_check = {w.need_n: cause(w.key) for w in x.waits if w.kind == Kind.CHECK and w.need_n}
-    by_order: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
-    ref = {o.n: o.ref for o in x.family}
+    place = {o.n: i for i, o in enumerate(x.family)}
+    ref, at = {o.n: o.ref for o in x.family}, {o.ref: o.n for o in x.family}
+    out: list[tuple[tuple, dict[str, Any]]] = []
     for need in x.needs:
         m = x.materials[need.material_n]
         why = to_check.get(need.n)
@@ -166,9 +185,10 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             "last": need.last_usable,
             # Nobody can say when all of it is there, so the order has no day either (p12).
             "noDay": bool(why or need.from_overdue > 0 or need.uncovered > 0),
+            "holds": need.n in holds,
             "check": _check_material(x, why, m) if why else None,
         }
-        by_order[ref[need.order_n]].append((need.n, line))
+        out.append(((holds.get(need.n, LAST), place[need.order_n], need.n), line))
     for row, lacks in x.unread.items():
         line = {
             "code": lacks[0].code,
@@ -177,10 +197,12 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             "via": _via(x, lacks[0].ref),
             **dict.fromkeys(("need", "stock", "overdue", "dated", "late", "missing", "last")),
             "noDay": True,
+            "holds": True,
             "check": _check_unread(lacks),
         }
-        by_order[lacks[0].ref].append((row, line))
-    return [line for o in x.family for _, line in sorted(by_order[o.ref], key=lambda pair: pair[0])]
+        o = at[lacks[0].ref]
+        out.append(((unread[o], place[o], row), line))
+    return [line for _, line in sorted(out, key=lambda pair: pair[0])]
 
 
 def _via(x: Read, ref: str) -> str:
@@ -223,18 +245,20 @@ def _check_unread(lacks: Collection[Finding]) -> dict[str, Any]:
 
 
 def _todo(x: Read, today: date) -> list[dict[str, Any]]:
-    """One entry for each thing to ask, and those that one answer settles stand together: first what the step says."""
+    """One entry for each thing to ask, first what holds the order most. Those that one answer settles
+    stand together."""
     same: dict[tuple, list[Wait]] = defaultdict(list)
     for w in x.waits:
         same[w.key, w.kind, w.material_n, w.receipt_n].append(w)
-    turn: dict[str, tuple[int, int]] = {}
-    for (key, kind, *_), waits in same.items():
-        turn[key] = min(turn.get(key, (9, 0)), (TURN[kind], waits[0].n))
+    first: dict[str, tuple[int, int, int]] = {}  # the waits stand in turn, so a key begins with its first
+    for w in x.waits:
+        first.setdefault(w.key, x.turns[w.n])
     out = []
     for (key, kind, *_), waits in same.items():
+        severity, kind_turn, n = x.turns[waits[0].n]
         for entry in _asks(x, waits, today):
             due = entry["delivery"] and entry["delivery"]["due"]
-            out.append(((turn[key], TURN[kind], due or date.min, waits[0].n), {"key": key, "kind": kind} | entry))
+            out.append(((first[key], severity, kind_turn, due or date.min, n), {"key": key, "kind": kind} | entry))
     return [entry for _, entry in sorted(out, key=lambda pair: pair[0])]
 
 
@@ -251,6 +275,8 @@ def _asks(x: Read, waits: list[Wait], today: date) -> list[dict[str, Any]]:
         "held": number(freed(m.on_hand, m.opening)) if m else None,
         # The last day it may arrive on; empty when that has passed: as soon as possible.
         "by": None,
+        # Too late to bring it forward: its day has come since the files were made. Has it left, when does it arrive?
+        "come": w.kind == Kind.ADVANCE and r.scheduled <= today,
         "supplier": w.supplier,
         "delivery": r and {"transfer": r.ref, "po": r.po, "row": r.n, "due": r.scheduled, "usable": r.usable},
         "days": (x.batch.cutoff - r.scheduled).days if r and r.overdue else None,

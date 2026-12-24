@@ -1,48 +1,45 @@
-/** The words of an order: its steps, what holds it, its state of page 12, and why it did not start. */
-import type { Cause, Kind, OrderRow, Reason, State, Step, Why } from "../api/orders";
+/** The words of an order: its state of page 12, what holds it, and why it did not start. */
+import type { Cause, Kind, OrderRow, Reason, State, Why } from "../api/orders";
 import { FAULT, FINDING, type Tone } from "../words";
 
 /** Wherever an order or a delivery hangs on a late delivery without a new date (C24). */
 export const UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed";
 
-/** `label` in a sentence or a cell, `means` at the foot of its view and where the mouse rests. */
-export const STEP: Record<Step, { label: string; tone: Tone; means: string; none: string }> = {
-  ready: { label: "Ready", tone: "success", means: "All its material is in usable stock, also for the parts that are made for it.", none: "No order is ready" },
-  buy: { label: "To buy", tone: "danger", means: "Something it needs is covered by neither stock nor an open delivery.", none: "Nothing has to be bought for an order" },
-  confirm: { label: "Date unconfirmed", tone: "warning", means: `${UNCONFIRMED}: it counts on a late delivery, and the supplier has given no new date.`, none: "No order waits for a new date" },
-  late: { label: "Arrives late", tone: "warning", means: "Everything is on its way, and some of it can be used only after the start.", none: "Nothing arrives late" },
-  way: { label: "On its way", tone: "info", means: "Everything is in stock or arrives in time.", none: "No order waits for a delivery that is in time" },
-  check: { label: "To check", tone: "unknown", means: "Something in the files is missing or does not agree, so nobody can say what it waits for.", none: "No order has to be checked" },
-  none: { label: "No material", tone: "neutral", means: "It asks for no raw material and no consumable.", none: "Every order asks for material" },
+/** The five states of page 12, and “No material lines”. `none`: what an empty view of it says. */
+export const STATE: Record<State, { label: string; tone: Tone; means: string; none: string }> = {
+  data: { label: "Data Issue", tone: "unknown", means: "Something is unknown, or the order counts on a late delivery without a confirmed date.", none: "No order has a data issue" },
+  short: { label: "Uncovered Shortage", tone: "danger", means: "Something is covered by neither stock nor an open delivery.", none: "No order has an uncovered shortage" },
+  late: { label: "Late Material", tone: "warning", means: "Everything has a date, some of it after the start.", none: "No order waits for late material" },
+  covered: { label: "Covered by Incoming", tone: "info", means: "What is not in stock arrives in time.", none: "No order is covered by incoming deliveries" },
+  ready: { label: "Ready Now", tone: "success", means: "Stock covers all of it.", none: "No order is ready" },
+  none: { label: "No material lines", tone: "neutral", means: "It asks for no raw material and no consumable.", none: "Every order asks for material" },
 };
-/** The views of the page, in their order. What is not here stands under All, with a filter by step. */
-export const VIEWS: { id: string; step?: Step; label: string; means: string; none: string }[] = [
-  ...(["ready", "buy", "confirm", "late", "check"] as const).map((step) => ({ id: step, step, label: STEP[step].label, means: STEP[step].means, none: STEP[step].none })),
+/** The views of MO Readiness, in the order of the book (p18). */
+export const VIEWS: { id: State | "all"; label: string; means: string; none: string }[] = [
   { id: "all", label: "All", means: "Every open order of the period, the earliest start first.", none: "No order is open" },
+  ...(["data", "short", "late", "covered", "ready", "none"] as const).map((id) => ({ id, label: STATE[id].label, means: STATE[id].means, none: STATE[id].none })),
 ];
-
-/** The five states of page 12, and “No material lines”: the chart of Today and the filter of Orders. */
-export const STATE: Record<State, { label: string; tone: Tone; means: string }> = {
-  data: { label: "Data Issue", tone: "unknown", means: "Something is unknown, or the order counts on a late delivery without a confirmed date" },
-  short: { label: "Uncovered Shortage", tone: "danger", means: "Something is covered by neither stock nor an open delivery" },
-  late: { label: "Late Material", tone: "warning", means: "Everything has a date, some of it after the start" },
-  covered: { label: "Covered by Incoming", tone: "info", means: "What is not in stock arrives in time" },
-  ready: { label: "Ready Now", tone: "success", means: "Stock covers all of it" },
-  none: { label: "No material lines", tone: "neutral", means: "It asks for no raw material and no consumable" },
-};
 
 /**
  * What to do about it. One name on the button of a row, in the panel and in the Excel file. The server never says
- * `hold`: a page puts it before a `buy` whose `held` is more than 0.
+ * `hold` and `come` as a kind: a page puts the first before a `buy` whose `held` is more than 0, and the second in
+ * place of an `advance` with `come`.
  */
-export const TODO: Record<Kind | "hold", { label: string; tone: Tone }> = {
+export const TODO: Record<Kind | "hold" | "come", { label: string; tone: Tone }> = {
   check: { label: "Put right in Odoo", tone: "unknown" },
   start: { label: "Set the starts right", tone: "warning" },
   hold: { label: "Ask quality", tone: "neutral" },
   buy: { label: "Buy", tone: "danger" },
   confirm: { label: "Ask for a new date", tone: "warning" },
   advance: { label: "Ask for an earlier day", tone: "info" },
+  come: { label: "Ask when it arrives", tone: "warning" },
 };
+/** Under `come`, in place of the day it may arrive on. */
+export const COME = "It was due by today. Has it left, and when does it arrive?";
+/** In place of the components of an order without a Start, or beside those of the others: `noStart` of the panel. */
+export const NO_START = (refs: string[]) => `${refs.join(", ")} ${refs.length === 1 ? "has" : "have"} no Start, so what ${refs.length === 1 ? "it asks" : "they ask"} for is not known here.`;
+/** Beside what a search by component found: `notSearched` of the list. */
+export const NOT_SEARCHED = (n: number) => `${n} ${n === 1 ? "order has" : "orders have"} no Start, so ${n === 1 ? "its" : "their"} components were not searched.`;
 /** Under the name of what holds it, where no supplier stands. */
 export const HELD: Record<"buy" | "start" | "unnamed", string> = {
   buy: "Not ordered",
@@ -67,7 +64,7 @@ export const WHY: Record<Why | Cause, { says: string; means: string }> = {
   same_rank: { says: "Two orders with the same turn", means: FAULT.same_rank! },
   no_rank: { says: "Order number that cannot be read", means: FAULT.no_rank! },
   start: { says: "The part starts after the order", means: "The two starts do not fit, so no delivery can free the order." },
-  no_material: { says: "No raw material and no consumable", means: STEP.none.means },
+  no_material: { says: "No raw material and no consumable", means: STATE.none.means },
   zero: { says: "Asks for 0 of its material", means: "Its raw material and consumables stand in the file with a quantity of 0." },
   uncovered: { says: "Not covered", means: "No day can be given before everything is ordered." },
   date_unconfirmed: { says: UNCONFIRMED, means: "No day can be given before the supplier names one." },
@@ -102,5 +99,6 @@ export const NOT_STARTED: Record<Reason, string> = {
 };
 
 export const ALONE = { label: "One thing holds it", means: "One answer, and it can start" };
-export const LATE_COUNTED = { label: "Counts on a late delivery", means: UNCONFIRMED };
+/** Inside Data Issue: the filter and the mark of those that wait for a confirmed date (p17). */
+export const WAITS_FOR_DATE = { label: UNCONFIRMED, means: "It counts on a late delivery, and the supplier has given no new date." };
 export const PART_OF = "part of another";

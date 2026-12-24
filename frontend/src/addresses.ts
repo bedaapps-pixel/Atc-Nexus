@@ -1,22 +1,19 @@
 /** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
-import type { Step, State } from "./api/orders";
+import type { State } from "./api/orders";
 import { isOn, type Switch } from "./switches";
 import type { START } from "./words/orders";
 
 export interface OrdersAt {
-  /** `ready` when it is left out, else a name of `VIEWS` in words/orders. */
-  view?: "ready" | "buy" | "confirm" | "late" | "check" | "all";
+  /** `all` when it is left out, else a name of `VIEWS` in words/orders: a state of page 12. */
+  view?: State | "all";
   months?: number;
   q?: string;
-  /** Under All: one step, and the state of page 12. */
-  step?: Step;
-  state?: State;
   start?: keyof typeof START;
   /** The `key` of an answer, and only those it frees. */
   held?: string;
   alone?: boolean;
-  /** Only those that count on a late delivery. */
-  late?: boolean;
+  /** Inside Data Issue: only those that wait for a confirmed date. */
+  unconfirmed?: boolean;
   /** `-`: the orders without a product group. */
   group?: string;
   /** A component, asked of the server. */

@@ -88,7 +88,7 @@ describe("what is switched on", () => {
     expect(router.state.location.pathname).toBe("/today");
     expect(await menu()).toEqual(["Materials", "Data", "Today", "Orders", "Buying"]);
   });
-  it.each([["/today", "What to do first"], ["/orders?view=buy", "Orders"], ["/buying", "Buying"], ["/buying?view=buy", "Buying"], ["/buying?view=hold", "Buying"]])("opens %s", async (at, name) => {
+  it.each([["/today", "What to do first"], ["/orders?view=short", "Orders"], ["/buying", "Buying"], ["/buying?view=buy", "Buying"], ["/buying?view=hold", "Buying"]])("opens %s", async (at, name) => {
     switchOn("all");
     open(at);
     expect(await screen.findByRole("table", { name: new RegExp(name) })).toBeTruthy();
@@ -160,7 +160,7 @@ describe("a list in every state", () => {
   });
   it("shows one row, and none", async () => {
     serve("one");
-    open("/orders?view=confirm");
+    open("/orders?view=data");
     await waitFor(() => expect(drawn()).toHaveLength(1));
   });
   it("writes the rows that are shown to Excel, in their order", async () => {
@@ -180,7 +180,7 @@ describe("a list in every state", () => {
     click.mockRestore();
   });
   it("finds the same rows after Back", async () => {
-    const router = open("/orders?view=buy");
+    const router = open("/orders?view=short");
     await waitFor(() => expect(drawn().length).toBeGreaterThan(5));
     await userEvent.click(screen.getByRole("button", { name: /^Order$/ }));
     await userEvent.click(screen.getByRole("button", { name: /^Order$/ })); // the last one first
@@ -193,7 +193,7 @@ describe("a list in every state", () => {
     // Whoever comes by the menu begins anew.
     await router.navigate("/buying");
     await screen.findByRole("table", { name: /Call suppliers/ });
-    await router.navigate("/orders?view=buy");
+    await router.navigate("/orders?view=short");
     await screen.findByRole("table", { name: /Orders/ });
     expect(drawn()).not.toEqual(rows);
   });
@@ -296,10 +296,13 @@ describe("the shared parts", () => {
 
 describe("the made-up plant", () => {
   const plant = new Plant();
-  const { rows, steps } = plant.list(6, 7);
-  it("has every step and every reason of a list", () => {
-    expect(Object.values(steps).every((n) => n > 0)).toBe(true);
-    expect(Object.values(steps).reduce((a, b) => a + b)).toBe(rows.length);
+  const { rows, states, unconfirmed } = plant.list(6, 7);
+  it("has every state and every reason of a list", () => {
+    expect(Object.values(states).every((n) => n > 0)).toBe(true);
+    expect(Object.values(states).reduce((a, b) => a + b)).toBe(rows.length);
+    expect([Object.keys(states), unconfirmed > 0 && unconfirmed < states.data]).toEqual([["data", "short", "late", "covered", "ready", "none"], true]);
+    // Each state can be shown by what holds the order first (p12).
+    for (const r of rows) if (r.held.length) expect(r.status).toBe({ check: "data", confirm: "data", buy: "short", advance: "late", start: "late" }[r.held[0]!.kind]);
     expect(new Set(rows.flatMap((r) => r.held.map((h) => h.kind)))).toEqual(new Set(["check", "start", "buy", "confirm", "advance"]));
     expect(rows.some((r) => !r.start) && rows.some((r) => r.note) && rows.some((r) => r.parentN)).toBe(true);
   });
@@ -311,7 +314,7 @@ describe("the made-up plant", () => {
     for (const c of calls) expect([c.orders, plant.supplier(c.key, 6)!.orders.length]).toEqual([waits(c.key), waits(c.key)]);
     for (const m of buy) expect(m.orders).toBe(waits(`buy:${m.code}|${m.uom}`));
     const today = plant.today(6);
-    expect([today.buy, today.call.suppliers, today.check]).toEqual([buy.length, calls.length, steps.check]);
+    expect([today.buy, today.call.suppliers, today.check]).toEqual([buy.length, calls.length, rows.filter((r) => r.held.some((h) => h.kind === "check")).length]);
     expect(today.readiness.reduce((sum, r) => sum + r.orders, 0)).toBe(rows.length);
   });
 });
