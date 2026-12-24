@@ -126,14 +126,19 @@ class Answer:
     waited: set[int] = field(default_factory=set)  # those of them that orders wait for
 
 
+def in_period(batch: Batch, months: int) -> QuerySet[Order]:
+    """The orders of these months: those that start before their end, and those without a start."""
+    until = next_month(months_from(batch.cutoff, months)[-1])
+    return Order.objects.filter(batch=batch).filter(Q(start=None) | Q(start__lt=until))
+
+
 def answers(batch: Batch, months: int) -> dict[str, Answer]:
-    """By key, for the orders of these months: those that start before their end, and those without a start.
+    """By key, for the orders of these months (`in_period`).
 
     A late delivery has no day, so it is in every period, also when nobody waits for it. A fault in the files is among
     the answers and frees nothing: a page that does not want it leaves out the kinds `check` and `start`.
     """
-    until = next_month(months_from(batch.cutoff, months)[-1])
-    orders = Order.objects.filter(batch=batch).filter(Q(start=None) | Q(start__lt=until)).exclude(held=0)
+    orders = in_period(batch, months).exclude(held=0)
     shown = {n: (start, alone) for n, start, alone in orders.values_list("n", "start", "alone")}
     out: dict[str, Answer] = {}
     for r in Receipt.objects.filter(batch=batch, overdue=True, counted=True).only("n", "supplier", "po", "ref"):
