@@ -18,8 +18,8 @@ New file `backend/planning/buying.py`. It counts with `answers` of T052. The qua
 
 ## Done when
 - “Buy” of a material is the same quantity here and on Materials, for 3, 6 and 12 months.
-- A late delivery that no order waits for is not counted among the calls. It is still shown, under its supplier as “others”, and a supplier who has only such ones stands at the foot of the list (p14, p18). That holds as well for a delivery of a material that no open order asks for at all.
-- The message asks about what is waited for; “ask about the others too” adds the rest.
+- Every late delivery is asked about and counted, also one that no order waits for, or whose material no open order asks for (p14, p18). Those that orders wait for stand first, and a supplier with only the others stands after all who hold an order. “others” are its deliveries that are in time: shown, not asked about.
+- The message asks about every late delivery, first those that orders wait for, and about those to bring forward.
 - Each delivery names its transfer and the row of the file, and the orders it goes to with the quantity of each (p17, p18).
 - Held stock: short at the end of the worst month, what the hold would cover, what stays short; the same figures as “Review hold” on Materials (p14).
 - A quantity that a parts order and its parent both wait for is counted once; the orders are both counted, and it says how many of them wait through a part.
@@ -30,7 +30,7 @@ New file `backend/planning/buying.py`. It counts with `answers` of T052. The qua
 - One code in two units is two materials.
 - Two spellings of one supplier are two suppliers, as in Odoo; nothing is guessed.
 - A material under C43 suspicion has neither “buy” nor “earlier day”, and stands under the data to check with both quantities.
-- Deliveries without a supplier stand under “Supplier not named”, one row for each purchase order, which is also the key of the message mark.
+- Deliveries without a supplier stand under “Supplier not named”, one row for each purchase order (for each transfer where there is none), which is also the key of the message mark.
 - Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
@@ -40,7 +40,7 @@ New file `backend/planning/buying.py`. It counts with `answers` of T052. The qua
 nobody yet
 
 ## Questions
-Change 3 waits for the owner's own yes.
+
 
 ## Built
 

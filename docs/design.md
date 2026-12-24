@@ -101,9 +101,10 @@ Two proposals nobody asked for: “can start after it” with “one thing holds
 | Page and view | Picture |
 |---|---|
 | Today | `docs/shots/plan-2/01-today.png`, phone `docs/shots/plan-2/10-phone-today.png` |
+| Today, Readiness | `docs/shots/plan-2/13-today-readiness.png`, phone `docs/shots/plan-2/14-phone-readiness.png` |
 | Orders, Ready | `docs/shots/plan-2/02-orders-ready.png` |
 | Orders, To buy | `docs/shots/plan-2/03-orders-to-buy.png` |
-| Orders, No new date, with the panel and what if material changed hands | `docs/shots/plan-2/04-order-panel.png`, dark `docs/shots/plan-2/09-dark-orders.png`, phone `docs/shots/plan-2/11-phone-order.png` |
+| Orders, Date unconfirmed, with the panel and what if material changed hands | `docs/shots/plan-2/04-order-panel.png`, dark `docs/shots/plan-2/09-dark-orders.png`, phone `docs/shots/plan-2/11-phone-order.png` |
 | Orders, To check | `docs/shots/plan-2/05-to-check.png` |
 | Materials, with what T072 adds | No drawing: lines in the panel that is there |
 | Orders, Arrives late and All | The same table as To buy; two more columns: can start on, days late |
@@ -113,7 +114,7 @@ Two proposals nobody asked for: “can start after it” with “one thing holds
 
 Measured on the drawings: rows in sight at 1280×720: 9 on Today, 12 on Orders. No page moves sideways at any width; with a panel open at 1440 the table inside does, by 28 to 174 pixels.
 
-The pictures leave out what the tasks add: the view On its way and No material under All, “ask about the others too”, transfer and row, open and needed quantity in the panel of a supplier (T055, T062), the causes of a fault (T061). “Wait for it” counts an order and the order it makes a part for; Materials counts only the one whose component it is. The figure says so when the mouse rests on it.
+The pictures leave out what the tasks add: the view On its way and No material under All, transfer and row, open and needed quantity in the panel of a supplier (T055, T062), the causes of a fault (T061). “Wait for it” counts an order and the order it makes a part for; Materials counts only the one whose component it is. The figure says so when the mouse rests on it.
 
 ## The presses of the three common tasks
 
@@ -129,7 +130,7 @@ The pictures leave out what the tasks add: the view On its way and No material u
 |---|---|
 | Ready | All its material is in usable stock, also that of the parts made for it. It says nothing about machines, people or a part that is not finished |
 | To buy | Something it needs is covered by neither stock nor an open delivery |
-| No new date | It counts on a late delivery, and the supplier has given no new date |
+| Date unconfirmed | Overdue Incoming — Delivery Date Unconfirmed, as C24 has it. It counts on a late delivery, and the supplier has given no new date |
 | Arrives late | Everything is on its way, some of it can be used only after the start |
 | On its way | Everything is in stock or arrives in time |
 | To check | Something in the files is missing or does not agree |

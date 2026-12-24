@@ -194,6 +194,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | 10 | Someone who did not build it | Today, five seconds | Says what to do first and why | |
 | 11 | Planner | Lets a blocked order go; compares two orders | Names the orders that could start; the plan is unchanged after closing | |
 | 12 | A person with Excel on Windows | Opens the three new files | No repair notice, days are days, codes keep their zeros | |
+| 14 | Planner | Today, Readiness: a product group, each bar, the export | Each bar opens as many orders as it says; the rest of the page does not move with the group | |
 | 13 | Planner | Today, material, order, purchase order, and back | Each step as it was left (p24) | |
 
 ## The scenarios for piece 2

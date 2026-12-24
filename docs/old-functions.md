@@ -8,9 +8,9 @@ From its guide, its requirements and its corrections (until commit a4b1f0f). Whe
 | Four steps, the one to begin with marked | T064 |
 | Orders that can start and what holds the others | T064, T060 |
 | Every number opens its list | T056, T064 |
-| Orders with a data issue, split by cause | T060: No new date is a step of its own; the other causes under To check |
+| Orders with a data issue, split by cause | T060: Date unconfirmed is a step of its own; the other causes under To check |
 | Critical materials, late suppliers | T064: one table, by what an answer frees |
-| Chart of readiness by product group | Gone: the numbers on the views say it, the product group is a filter. Told in the decision |
+| Chart of readiness by product group | T056, T064, its export T058 |
 | **MO Readiness** | |
 | Six states, their numbers, filters by state, cause, month, product group | T060 |
 | Search by order, product, sales line, SEC item, component | T053, T060, T066 |

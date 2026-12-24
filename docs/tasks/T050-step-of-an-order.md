@@ -3,7 +3,7 @@ State: planned. After: none. Feature: P021. Rules: R018, R020, R021, R022, R023,
 Release: 1. Book: C1, C2, C11, C23, C24, C30, C39, C43, C45, A7, A11, A12, A18, A30, A32, A38, A46, A50, A52; p12, p13, p14.
 
 ## What
-For each open order one step (to check, to buy, no new date, arrives late, on its way, ready, no material) and the list of what holds it: which component, of which order of its family, and whose answer frees it.
+For each open order one step (to check, to buy, date unconfirmed, arrives late, on its way, ready, no material) and the list of what holds it: which component, of which order of its family, and whose answer frees it.
 
 ## Why now
 Everything on the three pages is counted from this. Until it stands, every page would have an answer of its own.
@@ -12,8 +12,8 @@ Everything on the three pages is counted from this. Until it stands, every page 
 New file `backend/engine/steps.py`, plain Python, no database. It reads the `Plan` that `allocate.plan` gives and changes none of it.
 - `waits(plan)` gives, for each order, its waits: kind (`check`, `start`, `buy`, `confirm`, `advance`), the order whose component it is, the need, the material, the delivery, the supplier, the quantity, and the key of who answers (`data:…`, `buy:…`, `supplier:…`). Deliveries without a supplier are keyed by their purchase order.
 - A line whose state is a fault (R008, R017), and also a line that is late or not covered while the figures of its material differ, gets `check` and neither `buy` nor `advance`, as on Materials. What it takes from an overdue delivery keeps its `confirm` beside it. A line that is covered in time and that R008 does not touch gets nothing (R033).
-- `advance` goes by the Start of the order whose component it is. Whenever the parts order starts after the order it is for, and its material can be used only after the Start of that one, there is a wait `start` as well, beside an `advance` if both hold: put the two days right in Odoo (R022). Its key is `data:start:` with the number of the parts order, and like every fault it frees nothing.
-- `step(…)` takes the first that is true: to check (a `check`; a `start` alone is “arrives late”), to buy, no new date, arrives late, on its way, ready; no material when nothing it asks for counts.
+- `advance` goes by the Start of the order whose component it is. Whenever the parts order starts after the order it is for, and its material is not certain to be there by the Start of that one (usable later, overdue or not covered), there is a wait `start` as well, beside the others: put the two days right in Odoo (R022). Its key is `data:start:` with the number of the parts order, and like every fault it frees nothing.
+- `step(…)` takes the first that is true: to check (a `check`; a `start` alone is “arrives late”), to buy, date unconfirmed, arrives late, on its way, ready; no material when nothing it asks for counts.
 - `alone(…)` is the key of the one answer that everything hangs on, or empty.
 - `engine/readiness.py`: an order whose parts order has no components or no start is a data issue (R021). An order whose last material can be used only after its own Start is late, also when the material belongs to its parts order (R022). `Order.status` stays the state of page 12 beside the new step.
 - 30 and 60 days stand once each in `engine/rules.py`.
@@ -21,7 +21,7 @@ New file `backend/engine/steps.py`, plain Python, no database. It reads the `Pla
 ## Done when
 - The states of page 12 come out as the book has them (A7, A18, A38, A46, A52), beside the step.
 - An order with one component not covered and one on an overdue delivery is “to buy”, and lists both waits.
-- An order that only counts on an overdue delivery is “no new date”; one whose figures differ (C43) stays “to check”.
+- An order that only counts on an overdue delivery is “date unconfirmed”; one whose figures differ (C43) stays “to check”.
 - An order whose parts order has no components is “to check”, and names that parts order.
 - An order of 5 December whose parts order starts on 10 December and gets its last delivery on the 9th is “arrives late” by 4 days, and says that the two starts do not fit. Nothing is to be brought forward, here as on Materials.
 - The same with a delivery usable on the 12th: 7 days late, both waits, and the call to the supplier does not free it.

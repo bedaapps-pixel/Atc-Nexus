@@ -1,5 +1,5 @@
 # T072 · Materials: what the book asks and the page does not say yet
-State: planned. After: T059. Feature: P035. Rules: R004, R007. Batch: 2.
+State: planned. After: T052, T059. Feature: P035. Rules: R004, R007. Batch: 2.
 Release: own. Book: C24, C33, C34, A41, A42; p11, p14, p17, p18, p20.
 
 ## What
@@ -16,6 +16,8 @@ The orders and suppliers of this piece lead into this panel, and it has to say t
 - “Goes to 3 orders” opens the three, each with its quantity; they add up to what the delivery gives (p17).
 - Each delivery names its transfer and the row of the file (p18).
 - The earliest start that is affected stands in the row of a material and in the Excel file (p18, p20).
+- The panel and the Excel file say “Overdue Incoming — Delivery Date Unconfirmed” with the day it was due and the days it is late (C24); no page says “No new date” any more.
+- The sheets of the Excel file are called “Data” and “Report Notes” (p20); its button is green and stands where it stands on every page (p18), unless the repairs of 24 December have done these three already.
 - Every figure that stood there before is the same.
 
 ## Test

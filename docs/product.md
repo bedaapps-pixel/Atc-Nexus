@@ -39,12 +39,12 @@ Planned on 24 December 2026, waits for the owner's yes. Drawings: `design.md`. T
 
 | No. | A person can | For whom | Rules | Done when | State |
 |---|---|---|---|---|---|
-| P021 | See each open order under the one step it waits for | Planner | R020, R021, R022 | Ready, to buy, no new date, arrives late, on its way, to check, no material: each order in exactly one, and the numbers add up to all of them | assumed |
+| P021 | See each open order under the one step it waits for | Planner | R020, R021, R022 | Ready, to buy, date unconfirmed, arrives late, on its way, to check, no material: each order in exactly one, and the numbers add up to all of them | assumed |
 | P022 | Find an order by number, product, sales line, SEC item, component, start, product group, state, what holds it | Planner | R014, R028 | The filters change which rows are seen and no figure in them. Those one answer would free can be shown alone | assumed |
 | P023 | Open an order and read what holds it, what to do and until when, also for the parts made for it | Planner | R012, R023, R029, R030 | Each component adds up: from stock, late, dated, missing. Where no day can be promised it says why | assumed |
 | P024 | See which orders could start if a blocked order let its material go | Planner | R025 | Only a view: the plan before and after is the same | assumed |
 | P025 | Compare: what happens to both orders, and to every other, if one gives material to the other | Planner | R026 | Scenario A43 of the specification, to the digit | assumed |
-| P026 | See whom to call first, what to ask, and copy the message | Planner, purchasing | R023, R024, R027, R029, R031 | First whoever lets the most orders start. The message names each purchase order, quantity and day. A late delivery that no order waits for is still shown, apart | assumed |
+| P026 | See whom to call first, what to ask, and copy the message | Planner, purchasing | R023, R024, R027, R029, R031 | First whoever lets the most orders start. The message names each purchase order, quantity and day. Every late delivery is asked about, those that orders wait for first | assumed |
 | P027 | See what nobody has ordered, how much and by when, and copy the request | Purchasing | R012, R030 | The same quantity as on the Materials page | assumed |
 | P028 | See which stock on quality hold would help orders | Planner | R002, R019 | The hold is asked about before buying, and never counted | assumed |
 | P029 | Say why a ready order has not started, for one or many at once | Whoever may publish | R028, R032 | The reason stays over later uploads. Two people at once lose nothing | assumed |
@@ -53,6 +53,8 @@ Planned on 24 December 2026, waits for the owner's yes. Drawings: `design.md`. T
 | P032 | Go on with the plans that are there | Planner | R020 | Plans published before get their steps by themselves, without a new upload | assumed |
 | P033 | Work with it at the size of the plant | Everyone | | Every page opens in under five seconds with 9,000 orders, on a desk and on a phone, light and dark | assumed |
 | P035 | Read on Materials what the comparison with the specification found missing: older need under its own month, the orders a delivery goes to with their quantities, transfer and row, the first start affected | Planner | R004, R007 | Scenario A42, to the digit; no figure of the page changes | assumed |
+| P036 | See in a chart how many orders are ready and what the others are, by product group, and open the orders of a bar | Everyone | R009, R018 | The five states of page 12 and “no material lines” add up to the open orders of the period; the group changes the chart and its export alone (p17) | agreed, 24 December 2026, as the book has it |
+| P037 | Have files with an earlier day refused, and see the day plainly before publishing | Whoever may publish | none of its own | The same files too; the message says what to do when the day in use is wrong (p5) | agreed, 24 December 2026, as the book has it |
 | P034 | Open Today and know where to begin | Planner | R024, R027, R028 | Someone who did not build it says in five seconds what to do first and why | assumed |
 
 The tasks look after the promises both ways: each line has a task that names it, and T071 holds the whole against them.
