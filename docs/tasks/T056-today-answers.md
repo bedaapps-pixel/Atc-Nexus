@@ -1,43 +1,38 @@
-# T056 · What to do first, from the server
-State: planned. After: T052. Feature: P034, P036. Rules: R020, R024, R027, R028. Batch: 2.
+# T056 · Overview, from the server
+State: planned. After: T052, T055. Feature: P034, P036. Rules: R009, R018, R019, R020, R027, R031, R035, R036. Batch: 2.
 Release: 3. Book: C5, C39, A9, A46; p14, p17 (Overview).
 
 ## What
-The four figures of Today, and the table of answers in the order of how many orders each lets start.
+The cards of Overview, the readiness of the orders for the chart, the critical materials and the overdue suppliers.
 
 ## Why now
 The page asks once and is there.
 
 ## How
-New file `backend/planning/today.py`, from the same `answers` as T055.
+`backend/planning/overview.py`. It has no rule of its own: the orders are those of T053, the actions those of `engine/advice.py`, the suppliers and their late lines those of T055.
 
 ## Calls
-Changed on 24 December 2026, while it was built: only added to, nothing renamed or taken away. New: `held`. Said more exactly: what stands in `about` and `ask`, and the words of `who` and `state`.
-
-The months are `defaultMonths`, and every link of the page carries them. `GET /api/today?revision=` → `{start: {ready, old}, call: {suppliers, deliveries, waited, orders}, buy, check, held, answers: [{key, who, name, about: {materials: [{code, uom, name}], oldest}, ask: {dates, earlier, qty, uom}, soon, later, wait, first}], readiness: [{group, state, orders, unconfirmed}]}`. Refusals as T055.
-- `start`: `ready`, the orders with the step “ready” whose start is the day of the files or before it; `old`, those of them that started more than 30 days before it (R028).
-- `call`: `suppliers`, the rows of `calls` on Buying; `deliveries`, all that are asked about; `waited`, those of them that orders wait for; `orders`, who waits for one of them, each once.
-- `buy`: the rows of `buy` on Buying. `check`: the orders with the step “to check”. `held`: the orders of the period that wait for anything, a fault too; the “153 wait for an answer” of the page.
-- `key` as on Buying. `who`: `supplier` or `buy`; `name`: the supplier as Buying writes it, or the code. The words are made by the page.
-- `about.oldest`: the most days late, or null. `ask`: for a supplier `dates` (late ones) and `earlier`, with `qty` null; for `buy` the quantity and its unit, with 0 and 0.
-- `soon`: who can start after it, within 30 days after the day of the files or before it; `later`: the others who can start after it; `wait`: who waits for it; `first`: the earliest start of those.
-- `state`: `data`, `short`, `late`, `covered`, `ready`, `none` (“No material lines”). A pair of group and state that no order has is left out. An order without a product group stands under an empty `group`, last. `unconfirmed` is 0 for every state but `data`.
+`GET /api/overview?revision=&months=` → `{revision, cutoff, months: {orders, materials}, orders: {all, ready, short, unconfirmed}, pairs: {purchase, expedite, late, hold, verify}, beside, readiness: [{group, state, orders, unconfirmed}], critical: {count, rows: [{n, code, uom, name, actions: [{kind, qty}], orders, first}]}, suppliers: {count, rows: [{key, supplier, country, origin, oldest, lines, orders}]}}`. Six months when `months` is left out. Refusals as T055.
+- `months.materials` is that of the orders; for one month it is that month and the next two (p17).
+- `pairs` counts a code in a unit once for each action. `beside`: late ones that no open order asks for, or whose material has a fault; they are in `late` too.
+- `readiness`: the states of page 12 for each product group, “No material lines” too. A pair that no order has is left out; an order without a group stands under an empty one. `unconfirmed` is 0 for every state but `data`.
+- `critical` and `suppliers` have the first ten rows; `count` says how many there are.
 
 ## Done when
-- The first row is the answer that lets the most orders start that are due within 30 days; equal ones go by how many can start later, then how many wait, then the earliest start. Thirty days are counted from the day of the files.
-- Readiness counts the orders by the states of page 12 for each product group, “No material lines” too; `unconfirmed` says how many of a Data Issue count on a late delivery without a confirmed date. The sum is the number of open orders of the period.
-- An order that waits for two answers is in “wait for it” of both, and in “can start after it” of neither.
-- A fault in the data stands in its own figure and not among the answers: what the order waits for after it is not known.
-- `call` counts every supplier with a late delivery or one to bring forward, the same number as on the view, and says how many of the deliveries orders wait for. `check` counts the orders whose step is “to check”.
-- `answers` holds only those that an order waits for; a supplier with nothing but other late deliveries is in `call` and on Buying.
-- With nothing held the answer is an empty list, not a fault.
+- Each figure is the number of rows that its list shows, in the same months: orders on MO Readiness, pairs in Procurement By Material, lines in Procurement By Supplier.
+- The readiness adds up to the open orders of the period. Orders that wait for a confirmed date stand inside Data Issue (C39).
+- Critical materials: the most affected orders first, each order once, then the earliest need, then the code (R035).
+- Suppliers: the most late receipt lines first, then the oldest (R036); Local, Import or Unknown is said.
+- A material with a fault is no critical material: whom it affects is not known.
+- Nothing in the answer ranks by what an answer would free, and nothing names a step.
+- With nothing held the lists are empty, not a fault.
 - Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
-- `test_t056_…` in the new file `backend/tests/test_today.py`.
+- `test_t056_…` in `backend/tests/test_overview.py` (before 24 December, 19:56: `test_today.py`).
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
+changed on 24 December 2026 to follow the book; to be read again
 
 ## Questions
 None.

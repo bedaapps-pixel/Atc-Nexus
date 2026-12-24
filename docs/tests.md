@@ -23,8 +23,8 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_acceptance.py` | The calculation and the reading of the files | `python -m pytest` in `backend` |
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
 | `backend/tests/test_steps.py`, `test_steps_store.py` | What an order waits for; where that is kept, also for the plans that are there, with two workers and a stop in the middle | the same |
-| `backend/tests/test_buying.py` | Whom to call, what to buy, what quality holds: the figures of the book, and the same as Materials on many made-up plans | the same |
-| `backend/tests/test_today.py` | What to do first and how ready the orders are: the same as Buying, Materials and Orders on many made-up plans | the same |
+| `backend/tests/test_buying.py` | Procurement: each action on each delivery line, what to buy, what quality holds: the figures of the book, and the same as Materials on many made-up plans | the same |
+| `backend/tests/test_today.py` | Overview: the cards, the states, the critical materials and the late suppliers: the same as Procurement, Materials and MO Readiness on many made-up plans | the same |
 | `backend/tests/test_answers.py`, `frontend/src/made/answers.test.ts` | The types and the made-up answers of the pages are those of the server. The first keeps the real answers to one made-up plan, with every step, state, kind and cause, in `frontend/src/made/answers.ts`; `tsc` reads it as the types of `src/api`; the second holds the made-up plant against it. After a wanted change of an answer: `WRITE_ANSWERS=1 python -m pytest tests/test_answers.py` | `python -m pytest` in `backend`, then `npm run check` in `frontend` |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
@@ -195,31 +195,38 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | 1 | Release, on the copy | A published plan on the version of `main`, then this one, then back; on the old one an upload, a publication, a dropped upload, the clean-up; then this one again | Steps there within a minute; before that the pages say so; a waiting preview can be published; the old version works in full; no row without its plan is left | |
 | 2 | Planner, 1280 and 390 | Opens every page of piece 1 with the switches off | Nothing is new, nothing moved | |
 | 3 | Planner, keyboard only | Filters, copies a code, opens and closes a panel | Each has its ring and its name; Escape closes; the place in the list stays | |
-| 4 | Planner | Orders: each view, each filter, 3 and 12 months | The number on the view is the number of rows; a filter changes no figure | |
+| 4 | Planner | MO Readiness: each view, each filter, 3 and 12 months | The views are the five states of page 12 and No material lines, and together they are All. The number on the view is the number of rows; a filter changes no figure; every view stands by start, then number. No page names a step | |
 | 5 | Planner and a second one | Both write a reason to the same order; one writes to 12 at once | The second sees the first one's; “12 orders” is said before; nothing half written | |
-| 6 | Planner | Opens an order with a parts order, goes to it and back | Everything that holds it is named, with whose component it is; back returns | |
-| 7 | Planner | Copies the message of a supplier into a mail | Every delivery, right days, no order number and no other supplier | |
+| 6 | Planner | Opens an order with a parts order, goes to it and back; opens one that lacks something and hangs on a late delivery | Everything that holds it is named, with whose component it is; back returns. The second is a Data Issue and names its shortage (A46) | |
+| 7 | Planner | Procurement, By Supplier: copies the message of a supplier into a mail | Every delivery, right days, no order number and no other supplier | |
 | 8 | Someone who only reads | The same pages | Sees all, has no button that writes; the server refuses it as well | |
-| 9 | Purchasing | The first five materials to buy | The quantity on Materials is the same; held stock is asked about first | |
-| 10 | Someone who did not build it | Today, five seconds | Says what to do first and why | |
+| 9 | Purchasing | Procurement, By Material: the first five to buy, one on quality hold, one whose totals differ | The quantity is the same on Material Explorer and Shortage Analysis; the hold says what it would cover and what stays missing; where the totals differ nothing advises to buy | |
+| 10 | Someone who did not build it | Overview, five seconds; then each card | Says what to do first and why. Each card opens exactly what it counts | |
 | 11 | Planner | Lets a blocked order go; compares two orders | Names the orders that could start; the plan is unchanged after closing | |
 | 12 | A person with Excel on Windows | Opens the three new files | No repair notice, days are days, codes keep their zeros | |
-| 14 | Planner | Today, Readiness: a product group, each bar, the export | Each bar opens as many orders as it says; the rest of the page does not move with the group | |
-| 13 | Planner | Today, material, order, purchase order, and back | Each step as it was left (p24) | |
+| 14 | Planner | Overview, the readiness chart: a product group, each bar, the export | Each bar opens as many orders as it says; the rest of the page does not move with the group | |
+| 13 | Planner | Overview, material, order, purchase order, and back | Each page as it was left (p24) | |
+| 15 | Planner, 1440 with the menu open | Material Explorer: moves the list sideways, presses a Demand, an Incoming and a Balance, looks up a material nobody asks for | Code and description stay; the figures of the first three months are whole; the panel adds up to the figure pressed; “Not requested” (p17, A42) | |
+| 16 | Planner | Material Plan of three materials, one with a late delivery and nothing dated | Demand, stock, incoming, gap and closing add up on paper; the late delivery is in sight; open and credited stand apart (p11, p18) | |
+| 17 | Planner | Shortage Analysis: a product group, a SEC item, an action, the file | Fewer rows, the same quantities, and the line “Plant-wide quantities”; each quantity is the one of Procurement; the file has the columns of page 20 | |
+| 18 | Planner | Signs in; goes through the menu | Opens on Overview; the order of the menu; every page has the day of the files and the plan (p17) | |
 
 ## The scenarios for piece 2
 
 | | Task | |
 |---|---|---|
-| A7, A11, A12, A18, A30, A32, A38, A46, A50, A52 | T050 | The state of page 12 has its tests; now also the step and what holds the order |
+| A7, A11, A12, A18, A30, A32, A38, A46, A50, A52 | T050 | The state of page 12 has its tests; now also what holds the order, and who has to answer next (inside, R020) |
 | A43 | T051, T065 | New |
 | C3, C5, A10, I01, I02, I03 | T052 | On what is kept, `test_steps_store.py`: `test_t052_a_new_upload_has_its_steps_page_41_c3`, `test_c5_…`, `test_a10_…`, `test_i01_…`, `test_i02_…`, `test_i03_p5_…` |
 | I02 | T053, T058 | For the new answers and files |
-| A41, A42 | T072 | Shown on Materials |
+| A41, A42 | T072 | Shown on Material Explorer |
+| C32, C33, C34, A42 | T101 | On Material Plan |
+| C5, A9, p18, p20 | T102 | On Shortage Analysis and in its file |
+| C39, C45, A46 on the pages | T053, T054, T060, T061 | The order is a Data Issue, its shortage stays in sight; no answer and no page has a step |
 | A9, A17, A18, A39, A40 | T053 | In the list of orders |
 | A8, A13, A38, A40, A46 | T054 | In one order |
-| A19, A28, A30, A31, A32, A34, A35, A50, A52, A54, page 41 | T055 | In the calls and the list to buy, `test_buying.py`: page 15, 16 and 41 `test_t055_page_…`, C43 and A50 `test_t055_c43_…`, `test_t055_a50_…`, A19 `test_t055_a19_…`, C36 `test_t055_c36_…`, C19 `test_t055_the_day_what_is_to_be_bought_…`, the others begin with their number: `test_a30_a31_c23_c24_c45_…`, `test_a32_…`, `test_a34_a35_c26_c27_…`, `test_a52_…`, `test_c21_c22_a28_…`, `test_c25_…`, `test_c47_a54_…` |
-| C5, C39, A9, A46 | T056 | In the answer of Today, `test_today.py`: `test_c5_many_made_up_plans_agree_…`, `test_t056_c39_…`, `test_a9_…`, `test_a46_…`; page 14 `test_t056_every_late_delivery_…`, page 17 `test_t056_readiness_…` |
+| A19, A28, A30, A31, A32, A34, A35, A50, A52, A54, page 41 | T055 | In Procurement, `test_buying.py`; the names are those from before 24 December, 19:56, and stay where the figure stays: page 15, 16 and 41 `test_t055_page_…`, C43 and A50 `test_t055_c43_…`, `test_t055_a50_…`, A19 `test_t055_a19_…`, C36 `test_t055_c36_…`, C19 `test_t055_the_day_what_is_to_be_bought_…`, the others begin with their number: `test_a30_a31_c23_c24_c45_…`, `test_a32_…`, `test_a34_a35_c26_c27_…`, `test_a52_…`, `test_c21_c22_a28_…`, `test_c25_…`, `test_c47_a54_…` |
+| C5, C39, A9, A46 | T056 | In the answer of Overview, `test_today.py` (names as above); the order of p17 for materials (R035) and suppliers (R036): `test_c5_many_made_up_plans_agree_…`, `test_t056_c39_…`, `test_a9_…`, `test_a46_…`; page 14 `test_t056_every_late_delivery_…`, page 17 `test_t056_readiness_…` |
 | A22, A40, A53, I05 by product, country, supplier | T058 | In the files; the reports of piece 3 again |
 | I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
 | A14, A47, A48, A49, I06, I09 | piece 3 | |
@@ -235,4 +242,4 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | I05 by product, country, supplier; A40, A53 | T089 | The reports |
 | p19, kept views | T088, T090 | Two computers, one name |
 
-A look at a deduction, a change of the list and a publication at the same moment: T083 and T086 hold them against each other. By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with Orders and Buying before and after; one pair taken off and undone; each report opened in Excel by a person.
+A look at a deduction, a change of the list and a publication at the same moment: T083 and T086 hold them against each other. By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with MO Readiness and Procurement before and after; one pair taken off and undone; each report opened in Excel by a person.

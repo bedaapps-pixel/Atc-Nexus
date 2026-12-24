@@ -1,30 +1,46 @@
-# T072 · Materials: what the book asks and the page does not say yet
-State: planned. After: T052, T059. Feature: P035. Rules: R004, R007. Batch: 2.
-Release: own. Book: C24, C33, C34, A41, A42; p11, p14, p17, p18, p20.
+# T072 · Material Explorer, as page 17 has it
+State: planned. After: T052, T059. Feature: P007, P008, P035. Rules: R004, R006, R007, R010, R011, R014, R019. Batch: 2.
+Release: own (Materials). Book: C24, C32, C33, C34, A41, A42; p11, p14, p17, p18, p20.
 
 ## What
-Four gaps in the page of piece 1 that the comparison with the book found on 24 December.
+The Materials page of piece 1 becomes Material Explorer: the columns of page 17, the older demand under its own name, the materials nobody asks for; and what the panel did not say yet.
 
 ## Why now
-The orders and suppliers of this piece lead into this panel, and it has to say the same.
+The orders and suppliers of this piece lead into this page, and it has to say the same.
 
 ## How
-`planning/store.py` (`material_detail`, `material_rows`), `excel.py`, `api/materials.ts`, `MaterialPanel.tsx`, `MaterialsView.tsx`; no figure changes, they are only shown. It has no switch: it is a release of its own, with a trial on a temporary copy, a reader who did not build it, S01 to S24 on Materials, and the version to go back to.
+`planning/store.py` (`material_detail`, `material_rows`), `engine/months.py`, `excel.py`, `api/materials.ts`, `MaterialPanel.tsx`, `MaterialsView.tsx`; no figure changes, they are only shown. The address `/materials…` stays. Drawing 07 of `docs/shots/plan-2-book/`.
+- Columns: Code, Description, On Hand, QC Hold, then for each month Demand, Incoming, Balance. Code and Description stand still when the list moves sideways. The unit and the first affected start stand small under the description.
+- Widths: with the menu open at 1440 the two fixed columns and three whole months are in sight, up to −9,999,999.
+- Views: Runs short (first), Waits for a delivery, To check, All, Not requested.
+- What to do stands in the panel and in a filter, not in a column.
+- It has no switch: it is released together with T101 and T102, with a trial on a temporary copy, a reader who did not build it, S01 to S24, and the version to go back to.
+
+## Calls
+`GET /api/materials?revision=&months=`: each row has for every month demand, incoming, balance, what its orders have from stock, and the gap; `older`: how much of the first month's demand is from before it; `first`: the earliest start that is affected; `credit`: the late deliveries counted in the first month.
+`GET /api/materials/N?revision=&months=` also names the older demand by its month, the orders of each delivery with their quantities, the transfer and the row.
+`GET /api/materials/idle?q=&revision=`: what is in stock and nobody asks for, apart from every total.
 
 ## Done when
-- Under the need of the first month stands how much of it is older, and in the panel the month it comes from: “Overdue November 2026” (C33, C34). With October 30 and November 80 open, 60 coming in December and 50 in January: December covers 30 and 30, January the last 50, still named November (A42).
-- “Goes to 3 orders” opens the three, each with its quantity; they add up to what the delivery gives (p17).
-- Each delivery names its transfer and the row of the file (p18).
-- The earliest start that is affected stands in the row of a material and in the Excel file (p18, p20).
+- Under the demand of the first month stands how much of it is older, smaller and amber, with a legend and a name for a screen reader; in the panel by its month: “Overdue November 2026” (C33, C34). With October 30 and November 80 open, 60 coming in December and 50 in January: December covers 30 and 30, January the last 50, still named November (A42).
+- Zero is 0, and what is not known is a dash.
+- A press on a Demand, an Incoming or a Balance opens what makes exactly that figure, and it adds up.
+- A long description is cut in the row and whole in the panel and on hover. Code and description have a copy button that opens nothing.
+- The search finds part of a code, a name or a category.
+- A material that is in stock and nobody asks for can be found, is marked “Not requested”, and is in no total (p17).
+- “Goes to 3 orders” opens the three, each with its quantity; they add up to what the delivery gives (p17). Each delivery names its transfer and the row of the file (p18).
+- The earliest start that is affected stands in the row and in the Excel file (p18, p20).
 - The panel and the Excel file say “Overdue Incoming — Delivery Date Unconfirmed” with the day it was due and the days it is late (C24); no page says “No new date” any more.
-- The sheets of the Excel file are called “Data” and “Report Notes” (p20); its button is green and stands at the right end of the top bar as on every page (p18), with the rows of `shown` (T059): the file is the same as the one of the table's own button before.
+- The sheets of the Excel file are called “Data” and “Report Notes” (p20); its button is green and stands at the right end of the top bar as on every page (p18), with the rows of the screen.
+- No figure is cut and no column shows half of one, with 3, 6 and 12 months, at 1280 and 1440, menu open and closed.
 - Every figure that stood there before is the same.
 
 ## Test
-- `test_t072_…` in the new file `backend/tests/test_material_book.py`; `frontend/src/pages/materials-book.test.tsx`.
+- `test_t072_…` in the new file `backend/tests/test_material_book.py`; `frontend/src/pages/materials-book.test.tsx`; the browser test looks at the two fixed columns and the widths.
+- Row 15 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
+changed on 24 December 2026 to follow the book; to be read again
 
 ## Questions
 None.

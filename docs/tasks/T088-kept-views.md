@@ -9,7 +9,7 @@ Columns, their order and width, filters, grouping, periods and order of rows, ke
 Today a view is kept in one browser and is gone in the next.
 
 ## How
-`planning/kept.py`, `frontend/src/kept.ts`, one part for Materials, Orders, Buying and Reports, on the state of `DataTable`. What is kept in the browser today is taken over once. One view of a page can be the one it opens with.
+`planning/kept.py`, `frontend/src/kept.ts`, one part for Material Explorer, MO Readiness, Procurement and Reports, on the state of `DataTable`. What is kept in the browser today is taken over once. One view of a page can be the one it opens with.
 
 ## Calls
 `GET /api/views?page=` · `POST /api/views {page, name, state, version}` · `POST /api/views/open {page, id, version}`, which makes it the one the page opens with, or none when `id` is empty · `POST /api/views/delete {id, version}`. A view of somebody else is 404.

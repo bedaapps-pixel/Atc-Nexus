@@ -1,57 +1,51 @@
-# T055 · Suppliers, buying and quality hold, from the server
-State: planned. After: T052. Feature: P026, P027, P028. Rules: R012, R013, R019, R023, R024, R027, R029, R030, R031. Batch: 2.
-Release: 2. Book: C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p41.
+# T055 · Procurement, from the server
+State: planned. After: T052. Feature: P026, P027, P028. Rules: R012, R013, R019, R023, R024, R027, R029, R030, R031, R033, R036. Batch: 2.
+Release: 2. Book: C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p19 (grain of “procurement”), p41.
 
 ## What
-Three lists: suppliers with what to ask each, materials nobody has ordered in full, stock on quality hold that would help. And the panel of a supplier and of a material to buy.
+Every action of page 14 as a row of its own, for the two views By Supplier and By Material; the suppliers in the order of page 17; and the panels of a supplier and of a material to buy.
 
 ## Why now
-Forty late deliveries are a few calls.
+Forty late deliveries are a few calls, and one material can need more than one action.
 
 ## How
-New file `backend/planning/buying.py`. It counts with `answers` of T052, which has the suppliers nobody waits for as well. The quantity to buy is the one `engine/advice.py` gives the Materials page. The words of the message are made here, so that the page and the Excel file say the same.
+`backend/planning/buying.py`; the name of the file and of the address stay. It counts with `answers` of T052. The quantities are the ones `engine/advice.py` gives Material Explorer: nothing is worked out twice. The words of the message are made here, so that the page and the Excel file say the same.
 
 ## Calls
-Changed on 24 December 2026, while it was built: only added to, nothing renamed or taken away. New: `check` in the first answer; `key` and `throughParts` in `buy`; `waits` in `serves`; `check` of a delivery; `through` of an order.
+`GET /api/buying?revision=&months=` → `{calls, actions, counts, …}`.
+- `actions`: one row for each action on one receipt line, one for each code and unit to purchase, one for each hold to review, one for each difference to verify: `{key, action, n, code, uom, name, qty, orders, first, supplier, supplierKey, country, origin, po, transfer, row, open, due, usable, target, daysEarlier, days, still, passed, hold, check}`.
+- `action`: `purchase`, `expedite`, `late`, `hold` or `verify`. What an action does not know is null.
+- `open` is the whole line, `qty` the part that orders need. `first` is “needed by”: the first affected start. `target`: the day to ask for; null for a purchase or an expedite: as soon as possible; always null for a late one, since no day is promised (p14). `daysEarlier` = `due` − `target`; `days`: days overdue.
+- `supplier` is “Unassigned” for a purchase, null for a hold and for totals to verify. `origin`: `local`, `import`, `unknown` (R031).
+- `hold`: `{held, adds, month, short, relief, rest}`: the month that ends lowest, the deficit at its end, relief = the smaller of deficit and what a release adds, what stays missing. `check`: `{deliveries, stockReport, difference, orders, receipts}`.
+- `counts`: for each action and for `all`, `{rows, pairs}`. A pair is a code in a unit; Overview counts pairs (T056).
+- `calls`: one entry for each supplier with a late delivery or one to expedite: late lines, the oldest, more than 60 days late, to expedite, orders that wait, orders its answer would free, the mark of T057. Most late lines first, then the oldest (R036).
 
-`GET /api/buying?revision=&months=` → `{calls: [{key, supplier, country, origin, dates, still, earlier, others, oldest, orders, throughParts, frees, soon, first, copied, pos, materials}], buy: [{n, key, code, uom, name, qty, by, held, orders, throughParts, frees, soon, first}], hold: [{n, code, uom, name, held, short, relief, rest, orders, first}], check: [{n, code, uom, name, deliveries, stockReport, orders, first}]}`.
-- The rows stand in the order of the page: calls as Today, `buy` by what has to arrive first.
-- `key` is `supplier:NAME`, `po:NUMBER` or `transfer:NUMBER`, for `buy` `buy:CODE|UNIT`: the one of T053, and of the mark of T057. `supplier` is the name, or “Supplier not named”. `country` as in the file, or empty; `origin`: `local`, `import`, `unknown`.
-- Counts of deliveries: `dates` all late ones, `still` those of them more than 60 days late, `earlier`, `others`. `oldest`: the most days late, or null.
-- Counts of orders: `orders` who wait, `throughParts` those of them that wait only through a part, `frees` who can start after it, `soon` those of `frees` that start within 30 days after the day of the files or before it. `first`: the earliest start of `orders`.
-- `copied`: null, or `{at, by, version}`; null is version 0 for T057. `pos` and `materials` (`[{code, uom, name}]`) of the deliveries that are asked about.
-- `by`: the day to arrive by; null: as soon as possible. `relief` null: nothing is short at the end of a month, and an order waits all the same, as on Materials.
-
-`GET /api/buying/supplier?key=&revision=&months=` → `{message, deliveries: [{transfer, po, row, material, name, uom, open, needed, due, days, usable, target, daysEarlier, kind: still|date|earlier|other, check, serves: [{ref, qty, waits}]}], orders: [{n, ref, start, through, also: [{key, name}]}]}`.
-- `needed`: the part that orders wait for, the sum of `serves` with `waits`; null where the material has a fault. `serves` also has the orders it reaches in time. `days`: days late, of a late one. `target`: the day to ask for; null: nobody waits (`needed` 0), or as soon as possible. `daysEarlier` only for `earlier`.
-- `check`: null, or `{deliveries, stockReport}` when these two differ: then nothing is brought forward (C43), and a delivery that comes too late stands under `other` with this.
-- `also`: what else holds the order, once for each `key`: a supplier, the code of a material, or the number of an order with a fault.
-
-`GET /api/buying/material/N?revision=&months=` → `{request, qty, by, held, orders: [{n, ref, start, through, qty, also}]}`. An order and its parts order both show the quantity, so these can be more than `qty`.
-404 `gone`: nothing to ask or to buy there; 409 `steps_never` beside `steps_pending`: the steps of this plan cannot be worked out. Else as T053.
+`GET /api/buying/supplier?key=&revision=&months=` → `{message, deliveries: […], orders: […]}`: each delivery with transfer, row, open and needed quantity, the day it was due, the day it can be used, the day to ask for, days earlier or days overdue, and the orders it goes to with the quantity of each.
+`GET /api/buying/material/N?revision=&months=` → `{request, qty, by, held, orders: […]}`.
+404 `gone`; else as T053.
 
 ## Done when
-- “Buy” of a material is the same quantity here and on Materials, for 3, 6 and 12 months.
-- Every late delivery is asked about and counted, also one that no order waits for, or whose material no open order asks for (p14, p18). Those that orders wait for stand first, and a supplier with only the others stands after all who hold an order. Its deliveries that are in time and that no order needs earlier (`others`) are shown, not asked about.
-- The message asks about every late delivery, first those that orders wait for, and about those to bring forward.
-- Each delivery names its transfer and the row of the file, and the orders it goes to with the quantity of each (p17, p18).
-- Held stock: short at the end of the worst month, what the hold would cover, what stays short; the same figures as “Review hold” on Materials (p14).
-- A quantity that a parts order and its parent both wait for is counted once; the orders are both counted, and it says how many of them wait through a part.
-- For each delivery: the open quantity and, apart from it, the part that orders wait for; its day, the day it can be used, the day to ask for and how many days earlier that is (p14).
-- The made-up plant of page 41: bring forward 5 KG to 4 December, two lines of one purchase order, one order waits, nothing to buy. The bushing of page 16: 36 to bring forward, 4 to buy. The cable of page 15: 19,854.94 to bring forward, 71,000 to confirm, nothing to buy.
+- One row is one action on one receipt line, or one residual to purchase (p19). One material may stand under several actions (p14).
+- Each quantity is the one on Material Explorer and in Shortage Analysis, for 1, 3, 6 and 12 months.
+- Every late delivery has a row, also one that no order needs: action quantity 0 (p18).
+- Suppliers stand by late receipt lines, then by the oldest. What an answer would free is a number beside them and orders no list.
+- A target in the past is never a promise: “as soon as possible” (R012).
+- Of a material whose two totals differ there is a row `verify`, and no row to purchase or to expedite (C43, R033). A late delivery of it is still asked about.
+- QC hold review: short at the end of the lowest month, held, relief, remaining; the same figures as on Material Explorer (p14).
+- A quantity that a parts order and its parent both wait for is counted once.
+- The made-up plant of page 41: expedite 5 KG to 4 December, two lines of one purchase order, one order waits, nothing to buy. The bushing of page 16: 36 to expedite, 4 to buy. The cable of page 15: 19,854.94 to expedite, 71,000 late, nothing to buy.
 - An order that waits for the material of its parts order counts under that supplier, and once.
-- “ saudi arabia ” is Local, another country Import, a blank one, “-”, “N/A” or “Unknown” is Not known.
-- One code in two units is two materials.
-- Two spellings of one supplier are two suppliers, as in Odoo; nothing is guessed.
-- A material under C43 suspicion has neither “buy” nor “earlier day”, and stands under the data to check with both quantities.
-- Deliveries without a supplier stand under “Supplier not named”, one row for each purchase order (for each transfer where there is none), which is also the key of the message mark.
+- “ saudi arabia ” is Local, another country Import, a blank one, “-”, “N/A” or “Unknown” is Unknown.
+- One code in two units is two materials. Two spellings of one supplier are two suppliers, as in Odoo.
+- Deliveries without a supplier stand under “Supplier not named”, one for each purchase order (for each transfer where there is none).
 - Each scenario named in “Book” has a test here with the book's own figures, on this answer and not only on the calculation.
 
 ## Test
-- `test_t055_…` in the new file `backend/tests/test_buying.py`.
+- `test_t055_…` in `backend/tests/test_buying.py`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
+changed on 24 December 2026 to follow the book; to be read again
 
 ## Questions
 
