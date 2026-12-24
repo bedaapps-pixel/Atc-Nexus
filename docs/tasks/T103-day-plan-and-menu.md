@@ -36,7 +36,7 @@ None.
 
 ## Built
 24 December 2026, with the joining of the branches of this piece.
-- `PlanLine` in `parts.tsx` is the line. `Top` holds it, so every page that has a `Top` has it; on Data it stands at the head of “The plan in use”, without the way to the upload, which is that page. It is seen at once, since Materials and Data are released: it takes the place of “Data from 16 Dec, 6 days old”. The days are said when they are more than four.
+- `PlanLine` in `parts.tsx` is the line. `Top` holds it, so every page that has a `Top` has it; on Data it stands at the head of “The plan in use”, without the way to the upload, which is that page. It is seen at once, since Materials and Data are released: it takes the place of “Data from 16 Dec, 6 days old”. The days are said when they are more than four. The line is longer than the one before, so the filters of Material Explorer moved into the bar of the table, where every other page has them.
 - `PAGES` in `App.tsx` is the one list of pages in the order of page 18. `addresses.ts` says which switch each waits for (`BEHIND`), makes every link (`to`), and knows the addresses of before (`MOVED`): `/buying` leads to `/procurement` and `/today` to `/overview`, with what was chosen in them. `/materials` stays. Reports is not in the list before T090.
 - The menu says the whole names also when it is narrow, in two lines where they need them.
 - The page to open on is Overview when its switch is on and there is a plan, else Material Explorer. Whoever comes with an address and signs in gets that page.

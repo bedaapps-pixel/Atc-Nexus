@@ -3,7 +3,7 @@ import { DataPage } from "hadi-ui/templates";
 import { useMemo, useRef } from "react";
 import { keyOf, materials, materialsExcel, type Condition, type MaterialRow } from "../api/materials";
 import { useLoad, useTable, useTyped, useView } from "../hooks";
-import { Period, Top, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Period, Top, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { finder } from "../search";
 import { ticked } from "../table";
@@ -52,6 +52,14 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const write = (list: MaterialRow[]) =>
     excel.write(list.length, MATERIALS, () => materialsExcel(data?.revision ?? 0, months, list.map((r) => r.n), [shown, ...ticked(columns, table, format.monthShort)].join(", ")));
 
+  const filters = (
+    <>
+      <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
+      <Select className="nx-pick" aria-label="What to do" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
+      <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
+      <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
+    </>
+  );
   return (
     <DataPage
       title="Material Explorer"
@@ -67,15 +75,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             />
           }
           on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
-          filters={
-            <>
-              <SearchInput label="Search the materials" placeholder="Code or name" value={typed} onChange={type} />
-              <Select className="nx-pick" aria-label="What to do" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
-              <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
-              <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
-            </>
-          }
-          noTable
+          filters={filters}
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
@@ -88,6 +88,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             key={view}
             fill
             label={`Material Explorer: ${tab.label}`}
+            toolbar={<Bar>{filters}</Bar>}
             name="materials"
             state={table}
             onState={setTable}

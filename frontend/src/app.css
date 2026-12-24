@@ -84,10 +84,6 @@ body {
     inline-size: auto;
     max-inline-size: 160px;
   }
-  /* So that tabs with four figures, the search and all three choices stand in one line at 1440. */
-  .hd-pagebar-narrow > .hd-search {
-    inline-size: 215px;
-  }
 }
 /* Exact quantities, seven figures and two decimals, stand whole in the width of the panel. */
 .hd-panel .hd-table :is(th, td) {
