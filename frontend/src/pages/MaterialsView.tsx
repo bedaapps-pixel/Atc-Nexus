@@ -31,7 +31,6 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const nobody = useAnswer(`${plan.revision} ${text}`, () => idleMaterials(text, plan.revision), onStop);
   const { data, error, busy } = answer;
 
-
   const found = useMemo(() => {
     const fits = finder(text);
     // “Verify Supply” is about two totals that differ. What cannot be read stands in its own view, To check.
@@ -189,7 +188,7 @@ const codeColumn = <T extends { code: string }>(phone: boolean, narrow: boolean,
       <CopyButton>{r.code}</CopyButton>
     </span>
   ),
-  width: narrow ? 96 : phone ? 126 : 132,
+  width: narrow ? 96 : phone ? 126 : 128,
   pinned: true,
   filterable: false,
 });
@@ -203,14 +202,15 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
       <span className="hd-note">{under(r)}</span>
     </span>
   ),
-  width: 160,
+  width: 141,
   pinned: !phone, // two of them would leave no room there
   filterable: false,
 });
 
 /**
  * Page 17: two columns that stand still, what there is, and three for each month. With the menu open on a screen of 1440
- * they and three whole months are in sight, also with seven figures below zero. Each head names its month itself, so
+ * they and three whole months are in sight, also with seven figures below zero, and 40 stay free. In the letters of the
+ * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */
 function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<MaterialRow>[] {
@@ -223,9 +223,9 @@ function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<Ma
     ...(phone ? [short, name] : [name, short]),
     { id: "waiting", header: "Affected orders", kind: "number", value: (r) => r.waiting, width: 84, hidden: true },
     { id: "uom", header: "Unit", value: (r) => r.uom, width: 60, filterable: false, sortable: false, hidden: true },
-    { ...plain, id: "onHand", header: "On Hand", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 86 },
-    { ...plain, id: "held", header: "QC Hold", value: (r) => r.held, cell: (r) => inList(r.held), width: 76 },
-    { ...plain, id: "opening", header: "Usable", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 80, hidden: true },
+    { ...plain, id: "onHand", header: "On Hand", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 75 },
+    { ...plain, id: "held", header: "QC Hold", value: (r) => r.held, cell: (r) => inList(r.held), width: 75 },
+    { ...plain, id: "opening", header: "Usable", value: (r) => r.opening, cell: (r) => inList(r.opening), width: 75, hidden: true },
     ...months.flatMap((m, i): Column<MaterialRow>[] => {
       // The month stays one word: its head breaks before it.
       const of = `${month(m)}\u00a0${m.slice(0, 4)}`;
@@ -241,9 +241,9 @@ function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<Ma
               {i === 0 && !!r.older && <span className="nx-old"><span className="hd-sr">, {inList(r.older)} {OLDER(format.month(m))}</span><span aria-hidden>{inList(r.older)}</span></span>}
             </Figure>
           ),
-          width: 78,
+          width: i ? 75 : 77,
         },
-        { ...plain, id: `i${i}`, header: `Incoming ${of}`, value: (r) => r.incoming[i], cell: (r) => <Figure of={r.incoming[i]} onOpen={() => onOpen(r, `incoming:${m}`)} />, width: 80 },
+        { ...plain, id: `i${i}`, header: `Incoming ${of}`, value: (r) => r.incoming[i], cell: (r) => <Figure of={r.incoming[i]} onOpen={() => onOpen(r, `incoming:${m}`)} />, width: 75 },
         {
           ...plain,
           id: `b${i}`,
@@ -254,7 +254,7 @@ function columnsOf({ months, format, phone, narrow, onOpen }: Layout): Column<Ma
               {r.hangs[i] && <small className="hd-note">{HANGS.short}</small>}
             </Figure>
           ),
-          width: last ? 97 : 86,
+          width: last ? 104 : 92,
         },
       ];
     }),

@@ -31,9 +31,8 @@ export const test = base.extend<object, { served: string }>({
 
 /** On Windows a scroll bar takes 17 of the width; here it is drawn over the list. */
 export const BAR = 17;
-/** Another letter than ours is as wide as this one at most, and stands there when ours does not come. */
-export const wider = (page: Page) => page.addStyleTag({ content: ".hd-root { --hd-font-latin: system-ui }" });
-
+/** Where ours do not come, the letters of the system stand there. The widest are named, so that every machine tries the same ones. */
+export const wider = (page: Page) => page.addStyleTag({ content: '.hd-root { --hd-font-latin: "DejaVu Sans", Verdana, system-ui }' });
 
 /** What is cut, half under a column that stays, or half out of sight. Empty when all is well. */
 export const cut = (page: Page) =>

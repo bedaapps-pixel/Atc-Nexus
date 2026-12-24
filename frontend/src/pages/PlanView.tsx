@@ -100,7 +100,7 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
   };
   return (
     <>
-      <div className="hd-row nx-choose">
+      <div className="hd-row nx-which">
         <Field label="Material" hideLabel>
           <Combobox label="Material" value={row ? open : null} onChange={choose} placeholder="Choose a material" options={options} />
         </Field>
@@ -162,7 +162,7 @@ function Table<T>(props: Omit<DataTableProps<T>, "columns"> & { columns: Column<
     </div>
   );
 }
-/** A quantity in its column: “−9,999,999.99” stands whole in 108, “9,999,999.99” in 98. */
+/** A quantity in its column: “9,999,999.99” stands whole in 98, in 104 where it is red, and “−9,999,999.99” in 116, also in the letters of the system. */
 const figure = <T,>(id: string, header: string, value: (row: T) => number | null, more: Partial<Column<T>> = {}): Column<T> => ({ id, header, kind: "number", value, cell: (r) => <Quantity of={value(r)} />, width: 98, ...more });
 const Quantity = ({ of, tone, say = quantity }: { of: number | null; tone?: "danger"; say?: typeof quantity }) => <span data-tone={tone ?? (of !== null && of < 0 ? "danger" : undefined)}>{say(of)}</span>;
 /** What the orders of a month miss is red, and nothing missing is not. */
@@ -181,10 +181,10 @@ function Months({ m }: { m: MaterialDetail }) {
     figure("fromStock", MONTH.fromStock, (t) => t.fromStock),
     figure("dated", MONTH.dated, (t) => t.dated),
     figure("credit", MONTH.credit, (t) => t.credit, { cell: (t) => <Amber of={t.credit} /> }),
-    figure("gap", MONTH.gap, (t) => t.gap, { cell: (t) => <Gap of={t.gap} /> }),
+    figure("gap", MONTH.gap, (t) => t.gap, { cell: (t) => <Gap of={t.gap} />, width: 104 }),
     figure("closing", MONTH.closing, (t) => t.closing, {
       cell: (t) => <span className="nx-two" title={t.hangs ? HANGS.means : undefined}><Quantity of={t.closing} />{t.hangs && <small>{HANGS.short}</small>}</span>,
-      width: 120,
+      width: 128,
     }),
   ];
   return (
@@ -267,7 +267,7 @@ function Turn({ m, months }: { m: MaterialDetail; months: number }) {
     figure("stock", "Stock", (n) => n.fromStock),
     figure("late", "Late", (n) => n.fromOverdue),
     figure("dated", "Dated", (n) => n.fromDated),
-    figure("missing", "Missing", (n) => n.uncovered, { cell: (n) => <Gap of={n.uncovered} /> }),
+    figure("missing", "Missing", (n) => n.uncovered, { cell: (n) => <Gap of={n.uncovered} />, width: 104 }),
     { id: "state", header: "State", value: (n) => n.status, cell: (n) => <Status tone={LINE[n.status].tone}>{REASON[n.reason] ?? LINE[n.status].label}</Status>, width: 152 },
   ];
   return (
@@ -309,24 +309,24 @@ function Every({ plan, answer, text, mayPublish, toolbar, onOpen, onAll }: Every
   const lines = useMemo(() => (data?.rows ?? []).filter(finder(text)).flatMap((r) => (data?.months ?? []).map((month, i): Line => ({ r, i, month }))), [data, text]);
   /** What only the first month has: in every other one there is none of it, unless it is not known at all. */
   const once = (q: number | null, i: number) => (i && q !== null ? 0 : q);
-  /** As in Material Explorer: from four figures on without decimals, so that every column is in sight beside the open menu. “9,999,999” stands whole in 78, and in 84 where it is bold. */
+  /** As in Material Explorer: from four figures on without decimals, so that every column is in sight beside the open menu. “9,999,999” stands whole in 75, and in 82 where it is bold, also in the letters of the system. */
   const of = (id: string, header: string, value: (l: Line) => number | null, width: number, how: "plain" | "amber" | "gap" = "plain"): Column<Line> => {
     const Say = how === "amber" ? Amber : how === "gap" ? Gap : Quantity;
     return { id, header, kind: "number", value, cell: (l) => <Say of={value(l)} say={inList} />, width, filterable: false };
   };
-  const gap = of("gap", MONTH.gap, (l) => l.r.gaps[l.i] ?? null, 84, "gap");
-  const closing = of("closing", MONTH.closing, (l) => l.r.balances[l.i] ?? null, 97);
+  const gap = of("gap", MONTH.gap, (l) => l.r.gaps[l.i] ?? null, 82, "gap");
+  const closing = of("closing", MONTH.closing, (l) => l.r.balances[l.i] ?? null, phone ? 92 : 104);
   const columns: Column<Line>[] = [
     { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <strong>{l.r.code}</strong>, width: phone ? 126 : 132, pinned: true, filterable: false },
     { id: "month", header: "Month", kind: "date", value: (l) => l.month, cell: (l) => `${format.monthShort(l.month)}\u00a0${l.month.slice(0, 4)}`, width: 82 },
     ...(phone ? [gap, closing] : []), // beside the month without moving the list
     { id: "name", header: "Description", value: (l) => l.r.name, cell: (l) => <span className="nx-one" title={l.r.name}>{l.r.name}</span>, width: 150, filterable: false },
     { id: "uom", header: "Unit", value: (l) => l.r.uom, width: 62, filterable: false, sortable: false },
-    of("demand", MONTH.demand, (l) => l.r.demand[l.i] ?? null, 78),
-    of("older", MONTH.older, (l) => once(l.r.older, l.i), 84, "amber"),
-    of("fromStock", MONTH.fromStock, (l) => l.r.fromStock[l.i] ?? null, 80),
-    of("dated", MONTH.dated, (l) => l.r.dated[l.i] ?? null, 80),
-    of("credit", MONTH.credit, (l) => once(l.r.credit, l.i), 84, "amber"),
+    of("demand", MONTH.demand, (l) => l.r.demand[l.i] ?? null, 75),
+    of("older", MONTH.older, (l) => once(l.r.older, l.i), 82, "amber"),
+    of("fromStock", MONTH.fromStock, (l) => l.r.fromStock[l.i] ?? null, 75),
+    of("dated", MONTH.dated, (l) => l.r.dated[l.i] ?? null, 75),
+    of("credit", MONTH.credit, (l) => once(l.r.credit, l.i), phone ? 94 : 82, "amber"),
     ...(phone ? [] : [gap, closing]),
   ];
   return (

@@ -239,17 +239,17 @@ function WhatToDo({ m, period }: { m: MaterialDetail; period: number }) {
   );
 }
 
-/** Its tables are 358 wide, the room of a phone of 390, or 328, that of one of 360. Both hold −9,999,999.99 whole. */
+/** Its tables are 358 wide, the room of a phone of 390, or 328, that of one of 360. Both hold −9,999,999.99 whole, and the first one also in the letters of the system. */
 const useNarrow = () => useMedia("(max-width: 389px)");
 
 function Months({ m, period }: { m: MaterialDetail; period: number }) {
   const { format } = useHadi();
   const narrow = useNarrow();
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: narrow ? 50 : 72 },
-    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: narrow ? 89 : 92 },
-    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: narrow ? 89 : 92 },
-    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: narrow ? 100 : 102 },
+    { id: "month", header: "Month", value: (t) => t.first, cell: (t) => format.monthShort(t.first), width: narrow ? 42 : 53 },
+    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: narrow ? 89 : 95 },
+    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => quantity(t.incoming), width: narrow ? 89 : 95 },
+    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} first={t === m.months[0]} />, width: narrow ? 108 : 115 },
   ];
   return (
     <Section title={`Month by month, in ${m.uom}`} level={3} note={<Opening m={m} />} end={<To href={to.plan(m, period)}>Material Plan</To>}>
@@ -420,9 +420,9 @@ function Needs({ m, period }: { m: MaterialDetail; period: number }) {
           {n.start < (m.months[0]?.first ?? "") && <span className="nx-old">{overdue(monthOf(n.start), format)}</span>}
         </span>
       ),
-      width: narrow ? 117 : 142,
+      width: narrow ? 115 : 139,
     },
-    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: narrow ? 89 : 92 },
+    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: narrow ? 91 : 95 },
     {
       id: "status",
       header: "State",

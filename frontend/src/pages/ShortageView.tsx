@@ -67,7 +67,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
           <Top
             title="Shortage Analysis"
             views={
-              <p className="nx-says">
+              <p>
                 {data && !answer.busy && !answer.error && (
                   <>
                     <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
@@ -137,7 +137,7 @@ function Pick({ label, all, value, of, name = (v) => v, onChange }: { label: str
 /** Every column stands in sight on a screen of 1440 with the menu open. On a phone what to do and what is missing come right after the code. */
 function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<ShortageRow>[] {
   const amount = (id: string, header: string, value: (r: ShortageRow) => number | null, red?: (q: number) => boolean): Column<ShortageRow> => ({
-    id, header, kind: "number", value, width: 90, filterable: false,
+    id, header, kind: "number", value, width: 75, filterable: false,
     cell: (r) => { const q = value(r); return <span data-tone={q !== null && red?.(q) ? "danger" : undefined}>{inList(q)}</span>; },
   });
   const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <strong>{r.code}</strong>, width: phone ? 126 : 124, pinned: true, filterable: false };
@@ -146,20 +146,20 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<
     id: "category", header: "Category", value: (r) => r.category, width: 106, filterable: false,
     cell: (r) => { const at = r.category.split(" / "); return <Two of={at.at(-1)!} under={at.slice(0, -1).join(" / ")} title={r.category} />; },
   };
-  const shortage = amount("shortage", "Shortage", (r) => r.shortage, (q) => q > 0);
-  const act: Column<ShortageRow> = { id: "do", header: "What to do, how much", value: (r) => r.actions.map((a) => TO_DO[a.kind].label).join(", "), cell: (r) => <Actions of={r} />, width: phone ? 262 : 204, filterable: false, sortable: false };
+  const shortage = { ...amount("shortage", "Shortage", (r) => r.shortage, (q) => q > 0), width: 82 };
+  const act: Column<ShortageRow> = { id: "do", header: "What to do, how much", value: (r) => r.actions.map((a) => TO_DO[a.kind].label).join(", "), cell: (r) => <Actions of={r} />, width: phone ? 262 : 234, filterable: false, sortable: false };
   const incoming = amount("incoming", "Receipts", (r) => r.incoming);
   return [
     code,
     ...(phone ? [act, shortage, name, category] : [name, category]),
     amount("opening", "Usable", (r) => r.opening),
     amount("demand", "Demand", (r) => r.demand),
-    { ...incoming, cell: (r) => (r.credit ? <span className="nx-two" title={NO_DAY}><span>{inList(r.incoming)}</span><small className="hd-note">{inList(r.credit)} late</small></span> : inList(r.incoming)) },
+    { ...incoming, cell: (r) => (r.credit ? <span className="nx-two" title={NO_DAY}><span>{inList(r.incoming)}</span><small className="hd-note nx-words">{inList(r.credit)} late</small></span> : inList(r.incoming)) },
     ...(phone ? [] : [shortage]),
-    amount("closing", "Closing", (r) => r.closing, (q) => q < 0),
+    { ...amount("closing", "Closing", (r) => r.closing, (q) => q < 0), width: 92 },
     ...(phone ? [] : [act]),
-    { id: "first", header: "First start", kind: "date", value: (r) => r.first, cell: (r) => <span className="nx-day">{r.first ? day(r.first) : ""}</span>, width: 98, filterable: false },
-    { id: "waiting", header: "Orders", kind: "number", value: (r) => r.waiting, cell: (r) => <b>{quantity(r.waiting)}</b>, width: 86, filterable: false },
+    { id: "first", header: "First affected start", kind: "date", value: (r) => r.first, cell: (r) => <span className="nx-day">{r.first ? day(r.first) : ""}</span>, width: 96, filterable: false },
+    { id: "waiting", header: "Affected orders", kind: "number", value: (r) => r.waiting, cell: (r) => <b>{quantity(r.waiting)}</b>, width: 78, filterable: false },
   ];
 }
 

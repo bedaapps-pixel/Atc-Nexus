@@ -128,10 +128,10 @@ export function OrdersThatWait({ label, rows, months, uom }: { label: string; ro
   const { format } = useHadi();
   const columns: Column<Waiting & { qty?: number }>[] = [
     {
-      id: "order", header: "Order, start", value: (o) => o.ref, width: 142,
+      id: "order", header: "Order, start", value: (o) => o.ref, width: 139,
       cell: (o) => <span className="nx-two"><To href={to.order(o.ref, months)} or={o.ref}>{o.ref}</To><span className="hd-note">{o.start ? format.date(o.start) : "No start"}</span></span>,
     },
-    ...(uom ? [{ id: "qty", header: `Needs, ${uom}`, kind: "number", value: (o) => o.qty, cell: (o) => quantity(o.qty), width: 92 } satisfies Column<Waiting & { qty?: number }>] : []),
+    ...(uom ? [{ id: "qty", header: `Needs, ${uom}`, kind: "number", value: (o) => o.qty, cell: (o) => quantity(o.qty), width: 95 } satisfies Column<Waiting & { qty?: number }>] : []),
     {
       id: "also", header: "Also waits for", value: (o) => o.also.map((a) => a.name).join(", "), width: uom ? 124 : 200,
       cell: (o) => <span className="nx-two"><span>{o.also.map((a) => a.name).join(", ") || "Nothing else"}</span>{o.through && <span className="hd-note">Waits through a part</span>}</span>,
