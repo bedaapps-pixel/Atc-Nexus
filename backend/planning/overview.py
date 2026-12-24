@@ -4,28 +4,23 @@ Each figure is the number of rows of the list it opens, and is read where that l
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
-from collections.abc import Mapping
-from datetime import date
-from decimal import Decimal
+from collections import Counter
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from django.db.models import QuerySet
 
-from engine.model import ZERO, Status
+from engine.model import Status
 from engine.rules import months_from
-from engine.steps import Kind
 
 from .buying import Do, actions, calls, counts
-from .models import Batch, Need, Order, Wait
-from .steps import AFFECTED, answers, in_period
-from .store import lines, number
+from .models import Batch, Order
+from .steps import answers, in_period
+from .store import by_affected, late_since, lines, number, to_do
 from .web import Stop, call, months_of, with_steps
 
 AND_THE_NEXT_TWO = 3  # what the figures of the materials cover when one month is asked for (p17)
 SHOWN = 10  # rows of a list of this page; `count` says how many there are
-
-type ToDo = dict[str, Decimal | None]  # by action of page 14: how much. None: totals to verify
 
 
 @call("GET")
@@ -37,10 +32,11 @@ def overview(request):
         raise Stop(400, "bad_request", "critical is all, or it is left out.")
     batch = site.active
     wide = AND_THE_NEXT_TWO if months == 1 else months
-    starts = dict(in_period(batch, wide).values_list("n", "start"))
-    unsure = _unsure(batch)
-    pairs, beside, todo, suppliers = _procurement(batch, wide)
-    readiness = _readiness(in_period(batch, months), set().union(*unsure.values()))
+    found = answers(batch, wide)
+    suppliers = calls(batch, found)
+    pairs, beside = _pairs(actions(batch, wide, found, suppliers))
+    late = [x for x in suppliers if x["dates"]]
+    readiness = _readiness(in_period(batch, months), set().union(*(a.unsure for a in found.values())))
     state: Counter[str] = Counter()
     for x in readiness:
         state[x["state"]] += x["orders"]
@@ -57,46 +53,27 @@ def overview(request):
         "pairs": pairs,
         "beside": beside,
         "readiness": readiness,
-        "critical": _critical(batch, wide, starts, todo, None if asked else SHOWN),
+        "critical": _critical(batch, wide, None if asked else SHOWN),
         "suppliers": {
-            "count": len(suppliers),
+            "count": len(late),
             "rows": [
-                {k: x[k] for k in ("key", "supplier", "country", "origin", "oldest")}
-                | {"lines": x["dates"], "orders": len(unsure[x["key"]] & starts.keys())}
-                for x in suppliers[:SHOWN]
+                {k: x[k] for k in ("key", "supplier", "country", "origin", "oldest", "ordersForLate")}
+                | {"lines": x["dates"]}
+                for x in late[:SHOWN]
             ],
         },
     }
 
 
-def _procurement(batch: Batch, months: int) -> tuple[dict[str, int], int, dict[int, ToDo], list[dict[str, Any]]]:
-    """All that this page takes from Procurement, counted from its rows.
-
-    How many pairs of code and unit stand under each action; how many of the late ones Material Explorer does not name,
-    because no open order asks for them or their data has a fault; what is to be done about each material, and how
-    much; and the suppliers with a late delivery, in the order of page 17.
-    """
-    found = answers(batch, months)
-    suppliers = calls(batch, found)
-    rows = actions(batch, months, found, suppliers)
+def _pairs(rows: Sequence[Mapping[str, Any]]) -> tuple[dict[str, int], int]:
+    """From the rows of Procurement: how many pairs of code and unit stand under each action; and how many of the late
+    ones Material Explorer does not name, because no open order asks for them or their data has a fault."""
     pairs = {action: n["pairs"] for action, n in counts(rows).items() if action != "all"}
     beside = {(x["code"], x["uom"]) for x in rows if x["action"] == Do.LATE and (x["n"] is None or x["qty"] is None)}
-    todo: dict[int, ToDo] = defaultdict(dict)
-    for x in sorted((x for x in rows if x["n"]), key=lambda x: list(Do).index(x["action"])):
-        of, qty = todo[x["n"]], x["qty"]
-        of[x["action"]] = None if qty is None else (of.get(x["action"]) or ZERO) + qty
-    return pairs, len(beside), todo, [x for x in suppliers if x["dates"]]
+    return pairs, len(beside)
 
 
-def _unsure(batch: Batch) -> dict[str, set[int]]:
-    """By supplier: the orders that count on a late delivery without a confirmed date, their own or that of a part."""
-    out: dict[str, set[int]] = defaultdict(set)
-    for key, n in Wait.objects.filter(batch=batch, kind=Kind.CONFIRM.value).values_list("key", "order_n"):
-        out[key].add(n)
-    return out
-
-
-def _readiness(orders: QuerySet[Order], unsure: set[int]) -> list[dict[str, Any]]:
+def _readiness(orders: QuerySet[Order], unsure: Collection[int]) -> list[dict[str, Any]]:
     """The orders of each product group by their state of page 12. A state that none has is left out; the orders
     without a group stand last, under an empty name."""
     counted: Counter = Counter()
@@ -111,18 +88,12 @@ def _readiness(orders: QuerySet[Order], unsure: set[int]) -> list[dict[str, Any]
     ]
 
 
-def _critical(
-    batch: Batch, months: int, starts: Mapping[int, date | None], todo: Mapping[int, ToDo], most: int | None
-) -> dict[str, Any]:
-    """The materials that affect the most orders, then the earliest need: the first `most`, or all of them. An order is
-    affected when it lacks some of the material, gets some of it after its Start, or counts on a late delivery of it."""
-    orders: dict[int, set[int]] = defaultdict(set)
-    for material, n in Need.objects.filter(AFFECTED, batch=batch).values_list("material_n", "order_n"):
-        if n in starts:
-            orders[material].add(n)
-    first = {n: min(starts[o] for o in asks) for n, asks in orders.items()}  # who asks for a material has a Start
-    found = [x for x in lines(batch.pk, months) if x.n in orders]
-    found.sort(key=lambda x: (-len(orders[x.n]), first[x.n], x.code, x.uom))
+def _critical(batch: Batch, months: int, most: int | None) -> dict[str, Any]:
+    """The materials that affect an order: the first `most` of them, or all. What is to be done about each is what
+    Shortage Analysis says, in the same quantities."""
+    found = [x for x in lines(batch.pk, months) if x.waiting]
+    found.sort(key=lambda x: by_affected(x.waiting, x.first, x.code, x.uom))
+    since = late_since(batch.pk)
     return {
         "count": len(found),
         "rows": [
@@ -131,9 +102,9 @@ def _critical(
                 "code": x.code,
                 "uom": x.uom,
                 "name": x.name,
-                "actions": [{"kind": kind, "qty": number(qty)} for kind, qty in todo[x.n].items()],
-                "orders": len(orders[x.n]),
-                "first": first[x.n],
+                "actions": [{"kind": kind, "qty": number(qty)} for kind, qty in to_do(x, x.n in since).items()],
+                "orders": x.waiting,
+                "first": x.first,
             }
             for x in found[:most]
         ],

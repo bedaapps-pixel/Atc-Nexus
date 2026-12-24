@@ -43,6 +43,8 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R035 | Critical materials stand by the number of orders they affect, each order once, most first; among equals the earliest need first, then the code (p17) | A affects 9 orders, B 12, C 9 with an earlier need than A: B, C, A | agreed, 24 December 2026, as the book has it |
 | R036 | Late suppliers stand by the number of their late receipt lines, most first; among equals the oldest line first, then the name (p17) | 5 lines, the oldest 10 days; 3 lines, the oldest 90 days: the one with 5 first | agreed, 24 December 2026, as the book has it |
 
+In R033 “to check” says who has to act next, inside (R020), and not what state the order has: one with a line that nothing covers stays Uncovered Shortage, and only the advice to buy and to expedite is withheld (p14).
+
 ### The rules of piece 3
 
 | No. | Rule | Example | State |
@@ -488,7 +490,7 @@ Why the ties are so:
 |---|---|
 | 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. While one is worked out a second is refused by the database. A preview that still waits is thrown away for the new one, whoever sent it, and `Event` does not say so. Files of an earlier day than the plan in use are refused, whatever is in them, and the answer names the way back when the day in use is the wrong one (p5) |
 | 2. The worker takes it: `working` | The worker starts again and takes it up once more; after the second time it is `failed` |
-| 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written. The files are wrong: `refused`, with all reasons at once, also those of the other files when one cannot be opened. The fault is ours: `failed`. The plan in use stays in both |
+| 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written. The files are wrong: `refused`, with all reasons at once, also those of the other files when one cannot be opened. The fault is ours: `failed`. The plan in use stays in both. After it is written the worker has PostgreSQL look at the new rows (`bulk.count`); stops it before that, the plan is ready all the same, and its pages are slow until PostgreSQL has looked by itself, a minute or so |
 | 4. The person looks. An hour | It is dropped, and the page says so |
 | 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that the plan changed, and nothing is done twice. Another plan came between: the first press is told so, and the preview is compared again by itself before anything can be published. If its day is earlier than that of the other plan, it is refused |
 | 6. Every open page that is in sight learns of the new revision within a minute, another when it is looked at again | A page that asks with the old one is told to read again |

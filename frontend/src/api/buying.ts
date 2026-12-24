@@ -24,8 +24,9 @@ export interface Call {
   others: number;
   /** How many days the oldest one is late. None: nothing is late. */
   oldest: number | null;
-  /** The orders that wait for the answer, and how many of them wait only through a part. */
+  /** The orders that wait for a delivery, late or to come earlier; of them, those that wait for a late one, as on Overview; and those that wait only through a part. */
   orders: number;
+  ordersForLate: number;
   throughParts: number;
   /** Those that nothing else holds. */
   frees: number;
@@ -116,7 +117,7 @@ export interface Counted {
 export interface Affecting extends Named {
   /** None: no open order asks for it. */
   n: number | null;
-  /** The orders it affects under any action, each once, as on Material Explorer. None: its data has a fault, so nobody knows. */
+  /** The orders it affects, each once: the one number of every page (R035). None: no order line that asks for it can be read. */
   orders: number | null;
   first: string | null;
 }

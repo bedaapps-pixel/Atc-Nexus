@@ -681,7 +681,7 @@ def test_t055_a_hold_that_helps_nobody_is_not_there_and_one_that_an_order_waits_
     use([order("MO/1", day(3), 9)], [stock(8, held=3)], [receipt(9, NOV)])  # nothing is below zero at a month's end
     (h,) = rows_of(c, "hold")
     assert (h["hold"]["held"], h["hold"]["short"], h["qty"], h["orders"]) == (3, 0, 0, 1)
-    assert advised(c)["RM-01", "KG"]["hold"] is None
+    assert advised(c)["RM-01", "KG"]["hold"] == 0
 
 
 # ------------------------------------------------------------ figures that do not agree
@@ -949,10 +949,54 @@ def test_t063_the_materials_by_the_orders_they_affect_each_order_once_r035(c):
     assert said["materials"][3]["n"] is None and said["materials"][3]["name"]
 
 
-def test_t063_whom_a_material_with_a_fault_affects_is_not_known(c):
-    use([order("MO/1", day(5), 5)], [stock(None)], [receipt(3, NOV)])
-    (x,) = get(c)["materials"]
-    assert (x["orders"], x["first"]) == (None, None)
+def test_r035_a_material_has_one_number_of_affected_orders_on_every_page(c):
+    """GONE has a fault, so each order that asks for it is to check. DIFFER: 10 on the way and 8 in the stock report; all
+    three orders count on it in time or late, so all three are to check, and not only the one that misses some."""
+    use(
+        [
+            order("MO/1", day(5), line(5, "GONE")),
+            order("MO/2", day(9), line(4, "DIFFER"), line(1, "GONE")),
+            order("MO/3", day(11), line(3, "DIFFER")),
+            order("MO/4", day(12), line(6, "DIFFER")),
+        ],
+        [stock(None, code="GONE"), stock(0, code="DIFFER", incoming=8)],
+        [receipt(3, NOV, "GONE"), receipt(10, day(6), "DIFFER")],
+    )
+    expected = {"GONE": (2, "2026-12-05"), "DIFFER": (3, "2026-12-09")}
+    assert {x["code"]: (x["orders"], x["first"]) for x in get(c)["materials"]} == expected
+    for page, rows, name in (
+        ("overview", lambda a: a["critical"]["rows"], "orders"),
+        ("shortages", lambda a: a["rows"], "waiting"),
+        ("materials", lambda a: a["rows"], "waiting"),
+    ):
+        said = rows(c.get(f"/api/{page}").json())
+        assert {x["code"]: (x[name], x["first"]) for x in said} == expected, page
+    (verify,) = rows_of(c, "verify")
+    assert len(verify["check"]["orders"]) == 3
+
+
+def test_t055_who_waits_for_a_late_line_is_counted_apart_from_who_waits_for_an_earlier_day(c):
+    """One supplier: two orders hang on the late line, one of them and a third on one that comes too late."""
+    use(
+        [
+            order("MO/1", day(5), line(5, "LATE")),
+            order("MO/2", day(6), line(1, "LATE"), line(2, "SLOW")),
+            order("MO/3", day(7), line(2, "SLOW")),
+        ],
+        [stock(0, code="LATE"), stock(0, code="SLOW")],
+        [receipt(6, NOV, "LATE"), receipt(4, day(20), "SLOW")],
+    )
+    (row,) = get(c)["calls"]
+    assert (row["dates"], row["earlier"], row["orders"], row["ordersForLate"]) == (1, 1, 3, 2)
+    (same,) = c.get("/api/overview").json()["suppliers"]["rows"]
+    assert (same["lines"], same["ordersForLate"]) == (1, 2) and "orders" not in same
+
+
+def test_t055_a_delivery_usable_on_the_start_itself_is_in_time_p14(c):
+    """Due on the 6th, usable on the 7th: late for the order of the 5th, and in time for the one of the 7th."""
+    use([order("MO/1", day(5), 3), order("MO/2", day(7), 4)], [stock(0)], [receipt(7, day(6))])
+    (row,) = rows_of(c)
+    assert (row["action"], row["open"], row["qty"], row["orders"], row["first"]) == ("expedite", 7, 3, 1, "2026-12-05")
 
 
 def test_t062_the_request_stands_at_each_purchase_as_in_its_panel(c, clock):
@@ -1004,7 +1048,7 @@ def the_rows_are_those_of_materials(said, says, waits, batch, months, inside):
             assert x["action"] == "late" or x["qty"] > 0
         assert x["target"] is None or CUTOFF.isoformat() <= x["target"] < x["first"]
     # By Material: the same materials, with who waits for each as on Materials.
-    affects = {(x.code, x.uom): (x.waiting, x.first) for x in store.lines(batch.pk, months) if not x.fault}
+    affects = {(x.code, x.uom): (x.waiting, x.first) for x in store.lines(batch.pk, months)}
     assert {(x["code"], x["uom"]) for x in said["materials"]} == {(x["code"], x["uom"]) for x in rows}
     for x in said["materials"]:
         if x["orders"]:

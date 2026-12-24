@@ -59,7 +59,7 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
   return (
     <SidePanel title={<Code>{m.code}</Code>} sub={`${m.name}, ${m.uom}`} onClose={onClose} panelKey={keyOf(m)}>
       <p>
-        {m.orders === null ? "Its data has a fault, so whom it affects is not known." : m.orders ? <>{format.count(m.orders, ORDERS)} affected, the first starts {format.date(m.first)}.</> : "No order needs it now."}
+        {m.orders === null ? "None of the order lines that ask for it can be read, so whom it affects is not known." : m.orders ? <>{format.count(m.orders, ORDERS)} affected, the first starts {format.date(m.first)}.</> : "No order needs it now."}
       </p>
       {m.n !== null && (
         <p className="hd-row">

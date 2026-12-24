@@ -142,7 +142,7 @@ def test_p41_from_the_files_to_the_shortage_analysis_and_its_excel_file(c):
     assert (of["Expedite Delivery"], of["First Affected Start"], of["Purchase Required"]) == (
         5,
         datetime(2026, 12, 5),
-        None,
+        0,
     )
     assert notes["Report"] == "Shortage Analysis" and "Plant-wide" in notes["Quantities"]
     assert "Nexus Shortage Analysis 2026-12-01.xlsx" in r["Content-Disposition"]
@@ -308,7 +308,7 @@ def test_p18_a_late_delivery_stays_in_sight_when_nothing_else_comes_and_when_nob
     assert (row(c)["credit"], row(c)["actions"]) == (9, [{"kind": "confirm", "qty": 1}])
     use([order("MO/1", day(20), 5)], [stock(5)], [receipt(9, NOV)])
     (r,) = panel(c)["receipts"]
-    assert (r["qty"], r["used"], r["orders"]) == (9, 0, []) and row(c)["actions"] == [{"kind": "confirm", "qty": None}]
+    assert (r["qty"], r["used"], r["orders"]) == (9, 0, []) and row(c)["actions"] == [{"kind": "confirm", "qty": 0}]
 
 
 def test_t101_p15_p16_the_months_and_deliveries_of_the_page_add_up(c, clock):  # noqa: F811
@@ -441,6 +441,27 @@ def test_p18_the_groups_and_sec_items_are_those_of_the_orders_that_ask_in_these_
     assert get(c, "shortages", group="SUB", sec="SEC-2") == get(c, "shortages")
 
 
+def test_t102_the_first_day_after_the_period_is_not_in_it(c):
+    """An order of 1 January: in December neither its group, nor its Start, nor its quantity is told."""
+    use(
+        [
+            order("MO/1", day(31), 1, product="[A] It", so="S-1"),
+            order("MO/2", day(1, 1, 2027), 5, line(5, "NEXT"), product="[B] It", so="S-2"),
+        ],
+        [stock(0), stock(0, code="NEXT")],
+        references=[ref("A", "SEC-1", "TX"), ref("B", "SEC-2", "SUB")],
+    )
+
+    def told(months):
+        said = get(c, "shortages", months=months)
+        return {
+            x["code"]: (x["demand"], x["first"], [said["asks"][i]["group"] for i in x["asks"]]) for x in said["rows"]
+        }
+
+    assert told(1) == {"RM-01": (1, "2026-12-31", ["TX"]), "NEXT": (0, None, [])}
+    assert told(2) == {"RM-01": (6, "2026-12-31", ["SUB", "TX"]), "NEXT": (5, "2027-01-01", ["SUB"])}
+
+
 def by_material(buying):
     """What the rows of Procurement say of each material together, by action. None: one of them is not known."""
     out = defaultdict(dict)
@@ -462,6 +483,8 @@ def test_t102_many_made_up_plans_each_quantity_by_action_is_the_one_of_procureme
             rows, asked = short["rows"], by_material(buying)
             of = {x["n"]: {a["kind"]: a["qty"] for a in x["actions"] if a["kind"] != "data"} for x in rows}
             assert {n: a for n, a in of.items() if a} == asked, at
+            waiting = {x["n"]: (x["waiting"], x["first"]) for x in rows}
+            assert all((x["orders"], x["first"]) == waiting.get(x["n"], (0, None)) for x in buying["materials"]), at
             # As many pairs under each action as Procurement counts, and Overview.
             pairs = Counter(kind for a in of.values() for kind in a)
             pairs["late"] += short["lateUnasked"]
@@ -469,14 +492,13 @@ def test_t102_many_made_up_plans_each_quantity_by_action_is_the_one_of_procureme
                 k: pairs[k] for k in ("purchase", "expedite", "late", "hold", "verify")
             }, at
             if months > 1:  # for one month Overview shows three
-                first = get(c, "overview", months=months)
+                first = get(c, "overview", months=months, critical="all")
                 assert first["pairs"].items() <= pairs.items() | {(k, 0) for k in first["pairs"]}, at
-                # The same orders and the same turn, but where a fault or two totals that differ make more orders wait
-                # than Overview counts: those that would have enough in time.
-                sure = [x for x in rows if x["waiting"] and not {"data", "verify"} & {a["kind"] for a in x["actions"]}]
-                critical = [x for x in first["critical"]["rows"] if x["n"] in {y["n"] for y in sure}]
-                assert [(x["n"], x["orders"], x["first"]) for x in critical] == [
-                    (x["n"], x["waiting"], x["first"]) for x in sure
+                # R035: one number of affected orders, one turn and one list of what to do, on every page.
+                affecting = [x for x in rows if x["waiting"]]
+                assert first["critical"]["count"] == len(affecting), at
+                assert [(x["n"], x["orders"], x["first"], x["actions"]) for x in first["critical"]["rows"]] == [
+                    (x["n"], x["waiting"], x["first"], x["actions"]) for x in affecting
                 ], at
             for x in rows:
                 kinds = [a["kind"] for a in x["actions"]]
@@ -550,10 +572,10 @@ def test_p20_the_file_of_the_shortage_analysis_holds_the_rows_of_the_page_not_ro
                 assert of[name] == ("unknown" if x[k] is None else x[k]), (months, x["code"], name)
             done = {a["kind"]: a["qty"] for a in x["actions"]}
             for k, name in names.items():
-                assert of[name] == (None if k not in done else "unknown" if done[k] is None else done[k]), (
-                    x["code"],
-                    k,
-                )
+                # What is not to be done is 0. Not known: with a fault, or, to buy and to expedite, two totals that differ.
+                unsure = x["fault"] or ("verify" in done and k in ("purchase", "expedite"))
+                qty = done.get(k, None if unsure else 0)
+                assert of[name] == ("unknown" if qty is None else qty), (x["code"], k)
                 seen[k, done.get(k, "-") is None] += k in done
             assert of["Exceptions"] == (
                 "Verify Supply" if "verify" in done else "Data Issue" if "data" in done else None

@@ -31,6 +31,14 @@ def _copy(table: sql.Identifier, columns: Sequence[str], rows: Iterable[tuple]) 
             out.write_row(row)
 
 
+def count(tables: Iterable[type[models.Model]]) -> None:
+    """Has PostgreSQL look at what was just written. By itself it does that up to a minute later, and until then it
+    takes a plan it has not seen for a single row and reads its 100,000 lines over and over. Asked for after the
+    transaction that wrote them; nobody who reads or writes waits for it."""
+    with connection.cursor() as cursor:
+        cursor.execute(sql.SQL("ANALYZE {}").format(_names(t._meta.db_table for t in tables)))
+
+
 class Beside:
     """Rows that were worked out again, in a table that ends with the transaction. The database compares them: it
     rounds them as it rounded those that are kept."""

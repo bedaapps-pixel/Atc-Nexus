@@ -603,7 +603,7 @@ def test_t028_t034_a_hold_offers_what_of_it_would_cover_what_is_missing():
         assert actions.get(Action.HOLD, "nothing") == says, (on_hand, held, need_)
     # Held while an order waits for an overdue delivery: to be looked at, and there is nothing below zero to cover.
     p = run([order("MO/1", day(3), 9)], [stock(8, held=3)], [receipt(9, day(9, 11))])
-    assert dict(advice(p).actions)[Action.HOLD] is None
+    assert dict(advice(p).actions)[Action.HOLD] == 0  # known, so 0 and not empty (R014)
 
 
 def test_r033_r008_an_incoming_below_zero_and_no_delivery_says_check_and_never_buy_p14():
@@ -828,8 +828,8 @@ def test_edge_the_hold_is_named_only_when_something_waits():
 
     assert hold(run([order("MO/1", day(3), 5)], [held])) == "nothing"
     assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)])) == 1  # to buy
-    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9))])) is None  # to bring forward
-    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9, 11))])) is None  # to confirm
+    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9))])) == 0  # to bring forward
+    assert hold(run([order("MO/1", day(3), 6)], [stock(20, held=15)], [receipt(9, day(9, 11))])) == 0  # to confirm
 
 
 def test_edge_a_difference_as_small_as_the_tolerance_is_none():
@@ -979,7 +979,7 @@ def test_t036_an_order_that_is_short_and_waits_for_an_overdue_one_says_both():
 def test_t036_every_overdue_delivery_is_asked_about_also_when_nobody_needs_it_yet():
     """Page 14, “Late delivery”: open lots may have no allocation in the period."""
     p = run([order("MO/1", day(5), 10)], [stock(10)], [receipt(4, day(20, 11))])
-    assert advice(p).conditions == [Condition.ENOUGH] and advice(p).actions == [(Action.CONFIRM, None)]
+    assert advice(p).conditions == [Condition.ENOUGH] and advice(p).actions == [(Action.CONFIRM, 0)]
 
 
 # ------------------------------------------------------------ T037

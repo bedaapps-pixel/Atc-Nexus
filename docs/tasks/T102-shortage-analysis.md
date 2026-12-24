@@ -50,7 +50,7 @@ Chosen, and where it differs from “Calls”:
 - An order has to have both the product group and the SEC item that are chosen.
 - The file, here and of Material Explorer, has four more columns after the months: demand, incoming and shortage of the period, and the closing balance. “Late Delivery” and “QC Hold Review” say 0 where the page does.
 
-“Orders” counts as Material Explorer does: also the orders that a difference of the two totals or a fault puts under Data Issue. Overview's critical materials leave those out, so such a material can have more orders here than there.
+“Orders” counts as Material Explorer does: also the orders that a difference of the two totals or a fault puts under Data Issue. Overview's critical materials and Procurement count the same way: one material, one number.
 
 Run: `test_t102_…`, `test_r035_…` and `test_p20_the_file_of_the_shortage_analysis_…` in `backend/tests/test_material_book.py` (150 made-up plans, each period of the page, all twelve months for every tenth); `frontend/src/pages/shortage.test.tsx`; `frontend/e2e/shortages.spec.ts` with 1,684 materials. The answer for these took 0.6 seconds for six months, 0.7 for twelve. Not run: desktop Excel.
 

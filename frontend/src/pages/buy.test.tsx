@@ -68,7 +68,8 @@ describe("the same rows under their material", () => {
     expect(orders).toEqual(orders.toSorted((a, b) => b - a));
     expect(heads).toHaveLength(MADE.materials.length);
     expect(heads.at(-1)).toContain("No order needs it now");
-    expect(heads.at(-2)).toContain("Whom it affects is not known");
+    // One with a fault in its data has its number, as on every other page.
+    expect(heads.find((h) => h!.startsWith("FN-0012"))).toMatch(/[1-9]\d* orders? affected/);
   });
 
   it("begin with what is to be bought, in the order of the filters", async () => {

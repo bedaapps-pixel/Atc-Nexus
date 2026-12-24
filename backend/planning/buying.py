@@ -21,7 +21,7 @@ from engine.steps import material_key, still_coming, supplier_key
 
 from .models import Batch, Material, Need, Note, Order, Receipt, Take, Wait
 from .steps import AFFECTED, Answer, answers, in_period
-from .store import Line, lines, number
+from .store import Line, by_affected, lines, number
 from .views import _day
 from .web import Stop, call, months_of, with_steps
 
@@ -106,9 +106,10 @@ def calls(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
                 "earlier": kinds.count("earlier"),
                 "others": kinds.count("other"),
                 "oldest": max(((batch.cutoff - r.scheduled).days for r in late), default=None),
-                # Who waits for the answer; those of them who wait only with a component of a part, so that the others
-                # are the orders Material Explorer counts; and those that nothing else holds.
+                # Who waits for a delivery of his, late or to come earlier; those who wait for a late one, the number of
+                # Overview; those who wait only with a component of a part; and those that nothing else holds.
                 "orders": len(a.orders),
+                "ordersForLate": len(a.unsure),
                 "throughParts": len(a.orders.keys() - a.own),
                 "frees": len(a.frees),
                 "first": min(starts, default=None),
@@ -278,7 +279,7 @@ def _to_review(batch: Batch, months: int) -> list[dict[str, Any]]:
             own[n][order] = start
     out = []
     for n, (x, relief) in holds.items():
-        short, relief = max(ZERO, -x.advice.lowest), relief or ZERO
+        short = max(ZERO, -x.advice.lowest)
         worst = next(m.first for m in x.advice.months if m.closing == x.advice.lowest)
         out.append(
             _row(Do.HOLD, material_key(x), _material(x), relief, len(own[n]), min(own[n].values()))
@@ -326,16 +327,14 @@ def _to_verify(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]
 
 def materials(batch: Batch, months: int, rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The materials of the rows, for By Material: who affects the most orders first, then the earliest need, then the
-    code (R035). A row counts the orders of one action; here each order that waits for the material counts once, as on
-    Material Explorer. None: its data has a fault, so whom it affects is not known."""
+    code (R035). A row counts the orders of one action; here each order counts once (`Line.waiting`)."""
     known = {(x.code, x.uom): x for x in lines(batch.pk, months)}
     out = []
     for pair, name in {(x["code"], x["uom"]): x["name"] for x in rows}.items():
         x = known.get(pair)  # None: no open order asks for it, and a delivery of it is late
-        orders = 0 if x is None else None if x.fault else x.waiting
-        first = x.first if x and orders else None
-        out.append({"n": x and x.n, "code": pair[0], "uom": pair[1], "name": name, "orders": orders, "first": first})
-    return sorted(out, key=lambda x: (-(x["orders"] or 0), x["first"] or date.max, x["code"], x["uom"]))
+        head = {"n": x and x.n, "code": pair[0], "uom": pair[1], "name": name}
+        out.append(head | {"orders": x.waiting if x else 0, "first": x and x.first})
+    return sorted(out, key=lambda x: by_affected(x["orders"], x["first"], x["code"], x["uom"]))
 
 
 def counts(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:

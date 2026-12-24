@@ -14,8 +14,8 @@ from engine.allocate import plan
 from engine.model import Plan
 from engine.workbooks import REFERENCE, Refused, Upload, read_batch
 
-from . import steps, store
-from .models import Batch, Event, SignInTry, Site, SourceFile
+from . import bulk, steps, store
+from .models import BATCH_TABLES, STEP_TABLES, Batch, Event, Order, SignInTry, Site, SourceFile
 from .sessions import SessionStore
 from .web import note
 
@@ -51,15 +51,19 @@ def take_up_again() -> None:
 
 def work_out(batch: Batch) -> None:
     try:
-        _work_out(batch)
+        written = _work_out(batch)
     except Refused as e:
         _end(batch, Batch.State.REFUSED, e.problems)
     except Exception:
         log.exception("batch %s could not be worked out", batch.pk)
         _end(batch, Batch.State.FAILED, ["Nexus could not work these files out. The plan in use was not touched."])
+    else:
+        if written:
+            bulk.count(BATCH_TABLES)
 
 
-def _work_out(batch: Batch) -> None:
+def _work_out(batch: Batch) -> bool:
+    """False: the plan in use changed meanwhile, so nothing was written and it waits again."""
     site = Site.objects.select_related("active").get(pk=1)
     active = site.active
     files = list(batch.files.filter(kept=False))
@@ -69,7 +73,7 @@ def _work_out(batch: Batch) -> None:
         # Nobody changes the plan while this is written. Who did so since the start: it is compared with theirs.
         if Site.objects.select_for_update().get(pk=1).revision != site.revision:
             Batch.objects.filter(pk=batch.pk).update(state=Batch.State.WAITING, tries=0)
-            return
+            return False
         by_digest = {f.digest: f for f in files}
         batch.files.filter(kept=True).delete()
         for s in read.sources:
@@ -85,6 +89,7 @@ def _work_out(batch: Batch) -> None:
         batch.state, batch.ready_at, batch.problems = Batch.State.READY, timezone.now(), []
         batch.compared_with, batch.rules = site.revision, steps.RULES
         batch.save(update_fields=["summary", "state", "ready_at", "problems", "compared_with", "rules"])
+    return True
 
 
 def _from_files(
@@ -107,7 +112,9 @@ def fill_steps() -> bool:
         if not c.fetchone()[0]:
             return False
     try:
-        return _fill_steps()
+        if done := _fill_steps():
+            bulk.count((*STEP_TABLES, Order))
+        return done
     finally:
         try:
             with connection.cursor() as c:

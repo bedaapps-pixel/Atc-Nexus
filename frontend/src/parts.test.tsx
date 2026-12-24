@@ -405,8 +405,8 @@ describe("the made-up plant", () => {
   });
   it.each([["made up", plant.overview(6, 7, 99), rows], ["of the server", answers.overview, answers.orders.rows]] as const)("the orders beside a late supplier on Overview are the rows that its link opens, %s", (_, there, all) => {
     expect(there.suppliers.rows.length).toBeGreaterThan(1);
-    for (const s of there.suppliers.rows) expect([s.key, s.orders]).toEqual([s.key, all.filter((r) => holds(r as (typeof rows)[number], s.key, "confirm")).length]);
+    for (const s of there.suppliers.rows) expect([s.key, s.ordersForLate]).toEqual([s.key, all.filter((r) => holds(r as (typeof rows)[number], s.key, "confirm")).length]);
     // Without the kind there are more: those that only need something of his earlier.
-    expect(there.suppliers.rows.some((s) => all.filter((r) => holds(r as (typeof rows)[number], s.key)).length > s.orders)).toBe(true);
+    expect(there.suppliers.rows.some((s) => all.filter((r) => holds(r as (typeof rows)[number], s.key)).length > s.ordersForLate)).toBe(true);
   });
 });

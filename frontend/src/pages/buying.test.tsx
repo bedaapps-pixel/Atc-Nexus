@@ -69,9 +69,9 @@ describe("the suppliers and what is under them", () => {
     serve([], true);
     open("/procurement");
     const by = Object.fromEntries((await groups()).map((g) => [g.name, g.head]));
-    expect(by["Dune Wire Works"]).toMatch(/Local, saudi arabia2 late lines, oldest 21 days4 orders wait3 can start after its answerMessage$/);
+    expect(by["Dune Wire Works"]).toMatch(/Local, saudi arabia2 late lines, oldest 21 days4 orders wait for late lines3 can start after its answerMessage$/);
     expect(by["Hexley Gauges"]).toMatch(/Import, Germany1 late line, oldest 77 days.*Copied 3 Dec$/);
-    expect(by["Norrvik Steel"]).toMatch(/Country not known1 late line, oldest 78 days2 orders waitMessage$/);
+    expect(by["Norrvik Steel"]).toMatch(/Country not known1 late line, oldest 78 days2 orders wait, 1 of them for late linesMessage$/);
     expect(by["Juniper Pallets"]).toContain("No order waits");
   });
 

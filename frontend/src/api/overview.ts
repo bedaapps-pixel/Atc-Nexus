@@ -1,6 +1,7 @@
 /** What the page Overview asks for (T056): the counts of page 17. Each one is the number of rows of the list it opens. */
 import type { Action, Origin } from "./buying";
 import { once, query } from "./call";
+import type { ToDo } from "./materials";
 import type { State } from "./orders";
 
 export interface Readiness {
@@ -16,9 +17,9 @@ export interface Critical {
   code: string;
   uom: string;
   name: string;
-  /** The quantity is the one of Material Explorer, as in the rows of Procurement. None: totals to verify. */
-  actions: { kind: Action; qty: number | null }[];
-  /** The orders that lack some of it, get some of it after their Start, or count on a late delivery of it. */
+  /** As in Shortage Analysis. None: totals to verify, or a fault in its data. */
+  actions: { kind: ToDo; qty: number | null }[];
+  /** The orders it affects, each once: the one number of every page (R035). */
   orders: number;
   /** The earliest Start of those. */
   first: string;
@@ -33,8 +34,8 @@ export interface LateSupplier {
   /** His late receipt lines, and how many days the oldest one is late. */
   lines: number;
   oldest: number;
-  /** The orders that count on one of those lines, also through a part. */
-  orders: number;
+  /** The orders that count on one of those lines, also through a part. Who only wants an earlier day of him is not among them. */
+  ordersForLate: number;
 }
 /** The first ten, and how many there are in all. */
 export interface First<Row> {
