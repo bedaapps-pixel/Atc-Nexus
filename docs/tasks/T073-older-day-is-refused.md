@@ -36,6 +36,6 @@ After going back, the page itself says that the plan which was left has another 
 
 Left: the hour in the message is that of Riyadh, the hour in the list that of the computer; they differ on a computer set to another zone.
 
-Run on 24 December 2026: the whole backend 252 passed, nine of the first new ones seen failing before; `npm run check` 84 passed, `data.test.tsx` new. The preview and the refusal looked at in Chrome with made-up answers at 1440, 1280 and 390, light and dark: nothing moves sideways.
+Run on 24 December 2026: the whole backend 252 passed, nine of the first new ones seen failing before; `npm run check` 84 passed, `data.test.tsx` new. The preview and the refusal looked at in Chrome with made-up answers at 1440, 1280 and 390, light and dark: nothing moves sideways. The whole on this machine (PostgreSQL 16, gunicorn, the worker): the ten browser tests passed, and a wrong day with a new classification was put right by hand in the browser, by the two steps of the message, at 1440, 1280 and 390, light and dark.
 
 ## Review
