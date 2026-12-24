@@ -31,5 +31,15 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+On 24 December 2026, behind the switch `find`. The links between the pages follow the switches of the pages.
+- `GET /api/find`: orders, sales lines, SEC items, purchase orders, suppliers, and what is in stock and nobody asks for; of each kind how many fit and the first eight. What begins with the text stands first, so what was typed whole is the first one. The materials that orders ask for are found by the page, which has them.
+- A kind that holds just what was typed stands before the others. Over a kind of which more fit it says “8 of 30”.
+- Every hit leads to where the thing is seen, in the period of the page the person is on or, if that is too short, the shortest that holds it. A supplier and a purchase order lead to the supplier in Procurement; when nothing is asked of them there, to the material they bring. What no list shows, such as orders after twelve months, says so and leads nowhere.
+- A text is compared in one place: `planning/search.py` on the server, `wordsOf` in `search.ts` on the pages, and a test asks both the same. Every word, anywhere, in any order, small or large letters, accents and Arabic marks aside. `finder(text)` is where a search by category (T097) comes in: the list, Material Plan and Ctrl K all ask it.
+- MO Readiness finds a component by a part of its code from two letters on (p18); one letter is a whole code. Under the list it says how many rows are there for a component and not for what they say themselves.
+- New links: from a material “Orders that wait”, `to.waiting`; to what nobody asks for, `to.idle`. The others were there from T060 to T063, T072 and T101. From an order to Material Plan the way goes through the material.
+- The panel is moved without moving the page (`bring` in `hooks.ts`).
+
+Run: `test_finder.py` (11), `search.test.ts` (12), `links.test.tsx` (4), `find.spec.ts` (9). By hand in Chromium on the plant-sized plan, through the running server: Material Explorer searched and moved 2,600 down, one material, its 11 orders that wait, one of them, its supplier, and back three times: address, place and marked row the same. Time of `find` there: 0.07 to 0.11 s, once 0.27 s; the orders by a part of a component 0.45 s for 2,780 rows.
 
 ## Review
