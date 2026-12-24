@@ -175,3 +175,38 @@ Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of th
 | The gate taken out | Waits for the owner; a yes written through Claude does not count, one by his hand does |
 | A changed figure in the example of an agreed rule | Refused until it is said with `decide` and the owner's yes stands beside it |
 | Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |
+
+# The test sheet of piece 2
+
+Written with the plan; the last column is filled by whoever walks the row on the temporary copy. The tests that run by themselves are named in each task.
+
+| Row | Who, where | Does | Must see | Seen, by whom, when |
+|---|---|---|---|---|
+| 1 | Release, on the copy | A published plan on the version of `main`, then this one, then back | Steps there within a minute; before that the pages say so; going back opens the old pages with the same figures | |
+| 2 | Planner, 1280 and 390 | Opens every page of piece 1 with the switches off | Nothing is new, nothing moved | |
+| 3 | Planner, keyboard only | Filters, copies a code, opens and closes a panel | Each has its ring and its name; Escape closes; the place in the list stays | |
+| 4 | Planner | Orders: each view, each filter, 3 and 12 months | The number on the view is the number of rows; a filter changes no figure | |
+| 5 | Planner and a second one | Both write a reason to the same order; one writes to 12 at once | The second sees the first one's; “12 orders” is said before; nothing half written | |
+| 6 | Planner | Opens an order with a parts order, goes to it and back | Everything that holds it is named, with whose component it is; back returns | |
+| 7 | Planner | Copies the message of a supplier into a mail | Every delivery, right days, no order number and no other supplier | |
+| 8 | Someone who only reads | The same pages | Sees all, has no button that writes; the server refuses it as well | |
+| 9 | Purchasing | The first five materials to buy | The quantity on Materials is the same; held stock is asked about first | |
+| 10 | Someone who did not build it | Today, five seconds | Says what to do first and why | |
+| 11 | Planner | Lets a blocked order go; compares two orders | Names the orders that could start; the plan is unchanged after closing | |
+| 12 | A person with Excel on Windows | Opens the three new files | No repair notice, days are days, codes keep their zeros | |
+| 13 | Planner | Today, material, order, purchase order, and back | Each step as it was left (p24) | |
+
+## The scenarios for piece 2
+
+| | Task | |
+|---|---|---|
+| A7, A11, A12, A18, A30, A32, A38, A46, A50, A52 | T050 | The state of page 12 has its tests; now also the step and what holds the order |
+| A43 | T051, T065 | New |
+| I02 | T052, T053, T058 | For the new answers and files |
+| A9, A17, A18, A39, A40 | T053 | In the list of orders |
+| A8, A13, A38, A40, A46 | T054 | In one order |
+| A19, A28, A30, A31, A32, A34, A35, A50, A52, A54, page 41 | T055 | In the calls and the list to buy |
+| A22, A40, A53, I05 by product, country, supplier | T058 | In the files; the reports of piece 3 again |
+| I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
+| A14, A47, A48, A49, I06, I09 | piece 3 | |
+| I07 | piece 4 | |

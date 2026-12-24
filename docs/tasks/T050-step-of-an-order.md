@@ -1,0 +1,43 @@
+# T050 · The step of an order, and what holds it
+State: planned. After: none. Feature: P021. Rules: R018, R020, R021, R022, R023, R024, R028, R029. Batch: 2.
+Release: 1. Book: C1, C2, C11, C23, C24, C30, C39, C43, C45, A7, A11, A12, A18, A30, A32, A38, A46, A50, A52; p12, p13, p14.
+
+## What
+For each open order one step (to check, to buy, no new date, arrives late, on its way, ready, no material) and the list of what holds it: which component, of which order of its family, and whose answer frees it.
+
+## Why now
+Everything on the three pages is counted from this. Until it stands, every page would have an answer of its own.
+
+## How
+New file `backend/engine/steps.py`, plain Python, no database. It reads the `Plan` that `allocate.plan` gives and changes none of it.
+- `waits(plan)` gives, for each order, its waits: kind (`check`, `buy`, `confirm`, `advance`), the order whose component it is, the need, the material, the delivery, the supplier, the quantity, and the key of who answers (`data:…`, `buy:…`, `supplier:…`).
+- `step(…)` takes the first that is true: to check, to buy, no new date, arrives late, on its way, ready.
+- `alone(…)` is the key of the one answer that everything hangs on, or empty.
+- `engine/readiness.py`: an order whose parts order has no components or no start is a data issue (R021). An order whose last material can be used only after its own Start is late, also when the material belongs to its parts order (R022). `Order.status` stays the state of page 12 beside the new step.
+- 30 and 60 days stand once each in `engine/rules.py`.
+
+## Done when
+- The states of page 12 come out as the book has them (A7, A18, A38, A46, A52), beside the step.
+- An order with one component not covered and one on an overdue delivery is “to buy”, and lists both waits.
+- An order that only counts on an overdue delivery is “no new date”; one whose figures differ (C43) stays “to check”.
+- An order whose parts order has no components is “to check”, and names that parts order.
+- An order of 5 December whose parts order gets its last delivery on 9 December is “arrives late” by 4 days.
+- Two materials of one supplier are one answer (`alone` names the supplier); of two suppliers they are none.
+- PCON instead of MO in a number changes nothing (A11, A12).
+- The step is the same for 3, 6 and 12 months, and after the rows of the files are shuffled.
+- The steps of all orders add up to the number of open orders, and every order that is held has at least one wait.
+- Every state, share and balance that piece 1 gives is the same as before, but for the two corrections in R021 and R022.
+
+## Test
+- `test_t050_…`, one for each line above, in the new file `backend/tests/test_steps.py`.
+- Property test on 2,000 made-up plans: the sums, and that the step is never better than page 12 says.
+
+## Checked by
+nobody yet
+
+## Questions
+Changes 1 and 4 to the calculation, and the two corrections, wait for the owner's own yes.
+
+## Built
+
+## Review

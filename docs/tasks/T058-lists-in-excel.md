@@ -1,0 +1,38 @@
+# T058 · The new lists in Excel
+State: planned. After: T053, T055. Feature: P030. Rules: R014, R015, R030. Batch: 2.
+Release: 4. Book: C5, C15, C46, A9, A22, A40, A53, I02, I05, I10; p20.
+
+## What
+Orders, suppliers, materials to buy: the rows and the order of the screen as an Excel file.
+
+## Why now
+Buying works in Excel, and a list that is sent has to say of which day it is.
+
+## How
+New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes and formats is taken out into functions that both use; the materials file stays the same, byte for byte but for its date. Not here: the three reports of piece 3.
+
+## Calls
+`POST /api/orders.xlsx`, `POST /api/buying.xlsx {revision, months, view, rows, shown}` as `materials.xlsx`.
+
+## Done when
+- The file has the rows of the screen, in their order, and says the day of the files, the plan and the filter.
+- A name that begins with “=” is text.
+- Unknown is “unknown”, not 0 and not blank.
+- Days are real days and quantities real figures; the column that Odoo calls “Free To Use” is nowhere (A22).
+- Filtered by product group, country and supplier: the same figures for each row as without the filter (I05).
+- A file asked for from a plan that is not in use any more is refused (I02).
+- An export leaves its line in `Event`.
+
+## Test
+- `test_t058_…` in the new file `backend/tests/test_lists_excel.py`, read back with openpyxl.
+- Opened in Excel by a person: row 12 of piece 2 in `docs/tests.md`.
+
+## Checked by
+nobody yet
+
+## Questions
+None.
+
+## Built
+
+## Review

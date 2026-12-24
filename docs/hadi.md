@@ -12,6 +12,11 @@
 | 23 December | An account only reads unless given the right to publish | Found by the look at safety |
 | 24 December | The gates of Hadi 0.16.0 (`hadi-gate`) stand before every merge: `release.md`. The owner has the standing rule to go on, and a merge is the release, so both are set in `.github/hadi-gate.json` | The owner: “ركّبه في الكل” |
 | 24 December, 09:09 UTC | A finished piece is published without waiting for his yes, when it was opened and tried in a temporary copy, every test passed, someone who did not build it reviewed it, there is a version to go back to, and the site is looked at afterwards. He looks at the live site himself. Deleting, permissions, a cost and a changed rule or figure still wait for him | The owner: “نشر تلقائي في الخمسة” |
+| 24 December, 13:34 UTC | Finish Nexus to the end, by the logic of the specification and held against it, without faults and as fast as possible. No yes to a changed calculation | The owner |
+
+## Piece 2
+
+Planned on 24 December 2026 by the way for something that exists (`--way existing`), as piece L004, batch 2 (L002 is pull request 34, L003 the repairs to Materials and Data). Papers first: `product.md` P021 to P034, `design.md`, `system.md` R020 to R032 and D011 to D016, `tasks/README.md` T050 to T071, `old-functions.md`. Waits for: a reader who wrote none of it, then the owner's yes.
 
 ## The gates of piece 1, as they really went
 

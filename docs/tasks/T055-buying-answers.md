@@ -1,0 +1,40 @@
+# T055 · Suppliers, buying and quality hold, from the server
+State: planned. After: T052. Feature: P026, P027, P028. Rules: R012, R013, R019, R023, R024, R027, R029, R030, R031. Batch: 2.
+Release: 2. Book: C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p41.
+
+## What
+Three lists: suppliers with what to ask each, materials nobody has ordered in full, stock on quality hold that would help. And the panel of a supplier and of a material to buy.
+
+## Why now
+Forty late deliveries are a few calls.
+
+## How
+New file `backend/planning/buying.py`. It counts with `answers` of T052. The quantity to buy is the one `engine/advice.py` gives the Materials page. The words of the message are made here, so that the page and the Excel file say the same.
+
+## Calls
+`GET /api/buying?revision=&months=` → `{calls: […], buy: […], hold: […]}`. `GET /api/buying/supplier?name=` → `{message, still, dates, earlier, others, orders}`. `GET /api/buying/material/N` → `{request, by, held, orders}`. 404 `gone`; else as T053.
+
+## Done when
+- “Buy” of a material is the same quantity here and on Materials, for 3, 6 and 12 months.
+- A late delivery that no order waits for is not counted among the calls. It is still shown, under its supplier as “others”, and a supplier who has only such ones stands at the foot of the list (p14, p18).
+- For each delivery: the open quantity and, apart from it, the part that orders wait for; its day, the day it can be used, the day to ask for and how many days earlier that is (p14).
+- The made-up plant of page 41: bring forward 5 KG to 4 December, two lines of one purchase order, one order waits, nothing to buy. The bushing of page 16: 36 to bring forward, 4 to buy. The cable of page 15: 19,854.94 to bring forward, 71,000 to confirm, nothing to buy.
+- An order that waits for the material of its parts order counts under that supplier, and once.
+- “ saudi arabia ” is Local, another country Import, a blank one, “-”, “N/A” or “Unknown” is Not known.
+- One code in two units is two materials.
+- Two spellings of one supplier are two suppliers, as in Odoo; nothing is guessed.
+- A material under C43 suspicion has neither “buy” nor “earlier day”, and stands under the data to check.
+- A delivery without a supplier stands under “Supplier not named”.
+
+## Test
+- `test_t055_…` in the new file `backend/tests/test_buying.py`.
+
+## Checked by
+nobody yet
+
+## Questions
+Change 3 waits for the owner's own yes.
+
+## Built
+
+## Review

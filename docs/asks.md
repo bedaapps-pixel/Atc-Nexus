@@ -1,0 +1,26 @@
+# Asks
+
+What the owner asked for and is still open on 24 December 2026, in neutral words; the words themselves are kept in the project. Those of piece 1 are in `checklist.md`, rows 101 to 121.
+
+| No. | Asked | Date | Lands in |
+|---|---|---|---|
+| A001 | Finish the application to the end, by the logic of the specification and held against it | 2026-12-24 | L004 |
+| A002 | As fast as possible, at the best quality and the lowest cost | 2026-12-24 | L004 |
+| A003 | Everything is checked before a release, nothing after it | 2026-12-24 | T068 |
+| A004 | A state of its own for an order whose supplier gave no new date, and the order of the states | 2026-12-23 | P021 |
+| A005 | Show which orders could start if a blocked one gave up its material, as a view | 2026-12-23 | P024 |
+| A006 | Today counts only late materials that orders wait for | 2026-12-23 | P034 |
+| A007 | Ask about orders whose start is more than 30 days past | 2026-12-23 | P029 |
+| A008 | See the difference before any of these four becomes the calculation | 2026-12-23 | T050 |
+| A009 | Ask whether a delivery more than 60 days late is still coming, and change nothing in the calculation | 2026-12-23 | P026 |
+| A010 | A final order that waits for its parts order counts under the supplier of that part's material | 2026-12-23 | P023 |
+| A011 | Orders with a fault in their data split by cause, each with its next step | 2026-12-22 | P021 |
+| A012 | Late deliveries by how many orders wait, to know whom to call first | 2026-12-22 | P026 |
+| A013 | Compare what a move of material between two orders would do | 2026-12-22 | P025 |
+| A014 | A message for the supplier, to copy | 2026-12-23 | P026 |
+| A015 | Copy buttons for codes, and the question about held stock before an order is called blocked | 2026-12-23 | P023 |
+| A016 | Seven pages in the order of the day: Data, Materials, Today, Orders, Buying and suppliers, Reports, Follow-up | 2026-12-23 | P034 |
+| A017 | The three reports: what to buy, late from suppliers, readiness of orders | 2026-12-23 | later: piece 3 |
+| A018 | Excluded materials, the order written twice, the rules to read, half-month and week, kept views | 2026-12-23 | later: piece 3 |
+| A019 | Follow-up of tasks by a team | 2026-12-19 | later: piece 4, when someone besides the owner uses it |
+| A020 | The renewal of the merge check, once, at the end | 2026-12-24 | later: on the coordinator's word |

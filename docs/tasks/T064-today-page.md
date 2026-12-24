@@ -1,0 +1,33 @@
+# T064 · The Today page
+State: planned. After: T059. Feature: P034. Rules: R024, R027, R028. Batch: 2.
+Release: 3. Book: C39, C45; p17 (Overview).
+
+## What
+The sentence, the four steps and the table “which answer frees the most orders” (drawings 01 and 10).
+
+## Why now
+The day begins with one list instead of three.
+
+## How
+`frontend/src/pages/TodayView.tsx`, `words/today.ts`. Each step and each row opens its page with its filter on.
+
+## Done when
+- Someone who did not build it says in five seconds what to do first, and why (S10).
+- Each figure opens a list with that many rows.
+- What the Overview of page 17 counts is one press away with the same figure: ready, not covered, to bring forward, late, quality hold, to buy, and it says whether orders or materials are counted.
+- Without a plan the page leads to the upload; with old files it says of which day they are.
+- On a phone the four figures stand in two rows, then the table.
+
+## Test
+- `frontend/src/pages/today.test.tsx`; the browser test `today` in the new file `frontend/e2e/today.spec.ts`.
+- Row 10 of piece 2 in `docs/tests.md`.
+
+## Checked by
+nobody yet
+
+## Questions
+None.
+
+## Built
+
+## Review

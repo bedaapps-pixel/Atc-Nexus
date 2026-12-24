@@ -55,3 +55,46 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 | [T049](T049-what-the-second-look-found.md) | What the second look found | Done | Eleven tests failed before and pass now. Two of the four stops were made by the repairs of round 1. |
 | [T040](T040-walk-by-the-method.md) | Every page against the method for pages, whole | Done | Review 1, look: 20 findings, repaired or named in T046. |
 | [T041](T041-second-look.md) | A second look at the repairs | Done | `docs/review/README.md`: twice, by five others. |
+
+# The tasks of piece 2
+
+Planned on 24 December 2026, before any code. They wait for the owner's yes, and T059 also for the repairs to Materials and Data. “Release” is the merge the task goes out with; “Book” names the rules (C), scenarios (A, I) and pages (p) of the specification of 17 December 2026 that the task has to prove.
+
+| Task | What it is | After | Release | Book | State |
+|---|---|---|---|---|---|
+| [T050](T050-step-of-an-order.md) | The step of an order, and what holds it | none | 1 | C1, C2, C11, C23, C24, C30, C39, C43, C45, A7, A11, A12, A18, A30, A32, A38, A46, A50, A52; p12, p13, p14 | planned |
+| [T051](T051-material-changes-hands.md) | If material changed hands: the calculation | T050 | 4 | C3, C16, C17, C18, C35, A43; p3 (nothing is moved by itself), p9, p10 | planned |
+| [T052](T052-tables-of-piece-2.md) | Where the steps are kept, also for the plans that are there | T050 | 1 | C3, C5, A10, I01, I02, I03; p5, p13, p23 | planned |
+| [T053](T053-orders-answers.md) | The list of orders, from the server | T052 | 1 | C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40; p12, p13, p18 (MO Readiness) | planned |
+| [T054](T054-order-answers.md) | One order, from the server | T052 | 1 | C1, C4, C7, C8, C30, C33, C44, A7, A8, A13, A38, A40, A46; p10 to p14, p18 (MO Readiness) | planned |
+| [T055](T055-buying-answers.md) | Suppliers, buying and quality hold, from the server | T052 | 2 | C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p41 | planned |
+| [T056](T056-today-answers.md) | What to do first, from the server | T052 | 3 | C5, C39, A9, A46; p14, p17 (Overview) | planned |
+| [T057](T057-reasons-and-marks.md) | Why an order did not start, and which message was copied | T052 | 1 | p21 (the server decides who may, the record of changes), p22 (two people at once); the reason itself is not in the book | planned |
+| [T058](T058-lists-in-excel.md) | The new lists in Excel | T053, T055 | 4 | C5, C15, C46, A9, A22, A40, A53, I02, I05, I10; p20 | planned |
+| [T059](T059-frame-for-new-pages.md) | The frame for the new pages | none | 1 | p18 (navigation, visual contract), I10 | planned |
+| [T060](T060-orders-page.md) | The Orders page | T059 | 1 | C2, C10, C39, C45; p12, p18 (MO Readiness), I05 | planned |
+| [T061](T061-order-panel.md) | The panel of an order | T059 | 1 | C30, C33, C45, A7, A38, A46; p12, p13, p18 (one panel) | planned |
+| [T062](T062-call-suppliers.md) | Buying: whom to call, and the message | T059 | 2 | C23, C24, C47, A30, A32; p14, p18 (Procurement Follow-up) | planned |
+| [T063](T063-buy-and-quality.md) | Buying: what to buy, and what quality holds | T062 | 2 | C13, C14, C36, A19, A52; p14, p18 | planned |
+| [T064](T064-today-page.md) | The Today page | T059 | 3 | C39, C45; p17 (Overview) | planned |
+| [T065](T065-hands-in-the-panel.md) | If material changed hands: in the panel of an order | T051, T054, T061 | 4 | C35, A43; p3 | planned |
+| [T066](T066-search-and-links.md) | Search finds orders and suppliers, and the pages know each other | T060, T062 | 4 | p13 (SEC item), p17, p18 (search, one panel with a way back) | planned |
+| [T067](T067-sample-of-the-plant.md) | Made-up files of the plant's size, and the time it takes | none | 1 | p24 (made-up data), p41 | planned |
+| [T068](T068-release-orders.md) | Release 1: Orders | T050, T052, T053, T054, T057, T060, T061, T067 | 1 | The lines of the tasks it holds | planned |
+| [T069](T069-release-buying.md) | Release 2: Buying and suppliers | T055, T062, T063, T068 | 2 | The lines of the tasks it holds | planned |
+| [T070](T070-release-today.md) | Release 3: Today | T056, T064, T069 | 3 | The lines of the tasks it holds | planned |
+| [T071](T071-piece-2-whole.md) | Piece 2 as a whole, and its papers | T058, T065, T066, T070 | 4 | Every line named in T050 to T066; p24, p40 | planned |
+
+## What can be built side by side
+
+No two tasks of one row write the same file. Each answer of the server has its “Calls” in its task, so a page is built on made-up answers and does not wait for them. The two files that several tasks touch, `nexus/urls.py` and `App.tsx`, get one line from each.
+
+| Step | Side by side | Then |
+|---|---|---|
+| 1 | T050 (calculation), T059 (frame), T067 (made-up plant) | |
+| 2 | T051, T052; the pages T060, T061, T062, T064 on made-up answers | |
+| 3 | T053, T054, T055, T056, T057; T063 | **Release 1: Orders** (T068), as soon as T053, T054, T057, T060 and T061 are there |
+| 4 | T058, T065, T066 | **Release 2: Buying** (T069), **Release 3: Today** (T070) |
+| 5 | T071 | **Release 4:** Excel, material that changes hands, search |
+
+A task that is merged before its release changes nothing that anyone sees: its page is off (T059). The three reports of piece 3 read the same answers (T052) and hold up none of these.
