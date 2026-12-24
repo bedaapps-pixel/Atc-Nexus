@@ -82,6 +82,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | | |
 |---|---|
 | Is it well? | `https://<domain>/api/health`: the version, and whether the worker was seen |
+| “Nexus answers, but the release did not come to its end” | Something outside the version stood in its way, a full disk most likely. The next minute goes on by itself |
 | What went wrong with a release? | It did not start: `.git/nexus-release.log`. It was not built: `journalctl -u nexus-follow` |
 | The cause was outside the version (no room, no key) and is put right | `scripts/release.sh` by hand: the clock does not try the same version again |
 | No room | A release needs 4 GB and changes nothing without them. Images of old versions go by themselves; what Docker keeps of every build is shared with the plant's other applications, so it is cleared by whoever looks after the server: `docker builder prune --filter until=168h` |

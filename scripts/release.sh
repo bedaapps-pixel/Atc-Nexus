@@ -39,15 +39,23 @@ start() {
 health() { docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null; }
 # One that was told to leave, by a release that was cut off, gets no visitors and says for ever that it is not well.
 # It goes when another one is well, and otherwise starts afresh, which takes the word back (/tmp is not kept).
+# One that does not run any more, because a release was cut off before it was taken away, would be started again as the
+# second one in place of the new version.
 tidy() {
   local each other
+  docker compose ps -aq --status exited --status created --status dead app | xargs -r docker rm --force >/dev/null || true
   for each in $(docker compose ps -q app); do
     docker exec "$each" test -e /tmp/leaving 2>/dev/null </dev/null || continue
     for other in $(docker compose ps -q app); do
       [ "$other" = "$each" ] || [ "$(health "$other")" != healthy ] || { docker rm --force "$each" >/dev/null || true; continue 2; }
     done
-    docker restart "$each" >/dev/null || true
+    stays "$each"
   done
+}
+# Takes the word back. A container that has said already that it is not well is started afresh.
+stays() {
+  ! docker exec "$1" rm -f /tmp/leaving 2>/dev/null </dev/null || [ "$(health "$1")" != healthy ] || return 0
+  docker restart "$1" >/dev/null || true
 }
 image_of() { docker inspect -f '{{.Config.Image}}' "$1"; }
 # What the containers were really started from.
@@ -79,13 +87,12 @@ in_turn() {
   local -x NEXUS_VERSION=$1
   local new
   KEPT=$2
-  # Everybody works on while the tables change. A change that cannot have its table within a minute gives up, and so holds nobody.
-  docker compose run --rm --no-deps -T -e PGOPTIONS='-c lock_timeout=60s' prepare >>.git/nexus-release.log 2>&1 </dev/null &&
+  tables_for "$1" &&
     docker compose up -d --no-build --no-deps --wait --wait-timeout 180 worker &&
     docker compose up -d --no-build --no-deps --no-recreate --scale app=2 --wait --wait-timeout 180 app &&
     new=$(docker compose ps -q app | grep -vxF "$2") &&
     [ "$(image_of "$new")" = "nexus:$1" ] || return 1
-  docker exec "$2" touch /tmp/leaving || return 1
+  often docker exec "$2" touch /tmp/leaving || return 1
   for _ in $(seq 1 60); do
     [ "$(health "$2")" = healthy ] || break
     sleep "${NEXUS_PAUSE:-1}"
@@ -93,13 +100,26 @@ in_turn() {
   sleep "${NEXUS_PAUSE:-3}" # Traefik looks at what changed every two seconds
   if [ "$(health "$new")" != healthy ]; then
     say "$1 was well and is not any more."
-    docker restart "$2" >/dev/null || true
+    stays "$2"
     return 1
   fi
   KEPT= # From here on the new one is the one that answers: nothing that goes wrong with the old one speaks against it.
   docker stop --time 60 "$2" >/dev/null || true
-  docker rm "$2" >/dev/null || { sleep "${NEXUS_PAUSE:-5}"; docker rm --force "$2" >/dev/null; } || true
+  often docker rm --force "$2" >/dev/null || say "The application of before could not be taken away. The next release does it."
   docker compose rm --force prepare >/dev/null 2>&1 || true # of a version before, whose image it would hold
+}
+
+# Docker may be busy for a moment. That says nothing about a version.
+often() { "$@" || { sleep "${NEXUS_PAUSE:-5}"; "$@"; } || { sleep "${NEXUS_PAUSE:-5}"; "$@"; }; }
+# Everybody works on while the tables change. Whoever asks for a table waits behind a change that waits for it, so that one
+# waits five seconds only, and is tried again a little later: what it had done is undone by itself.
+tables_for() {
+  for _ in 1 2 3 4 5; do
+    ! NEXUS_VERSION=$1 docker compose run --rm --no-deps -T -e PGOPTIONS='-c lock_timeout=5s' prepare >>.git/nexus-release.log 2>&1 </dev/null || return 0
+    tail -n 40 .git/nexus-release.log | grep -q 'LockNotAvailable\|lock timeout' || return 1
+    sleep "${NEXUS_PAUSE:-10}"
+  done
+  return 1
 }
 
 main() {
@@ -161,6 +181,11 @@ main() {
   else
     start "$OLD" && rm -f .git/nexus-begun && say "$OLD is back." && exit 1
   fi
+  for each in $(docker compose ps -q app); do
+    [ "$(health "$each")" = healthy ] || continue
+    say "Nexus answers ($(image_of "$each")), but the release did not come to its end. The next minute tries again. The backup is $BACKUP."
+    exit 2
+  done
   say "NEXUS IS DOWN. $OLD did not start either. The backup is $BACKUP."
   exit 2
 }
