@@ -8,13 +8,13 @@ from collections.abc import Collection, Iterable
 from datetime import date
 from typing import Any
 
-from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, months_from, rank
+from engine.rules import months_from, rank
 from engine.steps import Kind, Step, still_needed
 
 from . import notes, steps
-from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Site, Wait
+from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
 from .store import number
-from .web import Stop, active, call, whole
+from .web import call, months_of, with_steps
 
 # What holds an order, in the order of the steps (R020): the first one is what the row says to do.
 TURN = {kind.value: i for i, kind in enumerate((Kind.CHECK, Kind.BUY, Kind.CONFIRM, Kind.ADVANCE, Kind.START))}
@@ -25,7 +25,7 @@ UNREAD = ("no_category", "no_code", "no_quantity", "no_unit")
 @call("GET")
 def orders(request):
     site = with_steps(request.GET.get("revision"))
-    months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    months = months_of(request)
     rows = order_rows(site.active, months, request.GET.get("material", "").strip())
     count = Counter(r["step"] for r in rows)
     return {
@@ -34,21 +34,6 @@ def orders(request):
         "steps": {step.value: count[step] for step in Step},
         "rows": rows,
     }
-
-
-def with_steps(revision: Any) -> Site:
-    """The plan in use, when it is known what its orders wait for. Else the page is told why there is nothing yet."""
-    site = active(revision)
-    standing = steps.standing(site.active)
-    if standing == "pending":
-        raise Stop(409, "steps_pending", "Nexus is working out what each order waits for. It takes a minute or two.")
-    if standing == "never":
-        raise Stop(
-            409,
-            "steps_never",
-            "What the orders of this plan wait for could not be worked out from its files. Upload new files.",
-        )
-    return site
 
 
 # ------------------------------------------------------------------ the rows

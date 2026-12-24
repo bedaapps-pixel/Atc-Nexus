@@ -16,7 +16,10 @@ from django.http.multipartparser import MultiPartParserError
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 
+from engine.rules import DEFAULT_MONTHS, MAX_MONTHS
+
 from .models import Event, SignInTry, Site
+from .steps import standing
 
 log = logging.getLogger("nexus.web")
 
@@ -114,6 +117,11 @@ def whole(value: Any, name: str, least: int, most: int) -> int:
     return n
 
 
+def months_of(request: HttpRequest) -> int:
+    """The period a page asks for."""
+    return whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+
+
 def address(request: HttpRequest) -> str:
     """The visitor's address, as the proxies that are ours wrote it. What a visitor wrote themselves is not believed."""
     chain = [a.strip() for a in request.headers.get("X-Forwarded-For", "").split(",") if a.strip()]
@@ -154,6 +162,21 @@ def active(revision: Any = None) -> Site:
         same_plan(site, revision)
     if site.active is None:
         raise Stop(404, "no_plan", "No plan has been published yet.")
+    return site
+
+
+def with_steps(revision: Any) -> Site:
+    """The plan in use, when it is known what its orders wait for. Else the page is told why there is nothing yet."""
+    site = active(revision)
+    stands = standing(site.active)
+    if stands == "pending":
+        raise Stop(409, "steps_pending", "Nexus is working out what each order waits for. It takes a minute or two.")
+    if stands == "never":
+        raise Stop(
+            409,
+            "steps_never",
+            "What the orders of this plan wait for could not be worked out from its files. Upload new files.",
+        )
     return site
 
 

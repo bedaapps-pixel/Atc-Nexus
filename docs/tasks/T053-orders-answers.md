@@ -36,7 +36,7 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
-`backend/planning/orders.py`, one line in `nexus/urls.py`, and in `planning/steps.py` the orders of a period as a function of its own (`in_period`), which `answers` uses too, so that no page counts another period. `with_steps(revision)` is the one place for `stale`, `steps_pending` and `steps_never`; T054 uses it, T055 and T056 can.
+`backend/planning/orders.py`, one line in `nexus/urls.py`, and in `planning/steps.py` the orders of a period as a function of its own (`in_period`), which `answers` uses too, so that no page counts another period. `with_steps(revision)` is the one place for `stale`, `steps_pending` and `steps_never`; T054 to T056 use it too; since the branches were joined it stands in `planning/web.py`, beside `active` and `months_of`.
 
 Differs from “Calls” as it was: `old` is new, so that the 30 days stand in `engine/rules.py` alone; `steps_never` is new; the names of `why` are written there.
 

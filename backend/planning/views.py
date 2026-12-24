@@ -25,7 +25,7 @@ from . import steps, store
 from .excel import materials_book
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
-from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
+from .web import Stop, active, address, body, call, let_try, months_of, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 5000
@@ -383,7 +383,7 @@ def findings(request):
 @call("GET")
 def materials(request):
     site = active(request.GET.get("revision"))
-    months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    months = months_of(request)
     return {
         "revision": site.revision,
         "months": months_from(site.active.cutoff, months),
@@ -394,7 +394,7 @@ def materials(request):
 @call("GET")
 def material(request, n: int):
     site = active(request.GET.get("revision"))
-    months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    months = months_of(request)
     detail = store.material_detail(site.active, n, months, timezone.localdate())
     if detail is None:
         raise Stop(404, "gone", "This material is not in the plan.")

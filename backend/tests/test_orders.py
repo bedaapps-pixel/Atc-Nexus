@@ -3,7 +3,7 @@ answer: C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40, p12, p13, p18."""
 
 import random
 from collections import Counter
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from django.db import connection
@@ -14,7 +14,7 @@ from engine.allocate import plan
 from engine.steps import Step, alone, step, waits
 from planning import steps, store
 from planning.models import Batch, Note, Order, Site, User
-from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
+from tests.make import CUTOFF, day, fixture, order_row, receipt_row, stock_row
 from tests.test_notes import give, said
 from tests.test_server import DAY, fresh, more, person, post, publish  # noqa: F401
 from tests.test_steps import made_up
@@ -23,10 +23,6 @@ pytestmark = pytest.mark.django_db
 VENDOR = "supplier:Test Vendor"
 PART = dict(kind="Semi-FG / Frame", product="[FR-1] Frame")
 ASKS_FOR_PART = dict(code="FR-1", uom="PC", category="Semi-FG / Frame")
-
-
-def day(n, month=12, year=2026):
-    return date(year, month, n)
 
 
 def ask(c, more="", status=200):

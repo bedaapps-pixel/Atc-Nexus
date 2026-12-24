@@ -17,9 +17,9 @@ from engine.steps import Kind, waits
 from planning import steps
 from planning.models import Batch, Order, Part
 from planning.order import NEXT
-from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
+from tests.make import CUTOFF, day, fixture, order_row, receipt_row, stock_row
 from tests.test_notes import give, said
-from tests.test_orders import ASKS_FOR_PART, PART, VENDOR, day, keep, listed, of, panel, stocks
+from tests.test_orders import ASKS_FOR_PART, PART, VENDOR, keep, listed, of, panel, stocks
 from tests.test_server import fresh, more, person, post, publish  # noqa: F401
 from tests.test_steps import made_up
 
