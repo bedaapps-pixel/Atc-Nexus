@@ -367,6 +367,17 @@ def test_t073_every_plan_that_was_left_since_the_last_publication_counts():
     assert reader.get("/api/data").json()["otherClassification"] is None
 
 
+def test_t073_a_preview_that_waits_has_sent_nothing_yet():
+    """It carries the classification in use. That does not make this one newer than the one of the plan that was left."""
+    c = person()
+    first = publish(c, FIVE, cutoff="2026-12-01")
+    publish(c, FOUR | NEW, cutoff="2026-12-03")
+    post(c, f"/api/plans/{first.pk}/use", revision=2)
+    send(c, more(7) | {"reference": FIVE["reference"]}, cutoff="2026-12-04")
+    assert work().state == "ready"
+    assert c.get("/api/data").json()["otherClassification"] == "2026-12-03"
+
+
 def test_t073_of_several_plans_that_were_left_the_newest_classification_is_named():
     """The day of 20 December is wrong. The person goes back too far first, then to the plan that was named."""
     c = person()
