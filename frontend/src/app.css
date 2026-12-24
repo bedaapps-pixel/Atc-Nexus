@@ -211,3 +211,202 @@ body {
 .hd-root {
   --hd-z-menu: 55;
 }
+/* ---- Overview ---- */
+/* White cards on the ground of the application, under a white bar. */
+.nx-over {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: var(--hd-space-4);
+  padding-block-start: var(--hd-space-3);
+  background: var(--hd-bg);
+}
+.nx-over > :is(p, .nx-over-cards) {
+  grid-column: 1 / -1;
+}
+/* Another period is on its way: what stands here is still the one before. */
+.nx-over[data-old] {
+  opacity: 0.6;
+}
+.nx-over-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 4fr);
+  gap: var(--hd-space-3);
+}
+.nx-over :is(.nx-over-cards, .nx-over-box) h2 {
+  font-size: var(--hd-fs-body);
+  font-weight: 700;
+}
+.nx-over-cards ul {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--hd-space-3);
+  margin-block-start: 6px;
+}
+.nx-over-card {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  block-size: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-block);
+  background: var(--hd-surface);
+  color: inherit;
+  text-decoration: none;
+}
+a.nx-over-card:hover {
+  border-color: var(--hd-edge);
+}
+.nx-over-card strong {
+  font-size: 26px;
+  line-height: 1.15;
+}
+.nx-over-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.nx-over-name svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--tone);
+}
+.nx-over-first {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-4);
+}
+.nx-over-box {
+  min-inline-size: 0;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-block);
+  background: var(--hd-surface);
+  overflow: hidden;
+}
+.nx-over-box > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 11px 16px;
+}
+.nx-over-box > .hd-empty {
+  padding: 8px 16px 20px;
+}
+.nx-over-box > p {
+  padding: 0 16px 12px;
+}
+.nx-over-box .hd-table :is(th, td) {
+  padding-inline: 8px;
+}
+.nx-over-box .hd-table tr > :first-child {
+  padding-inline-start: 16px;
+}
+.nx-over-box .hd-table tr > :last-child {
+  padding-inline-end: 16px;
+}
+.nx-over-box .hd-table tbody tr:last-child > * {
+  border-block-end-color: transparent;
+}
+/* The names take what the figures leave: a long one is wrapped or cut in its column, and moves no figure out of sight. */
+.nx-over-box .hd-table tbody th {
+  inline-size: 42%;
+  max-inline-size: 0;
+}
+/* In the middle of the height a thumb needs. */
+.nx-over-box footer .hd-link {
+  align-content: center;
+}
+.nx-over-means {
+  flex: 1 1 100%;
+}
+/* The bars of the readiness: thin, from one line, square there and round at their end. */
+.nx-over-bars {
+  display: grid;
+  padding: 0 16px 8px;
+}
+.nx-over-bar {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) minmax(36px, auto);
+  align-items: center;
+  gap: 10px;
+  min-block-size: 34px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+a.nx-over-bar:hover {
+  background: var(--hd-quiet);
+}
+.nx-over-bar b {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.nx-over-track {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  block-size: 26px;
+  border-inline-start: 1px solid var(--hd-rule);
+}
+.nx-over-track i {
+  min-inline-size: 3px;
+  block-size: 18px;
+  background: var(--fill);
+}
+.nx-over-track i:last-child {
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+}
+/* The part of Data Issue that waits for a day: darker, and its words carry the same mark. */
+.nx-over-bars i[data-of="waits"] {
+  background: var(--tone);
+}
+.nx-over-bars p {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-block-end: 6px;
+  padding-inline-start: 158px;
+}
+/* High enough for a finger, also on one line. */
+.nx-over-bars p a {
+  display: inline-block;
+  min-block-size: 24px;
+}
+.nx-over-bars p > i {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 2px;
+}
+@media (max-width: 1100px) {
+  .nx-over,
+  .nx-over-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .nx-over-cards ul {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--hd-space-2);
+  }
+  .nx-over-bar {
+    grid-template-columns: 132px minmax(0, 1fr) minmax(30px, auto);
+    min-block-size: 44px;
+  }
+  .nx-over-bars p {
+    padding-inline-start: 0;
+  }
+}
+@media (forced-colors: active) {
+  .nx-over-track i,
+  .nx-over-bars p > i {
+    forced-color-adjust: none;
+  }
+}

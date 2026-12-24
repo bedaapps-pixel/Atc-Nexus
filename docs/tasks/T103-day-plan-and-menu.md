@@ -41,5 +41,6 @@ None.
 - The menu says the whole names also when it is narrow, in two lines where they need them.
 - The page to open on is Overview when its switch is on and there is a plan, else Material Explorer. Whoever comes with an address and signs in gets that page.
 - Material Plan and Shortage Analysis have switches of their own, `plan` and `shortages`, and a placeholder each.
+- With T064: the app opens on the finished Overview after signing in, tried in a browser and in `overview.test.tsx`.
 
 ## Review

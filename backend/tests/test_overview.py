@@ -230,6 +230,11 @@ def test_t056_the_first_ten_and_how_many_there_are_p17(c):
     said = asked(c)
     assert (said["critical"]["count"], [x["code"] for x in said["critical"]["rows"]]) == (12, codes[:1:-1])
     assert (said["suppliers"]["count"], len(said["suppliers"]["rows"])) == (12, 10)
+    # T064: all of them, in the same order and with the same figures; nothing else of the answer changes.
+    every = asked(c, critical="all")
+    assert (every["critical"]["count"], [x["code"] for x in every["critical"]["rows"]]) == (12, codes[::-1])
+    assert every["critical"]["rows"][:10] == said["critical"]["rows"]
+    assert {k: x for k, x in every.items() if k != "critical"} == {k: x for k, x in said.items() if k != "critical"}
 
 
 def test_t056_a_part_affects_its_own_order_and_its_supplier_holds_both_p13(c):
@@ -326,7 +331,9 @@ def test_t056_who_may_ask_and_what_is_refused(c):
     assert code() == code("/api/overview?revision=1&months=12") == (200, None)
     assert code(who=person("reader", publish=False)) == (200, None) and code(who=Client()) == (401, "sign_in")
     assert code("/api/overview?revision=2") == (409, "stale")
-    assert {code(f"/api/overview?{x}") for x in ("revision=", "months=0", "months=13")} == {(400, "bad_request")}
+    assert {code(f"/api/overview?{x}") for x in ("revision=", "months=0", "months=13", "critical=1")} == {
+        (400, "bad_request")
+    }
     assert c.post("/api/overview").status_code == 405 and c.get("/api/today").status_code == 404
     Order.objects.filter(batch=batch).update(step="")
     assert code() == (409, "steps_pending")
