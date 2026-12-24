@@ -1,5 +1,5 @@
 /** Every word a person reads that belongs to a state, an action or a fault. Another language would replace this file. */
-import type { ActionKind, Condition, LineStatus } from "./api/materials";
+import type { Condition, LineStatus } from "./api/materials";
 
 export type Tone = "success" | "info" | "warning" | "danger" | "unknown" | "neutral";
 
@@ -12,14 +12,6 @@ export const CONDITION: Record<Condition, { label: string; tone: Tone; means: st
   enough: { label: "Enough", tone: "success", means: "Every open order has it in stock or gets it in time." },
 };
 
-export const ACTION: Record<ActionKind, { label: string; tone: Tone }> = {
-  check: { label: "Check data", tone: "unknown" },
-  confirm: { label: "Confirm delivery", tone: "warning" },
-  advance: { label: "Bring forward", tone: "info" },
-  buy: { label: "Buy", tone: "danger" },
-  hold: { label: "Review hold", tone: "neutral" },
-};
-
 export const LINE: Record<LineStatus, { label: string; tone: Tone }> = {
   data: { label: "To check", tone: "unknown" },
   short: { label: "Not covered", tone: "danger" },
@@ -27,12 +19,6 @@ export const LINE: Record<LineStatus, { label: string; tone: Tone }> = {
   covered: { label: "On its way", tone: "info" },
   ready: { label: "In stock", tone: "success" },
 };
-/** Why a line is to be checked, where the word above says too little. */
-export const REASON: Record<string, string> = {
-  date_unconfirmed: "No new date",
-  incoming_differs: "Files differ",
-};
-
 export const FAULT: Record<string, string> = {
   no_stock: "This material is not in the stock file, so nobody can say how much there is.",
   unit: "The orders ask for it in another unit than the stock file counts it in.",
@@ -111,7 +97,7 @@ export const TABS = [
 ];
 
 /** Beside a balance that is not below zero only because it counts a late delivery without a new date. */
-export const HANGS = { short: "if it comes", means: "Only if a late delivery without a new date still comes" };
+export const HANGS = { short: "if it comes", means: "Only if a late delivery without a confirmed date still comes" };
 
 export const MATERIALS = { one: "material", other: "materials" };
 export const ORDERS = { one: "order", other: "orders" };

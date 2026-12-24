@@ -28,7 +28,7 @@ async function whole(page: Page, where: string) {
 }
 /**
  * A figure that is cut reads as another one: “1,234,5…”, or “223” of 223,087 at the edge of a list. Every one that is
- * drawn stands on one line and whole in each box that would cut it, and none half under the column that stays in place.
+ * drawn stands on one line and whole in each box that would cut it, and none half under a column that stays in place.
  * What is wholly out of sight in a box that can be moved is no fault. Only what a test opens is seen.
  */
 const figures = async (page: Page, where: string) =>
@@ -45,6 +45,10 @@ const figures = async (page: Page, where: string) =>
           line.setEnd(t, found.index + found[0].length);
           const at = line.getBoundingClientRect();
           if (!at.width) continue;
+          const stays = [...(of.closest("tr")?.querySelectorAll("[data-pin]") ?? [])].filter((c) => getComputedStyle(c).position === "sticky" && c.computedStyleMap().get("inset-inline-start")?.toString() !== "auto");
+          const under = stays.at(-1)?.getBoundingClientRect().right ?? 0;
+          const stands = stays.some((c) => c.contains(of));
+          if (stays.length && !stands && at.right <= under + 0.5) continue; // wholly under them, so out of sight
           const say = (how: string) => cut.push(`${found[0]} of “${t.nodeValue!.trim()}” ${how}`);
           if (new Set([...line.getClientRects()].map((r) => Math.round(r.top))).size > 1) say("is broken over two lines");
           for (let box = of; box !== document.body; box = box.parentElement!) {
@@ -59,8 +63,7 @@ const figures = async (page: Page, where: string) =>
             if (css.overflowX !== "visible" && (at.left < left - 0.02 || at.right > right + 0.02) && !(moves && (at.right <= left + 0.5 || at.left >= right - 0.5))) say(`is cut by ${box.tagName}.${box.className}`);
             if (/hidden|clip/.test(css.overflowY) && (at.top < room.top - 1 || at.bottom > room.bottom + 1)) say(`is cut in height by ${box.tagName}.${box.className}`);
           }
-          const stays = of.closest("tr")?.querySelector("[data-pin]");
-          if (stays && !stays.contains(of) && getComputedStyle(stays).position === "sticky" && at.left < stays.getBoundingClientRect().right - 0.5 && at.right > stays.getBoundingClientRect().right + 0.5) say("is half under the first column");
+          if (stays.length && !stands && at.left < under - 0.5 && at.right > under + 0.5) say("is half under a column that stays");
         }
       }
       return cut;
@@ -226,8 +229,9 @@ test("shows what runs short, why, and what to do", async () => {
   await expect(page.getByRole("table", { name: "Material Explorer: Runs short" })).toBeVisible();
   await quiet(page);
   await picture(page, "5-materials");
-  const last = page.getByRole("columnheader").last();
-  expect((await last.boundingBox())!.x + (await last.boundingBox())!.width).toBeLessThan(1441);
+  // Two columns that stay, what there is, and three whole months (T072).
+  const third = (await page.getByRole("columnheader").nth(4 + 3 * 3 - 1).boundingBox())!;
+  expect(third.x + third.width).toBeLessThan(1441);
   await readable(page, "materials");
   await page.getByRole("table").getByText(/^[A-Z]+-/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
@@ -249,13 +253,15 @@ test("shows what runs short, why, and what to do", async () => {
 });
 
 test("narrows by what is to be done, and the address keeps it", async () => {
-  await page.getByRole("combobox", { name: "What to do" }).selectOption({ label: "Buy" });
+  await page.getByRole("combobox", { name: "What to do" }).selectOption({ label: "Purchase required" });
   await expect(page).toHaveURL(/do=buy/);
   const table = page.getByRole("table", { name: "Material Explorer: Runs short" });
-  await expect(table.getByText(/^Buy/).first()).toBeVisible();
-  await expect(table.getByText(/^Bring forward/)).toHaveCount(0);
+  const some = await table.locator("tbody tr strong").allInnerTexts();
   await page.reload();
-  await expect(table.getByText(/^Buy/).first()).toBeVisible();
+  await expect(table.locator("tbody tr strong")).toHaveText(some);
+  await table.locator("tbody tr strong").first().click();
+  await expect(page.getByRole("complementary").getByText("Purchase required")).toBeVisible();
+  await page.getByRole("complementary").getByRole("button", { name: "Close" }).click();
   await page.getByRole("combobox", { name: "What to do" }).selectOption("");
 });
 
@@ -285,8 +291,8 @@ test("works on a phone", async () => {
   await page.goto("/materials");
   await expect(page.getByRole("table").or(page.getByRole("list")).first()).toBeVisible();
   await picture(page, "9-phone-materials");
-  const does = (await page.getByRole("columnheader", { name: "What to do" }).boundingBox())!;
-  expect(does.x + does.width).toBeLessThanOrEqual(390);
+  const short = (await page.getByRole("columnheader", { name: "Short" }).boundingBox())!;
+  expect(short.x + short.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByText(/^[A-Z]+-[A-Z0-9.-]+$/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
@@ -433,6 +439,7 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await readable(page, "change password, dark");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("checkbox", { name: "Short from" }).check();
   await picture(page, "25-columns-dark");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Filter: Short from" }).click();
@@ -489,11 +496,7 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await expect(page.getByRole("button", { name: /^Publish the plan of/ })).toBeHidden();
   await quiet(page);
   await page.goto("/materials?view=wait");
-  await expect(page.getByText("+1", { exact: true }).first()).toBeVisible();
-  const more = page.getByText("+1", { exact: true }).first();
-  const [sign, cell] = [(await more.boundingBox())!, (await page.locator("td, [role=cell], [role=gridcell]").filter({ has: more }).first().boundingBox())!];
-  expect(sign.height).toBeLessThan(26); // one line
-  expect(sign.x + sign.width).toBeLessThanOrEqual(cell.x + cell.width + 0.5); // and whole
+  await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
   await picture(page, "30b-phone-waits-dark");
   await page.goto("/materials");
   await page.getByRole("button", { name: /filter/i }).first().click();

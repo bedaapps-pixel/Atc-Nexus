@@ -353,8 +353,10 @@ def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
         _head(x)
         | {
             "category": x.category,
+            "disputed": x.advice.disputed,
             "demand": [number(m.demand) for m in x.advice.months],
             "incoming": [number(m.incoming) for m in x.advice.months],
+            "dated": [number(m.dated) for m in x.advice.months],
             "balances": [number(m.closing) for m in x.advice.months],
             "fromStock": [number(q) for q in x.from_stock] if x.from_stock else [None] * months,
             "gaps": [number(m.gap) for m in x.advice.months],

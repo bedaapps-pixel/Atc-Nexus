@@ -48,7 +48,7 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
-The server side, 24 December 2026, by the newer agreement that puts Material Explorer, Material Plan and Shortage Analysis in the place of the one page (p17, p18). The pages are not built yet.
+The server side, 24 December 2026, by the newer agreement that puts Material Explorer, Material Plan and Shortage Analysis in the place of the one page (p17, p18).
 
 - `GET /api/materials` serves the Explorer and the list of the Plan: month by month demand, incoming, balance, allocated stock and monthly shortage; on hand, hold, what is older in the first month, the open quantity of late deliveries, the first affected Start. `GET /api/materials/<n>` serves the panel and the Plan of one material, so the Plan has no address of its own.
 - `GET /api/materials/idle?q=` finds what is in stock and nobody asks for, 200 at a time, apart from every total. It answers `steps_pending` as the orders do.
@@ -56,5 +56,16 @@ The server side, 24 December 2026, by the newer agreement that puts Material Exp
 - `POST /api/shortages.xlsx` and `/api/materials.xlsx` give the same file, that of page 20, each under the name of its page.
 - `olderDemand` of the panel is the demand from before under its own month, with what of it is still open at the end of each month (A42). The orders of a delivery are those of the period; `used`, `later` and `spare` add up to what is open.
 - The real answers for the pages stand in `frontend/src/made/materials.ts`, written by `backend/tests/test_material_book.py`.
+
+The page, 24 December 2026.
+
+- Columns, widths and views as above. Each head names its figure and its month in two lines, in place of the row of months over them in drawing 07: so the month is known also when the list has moved, in “Columns” and to who hears it. Short from, Affected orders, Unit and Usable wait in “Columns”.
+- `useWholeColumns` (`whole.ts`) knows any number of columns that stand still. Beside a panel on a narrow screen two would leave no room for the figures: then the description moves with them.
+- The list says besides `dated` (the part of the incoming that has a day) and `disputed`: “Verify Supply” is said only where two totals differ (p14), and “Data Issue”, as in the Excel file, where something cannot be read. The filter has the five names of page 14.
+- A press on a figure writes `part=demand:2026-12-01` into the address, and the panel begins with its sum and with the orders or deliveries in it.
+- “Not requested” reads `/api/materials/idle`. The server writes no Excel file of it, so Export is not there.
+- On a phone the description moves too, and the copy buttons stand in the panel alone, as large as a thumb needs them.
+- The search finds code and name. By category: T097.
+- The words of the page are in `words/materials.ts`; its actions are those of `words/buying.ts`.
 
 ## Review

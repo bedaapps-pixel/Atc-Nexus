@@ -29,8 +29,10 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
+| `frontend/src/pages/materials-book.test.tsx` | Material Explorer as page 17 has it, on the real answers of `src/made/materials.ts`: columns, older demand, 0 and dash, the names of page 14, copying, what nobody asks for, what each figure opens and that it adds up | the same |
 | `frontend/src/parts.test.tsx` | What is not released is not seen; the menu, the addresses of before and the page it opens on; which plan a page shows (T103); a list in every state; `shown` against the table; the shared parts | the same |
 | `frontend/e2e/nexus.spec.ts` | The whole, in a browser: 1440 wide, light and dark, a phone, readable by WCAG 2.2 AA, no head of a table is cut; no figure that a test opens is cut by its cell, its panel or the edge of a list, broken over two lines, or half under the first column, also in a browser whose scroll bars take room. Not looked at: the counts on the tabs of a phone, and figures that run into each other | the job `whole` of the checks |
+| `frontend/e2e/materials.spec.ts` | Row 15 of piece 2 but for the paper: two columns stand still and three whole months are in sight at 1440 with the menu open, with −9,999,999 everywhere, in our letters and in wider ones; no figure cut with 3, 6 and 12 months at 1280 and 1440, menu open and closed, with a panel and without; each figure opens what makes it, by mouse and by keyboard. It serves the page itself with the answers of `src/made` | `npx playwright test materials.spec.ts` in `frontend`, without Nexus |
 | `frontend/e2e/parts.spec.ts` | Rows 2, 3 and 18 of piece 2: the frame, the line with the day of the files and the plan, the menu, and the shared parts at 1440, 1280 and 390, light and dark, by keyboard, late numbers, Back, what is off. It serves the pages itself with the answers of `src/made` | `npx playwright test parts.spec.ts` in `frontend`, without Nexus |
 | `python -m tools.sample FOLDER DATE plant` | Made-up files with as many rows as the plant's of 16 December 2026: 1,669 materials, 9,231 orders, 112,841 lines, 1,486 deliveries, about as many findings. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
@@ -122,7 +124,7 @@ P is the line in `product.md`.
 | | The same on a phone, out of the menu at the top | Each can be pressed | P14 |
 | | Search; Change my password; Sign out | The search; the form; the sign-in, and nothing of the plan is left with Back | P10 |
 | Ctrl K | Part of a code, words of a name in any order, a page | The material or page; Enter opens it | P7 |
-| Material Explorer | Runs short, Waits for a delivery, To check, All | The counts are the rows; what each view means stands at the foot | P7 |
+| Material Explorer | Runs short, Waits for a delivery, To check, All, Not requested | The counts are the rows; what each view means stands at the foot | P7 |
 | | Search box: a code, two words, something that is not there | Rows at once; “No material fits” with a way back | P7 |
 | | All actions: Check data, Confirm delivery, Bring forward, Buy, Review hold | Only rows with it, and it stands first in the row | P7 |
 | | All categories; 3, 6, 9, 12 months | The address changes, a reload keeps it. A longer period changes no month before it | P7 |
@@ -142,7 +144,7 @@ P is the line in `product.md`.
 | | Correct a refused file under its own name, choose it once more | It takes the place of the old one | P1 |
 | | Other plans: Use this plan, cancel, confirm | The plan of that day, and everything of now is still in the list | P5 |
 | Two windows | Publish in one | The other says that somebody changed the plan, and shows the new one | P4 |
-| Phone | Material Explorer, a material, the search, an upload | Nothing moves sideways but the table; code, month and what to do are in sight | P14 |
+| Phone | Material Explorer, a material, the search, an upload | Nothing moves sideways but the table; code, the month it runs short and the description are in sight, and what to do stands first in the panel | P14 |
 
 ## What must be refused
 

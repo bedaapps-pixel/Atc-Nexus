@@ -147,6 +147,19 @@ def test_p41_from_the_files_to_the_shortage_analysis_and_its_excel_file(c):
     assert Event.objects.get(what="exported").target == "shortages"
 
 
+def test_t072_the_list_tells_what_has_a_day_and_what_two_totals_say(c):
+    """So that the page adds nothing up and never calls it Verify Supply when something cannot be read (p14)."""
+    use(
+        [order("MO/1", day(5), 5, line(5, "DIFFER"), line(5, "ABSENT"))],
+        [stock(0), stock(0, incoming=1, code="DIFFER")],
+        [receipt(9, NOV), receipt(4, day(9)), receipt(7, day(9), "DIFFER")],
+    )
+    x, differ, absent = (row(c, code=code) for code in ("RM-01", "DIFFER", "ABSENT"))
+    assert (x["incoming"][0], x["dated"][0], x["credit"], x["disputed"]) == (13, 4, 9, False)
+    for of, disputed in ((differ, True), (absent, False)):
+        assert ([a["kind"] for a in of["actions"]], of["disputed"]) == (["check"], disputed)
+
+
 # ------------------------------------------------------------ demand from before, by its own month
 
 
@@ -342,9 +355,11 @@ def test_c5_many_made_up_plans_every_page_says_the_figures_of_the_ledger(c):
             for x, s in zip(listed["rows"], short["rows"], strict=True):
                 d = get(c, f"materials/{x['n']}", months=months)
                 at = (seed, months, x["code"])
+                assert x["disputed"] == d["disputed"], at
                 for name, of in (
                     ("demand",) * 2,
                     ("incoming",) * 2,
+                    ("dated",) * 2,
                     ("closing", "balances"),
                     ("gap", "gaps"),
                     ("fromStock",) * 2,

@@ -9,11 +9,11 @@ The pages of piece 2 stand below. All are made of Hadi's parts (`hadi-ui`, vendo
 
 ## Material Explorer
 
-So it is built as the Materials page of piece 1. T072 brings it to page 17: see “Piece 2”.
+The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2”.
 
-- Four views by what a material needs: runs short, waits for a delivery, to check, all. A material can stand in more than one.
-- One action in full, and “+1” for what else there is. The one that was filtered for comes first.
-- One balance for each month, red below zero. In the list a figure of four digits or more goes without its decimals; the panel has the exact one, whole up to −9,999,999.99 on a screen of 360 and more. A shortage is never hidden by rounding: “> −0.01”.
+- Four views by what a material needs: runs short, waits for a delivery, to check, all. A material can stand in more than one. The fifth, not requested, is what nobody asks for, and in none of them.
+- What to do is a filter and stands in the panel, under the names of page 14.
+- Code and description stand still. For each month demand, incoming and balance, red below zero; under the first demand, in amber, what of it is older. A press on one opens what makes it. In the list a figure of four digits or more goes without its decimals; the panel has the exact one, whole up to −9,999,999.99 on a screen of 360 and more. A shortage is never hidden by rounding: “> −0.01”.
 - A list that is wider than its room comes to rest at the start of a column, and a column that the far edge would cut is covered until there is room for it (`whole.ts`): “223” there would read as a balance and is 223,087.
 - A click opens the panel beside the table: what to do with its steps, the balances, the orders in their turn, the deliveries. Back closes it. The address holds everything that was chosen, so it can be sent to someone.
 - Widths and hidden columns stay. A filter or a sorting of a column ends with the page.
@@ -32,7 +32,7 @@ States, actions and faults are in `frontend/src/words.ts`. The sentences of the 
 | Waits for a delivery | Enough in all, but not without a delivery that is late: it comes after an order starts, or is overdue without a new date |
 | To check | The files do not agree, or something in them could not be read |
 | If it comes | This month is not below zero only because a late delivery without a new date is counted |
-| Waiting | Orders that this material holds up, in the months in sight. On the pages of piece 2 the word is “affected orders” |
+| Affected orders | Orders that this material holds up, in the months in sight |
 | Usable | On hand less the quality hold, never below zero |
 
 ## Not shown before it was built
