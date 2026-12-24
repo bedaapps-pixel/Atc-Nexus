@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from datetime import date
 from decimal import Decimal
 
 from .model import ZERO, Component, Fault, Finding, Inputs, Need, Order, Plan, Pool, Receipt, Stock
-from .readiness import judge
+from .readiness import Line, judge
 from .rules import (
     CLOSED_STATES,
     KNOWN_ROUTE,
@@ -26,12 +28,12 @@ def plan(inputs: Inputs) -> Plan:
     orders = _open_orders(inputs.orders, findings)
     pools = _pools(orders, stock, findings)
     _receipts(inputs, pools, stock, findings)
-    needs: dict[int, list[Need]] = {}
+    lines: dict[int, list[Line]] = {}
     for pool in pools.values():
         _serve(pool)
         for need in pool.needs:
-            needs.setdefault(need.order.row, []).append(need)
-    results = judge(inputs, orders, pools, needs, findings)
+            lines.setdefault(need.order.row, []).append((pool, need))
+    results = judge(inputs, orders, pools, lines, findings)
     return Plan(inputs.cutoff, pools, results, inputs.receipts, findings)
 
 
@@ -129,8 +131,6 @@ def _receipts(
             findings.append(Finding("receipt_new_route", "receipts", r.row, r.ref, r.code, r.destination or "blank"))
         if pool := pools.get((r.code, r.uom)):
             pool.receipts.append(r)
-    for pool in pools.values():
-        pool.receipts.sort(key=lambda r: (not r.overdue, r.scheduled if r.overdue else r.usable, r.row))
 
 
 def _why_not(r: Receipt, stock: dict[str, Stock]) -> str:
@@ -151,19 +151,38 @@ def _why_not(r: Receipt, stock: dict[str, Stock]) -> str:
     return ""
 
 
+def turn(order: Order) -> tuple[date, tuple[int, int], str]:
+    """R004: by Start and then by number."""
+    return order.start or date.max, rank(order.ref) or (0, 0), order.ref
+
+
+def in_turn(pool: Pool) -> None:
+    """Whoever asks, and the deliveries: the overdue ones by their day, then the others by the day they can be used."""
+    pool.needs.sort(key=lambda n: (*turn(n.order), n.component.row))
+    pool.receipts.sort(key=lambda r: (not r.overdue, r.scheduled if r.overdue else r.usable, r.row))
+
+
 def _serve(pool: Pool) -> None:
-    pool.needs.sort(key=lambda n: (n.start, rank(n.order.ref) or (0, 0), n.order.ref, n.component.row))
+    in_turn(pool)
     if pool.fault:
         return  # nothing is given out: the coverage is unknown, not zero
-    left = pool.opening or ZERO
+    share(pool.needs, pool.opening or ZERO)
+    cover(pool)
+
+
+def share(queue: Iterable[Need], left: Decimal) -> None:
+    """The stock, to each in the queue as much as is left of it."""
+    for need in queue:
+        need.from_stock = min(left, need.qty)
+        left -= need.from_stock
+
+
+def cover(pool: Pool) -> None:
+    """The deliveries, to each in turn for what stock does not cover."""
     late = [r for r in pool.receipts if r.overdue]
     dated = [r for r in pool.receipts if not r.overdue]
     for need in pool.needs:
-        ask = need.qty
-        need.from_stock = min(left, ask)
-        left -= need.from_stock
-        ask -= need.from_stock
-        ask = _take(late, ask, need.overdue)
+        ask = _take(late, need.qty - need.from_stock, need.overdue)
         need.uncovered = _take(dated, ask, need.dated)
 
 
