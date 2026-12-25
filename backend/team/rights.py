@@ -67,17 +67,14 @@ def role(user: User) -> int:
 
 def may(user: User, right: str) -> bool:
     """Whether this person may do that, now. A right that the role can never have counts for nothing, also when a row
-    says that it was given."""
+    says that it was given. A closed account keeps its rights for when it is opened again: it does not get past the
+    sign-in, and a session of it is nobody's."""
     has = RIGHTS[known(right)][role(user)]
-    if not user.is_active or has == NO:
-        return False
-    return has == YES or Grant.objects.filter(user=user, right=right).exists()
+    return has == YES or (has == GIVEN and Grant.objects.filter(user=user, right=right).exists())
 
 
 def rights_of(user: User) -> list[str]:
     """All that this person may do, in the order of the table, for the page. The server asks `may` all the same."""
-    if not user.is_active:
-        return []
     given = {*Grant.objects.filter(user=user).values_list("right", flat=True)}
     has = {right: roles[role(user)] for right, roles in RIGHTS.items()}
     return [right for right, how in has.items() if how == YES or (how == GIVEN and right in given)]

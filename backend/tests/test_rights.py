@@ -301,9 +301,8 @@ def test_t117_the_page_is_told_what_this_person_may_do(kind, given, told):
     assert c.get("/api/me").json()["rights"] == told
     user = User.objects.get()
     assert [r for r in RIGHTS if may(user, r)] == told == rights_of(user)
-    user.is_active = False
-    assert rights_of(user) == [] and not any(may(user, r) for r in RIGHTS)
-    assert Client().get("/api/me").json()["rights"] == []
+    User.objects.update(is_active=False)
+    assert c.get("/api/me").json()["rights"] == [] == Client().get("/api/me").json()["rights"]
     with pytest.raises(ImproperlyConfigured):
         may(user, "raed")
 
