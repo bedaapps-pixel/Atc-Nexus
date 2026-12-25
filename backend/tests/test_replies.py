@@ -13,6 +13,7 @@ from django.utils import timezone
 from ahead import reading
 from ahead.models import Promise, Reply
 from ai import money, provider
+from ai.management.commands.assist import Assistant
 from ai.models import Setting, Spent
 from engine.hands import Promised, come_on
 from planning.hands import sheet
@@ -324,3 +325,12 @@ def test_one_that_was_being_read_when_the_container_went_is_closed(c, here):
     Reply.objects.update(began_at=timezone.now() - timedelta(minutes=13))
     reading.clean_up()
     assert c.get(f"/api/replies/{x['key']}").json()["why"] == "away"
+
+
+def test_the_assistant_reads_replies_between_the_questions(c, here, monkeypatch):
+    monkeypatch.setattr("ai.management.commands.assist.connection.close", lambda: None)  # it is this test's too
+    x, of = send(c), Reads(*GOOD)
+    a = Assistant(lambda: of)
+    a.stop.wait = lambda _: a.stop.set()
+    a.answers()
+    assert c.get(f"/api/replies/{x['key']}").json()["state"] == "done"
