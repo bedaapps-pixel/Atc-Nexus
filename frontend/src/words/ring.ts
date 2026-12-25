@@ -1,4 +1,5 @@
 /** The words of the action ring: what stands on its pieces, and the sentence under it that says what a press does. */
+import { AI } from "./ask";
 import { PAGE } from "./menu";
 import { ASK_WHY, TODO } from "./orders";
 import { TASKS } from "./tasks";
@@ -15,6 +16,7 @@ export const RING = {
 export const OFF = {
   reading: "Nexus is still reading this",
   unread: "Nexus could not read this just now",
+  ask: "Ask AI is not open for your account",
   far: "Not among the open orders that start within twelve months",
   tasks: "Your account takes no part in tasks",
   reasons: "Your account cannot write reasons",
@@ -26,6 +28,7 @@ export const OFF = {
   last: "Nothing was opened yet",
   ring: "Your ring could not be read just now. Open it once more in a moment",
 };
+export const ASK = { label: AI.name, says: (of: string) => `Opens Ask AI beside the page, about ${of}. Nothing is asked before you write`, page: "this page" };
 export const ORDER = {
   open: { label: "Open it", says: "Opens the order beside the list" },
   why: { label: "What holds it", says: (code: string) => `Opens ${code} month by month`, free: "Nothing holds it", data: "No material holds it: its data has to be put right" },

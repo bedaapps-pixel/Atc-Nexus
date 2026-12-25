@@ -2,7 +2,7 @@
 import { forget, get, read, send, token } from "./call";
 
 /** What a person may do: the names of `RIGHTS` in `backend/team/rights.py`. The server asks again at each address, so the pages only leave out what it would refuse. */
-export type Right = "read" | "tasks" | "export" | "reasons" | "publish" | "leave_out" | "deduct" | "tasks_all" | "restore" | "accounts" | "activity";
+export type Right = "read" | "tasks" | "export" | "assistant" | "reasons" | "publish" | "leave_out" | "deduct" | "tasks_all" | "restore" | "accounts" | "activity";
 export interface User {
   /** Not said by the version before, which may answer for a moment at a release. */
   id?: number;

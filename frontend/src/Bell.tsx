@@ -45,7 +45,7 @@ export function Bell(props: Told) {
   );
 }
 
-/** The foot of the menu. On a desk the bell stands beside the account: no page has a bar on top there. */
+/** The foot of the menu. On a desk the assistant, the ring and the bell stand beside the account: no page has a bar on top there. */
 export const Account = ({ bell, children }: { bell: ReactNode; children: ReactNode }) => (bell ? <div className="nx-foot">{children}{bell}</div> : children);
 /** Who is signed in, by the first letters of the first and the last name. They are drawn (menu.css) and not written: the button says the whole name. */
 export function Initials({ of }: { of: string }) {

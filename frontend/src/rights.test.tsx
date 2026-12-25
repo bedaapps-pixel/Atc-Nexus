@@ -14,7 +14,7 @@ let rights: Right[] | undefined;
 let refuses = "";
 /** Beside the plan in use one from before is kept. */
 let older = false;
-const ALL: Right[] = ["read", "tasks", "export", "reasons", "publish", "leave_out", "deduct", "tasks_all", "restore", "accounts", "activity"];
+const ALL: Right[] = ["read", "tasks", "export", "assistant", "reasons", "publish", "leave_out", "deduct", "tasks_all", "restore", "accounts", "activity"];
 const serve = (...scenes: Scene[]) => {
   const answer = pretend(...scenes);
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {

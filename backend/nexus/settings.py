@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "planning",
     "team",
+    "ai",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
