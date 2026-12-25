@@ -4,7 +4,9 @@
  * the other way round, so that a page is built against everything that can come.
  */
 import { describe, expect, it } from "vitest";
+import type { Board } from "../api/board";
 import { answers } from "./answers";
+import { boardFrom, boardOf, weekOf, weeksIn } from "./board";
 import { excludedAnswers } from "./excluded";
 import { found } from "./find";
 import { foundAnswers } from "./found";
@@ -34,6 +36,9 @@ function told(value: unknown, at = "", all = new Map<string, Set<string>>()): Ma
 }
 const lines = (value: unknown) => [...told(value)].flatMap(([at, sorts]) => [...sorts].map((s) => `${at}: ${s}`)).sort();
 
+/** The names of the product groups are those of each plan. */
+const byGroup = (of: Board) => ({ ...of, plans: of.plans.map((p) => ({ ...p, ready: Object.values(p.ready) })) });
+
 const plant = new Plant();
 const list = plant.list(6, 1);
 const buying = plant.buying(6);
@@ -46,6 +51,9 @@ const pairs = {
   supplier: [Object.values(answers.supplier), buying.calls.map((c) => plant.supplier(c.key, 6))],
   toBuy: [Object.values(answers.toBuy), toBuy],
   overview: [answers.overview, plant.overview(6, 1, 99)],
+  board: [byGroup(answers.board), byGroup(boardOf(plant, 6, 0, 1))],
+  weeks: [answers.weeks, weeksIn(stock, 6, 0, 1)],
+  week: [answers.week, answers.weeks.weeks.map((_, i) => weekOf(stock, 6, 0, 1, i))],
   materials: [materialAnswers.list, { revision: 1, months: monthsFrom(6), rows: stock.list(6) }],
   material: [materialAnswers.detail, MATERIALS.map((m) => stock.detail(m.n, 6))],
   idle: [materialAnswers.idle, { revision: 1, ...stock.idle("") }],
@@ -155,4 +163,11 @@ describe("the made-up server speaks as the real one", () => {
     const said = await ask("/api/notes/reasons", { orders: [{ ref: first, version: 0 }], choice: "not_needed" });
     expect(told(said.body.notes)).toEqual(told(answers.reasons.not_needed));
   });
+});
+
+it("the made-up board says of the rows of a real plan what the server says of them", () => {
+  const { plans, ...real } = answers.board;
+  const { plans: made, ...rest } = boardFrom(answers.orders.rows, answers.buying.actions, real.cutoff, 6, 0, real.revision);
+  expect(rest).toEqual(real);
+  expect(made.at(-1)).toEqual(plans.at(-1));
 });

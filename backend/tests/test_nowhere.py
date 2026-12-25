@@ -94,6 +94,10 @@ def asked(c, before):
         "api/buying/supplier": [("buying/supplier", {"key": key}) for key in before["suppliers"]],
         "api/buying/material/<int:n>": [(f"buying/material/{n}", {}) for n in materials],
         "api/overview": [("overview", {})],
+        "api/overview/board": [("overview/board", {})],
+        "api/overview/orders": [("overview/orders", {"n": ",".join(map(str, of_order))})],
+        "api/overview/weeks": [("overview/weeks", {})],
+        "api/overview/week": [("overview/week", {"at": at}) for at in range(len(get(c, "overview/weeks")["weeks"]))],
         "api/find": [("find", {"q": q}) for q in (CODE, IDLE, "quirk", "bolt", "PO-", "Test Vendor", "MO")],
         "api/pairs": [("pairs", {})],
         "api/pairs/<int:order>/<int:reservation>": [("pairs/{}/{}".format(*before["pair"]), {})],
@@ -185,8 +189,9 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     assert set(then) | NAMES_IT | NOT_ABOUT_MATERIALS == can_say, "name the new address here"
     silent = {route for route, said in then.items() if SIGN not in said}
     # What says nothing of it before proves nothing afterwards: these hold no name of a material, only counts.
-    assert silent <= {"api/revision", "api/data", "api/pairs", "api/reports", "api/notices"}, silent
-    counts = {k: get(c, k) for k in ("data", "revision")}
+    only_counts = {"api/revision", "api/data", "api/pairs", "api/reports", "api/notices", "api/overview/weeks"}
+    assert silent <= only_counts, silent
+    counts = {k: get(c, k) for k in ("data", "revision", "overview/weeks")}
     n = len(get(c, "materials")["rows"])
 
     exclude(c, (CODE, UNIT), (IDLE, UNIT))
@@ -200,6 +205,9 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     for kind in before["kinds"]:
         assert get(c, "findings", kind=kind)["total"] == then_["findings"].get(kind, 0)
     assert sum(then_["findings"].values()) < sum(was["findings"].values())
+    # Its late delivery and the one that comes; the late one of the other material stays.
+    brings = [(x["late"], sum(x["deliveries"])) for x in (counts["overview/weeks"], get(c, "overview/weeks"))]
+    assert brings == [(2, 1), (1, 0)]
     # The orders say that something is left out, and never what.
     assert {x["ref"][-1]: x["leftOut"] for x in get(c, "orders")["rows"]} == {"1": 1, "2": 1, "4": 1, "5": 1, "6": 1}
     assert [x["title"] for x in get(c, "tasks")["rows"]] == ["Look at order"]

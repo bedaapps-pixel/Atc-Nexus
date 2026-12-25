@@ -1,6 +1,7 @@
 /** What answers.ts and materials.ts have to hold: one of each answer, and every name that stands in them. */
 import type { Account, Accounts, Profile, Someone, WithPassword } from "../api/accounts";
 import type { Activity } from "../api/activity";
+import type { Board, OneWeek, Weeks } from "../api/board";
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
 import type { Faults } from "../api/faults";
@@ -32,6 +33,10 @@ export interface Answers {
   /** By `code|unit`. */
   toBuy: Record<string, BuyDetail>;
   overview: Overview;
+  /** The two views of Overview, and each of its weeks. */
+  board: Board;
+  weeks: Weeks;
+  week: OneWeek[];
   rules: Rules;
   reports: Reports;
   /** By its id. */

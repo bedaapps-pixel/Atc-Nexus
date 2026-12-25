@@ -1,27 +1,30 @@
-/** Overview (T064, T103; p17): each figure against the rows that its address opens, and the page in every state. */
+/** Overview (T064, T103, T129; p17): each figure against the rows that its address opens, its two views, and the page in every state. */
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { forget } from "../api/call";
-import { holds, type OrderRow, type State } from "../api/orders";
+import { holds, type OrderRow } from "../api/orders";
 import type { ActionRow, Buying } from "../api/buying";
-import type { Overview } from "../api/overview";
 import { answers } from "../made/answers";
+import { boardOf, weeksIn } from "../made/board";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
 import { partsOf } from "../several";
 import { choicesOf, choose } from "../test-choose";
 import { Stockroom } from "../made/stock";
-import { STATE, UNCONFIRMED } from "../words/orders";
+import { UNCONFIRMED } from "../words/orders";
 
 const asked: { url: string; body?: string }[] = [];
-const serve = (scenes: Scene[] = [], instead?: Overview) => {
+/** `instead`: other answers for some addresses, by how they begin. None: it fails. */
+const serve = (scenes: Scene[] = [], instead: Record<string, unknown> = {}) => {
   const answer = pretend(...scenes);
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
     asked.push({ url, body: init?.body as string | undefined });
-    return instead && url.startsWith("/api/overview") ? Promise.resolve(new Response(JSON.stringify(instead))) : answer(url, init);
+    const at = Object.keys(instead).find((k) => url.startsWith(k));
+    if (!at) return answer(url, init);
+    return Promise.resolve(instead[at] === null ? new Response(JSON.stringify({ code: "fault", message: "It did not work." }), { status: 500 }) : new Response(JSON.stringify(instead[at])));
   }));
 };
 beforeEach(() => {
@@ -38,10 +41,15 @@ const open = (...at: string[]) => {
   render(<RouterProvider router={router} />);
   return router;
 };
+const REAL_ONES = { "/api/overview?": answers.overview, "/api/overview/board?": answers.board };
 const box = (name: RegExp | string) => screen.findByRole("region", { name });
-const cards = async () => [...within(await box("Orders")).getAllByRole("listitem"), ...within(await box(/^Materials/)).getAllByRole("listitem")];
-const chart = () => box(/^Readiness of/);
-const bars = async () => within(await chart()).getAllByRole("listitem").map((li) => `${li.querySelector(".nx-over-bar span")!.textContent} ${li.querySelector("b")!.textContent}`);
+const band = () => box("Where we stand");
+/** The six figures of page 17: Ready Now first, then those beside it. */
+const cards = async () => [(await band()).querySelector<HTMLElement>(".nx-hero")!, ...within(await band()).getAllByRole("listitem")];
+const flow = () => box(/for one answer/);
+const node = async (name: RegExp) => within(await flow()).findByRole("button", { name });
+const answersBox = () => box("What if they answered?");
+const list = async (name: string) => within(await box(name)).findAllByRole("listitem");
 /** The first figure of a text: “2,825 of 4,803” is 2825. */
 const figure = (text: string | null) => Number(/\d[\d,]*/.exec(text ?? "")![0].replaceAll(",", ""));
 
@@ -55,9 +63,11 @@ function rowsAt(href: string, from: Lists): { rows: number; pairs: number } {
   const ask = (name: string) => searchParams.get(name);
   const months = Number(ask("months"));
   if (pathname === "/orders") {
+    const start = ask("start");
     const rows = from.orders(months).filter((r) =>
-      (!ask("view") || r.status === ask("view")) && (!ask("group") || r.group === (ask("group") === "-" ? "" : ask("group")))
-      && (!ask("unconfirmed") || r.unconfirmed) && (!ask("held") || holds(r, ask("held")!, ask("kind") ?? "")));
+      (!ask("view") || ask("view") === "all" || r.status === ask("view")) && (!ask("group") || r.group === (ask("group") === "-" ? "" : ask("group")))
+      && (!ask("unconfirmed") || r.unconfirmed) && (!ask("held") || holds(r, ask("held")!, ask("kind") ?? "")) && (!ask("alone") || r.alone === ask("held"))
+      && (!start || (start === "come" ? r.passed !== null : start === "none" ? !r.start : !!r.start?.startsWith(start))));
     return { rows: rows.length, pairs: NaN };
   }
   expect(pathname).toBe("/procurement");
@@ -70,9 +80,9 @@ const REAL: Lists = { orders: () => answers.orders.rows, buying: () => answers.b
 
 describe("each figure opens exactly the rows it counts", () => {
   it.each([
-    ["made up, six months", "/overview", MADE, undefined], ["three months", "/overview?months=3", MADE, undefined], ["one month", "/overview?months=1", MADE, undefined],
-    ["a product group", "/overview?group=Power+transformers", MADE, undefined], ["no product group", "/overview?group=-&months=3", MADE, undefined],
-    ["answers of the server", "/overview", REAL, answers.overview], ["of the server, without a group", "/overview?group=-", REAL, answers.overview],
+    ["made up, six months", "/overview", MADE, {}], ["three months", "/overview?months=3", MADE, {}], ["one month", "/overview?months=1", MADE, {}],
+    ["a product group", "/overview?group=Power+transformers", MADE, {}], ["no product group", "/overview?group=-&months=3", MADE, {}],
+    ["answers of the server", "/overview", REAL, REAL_ONES], ["of the server, without a group", "/overview?group=-", REAL, REAL_ONES],
   ] as const)("%s", async (_, at, lists, instead) => {
     serve([], instead);
     open(at);
@@ -85,10 +95,9 @@ describe("each figure opens exactly the rows it counts", () => {
     expect(all).toHaveLength(6);
     all.forEach((card, i) => {
       const link = within(card).queryByRole("link");
-      if (link) meet(link, i < 2 ? "rows" : "pairs");
+      if (link) meet(link, i < 2 ? "rows" : "pairs", figure(card.querySelector("strong")!.textContent));
       else expect(figure(card.querySelector("strong")!.textContent)).toBe(0);
     });
-    for (const link of within(await chart()).getAllByRole("link")) meet(link, "rows");
     for (const row of within(await screen.findByRole("table", { name: "Overdue suppliers" })).getAllByRole("row").slice(1)) {
       const [name, wait] = within(row).getAllByRole("link");
       meet(name!, "rows", figure(row.querySelectorAll("td")[0]!.textContent));
@@ -98,20 +107,16 @@ describe("each figure opens exactly the rows it counts", () => {
     expect(seen).toBeGreaterThan(8);
   });
 
-  it("the bars together are all orders of the period, and those of the groups together the bars of all", async () => {
+  it("the product groups together are all orders of the period, and each opens its own", async () => {
     open("/overview?months=3");
-    const of = (await cards())[0]!.textContent!;
-    const sum = async () => (await bars()).reduce((n, b) => n + figure(b), 0);
-    const all = await sum();
-    expect(of).toContain(`of ${all} open orders`);
-    expect((await chart()).querySelector("h2")!.textContent).toBe(`Readiness of ${all} orders`);
-    const pick = screen.getByRole("combobox", { name: "Product group of this chart" });
-    let groups = 0;
-    for (const o of (await choicesOf(pick)).slice(1)) {
-      await choose(pick, o);
-      groups += await sum();
-    }
-    expect(groups).toBe(all);
+    const all = plant.list(3, 7).rows;
+    const buttons = within(await box("Product groups")).getAllByRole("button");
+    expect(buttons.map((b) => figure(/of (\d+) ready/.exec(b.textContent)![1]!)).reduce((a, b) => a + b)).toBe(all.length);
+    await screen.findByRole("region", { name: /for one answer/ }); // until then they open nothing
+    await userEvent.click(within(await box("Product groups")).getByRole("button", { name: /^Power transformers/ }));
+    const mine = all.filter((r) => r.group === "Power transformers");
+    expect(await list("Power transformers")).toHaveLength(Math.min(60, mine.length));
+    expect(rowsAt(screen.getByRole("link", { name: "Open in MO Readiness" }).getAttribute("href")!, MADE).rows).toBe(mine.length);
   });
 
   it("a critical material opens in Material Plan, for the months of its own figures", async () => {
@@ -129,69 +134,172 @@ describe("each figure opens exactly the rows it counts", () => {
   });
 });
 
-describe("its charts, month by month", () => {
-  /** What a chart says of each month, by the names of its series. */
-  const said = (name: RegExp) => [...screen.getByRole("figure", { name }).querySelectorAll(".hd-hit")].map((r) => r.getAttribute("aria-label")!);
-  const ORDERS = /by the month of their Start$/;
-  it.each([["made up", undefined, "/overview"], ["of the server", answers.overview, "/overview"], ["three months", undefined, "/overview?months=3"]] as const)("the orders of the months are those of the bars beside them, less those without a Start: %s", async (_, instead, at) => {
-    serve([], instead);
-    open(at);
-    const beside = await bars();
-    const of = instead ?? plant.overview(at.endsWith("3") ? 3 : 6, 7);
-    const months = said(ORDERS);
-    expect(months).toHaveLength(of.months.orders.length);
-    const rows = instead ? answers.orders.rows : plant.list(of.months.orders.length, 7).rows;
-    for (const bar of beside) {
-      const [, state, n] = /^(.*) ([\d,]+)$/.exec(bar)!;
-      const drawn = months.reduce((sum, m) => sum + Number(new RegExp(`${state} ([\\d,]+)`).exec(m)?.[1]!.replace(",", "") ?? 0), 0);
-      const without = rows.filter((r) => !r.start && STATE[r.status as State].label === state).length;
-      expect(`${state} ${drawn + without}`).toBe(`${state} ${figure(n!)}`);
+describe("who frees them", () => {
+  it.each(["/overview", "/overview?months=1", "/overview?group=Power+transformers"])("each name of the flow has as many orders as it says, and so has the list it opens in MO Readiness: %s", async (at) => {
+    const router = open(at);
+    const nodes = await waitFor(async () => within(await flow()).getAllByRole("button").filter((b) => b.closest("svg")));
+    expect(nodes.length).toBeGreaterThan(12);
+    let linked = 0;
+    for (const n of nodes) {
+      const n0 = figure(/^[\d,]+(?= )|[\d,]+(?= orders?$)/.exec(n.getAttribute("aria-label")!)![0]);
+      await userEvent.click(n);
+      const list = document.querySelector<HTMLElement>(".nx-over-side")!;
+      expect(figure(list.querySelector(".hd-note")!.textContent)).toBe(n0);
+      await waitFor(() => expect(list.querySelectorAll("li")).toHaveLength(Math.min(60, n0)));
+      const link = within(list).queryByRole("link", { name: "Open in MO Readiness" });
+      if (link) {
+        expect({ href: link.getAttribute("href"), n: rowsAt(link.getAttribute("href")!, MADE).rows }).toEqual({ href: link.getAttribute("href"), n: n0 });
+        linked++;
+      }
+      await userEvent.click(within(list).getByRole("button", { name: "Close" }));
+      expect(router.state.location.search).not.toContain("open=");
+    }
+    expect(linked).toBeGreaterThan(7);
+  });
+  it("ticked answers free the orders that wait for nothing else, and the address keeps them", async () => {
+    const router = open("/overview");
+    const { rows } = plant.list(6, 7);
+    await userEvent.click(await screen.findByRole("button", { name: "Tick the best three" }));
+    const keys = new URLSearchParams(router.state.location.search).get("if")!.split("\n");
+    expect(keys).toHaveLength(3);
+    const freed = rows.filter((r) => r.held.length && r.held.every((h) => keys.includes(h.key)));
+    expect(within(await answersBox()).getByText(`+${freed.length}`)).toBeTruthy();
+    expect(within(await band()).getByText(`${freed.length} more would wait for nothing else`)).toBeTruthy();
+    // The next answer says what it adds beside these.
+    const next = within(await answersBox()).getAllByRole("listitem")[3]!;
+    const adds = figure(next.querySelector(".nx-gain b")!.textContent);
+    await userEvent.click(within(next).getByRole("checkbox"));
+    expect(within(await answersBox()).getByText(`+${freed.length + adds}`)).toBeTruthy();
+    await userEvent.click(within(await answersBox()).getByRole("button", { name: "See them" }));
+    expect(await list("Would wait for nothing else")).toHaveLength(Math.min(60, freed.length + adds));
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await userEvent.click(within(await answersBox()).getByRole("button", { name: "Clear" }));
+    expect(router.state.location.search).toBe("");
+  });
+  it("each answer leads to where it is asked, or to what to buy", async () => {
+    open("/overview?months=3");
+    const all = within(await answersBox());
+    await userEvent.click(all.getByRole("button", { name: /^Show all \d+$/ }));
+    const { calls } = plant.buying(3);
+    for (const link of all.getAllByRole("link")) {
+      const at = new URL(link.getAttribute("href")!, "http://nexus").searchParams;
+      if (link.getAttribute("href")!.startsWith("/procurement") && at.get("open")) expect(calls.map((c) => c.key)).toContain(at.get("open"));
+      else if (link.getAttribute("href")!.startsWith("/materials")) expect(plant.buying(3).actions.some((r) => r.action === "purchase" && `${r.code}|${r.uom}` === at.get("open"))).toBe(false);
+      else expect([at.get("action"), plant.buying(3).actions.some((r) => r.action === "purchase" && r.code === at.get("q"))]).toEqual(["purchase", true]);
     }
   });
-  it("a month opens its orders, and the materials that run short in it", async () => {
-    let router = open("/overview");
-    await cards();
-    await userEvent.click(within(screen.getByRole("figure", { name: ORDERS })).getByRole("button", { name: /^Dec: / }));
-    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe("/orders?view=all&months=1");
-    cleanup();
-    router = open("/overview");
-    await cards();
-    await userEvent.click(within(screen.getByRole("figure", { name: ORDERS })).getByRole("button", { name: /^Feb: / }));
-    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe("/orders?view=all&from=2027-02&months=1");
-    cleanup();
-    router = open("/overview");
-    await cards();
-    const { below } = new Stockroom(plant);
-    expect(said(/below zero at the end of/)).toEqual(["Dec", "Jan", "Feb", "Mar", "Apr", "May"].map((m, i) => `${m}: Below zero ${below(0, 6)[i]}`));
-    await userEvent.click(within(screen.getByRole("figure", { name: /below zero at the end of/ })).getByRole("button", { name: /^Mar: / }));
-    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe("/materials?from=2027-03&months=1");
+  it("the list takes the keyboard when it was opened, names its orders, and Escape closes it", async () => {
+    open("/overview");
+    const late = await node(/^\d+ Late Material/);
+    late.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement!.textContent).toBe("Late Material");
+    const first = (await list("Late Material"))[0]!;
+    const row = plant.list(6, 7).rows.find((r) => r.status === "late")!;
+    expect(first.textContent).toContain(row.ref);
+    expect(within(first).getByRole("link").getAttribute("href")).toBe(`/orders?${new URLSearchParams({ view: "all", months: "6", open: row.ref })}`);
+    await userEvent.keyboard("{Escape}");
+    expect(await answersBox()).toBeTruthy(); // that the keyboard comes back to the name: e2e/overview.spec.ts
   });
-  it("says how many orders without a Start stand in no bar, and nothing when there are none", async () => {
-    const of = answers.overview as Overview;
-    const drawn = of.starts.reduce((sum, m) => sum + Object.values(m).reduce<number>((a, b) => a + b!, 0), 0);
-    for (const [more, says] of [[0, null], [1, "1 order without a Start stands in no bar"], [2, "2 orders without a Start stand in no bar"]] as const) {
-      forget();
-      serve([], { ...of, orders: { ...of.orders, all: drawn + more } });
-      open("/overview");
-      const chart = await screen.findByRole("figure", { name: ORDERS });
-      expect(/\d+ orders? without a Start stands? in no bar/.exec(chart.textContent)?.[0] ?? null).toBe(says);
-      cleanup();
+  it("stands as a table too, with the same sums", async () => {
+    open("/overview");
+    await userEvent.click(within(await flow()).getByRole("button", { name: "Show as a table" }));
+    const [head, last, starts] = within(await flow()).getAllByRole("rowgroup");
+    expect(head!.textContent).toMatch(/^Whose answer they wait for.*FilesNo linesAll$/);
+    expect(starts!.textContent).toMatch(/^When they startStart has come/);
+    /** The sums of its columns, from the end. */
+    const sum = (part: HTMLElement, column: number) => [...part.querySelectorAll("tr")].reduce((n, r) => n + figure([...r.querySelectorAll("td")].at(column)?.textContent ?? "0"), 0);
+    const all = plant.list(6, 7).rows;
+    for (const part of [last!, starts!]) {
+      expect(sum(part, -1)).toBe(all.length);
+      expect(sum(part, 0)).toBe(all.filter((r) => r.status === "ready").length);
+    }
+    expect(within(await flow()).queryByText(/ribbon/)).toBeNull();
+    // With the first tick stands what it frees, of each line.
+    await userEvent.click(screen.getByRole("button", { name: "Tick the best three" }));
+    const [now, ...parts] = within(await flow()).getAllByRole("rowgroup");
+    expect(now!.textContent).toMatch(/Would be freeAll$/);
+    const freed = figure((await band()).querySelector(".nx-more-ready")!.textContent!.match(/^[\d,]+/)![0]);
+    for (const part of parts) expect(sum(part, -2)).toBe(freed);
+  });
+  it("shows sixty orders, then the next ones", async () => {
+    open("/overview?open=state:confirm");
+    const n = plant.list(6, 7).unconfirmed;
+    const title = "Data Issue: no date";
+    expect(await list(title)).toHaveLength(60);
+    await userEvent.click(screen.getByRole("button", { name: `Show ${n - 60} more` }));
+    await waitFor(async () => expect(await list(title)).toHaveLength(n));
+  });
+});
+
+describe("week by week", () => {
+  const stock = new Stockroom(plant);
+  const weeks = weeksIn(stock, 6, 0, 7);
+  const panel = async () => document.querySelector<HTMLElement>(".nx-week-of")!;
+  it("says of each week what the lists say, and opens its orders", async () => {
+    const router = open("/overview?view=weeks");
+    const line = await screen.findByRole("slider", { name: "Week" });
+    const { rows } = plant.list(6, 7);
+    line.focus();
+    await userEvent.keyboard("{Home}");
+    expect(router.state.location.search).toBe("?view=weeks&week=before");
+    for (const [i, w] of weeks.weeks.entries()) {
+      const mine = rows.filter((r) => r.start && r.start <= w.last && (!w.first || r.start >= w.first));
+      await waitFor(() => expect(line.getAttribute("aria-valuenow")).toBe(String(i)));
+      expect(figure(/\. (\d+) orders? start/.exec(line.getAttribute("aria-valuetext")!)![1]!)).toBe(mine.length);
+      const heads = async () => [...(await panel()).querySelectorAll("h3 b")].map((b) => b.textContent);
+      const lack = mine.filter((r) => ["data", "short", "late"].includes(r.status)).length;
+      await waitFor(async () => expect(await heads()).toEqual([String(lack), expect.any(String), String(weeks.deliveries[i]), i ? String(weeks.below[i]) : "—"]));
+      if (i === 3) {
+        await userEvent.click(screen.getByRole("button", { name: `See all ${mine.length} that start` }));
+        expect(await list("Start 1–7 Jan")).toHaveLength(mine.length);
+        await userEvent.click(screen.getByRole("button", { name: "Close" }));
+        line.focus();
+      }
+      if (i < weeks.weeks.length - 1) await userEvent.keyboard("{ArrowRight}");
     }
   });
-  it("one month has nothing to spread, and a plan without a shortage no bars", async () => {
-    open("/overview?months=1");
-    await cards();
-    expect(screen.queryByRole("figure", { name: ORDERS })).toBeNull();
-    cleanup();
-    serve([], { ...answers.overview, below: [0, 0, 0, 0, 0, 0] } as Overview);
-    open("/overview");
-    expect(await screen.findByText("No material ends a month below zero")).toBeTruthy();
+  it("counts the late lines as Procurement does", () => {
+    expect(weeks.late).toBeGreaterThan(0);
+    expect(weeks.late).toBe(plant.buying(12).calls.reduce((sum, c) => sum + c.dates, 0));
   });
-  it("the late lines of each supplier are drawn against those of the first", async () => {
+  it("opens with the week of the files, and a material leads to its months", async () => {
+    open("/overview?view=weeks");
+    expect((await screen.findByRole("slider", { name: "Week" })).getAttribute("aria-valuetext")).toMatch(/^15–21 Dec\. /);
+    await waitFor(async () => expect((await panel()).querySelectorAll(".nx-week-block")).toHaveLength(4));
+    const under = [...(await panel()).querySelectorAll<HTMLElement>(".nx-week-block")].at(-1)!;
+    const code = within(under).getAllByRole("link")[0]!;
+    expect(code.getAttribute("href")).toContain(`/plan?months=6&open=${code.textContent}`);
+  });
+  it("stands as a table, week by week", async () => {
+    open("/overview?view=weeks");
+    await screen.findByRole("slider", { name: "Week" });
+    await userEvent.click(screen.getByRole("button", { name: "Show as a table" }));
+    const lines = within(screen.getByRole("group", { name: "Week" })).getAllByRole("row").slice(1);
+    expect(lines).toHaveLength(weeks.weeks.length);
+    expect(lines.map((r) => r.querySelectorAll("td")[4]!.textContent)).toEqual(weeks.below.map((n) => (n === null ? "—" : String(n))));
+  });
+  it("says of older orders only those that no day of these months helps", async () => {
+    const b = boardOf(plant, 6, 0, 7);
+    const old = b.orders.n.flatMap((_, i) => (b.orders.week[i] === 0 && b.states[b.orders.state[i]!] !== "none" ? [i] : []));
+    const orders = { ...b.orders, ready: b.orders.ready.map((r, i) => (i === old[0] ? -1 : old.includes(i) ? 3 : r)) };
+    serve([], { "/api/overview/board?": { ...b, orders } });
+    open("/overview?view=weeks");
+    expect(await screen.findByText(/^1 of the others was due before 15 Dec 2026\./)).toBeTruthy();
+  });
+  it("never shows the orders of one week under the name of another", async () => {
+    serve([], { "/api/overview/orders?": null });
+    open("/overview?view=weeks");
+    await screen.findByRole("slider", { name: "Week" });
+    await waitFor(async () => expect(within(await panel()).getByText("The orders could not be read")).toBeTruthy());
+  });
+  it("asks for the weeks only when they are looked at", async () => {
     open("/overview");
-    const rows = within(await screen.findByRole("table", { name: "Overdue suppliers" })).getAllByRole("row").slice(1);
-    const lines = rows.map((r) => figure(r.querySelector("td")!.textContent));
-    rows.forEach((r, i) => expect(parseFloat(r.querySelector<HTMLElement>("td i")!.style.inlineSize)).toBeCloseTo((100 * lines[i]!) / Math.max(...lines)));
+    await flow();
+    expect(asked.some(({ url }) => url.startsWith("/api/overview/week"))).toBe(false);
+    await userEvent.click(screen.getByRole("radio", { name: "Week by week" }));
+    await screen.findByRole("slider", { name: "Week" });
+    expect(asked.some(({ url }) => url.startsWith("/api/overview/weeks"))).toBe(true);
   });
 });
 
@@ -202,33 +310,77 @@ describe("what the page says", () => {
     await userEvent.click(screen.getByRole("radio", { name: "December" }));
     expect(await screen.findByText("Orders: December 2026, with every open order from before. Materials and suppliers: December 2026 to February 2027.")).toBeTruthy();
   });
-  it("counts orders on two cards and materials on four, in the order of the book", async () => {
+  it("has the six figures of page 17, and says of each what it counts", async () => {
     open("/overview");
-    const said = (await cards()).map((c) => c.textContent!.replace(/ ?\d[\d,]* /g, " # "));
+    await flow();
+    const said = (await cards()).map((c) => [...c.querySelectorAll("title")].reduce((says, t) => says.replace(t.textContent, ""), c.textContent!).replace(/\d[\d,]*/g, "#"));
     expect(said).toEqual([
-      "Ready Now # of # open orders: stock covers all they need", "Uncovered Shortage # of # open orders: something is not ordered",
-      "Expedite delivery # materials arrive too late for an order", "Late delivery # materials are past their delivery day, with no new one. Orders need # of them, and of # it is not known",
-      "QC hold review # materials have stock on hold that may help", "Purchase required # materials are covered by no open delivery",
+      "Ready Now# Ready Now of # orders# more than in the plan of # Dec #The last # plans", "Uncovered Shortage# Uncovered Shortageorders lack something that is not ordered",
+      "Purchase required# Purchase requiredmaterials are on no open delivery", "Late delivery# Late deliverymaterials are past their delivery day, orders need # of them, and of # it is not known",
+      "Expedite delivery# Expedite deliverymaterials come after a Start", "QC hold review# QC hold reviewmaterials have stock on hold that may help",
     ]);
   });
-  it("has the six bars of page 12 in their order, and the words of C24 inside Data Issue", async () => {
+  it("has no trend where only one plan is kept, nor for a range that begins later", async () => {
+    serve([], { "/api/overview/board?": { ...boardOf(plant, 6, 0, 7), plans: [{ cutoff: "2026-12-20", ready: { "": 1 } }] } });
     open("/overview");
-    expect((await bars()).map((b) => b.replace(/ \d+$/, ""))).toEqual(["Data Issue", "Uncovered Shortage", "Late Material", "Covered by Incoming", "Ready Now", "No material lines"]);
-    const { unconfirmed } = plant.overview(6, 7).orders;
-    const first = within(await chart()).getAllByRole("listitem")[0]!;
-    const link = within(first).getByRole("link", { name: `${unconfirmed} of them: ${UNCONFIRMED}` });
-    expect(link.getAttribute("href")).toBe("/orders?months=6&view=data&unconfirmed=1");
+    await flow();
+    expect(screen.queryByText(/^The last \d+ plans$/)).toBeNull();
+    expect(within(await band()).getByText("stock covers all they need")).toBeTruthy();
+    cleanup();
+    serve();
+    open("/overview?from=2027-01&months=3");
+    await flow();
+    expect(screen.queryByText(/^The last \d+ plans$/)).toBeNull();
   });
-  it("changes only the chart with the product group, and keeps it in the address", async () => {
+  it("on a phone the bars of page 12 stand in place of the flow, with the words of C24 inside Data Issue", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width: (900|640)px/.test(query), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    open("/overview?group=Power+transformers");
+    const chart = await box(/^Readiness of/);
+    const bars = within(chart).getAllByRole("listitem");
+    expect(bars.map((li) => li.querySelector(".nx-over-bar span")!.textContent)).toEqual(["Data Issue", "Uncovered Shortage", "Late Material", "Covered by Incoming", "Ready Now", "No material lines"]);
+    for (const link of within(chart).getAllByRole("link")) expect(rowsAt(link.getAttribute("href")!, MADE).rows).toBe(figure(link.querySelector("b")?.textContent ?? link.textContent));
+    expect(within(bars[0]!).getByRole("link", { name: new RegExp(UNCONFIRMED) }).getAttribute("href")).toBe("/orders?months=6&group=Power+transformers&view=data&unconfirmed=1");
+    await answersBox();
+    expect(screen.queryByRole("region", { name: /for one answer/ })).toBeNull();
+  });
+  it("draws no orders of other months when those of the new ones cannot be read", async () => {
+    open("/overview");
+    await flow();
+    serve([], { "/api/overview/board?": null });
+    await userEvent.click(screen.getByRole("radio", { name: "3 months" }));
+    expect(await screen.findByText("The orders could not be read")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /for one answer/ })).toBeNull();
+    serve();
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+    await flow();
+  });
+  it("is dimmed only while it shows another period, never while it says what could not be read", async () => {
+    const dimmed = () => document.querySelector(".nx-over")?.hasAttribute("data-old");
+    serve([], { "/api/overview/board?": null });
+    open("/overview");
+    expect(await screen.findByText("The orders could not be read")).toBeTruthy();
+    expect(dimmed()).toBe(false);
+    serve();
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+    await flow();
+    serve(["slow"]);
+    await userEvent.click(screen.getByRole("radio", { name: "3 months" }));
+    await waitFor(() => expect(dimmed()).toBe(true));
+  });
+  it("a product group changes what counts orders, and no material or supplier", async () => {
     const router = open("/overview");
-    const rest = async () => [...(await cards()), screen.getByRole("table", { name: "Overdue suppliers" }), screen.getByRole("table", { name: "Critical materials" })].map((e) => e.outerHTML);
-    const [before, chartBefore] = [await rest(), await bars()];
-    await choose(screen.getByRole("combobox", { name: "Product group of this chart" }), "Power transformers");
+    await flow();
+    const rest = async () => [...(await cards()).slice(2), screen.getByRole("table", { name: "Overdue suppliers" }), screen.getByRole("table", { name: "Critical materials" })].map((e) => e.outerHTML.replace(" (whole plant)", ""));
+    const before = await rest();
+    await choose(screen.getByRole("combobox", { name: "Product group" }), "Power transformers");
     expect(router.state.location.search).toBe("?group=Power+transformers");
-    expect(await bars()).not.toEqual(chartBefore);
+    const mine = plant.list(6, 7).rows.filter((r) => r.group === "Power transformers");
+    const [ready, short] = await cards();
+    expect([figure(ready!.querySelector("strong")!.textContent), figure(short!.querySelector("strong")!.textContent)]).toEqual(["ready", "short"].map((s) => mine.filter((r) => r.status === s).length));
+    expect(within(ready!).getByText(`of ${mine.length} orders`)).toBeTruthy();
     expect(await rest()).toEqual(before);
-    expect(within(await chart()).getByText("The product group changes only this chart and its Excel file.")).toBeTruthy();
-    expect(asked.filter(({ url }) => url.startsWith("/api/overview"))).toHaveLength(1);
+    expect(screen.getAllByText(/whole plant/).length).toBeGreaterThan(4);
+    expect(asked.filter(({ url }) => url.startsWith("/api/overview"))).toHaveLength(2);
   });
   it("keeps the order of the server in both lists (R035, R036), and says who is local, import or unknown", async () => {
     open("/overview");
@@ -240,13 +392,13 @@ describe("what the page says", () => {
     for (const says of ["Local, Saudi Arabia", "Import, Sweden", "Unknown country"]) expect(within(table).getAllByText(says).length).toBeGreaterThan(0);
   });
   it("shows what is to be done now before what asks for nothing, and never a quantity where the totals differ", async () => {
-    serve([], {
+    serve([], { "/api/overview?": {
       ...answers.overview,
       critical: { count: 2, rows: [
         { n: 1, code: "ONE", uom: "KG", name: "Wire", orders: 2, first: "2026-12-05", actions: [{ kind: "purchase", qty: 6 }, { kind: "late", qty: 0 }] },
         { n: 2, code: "TWO", uom: "KG", name: "Wire", orders: 1, first: "2026-12-06", actions: [{ kind: "verify", qty: null }] },
       ] },
-    });
+    } });
     open("/overview");
     const [, one, two] = within(await screen.findByRole("table", { name: "Critical materials" })).getAllByRole("row");
     expect(one!.querySelectorAll("td")[0]!.textContent).toBe("Purchase required+1and Late delivery6 KG");
@@ -263,7 +415,7 @@ describe("what the page says", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show the first ten" }));
     await waitFor(async () => expect(await rows()).toBe(10));
   });
-  it("writes the orders of the chart to Excel, of its group alone, and has no button before that is there", async () => {
+  it("writes the orders of the page to Excel, of its group alone, and has no button before that is there", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:", revokeObjectURL: () => undefined }));
     for (const [at, body] of [["/overview", { months: 6 }], ["/overview?group=Power+transformers&months=3", { months: 3, group: ["Power transformers"] }], ["/overview?group=-", { months: 6, group: [""] }]] as const) {
       open(at);
@@ -277,13 +429,12 @@ describe("what the page says", () => {
     open("/overview");
     await cards();
     expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
-    expect(screen.getByText("The product group changes only this chart.")).toBeTruthy();
   });
   it("shows no link to a page that is not released, and every figure all the same", async () => {
     vi.stubEnv("VITE_ON", "overview");
     open("/overview");
     expect((await cards()).flatMap((c) => within(c).queryAllByRole("link"))).toEqual([]);
-    expect(await bars()).toHaveLength(6);
+    await flow();
     const links = within(screen.getByRole("main")).getAllByRole("link").map((l) => l.getAttribute("href")!.split("?")[0]);
     expect(new Set(links)).toEqual(new Set(["/materials"]));
   });
@@ -325,13 +476,12 @@ describe("in every state", () => {
     expect(screen.getByText("No order is open in these months")).toBeTruthy();
     expect(screen.getByText("No order lacks a material or waits for one")).toBeTruthy();
     expect(screen.getByText("No delivery is late")).toBeTruthy();
-    expect(screen.queryAllByRole("figure")).toEqual([]);
   });
-  it("shows several product groups together, in the chart and in its file", async () => {
+  it("shows several product groups together, in the figures, the drawing and the file", async () => {
     const router = open("/overview");
     await cards();
-    const pick = screen.getByRole<HTMLButtonElement>("combobox", { name: "Product group of this chart" });
-    const sum = async () => (await bars()).reduce((n, b) => n + figure(/[\d,]+$/.exec(b)![0]), 0);
+    const pick = screen.getByRole<HTMLButtonElement>("combobox", { name: "Product group" });
+    const sum = async () => figure(/of ([\d,]+) orders?/.exec((await cards())[0]!.textContent!)![1]!);
     const [one = "", other = ""] = (await choicesOf(pick)).slice(1, 3);
     await choose(pick, one);
     const first = await sum();
@@ -345,7 +495,7 @@ describe("in every state", () => {
   it("says that a group of the address has no order, and keeps it chosen", async () => {
     open("/overview?group=Nobody");
     expect(await screen.findByText("No order of this product group is open in these months")).toBeTruthy();
-    expect((screen.getByRole("combobox", { name: "Product group of this chart" }) as HTMLButtonElement).value).toBe("Nobody");
+    expect((screen.getByRole("combobox", { name: "Product group" }) as HTMLButtonElement).value).toBe("Nobody");
   });
   it("reads the new plan when somebody published another one", async () => {
     serve(["stale"]);
