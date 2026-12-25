@@ -83,6 +83,7 @@ def asked(c, before):
     return {
         "api/revision": [("revision", {"team": 1})],
         "api/data": [("data", {})],
+        "api/start": [("start", {})],
         "api/findings": [("findings", {"kind": k}) for k in before["kinds"]]
         + [("findings", {"kind": k, "upload": before["upload"]}) for k in before["kinds"]],
         "api/materials": [("materials", {}), ("materials", {"by": "week", "months": 3})],
@@ -219,7 +220,15 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     assert set(then) | NAMES_IT | NOT_ABOUT_MATERIALS | MADE_BEFORE == can_say, "name the new address here"
     silent = {route for route, said in then.items() if SIGN not in said}
     # What says nothing of it before proves nothing afterwards: these hold no name of a material, only counts.
-    only_counts = {"api/revision", "api/data", "api/pairs", "api/reports", "api/notices", "api/overview/weeks"}
+    only_counts = {
+        "api/revision",
+        "api/data",
+        "api/start",
+        "api/pairs",
+        "api/reports",
+        "api/notices",
+        "api/overview/weeks",
+    }
     assert silent <= only_counts, silent
     counts = {k: get(c, k) for k in ("data", "revision", "overview/weeks")}
     n = len(get(c, "materials")["rows"])

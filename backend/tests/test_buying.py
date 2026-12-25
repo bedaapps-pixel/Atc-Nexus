@@ -16,7 +16,7 @@ from django.utils import timezone
 from engine.allocate import plan
 from engine.model import Inputs
 from engine.steps import is_late
-from planning import steps, store
+from planning import once, steps, store
 from planning.buying import DIFFERS, origin, quantity
 from planning.models import Batch, Need, Note, Order, Receipt, Site, User, Wait
 from tests.make import CUTOFF, day, fixture, line, order, order_row, receipt, ref, stock
@@ -889,6 +889,7 @@ def test_t055_who_may_ask_and_what_is_refused(c, path):
         assert code(f"{to}months={months}") == (400, "bad_request")
     assert c.post(path).status_code == 405
     Order.objects.filter(batch=batch).update(step="")
+    once.forget()  # the rows of a plan never change without another writing
     assert code(path) == (409, "steps_pending")
     Batch.objects.update(rules=steps.CANNOT)
     assert code(path) == (409, "steps_never")

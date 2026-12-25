@@ -106,7 +106,7 @@ def _starts(orders: QuerySet[Order], firsts: Sequence[date]) -> list[dict[str, i
     """The same orders by the month they start in, each month as its states: what is from before the files is in the
     first one, as its needs are. Those without a Start are in none; MO Readiness has them in every month."""
     out: dict[date, Counter[str]] = {first: Counter() for first in firsts}
-    for start, state in orders.exclude(start=None).values_list("start", "status"):
+    for start, state in orders.exclude(start=None).order_by("n").values_list("start", "status"):
         out[counted_in(start, firsts[0])][state] += 1
     return [dict(states) for states in out.values()]
 
