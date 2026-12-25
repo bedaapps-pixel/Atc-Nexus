@@ -163,6 +163,22 @@ describe("the filters", () => {
     await waitFor(async () => expect(await all()).toHaveLength(MADE.filter(fits).length));
   });
 
+  it("take several of one filter: any of them, with one of each other", async () => {
+    open("/procurement?origin=local&country=saudi+arabia");
+    await table();
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    const box = (name: string) => screen.findByRole<HTMLButtonElement>("combobox", { name });
+    await choose(await box("Country"), "Sweden", "Japan");
+    await choose(await box("Purchase type"), "Import", "Local");
+    const lands = MADE.filter((r) => ["Sweden", "Japan"].includes(r.country ?? "") && ["import", "local"].includes(r.origin ?? ""));
+    expect(new Set(lands.map((r) => r.country)).size).toBe(2);
+    await waitFor(async () => expect(await count("All")).toBe(lands.length));
+    const [one, other] = [...new Set(lands.map((r) => `${r.code}|${r.uom}`))];
+    await choose(await box("Material"), one!, other!);
+    await waitFor(async () => expect(await count("All")).toBe(lands.filter((r) => [one, other].includes(`${r.code}|${r.uom}`)).length));
+    expect((await box("Material")).textContent).toBe("2 materials");
+  });
+
   it("stay in the address, and can be taken off", async () => {
     const router = open("/procurement?action=late&origin=local&months=3");
     await table();

@@ -19,8 +19,6 @@ async function serve(switches: string, go: (at: string) => Promise<void>) {
   await server.close();
 }
 interface Options {
-  /** The menu as whoever comes finds it: with its words, or narrow. Left out: as it is for the first visit. */
-  menu: "open" | "closed" | undefined;
   /** A fault that is played: it is no fault of the page. */
   played: RegExp | undefined;
 }
@@ -32,15 +30,13 @@ export const test = base.extend<Options, { served: string; off: string }>({
   /** The address of the pages with every switch off, as a release has them until then. */
   // eslint-disable-next-line no-empty-pattern
   off: [({}, go) => serve("none", go), { scope: "worker" }],
-  menu: [undefined, { option: true }],
   played: [undefined, { option: true }],
   baseURL: async ({ served }, go) => go(served),
-  page: async ({ page, menu, played }, go) => {
+  page: async ({ page, played }, go) => {
     await asOnWindows(page.context());
     const faults: string[] = [];
     page.on("pageerror", (e) => faults.push(e.message));
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to (load|fetch)/.test(m.text()) && !played?.test(m.text())) faults.push(m.text()); });
-    if (menu) await page.addInitScript((narrow) => localStorage.setItem("hadi.menu.narrow", String(narrow)), menu === "closed");
     await go(page);
     expect(faults).toEqual([]);
   },
@@ -98,8 +94,4 @@ export const readable = async (page: Page, within?: string) => {
   const look = new AxeBuilder({ page });
   const { violations } = await (within ? look.include(within) : look).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
-};
-export const openMenu = async (page: Page) => {
-  await page.getByRole("button", { name: "Make the menu wide" }).click();
-  await expect.poll(() => page.getByRole("navigation").first().evaluate((n) => n.getBoundingClientRect().width)).toBeGreaterThan(150);
 };

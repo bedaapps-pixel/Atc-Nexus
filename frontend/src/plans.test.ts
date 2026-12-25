@@ -4,7 +4,7 @@ import type { KeptPlan, PlansRow } from "./api/plans";
 import { lasts, moveOf, namesOf, stepsOf, type Move } from "./plans";
 
 const row = (...shortage: (number | null)[]): PlansRow => ({ code: "A", uom: "KG", name: "", category: "", shortage, orders: shortage.map(() => 0) });
-const plan = (day: string): KeptPlan => ({ cutoff: day, publishedAt: `${day}T06:00:00Z`, short: 0, unknown: 0, orders: null });
+const plan = (day: string): KeptPlan => ({ cutoff: day, publishedAt: `${day}T06:00:00Z`, short: 0, unknown: 0, orders: null, pending: true });
 
 describe("how a material stands against the plan before", () => {
   it.each<[string, number | null, number | null, Move | null]>([

@@ -116,6 +116,13 @@
   font-size: var(--hd-fs-note);
   font-weight: 600;
 }
+.nx-pick-full {
+  margin: 0;
+  padding: 8px 14px;
+  border-block-start: 1px solid var(--hd-line);
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
 .nx-pick-find {
   position: relative;
   padding: 4px 8px 8px;
@@ -203,6 +210,38 @@
   block-size: 8px;
   border-radius: 50%;
   background: var(--tone);
+}
+/* Of several each has a box of its own, in place of the mark at the end. */
+.nx-pick-list li > .nx-pick-box {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 17px;
+  block-size: 17px;
+  border: 1.5px solid var(--hd-edge);
+  border-radius: 5px;
+  background: var(--hd-surface);
+}
+.nx-pick-box > svg {
+  inline-size: 12px;
+  block-size: 12px;
+  color: var(--hd-on-brand);
+  stroke-width: 3.4;
+  visibility: hidden;
+}
+.nx-pick-list li[aria-selected="true"] > .nx-pick-box {
+  border-color: var(--hd-brand);
+  background: var(--hd-brand);
+}
+.nx-pick-list li[aria-selected="true"] > .nx-pick-box > svg {
+  visibility: visible;
+}
+.nx-pick-list li[aria-disabled] > .nx-pick-box {
+  opacity: 0.5;
+}
+/* Beside the list one press closes it. A sheet that covers the page says how. */
+.nx-pick-done {
+  display: none;
 }
 .nx-pick-list li[data-at] {
   background: var(--hd-quiet);
@@ -343,6 +382,19 @@
     font-size: 15px;
     contain-intrinsic-block-size: auto 46px;
   }
+  .nx-pick-list li > .nx-pick-box {
+    inline-size: 21px;
+    block-size: 21px;
+  }
+  .nx-pick-box > svg {
+    inline-size: 15px;
+    block-size: 15px;
+  }
+  .nx-pick-done {
+    display: grid;
+    padding: 10px 14px 14px;
+    border-block-start: 1px solid var(--hd-border);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hd-root .nx-pick-list[data-state="open"],
@@ -357,5 +409,9 @@
 @media (forced-colors: active) {
   .nx-pick-list li[data-at] {
     outline: 2px solid Highlight;
+  }
+  .nx-pick-list li[aria-selected="true"] > .nx-pick-box {
+    background: Highlight;
+    forced-color-adjust: none;
   }
 }

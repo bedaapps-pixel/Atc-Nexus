@@ -84,6 +84,12 @@ helps() { [ "$(docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' "$
 ./scripts/follow.sh
 helps "$TWO"
 all_answered "the assistant comes"
+# Files go straight through to Nexus, also the reply of a supplier; anything else over 128 KB stops at the door.
+for at in uploads:401 replies:401 sign-in:413; do
+  code=$(head -c 1000000 /dev/zero | curl -sk --noproxy '*' --max-time 10 --resolve "nexus.test:$PORT:127.0.0.1" -o /dev/null -w '%{http_code}' --data-binary @- "https://nexus.test:$PORT/api/${at%:*}" || true)
+  [ "$code" = "${at#*:}" ] || { echo "FAILED: 1 MB to /api/${at%:*} was answered with $code"; exit 1; }
+done
+echo "ok: files go through and nothing else that is large"
 docker image inspect "nexus:$ONE" >/dev/null || { echo "FAILED: the version before is gone"; exit 1; }
 
 echo 'raise RuntimeError("played")' >>"$AWAY/work/backend/nexus/wsgi.py"

@@ -2,7 +2,7 @@
 import type { Format } from "hadi-ui";
 import { to } from "../addresses";
 import type { Changed, Notice } from "../api/notices";
-import { CONDITION } from "../words";
+import { conditionSaid } from "../words";
 import { FILE } from "./ai";
 import { STATE } from "./orders";
 
@@ -22,7 +22,7 @@ const quoted = (task: Notice["task"]) => `“${task?.title ?? ""}”`;
 function nowSays(of: Changed): string {
   if (of.now === "gone") return `${of.label} is not in this plan`;
   if (of.kind === "order") return `${of.label} is now “${STATE[of.now].label}”`;
-  if (of.kind === "material") return of.now === "idle" ? `no open order asks for ${of.label} now` : `${of.label} is now “${CONDITION[of.now].label}”`;
+  if (of.kind === "material") return of.now === "idle" ? `no open order asks for ${of.label} now` : `${of.label} is now “${conditionSaid(of.now)}”`;
   if (of.kind === "supplier") return of.now === "late" ? `${of.label} has something late` : `${of.label} has nothing late`;
   return of.now === "late" ? `${of.label} is late now` : `${of.label} has another day`;
 }
@@ -47,7 +47,8 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   const named = [...things.map(nowSays), ...(more ? [`${format.number(more)} more`] : [])].join("; ");
   return {
     title: `${by} ${did === "published" ? "published" : "went back to"} the files of ${format.date(cutoff)}`,
-    body: `${tasks === 1 ? "One of your tasks speaks" : `${format.number(tasks)} of your tasks speak`} of something that changed: ${named}.`,
+    // Empty: all of it is about materials that are excluded by now.
+    body: named && `${tasks === 1 ? "One of your tasks speaks" : `${format.number(tasks)} of your tasks speak`} of something that changed: ${named}.`,
     href,
   };
 }

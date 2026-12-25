@@ -128,7 +128,8 @@ def shortages(request):
                 "unknown": sum(1 for r in rows if r["shortage"][i] is None),
                 # What held an order is judged with the list of excluded materials (R042). Until that is done with the
                 # list of now, and in a plan that cannot be judged again, it is not known.
-                "orders": _short(p, months) if judging(p, site.exclusions) == "ready" else None,
+                "orders": _short(p, months) if (state := judging(p, site.exclusions)) == "ready" else None,
+                "pending": state == "pending",
             }
             for i, p in enumerate(plans)
         ],

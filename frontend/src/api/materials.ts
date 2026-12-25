@@ -3,7 +3,7 @@ import type { Action as Do } from "./buying";
 import { download, get, once, query } from "./call";
 import type { TakenOff } from "./pairs";
 
-export type Condition = "short" | "risk" | "wait" | "check" | "enough" | "excluded";
+export type Condition = "short" | "risk" | "wait" | "check" | "enough";
 export type ActionKind = "check" | "confirm" | "advance" | "buy" | "hold";
 export interface Action {
   kind: ActionKind;
@@ -32,8 +32,8 @@ export interface MaterialHead {
   /** What was taken off its need, written twice (R046). It is in no figure. Left out: nothing was. */
   off?: number;
 }
-/** How the months are cut: half months are 1 to 15 and 16 to the end, weeks 1 to 7, 8 to 14, 15 to 21 and 22 to the end. */
-export type By = "month" | "half" | "week";
+/** How the months are cut: half months are 1 to 15 and 16 to the end, weeks 1 to 7, 8 to 14, 15 to 21 and 22 to the end. By day only one material is: `materialNear`. */
+export type By = "month" | "half" | "week" | "day";
 /** Other periods than the months from that of the files on. `from`: 2027-01. */
 export interface Cut {
   from?: string;
@@ -97,7 +97,6 @@ export interface IdleMaterial {
   name: string;
   onHand: number | null;
   held: number | null;
-  excluded: boolean;
 }
 export interface IdleMaterials {
   revision: number;
@@ -227,18 +226,8 @@ export interface ReceiptLine {
   /** The day to ask the supplier for. None: that day has passed. */
   askFor: string | null;
 }
-/** Who excluded a material, when and why. Without a person it was taken back a moment ago, and the plan is being judged again. */
-export interface ExcludedBy {
-  why: string;
-  by: string;
-  at: string | null;
-  /** How many orders it would hold. None: that is not known. */
-  orders: number | null;
-}
 export interface MaterialDetail extends MaterialHead {
   fault: string;
-  /** Null: it counts. */
-  excluded: ExcludedBy | null;
   /** With `off`: each deduction, in all months. */
   twice?: TakenOff[];
   unread: number;
@@ -257,10 +246,18 @@ export interface MaterialDetail extends MaterialHead {
   receipts: ReceiptLine[];
 }
 
+export interface MaterialNear {
+  revision: number;
+  by: By;
+  months: MonthLine[];
+}
+
 /** The materials of one plan and period never change, so they are fetched once. */
 export const materials = (revision: number, months: number) => once<Materials>(`/api/materials?months=${months}&revision=${revision}`, revision);
 export const materialPeriods = (revision: number, months: number, cut: Cut) => once<MaterialPeriods>(`/api/materials?${query({ months, ...cut, revision })}`, revision);
 export const material = (n: number, revision: number, months: number, cut: Cut = {}) => get<MaterialDetail>(`/api/materials/${n}?${query({ months, ...cut, revision })}`);
+/** The periods of one material alone, in any cut: what its chart asks for on the way into a month. */
+export const materialNear = (n: number, revision: number, months: number, cut: Cut) => once<MaterialNear>(`/api/materials/${n}/near?${query({ months, ...cut, revision })}`, revision);
 /** Those with every word of the text in their code or name. */
 export const idleMaterials = (text: string, revision: number) => get<IdleMaterials>(`/api/materials/idle?${query({ q: text, revision })}`);
 export const shortages = (revision: number, months: number) => once<Shortages>(`/api/shortages?months=${months}&revision=${revision}`, revision);

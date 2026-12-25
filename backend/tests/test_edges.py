@@ -14,6 +14,7 @@ from engine.advice import Action, Condition
 from engine.model import Status
 from engine.rules import is_material
 from planning import store
+from planning.models import Site
 from tests.make import CUTOFF, fixture, line, need, order, order_row, pool, receipt, receipt_row, result, run, stock
 from tests.make import stock_row as in_stock
 from tests.test_acceptance import advice, day, months, read, refused
@@ -183,6 +184,32 @@ def test_p3_newly_short_and_no_longer_short_count_what_changed_and_not_what_stay
     s = work().summary
     assert (s["against"]["newlyShort"], s["against"]["noLongerShort"]) == (1, 2)
     assert (s["against"]["conditions"]["short"], s["conditions"]["short"]) == (3, 2)
+    assert s["against"]["upTo"] is None
+
+
+@pytest.mark.django_db
+def test_a_new_month_alone_makes_nothing_newly_short_on_data_either(monkeypatch):
+    """The files of January see June too, and there a shortage that the files of December had all along (A068)."""
+    after = date(2027, 1, 4)
+    monkeypatch.setattr("planning.views.timezone.localdate", lambda: after)
+
+    def files(cutoff):
+        return fixture(
+            orders=[order_row("P/MO/1", date(2027, 6, 15), 9), order_row("P/MO/2", date(2027, 2, 1), 9, code="RM-02")],
+            stock=[in_stock("RM-01", 0), in_stock("RM-02", 9 if cutoff == CUTOFF else 0)],
+        )
+
+    c = person()
+    publish(c, files(CUTOFF))
+    send(c, files(after), cutoff=after)
+    b = work()
+    against = b.summary["against"]
+    assert (against["conditions"]["short"], b.summary["conditions"]["short"]) == (0, 2)
+    assert (against["newlyShort"], against["noLongerShort"], against["upTo"]) == (1, 0, "2027-06-01")
+    # What the morning says of the same two plans, once the new one is in use.
+    revision = Site.objects.get().revision
+    assert post(c, f"/api/uploads/{b.pk}/publish", revision=revision).status_code == 200
+    assert c.get("/api/morning").json()["before"]["newlyShort"] == against["newlyShort"]
 
 
 @pytest.mark.django_db

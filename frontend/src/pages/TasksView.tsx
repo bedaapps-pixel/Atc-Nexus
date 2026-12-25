@@ -8,7 +8,9 @@ import { tasks, type Glance, type TaskDetail, type TaskRow, type Tasks, type Tas
 import { useNotices } from "../Bell";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useStep, useView } from "../hooks";
-import { Bar, List, To, Top, Views, type PageProps } from "../parts";
+import { withSteps } from "../Panel";
+import { Bar, Clear, List, To, Top, Views, type PageProps } from "../parts";
+import { joined, partsOf } from "../several";
 import { NO_FILTERS } from "../words";
 import { NOTICES } from "../words/notices";
 import { stateOf, TASK_ROWS, TASK_VIEWS, TASKS } from "../words/tasks";
@@ -29,7 +31,7 @@ const leads = ({ about }: TaskRow) => (about ? to.about(about) : undefined);
 const time = (at: string | null | undefined) => (at ? Date.parse(at) : 0);
 
 /** So many hundreds of them, one after the other. */
-async function firstOf(parts: number, view: TaskView, q: string, who?: number): Promise<Tasks> {
+async function firstOf(parts: number, view: TaskView, q: string, who?: string): Promise<Tasks> {
   let all = await tasks(view, { q, who });
   for (let i = 1; i < parts && all.next; i++) {
     const more = await tasks(view, { q, who, before: all.next });
@@ -49,7 +51,8 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
   const [pages, setPages] = useState(1);
   const found = useNotices(pages, { told: noticing ? told : undefined, onTold, onStop });
   const text = view.get("q");
-  const who = Number(view.get("who")) || undefined;
+  // The numbers of people, and nothing else that an address can say.
+  const who = joined(partsOf(view.get("who")).filter((x) => /^[1-9]\d{0,8}$/.test(x))) || undefined;
   const of = `${tab.id} ${who ?? ""} ${text}`;
   const [parts, setParts] = useStep(`tasks ${of}`, () => 1);
   const [giving, setGiving] = useState(false);
@@ -83,7 +86,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
     <>
       <SearchInput label="Search the tasks" placeholder={TASKS.search} value={view.typed} onChange={view.type} />
       {tab.id !== "mine" && (
-        <Chooser label={TASKS.person} all={TASKS.anybody} value={who ? String(who) : ""} onChange={(v) => view.set({ who: v })} options={(people ?? []).map((p) => ({ value: String(p.id), label: p.fullName }))} />
+        <Chooser label={TASKS.person} several="people" all={TASKS.anybody} value={who ?? ""} onChange={(v) => view.set({ who: v })} options={(people ?? []).map((p) => ({ value: String(p.id), label: p.fullName }))} />
       )}
     </>
   );
@@ -96,6 +99,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
     />
   );
   const on = [text, who].filter(Boolean).length;
+  const clear = { on: noticing ? 0 : on, onClear: () => view.set({ q: null, who: null }) };
   const open = view.open && /^\d{1,15}$/.test(view.open) ? Number(view.open) : null;
   const all = data?.total ?? 0;
   const rows = data?.rows ?? [];
@@ -105,9 +109,9 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
         title={TASKS.title}
         strip={
           active ? (
-            <Top title={TASKS.title} views={views} filters={noticing ? undefined : filters} on={noticing ? 0 : on} plan={plan} active={active} mayPublish={user.mayPublish} shows={noticing ? NOTICES.tab : tab.label} />
+            <Top title={TASKS.title} views={views} filters={noticing ? undefined : filters} on={clear.on} clear={clear} plan={plan} active={active} mayPublish={user.mayPublish} shows={noticing ? NOTICES.tab : tab.label} />
           ) : (
-            <PageBar label={`${TASKS.title}: views and filters`} views={views} filters={small && !noticing ? filters : undefined} on={noticing ? 0 : on} />
+            <PageBar label={`${TASKS.title}: views and filters`} views={<>{views}{small && <Clear {...clear} />}</>} filters={small && !noticing ? filters : undefined} on={clear.on} />
           )
         }
         table={noticing ? <NoticeList of={found} onMore={() => setPages(pages + 1)} /> :
@@ -118,7 +122,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
               failed={TASKS.failed}
               mayPublish={false}
               label={TASKS.title}
-              toolbar={<><Bar>{filters}</Bar>{add}</>}
+              toolbar={<><Bar clear={clear}>{filters}</Bar>{add}</>}
               columns={columnsOf(format, tab.id === "done", open !== null)}
               rows={rows}
               rowKey={(t) => String(t.id)}
@@ -137,7 +141,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
               }
               empty={
                 on ? (
-                  <Empty title={TASKS.noneFits} action={<Button onClick={() => view.set({ q: null, who: null })}>{NO_FILTERS}</Button>} />
+                  <Empty title={TASKS.noneFits} action={<Button onClick={clear.onClear}>{NO_FILTERS}</Button>} />
                 ) : (
                   <Empty title={TASKS.none[tab.id]}>{TASKS.noneMeans[tab.id]}</Empty>
                 )
@@ -145,11 +149,14 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
             />
           </div>
         }
-        panel={
+        panel={withSteps(
           !noticing && open !== null && (
             <TaskPanel key={open} id={open} news={`${news} ${plan.today} ${plan.revision}`} draft={drafts[open] ?? ""} onDraft={(words) => setDrafts((d) => ({ ...d, [open]: words }))} onDone={done} onClose={view.close} onStop={onStop} />
-          )
-        }
+          ),
+          view.open,
+          () => rows.map((t) => String(t.id)), // the server gives them in their one order
+          (id) => view.show(id),
+        )}
       />
       {giving && <GiveTask onGiven={done} onClose={() => setGiving(false)} onStop={onStop} />}
     </>

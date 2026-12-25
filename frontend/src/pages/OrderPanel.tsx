@@ -1,18 +1,23 @@
-import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
+import { Badge, Button, Facts, Failed, Loading, Notice, Section, Status, useHadi, type Format } from "hadi-ui";
+import { LifeBuoy } from "lucide-react";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
-import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
+import { order, type Check, type Named, type OrderDetail, type OrderHead, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
 import { bring, useAnswer, useOpened } from "../hooks";
-import { Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
+import { SidePanel } from "../Panel";
+import { Beside, Code, OrderName, To, ago, type PageProps } from "../parts";
+import { Shares } from "../order-parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";
 import { isOn } from "../switches";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { asksIn } from "../words/buying";
 import { TAKEN } from "../words/data";
+import { RESCUE } from "../words/rescue";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
+import { RescuePanel } from "./RescuePanel";
 import { stands, type Asked } from "./ReasonDialog";
 import { TasksAbout } from "./TasksAbout";
 
@@ -21,7 +26,7 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   n: number;
   /** Another number: a reason was written meanwhile, so it is read again. */
   turn: number;
-  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. */
+  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. `rescue`: its rescue plan in place of the panel. */
   part: string;
   onPart: (part: string) => void;
   /** The months of the list, which the links keep. */
@@ -33,7 +38,23 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   onReason: (order: Asked) => void;
 }
 
-export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
+/** When it starts, and from when it can. */
+export function Starts({ o, cutoff }: { o: OrderHead; cutoff: string }) {
+  const { format } = useHadi();
+  const start = ago(format, o.start, cutoff);
+  return (
+    <p>
+      {o.start ? <>Start <b>{format.date(o.start)}</b>{start && `, ${start}`}. </> : o.why !== "no_start" && "It has no start date. "}
+      {canStart(o, format.date, (days) => format.count(days, DAYS))}
+    </p>
+  );
+}
+
+export function OrderPanel(p: PanelProps) {
+  return p.part === "rescue" && isOn("rescue") ? <RescuePanel n={p.n} revision={p.plan.revision} months={p.months} onBack={(to) => p.onPart(to ?? "")} onClose={p.onClose} onFollow={p.onFollow} onStop={p.onStop} /> : <Panel {...p} />;
+}
+
+function Panel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
   const body = useRef<HTMLDivElement>(null);
@@ -49,21 +70,18 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
       </SidePanel>
     );
   const o = data.order;
-  const start = ago(format, o.start, active.cutoff);
   return (
     <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={o.product} onClose={onClose} panelKey={o.ref}>
       <div ref={body} className="nx-gap">
         <div className="nx-lines">
           <Status tone={STATE[o.status].tone}>{STATE[o.status].label}</Status>
-          <p>
-            {o.start ? <>Start <b>{format.date(o.start)}</b>{start && `, ${start}`}. </> : o.why !== "no_start" && "It has no start date. "}
-            {canStart(o, format.date, (days) => format.count(days, DAYS))}
-          </p>
+          <Starts o={o} cutoff={active.cutoff} />
+          <Beside kind="order" of={o.ref} months={months} />
         </div>
-        {o.leftOut > 0 && <LeftOut data={data} months={months} />}
+        {o.leftOut > 0 && <LeftOut n={o.leftOut} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
-        <WhatToDo data={data} months={months} format={format} />
+        <WhatToDo data={data} months={months} format={format} onRescue={() => onPart("rescue")} />
         <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
@@ -86,17 +104,8 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
   );
 }
 
-/** Those of its materials that hold nothing, since they are excluded (R042, R043). */
-function LeftOut({ data: { order: o, lines }, months }: { data: OrderDetail; months: Months }) {
-  const those = [...new Map(lines.filter((l) => l.excluded && l.code).map((l) => [`${l.code}|${l.uom}`, l])).values()];
-  return (
-    <p>
-      {EXCLUDED.materials(o.leftOut)}{those.length > 0 && ": "}
-      {those.slice(0, 5).map((l, i) => <Fragment key={`${l.code}|${l.uom}`}>{i > 0 && "; "}<To href={to.material(l, months)} or={l.code}>{l.code}</To>{!!l.missing && `, ${quantity(l.missing)} ${l.uom} missing`}</Fragment>)}
-      {those.length > 5 && ` and ${those.length - 5} more`}. {EXCLUDED.hold(o.leftOut)}
-    </p>
-  );
-}
+/** How many of its materials are excluded from Nexus: on no page is it said which (R043). */
+const LeftOut = ({ n }: { n: number }) => <p>{EXCLUDED.materials(n)}. {EXCLUDED.notHere(n)} <To href={to.settings()}>{EXCLUDED.open}</To></p>;
 
 /** Why it did not start: what stands there, and the button for whoever may write it. */
 function Reason({ data: { order: o, note }, may, onReason }: { data: OrderDetail; may: boolean; onReason: PanelProps["onReason"] }) {
@@ -125,15 +134,16 @@ interface Shown {
   format: Format;
 }
 /** All that holds it, what holds it most first, each with whom to ask, how much and by when. */
-function WhatToDo({ data, months, format }: Shown) {
+function WhatToDo({ data, months, format, onRescue }: Shown & { onRescue: () => void }) {
   if (!data.todo.length) return null;
   return (
-    <Section title={WHAT_TO_DO} level={3}>
+    <Section title={WHAT_TO_DO} level={3} end={isOn("rescue") && <Button icon={<LifeBuoy />} onClick={onRescue}>{RESCUE.open}</Button>}>
       <ol className="hd-lines nx-lines">{data.todo.map((t, i) => <Entry key={i} t={t} months={months} format={format} />)}</ol>
     </Section>
   );
 }
-function Entry({ t, months, format }: { t: Todo } & Pick<Shown, "months" | "format">) {
+/** One line of what is to be done, or two where quality is asked before anything is bought. */
+export function Entry({ t, months, format }: { t: Todo } & Pick<Shown, "months" | "format">) {
   const kind = t.come ? "come" : t.kind;
   // Held stock that would do is asked about before anything is bought.
   const release = t.kind === "buy" && (t.held ?? 0) > 0 ? t.held! : 0;
@@ -211,14 +221,7 @@ const FIGURES: { head: string; of: (l: OrderLine) => number | null }[] = [
   { head: "Dated", of: (l) => l.dated },
   { head: "Missing", of: (l) => l.missing },
 ];
-/** In the colours of the states of page 12 that they lead to. Missing raises no alert where the material is excluded (R042). */
-const FROM = (l: OrderLine) => [["good", l.stock], ["unsure", l.overdue], ["ahead", l.dated], [l.excluded ? "need" : "less", l.missing]] as const;
 const SAID = [["good", "In stock"], ["unsure", "Late"], ["ahead", "Dated"], ["less", "Missing"]] as const;
-/** The figures under it as one bar. Where one is not known there is none. */
-const From = ({ l }: { l: OrderLine }) =>
-  !l.need || FROM(l).some(([, q]) => q === null) ? null : (
-    <span className="nx-made-of" aria-hidden>{FROM(l).map(([look, q]) => q! > 0 && <i key={look} data-look={look} style={{ flexGrow: q! / l.need!, flexBasis: 0 }} />)}</span>
-  );
 /** What holds it, and the rest on demand (p18). The name stands over the figures, so that seven digits have their room. */
 function Materials({ data, months, format }: Shown) {
   const [every, setEvery] = useOpened(`all of ${data.order.ref}`);
@@ -240,11 +243,10 @@ function Materials({ data, months, format }: Shown) {
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
           <thead><tr>{FIGURES.map((f) => <th key={f.head} scope="col" data-kind="number">{f.head}</th>)}</tr></thead>
           {lines.map((l, i) => (
-            <tbody key={i} data-excluded={l.excluded || undefined}>
+            <tbody key={i}>
               <tr>
                 <th scope="rowgroup" colSpan={FIGURES.length}>
                   {l.code ? <To href={to.material(l, months)}>{l.code}</To> : "No code"} <span className="nx-name">{l.name}{l.uom && `, ${l.uom}`}</span>
-                  {l.excluded && <small><Excluded /></small>}
                   {l.off && <small>{l.off.map((t) => `${quantity(t.qty)} ${l.uom} taken off, written twice in ${t.with}`).join(", ")}</small>}
                   <small>
                     {[
@@ -256,7 +258,7 @@ function Materials({ data, months, format }: Shown) {
                       asksIn(l.row),
                     ].filter(Boolean).join(". ")}
                   </small>
-                  <From l={l} />
+                  <Shares of={l} />
                 </th>
               </tr>
               <tr>

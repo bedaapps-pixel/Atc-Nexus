@@ -51,6 +51,8 @@ one.rows = one.rows.filter((r) => !r.orders.includes(null));
 const pairs = {
   orders: [answers.orders, list],
   order: [answers.order, list.rows.map((r) => plant.one(r.n, 1))],
+  arrivals: [answers.arrivals, { revision: 1, rows: plant.arrivals() }],
+  map: [answers.map, list.rows.map((r) => (({ gives, ties }) => ({ gives, ties }))(plant.map(r.n, 1)!))],
   buying: [answers.buying, buying],
   supplier: [Object.values(answers.supplier), buying.calls.map((c) => plant.supplier(c.key, 6))],
   toBuy: [Object.values(answers.toBuy), toBuy],
@@ -58,6 +60,8 @@ const pairs = {
   board: [byGroup(answers.board), byGroup(boardOf(plant, 6, 0, 1))],
   weeks: [answers.weeks, weeksIn(stock, 6, 0, 1)],
   week: [answers.week, answers.weeks.weeks.map((_, i) => weekOf(stock, 6, 0, 1, i))],
+  days: [answers.days, weeksIn(stock, 6, 0, 1, "2027-01", plant)],
+  day: [answers.day, Array.from({ length: 32 }, (_, i) => weekOf(stock, 6, 0, 1, i, "2027-01"))],
   materials: [materialAnswers.list, { revision: 1, months: monthsFrom(6), rows: stock.list(6) }],
   material: [materialAnswers.detail, MATERIALS.map((m) => stock.detail(m.n, 6))],
   idle: [materialAnswers.idle, { revision: 1, ...stock.idle("") }],
@@ -102,27 +106,26 @@ describe("the made-up answers of a move and of a search are made as the real one
   });
 });
 
-/** The list of excluded materials, and what a list, a panel and a supplier say then (T083, T084). */
+/** The list of excluded materials, and what a list and a panel say then (T083, T084). */
 describe("the made-up answers with excluded materials are made as the real ones", () => {
   const list = new LeftOut({});
   const why = { why: "Bought by the workshop itself", by: "Omar Planner", at: "2026-12-21T08:00:00Z" };
   list.byAnother({ code: "ZZ-0001", uom: "PC", ...why });
   list.byAnother({ code: "BL-0009", uom: "PC", ...why });
   list.byAnother({ code: "FB-1660", uom: "PC", ...why });
-  const plant = new Plant({ excluded: new Set(list.codes().keys()) });
-  const stock = new Stockroom(plant, list.codes());
+  const plant = new Plant({ excluded: list.codes() });
+  const stock = new Stockroom(plant);
   const bolt = MATERIALS.find((m) => m.code === "FB-1660")!;
   const orders = plant.list(6, 1);
   const pairs = {
     empty: [excludedAnswers.empty, new LeftOut({ only: "none" }).list()],
     list: [excludedAnswers.list, list.list()],
     find: [excludedAnswers.find, list.find("b", "")[1]],
-    look: [excludedAnswers.look, list.look([{ code: "GL-0100", uom: "PC" }])[1]],
+    look: [excludedAnswers.look, list.look([{ code: "TC-0007", uom: "PC" }])[1]],
     changed: [excludedAnswers.refusals.changed, { status: 409, body: list.exclude([{ code: "GL-0100", uom: "PC" }], "x", 0, "x")[1] }],
     gone: [excludedAnswers.refusals.gone, { status: 404, body: list.back([{ code: "GL-0100", uom: "PC" }], 3)[1] }],
     orders: [[excludedAnswers.orders, answers.orders], orders],
     order: [[excludedAnswers.order, answers.order], orders.rows.filter((r) => r.leftOut).map((r) => plant.one(r.n, 1))],
-    detail: [[excludedAnswers.detail, materialAnswers.detail], stock.detail(bolt.n, 6)],
   } as const;
   it.each(Object.keys(pairs) as (keyof typeof pairs)[])("%s", (name) => {
     const [real, made] = pairs[name];
@@ -130,13 +133,11 @@ describe("the made-up answers with excluded materials are made as the real ones"
     expect(lines(made).filter((x) => !can.has(x))).toEqual([]);
     expect([...told(made).keys()].sort().filter((at) => ![...told(real).keys()].includes(at))).toEqual([]);
   });
-  it("holds no order and asks for nothing, and every figure stays", () => {
-    const [before, after] = [new Plant(), plant].map((p) => new Stockroom(p, p === plant ? list.codes() : new Map()).detail(bolt.n, 6)!);
-    expect([after!.conditions, after!.actions, after!.waiting, after!.excluded?.orders]).toEqual([["excluded"], [], 0, before!.waiting]);
-    expect(after!.months).toEqual(before!.months);
-    expect(after!.receipts).toEqual(before!.receipts);
-    expect(orders.rows.flatMap((r) => r.held).filter((h) => h.material === bolt.code)).toEqual([]);
-    expect(plant.buying(6).actions.filter((r) => r.code === bolt.code)).toEqual([]);
+  it("is in no list, holds no order and asks for nothing", () => {
+    expect(stock.detail(bolt.n, 6)).toBeNull();
+    expect(new Stockroom(new Plant()).detail(bolt.n, 6)).not.toBeNull();
+    const all = [stock.list(6), stock.idle(""), stock.shortages(6), orders, orders.rows.map((r) => plant.one(r.n, 1)), plant.buying(6), plant.overview(6, 1)];
+    expect(all.filter((said) => JSON.stringify(said).includes(bolt.code))).toEqual([]);
   });
 });
 

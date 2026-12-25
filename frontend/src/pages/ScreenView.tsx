@@ -14,6 +14,7 @@ import { Mark } from "../Mark";
 import { monthsOf, type PageProps } from "../parts";
 import { moveOf, stepsOf } from "../plans";
 import { ticksOf } from "../Plot";
+import { among, partsOf } from "../several";
 import { fillScreen, keepHere, keptHere } from "../screen";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ACTIONS, TO_DO, urgent } from "../words/actions";
@@ -123,12 +124,13 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
   });
   useEffect(() => {
     const pressed = (e: KeyboardEvent) => key(e);
-    document.addEventListener("keydown", pressed);
-    return () => document.removeEventListener("keydown", pressed);
+    // Before anything else hears it: the words of a button that is pointed at would take the first Escape for themselves.
+    document.addEventListener("keydown", pressed, true);
+    return () => document.removeEventListener("keydown", pressed, true);
   }, []);
   const days = daysBetween(active.cutoff, plan.today);
   const drawn: Record<PageId, ReactNode> = {
-    stand: main.data && <Stand of={main.data} board={orders.old ? null : orders.data} group={group} />,
+    stand: main.data && <Stand of={main.data} board={orders.data?.revision === main.data.revision ? orders.data : null} group={group} />,
     weeks: orders.data && <Weeks board={orders.data} group={group} today={plan.today} />,
     critical: main.data && <Critical of={main.data} />,
     suppliers: main.data && <Late of={main.data} />,
@@ -143,7 +145,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
           <Mark size={64} moves="lives" />
           <h1 aria-live={stands ? "polite" : "off"}>{PAGES[page].label}</h1>
           <p>
-            {group && <span>{SHOWS[page].plant ? WHOLE_PLANT : groupOf(group) || GROUP.none}</span>}
+            {group && <span>{SHOWS[page].plant ? WHOLE_PLANT : partsOf(group).map((g) => groupOf(g) || GROUP.none).join(", ")}</span>}
             {main.data && <span>{SHOWS[page].of === "each" ? SCREEN.each(months) : spanOf(main.data.months[SHOWS[page].of], format)}</span>}
             <span data-tone={days > plan.staleAfter ? "warning" : undefined}>{SCREEN.files(format.date(active.cutoff))}{days > plan.staleAfter && `, ${SCREEN.old(format.count(days, DAYS))}`}</span>
             <Clock />
@@ -274,7 +276,8 @@ const ROWS = 7;
 
 function Stand({ of, board, group }: { of: Overview; board: Board | null; group: string }) {
   const { format } = useHadi();
-  const rows = of.readiness.filter((x) => !group || (x.group || NONE) === group);
+  const inGroup = among(group);
+  const rows = of.readiness.filter((x) => inGroup(x.group || NONE));
   const sum = (state?: string) => rows.reduce((n, x) => n + (!state || x.state === state ? x.orders : 0), 0);
   const [all, ready, short] = [sum(), sum("ready"), sum("short")];
   const plans = readyOver(board, group);

@@ -6,7 +6,6 @@ import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import { keyOf } from "../api/materials";
 import { materialPlans, plansExcel, plansOf, waitsIn, type Plans, type PlansRow } from "../api/plans";
-import { Chooser } from "../Chooser";
 import { dims, useAnswer, useList, useLoad, useView, useWhileSeen } from "../hooks";
 import { Bar, List, monthsOf, Named, Period, To, Top, useExcel, Views, type PageProps } from "../parts";
 import { lasts, MOVES, moveOf, namesOf, stepsOf, type Move, type Step } from "../plans";
@@ -14,11 +13,12 @@ import { hour } from "../moment";
 import { Plot } from "../Plot";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
-import { shown, ticked } from "../table";
+import { among, either, partsOf } from "../several";
+import { shown, ticked, ticksIn, unticked } from "../table";
 import { MATERIALS, NO_FILTERS } from "../words";
 import { EMPTY, HEADS, LASTS, MOVE, NOTE, PANEL, STRIP, TABS } from "../words/plans";
 import { PlanSteps, StepsKey, Than } from "./PlanSteps";
-import { ShortagesOf } from "./ShortagesOf";
+import { Among, ShortagesOf } from "./ShortagesOf";
 
 /** Long enough to read the figure of one plan before the next one comes. */
 const PACE = 1600;
@@ -43,10 +43,11 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
 
   const steps = useMemo(() => (data ? stepsOf(data) : []), [data]);
   /** What the filters leave, with what the most orders wait for on top. */
-  const fits = useMemo(() => {
+  const found = useMemo(() => {
     const has = finder(text);
-    return (data?.rows ?? []).filter((r) => has(r) && (!category || r.category === category)).sort((a, b) => (b.orders[at] ?? 0) - (a.orders[at] ?? 0) || a.code.localeCompare(b.code) || a.uom.localeCompare(b.uom));
-  }, [data, text, category, at]);
+    return (data?.rows ?? []).filter(has).sort((a, b) => (b.orders[at] ?? 0) - (a.orders[at] ?? 0) || a.code.localeCompare(b.code) || a.uom.localeCompare(b.uom));
+  }, [data, text, at]);
+  const fits = useMemo(() => { const inCategory = among(category); return found.filter((r) => inCategory(r.category)); }, [found, category]);
   const of = useMemo(() => {
     const by: Record<Move | "", PlansRow[]> = { "": fits.filter((r) => r.shortage[at]), new: [], worse: [], same: [], better: [], solved: [], open: [], unknown: [] };
     for (const r of fits) {
@@ -55,29 +56,30 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
     }
     return by;
   }, [fits, at]);
-  const moves = [...(at ? MOVES : []), ...(["open", "unknown"] as const).filter((m) => (at || m === "unknown") && of[m].length > 0)];
+  /** Those that this plan has at all, whatever is searched for. */
+  const moves = useMemo(() => [...(at ? MOVES : []), ...(["open", "unknown"] as const).filter((m) => (at || m === "unknown") && data?.rows.some((r) => moveOf(r, at) === m))], [data, at]);
   // The oldest plan has no plan before it, and another one nothing that is not known: what was chosen counts again where it is there.
   const tab = wanted && (!data || moves.includes(wanted)) ? wanted : "";
   const list = useList("plans", plan.revision, JSON.stringify([months, text, category, tab, at]));
   const rows = of[tab];
-  const columns = useMemo(() => (data ? columnsOf(data, at, phone, format.dateShort) : []), [data, at, phone, format]);
+  const columns = useMemo(() => (data ? columnsOf(data, at, phone, namesOf(data.plans, format.dateShort, hour)) : []), [data, at, phone, format]);
   const goTo = (i: number) => set({ plan: i === last ? null : (data?.plans[i]?.publishedAt ?? null) });
 
   const day = data && namesOf(data.plans, format.date, hour)[at]!;
-  const shows = [day && STRIP.of(day), tab ? MOVE[tab].label : TABS.all, category && `Category ${category}`, text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean).join(", ");
+  const shows = [day && STRIP.of(day), tab ? MOVE[tab].label : TABS.all, category && `Category ${either(partsOf(category))}`, text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean).join(", ");
   const write = () => {
     const now = shown(rows, columns, list.state).rows;
     excel.write(now.length, MATERIALS, () => plansExcel(plan.revision, months, now.map((r) => [r.code, r.uom]), shows));
   };
-  const categories = [...new Set([...(data?.rows ?? []).map((r) => r.category), ...(category ? [category] : [])])].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const period = <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />;
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
-      <Chooser label="Category" all="All categories" value={category} onChange={(v) => set({ category: v })} options={categories.map((v) => ({ value: v, label: v }))} />
+      <Among label="Category" several="categories" all="All categories" value={category} of={(data?.rows ?? []).map((r) => r.category)} many={(v) => { const inCategory = among(v); return found.filter((r) => inCategory(r.category) && (tab ? moveOf(r, at) === tab : r.shortage[at])).length; }} onChange={(v) => set({ category: v })} />
     </>
   );
   const clear = () => set({ q: null, category: null });
+  const off = { on: [text, category].filter(Boolean).length + ticksIn(list.state), onClear: () => { clear(); list.onState(unticked(list.state)); } };
   const alone = data?.plans.length === 1;
   const opened = view.open ? data?.rows.find((r) => keyOf(r) === view.open) : undefined;
   return (
@@ -85,7 +87,7 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
       title="Shortage Analysis"
       strip={
         <>
-          <Top title="Shortage Analysis" views={<><ShortagesOf />{period}</>} filters={filters} shows={shows} months={months} on={[text, category].filter(Boolean).length} plan={plan} active={active} mayPublish={user.mayPublish} excel={alone ? undefined : { onWrite: write, busy: excel.busy }} fault={excel.fault} />
+          <Top title="Shortage Analysis" views={<><ShortagesOf />{period}</>} filters={filters} shows={shows} months={months} on={[text, category].filter(Boolean).length} clear={off} plan={plan} active={active} mayPublish={user.mayPublish} excel={alone ? undefined : { onWrite: write, busy: excel.busy }} fault={excel.fault} />
           {data && !alone && data.rows.length > 0 && <Strip data={data} steps={steps} at={at} onAt={goTo} small={phone} />}
         </>
       }
@@ -104,7 +106,7 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
               toolbar={
                 <>
                   <Views label={HEADS.state} value={tab || "all"} onChange={(v) => set({ moved: v === "all" ? null : v })} tabs={[{ value: "all", label: TABS.all, count: data ? of[""].length : null }, ...moves.map((m) => ({ value: m, label: MOVE[m].label, count: of[m].length }))]} />
-                  <Bar>{filters}</Bar>
+                  <Bar clear={off}>{filters}</Bar>
                 </>
               }
               columns={columns}
@@ -200,20 +202,20 @@ function Small({ of, at }: { of: (number | null)[]; at: number }) {
   );
 }
 
-function columnsOf({ plans }: Plans, at: number, phone: boolean, day: (d: string) => string): Column<PlansRow>[] {
+function columnsOf({ plans }: Plans, at: number, phone: boolean, days: string[]): Column<PlansRow>[] {
   const last = plans.length - 1;
   const amount = { kind: "number", filterable: false } as const;
   const change = (r: PlansRow) => (at && r.shortage[at] !== null && r.shortage[at - 1] !== null ? Number((r.shortage[at]! - r.shortage[at - 1]!).toFixed(6)) : null);
   const move: Column<PlansRow> = { id: "move", header: HEADS.state, value: (r) => { const m = moveOf(r, at); return m && MOVE[m].label; }, cell: (r) => { const m = moveOf(r, at); return m && <span title={MOVE[m].means}><Badge tone={MOVE[m].tone}>{MOVE[m].label}</Badge></span>; }, width: 112, filterable: false };
-  const small: Column<PlansRow> = { id: "all", header: HEADS.all, value: () => null, cell: (r) => <><Small of={r.shortage} at={at} /><span className="hd-sr">{r.shortage.map((q, i) => `${day(plans[i]!.cutoff)}: ${quantity(q)}`).join(", ")}</span></>, width: Math.max(96, plans.length * 11 + 22), filterable: false, sortable: false };
+  const small: Column<PlansRow> = { id: "all", header: HEADS.all, value: () => null, cell: (r) => <><Small of={r.shortage} at={at} /><span className="hd-sr">{r.shortage.map((q, i) => `${days[i]}: ${quantity(q)}`).join(", ")}</span></>, width: Math.max(96, plans.length * 11 + 22), filterable: false, sortable: false };
   return [
     { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <Named code={r.code} under={phone ? r.uom : undefined} />, width: phone ? 126 : 132, pinned: true, filterable: false },
     ...(phone && at ? [move] : []),
     { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <span className="nx-two" title={r.name}><span className="nx-one">{r.name}</span><span className="nx-one hd-note">{r.uom}</span></span>, width: 210, filterable: false },
-    { ...amount, id: "shortage", header: `${HEADS.shortage} ${day(plans[at]!.cutoff)}`, value: (r) => r.shortage[at], cell: (r) => <b data-tone={r.shortage[at] ? "danger" : undefined}>{inList(r.shortage[at])}</b>, width: 104 },
+    { ...amount, id: "shortage", header: `${HEADS.shortage} ${days[at]}`, value: (r) => r.shortage[at], cell: (r) => <b data-tone={r.shortage[at] ? "danger" : undefined}>{inList(r.shortage[at])}</b>, width: 104 },
     ...(at
       ? [
-          { ...amount, id: "before", header: `${HEADS.before}, ${day(plans[at - 1]!.cutoff)}`, value: (r: PlansRow) => r.shortage[at - 1], cell: (r: PlansRow) => inList(r.shortage[at - 1]), width: 110 },
+          { ...amount, id: "before", header: `${HEADS.before}, ${days[at - 1]}`, value: (r: PlansRow) => r.shortage[at - 1], cell: (r: PlansRow) => inList(r.shortage[at - 1]), width: 110 },
           { ...amount, id: "change", header: HEADS.change, value: change, cell: (r: PlansRow) => { const q = change(r); return q === null ? "—" : q ? <span data-tone={q > 0 ? "danger" : "success"}>{q > 0 ? "+" : ""}{inList(q)}</span> : ""; }, width: 96 },
         ]
       : []),

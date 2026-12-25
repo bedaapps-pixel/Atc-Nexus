@@ -2,18 +2,24 @@
 import type { Account, Accounts, Profile, Someone, WithPassword } from "../api/accounts";
 import type { Activity } from "../api/activity";
 import type { AiSettings, Asked, Did, Mine, Opening, Talked } from "../api/ai";
+import type { Arrivals } from "../api/arrivals";
 import type { Board, OneWeek, Weeks } from "../api/board";
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
 import type { Faults } from "../api/faults";
-import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
-import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
+import type { By, IdleMaterials, MaterialDetail, MaterialNear, MaterialPeriods, Materials, Shortages } from "../api/materials";
+import type { Cause, Check, Kind, OrderDetail, OrderMap, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Data } from "../api/data";
+import type { Likely } from "../api/likely";
+import type { Morning } from "../api/morning";
 import type { Notices } from "../api/notices";
+import type { Odd } from "../api/odd";
 import type { Overview } from "../api/overview";
 import type { MaterialPlans, Plans } from "../api/plans";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
+import type { Effect, Promises, Reply } from "../api/reply";
 import type { Packed, Reports } from "../api/reports";
+import type { Rescue } from "../api/rescue";
 import type { Rules } from "../api/rules";
 import type { TaskDetail, TaskRow, Tasks } from "../api/tasks";
 
@@ -29,6 +35,10 @@ export interface Answers {
   orders: Orders;
   /** The panel of each order. */
   order: OrderDetail[];
+  /** What each waits for, by its day. */
+  arrivals: Arrivals;
+  /** What the drawing of each order has beside its panel. */
+  map: Pick<OrderMap, "gives" | "ties">[];
   buying: Buying;
   /** By the key of the supplier. */
   supplier: Record<string, SupplierDetail>;
@@ -42,6 +52,9 @@ export interface Answers {
   /** The shortages of the plans that are kept, and one material in each. */
   earlierPlans: Plans;
   overPlans: MaterialPlans;
+  /** January by day, and three of its days. */
+  days: Weeks;
+  day: OneWeek[];
   rules: Rules;
   reports: Reports;
   /** By its id. */
@@ -74,10 +87,8 @@ export interface ExcludedAnswers {
   find: FoundToExclude;
   look: Look;
   orders: Orders;
-  /** The panel of an order that asks for one. */
+  /** The panel of an order that asks for one: it says how many, and not which. */
   order: OrderDetail;
-  detail: MaterialDetail;
-  supplier: SupplierDetail;
   refusals: Record<"changed" | "gone" | "not_allowed" | "text" | "why", { status: number; body: { code: string; message: string; list?: ExcludedList } }>;
 }
 /** Of pairs.ts: a plan with orders that are written twice. */
@@ -119,7 +130,9 @@ export interface MaterialAnswers {
   idle: IdleMaterials;
   shortages: Shortages;
   /** Three months by week, and from January on by half month and by month, with the panels of some of them. */
-  cut: Record<By, { list: MaterialPeriods; detail: MaterialDetail[] }>;
+  cut: Record<Exclude<By, "day">, { list: MaterialPeriods; detail: MaterialDetail[] }>;
+  /** The way of a chart into a month, by the name of each step in an address: `2027-02.1.day`. */
+  near: Record<string, MaterialNear>;
 }
 /** Tasks of which the days are set: one handed over and written on, one about each kind of thing, one about nothing and completed. */
 export interface TaskAnswers {
@@ -159,8 +172,8 @@ export interface AiAnswers {
   opening: Opening;
   /** One in English, one in Arabic, one with a chart. */
   answers: Asked[];
-  /** With a file and a report, an alert, a task and a page, and a message, before any press; `did`: after it, of the first three. */
-  makes: Record<"report" | "alert" | "task" | "message", Asked>;
+  /** With a file and a report, an alert, a task and a page, a message, and a material to be excluded, before any press; `did`: after it, of the first three. */
+  makes: Record<"report" | "alert" | "task" | "message" | "exclude", Asked>;
   did: Record<string, Did>[];
   mine: Mine;
   waiting: Talked;
@@ -170,4 +183,15 @@ export interface AiAnswers {
   changed: Refused;
   day: Opening;
   off: Opening;
+}
+export interface AheadAnswers {
+  /** Without a plan before, and with one. */
+  morning: { first: Morning; then: Morning };
+  reply: { read: Reply; effect: Effect; kept: Reply };
+  promises: Promises;
+  /** By the name of the order. */
+  rescue: Record<string, Rescue>;
+  likely: Likely;
+  /** Before and after one of them was called right. */
+  odd: { found: Odd; right: Odd };
 }

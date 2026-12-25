@@ -178,6 +178,11 @@ Planned on 24 December 2026; the owner said yes to the plan and its four points 
 | [T127](T127-release-the-team.md) | The team as a whole, held against pages 21 and 22, and released | T118, T119, T120, T122, T123, T124, T125, T126, T096 | own, the team (T127) | I07, I08; p21, p22, p24 | done |
 | [T128](T128-a-page-is-filled.md) | What a page holds fills its width | T126 | own, the next one | A031 | done |
 | [T129](T129-first-page-in-two-views.md) | The first page in two views: who frees the orders, and week by week | T064, T106, T128 | own, alone | A060; P060; p17 (six figures, critical materials, overdue suppliers) | done |
+| [T130](T130-order-map-and-side-by-side.md) | The map of an order, and two of a kind side by side | T061, T063, T129 | joint, 25 December | A130, A131; P080, P081 | built |
+| [T140](T140-orders-over-dates.md) | MO Readiness as strips over dates | T061, T063, T130 | joint, waits for its turn | A140; P082 | built |
+| [T141](T141-materials-as-a-map.md) | Material Explorer as a map of colours | T106, T129, T140 | joint, waits for its turn | A141; P083 | built |
+| [T142](T142-earlier-plans.md) | The shortages of the plans that are kept, beside each other | T064, T106, T129 | joint, waits for its turn | A142; P085 | built |
+| [T143](T143-large-screen.md) | The first page on a television | T129, T142 | joint, waits for its turn | A143; P086 | built |
 
 ## What can be built side by side
 

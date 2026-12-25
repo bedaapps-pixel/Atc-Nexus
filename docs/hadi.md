@@ -30,8 +30,11 @@ Newest seen: 0.17.7. It is a change of its own, after the second release.
 | 25 December, 11:22 UTC | The lists to choose from are Nexus' own, by the pictures that were shown; several choices in one filter follow by themselves. `Chooser` stands on the `Popover` of `hadi-ui` until the library has a sheet for the phone, a button that takes a choice off and a short list without a search box | The owner, by a button |
 | 25 December, 11:48 UTC | The menu: small models of what stands in the factory, in the angle of the mark, chosen from three pictures (the others: flat shapes in two colours, words alone). Copper comes beside green, in these signs alone | The owner |
 | 25 December, 11:45 UTC | Small finished pieces go out together: one branch, one reader who built none of it, one full round. What fails is taken out and the rest goes; a wrong figure goes out alone at once, and large work alone | The owner |
+| 25 December, 12:34 UTC | An excluded material is on no page, in no report, file or search, and in no count; an order says how many it leaves out and not which. R042 and R043 say so now; stock and the states of orders are worked out as before | The owner |
+| 25 December, 14:22 UTC | At a desk the menu is always narrow: no button, no key and no pointer opens it, and a menu left wide before is narrow too. On a phone it opens as a drawer. `AppShell` has no such choice, so `menu.css` hides its button: proposed to Hadi | The owner |
 | 25 December, 14:33 UTC | The tour of five steps at the first sign-in, by the pictures that were shown. It is Nexus' own: the library has no tour | The owner, by a button |
 | 25 December, 14:50 UTC | Text in three sizes and rows in two spacings, by the pictures that were shown. The spacing is the `density` of `hadi-ui`; the sizes set its `--hd-fs-*` in `size.css`, until the library has them | The owner, by a button |
+| 25 December, 15:30 UTC | The earlier plans as a second view of Shortage Analysis, and a large screen of six pages that turn, both by the pictures that were shown. The large screen is Nexus' own, on the density `board` of `hadi-ui` | The owner, by a button |
 
 ## Piece 2
 
@@ -77,3 +80,5 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 - The table's own bar and the filters in one row: proposed to Hadi, not built here.
 - A word to the owner when the backup of the night fails: with the notices, piece 4. Until then `journalctl -u nexus-backup`.
 - The action ring (`frontend/src/ring`) is Nexus' own, agreed with Hadi on 25 December: it goes into the library only when a second application asks for it. Its list for the keyboard and the phone wears the clothes of `Menu` and is not it: `Menu` opens off its own button alone, and holds no list in a list. When the library has both, this one goes.
+- The edge of the side panel, next and previous in it, and the thin line between two heads are Nexus' own until the library has them (agreed with Hadi on 25 December). They have the shape that the library will take: the width in pixels under `panel.<page>`, `steps` with the keys, the one that is open and what goes there. The full-screen table of the library holds 400 free for the panel: it is not switched on together with our edge.
+- For Hadi, seen on 25 December: `fill` guesses each row at 34 high. With higher rows the end of a long list is not reached, or the list trembles there for ever. The height should be measured, or given.

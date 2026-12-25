@@ -10,6 +10,7 @@ from django.utils import timezone
 from planning import store
 from planning.models import Batch, Excluded, Site, User
 from planning.plans import stood
+from planning.steps import CANNOT
 from planning.web import note
 from team.models import Grant
 from tests.make import day, line, order, receipt, stock
@@ -89,7 +90,11 @@ def test_t142_an_excluded_material_is_in_none_and_the_orders_wait_for_the_judgem
     said = asked(c, "shortages/plans", months=1)
     assert [r["code"] for r in said["rows"]] == ["RM-02", "RM-03", "RM-04"]
     assert [(p["short"], p["orders"]) for p in said["plans"]] == [(2, None), (2, None), (1, None)]
+    assert all(p["pending"] for p in said["plans"])
     assert c.get("/api/shortages/plans/material", {"code": "RM-01", "uom": "KG"}).status_code == 404
+    # One that cannot be judged again never will be known: no page waits for it.
+    Batch.objects.update(judged=CANNOT)
+    assert {(p["orders"], p["pending"]) for p in asked(c, "shortages/plans", months=1)["plans"]} == {(None, False)}
     Batch.objects.update(judged=1)
     assert asked(c, "shortages/plans", months=1)["plans"][0]["orders"]["all"] == 4
 

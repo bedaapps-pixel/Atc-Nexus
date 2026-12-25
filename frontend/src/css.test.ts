@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
-it.each(["app.css", "menu.css"])("closes every rule of %s, and none stands inside another by mistake", (file) => {
+it.each(["app.css", "menu.css", "map.css", "compare.css", "dates.css"])("closes every rule of %s, and none stands inside another by mistake", (file) => {
   const css = readFileSync(join(import.meta.dirname, file), "utf8");
   let open: string[] = [];
   const inside: string[] = [];
@@ -17,4 +17,13 @@ it.each(["app.css", "menu.css"])("closes every rule of %s, and none stands insid
   });
   expect(inside).toEqual([]);
   expect(open).toEqual([]);
+});
+
+/** On 25 December the words of the reports were cut, since another page had called a small bar by their name. These are said in two places of the same thing. */
+const SAME = [".nx-over", ".nx-reply-two", ".nx-says", ".nx-time-likely"];
+
+it("no rule stands under a name that another part of the app has taken", () => {
+  const names = [...readFileSync("src/app.css", "utf8").matchAll(/^(\.nx-[\w-]+) \{$/gm)].map((m) => m[1]!);
+  expect(names.length).toBeGreaterThan(150);
+  expect([...new Set(names.filter((n, i) => names.indexOf(n) !== i))].sort()).toEqual(SAME);
 });

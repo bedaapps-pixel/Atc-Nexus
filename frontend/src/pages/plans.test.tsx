@@ -120,6 +120,37 @@ describe("Earlier plans", () => {
     expect(await table(MOVE.new.label)).toBeTruthy();
   });
 
+  it("stays with what was chosen when a search leaves none of it", async () => {
+    const name = MOVE.unknown.label;
+    open("/shortages?view=plans&moved=unknown");
+    const all = await rows(name);
+    expect(all).toHaveLength(under("unknown", last()).length);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search the materials" }), "no such thing");
+    expect(await screen.findByText("No material fits")).toBeTruthy();
+    expect((await tab(name)).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("does not ask again for a plan that cannot be judged any more", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const plant = serve();
+      let times = 0;
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+        const answer = await plant(url, init);
+        if (!url.startsWith("/api/shortages/plans?")) return answer;
+        times += 1;
+        const of = (await answer.json()) as Plans;
+        return Response.json({ ...of, plans: of.plans.map((p) => ({ ...p, orders: null, pending: false })) });
+      }));
+      open();
+      await slider();
+      await vi.advanceTimersByTimeAsync(95_000);
+      expect(times).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("asks again while the orders of a plan are still being judged, and does not keep that answer", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -129,7 +160,7 @@ describe("Earlier plans", () => {
         const answer = await plant(url, init);
         if (judged || !url.startsWith("/api/shortages/plans?")) return answer;
         const of = (await answer.json()) as Plans;
-        return Response.json({ ...of, plans: of.plans.map((p, i) => (i < last() ? { ...p, orders: null } : p)) });
+        return Response.json({ ...of, plans: of.plans.map((p, i) => (i < last() ? { ...p, orders: null, pending: true } : p)) });
       }));
       open(`/shortages?view=plans&plan=${encodeURIComponent(said.plans[3]!.publishedAt)}`);
       await slider();
@@ -188,6 +219,9 @@ describe("Earlier plans", () => {
     await table();
     await choose(screen.getByRole("combobox", { name: "Category" }), "Consumables");
     await waitFor(async () => expect(await rows()).toHaveLength(said.rows.filter((r) => r.category === "Consumables" && r.shortage.at(-1)).length || 1));
+    const second = said.rows.find((r) => r.category !== "Consumables" && r.shortage.at(-1))!.category;
+    await choose(screen.getByRole("combobox", { name: "Category" }), "Consumables", second);
+    await waitFor(async () => expect(await rows()).toHaveLength(said.rows.filter((r) => ["Consumables", second].includes(r.category) && r.shortage.at(-1)).length));
     await userEvent.type(screen.getByRole("searchbox", { name: "Search the materials" }), "no such thing");
     await userEvent.click(await screen.findByRole("button", { name: NO_FILTERS }));
     await waitFor(() => expect(router.state.location.search).toBe("?view=plans"));

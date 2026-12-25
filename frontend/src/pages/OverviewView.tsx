@@ -10,10 +10,12 @@ import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { chosen as ordersOf, groupOf, groupsOf, nameOf, PARTS, readyOver, type Part } from "../board";
 import { dims, useAnswer, useLoad, useView } from "../hooks";
+import { Morning, useMorning } from "../Morning";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
 import { fillScreen } from "../screen";
+import { among, partsOf } from "../several";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ACTIONS, TO_DO, urgent } from "../words/actions";
@@ -46,13 +48,15 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const { data, error, busy, again, waits } = answer;
   // The figures come first; what the drawing is made of comes beside them.
   const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
+  const summary = useMorning(plan.revision, onStop);
 
-  const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
+  const inGroup = among(group);
+  const chosen = (data?.readiness ?? []).filter((x) => inGroup(x.group || NONE));
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
   const groups = [...new Set((data?.readiness ?? []).map((x) => x.group || NONE))];
   // One that these months do not have stays chosen, and the page says that it has no order.
-  if (group && !groups.includes(group)) groups.push(group);
-  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? groupOf(group) : undefined));
+  groups.push(...partsOf(group).filter((g) => !groups.includes(g)));
+  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? partsOf(group).map(groupOf) : undefined));
 
   const body = () => {
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
@@ -78,6 +82,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     return (
       // Without an order nothing in it takes the keyboard, so the page itself does: it is longer than a phone.
       <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={dims(answer) || dims(drawn) || undefined}>
+        <Morning of={summary} />
         <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
         {given && !weeks ? (
           <ByAnswer {...given}>{band}</ByAnswer>
@@ -88,7 +93,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
               <ByWeek {...given} />
             ) : (
               <section className="nx-over-box nx-over-wait">
-                {board ? <Empty title={group ? CHART.emptyGroup : CHART.empty} /> : failed ? <Failed title="The orders could not be read" onRetry={drawn.again}>{failed.message}</Failed> : <Loading rows={10} />}
+                {board ? <Empty title={group ? CHART.emptyGroup(partsOf(group).length) : CHART.empty} /> : failed ? <Failed title="The orders could not be read" onRetry={drawn.again}>{failed.message}</Failed> : <Loading rows={10} />}
               </section>
             )}
           </>
@@ -120,6 +125,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
               <Chooser
                 className="nx-group-pick"
                 label={GROUP_PICK}
+                several={GROUP.several}
                 value={group}
                 onChange={(g) => view.set({ group: g || null, open: null })}
                 all={GROUP.all}
@@ -272,8 +278,9 @@ function Box({ id, title, note, foot, className = "", children }: { id: string; 
 function Readiness({ of, group, count }: { of: Overview; group: string; count: number }) {
   const id = useId();
   const { format } = useHadi();
+  const inGroup = among(group);
   const bars = STATES.map((state) => {
-    const here = of.readiness.filter((x) => x.state === state && (!group || (x.group || NONE) === group));
+    const here = of.readiness.filter((x) => x.state === state && inGroup(x.group || NONE));
     return { state, n: total(here), waits: here.reduce((sum, x) => sum + x.unconfirmed, 0) };
   });
   const most = Math.max(...bars.map((b) => b.n));

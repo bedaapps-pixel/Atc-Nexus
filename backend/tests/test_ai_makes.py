@@ -25,11 +25,14 @@ from ai.offered import TOOLS, carried_out
 from ai.query import ROWS_MOST, Query, Refused, run
 from ai.tables import TABLES, Field, Table
 from ai.tools import PERIODS_MOST, Desk
+from ai.unnamed import Unnamed
 from planning.excel import UNKNOWN
-from planning.models import Event, KeptView, Material, Order, Site, User
+from planning.models import Event, Excluded, KeptView, Material, Order, Site, User
+from team import notices
 from team.models import Grant, Notice, Task
 from tests.make import fixture, order_row, receipt_row, stock_row
 from tests.test_ai import NOTHING, Made, calls, is_there, says
+from tests.test_left_out import exclude, judge
 from tests.test_rights import signed_in
 from tests.test_server import PASSWORD, person, post, publish
 
@@ -99,7 +102,7 @@ def kept(d: Desk, symbol: str) -> dict:
 SHORT = {"table": "materials", "columns": ["code", "state", "shortage"]}
 PART = {
     "title": "Materials", "about": "", "set": "d1", "front": False, "table": True, "columns": [], "under": "",
-    "rows": 0, "chart": "none", "labels": "", "values": [], "split": "",
+    "rows": 0, "chart": "none", "labels": "", "values": [], "split": "", "says": "", "points": [], "cards": False,
 }  # fmt: skip
 REPORT = {
     "title": "Missing", "dated": False, "files": ["excel"], "paper": "as_fits", "headline": "", "below": "",
@@ -686,6 +689,180 @@ def test_a_proposal_that_an_answer_lays_down_again_is_carried_out_once(c, two):
     assert Task.objects.count() == 3
 
 
+# ------------------------------------------------------------------ a material that is excluded
+
+
+def test_a_material_is_excluded_by_a_sentence_and_a_press_and_comes_back_the_same_way(c, two):
+    """The card names the orders that change, and what leaves Nexus is a symbol. From then on nothing that is asked for
+    has the material, and nothing that was said before names it."""
+    before = asks(c, "What is short?", calls("find", text="RM"), says("[[M2]] is short, and [[M1.name]] is not."))
+    assert before["answer"]["places"]["M2"]["label"] == "RM-02"
+    alert(c)
+    x = asks(
+        c, "Exclude RM-02, the workshop buys it",
+        calls("propose_exclude", materials=["M1"], why="The workshop buys it"), says("[[p1]]"),
+    )  # fmt: skip
+    put = x["answer"]["places"]["p1"]
+    said = {s["field"]: s["after"] for s in put["says"]}
+    assert put["title"] == "RM-02" and said["Material"].startswith("RM-02, ") and said["Why"] == "The workshop buys it"
+    assert said["Become No material lines"] == "1: P/MO/00003" and "give" not in put
+    assert not Excluded.objects.exists()
+
+    did = presses(c, x)["asks"][-1]["did"]["p1"]
+    presses(c, x)
+    one = Excluded.objects.get()
+    assert (one.code, one.why, one.by.username, did["list"]) == ("RM-02", "The workshop buys it", "planner", 1)
+    assert Event.objects.filter(what="excluded").count() == 1
+    judge()
+
+    d = desk()
+    assert "Nothing in the plan" in does(d, "find", text="RM-02")
+    rows(d, **SHORT)
+    assert "RM-02" not in kept(d, "d1")
+    d.known("What of RM-02?")
+    assert "not in the plan" in refuses(d, "propose_exclude", materials=["M2"], why="Again")
+    new = {"what": "new_delivery", "of": "M2", "day": "2026-12-09", "quantity": "5"}
+    assert "not in the plan" in refuses(d, "what_if", changes=[new])
+    then = c.get(f"/api/ai/talks/{Ask.objects.get(key=before['key']).talk.key}")
+    assert "RM-02" not in then.content.decode() and "an excluded material" in then.content.decode()
+    # Whoever typed the code reads it, and so does whoever excluded it.
+    after = asks(c, "What of RM-02?", says("Nexus does not have [[M1]]."))
+    assert after["answer"]["places"]["M1"] == {"kind": "material", "label": "RM-02"}
+    assert c.get(f"/api/ai/talks/{Ask.objects.get(key=x['key']).talk.key}").json()["asks"][0]["answer"] == x["answer"]
+
+    y = asks(c, "Bring RM-02 back", calls("propose_count_again", materials=["M1"]), says("[[p1]]"))
+    put = y["answer"]["places"]["p1"]
+    assert put["says"][1] == {"field": "Excluded by", "after": "Pat, 2 Dec 2026: The workshop buys it"}
+    presses(c, y)
+    judge()
+    assert not Excluded.objects.exists() and "Nothing" not in does(desk(), "find", text="RM-02")
+    then = c.get(f"/api/ai/talks/{Ask.objects.get(key=before['key']).talk.key}").json()
+    assert then["asks"][0]["answer"] == before["answer"]
+
+
+def test_who_may_not_exclude_is_told_so_and_no_press_does_it(c, two):
+    signed_in("rita")
+    d = desk("rita")
+    does(d, "find", text="RM-02")
+    for tool, more in (("propose_exclude", {"why": "x"}), ("propose_count_again", {})):
+        assert "may not change" in refuses(d, tool, materials=["M1"], **more)
+    x = asks(c, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
+    User.objects.filter(username="planner").update(is_superuser=False)
+    Grant.objects.filter(user__username="planner", right="leave_out").delete()
+    Grant.objects.get_or_create(user=User.objects.get(username="planner"), right="assistant")
+    assert presses(c, x, status=403)["code"] == "not_allowed" and not Excluded.objects.exists()
+
+
+def goes_on(c, x, question, *said) -> dict:
+    """The next question of the same conversation."""
+    talk = str(Ask.objects.get(key=x["key"]).talk.key)
+    there = post(c, "/api/ai/ask", key=str(uuid.uuid4()), question=question, talk=talk)
+    assert there.status_code == 200, there.json()
+    answer(take(), Made(*said))
+    return c.get(f"/api/ai/talks/{talk}").json()["asks"][-1]
+
+
+def test_a_conversation_carries_no_figure_over_an_exclusion(c, two):
+    """The plan keeps its number when it is worked out with another list, and its figures are others (R042)."""
+    short = calls("ask_table", **NOTHING | SHORT)
+    x = asks(c, "How many are short?", short, says("[[a1]] are short."))
+    before = x["answer"]["places"]["a1"]["value"]
+    x = goes_on(c, x, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
+    presses(c, x)
+    judge()
+    # The answer that names the old figure is sent back, since this conversation does not know it any more.
+    x = goes_on(c, x, "And now?", says("Still [[a1]]."), short, says("[[a1]] are short."))
+    assert x["answer"]["places"]["a1"]["value"] == before - 1
+
+
+def test_a_proposal_shown_again_after_the_material_came_back_is_refused(c, two):
+    x = asks(c, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
+    presses(c, x)
+    judge()
+    done, of = Ask.objects.get(key=x["key"]), Excluded.objects.get()
+    assert post(c, "/api/excluded/back", codes=[{"code": of.code, "uom": of.uom}], version=1).status_code == 200
+    judge()
+    Ask.objects.create(talk=done.talk, key=uuid.uuid4(), question="Again", state="done", answer=done.answer)
+    presses(c, {"key": str(Ask.objects.latest("pk").key)}, status=409)
+    assert not Excluded.objects.exists()
+
+
+def test_what_a_person_named_after_an_excluded_material_does_not_name_it(c, two, clock):
+    """The title of a report and of an alert, in the bell and in a file that is made afterwards."""
+    x = asks(
+        c, "Send me RM-02 every day at seven", calls("ask_table", **NOTHING | SHORT),
+        calls("make_report", **REPORT | {"title": "[[M1]] every morning", "headline": "Watch [[M1]]"}),
+        calls("propose_report", **KEEP), says("[[p1]]"),
+    )  # fmt: skip
+    presses(c, x)
+    user = User.objects.get(username="planner")
+    told = {"cutoff": "2026-12-02", "table": "materials"}
+    notices.from_nexus(
+        user, "alert", timezone.now(), title="RM-02 is short", names=["RM-02", "RM-01"], new=2, all=2, **told
+    )
+    notices.from_nexus(user, "alert", timezone.now(), title="Short", names=["RM-02"], new=1, all=3, **told)
+    # Of seven it names three, so something is left of it.
+    notices.from_nexus(user, "alert", timezone.now(), title="Many", names=["RM-02"], new=7, all=7, **told)
+    assert c.get("/api/notices").json()["unread"] == 3
+    exclude(c, ("RM-02", "KG"))
+    clock(Regular.objects.get().next_at + timedelta(seconds=5))
+    assert regular.round_of() == 1
+    c.post("/api/sign-in", json.dumps({"name": "planner", "password": PASSWORD}), content_type="application/json")
+    bell = c.get("/api/notices").json()
+    assert "RM-02" not in json.dumps(bell) and bell["unread"] == 3
+    assert [(n["of"]["title"], n["of"].get("all")) for n in bell["rows"]] == [
+        ("an excluded material every morning", None), ("Many", 6), ("an excluded material is short", 1),
+    ]  # fmt: skip
+    paper = Paper.objects.latest("pk")
+    assert papers.file_name(paper).startswith("an excluded material every morning")
+    of = zipfile.ZipFile(io.BytesIO(bytes(paper.excel)))
+    assert not [n for n in of.namelist() if b"RM-02" in of.read(n)]
+
+
+def test_a_task_that_names_only_what_is_excluded_goes_with_it(c, two):
+    """Also one about an order. One that names another material as well stays."""
+    task = {"words": "", "person": "me", "about": "O1", "due": ""}
+    for title in ("Buy [[M1]] for [[O1]]", "Buy [[M1]] and [[M2]]"):
+        presses(c, asks(c, "RM-02 for P/MO/00002 and RM-01", calls("propose_task", **task | {"title": title}),
+                        says("[[p1]]")))  # fmt: skip
+    assert [t.then["names"] for t in Task.objects.order_by("pk")] == [["RM-02"], ["RM-01", "RM-02"]]
+    exclude(c, ("RM-02", "KG"))
+    assert [x["id"] for x in c.get("/api/tasks").json()["rows"]] == [Task.objects.latest("pk").pk]
+
+
+def test_a_task_about_a_material_goes_with_that_one_alone(c, two):
+    """Its words may name another one, which is excluded, and it is about one that counts."""
+    presses(c, asks(c, "RM-01 and RM-02", calls("propose_task", title="Use it in place of [[M2]]", words="",
+                    person="me", about="M1", due=""), says("[[p1]]")))  # fmt: skip
+    exclude(c, ("RM-02", "KG"))
+    assert [x["about"]["key"] for x in c.get("/api/tasks").json()["rows"]] == ["RM-01|KG"]
+
+
+def test_the_button_of_an_old_first_step_leads_to_no_excluded_material(c, two):
+    exclude(c, ("RM-02", "KG"))
+    step = {"what": "step", "title": "Buy RM-02", "rescue": "", "open": {"kind": "material", "key": "RM-02|KG"}}
+    assert Unnamed().of(step) == step | {"title": "Buy an excluded material", "open": None}
+    assert Unnamed().of(step | {"open": {"kind": "material", "key": "RM-01|KG"}})["open"]["key"] == "RM-01|KG"
+
+
+def test_a_change_meanwhile_is_told_and_nothing_is_excluded(c, two):
+    x = asks(c, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
+    Site.objects.update(exclusions=7)
+    assert presses(c, x, status=409)["code"] == "changed"
+    Site.objects.update(exclusions=0, revision=99)
+    assert presses(c, x, status=409)["code"] == "stale"
+    assert not Excluded.objects.exists() and Ask.objects.get(key=x["key"]).did == {}
+    # While the plan is judged with another list nobody can say what would change.
+    d = desk()
+    does(d, "find", text="RM-02")
+    Site.objects.update(exclusions=8)
+    assert "working out" in refuses(d, "propose_exclude", materials=["M1"], why="Bought")
+    for why, words in (("", "keeps a reason"), ("x" * 301, "300 letters"), ("الورشة بتشتريها", "in English")):
+        assert words in refuses(d, "propose_exclude", materials=["M1"], why=why)
+    assert "no symbol of a material" in refuses(d, "propose_exclude", materials=["O1"], why="x")
+    assert "nothing to bring back" in refuses(d, "propose_count_again", materials=["M1"])
+
+
 # ------------------------------------------------------------------ rows that would mislead
 
 
@@ -828,6 +1005,18 @@ def test_a_first_month_that_has_passed_does_not_end_a_report(c, two, clock):
     assert [x["query"]["start"] for x in (*kept_for["figures"], *kept_for["parts"])] == ["", ""]
     assert kept_for["parts"][0]["query"]["months"] == 3
     assert papers.of_now(recipe, date(2026, 12, 30)) == recipe
+
+
+def test_a_report_from_before_there_were_slides_is_kept_under_another_name(two):
+    d = desk()
+    rows(d, "materials")
+    does(d, "make_report", **REPORT)
+    paper = Paper.objects.get()
+    for x in paper.recipe["parts"]:
+        del x["says"], x["points"], x["cards"]
+    paper.save(update_fields=["recipe"])
+    does(d, "propose_report", **KEEP | {"keep_as": "Every Monday"})
+    assert d.ledger.shown["p1"]["title"] == "Every Monday"
 
 
 def test_a_name_that_is_gone_from_the_plan_does_not_leave_with_a_kept_report(c, two):

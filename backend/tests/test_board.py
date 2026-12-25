@@ -273,3 +273,64 @@ def test_t129_the_number_of_questions_to_the_database_does_not_grow(c):
 
     for page, what in (("overview/board", {}), ("overview/weeks", {}), ("overview/week", {"at": 1})):
         assert count(2, page, **what) == count(30, page, **what), page
+
+
+# ------------------------------------------------------------ one month by day (A090)
+
+
+def test_a090_a_month_by_day_says_what_its_weeks_say(c):
+    """Every line and every bar of the days, added up, is the one of the weeks; and each day against Material Explorer."""
+    seen = Counter()
+    for seed in range(1500, 1560):
+        keep(made_up(random.Random(seed)))
+        forget()
+        months = (1, 3, 6)[seed % 3]
+        begins = {} if seed % 2 else {"from": "2027-01"}
+        what = {"months": months, **begins}
+        said, rows = of(c, **what)
+        weeks = asked(c, "overview/weeks", **what)
+        month = random.Random(seed).choice(sorted({w["last"][:7] for w in weeks["weeks"] if w["first"]}))
+        near = asked(c, "overview/weeks", near=month, **what)
+        days = near["weeks"]
+        assert days[0]["first"] is None and all(d["first"] == d["last"] for d in days[1:])
+        assert near["late"] == weeks["late"] and len(near["orders"]["week"]) == len(rows)
+        cutoff = said["cutoff"]
+        by_day = {o["n"]: (o["start"], o["ready"]) for o in asked(c, "orders", view="all", **what)["rows"]}
+        for r, start, ready in zip(rows, near["orders"]["week"], near["orders"]["ready"], strict=True):
+            day_, able = by_day[r["n"]]
+            assert start == (-1 if not day_ else next((i for i, d in enumerate(days) if day_ <= d["last"]), len(days)))
+            assert ready == (0 if able and able <= cutoff else next((i for i, d in enumerate(days) if able and able <= d["last"]), -1))  # fmt: skip
+        inside = [(i, w) for i, w in enumerate(weeks["weeks"]) if w["first"] and w["last"][:7] == month]
+        for i, w in inside:
+            mine = [k for k, d in enumerate(days) if d["first"] and w["first"] <= d["first"] <= w["last"]]
+            older = days[1]["first"] > w["first"]  # some days of the week of the files are before them
+            assert near["below"][mine[-1]] == weeks["below"][i], (seed, w)
+            if not older:
+                assert sum(near["deliveries"][k] for k in mine) == weeks["deliveries"][i], (seed, w)
+            end = mine[-1]
+            for name in ("week", "ready"):
+                got = sum(0 <= x <= end for x in near["orders"][name])
+                assert got == sum(0 <= r[name] <= i for r in rows), (seed, name, w)
+            seen.update(below=weeks["below"][i], comes=weeks["deliveries"][i], starts=sum(r["week"] == i for r in rows))
+        for k in range(1, len(days), 5):
+            one = asked(c, "overview/week", near=month, at=k, **what)
+            assert one["below"]["count"] == near["below"][k], (seed, k)
+            assert sum(x["fresh"] for x in one["below"]["rows"]) == near["fresh"][k], (seed, k)
+            assert one["deliveries"]["count"] == near["deliveries"][k], (seed, k)
+            for x in one["below"]["rows"]:
+                n = next(m["n"] for m in asked(c, "materials", **what)["rows"] if (m["code"], m["uom"]) == (x["code"], x["uom"]))  # fmt: skip
+                line_ = asked(c, f"materials/{n}/near", by="day", months=1, **{"from": month})["months"]
+                assert x["closing"] == next(t["closing"] for t in line_ if t["last"] == days[k]["last"]), (seed, k)
+                seen["materials"] += 1
+    assert min(seen[k] for k in ("below", "comes", "starts", "materials")) >= 25, seen
+
+
+def test_a090_only_a_month_that_is_asked_for_is_looked_at_from_near(c):
+    use([order("MO/1", day(5), 1)], [stock(5)], cutoff=day(16))
+    ask = lambda page: c.get(f"/api/overview/{page}").status_code  # noqa: E731
+    assert ask("weeks?months=3&near=2026-12") == ask("week?months=3&near=2027-02&at=28") == 200
+    for wrong in ("near=2027-03", "near=2026-11", "near=soon", "near=2027-13"):
+        assert ask(f"weeks?months=3&{wrong}") == 400, wrong
+    assert ask("week?months=3&near=2027-02&at=29") == 400
+    first = asked(c, "overview/weeks", months=3, near="2026-12")["weeks"]
+    assert first[:2] == [{"first": None, "last": "2026-12-15"}, {"first": "2026-12-16", "last": "2026-12-16"}]

@@ -284,7 +284,6 @@ def test_p17_what_is_in_stock_and_nobody_asks_for_is_found_apart_from_every_tota
         "name": "Name of BUSH-1",
         "onHand": -3,
         "held": 0,
-        "excluded": False,
     }
     found = lambda q: [x["code"] for x in get(c, "materials/idle", q=q)["rows"]]  # noqa: E731
     assert found("40%") == ["COP-40%"] and found(" name  cop ") == ["COP-40%", "COP-400"] == found("cop-")
@@ -769,6 +768,14 @@ def test_the_answers_the_pages_are_built_on_are_those_of_the_server(c):
         cut = get(c, "materials", **asked)
         some = [x["n"] for x in cut["rows"] if x["code"] in ("RM-01", "DIFFER", "BLIND")]
         said["cut"][by] = {"list": cut, "detail": [get(c, f"materials/{n}", **asked) for n in some]}
+    # The way of a chart into a month (A090), as an address names each step.
+    n = next(x["n"] for x in listed["rows"] if x["code"] == "RM-01")
+    steps = [("2026-12", 4, "half"), ("2027-01", 4, "half"), ("2026-12", 2, "week"), ("2027-02", 2, "week"),
+             ("2026-12", 1, "day"), ("2027-01", 1, "day"), ("2027-02", 1, "day"), ("2027-02", 1, "week")]  # fmt: skip
+    said["near"] = {
+        f"{start}.{months}.{by}": get(c, f"materials/{n}/near", by=by, months=months, **{"from": start})
+        for start, months, by in steps
+    }
 
     # The rows of the made-up files are counted over all tests of a run, so they are counted anew here.
     first = {r.n: i for i, r in enumerate(Receipt.objects.order_by("n"), start=2)}

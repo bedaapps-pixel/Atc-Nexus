@@ -10,6 +10,7 @@ import { App } from "../App";
 import { pretend, type Scene } from "../made/server";
 import { exactly } from "../quantity";
 import { DECIDED, DONE, LOOK, PAIRS, PANEL, TAKEN, TOLD, UNDO } from "../words/data";
+import { SIDE } from "../words/panel";
 
 let asked: { url: string; body?: Record<string, unknown>; written?: string }[] = [];
 /** Its worker needs a second (made/twice.ts), and the frame asks again every one and a half. */
@@ -255,7 +256,7 @@ describe("taking off", () => {
     expect(within(there).queryByRole("button", { name: PANEL.putBefore })).toBeNull();
     expect(within(there).getByRole("table").textContent).toMatch(/RM-01.*106.*RM-02.*55/);
     expect(within(there).queryByRole("textbox")).toBeNull();
-    expect(within(there).getAllByRole("button").length).toBe(1); // that closes it
+    expect(within(there).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([SIDE.previous, SIDE.next, "Close"]);
     expect((await rows()).find((r) => r.startsWith("S-B"))).toContain(DECIDED.both.label);
   });
   it("has nothing to decide where the two have no material in common", async () => {
@@ -304,6 +305,15 @@ describe("taking off", () => {
     await panelSays(PANEL.mayBe[1]!);
     const two = [...(await panel()).querySelectorAll(".nx-ends")].slice(0, 2).map((l) => [l.querySelector("strong")!.textContent, l.querySelector("small")!.textContent, l.lastElementChild!.textContent]);
     expect(two).toEqual([["TEST-01", "P/MO/00001", "Starts 9 Dec 2026"], ["P/PCON/00002", "No SEC item", "Starts 7 Dec 2026"]]);
+  });
+  it("a decided pair says what nobody saw when it was decided, and how to confirm it", async () => {
+    serve("twice");
+    const before = { off: [{ code: "ST-1", uom: "KG", name: "Steel 1", qty: 2, order: "P/PCON/00002", keep: "P/MO/00001" }], put: null, proof: "Drawing 7", by: "Pat", at: "2026-12-01T08:00:00Z" };
+    pairIs(() => ({ decision: "both", work: "", again: true, before }));
+    open(FIRST);
+    await panelSays(PANEL.wasExcluded);
+    expect((await panel()).textContent).toContain("2 KG of ST-1 off P/PCON/00002, by Pat");
+    expect(within(await panel()).getByRole("button", { name: PANEL.again })).toBeTruthy();
   });
   it("of many that still count in both names the first three, and the others open the list of all", async () => {
     serve("twice");

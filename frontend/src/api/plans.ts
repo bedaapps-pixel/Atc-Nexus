@@ -10,8 +10,10 @@ export interface KeptPlan {
   /** Materials with a shortage in it, and those of which it is not known. The lists have the same number of rows. */
   short: number;
   unknown: number;
-  /** Its orders with an uncovered shortage, and all of them, as MO Readiness had them. Null: what holds them is still judged with another list of excluded materials. */
+  /** Its orders with an uncovered shortage, and all of them, as MO Readiness had them. Null: what holds them was judged with another list of excluded materials than the one of now. */
   orders: { short: number; all: number } | null;
+  /** They are being judged again, and are known in a moment. Without it and without `orders` they never will be. */
+  pending: boolean;
 }
 /** A material with a shortage in one of the plans, or of which one does not know it. One figure for each plan, in their order. */
 export interface PlansRow {
@@ -56,7 +58,7 @@ export const plansOf = (revision: number, months: number) => {
     return said;
   });
 };
-export const waitsIn = ({ plans }: Plans) => plans.some((p) => !p.orders);
+export const waitsIn = ({ plans }: Plans) => plans.some((p) => p.pending);
 export const materialPlans = (revision: number, months: number, { code, uom }: { code: string; uom: string }) => once<MaterialPlans>(`/api/shortages/plans/material?${query({ revision, ...asked(months), code, uom })}`, revision);
 /** The rows as they stand on the page, each with its shortage in every plan. */
 export const plansExcel = (revision: number, months: number, rows: [code: string, uom: string][], shown: string) =>

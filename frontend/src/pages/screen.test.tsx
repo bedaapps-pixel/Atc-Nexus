@@ -8,6 +8,8 @@ import type { Plans } from "../api/plans";
 import { App } from "../App";
 import { pretend, type Scene } from "../made/server";
 import { stepsOf } from "../plans";
+import { joined } from "../several";
+import { STATE } from "../words/orders";
 import { MOVE } from "../words/plans";
 import { PAGES, SAYS, SCREEN, type PageId } from "../words/screen";
 
@@ -131,6 +133,15 @@ describe("the large screen", () => {
     await waitFor(() => expect(main()).toContain(`${SAYS.fresh}: ${last.fresh}`));
     expect(main()).toContain(`${MOVE.solved.label}: ${last.solved}`);
     expect(main()).toContain(String(plans.plans.at(-1)!.short));
+  });
+
+  it("counts several product groups together, as the first page does", async () => {
+    const now = await ask<Overview>("/api/overview?revision=7&months=6");
+    const [one, two] = [...new Set(now.readiness.map((x) => x.group))].filter(Boolean) as [string, string];
+    await open(`/screen?${new URLSearchParams({ group: joined([one, two]) })}`);
+    const of = (state?: string) => now.readiness.reduce((n, x) => n + ([one, two].includes(x.group!) && (!state || x.state === state) ? x.orders : 0), 0);
+    await waitFor(() => expect(screen.getByRole("main").textContent).toContain(`${STATE.ready.label}${of("ready")} of ${of()} orders`));
+    expect(screen.getByText(`${one}, ${two}`)).toBeTruthy();
   });
 
   it("leaves the plans out while there is only one, and can have nothing but it", async () => {

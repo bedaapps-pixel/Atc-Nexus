@@ -25,7 +25,7 @@ const gone = (): PlansRow[] => GONE.map(([code, uom, name], i) => {
 
 export function plansFrom(plant: Plant, stock: Stockroom, months: number, revision: number, few = false): Plans {
   const now = stock.shortages(months).rows.filter((r) => r.actions.length || r.shortage !== null);
-  const all = plant.orders.length ? now.filter((r) => !r.conditions.includes("excluded")).map((r, i): PlansRow => {
+  const all = plant.orders.length ? now.map((r, i): PlansRow => {
     const shape = (r.shortage ? SHAPES : SOLVED)[i % 5]!;
     const of = r.shortage || Math.max(1, Math.round((r.demand ?? 0) / 10));
     const shortage = r.shortage === null ? [...BEFORE.map(() => null), null] : [...shape.map((part) => (part === 1 ? of : Math.round(of * part))), r.shortage];
@@ -39,7 +39,7 @@ export function plansFrom(plant: Plant, stock: Stockroom, months: number, revisi
     revision, months,
     plans: days.slice(-kept).map((cutoff, at) => {
       const [here, last] = [rows.filter((r) => r.shortage[at]).length, rows.filter((r) => r.shortage.at(-1)).length];
-      return { cutoff, publishedAt: `${cutoff}T06:05:00Z`, short: here, unknown: rows.filter((r) => r.shortage[at] === null).length, orders: { short: Math.round((short * here) / (last || 1)), all: orders.length } };
+      return { cutoff, publishedAt: `${cutoff}T06:05:00Z`, short: here, unknown: rows.filter((r) => r.shortage[at] === null).length, orders: { short: Math.round((short * here) / (last || 1)), all: orders.length }, pending: false };
     }),
     rows,
   };

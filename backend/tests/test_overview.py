@@ -334,12 +334,11 @@ def test_a036_a_range_of_ones_own_by_month_opens_the_same_rows_p17(c):
 
 
 def test_a036_an_excluded_material_is_below_zero_in_no_month(c):
-    """It still lacks what it lacks, and neither the chart nor the list it opens counts it."""
+    """Neither the chart nor the list it opens has it."""
     publish(c, bolts())
     before = asked(c)["below"]
     exclude(c, ("FB-1700", "PC"))
-    left = next(x for x in asked(c, "materials")["rows"] if x["code"] == "FB-1700")
-    assert left["conditions"] == ["excluded"] and left["balances"][0] < 0
+    assert "FB-1700" not in {x["code"] for x in asked(c, "materials")["rows"]}
     assert asked(c)["below"] == [n - 1 for n in before]
 
 

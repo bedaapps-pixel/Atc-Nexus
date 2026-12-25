@@ -107,9 +107,10 @@ it("has nothing to publish while the files are worked out", async () => {
 });
 
 it("publishes what the preview shows, against the plan that was on the screen", async () => {
-  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0 } } }, published: [batch], working: true }];
+  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0, upTo: "2030-06-01" } } }, published: [batch], working: true }];
   answers["/api/uploads/2/publish"] = [200, {}];
   open("/data");
+  expect((await screen.findByText(/^Short now and not before/)).textContent).toMatch(/No longer short: 0 materials\. Both plans are read up to .*2030 for this\.$/);
   await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
   await waitFor(() => {
     const sent = vi.mocked(fetch).mock.calls.find(([u]) => u === "/api/uploads/2/publish");
@@ -343,12 +344,12 @@ describe("T030: the table shows what the person came for", () => {
     expect(screen.queryByRole("columnheader", { name: /What to do/ })).toBeNull();
     expect(screen.queryByText("RM-2")).toBeNull();
   });
-  it("T072: has both columns that stand still and three whole months in sight on 1440, beside the open menu and a scroll bar", async () => {
+  it("T072: has both columns that stand still and three whole months in sight on 1440, beside the menu and a scroll bar", async () => {
     open("/materials");
     await screen.findByText("RM-1");
     const widths = [...document.querySelectorAll("col")].map((c) => parseFloat(c.style.width || c.style.inlineSize));
     expect(widths).toHaveLength(4 + 6 * 3);
-    expect(widths.slice(0, 4 + 3 * 3).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1440 - 236 - 17);
+    expect(widths.slice(0, 4 + 3 * 3).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1440 - 88 - 17); // the menu is narrow on a computer (the owner, 25 December 2026)
   });
   it("puts the month it runs short beside the code on a phone", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));

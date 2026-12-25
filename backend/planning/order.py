@@ -16,11 +16,11 @@ from django.utils import timezone
 from engine.advice import freed
 from engine.model import Fault, Status
 from engine.rules import ask_for
-from engine.steps import Kind, still_coming
+from engine.steps import Kind, still_coming, supplier_key
 from engine.workbooks import ORDERS
 
 from . import deductions, notes
-from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
+from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Take, Wait
 from .orders import UNREAD, asks_for_zero, cause, head, turn
 from .store import number
 from .web import Stop, call, with_steps
@@ -54,6 +54,18 @@ def order(request, n: int):
     return detail | {"revision": site.revision}
 
 
+@call("GET", right="read")
+def order_map(request, n: int):
+    """The same answer with what the drawing of an order needs beside it: what each delivery gives, and which order a
+    part is made for."""
+    site = with_steps(request.GET.get("revision"))
+    x = _read(site.active, n)
+    if x is None:
+        raise Stop(404, "gone", "This order is not in the plan.")
+    gives = {"gives": _gives(x), "ties": [{"ref": o.ref, "to": x.above[o.n].ref} for o in x.family[1:]]}
+    return _detail(x, timezone.localdate()) | gives | {"revision": site.revision}
+
+
 @dataclass(slots=True)
 class Read:
     """The rows of one order and of those that make its parts, each kind asked for once."""
@@ -79,8 +91,11 @@ class Read:
 
 def order_detail(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
     x = _read(batch, n)
-    if x is None:
-        return None
+    return _detail(x, today) if x else None
+
+
+def _detail(x: Read, today: date) -> dict[str, Any]:
+    batch, n = x.batch, x.order.n
     o, above = x.order, x.above.get(n)
     zero = asks_for_zero(batch, {n} if o.status == Status.NONE else set())
     note = notes.standing(Note.Kind.REASON, [o.ref]).get(o.ref)
@@ -119,7 +134,7 @@ def _read(batch: Batch, n: int) -> Read | None:
     for parent, child in Part.objects.filter(batch=batch).order_by("n").values_list("parent_n", "child_n"):
         children[parent].append(child)
         parents[child] = parent
-    family = _below(n, children)
+    family = below(n, children)
     there = orders.in_bulk([(batch.pk, x) for x in {*family, *(parents[x] for x in family if x in parents)}])
     by_n = {o.n: o for o in there.values()}
     waits = list(Wait.objects.filter(batch=batch, order_n=n).order_by("n"))
@@ -137,7 +152,7 @@ def _read(batch: Batch, n: int) -> Read | None:
     )
     codes, refs = {m.code for m in out.materials.values()}, [o.ref for o in out.family if not _no_start(o)]
     of_materials = Q(kind__in=[*Fault, DIFFER], code__in=codes)
-    for f in Finding.objects.filter(of_materials | Q(kind__in=UNREAD, ref__in=refs), batch=batch).order_by("n"):
+    for f in Finding.shown.filter(of_materials | Q(kind__in=UNREAD, ref__in=refs), batch=batch).order_by("n"):
         if f.kind in UNREAD:
             out.unread[f.row].append(f)
         else:
@@ -145,7 +160,7 @@ def _read(batch: Batch, n: int) -> Read | None:
     return out
 
 
-def _below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
+def below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
     """The order and every one that makes a part for it, each once even when the ties go round."""
     out = [n]
     for member in out:
@@ -158,7 +173,8 @@ def _below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
 
 def _lines(x: Read) -> list[dict[str, Any]]:
     """First what holds the order, in turn (p18). Then the rest: the order's own, then those of its parts orders, each
-    in the order of the file. Two equal lines of one order are two lines (A13)."""
+    in the order of the file. Two equal lines of one order are two lines (A13). None of an excluded material: only how
+    many of them there are is said, at the order (`leftOut`, R043)."""
     holds: dict[int, tuple[int, int, int]] = {}
     for w in x.waits:
         if w.need_n:
@@ -171,6 +187,8 @@ def _lines(x: Read) -> list[dict[str, Any]]:
     out: list[tuple[tuple, dict[str, Any]]] = []
     for need in x.needs:
         m = x.materials[need.material_n]
+        if m.excluded:
+            continue
         why = to_check.get(need.n)
         # Nothing was given out for a material with a fault: that is not known, and not zero.
         known = (lambda q: None) if m.fault else number
@@ -188,9 +206,9 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             "missing": known(need.uncovered),
             "last": need.last_usable,
             # Nobody can say when all of it is there, so the order has no day either (p12).
-            "noDay": not m.excluded and bool(why or need.from_overdue > 0 or need.uncovered > 0),
+            "noDay": bool(why or need.from_overdue > 0 or need.uncovered > 0),
             "holds": need.n in holds,
-            "excluded": m.excluded,
+            "status": need.status,
             "check": _check_material(x, why, m) if why else None,
         }
         if need.n in off:
@@ -198,7 +216,8 @@ def _lines(x: Read) -> list[dict[str, Any]]:
         out.append(((holds.get(need.n, LAST), place[need.order_n], need.n), line))
     for row, lacks in x.unread.items():
         o = at[lacks[0].ref]
-        excluded = lacks[0].excluded or o not in unread  # it holds nothing, whatever it lacks (R042)
+        if o not in unread:
+            continue  # it holds nothing, whatever it lacks: its material is excluded (R042)
         line = {
             "row": row,
             "code": lacks[0].code,
@@ -206,13 +225,54 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             "uom": "",
             "via": _via(x, lacks[0].ref),
             **dict.fromkeys(("need", "stock", "overdue", "dated", "late", "missing", "last")),
-            "noDay": not excluded,
-            "holds": not excluded,
-            "excluded": excluded,
+            "noDay": True,
+            "holds": True,
+            "status": Status.DATA,
             "check": _check_unread(lacks),
         }
-        out.append(((LAST if excluded else unread[o], place[o], row), line))
+        out.append(((unread[o], place[o], row), line))
     return [line for _, line in sorted(out, key=lambda pair: pair[0])]
+
+
+def _first_start(x: Read, o: Order) -> date:
+    """The earliest start from this part up to the order that is read: what is made for it has to be there by then."""
+    first, been = o.start or date.max, set[int]()
+    while o.n != x.order.n and o.n not in been:  # a file can tie orders in a ring
+        been.add(o.n)
+        o = x.above[o.n]
+        first = min(first, o.start or date.max)
+    return first
+
+
+def _gives(x: Read) -> list[dict[str, Any]]:
+    """What a delivery gives to a component of this order or of its parts: the ledger of the plan, in the order of the
+    components. `late`: it comes after the start of the part or of an order above it (R022), or nobody knows when.
+    `waits`: the order waits for it as well. It does not where the files disagree: nobody is asked for
+    an earlier day then. None of an excluded material (R042)."""
+    first = {o.n: _first_start(x, o) for o in x.family}
+    needs = {need.n: first[need.order_n] for need in x.needs}
+    shown = {n for n, m in x.materials.items() if not m.excluded}
+    takes = Take.objects.filter(batch=x.batch, material_n__in=shown, need_n__in=needs)
+    given = sorted(takes.values_list("need_n", "receipt_n", "qty"))
+    others = {receipt for _, receipt, _ in given} - x.receipts.keys()  # those it waits for are read already
+    receipts = x.receipts | {r.n: r for r in Receipt.objects.filter(batch=x.batch, n__in=others)}
+    waits = {(w.need_n, w.receipt_n) for w in x.waits if w.receipt_n}
+    return [
+        {
+            "row": need,  # of the component, as in `lines`
+            "key": supplier_key(r := receipts[receipt]),
+            "supplier": r.supplier,
+            "transfer": r.ref,
+            "po": r.po,
+            "due": r.scheduled,
+            "usable": r.usable,
+            "days": (x.batch.cutoff - r.scheduled).days if r.overdue else None,
+            "qty": number(qty),
+            "late": r.usable is None or r.usable > needs[need],
+            "waits": (need, receipt) in waits,
+        }
+        for need, receipt, qty in given
+    ]
 
 
 def _via(x: Read, ref: str) -> str:
@@ -302,6 +362,6 @@ def _asks(x: Read, waits: list[Wait], today: date) -> list[dict[str, Any]]:
     if m:
         return [blank | {"check": _check_material(x, why, m)}]
     if why == "line_unread":
-        lines = [lacks for lacks in x.unread.values() if lacks[0].ref == o.ref and not lacks[0].excluded]
+        lines = [lacks for lacks in x.unread.values() if lacks[0].ref == o.ref]
         return [blank | {"material": y[0].code, "name": y[0].detail, "check": _check_unread(y)} for y in lines]
     return [blank | {"check": _check(why, ORDERS, o.n, ref=o.ref)}]
