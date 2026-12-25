@@ -1,0 +1,28 @@
+{
+  "piece": "L013",
+  "name": "Periods, left out, written twice, kept views, reports",
+  "way": "existing",
+  "from": "L005",
+  "fault": "none",
+  "opened": "2026-12-25T07:21:49.676Z",
+  "log": [
+    {
+      "at": "2026-12-25T07:21:49.831Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-25T07:22:53.286Z",
+      "do": "decide",
+      "id": "L013-D1",
+      "kind": "calculation",
+      "what": "R040 to R047 as planned: half months, weeks and a later first month carry on from the months; an excluded material is left out of the judgement and stays in every quantity; a need written twice is taken off only by a person, with written proof and after its effect was shown. With an empty list and nothing taken off, every stored figure is the one of before"
+    },
+    {
+      "at": "2026-12-25T07:22:53.380Z",
+      "do": "agree",
+      "id": "L013-D1",
+      "says": "«امشي اى حاجه زى الكتاب بتاع نكسوس», 24 December 2026, 17:24 in Riyadh, after the plan of piece 3 was shown"
+    }
+  ]
+}
