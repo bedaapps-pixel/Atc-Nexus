@@ -42,7 +42,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_team_answers.py` | The real answers about the team, kept for the pages in `frontend/src/made/team.ts`, as `test_answers.py` keeps those of the plan: `WRITE_ANSWERS=1 python -m pytest tests/test_team_answers.py` | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others: from one address, from many, and many at once | the same |
 | `backend/tests/test_ai.py`, `test_ai_makes.py`, `test_ai_answers.py` | The assistant, with a provider that says what a test tells it to: no name leaves; no answer with a figure of its own is shown; who may ask, and how much; what it makes against the figures of the pages; that a proposal changes nothing before the press. The last keeps the real answers for the pages, as `test_answers.py` does | the same |
-| `frontend/src/ask.test.tsx`, `ask-settings.test.tsx` | The panel, its answers, its proposals and its settings, on those answers | `npm run check` in `frontend` |
+| `frontend/src/ask.test.tsx`, `ask-settings.test.tsx` | The panel, its answers, its proposals and its settings, and how it opens from the action ring, on those answers | `npm run check` in `frontend` |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/src/pages/materials-book.test.tsx` | Material Explorer as page 17 has it, on the real answers of `src/made/materials.ts`: columns, older demand, 0 and dash, the names of page 14, copying, what nobody asks for, what each figure opens and that it adds up | the same |
 | `frontend/src/pages/plan.test.tsx` | Material Plan (p18), on the same answers: closing from its parts, gap beside it, credited apart from open, a late delivery alone, what is older, dashes where nobody knows, the list as in Material Explorer, the way here and back | the same |
@@ -309,4 +309,4 @@ A look at a deduction, a change of the list and a publication at the same moment
 | I08 | T117, T118, T127 | Every address with every role, without the page: `test_t117_every_address_…` and `test_i08_…` in `test_rights.py`, `test_i08_…` in `test_accounts.py`; closing ends the session: `test_r056_closed_…`, `test_r054_…` |
 | The clock test of p22 | T121 | 6 days in all, 3 with the last, and the same a day later |
 | p22, handing over before closing | T118, T127 | The account closes with its tasks handed over |
-
+| P058, the action ring | by itself | `test_ring.py`: each their own, only addresses of Nexus, the limits, two windows. `src/ring/ring.test.tsx`: what it is about, what stands in it, macros, rights. `e2e/ring.spec.ts`: the wheel, the keys, a finger, the edges, light and dark |

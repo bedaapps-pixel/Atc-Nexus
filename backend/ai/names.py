@@ -45,7 +45,7 @@ _BEGINS_NOTHING = frozenset({"al", "el", "the", "company", "messrs", *(typed(x) 
 # They come along with what is copied, and nobody sees them.
 _UNSEEN = re.compile("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]")
 # Behind a code, without a space: “RM-01-B” is another thing than “RM-01”.
-_LONGER = re.compile(r"[-.][A-Z0-9]{1,4}(?![^\W_])")
+_LONGER = re.compile(r"(?:-(?:[A-Z0-9]{1,4}|[a-z]|[0-9]{1,4}[a-z])|\.[0-9]{1,4})(?![^\W_])")
 _CODES = {"M", "O", "P", "T"}
 _SAME = str.maketrans("‐‑‒–—−’‘ʼ٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "------'''01234567890123456789")
 
@@ -61,6 +61,7 @@ class Names:
     of: dict[str, Name] = field(default_factory=dict)
     longest: dict[str, int] = field(default_factory=dict)  # by its first word: how many words a name has at most
     loud: set[str] = field(default_factory=set)  # they count only in capitals
+    strict: set[str] = field(default_factory=set)  # everyday words that are a whole name: only letter for letter
     # By the key: names with signs around it, what stands before it and after it. “RM-01+” is not “RM-01”.
     signed: dict[str, list[tuple[str, str, Name]]] = field(default_factory=dict)
 
@@ -83,6 +84,14 @@ class Names:
         self.longest[first] = max(self.longest.get(first, 0), len(words))
         if loud:
             self.loud.add(key)
+        if key in _EVERYDAY:
+            self.strict.add(key)
+
+    def has(self, key: str, text: str) -> bool:
+        if key not in self.of or (key in self.loud and not text.isupper()):
+            return False
+        # “على” is a word, and “علي” may be somebody.
+        return key not in self.strict or text == _even(self.of[key][1])
 
     def at(self, said: str, begin: int, end: int, key: str) -> tuple[int, int, Name]:
         """What stands there, with its signs where they are typed."""
@@ -92,9 +101,13 @@ class Names:
         return begin, end, self.of[key]
 
 
+def _seen(said: str) -> str:
+    return unicodedata.normalize("NFC", _UNSEEN.sub("", said))
+
+
 def _even(said: str) -> str:
     """Letter for letter as it is looked for: a letter with its mark is one, however a computer stores it."""
-    return _UNSEEN.sub("", unicodedata.normalize("NFC", said)).translate(_SAME)
+    return _seen(said).translate(_SAME)
 
 
 def _key(said: str) -> str:
@@ -130,7 +143,7 @@ def _of_plan(batch_id: int, written: int) -> Names:
         for name in table.objects.filter(**of).order_by(column).values_list(column, flat=True).distinct():
             common |= {_key(w) for w in _words(name)}
     suppliers = Receipt.objects.filter(**of).order_by("supplier").values_list("supplier", flat=True).distinct()
-    begins = [(x, w) for x in suppliers if (w := _begin(x)) and _key(w) not in common]
+    begins = [(x, w) for x in suppliers for w in _begins(x) if _key(w) not in common]
     _parts(out, "S", [(x, w) for x, w in begins if len(_key(w)) >= FIRST_LEAST])
     _parts(out, "S", [(x, w) for x, w in begins if len(_key(w)) < FIRST_LEAST and w.isupper()], loud=True)
     return out
@@ -146,9 +159,13 @@ def _own_words() -> frozenset[str]:
     return _EVERYDAY | {typed(w) for w in _words(" ".join(said))}
 
 
-def _begin(name: str) -> str:
-    """The word that a supplier is called by."""
-    return next((w for w in name.split() if _key(w) and _key(w) not in _BEGINS_NOTHING), "")
+def _begins(name: str) -> list[str]:
+    """What a supplier is called by: its first word, and with an “Al” before it both."""
+    words = [w for w in name.split() if _key(w)]
+    i = next((i for i, w in enumerate(words) if _key(w) not in _BEGINS_NOTHING), None)
+    if i is None:
+        return []
+    return [words[i], " ".join(words[: i + 1])] if i else [words[0]]
 
 
 def of_people() -> Names:
@@ -156,7 +173,7 @@ def of_people() -> Names:
     out = Names()
     people = [(x.shown, x.is_active) for x in User.objects.order_by("-is_active", "pk")]
     for name, _ in people:
-        if _key(name) not in _own_words():  # an account that is called “Planning”
+        if _key(name) in _EVERYDAY or _key(name) not in _own_words():  # “Orders” names nobody
             out.add("U", name)
     words = [(name, w, here) for name, here in people for w in name.split()]
     words = [x for x in words if len(_key(x[1])) >= PERSON_LEAST and _key(x[1]) not in _own_words()]
@@ -188,7 +205,7 @@ def _parts(out: Names, letter: str, some: Iterable[tuple[str, str]], *, loud: bo
 
 def hidden(said: str, known: Sequence[Names], ledger: Ledger) -> str:
     """The same words with a symbol in the place of each name."""
-    said = _UNSEEN.sub("", unicodedata.normalize("NFC", said))
+    said = _seen(said)
     out, at = [], 0
     for begin, end, (letter, name, part) in _found(said.translate(_SAME), known):
         out += [said[at:begin], ledger.name(letter, name, part=part)]
@@ -203,10 +220,6 @@ def in_words(said: Iterable[str], known: Sequence[Names]) -> list[list[str]]:
         hidden(x, known, ledger)
     letters = {kind: letter for letter, kind in KINDS.items()}
     return [[letters[x["kind"]], x["label"]] for x in ledger.names.values()]
-
-
-def _begins(known: Sequence[Names], more: re.Match[str]) -> bool:
-    return any(typed(more[0][1:]) in k.longest for k in known)
 
 
 def _cuts(word: str) -> list[tuple[int, str]]:
@@ -225,25 +238,37 @@ def _found(said: str, known: Sequence[Names]) -> Iterator[tuple[int, int, Name]]
     words = [m.span() for m in _WORD.finditer(said)]
     i = 0
     while i < len(words):
-        begin, end = words[i]
-        word, n = said[begin:end], 0
-        for cut, the in _cuts(word):
-            first = typed(the + word[cut:])
-            for n in range(min(max((k.longest.get(first, 0) for k in known), default=0), len(words) - i), 0, -1):
-                end = words[i + n - 1][1]
-                text = the + said[begin + cut : end]
-                key = typed(text)
-                if of := next((k for k in known if key in k.of and (key not in k.loud or text.isupper())), None):
-                    start, end, name = of.at(said, begin + cut, end, key)
-                    if name[0] in _CODES and (more := _LONGER.match(said, end)) and not _begins(known, more):
-                        end = more.end()  # nothing of the plan, so it is looked up as it was typed, and not found
-                        name = name[0], said[start:end], False
-                        while i + n < len(words) and words[i + n][0] < end:
-                            n += 1
-                    yield start, end, name
-                    break
-            else:
-                n = 0
-                continue
-            break
-        i += n or 1
+        there = _name_at(said, words, i, known)
+        if there is None:
+            i += 1
+            continue
+        start, end, name = there
+        i = _after(words, i, end)
+        more = _LONGER.match(said, end) if name[0] in _CODES else None
+        if more and not (i < len(words) and _name_at(said, words, i, known)):
+            end = more.end()  # nothing of the plan, so it is looked up as it was typed, and not found
+            name = name[0], said[start:end], False
+            i = _after(words, i, end)
+        yield start, end, name
+
+
+def _after(words: Sequence[tuple[int, int]], i: int, end: int) -> int:
+    """The first word that is not inside what ends there."""
+    return next((j for j in range(i, len(words)) if words[j][0] >= end), len(words))
+
+
+def _name_at(
+    said: str, words: Sequence[tuple[int, int]], i: int, known: Sequence[Names]
+) -> tuple[int, int, Name] | None:
+    begin, end = words[i]
+    word = said[begin:end]
+    for cut, the in _cuts(word):
+        first = typed(the + word[cut:])
+        most = max((k.longest.get(first, 0) for k in known), default=0)
+        for n in range(min(most, len(words) - i), 0, -1):
+            end = words[i + n - 1][1]
+            text = said[begin + cut : end]
+            key = typed(the + text)
+            if of := next((k for k in known if k.has(key, text)), None):
+                return of.at(said, begin + cut, end, key)
+    return None

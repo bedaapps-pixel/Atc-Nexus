@@ -10,6 +10,7 @@ import { useKept } from "../KeptViews";
 import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
+import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { useEdge } from "../edge";
@@ -112,10 +113,12 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
     </Field>,
   ];
   const chosen = [who, origin, country, material].filter(Boolean).length;
+  const show = (m: string | null) => view.set(inAddress(m));
+  useOffer("months", { at: months, show });
   const filters = (
     <>
       <SearchInput label="Search the actions" placeholder="Supplier, PO, material" value={view.typed} onChange={view.type} />
-      <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
+      <Period months={months} plan={plan} onChange={show} />
       {small ? (
         more
       ) : (

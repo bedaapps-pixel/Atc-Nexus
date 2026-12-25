@@ -30,6 +30,8 @@ const RELEASED = {
   team: true,
   /** Ask AI. Without a key on the server it says that it is not there. */
   assistant: true,
+  /** The action ring over every page, and its macros. */
+  ring: true,
   /** “This morning”, above the first page. */
   morning: true,
   /** “Rescue plan”, in the panel of an order. */

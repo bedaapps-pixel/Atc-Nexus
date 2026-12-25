@@ -1,6 +1,8 @@
 import { Button, useMedia } from "hadi-ui";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useOffer } from "./ring/offers";
+import { FULL } from "./words";
 
 /**
  * A list over the whole window. The page stays as it is, with its filters, order, place and open panel: only what stands
@@ -39,8 +41,8 @@ function Press({ on }: { on: boolean }) {
     if (!at || at === document.body || !at.checkVisibility()) button.current.focus();
   }, [on]);
   return (
-    <Button ref={button} variant="quiet" className="nx-full" icon={on ? <Minimize2 /> : <Maximize2 />} title={on ? "Back to the normal size (Esc)" : "The table over the whole window"} aria-label={on ? "Normal size" : "Full screen"} onClick={() => turn(!on)}>
-      <span>{on ? "Normal size" : "Full screen"}</span>
+    <Button ref={button} variant="quiet" className="nx-full" icon={on ? <Minimize2 /> : <Maximize2 />} title={on ? "Back to the normal size (Esc)" : "The table over the whole window"} aria-label={FULL.label(on)} onClick={() => turn(!on)}>
+      <span>{FULL.label(on)}</span>
     </Button>
   );
 }
@@ -54,6 +56,7 @@ export function useFullList(there: boolean): ReactNode {
   const { on: asked } = useFull();
   const on = asked && there;
   const beside = useBeside();
+  useOffer("full", there ? { on, turn: () => turn(!on) } : undefined);
   useLayoutEffect(() => {
     put({ list: there });
     return () => put({ list: false });

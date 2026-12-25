@@ -368,8 +368,8 @@ def _shown(title: str, about: str, query: Mapping[str, Any], columns: str, **mor
     } | more  # fmt: skip
 
 
-_LATE, _NONE = "Late Material", "Uncovered Shortage"
-_WAITS = ("state", "is", (_NONE, _LATE))
+_LATE, _NONE, _DATA = "Late Material", "Uncovered Shortage", "Data Issue"
+_WAITS = ("state", "is", (_NONE, _LATE, _DATA))
 _COUNT = (("count", ""),)
 
 # The look that the owner chose (25 December 2026). Whoever asks for a report on the plan as a whole gets this one, or
@@ -379,9 +379,9 @@ BRIEF: dict[str, Any] = {
     "dated": False,
     "files": [papers.EXCEL, papers.PDF],
     "paper": papers.AS_FITS,
-    "headline": "[[k1]] of [[k2]] open orders cannot start on their day",
-    "below": "[[k3]] wait for material that nobody has ordered, and [[k4]] for deliveries that are late or come after "
-    "the start.",
+    "headline": "[[k1]] of [[k2]] open orders cannot start on their day as things stand",
+    "below": "[[k3]] wait for material that nobody has ordered, [[k4]] for deliveries that are late or come after the "
+    "start, and [[k5]] for a new delivery day or for data to be put right in Odoo.",
     "words": "",
     "figures": [
         {"query": query, "column": column, "label": label, "show": bool(label)}
@@ -390,6 +390,7 @@ BRIEF: dict[str, Any] = {
             (_q("readiness"), "", ""),
             (_q("readiness", ("state", "is", (_NONE,))), "", ""),
             (_q("readiness", ("state", "is", (_LATE,))), "", ""),
+            (_q("readiness", ("state", "is", (_DATA,))), "", ""),
             (_q("readiness", ("state", "is", ("Ready Now",))), "", "orders can start, stock covers them"),
             (_q("buy"), "", "materials have to be bought"),
             (_q("late"), "", "deliveries are past their day"),

@@ -102,6 +102,8 @@ export function once<T>(url: string, revision: number, fresh = Infinity): Promis
   answer.catch(() => kept.get(url)?.answer === answer && kept.delete(url));
   return answer;
 }
+/** What was read of it in this window, however long ago, or is on its way. Nothing is fetched. */
+export const readBefore = <T>(url: string) => kept.get(url)?.answer as Promise<T> | undefined;
 /** Nothing of the plan stays in this window after a sign-out. With the start of an address: only those are asked for again. */
 export const forget = (start = "") => {
   for (const url of [...kept.keys()]) if (url.startsWith(start)) kept.delete(url);

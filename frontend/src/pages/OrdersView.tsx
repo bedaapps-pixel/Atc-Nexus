@@ -2,10 +2,11 @@ import { Button, Checkbox, Combobox, Empty, Field, Popover, SearchInput, Select,
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { OF_MATERIAL } from "../addresses";
+import { OF_MATERIAL, to } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
 import { useAnswer, useList, useView } from "../hooks";
+import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
@@ -44,6 +45,8 @@ function startsIn(which: string, cutoff: string): (r: OrderRow) => boolean {
 }
 /** Its Start has passed, everything is there, and nobody said why it did not start. */
 const wantsReason = (r: OrderRow) => r.status === "ready" && !!r.passed;
+
+const leads = (r: OrderRow) => to.order(r.ref);
 
 /** Whether what was typed stands in the row itself. What it asks for is looked for by the server. */
 const saysOf = (text: string) => {
@@ -135,10 +138,12 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
       {UNCONFIRMED_SHORT} <b>{waitForDate === null ? "" : format.number(waitForDate)}</b>
     </Button>
   );
+  const show = (m: string | null) => view.set(inAddress(m));
+  useOffer("months", { at: months, show });
   const filters = (
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
-      <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
+      <Period months={months} plan={plan} onChange={show} />
       <Select className="nx-pick nx-start" aria-label="Start" placeholder={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format)} />
       <span className="nx-held" data-on={!!held || undefined}>
         <Field label="What holds it" hideLabel>
@@ -171,11 +176,15 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const now = known ? shown(rows, columns, list.state).rows : [];
     excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), shows));
   };
+  const reread = () => {
+    setWritten((n) => n + 1);
+    answer.again();
+  };
+  useOffer("reread", reread);
   const afterWriting = () => {
     asking?.done();
     setAsking(null);
-    setWritten((n) => n + 1);
-    answer.again();
+    reread();
   };
   return (
     <>
@@ -230,6 +239,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             columns={columns}
             rows={rows}
             rowKey={(r) => r.ref}
+            leads={leads}
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}

@@ -42,10 +42,12 @@ function turnsOf(x: Asked, format: Format, revision: number | undefined, press: 
 export function AskPanel({ asking, revision }: { asking: Asking; revision: number | undefined }) {
   const { format } = useHadi();
   const { pathname, search } = useLocation();
-  const { place, label } = placeOf(pathname, search);
+  // What was pointed at counts until another page, or something else on it, is open.
+  const pointed = asking.pointed?.at === pathname + search ? asking.pointed : null;
+  const { place, label } = placeOf(pathname, search, pointed?.of);
   /** Taken out of the question by the person, until something else is open. */
   const [without, setWithout] = useState("");
-  const here = `${pathname} ${place.id ?? ""}`;
+  const here = `${pathname} ${place.id ?? ""} ${pointed?.press ?? ""}`;
   const sees = without === here ? null : place;
   const page = place.page as keyof typeof PAGE;
   const { talk, sending } = asking;

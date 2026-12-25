@@ -94,6 +94,8 @@ ADDRESSES = {
     ("POST", "/api/views/delete"): (SIGNED_IN, "read"),
     ("POST", "/api/views/rename"): (SIGNED_IN, "read"),
     ("GET", "/api/views/reports"): (SIGNED_IN, "read"),
+    ("GET", "/api/ring"): (SIGNED_IN, "read"),
+    ("POST", "/api/ring"): (SIGNED_IN, "read"),
     # New with T118: before, only a command at the server could do this.
     ("GET", "/api/accounts"): (PUBLISHES, "accounts"),
     ("POST", "/api/accounts"): (PUBLISHES, "accounts"),

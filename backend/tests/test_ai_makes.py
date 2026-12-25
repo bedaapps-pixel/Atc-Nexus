@@ -356,10 +356,10 @@ def test_the_report_of_nexus_itself(c, two):
     of = Paper.objects.get()
     assert bytes(of.pdf).startswith(b"%PDF")
     text = [str(x) for x in cells(book_of(d, "f1")["Summary"])]
-    states = [*Order.objects.filter(batch=d.batch).values_list("state", flat=True)]
-    held = sum(x in ("late", "short") for x in states) or None
+    states = [*Order.objects.filter(batch=d.batch).values_list("status", flat=True)]
+    held = sum(x in ("late", "short", "data") for x in states)
     line = next(x for x in text if "cannot start on their day" in x)
-    assert line.endswith(f"of {len(states)} open orders cannot start on their day"), (line, held)
+    assert line == f"{held} of {len(states)} open orders cannot start on their day as things stand"
     assert any(x.startswith("Buy ") for x in text)
 
 
