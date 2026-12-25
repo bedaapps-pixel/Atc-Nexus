@@ -9,20 +9,15 @@ export interface LikelyRow {
   name: string;
   po: string;
   transfer: string;
-  qty: number | null;
   supplier: string;
-  supplierKey: string;
-  /** How many of the supplier's deliveries came and are counted. */
-  came: number;
   /** The day in the files, and the first one that Nexus was told. */
   says: string;
   first: string;
   /** Days late, of the middle one. Null: too few of them to say, and then there is no likely day and nobody knows the risk. */
   usual: number | null;
   likely: string | null;
-  /** The first Start of the orders that take from it, and how many they are. */
+  /** The first Start of the orders that take from it. */
   needs: string;
-  orders: number;
   /** In time by the day it says, and too late by the likely one. The first Start first. */
   risk: { n: number; ref: string; start: string }[] | null;
 }

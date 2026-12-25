@@ -61,11 +61,7 @@ export interface Effect {
 export interface PromisedDay {
   id: number;
   delivery: string;
-  po: string;
-  transfer: string;
-  code: string;
   uom: string;
-  name: string;
   qty: number;
   day: string;
   words: string;
@@ -88,6 +84,6 @@ export function sendReply(key: string, supplier: string, of: string | File): Pro
 }
 export const reply = (key: string) => get<Reply>(`/api/replies/${encodeURIComponent(key)}`);
 export const effectOf = (key: string, revision: number, rows: Row[]) => send(`/api/replies/${encodeURIComponent(key)}/effect`, { revision, rows }).then(read<Effect>);
-export const keepRows = (key: string, revision: number, rows: Row[]) => send(`/api/replies/${encodeURIComponent(key)}/keep`, { revision, rows }).then(read<Reply & { count: number }>);
+export const keepRows = (key: string, revision: number, rows: Row[]) => send(`/api/replies/${encodeURIComponent(key)}/keep`, { revision, rows }).then(read<Reply>);
 export const promises = (supplier: string) => get<Promises>(`/api/promises?${query({ supplier })}`);
 export const takeBack = (id: number) => send("/api/promises/back", { id }).then(read<{ id: number }>);

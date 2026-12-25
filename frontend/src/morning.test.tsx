@@ -82,7 +82,7 @@ describe("this morning", () => {
     expect(within(await strip()).queryByRole("list")).toBeNull();
     expect((await strip()).textContent).not.toMatch(/new plan/);
     cleanup();
-    localStorage.setItem("nexus.morning.folded", "6");
+    localStorage.setItem("hadi.nexus.morning.folded", "6");
     open();
     expect((await strip()).textContent).toMatch(/There is a new plan since you folded this/);
     await user.click(screen.getByRole("button", { name: "Show the summary" }));

@@ -1,11 +1,11 @@
 import { Badge, Button, Checkbox, DataTable, DateInput, Empty, Failed, Field, FileUpload, Loading, Notice, NumberInput, Section, Status, Textarea, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { ArrowLeft, Copy, MailPlus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { to } from "../addresses";
 import { effectOf, keepRows, reply, sendReply, type Effect, type FoundLine, type Reply, type Row } from "../api/reply";
 import { may } from "../api/session";
-import { copy, useAct, useAnswer, useLoad, useWhileSeen } from "../hooks";
+import { copy, useAct, useAnswer, useLoad, useSettled, useTold, useWhileSeen } from "../hooks";
 import { Code, ToOrder, Waits, type PageProps } from "../parts";
 import { usePress } from "../press";
 import { quantity } from "../quantity";
@@ -75,9 +75,7 @@ function Opened({ of, plan, user, onStop }: PageProps & { of: string }) {
   const { format } = useHadi();
   const go = useNavigate();
   const loaded = useLoad(`reply ${of}`, () => reply(of), onStop);
-  /** As it was answered when it was kept, until the next reading. */
-  const [kept, setKept] = useState<Reply | null>(null);
-  const data = kept ?? loaded.data;
+  const [data, setKept] = useTold(loaded);
   const reads = data?.state === "waiting" || data?.state === "working";
   useWhileSeen(() => { if (!loaded.busy) loaded.again(); }, reads ? 2500 : null);
   if (!data) return <div className="nx-scroll nx-reply">{loaded.error && !loaded.busy ? <Failed title={REPLY.gone} onRetry={loaded.error.code === "gone" ? undefined : loaded.again}>{loaded.error.message}</Failed> : <Loading rows={10} />}</div>;
@@ -85,7 +83,7 @@ function Opened({ of, plan, user, onStop }: PageProps & { of: string }) {
     <div className="nx-scroll nx-reply">
       <Head supplier={data.supplier} note={`${REPLY.came(data.source, data.by)}, ${format.time(data.at)}`} again={!reads} />
       {data.state === "done" ? (
-        <Lines data={data} revision={plan.revision} mayKeep={may(user, "reasons")} mayPublish={user.mayPublish} onStop={onStop} onKept={setKept} onOther={() => { setKept(null); loaded.again(); }} />
+        <Lines data={data} revision={plan.revision} mayKeep={may(user, "reasons")} mayPublish={user.mayPublish} onStop={onStop} onKept={setKept} onOther={loaded.again} />
       ) : (
         <div className="nx-reply-two">
           <Words data={data} />
@@ -150,7 +148,7 @@ function Lines({ data, revision, mayKeep, mayPublish, onStop, onKept, onOther }:
     ? data.found.flatMap((f, n) => (f.kept ? [{ n, ...f.kept }] : []))
     : mine.flatMap((r, n) => (r.on && whole(r) ? [{ n, qty: r.qty, day: r.day }] : []));
   const open = !data.kept && mine.some((r) => r.on && !whole(r));
-  const keep = () => act(() => keepRows(data.key, revision, rows), (r) => { onKept(r); toast(REPLY.done(r.count)); });
+  const keep = () => act(() => keepRows(data.key, revision, rows), (r) => { onKept(r); toast(REPLY.done(rows.length)); });
   const copyDays = async () => {
     const table = [REPLY.heads, ...rows.map((r) => ((f) => [f.po || f.transfer, f.code, String(r.qty), f.uom, r.day])(data.found[r.n]!))];
     toast((await copy(table.map((cells) => cells.join("\t")).join("\n"))) ? REPLY.copied : REPLY.refused);
@@ -223,22 +221,13 @@ function Two({ days, onChoose }: { days: string[]; onChoose: (day: string) => vo
   );
 }
 
-/** What stands still for this long is asked about: not every digit that is typed. */
+/** Not every digit that is typed is asked about. */
 const STILL_FOR = 500;
-function useSettled(now: string): string {
-  const [settled, setSettled] = useState(now);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(now), STILL_FOR);
-    return () => clearTimeout(timer);
-  }, [now]);
-  return settled;
-}
-
 /** Which orders would get a day to start if the supplier kept these days. It is worked out and written nowhere. */
 function Helps({ of, revision, rows, mayPublish, onStop }: { of: string; revision: number; rows: Row[]; mayPublish: boolean; onStop: PageProps["onStop"] }) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
-  const asks = useSettled(JSON.stringify(rows));
+  const asks = useSettled(JSON.stringify(rows), STILL_FOR);
   const { data, error, busy, waits, again } = useAnswer(asks === "[]" ? null : `${of} ${revision} ${asks}`, () => effectOf(of, revision, JSON.parse(asks) as Row[]), onStop);
   type Order = Effect["gets"][number];
   const columns: Column<Order>[] = [
@@ -250,7 +239,7 @@ function Helps({ of, revision, rows, mayPublish, onStop }: { of: string; revisio
     { id: "state", header: REPLY.orders.state, value: (o) => (o.onTime ? REPLY.onDay : REPLY.later), cell: (o) => <Status tone={o.onTime ? "success" : "warning"}>{o.onTime ? REPLY.onDay : REPLY.later}</Status>, width: 180 },
   ];
   return (
-    <section className="nx-pane nx-reply-orders" aria-busy={busy || undefined}>
+    <section className="nx-pane" aria-busy={busy || undefined}>
       {asks === "[]" ? (
         <p className="hd-note">{REPLY.effectNone}</p>
       ) : waits ? (

@@ -19,7 +19,7 @@ export function rescue(plant: Plant, hands: Hands, n: number, revision: number):
       const its = plant.one(giver.n, revision)!;
       return {
         do: "move", code, uom, name, qty: t.qty!, to: n, via: o.ref,
-        giver: { n: giver.n, ref: giver.ref, sec: giver.sec, start: giver.start, status: its.order.status, waits: [...new Set(its.todo.map((x) => x.material).filter((x) => x && x !== code))].sort(), back: null, late: 0, buy: t.qty! },
+        giver: { n: giver.n, ref: giver.ref, status: its.order.status, waits: [...new Set(its.todo.map((x) => x.material).filter((x) => x && x !== code))].sort(), back: null, late: 0, buy: t.qty! },
       } satisfies MoveStep;
     }
     const others = plant.orders.filter((x) => x.row.n !== n && x.waits.some((w) => w.key === key && w.material?.code === code)).length;

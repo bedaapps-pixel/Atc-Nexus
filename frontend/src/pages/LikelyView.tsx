@@ -1,11 +1,11 @@
 /** “Likely late”: the deliveries still to come, held against how late their supplier usually is (the owner, 25 December 2026). */
 import { Button, Empty, Popover, SearchInput, daysBetween, useHadi, useMedia, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useMemo, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { to } from "../addresses";
 import { likely, likelyExcel, type Likely, type LikelyRow, type SupplierHabit } from "../api/likely";
-import { useAnswer, useList, useView } from "../hooks";
+import { useAnswer, useList, usePlaceIn, useView } from "../hooks";
 import { Bar, List, To, Top, useExcel, type PageProps } from "../parts";
 import { monthsAfter } from "../range";
 import { wordsOf } from "../search";
@@ -29,7 +29,7 @@ export function LikelyView({ plan, active, user, onStop, views }: PageProps & { 
   }, [data, text]);
   const time = useMemo(() => spanOf(active.cutoff, data?.rows ?? []), [active.cutoff, data]);
   const box = useRef<HTMLDivElement>(null);
-  const axis = useHead(box, LIKELY.when);
+  const axis = usePlaceIn(() => box.current, (all) => [...all.querySelectorAll("thead th")].find((h) => h.textContent?.trim().startsWith(LIKELY.when)), "nx-time-axis");
   const usual = (days: number | null) => (days === null ? LIKELY.unknown : days > 0 ? LIKELY.late(format.count(days, DAYS)) : LIKELY.onDay);
   /** An order that starts after the months a plan opens with is looked for in all of them. */
   const every = monthsAfter(active.cutoff);
@@ -59,7 +59,7 @@ export function LikelyView({ plan, active, user, onStop, views }: PageProps & { 
       strip={<Top title="Procurement" views={views} filters={filters} shows={says} on={text ? 1 : 0} plan={plan} active={active} mayPublish={user.mayPublish} excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined} fault={excel.fault} />}
       table={
         <div className="nx-likely" ref={box}>
-          <section>
+          <section className="nx-pane">
             {data && (
               <header>
                 <h2>{known ? LIKELY.title(data.orders, format.count(data.orders, ORDERS)) : LIKELY.tooFew(format.count(data.needed, LINES))}</h2>
@@ -80,7 +80,7 @@ export function LikelyView({ plan, active, user, onStop, views }: PageProps & { 
               empty={text ? <Empty title={LIKELY.fits} action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : LIKELY.none}
               note={phone ? undefined : <Key />}
             />
-            {axis && createPortal(<Months of={time} />, axis)}
+            {axis && createPortal(<span aria-hidden><Months of={time} /></span>, axis)}
           </section>
           {data && <Habits of={data} />}
         </div>
@@ -134,29 +134,6 @@ function Months({ of }: { of: Span }) {
   const step = Math.ceil(all.length / 5);
   return <>{all.filter((m, i) => i % step === 0 && m.at < 92).map((m) => <i key={m.day} style={at(m.at)}>{format.monthShort(m.day)}</i>)}</>;
 }
-/** The head of a column holds words alone in the library, so a place is made in it, again whenever it is drawn anew. */
-function useHead(box: { current: HTMLElement | null }, words: string): HTMLElement | null {
-  const [place, setPlace] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    let made: HTMLElement | null = null;
-    const look = () => {
-      const head = [...(box.current?.querySelectorAll("thead th") ?? [])].find((h) => h.textContent?.trim().startsWith(words));
-      if (!head || made?.parentElement === head) return;
-      made?.remove();
-      made = document.createElement("span");
-      made.className = "nx-time-axis";
-      made.ariaHidden = "true";
-      head.append(made);
-      setPlace(made);
-    };
-    const seen = new MutationObserver(look);
-    seen.observe(box.current!, { childList: true, subtree: true });
-    queueMicrotask(look);
-    return () => { seen.disconnect(); made?.remove(); };
-  }, [box, words]);
-  return place;
-}
-
 /** How many, and which: each opens its order. */
 function AtRisk({ of, risk, find }: { of: LikelyRow; risk: NonNullable<LikelyRow["risk"]>; find: (order: { ref: string; start: string }) => string }) {
   const { format } = useHadi();
@@ -173,13 +150,13 @@ function AtRisk({ of, risk, find }: { of: LikelyRow; risk: NonNullable<LikelyRow
 // ------------------------------------------------------------------ the suppliers
 
 const [LEAST, MOST] = [-15, 90]; // days late that the dots show. One beyond stands at the edge.
-function Habits({ of }: { of: Likely }) {
+const Habits = memo(function Habits({ of }: { of: Likely }) {
   const { format } = useHadi();
   const days = of.suppliers.filter((s) => s.usual !== null).flatMap((s) => s.days);
   const [low, high] = [Math.max(LEAST, Math.min(-3, ...days)), Math.min(MOST, Math.max(14, ...days))];
   const place = (d: number) => ((Math.min(high, Math.max(low, d)) - low) / (high - low)) * 100;
   return (
-    <section className="nx-habits">
+    <section className="nx-pane nx-habits">
       <header>
         <h2>{HABITS.title}</h2>
         <p className="hd-note">{of.suppliers.length ? HABITS.means : HABITS.none}</p>
@@ -199,7 +176,7 @@ function Habits({ of }: { of: Likely }) {
       <footer className="hd-note">{HABITS.learned(format.count(of.plans, PLANS))}</footer>
     </section>
   );
-}
+});
 /** Those that would lie on each other stand in three rows. */
 function Dots({ of, usual, place }: { of: SupplierHabit; usual: number; place: (days: number) => number }) {
   const row = (i: number) => of.days.slice(0, i).filter((d) => Math.abs(place(d) - place(of.days[i]!)) < 3).length % 3;

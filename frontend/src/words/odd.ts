@@ -4,7 +4,9 @@ import type { OddRow } from "../api/odd";
 type Say = { number: (n: number) => string; days: (n: number) => string };
 
 /** 10 times, 7.5 times; below 1 a part of it. */
-const much = (times: number, of: string, say: Say) => (times >= 1 ? `${say.number(Math.round(times * 10) / 10)} times ${of}` : `only 1/${say.number(Math.round(1 / times))} of ${of}`);
+const often = (times: number, say: Say) => `${say.number(Math.round(times * 10) / 10)} times`;
+const part = (times: number, say: Say) => `only 1/${say.number(Math.round(1 / times))}`;
+const much = (times: number, of: string, say: Say) => (times >= 1 ? `${often(times, say)} ${of}` : `${part(times, say)} of ${of}`);
 
 export const ODD = {
   title: (left: number, all: number) => (!all ? "Nothing looks odd against the plan in use" : !left ? "All that looked odd is right" : `${left} ${left === 1 ? "thing looks" : "things look"} odd against the plan in use`),
@@ -34,7 +36,7 @@ export function whatIsOdd(x: OddRow, say: Say): string {
     case "stock": return `${much(x.times!, "the stock", say)}`;
     case "zero": return "no stock at all any more";
     case "need": return `${much(x.times!, "the need", say)}, most of it in ${x.ref}`;
-    case "one_need": return `${x.ref} asks for ${much(x.times!, "it", say).replace("times it", "times as much").replace("of it", "of what it did")}`;
+    case "one_need": return `${x.ref} asks for ${x.times! >= 1 ? `${often(x.times!, say)} as much` : `${part(x.times!, say)} of what it did`}`;
     case "unit": return `${x.file === "stock" ? "the stock is counted" : "the orders ask for it"} in another unit`;
     case "moved": return `the delivery moved ${say.days(Math.abs(x.times!))} ${x.times! > 0 ? "later" : "earlier"}`;
     case "left": return "Far more orders left the files than usual";

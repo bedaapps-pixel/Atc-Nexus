@@ -43,8 +43,8 @@ export function likely(plant: Plant, revision: number, learned = true): Likely {
     const day = guess && (guess > says ? guess : says);
     const takers = starts.filter((o) => o.start >= usableOn(says)).filter((_, k) => k % 3 === i % 3).slice(0, orders);
     return {
-      n: 40 + i * 6, code, uom, name, po, transfer: `RM01/IN/${4300 + i * 7}`, qty: 120 * (i + 1), supplier, supplierKey: `supplier:${supplier}`, came: days.length, says, first, usual, likely: day,
-      needs: takers[0]?.start ?? addDays(says, 9), orders: Math.max(1, takers.length), risk: day === null ? null : takers.filter((o) => o.start < usableOn(day)),
+      n: 40 + i * 6, code, uom, name, po, transfer: `RM01/IN/${4300 + i * 7}`, supplier, says, first, usual, likely: day,
+      needs: takers[0]?.start ?? addDays(says, 9), risk: day === null ? null : takers.filter((o) => o.start < usableOn(day)),
     };
   }).sort((a, b) => (b.risk?.length ?? 0) - (a.risk?.length ?? 0) || (a.likely ?? a.says).localeCompare(b.likely ?? b.says));
   const suppliers = Object.entries(learned ? CAME : {}).map(([supplier, days]) => ({ supplier, days, usual: usualOf(days) }));
