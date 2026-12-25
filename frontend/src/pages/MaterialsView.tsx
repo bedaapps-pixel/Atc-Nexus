@@ -8,6 +8,8 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
+import { inAddress } from "../range";
+import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, partsOf } from "../several";
@@ -97,6 +99,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
     excel.write(seen.length, MATERIALS, () => materialsExcel(plan.revision, months, seen.map((r) => r.n), [words, ...ticked(columns, list.state, format.monthShort)].join(", "), cut ?? {}));
   };
 
+  useOffer("months", idle ? undefined : { at: range.reach, show: (m) => set(inAddress(m)) });
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
@@ -130,7 +133,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               ]}
             />
           }
-          shows={[words, ...ticked(columns, list.state, format.monthShort)].join(", ")}
+          shows={words}
+          ticks={ticked(columns, list.state, format.monthShort)}
           months={idle ? undefined : months}
           on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
           filters={filters}
@@ -155,6 +159,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               columns={idleColumns(phone, narrow, (r) => show(keyOf(r)))}
               rows={nobody.data?.rows ?? []}
               rowKey={keyOf}
+              leads={to.idle}
               empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
               note={nobody.data && nobody.data.total > nobody.data.rows.length ? `${IDLE.means} The first ${nobody.data.rows.length} of ${format.number(nobody.data.total)}, by code: search for the others.` : IDLE.means}
             />
@@ -169,6 +174,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               columns={columns}
               rows={rows}
               rowKey={keyOf}
+              leads={to.material}
               empty={
                 !text && !category && !todo ? (
                   <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>

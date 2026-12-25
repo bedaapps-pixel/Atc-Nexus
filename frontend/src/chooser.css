@@ -137,7 +137,6 @@
   padding: 0 10px 0 32px;
   border: 1px solid transparent;
   border-radius: calc(var(--hd-radius-control) - 1px);
-  outline: 0;
   background: var(--hd-quiet);
   color: var(--hd-text);
   font: inherit;
@@ -148,8 +147,8 @@
   opacity: 1;
 }
 .hd-root .nx-pick-find > input:focus-visible {
-  border-color: var(--hd-brand);
-  outline: 0;
+  outline: 2px solid var(--hd-brand);
+  outline-offset: -2px;
 }
 .nx-pick-list ul {
   position: relative;
@@ -159,7 +158,7 @@
   padding: 4px 6px 6px;
   overflow: auto;
   overscroll-behavior: contain;
-  outline: 0;
+  outline-offset: -2px;
   list-style: none;
   scrollbar-width: thin;
 }

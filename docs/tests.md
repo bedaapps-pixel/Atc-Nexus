@@ -308,4 +308,4 @@ A look at a deduction, a change of the list and a publication at the same moment
 | I08 | T117, T118, T127 | Every address with every role, without the page: `test_t117_every_address_…` and `test_i08_…` in `test_rights.py`, `test_i08_…` in `test_accounts.py`; closing ends the session: `test_r056_closed_…`, `test_r054_…` |
 | The clock test of p22 | T121 | 6 days in all, 3 with the last, and the same a day later |
 | p22, handing over before closing | T118, T127 | The account closes with its tasks handed over |
-
+| P058, the action ring | by itself | `test_ring.py`: each their own, only addresses of Nexus, the limits, two windows. `src/ring/ring.test.tsx`: what it is about, what stands in it, macros, rights. `e2e/ring.spec.ts`: the wheel, the keys, a finger, the edges, light and dark |

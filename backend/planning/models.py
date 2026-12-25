@@ -239,6 +239,16 @@ class KeptView(models.Model):
         ]
 
 
+class Ring(models.Model):
+    """The action ring of one person: the actions in its places and the macros they made. Theirs alone, of no plan."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name="+")
+    places = models.JSONField(default=list)  # empty: as Nexus begins
+    macros = models.JSONField(default=list)
+    version = models.PositiveIntegerField(default=1)
+    at = models.DateTimeField(default=timezone.now)
+
+
 KEPT_WITH_PLAN = (Deduction, Pair)  # in the order in which they are deleted: not in `BATCH_TABLES`, which are emptied
 
 

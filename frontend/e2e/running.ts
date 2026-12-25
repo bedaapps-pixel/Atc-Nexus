@@ -13,4 +13,4 @@ export async function signIn(page: Page) {
   await expect(page.getByRole("navigation").getByRole("link").first()).toBeVisible();
 }
 /** Whether a page is released in this Nexus, or switched on for a trial. */
-export const has = async (page: Page, name: string) => (await page.getByRole("navigation").getByRole("link").allInnerTexts()).includes(name);
+export const has = async (page: Page, name: string) => (await page.getByRole("navigation").getByRole("link").evaluateAll((all) => all.map((e) => (e as HTMLElement).title || (e as HTMLElement).innerText))).includes(name);

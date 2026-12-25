@@ -8,6 +8,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, List, Named, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
+import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, joined, known, partsOf } from "../several";
@@ -67,10 +68,12 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   ];
   const kept = useKept({ page: "shortages", view: { get, set }, table: list, columns, absent, onStop });
 
+  const show = (m: string | null) => set({ months: m });
+  useOffer("months", { at: months, show });
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
-      <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
+      <Period months={months} plan={plan} onChange={show} />
       <Among label="Category" several="categories" all="All categories" value={category} of={all.map((r) => r.category)} many={(v) => leaves({ category: v }).length} onChange={(v) => set({ category: v })} />
       <Among label="Product group" several={GROUP.several} all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} many={(v) => leaves({ group: v, sec: secsIn(v) }).length} onChange={(v) => set({ group: v, sec: secsIn(v) })} />
       <Among label="SEC item" several="SEC items" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} many={(v) => leaves({ sec: v }).length} onChange={(v) => set({ sec: v })} />
@@ -124,6 +127,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             columns={columns}
             rows={rows}
             rowKey={keyOf}
+            leads={to.short}
             noun={MATERIALS}
             onOpen={(r) => void go(to.short(r, months))}
             note={

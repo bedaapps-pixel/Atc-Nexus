@@ -1,5 +1,5 @@
 /** The guide (T126): each word it names stands on its page, a person reads what they may do, and nothing else is promised. */
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,10 +18,11 @@ import { FAULTS } from "../words/faults";
 import { ADMIN, COLOURS, EVERYONE, GUIDE, TEAM, TONES, type Topic } from "../words/guide";
 import { HANDS } from "../words/hands";
 import { KEPT } from "../words/kept";
-import { ACCOUNT, EXPORT, PAGE } from "../words/menu";
+import { ACCOUNT, EXPORT, PAGE, SHORT } from "../words/menu";
 import { ASK_WHY, SAY_WHY, WHAT_TO_DO } from "../words/orders";
 import { CRITICAL, HEADS, OVERDUE } from "../words/overview";
 import { TITLE as RULES } from "../words/rules";
+import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { ROLE } from "../words";
 
@@ -68,13 +69,17 @@ const PRESSED = ["button", "tab", "radio", "link", "menuitem"] as const;
 const canPress = (name: string) => waitFor(() => {
   if (!PRESSED.some((role) => screen.queryAllByRole(role, { name: like(name) }).length)) throw new Error(`Nothing with the name “${name}” can be pressed here.`);
 });
+/** A piece of the ring, as the keyboard or a screen reader presses it. */
+const inRing = async (name: string) => fireEvent.click(await screen.findByRole("menuitem", { name: like(name) }), { detail: 0 });
+const macros = async () => { await press(like(RING.title)); await inRing(MACROS.label); };
 const stands = async (name: string) => expect((await screen.findAllByText(like(name))).length).toBeGreaterThan(0);
 
 const ORDERS = new Plant().list(6, 7).rows;
 const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, inUse: false, ...more });
 /** Where each word is, and what has to be done to get there. */
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
-  { it: "the menu", go: () => open("/overview"), press: Object.values(PAGE) },
+  { it: "the narrow menu", go: () => open("/overview"), press: [SHORT.orders] },
+  { it: "the menu", go: async () => { open("/overview"); await press("Make the menu wide"); }, press: Object.values(PAGE) },
   { it: "Overview", go: () => open("/overview"), stands: [HEADS.orders, HEADS.materials, CRITICAL.label, OVERDUE.label] },
   { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
   {
@@ -121,6 +126,10 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     },
     press: [PANEL.undo],
   },
+  { it: "the ring of a page", go: async () => { open("/overview"); await press(like(RING.title)); }, press: [RING.title, MACROS.label] },
+  { it: "the ring of an order", go: async () => { open(to.order(ORDERS[0]!.ref)); await screen.findByRole("complementary"); await press(like(RING.title)); }, press: [ON_ORDER.open.label] },
+  { it: "its macros", go: async () => { open("/overview"); await macros(); }, press: [MACROS.morning.label, MACROS.add.label, CHOOSE.title] },
+  { it: "a macro that is made", go: async () => { open("/overview"); await macros(); await inRing(MACROS.add.label); }, press: [MACROS.addPage] },
   { it: "kept views", go: async () => { open("/orders"); await press(like(KEPT.button(""))); await userEvent.type(await screen.findByRole("textbox", { name: KEPT.name }), "Mine"); await press(KEPT.keep); }, stands: [KEPT.views], press: [KEPT.keep, KEPT.openWith] },
   { it: "a report", go: () => open("/reports/late"), press: [EXPORT] },
   { it: "Data", go: () => { data = (d) => ({ published: [...d.published, batch(d.published[0]!, {})] }); open("/data"); }, stands: [UPLOAD.files, UPLOAD.day, UPLOAD.others], press: [UPLOAD.check, UPLOAD.use] },

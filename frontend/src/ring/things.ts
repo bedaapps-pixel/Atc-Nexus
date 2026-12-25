@@ -1,0 +1,38 @@
+/** What the action ring is about: the order, the material or the supplier under the pointer, else the page. */
+import { ofKey, opened, thingOn, type Thing } from "../addresses";
+
+export type Of = Thing | { kind: "page" };
+export interface Found {
+  of: Of;
+  /** Where it was found. It is marked while the ring is open. */
+  row: HTMLElement | null;
+}
+
+const NAMED = "a[href^='/'], [data-opens], [data-leads]";
+const named = (el: Element, pathname: string) =>
+  el instanceof HTMLElement && el.matches(NAMED) ? (opened(el.dataset.leads ?? el.getAttribute("href") ?? "") ?? thingOn(pathname, el.dataset.opens)) : null;
+
+/**
+ * From the inside out: a name that opens something, else the row or the card around it, else the panel it stands in.
+ * `here`: the address of the page. Material Plan of one material is all about that one.
+ */
+export function under(el: Element | null, here: string): Found {
+  const { pathname } = new URL(here, "http://nexus");
+  for (let e = el; e && e.id !== "hd-main"; e = e.parentElement) {
+    if (!(e instanceof HTMLElement)) continue;
+    const own = named(e, pathname);
+    if (own) return { of: own, row: e.closest<HTMLElement>("tr, li") ?? e };
+    if (e.matches("tr, li"))
+      for (const inside of e.querySelectorAll(NAMED)) {
+        const of = named(inside, pathname);
+        if (of) return { of, row: e };
+      }
+    if (e.matches("aside.hd-panel")) {
+      const of = opened(here);
+      if (of) return { of, row: e };
+    }
+  }
+  return { of: (pathname === "/plan" && opened(here)) || { kind: "page" }, row: null };
+}
+/** As a person calls it. */
+export const nameOf = ({ kind, key }: Thing) => (kind === "material" ? ofKey(key).code : kind === "supplier" ? key.slice(key.indexOf(":") + 1) : key);

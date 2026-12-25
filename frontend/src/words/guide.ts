@@ -12,10 +12,11 @@ import { DECIDED, PAIRS, PANEL, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
 import { HANDS } from "./hands";
 import { KEPT } from "./kept";
-import { ACCOUNT, EXPORT, PAGE } from "./menu";
+import { ACCOUNT, EXPORT, PAGE, SHORT } from "./menu";
 import { NOTICES } from "./notices";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
 import { CRITICAL, HEADS, OVERDUE } from "./overview";
+import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
 import { BACK, FORM, LIST } from "./settings";
 import { FORM as TASK, PANEL as TASK_PANEL, TASK_VIEWS, TASKS } from "./tasks";
@@ -229,6 +230,18 @@ export const EVERYONE: Topic[] = [
     ],
   },
   {
+    id: "ring",
+    title: "Do it from where the pointer is",
+    steps: [
+      step`Press the wheel of the mouse over an order, a material or a supplier, or press Ctrl and the full stop. A ring opens with what can be done about that one. On a phone, hold a finger on the row.`,
+      step`Move towards ${w(ON_ORDER.open.label)} or another action and let go, or press it. The sentence under the ring says first what will happen. What is grey says why it cannot be pressed.`,
+      step`Over an empty place of the page, and with the button ${w(RING.title)}, the ring is about the page: other pages, the search, the Excel file, and ${w(MACROS.label)}.`,
+      step`A macro is a round of pages: ${w(MACROS.morning.label)} begins with the late deliveries. The bar that then stands below leads from each to the one after it. For one of your own press ${w(MACROS.add.label)}, then ${w(MACROS.addPage)} on each page that belongs to it.`,
+      step`Under ${w(MACROS.label)}, ${w(CHOOSE.title)} says which actions stand in your ring. It is kept at your account, for you alone.`,
+      step`The keyboard does the same: the menu key on a row opens its actions as a list. The ring writes, sends and deletes nothing by itself. It opens the page or the question for it.`,
+    ],
+  },
+  {
     id: "notices",
     title: "See what concerns you",
     steps: [
@@ -241,7 +254,8 @@ export const EVERYONE: Topic[] = [
     id: "me",
     title: "Your account and your password",
     steps: [
-      step`The menu of your account stands at the foot of the menu. Choose there between light and dark.`,
+      step`While the menu is narrow it says each page in one word: ${w(SHORT.orders)} is ${at.orders}. The button at its foot makes it wide.`,
+      step`The menu of your account stands at the foot of the menu, under your letters. Choose there between light and dark.`,
       step`Press ${w(ACCOUNT.password)} for a new password. At least ten letters or figures.`,
       step`Press ${w(TEAM.me)} for your name, your position, your department and your photo, and to see what you may do.`,
       step`Press ${w(ACCOUNT.out)} on a computer that others use too. After eight hours Nexus asks for the password again by itself.`,

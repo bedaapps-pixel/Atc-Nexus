@@ -1,0 +1,201 @@
+/**
+ * The action ring of Nexus: over every page, for whatever is under the pointer. It opens nothing that has no other way,
+ * and gives nobody more than their rights: each page and each address of the server asks for them again.
+ */
+import { IconButton, useHadi, useToast } from "hadi-ui";
+import { useEffect, useEffectEvent, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
+import { useLocation, useNavigate } from "react-router";
+import { opened, to, type Thing } from "../addresses";
+import { buying, type Buying } from "../api/buying";
+import type { ApiError } from "../api/call";
+import type { Data } from "../api/data";
+import type { OrderRow } from "../api/orders";
+import { keepRing, MOST, ring as readRing, ringThere, type Ring, type Step } from "../api/ring";
+import { may, type User } from "../api/session";
+import { copy, useAct } from "../hooks";
+import { GiveTask } from "../pages/GiveTask";
+import { ReasonDialog } from "../pages/ReasonDialog";
+import type { Begins } from "../KeptViews";
+import { REACH } from "../range";
+import { COPIED, NOT_COPIED } from "../words";
+import { MACROS, RING } from "../words/ring";
+import type { Point } from "./ActionRing";
+import { ChooseRing } from "./ChooseRing";
+import { MakeBar, RunBar, type Running } from "./MacroBar";
+import { offered } from "./offers";
+import { useOpening } from "./opening";
+import { OpenRing, type Opened } from "./OpenRing";
+import { catalogue, type AroundPage, type Doing, type PageLink } from "./pieces";
+import { RingIcon } from "./RingIcon";
+import { nameOf, under } from "./things";
+
+interface Props {
+  user: User;
+  plan: Data;
+  /** Those of the menu. */
+  pages: PageLink[];
+  /** What the page that is open is called. */
+  title: string;
+  /** No side menu, and a button that lies on the page. */
+  small: boolean;
+  /** Where its button stands in the side menu. */
+  foot: HTMLElement | null;
+  onTheme: (to: "light" | "dark") => void;
+  onSearch: () => void;
+  /** Left out: the team is not there. A task was given: the frame asks how many are open. */
+  onTask?: () => void;
+  onStop: (e: ApiError) => void;
+}
+/** So many suppliers in a round: more are not called in one go. */
+const CALLS = 5;
+/** Of the page, or of the panel that is open on it: for a button, which has nothing under it. */
+const PANEL = "#hd-main aside.hd-panel";
+const MENU = ".hd-side :is([aria-label='Make the menu wide'], [aria-label='Make the menu narrow'])";
+
+export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSearch, onTask, onStop }: Props) {
+  const { revision, defaultMonths } = plan;
+  const go = useNavigate();
+  const here = useLocation();
+  const toast = useToast();
+  const { format, theme } = useHadi();
+  const address = here.pathname + here.search;
+  /** It belongs to the page it was opened on. */
+  const [open, setOpen] = useState<(Opened & { page: string }) | null>(null);
+  // Back, or a link, led to another page while it was open: it is not there either when the person comes back.
+  if (open && open.page !== here.key) setOpen(null);
+  const [ring, setRing] = useState<Ring | null>(null);
+  const [run, setRun] = useState<Running | null>(null);
+  const [making, setMaking] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [asking, setAsking] = useState<OrderRow | null>(null);
+  const [giving, setGiving] = useState<Thing | null>(null);
+  const keeps = useAct((e) => {
+    const there = ringThere(e);
+    if (there) setRing(there); // so that the next press adds it to what another window kept
+    onStop(e);
+  });
+
+  const read = () => void readRing().then(setRing, () => undefined);
+  useEffect(() => { void readRing().then(setRing, () => undefined); }, []);
+
+  /** The address of what was opened last, on whichever page. */
+  const [last, setLast] = useState("");
+  if (last !== address && opened(address)) setLast(address);
+
+  // ------------------------------------------------------------ how it opens
+  const show = (el: Element | null, at: Point, how: Partial<Pick<Opened, "held" | "keys" | "list" | "from">>) => {
+    if (!ring) read(); // it could not be read when Nexus was opened
+    setOpen({ ...under(el, address), at, held: false, keys: false, list: false, from: document.activeElement, ...how, page: here.key });
+  };
+  useOpening(
+    (el) => !!under(el, address).row?.matches("tr, li, [data-opens]"),
+    ({ at, el, held, keys }) => show(el, at, { held, keys }),
+    ({ at, el }) => show(el, at, { keys: true, list: true }),
+  );
+  const press = (e: MouseEvent<HTMLElement>) => {
+    const from = e.currentTarget;
+    const b = from.getBoundingClientRect();
+    show(document.querySelector(PANEL), { x: small ? b.left : b.right + 180, y: b.top }, { keys: !small && e.detail === 0, list: small, from });
+  };
+
+  // ------------------------------------------------------------ what it can do
+  const step = (steps: Step[], label: string, at = 0) => {
+    setRun({ label, steps, at });
+    // As it was kept: no view that the person opens the page with goes before it.
+    void go(steps[at]!.href, { state: { begins: false } satisfies Begins });
+  };
+  const found = useEffectEvent(({ calls }: Buying) => {
+    const steps = calls.filter((c) => c.dates > 0).slice(0, CALLS).map((c) => ({ label: MACROS.round.step(c.supplier, format.number(c.dates)), href: to.procurement({ supplier: c.key, open: c.key }) }));
+    if (steps.length) return step(steps, MACROS.round.label);
+    setRun(null);
+    toast(MACROS.round.none);
+  });
+  const missed = useEffectEvent((e: ApiError) => {
+    setRun(null);
+    toast(e.message);
+    onStop(e);
+  });
+  /** The round looks up its steps. Stopped, or another one started meanwhile: the answer leads nowhere. */
+  const looks = !!run && !run.steps;
+  useEffect(() => {
+    if (!looks) return;
+    let gone = false;
+    void buying(revision, defaultMonths).then((all) => { if (!gone) found(all); }, (e: ApiError) => { if (!gone) missed(e); });
+    return () => {
+      gone = true;
+    };
+  }, [looks, revision, defaultMonths]);
+  const period = offered("months");
+  const shown = period?.at ?? defaultMonths;
+  /** What the page lends is asked for here, while the ring is open or a choice is made: it knows it by then. */
+  const page = (): AroundPage => {
+    const other = shown === REACH ? defaultMonths : REACH;
+    return {
+      go: (href) => void go(href),
+      here: here.pathname,
+      pages, theme, onTheme, onSearch, ring,
+      months: period && { other, show: () => period.show(other === defaultMonths ? null : String(other)) },
+      full: offered("full"),
+      onMenu: small ? undefined : () => document.querySelector<HTMLElement>(MENU)?.click(),
+      mayExport: may(user, "export"),
+      onExcel: offered("excel"),
+      last: last && last !== address ? { name: nameOf(opened(last)!), href: last } : null,
+      making,
+      onMacro: ({ label, steps }) => step(steps, label),
+      onRound: () => setRun({ label: MACROS.round.label, steps: null, at: 0 }),
+      onMake: () => { setRun(null); keeps.setFault(""); setMaking(true); },
+      onChoose: () => setChoosing(true),
+    };
+  };
+  const doing: Doing = {
+    go: (href) => void go(href),
+    copy: (text) => void copy(text).then((done) => toast(done ? COPIED(text) : NOT_COPIED(text))),
+    task: onTask && may(user, "tasks") ? setGiving : undefined,
+    say: may(user, "reasons") ? setAsking : undefined,
+  };
+
+  // ------------------------------------------------------------ a macro of one's own
+  /** The page as it is set up now, under a name that says it. */
+  const asStep = (): Step => {
+    const now = offered("shows");
+    const open = opened(address);
+    return { label: [now?.title ?? title, now?.shows, open && nameOf(open)].filter(Boolean).join(", ").slice(0, MOST.said), href: address };
+  };
+  const keep = (label: string, steps: Step[]) => {
+    if (!ring) return;
+    const free = [1, 2, 3, 4].map((n) => `own-${n}`).find((id) => !ring.macros.some((m) => m.id === id))!;
+    void keeps.act(
+      () => keepRing({ ...ring, macros: [...ring.macros, { id: free, label, steps }] }),
+      (kept) => {
+        setRing(kept);
+        setMaking(false);
+        toast(MACROS.kept(label));
+      },
+    );
+  };
+
+  return (
+    <>
+      {small ? (
+        <button type="button" className="nx-ring-button" aria-label={RING.title} aria-haspopup="menu" onClick={press}><RingIcon /></button>
+      ) : foot && createPortal(<IconButton label={RING.button} icon={<RingIcon />} aria-haspopup="menu" onClick={press} />, foot)}
+      {open && <OpenRing of={open} title={title} page={page()} doing={doing} revision={revision} months={shown} usual={shown === defaultMonths} onStop={onStop} onClose={() => setOpen(null)} />}
+      {run && (
+        <RunBar
+          run={run}
+          onStep={(n) => {
+            if (run.steps && n < run.steps.length) return step(run.steps, run.label, n);
+            setRun(null);
+            toast(MACROS.ended(run.label));
+          }}
+          onStop={() => setRun(null)}
+        />
+      )}
+      {making && <MakeBar page={asStep} busy={keeps.busy} fault={keeps.fault} onKeep={keep} onClose={() => setMaking(false)} />}
+      {choosing && ring && <ChooseRing ring={ring} all={catalogue(page())} onRing={setRing} onStop={onStop} onClose={() => setChoosing(false)} />}
+      {asking && <ReasonDialog orders={[asking]} onStop={onStop} onClose={() => setAsking(null)} onWritten={() => { setAsking(null); offered("reread")?.(); }} />}
+      {giving && <GiveTask about={{ kind: giving.kind, key: giving.key, label: nameOf(giving) }} onGiven={() => onTask?.()} onClose={() => setGiving(null)} onStop={onStop} />}
+    </>
+  );
+}

@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { signIn } from "./running";
+import { has, signIn } from "./running";
 import { choose } from "./choose";
 
 type Row = Record<string, string | number | null>;
@@ -13,8 +13,8 @@ const READ = "import sys, json, openpyxl; b = openpyxl.load_workbook(sys.argv[1]
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
-  const there = await page.getByRole("navigation").getByRole("link").allInnerTexts();
-  test.skip(!["Overview", "MO Readiness", "Procurement", "Material Plan"].every((of) => there.includes(of)), "The pages are not switched on in this Nexus");
+  const there = await Promise.all(["Overview", "MO Readiness", "Procurement", "Material Plan"].map((name) => has(page, name)));
+  test.skip(there.includes(false), "The pages are not switched on in this Nexus");
 });
 
 async function written(page: Page, name: string, has = ["Data", "Report Notes"]): Promise<[Row[], Record<string, string>]> {
