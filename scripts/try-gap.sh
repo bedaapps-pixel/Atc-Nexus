@@ -85,8 +85,13 @@ helps() { [ "$(docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' "$
 helps "$TWO"
 all_answered "the assistant comes"
 # Files go straight through to Nexus, also the reply of a supplier; anything else over 128 KB stops at the door.
+# Nexus refuses who is not signed in before it has read the file, and closes the line: whether Traefik passes the refusal on
+# or meets the closed line first (502) is a matter of which comes sooner. So a 502 is asked again, and nothing else is.
 for at in uploads:401 replies:401 sign-in:413; do
-  code=$(head -c 1000000 /dev/zero | curl -sk --noproxy '*' --max-time 10 --resolve "nexus.test:$PORT:127.0.0.1" -o /dev/null -w '%{http_code}' --data-binary @- "https://nexus.test:$PORT/api/${at%:*}" || true)
+  for _ in $(seq 20); do
+    code=$(head -c 1000000 /dev/zero | curl -sk --noproxy '*' --max-time 10 --resolve "nexus.test:$PORT:127.0.0.1" -o /dev/null -w '%{http_code}' --data-binary @- "https://nexus.test:$PORT/api/${at%:*}" || true)
+    [ "$code" = 502 ] || break
+  done
   [ "$code" = "${at#*:}" ] || { echo "FAILED: 1 MB to /api/${at%:*} was answered with $code"; exit 1; }
 done
 echo "ok: files go through and nothing else that is large"
