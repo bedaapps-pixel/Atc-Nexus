@@ -10,7 +10,8 @@ import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
-import { useWholeColumns } from "./whole";
+import { useEdge } from "./edge";
+import { FullBeside, useFullList } from "./full";
 import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
@@ -99,6 +100,7 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
         actions={
           <>
             <PlanLine plan={plan} active={active} mayPublish={mayPublish} />
+            <FullBeside />
             {excel && <Excel {...excel} />}
           </>
         }
@@ -273,13 +275,14 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
 }
 /**
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
- * is in it. A list wider than its room shows no figure cut by the edge, and Back finds it as it was left.
+ * is in it. A list wider than its room fades at its edge (edge.ts), it can fill the window (full.tsx), and Back finds it as it was left.
  */
 export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...table }: ListProps<T>) {
   const box = useRef<HTMLDivElement>(null);
-  useWholeColumns(box);
+  useEdge(box);
   useSpot(box, list.spot);
   const { data, error, busy, old, again, waits } = answer;
+  const full = useFullList(!waits);
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
   // The plan is another one by now: the frame reads it, and the list follows.
   const reading = busy || error?.code === "stale";
@@ -287,6 +290,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...t
     <div ref={box} className="nx-list">
       <DataTable
         {...table}
+        toolbar={table.toolbar || full ? <>{table.toolbar}{full}</> : undefined}
         fill
         name={plain ? undefined : list.name}
         state={list.state}

@@ -1,0 +1,53 @@
+import { useEffect, type RefObject } from "react";
+
+/**
+ * The edges of a list that is wider than its room. A fade of one width says that there is more behind the far edge, and
+ * another one that something lies under the columns that stay (app.css): a figure cut there is not read as another one.
+ * Nothing at the edge changes its size while the list is moved, and the list stays where the hand leaves it.
+ * It is measured only when something takes another size, and a scroll does no more than ask whether it is at an end.
+ */
+export function useEdge(within: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const list = within.current;
+    const box = list?.querySelector<HTMLElement>(".hd-scroll");
+    const table = box?.querySelector("table");
+    if (!list || !box || !table) return;
+    const say = (name: string, size: number) => list.style.setProperty(name, `${size}px`);
+    const more = () => {
+      list.toggleAttribute("data-moved", box.scrollLeft > 1);
+      list.toggleAttribute("data-more", box.scrollWidth - box.clientWidth - box.scrollLeft > 1);
+    };
+    /** Where the columns that stay end, from the start of the list. */
+    const held = () => {
+      const stay = [...(table.querySelector("tbody tr:has([data-pin])")?.children ?? [])].filter((c) => c.hasAttribute("data-pin") && getComputedStyle(c).position === "sticky");
+      const first = list.hasAttribute("data-one") ? stay.slice(0, 1) : stay;
+      return first.reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+    };
+    /** Beside an open panel two columns that stay could leave no room for the figures: then only the first one stays. */
+    const enough = () => {
+      const wide = (h: HTMLElement) => h.getBoundingClientRect().width;
+      const heads = [...table.querySelectorAll<HTMLElement>("thead tr:last-child > *")];
+      const [pins, move] = [heads.filter((h) => h.hasAttribute("data-pin")), heads.filter((h) => !h.hasAttribute("data-pin"))];
+      const left = box.clientWidth - pins.reduce((sum, h) => sum + wide(h), 0);
+      list.toggleAttribute("data-one", pins.length > 1 && left < 2 * Math.max(0, ...move.map(wide)));
+    };
+    const measure = () => {
+      enough();
+      const seen = box.getBoundingClientRect();
+      const outer = list.getBoundingClientRect();
+      say("--edge-top", seen.top - outer.top + box.clientTop);
+      say("--edge-end", outer.right - seen.left - box.clientLeft - box.clientWidth); // beside a scroll bar that takes room
+      say("--edge-high", box.clientHeight);
+      say("--edge-held", seen.left - outer.left + box.clientLeft + held());
+      more();
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    for (const each of [list, box, table]) watch.observe(each);
+    box.addEventListener("scroll", more, { passive: true });
+    return () => {
+      watch.disconnect();
+      box.removeEventListener("scroll", more);
+    };
+  });
+}

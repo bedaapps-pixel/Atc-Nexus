@@ -205,8 +205,10 @@ body {
     padding-inline: 2px;
   }
 }
-/* A list wider than its room rests at the start of a column; whole.ts measures, and covers a column cut by the far edge. */
+/* A list wider than its room is moved freely. Where more lies behind the far edge, or under the columns that stay, a fade of
+   one width stands, so that a figure that is cut is not read as another one (edge.ts). */
 .nx-list {
+  --edge: 40px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -214,32 +216,78 @@ body {
   min-block-size: 0;
   min-inline-size: 0;
 }
+/* At its end a list stands still: it does not spring, and two fingers do not leave the page. */
+.nx-list .hd-scroll,
+.hd-panel .hd-scroll {
+  overscroll-behavior-inline: none;
+}
+/* A row that the keys reach stands clear of the headings and of the totals. */
+.nx-list .hd-scroll {
+  scroll-padding-block: 72px 48px;
+}
+.hd-toolbar .hd-search input {
+  text-overflow: ellipsis;
+}
 @media screen {
-  .nx-list .hd-scroll {
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--held, 0) var(--cover, 0);
-    padding-inline-end: var(--tail, 0);
-  }
-  /* The rows too: a head that stays in sight counts for the browser as scrolled away with the first rows. */
-  .nx-list :is(thead tr:last-child, tbody tr) > * {
-    scroll-snap-align: none start;
-  }
-  /* Where the first column stays in place it is no place to rest at: the browser would take it for one everywhere. */
-  @media (min-width: 641px) {
-    .nx-list :is(thead tr:last-child, tbody tr) > [data-pin] {
-      scroll-snap-align: none;
-    }
-  }
-  .nx-list::after {
+  .nx-list[data-more]::after,
+  .nx-list[data-moved]::before {
     content: "";
     position: absolute;
-    inset-block-start: var(--cover-top, 0);
-    inset-inline-end: var(--cover-end, 0);
-    inline-size: var(--cover, 0);
-    block-size: var(--cover-high, 0);
+    inset-block-start: var(--edge-top, 0);
+    inline-size: var(--edge);
+    block-size: var(--edge-high, 0);
     z-index: calc(var(--hd-z-sticky) + 1);
-    background: var(--hd-surface);
     pointer-events: none;
+  }
+  .nx-list[data-more]::after {
+    inset-inline-end: var(--edge-end, 0);
+    background: linear-gradient(to right, transparent, var(--hd-surface));
+  }
+  .nx-list[data-moved]::before {
+    inset-inline-start: var(--edge-held, 0);
+    background: linear-gradient(to left, transparent, var(--hd-surface));
+  }
+  /* The headings of Procurement stand where they are, over all columns: there nothing lies under them. */
+  .nx-list[data-moved]:has(.nx-groups)::before {
+    display: none;
+  }
+  /* The list over the whole window (full.tsx): what stands around it is not drawn. */
+  [data-full] :is(.hd-side, .hd-smallbar, .hd-bottom, .hd-pagebar) {
+    display: none;
+  }
+  [data-full] .hd-shell {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  [data-full] .hd-fillpage {
+    --hd-taken: 0px;
+  }
+}
+/* At the end of the bar, after Views and Columns. */
+.hd-toolbar > .nx-full {
+  order: 1;
+}
+.hd-toolbar:not(:has(> .hd-end, > .nx-kept .hd-btn-quiet)) > .nx-full {
+  margin-inline-start: auto;
+}
+/* A swipe that begins at the edge of a heading moves the list, and does not change the width of a column. */
+@media (pointer: coarse) {
+  .nx-list .hd-grip {
+    display: none;
+  }
+}
+/* Beside the search and the filters its words have room on a wide screen; the way back always says what it does. */
+@media (max-width: 1599px) {
+  html:not([data-full]) .nx-full > span {
+    display: none;
+  }
+  html:not([data-full]) .nx-full:not(:hover) {
+    color: var(--hd-muted);
+  }
+}
+@media (min-width: 901px) and (max-width: 1599px) {
+  html:not([data-full]) .nx-full {
+    inline-size: 32px;
+    padding: 0;
   }
 }
 /* From where its months begin: in the middle of them it could stand out of sight. */
@@ -301,9 +349,11 @@ body {
 }
 @media (max-width: 640px) {
   /* Beside the day of the files: over the whole width it would take a row of the list. */
-  .hd-pagebar-actions .nx-excel {
+  .hd-pagebar-actions :is(.nx-excel, .nx-full) {
     flex: none;
-    margin-inline-start: auto;
+  }
+  .hd-pagebar-actions > .nx-plan {
+    margin-inline-end: auto;
   }
   .hd-panel-body {
     padding-inline: var(--hd-gutter);
@@ -355,7 +405,7 @@ body {
     max-inline-size: 140px;
   }
   .hd-toolbar:has(> .nx-held) .hd-search {
-    flex: 1 1 200px;
+    flex: 1 1 164px;
     max-inline-size: 242px;
   }
 }
@@ -566,8 +616,7 @@ body {
   align-items: center;
   gap: 2px 14px;
   inline-size: max-content;
-  /* What is covered at its end, so that no column stands half in sight, is no room for it either. */
-  max-inline-size: calc(100cqi - 2 * var(--hd-gutter) - var(--cover, 0px));
+  max-inline-size: calc(100cqi - 2 * var(--hd-gutter) - 24px); /* clear of the fade at the far edge */
 }
 .nx-head > .nx-one {
   max-inline-size: 260px;
@@ -988,7 +1037,7 @@ a.nx-over-bar:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Set by whole.ts where two of them would leave no room for the figures: only the first one stays. */
+/* Set by edge.ts where two of them would leave no room for the figures: only the first one stays. */
 .nx-list[data-one] [data-pin] ~ [data-pin] {
   inset-inline-start: auto !important;
 }
@@ -997,11 +1046,6 @@ a.nx-over-bar:hover {
 }
 .nx-list[data-one] thead [data-pin] ~ [data-pin] {
   z-index: var(--hd-z-sticky);
-}
-@media screen and (min-width: 641px) {
-  .nx-list[data-one] :is(thead tr:last-child, tbody tr) > [data-pin] ~ [data-pin] {
-    scroll-snap-align: none start;
-  }
 }
 /* A thumb copies from the panel, where the button is as large as it has to be. */
 @media (pointer: coarse) {
@@ -1136,9 +1180,9 @@ a.nx-over-bar:hover {
 .nx-missed > span {
   white-space: nowrap;
 }
-/* Six filters stand on one line at 1280, with Views and Columns beside them. */
+/* Six filters stand on one line at 1280, with Views, Columns and Full screen beside them. */
 .hd-toolbar:has(> [aria-label="First month"], > * > [aria-label="First month"]) .hd-search {
-  flex: 1 0 212px;
+  flex: 1 0 180px;
   max-inline-size: 260px;
 }
 /* ---------- Settings, and what is excluded on every page (T083, T084) ---------- */
@@ -1296,13 +1340,24 @@ a.nx-over-bar:hover {
 .hd-toolbar:has(> .nx-kept .hd-btn-quiet) > .hd-end {
   margin-inline-start: 0;
 }
-/* Columns stands beside it, also where the filters leave room on their line for one of the two: it asks for the room of both. */
+/* Columns and Full screen stand beside it, also where the filters leave room on their line for one of them: it asks for the room of all. */
 @media (min-width: 901px) {
+  .hd-toolbar {
+    --beside: 153px;
+  }
+  [data-full] .hd-toolbar {
+    --beside: 245px;
+  }
   .hd-toolbar:has(> .hd-end) > .nx-kept:has(.hd-btn-quiet) {
-    margin-inline-end: 113px;
+    margin-inline-end: var(--beside);
   }
   .hd-toolbar:has(> .nx-kept .hd-btn-quiet) > .hd-end {
-    margin-inline-start: -113px;
+    margin-inline-start: calc(-1 * var(--beside));
+  }
+}
+@media (min-width: 1600px) {
+  .hd-toolbar {
+    --beside: 245px;
   }
 }
 .nx-views-kept {
