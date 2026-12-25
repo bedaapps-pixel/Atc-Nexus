@@ -21,10 +21,10 @@ from psycopg import Cursor
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
 
-from . import steps, store
+from . import jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
-from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
+from .models import Batch, Event, Finding, Material, SignInTry, Site, SourceFile, User
 from .periods import view_of
 from .web import Stop, active, address, body, call, let_try, months_of, note, same_plan, whole, with_steps
 
@@ -125,7 +125,15 @@ def revision(request):
     """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
     site = Site.objects.select_related("active").get(pk=1)
     out = {"revision": site.revision, "today": timezone.localdate()}
-    return out | {"steps": steps.standing(site.active)} if site.active else out
+    if site.active is None:
+        return out
+    return out | {"steps": steps.standing(site.active)} | _judged(site, site.active)
+
+
+def _judged(site: Site, plan: Batch) -> dict[str, Any]:
+    """`written`: which writing of the plan the pages read; when it is another one they read again (D018). `judging`:
+    whether it was judged with the list of excluded materials as it is now (`steps.judging`)."""
+    return {"written": plan.written, "judging": steps.judging(plan, site.exclusions)}
 
 
 @call("GET")
@@ -147,6 +155,8 @@ def data(request):
             "tooOld": _too_old(upload, site.active) if older else None,
         },
         "otherClassification": _other_classification(site) if request.user.may_publish else None,
+        **(_judged(site, site.active) if site.active else {"written": 0, "judging": "ready"}),
+        "excluded": Material.objects.filter(batch=site.active_id, excluded=True).count(),
         "published": [
             _batch(b, site)
             for b in batches.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id)).order_by(
@@ -311,7 +321,8 @@ def publish(request, pk: int):
             )
         if site.active and batch.cutoff < site.active.cutoff:
             raise Stop(409, "cutoff", _too_old(batch, site.active))
-        if batch.compared_with == site.revision:
+        # The list of excluded materials may have been changed while the version before was at work.
+        if batch.compared_with == site.revision and steps.judging(batch, site.exclusions) == "ready":
             batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
             batch.save(update_fields=["state", "published_by", "published_at"])
             return _use(request, site, batch, "published")
@@ -337,8 +348,7 @@ def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str,
     before = site.active_id
     site.active, site.revision = batch, site.revision + 1
     site.save(update_fields=["active", "revision"])
-    # A preview that still waits speaks of the plan before this one: it is compared again.
-    Batch.objects.filter(state=Batch.State.READY).update(state=Batch.State.WAITING, tries=0)
+    jobs.compare_again()
     note(request.user.username, what, str(batch.pk), before=before, revision=site.revision)
     return {"revision": site.revision}
 
@@ -372,7 +382,7 @@ def findings(request):
     rows = Finding.objects.filter(batch=of, kind=request.GET.get("kind", "")).order_by("n")
     return {
         "total": rows.count(),
-        "rows": list(rows.values("n", "role", "row", "ref", "code", "detail")[:FINDINGS_SHOWN]),
+        "rows": list(rows.values("n", "role", "row", "ref", "code", "detail", "excluded")[:FINDINGS_SHOWN]),
     }
 
 
@@ -423,7 +433,7 @@ def shortages(request):
     } | store.shortages(site.active_id, months)
 
 
-@call("POST")
+@call("POST", reads=True)
 def materials_excel(request):
     data = body(request)
     site = active(data.get("revision", -1))
@@ -438,7 +448,7 @@ def materials_excel(request):
     return handed(request, site, "Material Explorer", "materials", len(rows), shown, file)
 
 
-@call("POST")
+@call("POST", reads=True)
 def shortages_excel(request):
     return _excel(request, "Shortage Analysis", "shortages")
 

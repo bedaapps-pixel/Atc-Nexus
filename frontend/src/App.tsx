@@ -1,15 +1,15 @@
-import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, KeyRound, LayoutDashboard, LogOut, Moon, PackageX, Search, Sun, SunMoon, Truck } from "lucide-react";
+import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, KeyRound, LayoutDashboard, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, Suspense, useEffect, useEffectEvent, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { isOpen, MOVED } from "./addresses";
-import { ApiError, get } from "./api/call";
+import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
 import { me, signIn, signOut, type User } from "./api/session";
-import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen } from "./hooks";
+import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { look } from "./look";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PlanView, ShortageView } from "./pages";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PlanView, SettingsView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
@@ -112,6 +112,7 @@ const PAGES: PageEntry[] = [
   { href: "/shortages", label: "Shortage Analysis", icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
   { href: "/procurement", label: "Procurement", icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
   { href: "/data", label: "Data", icon: <Database /> },
+  { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
 
 interface FrameProps {
@@ -141,17 +142,17 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { again } = plan;
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
-  const { revision, defaultMonths, upload, today } = plan.data ?? {};
+  const { revision, defaultMonths, upload, today, written, judging } = plan.data ?? {};
   const active = plan.data?.published.find((b) => b.inUse);
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
   const silent = useRef(false);
   useWhileSeen(() => {
-    get<{ revision: number; today: string }>("/api/revision").then(
+    get<{ revision: number; today: string; written?: number; judging?: Data["judging"] }>("/api/revision").then(
       (r) => {
         if (silent.current) toast("Nexus answers again.");
         silent.current = false;
-        if (revision !== undefined && (r.revision !== revision || r.today !== today)) again();
+        if (revision !== undefined && (r.revision !== revision || r.today !== today || (r.written !== undefined && (r.written !== written || r.judging !== judging)))) again();
       },
       (e: unknown) => {
         if (!(e instanceof ApiError)) return;
@@ -170,10 +171,19 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (revision !== undefined && revision > (shown.current ?? -1)) shown.current = revision;
   }, [revision, toast]);
 
+  // The plan keeps its number when it is judged again, such as after a change of the list of excluded materials (D018).
+  // What is asked with is set before the pages ask: their effects come after this one.
+  useLayoutEffect(() => { if (written !== undefined) showing(written); }, [written]);
+  const judged = useRef({ revision, written });
+  useEffect(() => {
+    if (judged.current.revision === revision && written !== undefined && written !== judged.current.written) toast("The plan is judged again. You see it as it is now.");
+    judged.current = { revision, written };
+  }, [revision, written, toast]);
+
   // An upload is followed from here, so that whoever went on to another page hears of its end.
   // A reading that is still on its way is let in: asking again would throw it away, and with a slow server for ever.
   const working = upload?.state === "waiting" || upload?.state === "working";
-  useWhileSeen(() => { if (!plan.busy) again(); }, working ? 1500 : upload?.state === "ready" ? 30_000 : null);
+  useWhileSeen(() => { if (!plan.busy) again(); }, working || judging === "pending" ? 1500 : upload?.state === "ready" ? 30_000 : null);
   const before = useRef(upload);
   const worked = useRef(upload?.state === "ready" ? upload.id : null);
   useEffect(() => {
@@ -235,6 +245,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       />
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (
+        <Written value={plan.data.written}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
@@ -247,7 +258,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                     !view ? (
                       <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
                     ) : active ? (
-                      <view.Page plan={plan.data!} active={active} user={user} onStop={stop} />
+                      <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />
                     ) : (
                       <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />
                     )
@@ -261,6 +272,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             </Routes>
           </Suspense>
         </Arrives>
+        </Written>
       ) : plan.error && !plan.busy ? (
         <div className="nx-scroll"><Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed></div>
       ) : (

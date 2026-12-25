@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { answers } from "./answers";
+import { excludedAnswers } from "./excluded";
 import { found } from "./find";
 import { foundAnswers } from "./found";
 import { Hands } from "./hands";
@@ -12,6 +13,7 @@ import { materialAnswers } from "./materials";
 import { handsAnswers } from "./moves";
 import { MATERIALS, monthsFrom, Plant } from "./plant";
 import { pretend } from "./server";
+import { LeftOut } from "./settings";
 import { Stockroom } from "./stock";
 
 /** What kind of thing a value is, as far as a page can tell. */
@@ -77,6 +79,44 @@ describe("the made-up answers of a move and of a search are made as the real one
     const can = new Set([...stands(lines(real)), ...known]);
     expect(stands(lines(made)).filter((x) => !can.has(x))).toEqual([]);
     expect(fields(made)).toEqual(fields(real));
+  });
+});
+
+/** The list of excluded materials, and what a list, a panel and a supplier say then (T083, T084). */
+describe("the made-up answers with excluded materials are made as the real ones", () => {
+  const list = new LeftOut({});
+  const why = { why: "Bought by the workshop itself", by: "Omar Planner", at: "2026-12-21T08:00:00Z" };
+  list.byAnother({ code: "ZZ-0001", uom: "PC", ...why });
+  list.byAnother({ code: "BL-0009", uom: "PC", ...why });
+  list.byAnother({ code: "FB-1660", uom: "PC", ...why });
+  const plant = new Plant({ excluded: new Set(list.codes().keys()) });
+  const stock = new Stockroom(plant, list.codes());
+  const bolt = MATERIALS.find((m) => m.code === "FB-1660")!;
+  const orders = plant.list(6, 1);
+  const pairs = {
+    empty: [excludedAnswers.empty, new LeftOut({ only: "none" }).list()],
+    list: [excludedAnswers.list, list.list()],
+    find: [excludedAnswers.find, list.find("b", "")[1]],
+    look: [excludedAnswers.look, list.look([{ code: "GL-0100", uom: "PC" }])[1]],
+    changed: [excludedAnswers.refusals.changed, { status: 409, body: list.exclude([{ code: "GL-0100", uom: "PC" }], "x", 0, "x")[1] }],
+    gone: [excludedAnswers.refusals.gone, { status: 404, body: list.back([{ code: "GL-0100", uom: "PC" }], 3)[1] }],
+    orders: [[excludedAnswers.orders, answers.orders], orders],
+    order: [[excludedAnswers.order, answers.order], orders.rows.filter((r) => r.leftOut).map((r) => plant.one(r.n, 1))],
+    detail: [[excludedAnswers.detail, materialAnswers.detail], stock.detail(bolt.n, 6)],
+  } as const;
+  it.each(Object.keys(pairs) as (keyof typeof pairs)[])("%s", (name) => {
+    const [real, made] = pairs[name];
+    const can = new Set(lines(real));
+    expect(lines(made).filter((x) => !can.has(x))).toEqual([]);
+    expect([...told(made).keys()].sort().filter((at) => ![...told(real).keys()].includes(at))).toEqual([]);
+  });
+  it("holds no order and asks for nothing, and every figure stays", () => {
+    const [before, after] = [new Plant(), plant].map((p) => new Stockroom(p, p === plant ? list.codes() : new Map()).detail(bolt.n, 6)!);
+    expect([after!.conditions, after!.actions, after!.waiting, after!.excluded?.orders]).toEqual([["excluded"], [], 0, before!.waiting]);
+    expect(after!.months).toEqual(before!.months);
+    expect(after!.receipts).toEqual(before!.receipts);
+    expect(orders.rows.flatMap((r) => r.held).filter((h) => h.material === bolt.code)).toEqual([]);
+    expect(plant.buying(6).actions.filter((r) => r.code === bolt.code)).toEqual([]);
   });
 });
 

@@ -12,7 +12,7 @@ import { Code, CopyText, Day, Do, Excel, NoPlan, Period, PlanLine, To, Views, Wa
 import { CUTOFF, TODAY } from "./plant";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
-const plan = { revision: 7, today: TODAY, staleAfter: 4, defaultMonths: 6, upload: null, published: [], working: true };
+const plan = { revision: 7, today: TODAY, staleAfter: 4, defaultMonths: 6, upload: null, published: [], working: true, written: 1, judging: "ready" as const, excluded: 0 };
 const active = { cutoff: CUTOFF } as Parameters<typeof PlanLine>[0]["active"];
 const Row = ({ name, children }: { name: string; children: ReactNode }) => <Section title={name} level={2}>{children}</Section>;
 

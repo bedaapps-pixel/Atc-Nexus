@@ -18,7 +18,7 @@ export class Hands {
   private one = (n: number): OrderDetail => this.plant.one(n, 1)!;
   /** What it has from stock itself. */
   private has(n: number) {
-    return this.one(n).lines.filter((l) => !l.via && l.stock && known(l.code)).map((l) => ({ code: l.code, uom: l.uom, name: l.name, qty: l.stock! }));
+    return this.one(n).lines.filter((l) => !l.via && l.stock && known(l.code)).map((l) => ({ code: l.code, uom: l.uom, name: l.name, qty: l.stock!, excluded: l.excluded }));
   }
   private stand(row: OrderRow): Stand {
     const held = row.held.map((h): WaitsFor => {

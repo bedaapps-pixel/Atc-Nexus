@@ -5,7 +5,7 @@ import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "
 import { to } from "../addresses";
 import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
-import { Bar, Code, List, Named, Period, To, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, ExcludedStory, List, Named, Period, To, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { isOn } from "../switches";
@@ -156,7 +156,7 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
           ]}
         />
       </header>
-      {m.fault ? <Notice tone="unknown">{FAULT[m.fault]}</Notice> : m.waiting === null ? <Notice tone="unknown">{UNREAD}</Notice> : m.unread > 0 && <Notice tone="unknown">{LINES_UNREAD(m.unread)}</Notice>}
+      {m.excluded ? <><ExcludedStory code={m.code} of={m.excluded} />{m.fault && <p>{FAULT[m.fault]}</p>}</> : m.fault ? <Notice tone="unknown">{FAULT[m.fault]}</Notice> : m.waiting === null ? <Notice tone="unknown">{UNREAD}</Notice> : m.unread > 0 && <Notice tone="unknown">{LINES_UNREAD(m.unread)}</Notice>}
       {m.disputed && <Notice tone="unknown">{TO_DO.verify.label}. {DIFFER(`${quantity(m.received)} ${m.uom}`, `${quantity(m.control)} ${m.uom}`)}</Notice>}
       <Months m={m} />
       <Deliveries m={m} months={months} />
@@ -337,7 +337,7 @@ function Every({ ref, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: 
   const gap = of("gap", MONTH.gap, (l) => l.r.gaps[l.i] ?? null, 82, "gap");
   const closing = of("closing", MONTH.closing, (l) => l.r.balances[l.i] ?? null, phone ? 92 : 104);
   const columns: Column<Line>[] = [
-    { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <Named code={l.r.code} under={[phone && l.r.uom, inDoubt(l.r)].filter(Boolean).join(", ")} />, width: phone ? 126 : 132, pinned: true, filterable: false },
+    { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <Named code={l.r.code} under={[phone && l.r.uom, inDoubt(l.r)].filter(Boolean).join(", ")} excluded={l.r.conditions.includes("excluded")} />, width: phone ? 126 : 132, pinned: true, filterable: false },
     { id: "month", header: "Month", kind: "date", value: (l) => l.month, cell: (l) => `${format.monthShort(l.month)}\u00a0${l.month.slice(0, 4)}`, width: 82 },
     ...(phone ? [gap, closing] : []), // beside the month without moving the list
     { id: "name", header: "Description", value: (l) => l.r.name, cell: (l) => <span className="nx-one" title={l.r.name}>{l.r.name}</span>, width: 150, filterable: false },

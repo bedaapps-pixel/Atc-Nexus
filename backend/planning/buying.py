@@ -63,6 +63,8 @@ def _from(lots: Iterable[Receipt]) -> dict[str, str]:
 
 
 def _kind(r: Receipt, a: Answer, cutoff: date) -> str:
+    if r.excluded:
+        return "other"  # nobody is asked about it, however late it is (R042)
     if r.overdue:
         return "still" if still_coming(r, cutoff) else "date"
     return "earlier" if r.n in a.deliveries else "other"
@@ -413,6 +415,7 @@ def _deliveries(
                 "target": target,
                 "daysEarlier": (r.scheduled - target).days if target and not r.overdue else None,
                 "kind": kind,
+                "excluded": r.excluded,
                 "passed": _passed(kind, r, today),
                 "check": differ.get(r.material_n),
                 "serves": to,

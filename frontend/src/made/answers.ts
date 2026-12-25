@@ -32,6 +32,7 @@ export const answers = {
         "status": "ready",
         "unconfirmed": false,
         "why": "",
+        "leftOut": 0,
         "ready": "2026-12-01",
         "lateDays": null,
         "alone": "",
@@ -56,6 +57,7 @@ export const answers = {
         "status": "ready",
         "unconfirmed": false,
         "why": "",
+        "leftOut": 0,
         "ready": "2026-12-01",
         "lateDays": null,
         "alone": "",
@@ -80,6 +82,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": true,
         "why": "date_unconfirmed",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -108,6 +111,7 @@ export const answers = {
         "status": "late",
         "unconfirmed": false,
         "why": "",
+        "leftOut": 0,
         "ready": "2026-12-03",
         "lateDays": 1,
         "alone": "supplier:Hexley Gauges",
@@ -134,6 +138,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": true,
         "why": "date_unconfirmed",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -161,6 +166,7 @@ export const answers = {
         "status": "late",
         "unconfirmed": false,
         "why": "",
+        "leftOut": 0,
         "ready": "2026-12-09",
         "lateDays": 4,
         "alone": "",
@@ -185,6 +191,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": true,
         "why": "date_unconfirmed",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "po:PO-05",
@@ -209,6 +216,7 @@ export const answers = {
         "status": "late",
         "unconfirmed": false,
         "why": "",
+        "leftOut": 0,
         "ready": "2027-01-01",
         "lateDays": 23,
         "alone": "transfer:IN/9",
@@ -235,6 +243,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": true,
         "why": "date_unconfirmed",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "supplier:Dune Wire Works",
@@ -244,7 +253,7 @@ export const answers = {
         ],
         "note": null,
       },
-      {"n": 30, "ref": "P/MO/00026", "start": "2026-12-10", "passed": null, "old": false, "product": "[FR-3] Lid", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-25", "status": "covered", "unconfirmed": false, "why": "", "ready": "2026-12-09", "lateDays": 0, "alone": "", "parentN": 29, "held": [], "note": null},
+      {"n": 30, "ref": "P/MO/00026", "start": "2026-12-10", "passed": null, "old": false, "product": "[FR-3] Lid", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-25", "status": "covered", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-09", "lateDays": 0, "alone": "", "parentN": 29, "held": [], "note": null},
       {
         "n": 40,
         "ref": "P/MO/00034",
@@ -262,6 +271,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "line_unread",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -289,6 +299,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": true,
         "why": "date_unconfirmed",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "supplier:Hexley Gauges",
@@ -315,6 +326,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": true,
         "why": "date_unconfirmed",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "supplier:Dune Wire Works",
@@ -341,6 +353,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": true,
         "why": "date_unconfirmed",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "supplier:Dune Wire Works",
@@ -367,6 +380,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "no_start",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -391,6 +405,7 @@ export const answers = {
         "status": "short",
         "unconfirmed": false,
         "why": "uncovered",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -401,9 +416,9 @@ export const answers = {
         ],
         "note": null,
       },
-      {"n": 9, "ref": "P/MO/00006", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": null, "uom": "PC", "state": "Confirmed", "soLine": "S-6", "status": "covered", "unconfirmed": false, "why": "", "ready": "2026-12-11", "lateDays": 0, "alone": "", "parentN": null, "held": [], "note": null},
-      {"n": 10, "ref": "P/MO/00007", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-7", "status": "none", "unconfirmed": false, "why": "no_material", "ready": null, "lateDays": null, "alone": "", "parentN": null, "held": [], "note": null},
-      {"n": 11, "ref": "P/MO/00008", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-8", "status": "none", "unconfirmed": false, "why": "zero", "ready": null, "lateDays": null, "alone": "", "parentN": null, "held": [], "note": null},
+      {"n": 9, "ref": "P/MO/00006", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": null, "uom": "PC", "state": "Confirmed", "soLine": "S-6", "status": "covered", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-11", "lateDays": 0, "alone": "", "parentN": null, "held": [], "note": null},
+      {"n": 10, "ref": "P/MO/00007", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-7", "status": "none", "unconfirmed": false, "why": "no_material", "leftOut": 0, "ready": null, "lateDays": null, "alone": "", "parentN": null, "held": [], "note": null},
+      {"n": 11, "ref": "P/MO/00008", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-8", "status": "none", "unconfirmed": false, "why": "zero", "leftOut": 0, "ready": null, "lateDays": null, "alone": "", "parentN": null, "held": [], "note": null},
       {
         "n": 13,
         "ref": "P/MO/00010",
@@ -421,6 +436,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "no_components",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -447,6 +463,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "line_unread",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -473,6 +490,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "line_unread",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -499,6 +517,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "line_unread",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -525,6 +544,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "line_unread",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -551,6 +571,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "incoming_differs",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -577,6 +598,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "no_stock",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -603,6 +625,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "unit",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -629,6 +652,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "stock_value",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -655,6 +679,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "stock_value",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -681,6 +706,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "same_rank",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -707,6 +733,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "same_rank",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -733,6 +760,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "no_rank",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -742,9 +770,9 @@ export const answers = {
         ],
         "note": null,
       },
-      {"n": 31, "ref": "P/MO/00027", "start": "2026-12-26", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "ready": "2026-12-01", "lateDays": 0, "alone": "", "parentN": null, "held": [], "note": null},
-      {"n": 32, "ref": "P/MO/00028", "start": "2026-12-26", "passed": null, "old": false, "product": "[FG-Y] Another", "sec": "TEST-02", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "ready": "2026-12-01", "lateDays": 0, "alone": "", "parentN": null, "held": [], "note": null},
-      {"n": 33, "ref": "P/MO/00032", "start": "2026-12-27", "passed": null, "old": false, "product": "[SF-1] Core", "sec": "", "secFrom": "ambiguous", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "ready": "2026-12-01", "lateDays": 0, "alone": "", "parentN": null, "held": [], "note": null},
+      {"n": 31, "ref": "P/MO/00027", "start": "2026-12-26", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": "", "parentN": null, "held": [], "note": null},
+      {"n": 32, "ref": "P/MO/00028", "start": "2026-12-26", "passed": null, "old": false, "product": "[FG-Y] Another", "sec": "TEST-02", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": "", "parentN": null, "held": [], "note": null},
+      {"n": 33, "ref": "P/MO/00032", "start": "2026-12-27", "passed": null, "old": false, "product": "[SF-1] Core", "sec": "", "secFrom": "ambiguous", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": "", "parentN": null, "held": [], "note": null},
       {
         "n": 12,
         "ref": "P/MO/00009",
@@ -762,6 +790,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "no_start",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -786,6 +815,7 @@ export const answers = {
         "status": "data",
         "unconfirmed": false,
         "why": "no_start",
+        "leftOut": 0,
         "ready": null,
         "lateDays": null,
         "alone": "",
@@ -797,10 +827,10 @@ export const answers = {
   },
   "order": [
     {
-      "order": {"n": 3, "ref": "P/MO/00002", "start": "2026-10-20", "passed": 42, "old": true, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2", "status": "ready", "unconfirmed": false, "why": "", "ready": "2026-12-01", "lateDays": null, "alone": ""},
+      "order": {"n": 3, "ref": "P/MO/00002", "start": "2026-10-20", "passed": 42, "old": true, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": null, "alone": ""},
       "todo": [],
       "lines": [
-        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 2.5, "stock": 2.5, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "check": null},
+        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 2.5, "stock": 2.5, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -809,10 +839,10 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 2, "ref": "P/MO/00001", "start": "2026-11-30", "passed": 1, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "In Progress", "soLine": "S-1", "status": "ready", "unconfirmed": false, "why": "", "ready": "2026-12-01", "lateDays": null, "alone": ""},
+      "order": {"n": 2, "ref": "P/MO/00001", "start": "2026-11-30", "passed": 1, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "In Progress", "soLine": "S-1", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": null, "alone": ""},
       "todo": [],
       "lines": [
-        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 5, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "check": null},
+        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 5, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -821,7 +851,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 37, "ref": "P/MO/00033", "start": "2026-12-02", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-33", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 37, "ref": "P/MO/00033", "start": "2026-12-02", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-33", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "supplier:Norrvik Steel",
@@ -858,9 +888,9 @@ export const answers = {
         {"key": "buy:BUY|KG", "kind": "buy", "material": "BUY", "name": "Test wire", "qty": 2, "uom": "KG", "held": 0, "by": null, "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
       ],
       "lines": [
-        {"code": "GONE", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 2, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "check": null},
-        {"code": "BUY", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 2, "last": null, "noDay": true, "holds": true, "check": null},
-        {"code": "EARLY", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 2, "late": 2, "missing": 0, "last": "2026-12-06", "noDay": false, "holds": true, "check": null},
+        {"code": "GONE", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 2, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+        {"code": "BUY", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 2, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+        {"code": "EARLY", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 2, "late": 2, "missing": 0, "last": "2026-12-06", "noDay": false, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -869,7 +899,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 44, "ref": "P/MO/00037", "start": "2026-12-02", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-37", "status": "late", "unconfirmed": false, "why": "", "ready": "2026-12-03", "lateDays": 1, "alone": "supplier:Hexley Gauges"},
+      "order": {"n": 44, "ref": "P/MO/00037", "start": "2026-12-02", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-37", "status": "late", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-03", "lateDays": 1, "alone": "supplier:Hexley Gauges"},
       "todo": [
         {
           "key": "supplier:Hexley Gauges",
@@ -889,7 +919,7 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "CAME", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 2, "late": 2, "missing": 0, "last": "2026-12-03", "noDay": false, "holds": true, "check": null},
+        {"code": "CAME", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 2, "late": 2, "missing": 0, "last": "2026-12-03", "noDay": false, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -898,7 +928,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 7, "ref": "P/MO/00005", "start": "2026-12-04", "passed": null, "old": false, "product": "[NO-G] Without a group", "sec": "", "secFrom": "unassigned", "group": "", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-5", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 7, "ref": "P/MO/00005", "start": "2026-12-04", "passed": null, "old": false, "product": "[NO-G] Without a group", "sec": "", "secFrom": "unassigned", "group": "", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-5", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "supplier:Dune Wire Works",
@@ -934,8 +964,8 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "OVER", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 0, "overdue": 3, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "check": null},
-        {"code": "SOON", "name": "Test wire", "uom": "KG", "via": "", "need": 8, "stock": 0, "overdue": 0, "dated": 8, "late": 8, "missing": 0, "last": "2026-12-10", "noDay": false, "holds": true, "check": null},
+        {"code": "OVER", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 0, "overdue": 3, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+        {"code": "SOON", "name": "Test wire", "uom": "KG", "via": "", "need": 8, "stock": 0, "overdue": 0, "dated": 8, "late": 8, "missing": 0, "last": "2026-12-10", "noDay": false, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -944,7 +974,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 29, "ref": "P/MO/00025", "start": "2026-12-05", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-25", "status": "late", "unconfirmed": false, "why": "", "ready": "2026-12-09", "lateDays": 4, "alone": ""},
+      "order": {"n": 29, "ref": "P/MO/00025", "start": "2026-12-05", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-25", "status": "late", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-09", "lateDays": 4, "alone": ""},
       "todo": [
         {
           "key": "data:start:P/MO/00026",
@@ -964,7 +994,7 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "LID", "name": "Test wire", "uom": "KG", "via": "P/MO/00026", "need": 5, "stock": 0, "overdue": 0, "dated": 5, "late": 0, "missing": 0, "last": "2026-12-09", "noDay": false, "holds": false, "check": null},
+        {"code": "LID", "name": "Test wire", "uom": "KG", "via": "P/MO/00026", "need": 5, "stock": 0, "overdue": 0, "dated": 5, "late": 0, "missing": 0, "last": "2026-12-09", "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [{"n": 30, "ref": "P/MO/00026", "status": "covered"}],
@@ -973,7 +1003,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 34, "ref": "P/MO/00029", "start": "2026-12-09", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-29", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "ready": null, "lateDays": null, "alone": "po:PO-05"},
+      "order": {"n": 34, "ref": "P/MO/00029", "start": "2026-12-09", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-29", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "leftOut": 0, "ready": null, "lateDays": null, "alone": "po:PO-05"},
       "todo": [
         {
           "key": "po:PO-05",
@@ -993,7 +1023,7 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "NOBODY", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 4, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "check": null},
+        {"code": "NOBODY", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 4, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1002,7 +1032,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 35, "ref": "P/MO/00030", "start": "2026-12-09", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-30", "status": "late", "unconfirmed": false, "why": "", "ready": "2027-01-01", "lateDays": 23, "alone": "transfer:IN/9"},
+      "order": {"n": 35, "ref": "P/MO/00030", "start": "2026-12-09", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-30", "status": "late", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2027-01-01", "lateDays": 23, "alone": "transfer:IN/9"},
       "todo": [
         {
           "key": "transfer:IN/9",
@@ -1022,7 +1052,7 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "NO-PO", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 0, "dated": 4, "late": 4, "missing": 0, "last": "2027-01-01", "noDay": false, "holds": true, "check": null},
+        {"code": "NO-PO", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 0, "dated": 4, "late": 4, "missing": 0, "last": "2027-01-01", "noDay": false, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1031,7 +1061,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 28, "ref": "P/MO/00024", "start": "2026-12-10", "passed": null, "old": false, "product": "[FR-2] Leg", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-22", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "ready": null, "lateDays": null, "alone": "supplier:Dune Wire Works"},
+      "order": {"n": 28, "ref": "P/MO/00024", "start": "2026-12-10", "passed": null, "old": false, "product": "[FR-2] Leg", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-22", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "leftOut": 0, "ready": null, "lateDays": null, "alone": "supplier:Dune Wire Works"},
       "todo": [
         {
           "key": "supplier:Dune Wire Works",
@@ -1051,7 +1081,7 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "STEEL", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 0, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "check": null},
+        {"code": "STEEL", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 0, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1060,10 +1090,10 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 30, "ref": "P/MO/00026", "start": "2026-12-10", "passed": null, "old": false, "product": "[FR-3] Lid", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-25", "status": "covered", "unconfirmed": false, "why": "", "ready": "2026-12-09", "lateDays": 0, "alone": ""},
+      "order": {"n": 30, "ref": "P/MO/00026", "start": "2026-12-10", "passed": null, "old": false, "product": "[FR-3] Lid", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-25", "status": "covered", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-09", "lateDays": 0, "alone": ""},
       "todo": [],
       "lines": [
-        {"code": "LID", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 0, "overdue": 0, "dated": 5, "late": 0, "missing": 0, "last": "2026-12-09", "noDay": false, "holds": false, "check": null},
+        {"code": "LID", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 0, "overdue": 0, "dated": 5, "late": 0, "missing": 0, "last": "2026-12-09", "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1072,7 +1102,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 40, "ref": "P/MO/00034", "start": "2026-12-10", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-34", "status": "data", "unconfirmed": false, "why": "line_unread", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 40, "ref": "P/MO/00034", "start": "2026-12-10", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-34", "status": "data", "unconfirmed": false, "why": "line_unread", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:line_unread:P/MO/00034",
@@ -1122,9 +1152,10 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "no_quantity", "file": "orders", "row": 41, "ref": "P/MO/00034", "deliveries": null, "stockReport": null, "next": "A component of P/MO/00034 lacks its quantity. Fill in what is missing in Odoo, then upload the files again."},
         },
-        {"code": "HOLD", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 0, "dated": 4, "late": 4, "missing": 0, "last": "2026-12-21", "noDay": false, "holds": true, "check": null},
+        {"code": "HOLD", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 0, "dated": 4, "late": 4, "missing": 0, "last": "2026-12-21", "noDay": false, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1133,7 +1164,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 6, "ref": "P/MO/00004", "start": "2026-12-12", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-4", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "ready": null, "lateDays": null, "alone": "supplier:Hexley Gauges"},
+      "order": {"n": 6, "ref": "P/MO/00004", "start": "2026-12-12", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-4", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "leftOut": 0, "ready": null, "lateDays": null, "alone": "supplier:Hexley Gauges"},
       "todo": [
         {
           "key": "supplier:Hexley Gauges",
@@ -1153,7 +1184,7 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "OLD", "name": "Test wire", "uom": "KG", "via": "", "need": 6, "stock": 0, "overdue": 6, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "check": null},
+        {"code": "OLD", "name": "Test wire", "uom": "KG", "via": "", "need": 6, "stock": 0, "overdue": 6, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1162,7 +1193,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 27, "ref": "P/MO/00023", "start": "2026-12-14", "passed": null, "old": false, "product": "[FR-1] Frame", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-22", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "ready": null, "lateDays": null, "alone": "supplier:Dune Wire Works"},
+      "order": {"n": 27, "ref": "P/MO/00023", "start": "2026-12-14", "passed": null, "old": false, "product": "[FR-1] Frame", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-22", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "leftOut": 0, "ready": null, "lateDays": null, "alone": "supplier:Dune Wire Works"},
       "todo": [
         {
           "key": "supplier:Dune Wire Works",
@@ -1182,7 +1213,7 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "STEEL", "name": "Test wire", "uom": "KG", "via": "P/MO/00024", "need": 5, "stock": 0, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "check": null},
+        {"code": "STEEL", "name": "Test wire", "uom": "KG", "via": "P/MO/00024", "need": 5, "stock": 0, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [{"n": 28, "ref": "P/MO/00024", "status": "data"}],
@@ -1191,7 +1222,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 26, "ref": "P/MO/00022", "start": "2026-12-18", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-22", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "ready": null, "lateDays": null, "alone": "supplier:Dune Wire Works"},
+      "order": {"n": 26, "ref": "P/MO/00022", "start": "2026-12-18", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-22", "status": "data", "unconfirmed": true, "why": "date_unconfirmed", "leftOut": 0, "ready": null, "lateDays": null, "alone": "supplier:Dune Wire Works"},
       "todo": [
         {
           "key": "supplier:Dune Wire Works",
@@ -1211,7 +1242,7 @@ export const answers = {
         },
       ],
       "lines": [
-        {"code": "STEEL", "name": "Test wire", "uom": "KG", "via": "P/MO/00024", "need": 5, "stock": 0, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "check": null},
+        {"code": "STEEL", "name": "Test wire", "uom": "KG", "via": "P/MO/00024", "need": 5, "stock": 0, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [{"n": 27, "ref": "P/MO/00023", "status": "data"}, {"n": 28, "ref": "P/MO/00024", "status": "data"}],
@@ -1220,7 +1251,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 42, "ref": "P/MO/00035", "start": "2026-12-19", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-35", "status": "data", "unconfirmed": false, "why": "no_start", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 42, "ref": "P/MO/00035", "start": "2026-12-19", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-35", "status": "data", "unconfirmed": false, "why": "no_start", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:no_start:P/MO/00036",
@@ -1247,14 +1278,14 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 4, "ref": "P/MO/00003", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-3", "status": "short", "unconfirmed": false, "why": "uncovered", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 4, "ref": "P/MO/00003", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-3", "status": "short", "unconfirmed": false, "why": "uncovered", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {"key": "buy:HELD|KG", "kind": "buy", "material": "HELD", "name": "Test wire", "qty": 9, "uom": "KG", "held": 7, "by": "2026-12-19", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
         {"key": "buy:BUY|KG", "kind": "buy", "material": "BUY", "name": "Test wire", "qty": 4, "uom": "KG", "held": 0, "by": "2026-12-19", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
       ],
       "lines": [
-        {"code": "HELD", "name": "Test wire", "uom": "KG", "via": "", "need": 9, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 9, "last": null, "noDay": true, "holds": true, "check": null},
-        {"code": "BUY", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 4, "last": null, "noDay": true, "holds": true, "check": null},
+        {"code": "HELD", "name": "Test wire", "uom": "KG", "via": "", "need": 9, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 9, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+        {"code": "BUY", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 4, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1263,10 +1294,10 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 9, "ref": "P/MO/00006", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": null, "uom": "PC", "state": "Confirmed", "soLine": "S-6", "status": "covered", "unconfirmed": false, "why": "", "ready": "2026-12-11", "lateDays": 0, "alone": ""},
+      "order": {"n": 9, "ref": "P/MO/00006", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": null, "uom": "PC", "state": "Confirmed", "soLine": "S-6", "status": "covered", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-11", "lateDays": 0, "alone": ""},
       "todo": [],
       "lines": [
-        {"code": "WAY", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 0, "overdue": 0, "dated": 5, "late": 0, "missing": 0, "last": "2026-12-11", "noDay": false, "holds": false, "check": null},
+        {"code": "WAY", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 0, "overdue": 0, "dated": 5, "late": 0, "missing": 0, "last": "2026-12-11", "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1275,7 +1306,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 10, "ref": "P/MO/00007", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-7", "status": "none", "unconfirmed": false, "why": "no_material", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 10, "ref": "P/MO/00007", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-7", "status": "none", "unconfirmed": false, "why": "no_material", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [],
       "lines": [],
       "noStart": [],
@@ -1285,10 +1316,10 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 11, "ref": "P/MO/00008", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-8", "status": "none", "unconfirmed": false, "why": "zero", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 11, "ref": "P/MO/00008", "start": "2026-12-20", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-8", "status": "none", "unconfirmed": false, "why": "zero", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [],
       "lines": [
-        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 0, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "check": null},
+        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 0, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1297,7 +1328,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 13, "ref": "P/MO/00010", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-10", "status": "data", "unconfirmed": false, "why": "no_components", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 13, "ref": "P/MO/00010", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-10", "status": "data", "unconfirmed": false, "why": "no_components", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:no_components:P/MO/00010",
@@ -1324,7 +1355,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 14, "ref": "P/MO/00011", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-11", "status": "data", "unconfirmed": false, "why": "line_unread", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 14, "ref": "P/MO/00011", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-11", "status": "data", "unconfirmed": false, "why": "line_unread", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:line_unread:P/MO/00011",
@@ -1358,6 +1389,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "no_quantity", "file": "orders", "row": 14, "ref": "P/MO/00011", "deliveries": null, "stockReport": null, "next": "A component of P/MO/00011 lacks its quantity. Fill in what is missing in Odoo, then upload the files again."},
         },
       ],
@@ -1368,7 +1400,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 15, "ref": "P/MO/00012", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-12", "status": "data", "unconfirmed": false, "why": "line_unread", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 15, "ref": "P/MO/00012", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-12", "status": "data", "unconfirmed": false, "why": "line_unread", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:line_unread:P/MO/00012",
@@ -1402,6 +1434,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "no_code", "file": "orders", "row": 15, "ref": "P/MO/00012", "deliveries": null, "stockReport": null, "next": "A component of P/MO/00012 lacks its code. Fill in what is missing in Odoo, then upload the files again."},
         },
       ],
@@ -1412,7 +1445,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 16, "ref": "P/MO/00013", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-13", "status": "data", "unconfirmed": false, "why": "line_unread", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 16, "ref": "P/MO/00013", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-13", "status": "data", "unconfirmed": false, "why": "line_unread", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:line_unread:P/MO/00013",
@@ -1446,6 +1479,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "no_unit", "file": "orders", "row": 16, "ref": "P/MO/00013", "deliveries": null, "stockReport": null, "next": "A component of P/MO/00013 lacks its unit. Fill in what is missing in Odoo, then upload the files again."},
         },
       ],
@@ -1456,7 +1490,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 17, "ref": "P/MO/00014", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-14", "status": "data", "unconfirmed": false, "why": "line_unread", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 17, "ref": "P/MO/00014", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-14", "status": "data", "unconfirmed": false, "why": "line_unread", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:line_unread:P/MO/00014",
@@ -1490,6 +1524,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "no_category", "file": "orders", "row": 17, "ref": "P/MO/00014", "deliveries": null, "stockReport": null, "next": "A component of P/MO/00014 lacks its category. Fill in what is missing in Odoo, then upload the files again."},
         },
       ],
@@ -1500,7 +1535,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 18, "ref": "P/MO/00015", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-15", "status": "data", "unconfirmed": false, "why": "incoming_differs", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 18, "ref": "P/MO/00015", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-15", "status": "data", "unconfirmed": false, "why": "incoming_differs", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:incoming_differs:DIFFER|KG",
@@ -1534,6 +1569,7 @@ export const answers = {
           "last": "2027-01-01",
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "incoming_differs", "file": "stock", "row": 16, "ref": "", "deliveries": 5, "stockReport": 3, "next": "See in Odoo which of the two quantities is right and correct the other, then upload the files again."},
         },
       ],
@@ -1544,7 +1580,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 19, "ref": "P/MO/00016", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-16", "status": "data", "unconfirmed": false, "why": "no_stock", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 19, "ref": "P/MO/00016", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-16", "status": "data", "unconfirmed": false, "why": "no_stock", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:no_stock:ABSENT|KG",
@@ -1578,6 +1614,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "no_stock", "file": "stock", "row": null, "ref": "", "deliveries": null, "stockReport": null, "next": "It is not in the stock file. See in Odoo why the export leaves it out, then upload the files again."},
         },
       ],
@@ -1588,7 +1625,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 20, "ref": "P/MO/00017", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-17", "status": "data", "unconfirmed": false, "why": "unit", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 20, "ref": "P/MO/00017", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-17", "status": "data", "unconfirmed": false, "why": "unit", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:unit:RM-01|M",
@@ -1622,6 +1659,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "unit", "file": "stock", "row": 2, "ref": "", "deliveries": null, "stockReport": null, "next": "The orders ask for it in M, the stock counts it in another unit, and Nexus converts nothing. Give both one unit in Odoo, then upload the files again."},
         },
       ],
@@ -1632,7 +1670,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 21, "ref": "P/MO/00018", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-18", "status": "data", "unconfirmed": false, "why": "stock_value", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 21, "ref": "P/MO/00018", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-18", "status": "data", "unconfirmed": false, "why": "stock_value", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:stock_value:NO-QTY|KG",
@@ -1666,6 +1704,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "stock_value", "file": "stock", "row": 5, "ref": "", "deliveries": null, "stockReport": null, "next": "Its line in the file has no quantity or no unit. Fill them in in Odoo, then upload the files again."},
         },
       ],
@@ -1676,7 +1715,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 22, "ref": "P/MO/00019", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-19", "status": "data", "unconfirmed": false, "why": "stock_value", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 22, "ref": "P/MO/00019", "start": "2026-12-22", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-19", "status": "data", "unconfirmed": false, "why": "stock_value", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:stock_value:NO-HOLD|KG",
@@ -1710,6 +1749,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "stock_value", "file": "hold", "row": 4, "ref": "", "deliveries": null, "stockReport": null, "next": "Its line in the file has no quantity or no unit. Fill them in in Odoo, then upload the files again."},
         },
       ],
@@ -1720,7 +1760,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 23, "ref": "P/MO/00020", "start": "2026-12-23", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-20", "status": "data", "unconfirmed": false, "why": "same_rank", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 23, "ref": "P/MO/00020", "start": "2026-12-23", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-20", "status": "data", "unconfirmed": false, "why": "same_rank", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:same_rank:TWIN|KG",
@@ -1754,6 +1794,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "same_rank", "file": "orders", "row": 24, "ref": "P/PCON/00020", "deliveries": null, "stockReport": null, "next": "P/PCON/00020 has the same number and day as P/MO/00020. Give one of the two another start day in Odoo, then upload the files again."},
         },
       ],
@@ -1764,7 +1805,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 24, "ref": "P/PCON/00020", "start": "2026-12-23", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-20", "status": "data", "unconfirmed": false, "why": "same_rank", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 24, "ref": "P/PCON/00020", "start": "2026-12-23", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-20", "status": "data", "unconfirmed": false, "why": "same_rank", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:same_rank:TWIN|KG",
@@ -1798,6 +1839,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "same_rank", "file": "orders", "row": 24, "ref": "P/PCON/00020", "deliveries": null, "stockReport": null, "next": "P/PCON/00020 has the same number and day as P/MO/00020. Give one of the two another start day in Odoo, then upload the files again."},
         },
       ],
@@ -1808,7 +1850,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 25, "ref": "P/MO/first", "start": "2026-12-24", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-21", "status": "data", "unconfirmed": false, "why": "no_rank", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 25, "ref": "P/MO/first", "start": "2026-12-24", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-21", "status": "data", "unconfirmed": false, "why": "no_rank", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:no_rank:UNRANKED|KG",
@@ -1842,6 +1884,7 @@ export const answers = {
           "last": null,
           "noDay": true,
           "holds": true,
+          "excluded": false,
           "check": {"cause": "no_rank", "file": "orders", "row": 25, "ref": "P/MO/first", "deliveries": null, "stockReport": null, "next": "P/MO/first has no number at its end, so its turn is not known. Correct its reference in Odoo, then upload the files again."},
         },
       ],
@@ -1852,10 +1895,10 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 31, "ref": "P/MO/00027", "start": "2026-12-26", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "ready": "2026-12-01", "lateDays": 0, "alone": ""},
+      "order": {"n": 31, "ref": "P/MO/00027", "start": "2026-12-26", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": ""},
       "todo": [],
       "lines": [
-        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 1, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "check": null},
+        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 1, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1864,10 +1907,10 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 32, "ref": "P/MO/00028", "start": "2026-12-26", "passed": null, "old": false, "product": "[FG-Y] Another", "sec": "TEST-02", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "ready": "2026-12-01", "lateDays": 0, "alone": ""},
+      "order": {"n": 32, "ref": "P/MO/00028", "start": "2026-12-26", "passed": null, "old": false, "product": "[FG-Y] Another", "sec": "TEST-02", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": ""},
       "todo": [],
       "lines": [
-        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 1, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "check": null},
+        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 1, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1876,10 +1919,10 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 33, "ref": "P/MO/00032", "start": "2026-12-27", "passed": null, "old": false, "product": "[SF-1] Core", "sec": "", "secFrom": "ambiguous", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "ready": "2026-12-01", "lateDays": 0, "alone": ""},
+      "order": {"n": 33, "ref": "P/MO/00032", "start": "2026-12-27", "passed": null, "old": false, "product": "[SF-1] Core", "sec": "", "secFrom": "ambiguous", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-2X", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": ""},
       "todo": [],
       "lines": [
-        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 1, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "check": null},
+        {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 1, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
       ],
       "noStart": [],
       "parts": [],
@@ -1888,7 +1931,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 12, "ref": "P/MO/00009", "start": null, "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-9", "status": "data", "unconfirmed": false, "why": "no_start", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 12, "ref": "P/MO/00009", "start": null, "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-9", "status": "data", "unconfirmed": false, "why": "no_start", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:no_start:P/MO/00009",
@@ -1915,7 +1958,7 @@ export const answers = {
       "revision": 1,
     },
     {
-      "order": {"n": 43, "ref": "P/MO/00036", "start": null, "passed": null, "old": false, "product": "[FR-5] Leg", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-35", "status": "data", "unconfirmed": false, "why": "no_start", "ready": null, "lateDays": null, "alone": ""},
+      "order": {"n": 43, "ref": "P/MO/00036", "start": null, "passed": null, "old": false, "product": "[FR-5] Leg", "sec": "TEST-01", "secFrom": "sales_line", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-35", "status": "data", "unconfirmed": false, "why": "no_start", "leftOut": 0, "ready": null, "lateDays": null, "alone": ""},
       "todo": [
         {
           "key": "data:no_start:P/MO/00036",
@@ -2198,8 +2241,8 @@ export const answers = {
     "supplier:Juniper Pallets": {
       "message": "Dear Juniper Pallets,\n\nPlease give us a new delivery date for:\n- PO-06: IDLE, Test wire, 3 KG, was due 1 Nov 2026\n- PO-06: NO-HOLD, Test wire, 3 KG, was due 2 Nov 2026\n\nThank you.",
       "deliveries": [
-        {"transfer": "IN/10", "po": "PO-06", "row": 15, "material": "IDLE", "name": "Test wire", "uom": "KG", "open": 3, "needed": 0, "due": "2026-11-01", "days": 30, "usable": null, "target": null, "daysEarlier": null, "kind": "date", "passed": false, "check": null, "serves": []},
-        {"transfer": "IN/11", "po": "PO-06", "row": 14, "material": "NO-HOLD", "name": "Test wire", "uom": "KG", "open": 3, "needed": null, "due": "2026-11-02", "days": 29, "usable": null, "target": null, "daysEarlier": null, "kind": "date", "passed": false, "check": null, "serves": []},
+        {"transfer": "IN/10", "po": "PO-06", "row": 15, "material": "IDLE", "name": "Test wire", "uom": "KG", "open": 3, "needed": 0, "due": "2026-11-01", "days": 30, "usable": null, "target": null, "daysEarlier": null, "kind": "date", "excluded": false, "passed": false, "check": null, "serves": []},
+        {"transfer": "IN/11", "po": "PO-06", "row": 14, "material": "NO-HOLD", "name": "Test wire", "uom": "KG", "open": 3, "needed": null, "due": "2026-11-02", "days": 29, "usable": null, "target": null, "daysEarlier": null, "kind": "date", "excluded": false, "passed": false, "check": null, "serves": []},
       ],
       "orders": [],
     },
@@ -2221,6 +2264,7 @@ export const answers = {
           "target": "2026-12-09",
           "daysEarlier": null,
           "kind": "date",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00024", "qty": 5, "waits": true}],
@@ -2240,6 +2284,7 @@ export const answers = {
           "target": "2026-12-03",
           "daysEarlier": null,
           "kind": "date",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00005", "qty": 3, "waits": true}],
@@ -2259,6 +2304,7 @@ export const answers = {
           "target": null,
           "daysEarlier": null,
           "kind": "other",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00006", "qty": 5, "waits": false}],
@@ -2289,6 +2335,7 @@ export const answers = {
           "target": null,
           "daysEarlier": null,
           "kind": "still",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00033", "qty": 2, "waits": true}],
@@ -2308,6 +2355,7 @@ export const answers = {
           "target": null,
           "daysEarlier": null,
           "kind": "earlier",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00033", "qty": 2, "waits": true}],
@@ -2327,6 +2375,7 @@ export const answers = {
           "target": "2026-12-09",
           "daysEarlier": 11,
           "kind": "earlier",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00034", "qty": 4, "waits": true}],
@@ -2346,6 +2395,7 @@ export const answers = {
           "target": null,
           "daysEarlier": null,
           "kind": "other",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00026", "qty": 5, "waits": false}],
@@ -2365,6 +2415,7 @@ export const answers = {
           "target": null,
           "daysEarlier": null,
           "kind": "other",
+          "excluded": false,
           "passed": false,
           "check": {"deliveries": 5, "stockReport": 3},
           "serves": [{"ref": "P/MO/00015", "qty": 5, "waits": false}],
@@ -2393,6 +2444,7 @@ export const answers = {
           "target": "2026-12-11",
           "daysEarlier": null,
           "kind": "still",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00004", "qty": 6, "waits": true}],
@@ -2412,6 +2464,7 @@ export const answers = {
           "target": null,
           "daysEarlier": null,
           "kind": "earlier",
+          "excluded": false,
           "passed": true,
           "check": null,
           "serves": [{"ref": "P/MO/00037", "qty": 2, "waits": true}],
@@ -2431,6 +2484,7 @@ export const answers = {
           "target": "2026-12-03",
           "daysEarlier": 6,
           "kind": "earlier",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00005", "qty": 8, "waits": true}],
@@ -2460,6 +2514,7 @@ export const answers = {
           "target": "2026-12-08",
           "daysEarlier": null,
           "kind": "date",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00029", "qty": 4, "waits": true}],
@@ -2485,6 +2540,7 @@ export const answers = {
           "target": "2026-12-08",
           "daysEarlier": 17,
           "kind": "earlier",
+          "excluded": false,
           "passed": false,
           "check": null,
           "serves": [{"ref": "P/MO/00030", "qty": 4, "waits": true}],

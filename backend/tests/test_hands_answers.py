@@ -195,7 +195,7 @@ def test_t065_c35_the_orders_that_could_start_are_named():
     c = open_plan(**blocked())
     d = letting(c)
     assert set(d) == {"revision", "order", "holds", "starts", "others", "takes"}
-    assert d["holds"] == [{"code": "RM-01", "uom": "KG", "name": "Test wire", "qty": 10}]
+    assert d["holds"] == [{"code": "RM-01", "uom": "KG", "name": "Test wire", "qty": 10, "excluded": False}]
     assert [states(x) for x in d["starts"]] == [("P/MO/2", "short", "ready")]
     assert states(d["order"]) == ("P/MO/1", "short", "short") and d["others"] == []
     assert lacks(d["order"]["after"]) == {"RM-01": 10, "ST": 5}

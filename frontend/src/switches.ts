@@ -20,6 +20,8 @@ const RELEASED = {
   hands: true,
   /** Ctrl and K finds orders, suppliers and materials that nobody asks for. */
   find: true,
+  /** Settings, with the list of excluded materials. */
+  settings: true,
 };
 export type Switch = keyof typeof RELEASED;
 

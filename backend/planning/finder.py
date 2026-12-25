@@ -148,7 +148,7 @@ def _deliveries(batch: Batch, fits: Callable[..., bool], first: First) -> dict[s
 
 def _asked(batch: Batch, keys: set[str]) -> dict[str, int]:
     """By supplier: the shortest period in which Procurement asks something of them. A late delivery is in every one."""
-    late = Receipt.objects.filter(batch=batch, overdue=True).only("po", "supplier", "ref")
+    late = Receipt.objects.filter(batch=batch, overdue=True, excluded=False).only("po", "supplier", "ref")
     out = {key: 1 for r in late if (key := supplier_key(r)) in keys}
     waits = Wait.objects.filter(batch=batch, key__in=keys - out.keys(), receipt_n__isnull=False)
     waits = list(waits.values_list("key", "order_n").distinct())

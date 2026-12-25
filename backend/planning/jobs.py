@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import DatabaseError, connection, transaction
-from django.db.models import Case, When
+from django.db.models import Case, F, When
 from django.utils import timezone
 
 from engine import workbooks
@@ -62,18 +64,53 @@ def work_out(batch: Batch) -> None:
             bulk.count(BATCH_TABLES)
 
 
+@dataclass(slots=True, frozen=True)
+class Worked:
+    """What the files of a plan give, and what beside them it was worked out with."""
+
+    read: workbooks.Batch
+    plan: Plan
+    exclusions: int  # the state of the list of excluded materials
+    excluded: frozenset[steps.Material]
+
+
+def _written(
+    batch: Batch,
+    files: list[SourceFile],
+    kept: SourceFile | None,
+    write: Callable[[Site, Worked], bool],
+    *,
+    whole: bool = True,
+) -> bool:
+    """The one road of every plan that is worked out, new or again (D021): reads its files and the list of excluded
+    materials, works out, and writes with `Site` locked, all in one transaction. What `write` puts into the rows is
+    kept together with the state of the list, and under a new number (`Batch.written`).
+
+    False, and nothing is written: the list changed since it was read, or `write` said so. It has to begin again.
+    """
+    exclusions, excluded = steps.excluded()
+    read, result = _from_files(batch, files, kept, excluded, whole=whole)
+    with transaction.atomic():
+        # Nobody changes the plan or the list while this is written.
+        site = Site.objects.select_for_update().get(pk=1)
+        if site.exclusions != exclusions or not write(site, Worked(read, result, exclusions, excluded)):
+            return False
+        Batch.objects.filter(pk=batch.pk).update(written=F("written") + 1, judged=exclusions)
+    return True
+
+
 def _work_out(batch: Batch) -> bool:
-    """False: the plan in use changed meanwhile, so nothing was written and it waits again."""
+    """False: the plan in use or the list of excluded materials changed meanwhile, so nothing was written and it waits
+    again."""
     site = Site.objects.select_related("active").get(pk=1)
     active = site.active
     files = list(batch.files.filter(kept=False))
     kept = active and active.files.filter(role=REFERENCE).first()
-    read, result = _from_files(batch, files, kept)
-    with transaction.atomic():
-        # Nobody changes the plan while this is written. Who did so since the start: it is compared with theirs.
-        if Site.objects.select_for_update().get(pk=1).revision != site.revision:
-            Batch.objects.filter(pk=batch.pk).update(state=Batch.State.WAITING, tries=0)
-            return False
+
+    def write(now: Site, worked: Worked) -> bool:
+        if now.revision != site.revision:
+            return False  # it is compared with the plan of whoever changed it since the start
+        read, result = worked.read, worked.plan
         by_digest = {f.digest: f for f in files}
         batch.files.filter(kept=True).delete()
         for s in read.sources:
@@ -84,25 +121,37 @@ def _work_out(batch: Batch) -> bool:
                 SourceFile.objects.create(
                     batch=batch, role=s.role, name=s.name, digest=s.digest, rows=s.rows, data=s.data, kept=True
                 )
-        store.save(batch, result, read.inputs.stock)
-        batch.summary = store.summarise(result, active)
+        store.save(batch, result, read.inputs.stock, worked.excluded)
+        batch.summary = store.summarise(result, active, worked.excluded)
         batch.state, batch.ready_at, batch.problems = Batch.State.READY, timezone.now(), []
         batch.compared_with, batch.rules = site.revision, steps.RULES
         batch.save(update_fields=["summary", "state", "ready_at", "problems", "compared_with", "rules"])
-    return True
+        return True
+
+    if _written(batch, files, kept, write):
+        return True
+    Batch.objects.filter(pk=batch.pk).update(state=Batch.State.WAITING, tries=0)
+    return False
 
 
 def _from_files(
-    batch: Batch, files: list[SourceFile], kept: SourceFile | None, *, whole: bool = True
+    batch: Batch,
+    files: list[SourceFile],
+    kept: SourceFile | None,
+    excluded: frozenset[steps.Material],
+    *,
+    whole: bool = True,
 ) -> tuple[workbooks.Batch, Plan]:
-    """The one road from files to figures. `kept`: the classification of the plan before; `whole` as in `read_batch`."""
+    """From files to figures. `kept`: the classification of the plan before; `whole` as in `read_batch`."""
     reference = Upload(kept.name, bytes(kept.data)) if kept else None
     read = read_batch([Upload(f.name, bytes(f.data)) for f in files], batch.cutoff, reference, whole=whole)
+    read.inputs.excluded = excluded
     return read, plan(read.inputs)
 
 
 def fill_steps() -> bool:
-    """Works out the steps of one published plan that has none, the one in use first (D014). True when there was one.
+    """Works out the steps of one published plan that has none, or judges one again after the list of excluded materials
+    changed (D018), the one in use first (D014). True when there was one.
 
     No figure changes, nor the revision: nobody is told that the plan changed, and a preview can still be published.
     One worker at a time, or two would count each other's work as a try that failed.
@@ -138,21 +187,32 @@ def _fill_steps() -> bool:
     log.info("working out the steps of plan %s", batch.pk)
     try:
         with transaction.atomic():
-            # Held until the end: `clean_up` leaves it. Publishing and going back do
-            # not wait for it, they only point to a plan.
+            # Held until the end: `clean_up` leaves it. Publishing and going back wait
+            # only while it is written, a moment, and not while it is worked out.
             batch = steps.behind().select_for_update(skip_locked=True, no_key=True).filter(pk=batch.pk).first()
             if batch is None:
                 return True
             files = list(batch.files.all())
-            read, result = _from_files(
-                batch, [f for f in files if not f.kept], next((f for f in files if f.kept), None), whole=False
-            )
-            changed = store.add_steps(batch, result, read.inputs.stock)
-            if changed is not None:
-                # Who looks at an old plan later finds why an order in it stands otherwise than when it was published.
-                note("Nexus", "worked_again", str(batch.pk), rules=[batch.rules, steps.RULES], orders=changed)
+            other: list[bool] = []
+
+            def write(_: Site, worked: Worked) -> bool:
+                changed = store.add_steps(batch, worked.plan, worked.read.inputs.stock, worked.excluded)
+                if changed is None:
+                    other.append(True)
+                    return False
+                _tell(batch, worked, changed)
+                if worked.exclusions != batch.judged:
+                    said = {k: v for k, v in batch.summary.items() if k != "excluded"}
+                    batch.summary = said | store.standing(worked.plan)
                 batch.rules, batch.begun = steps.RULES, 0
-                batch.save(update_fields=["rules", "begun"])
+                batch.save(update_fields=["rules", "begun", "summary"])
+                return True
+
+            sent, kept = [f for f in files if not f.kept], next((f for f in files if f.kept), None)
+            if _written(batch, sent, kept, write, whole=False):
+                return True
+            if not other:  # the list changed while it was judged: it was no try that failed
+                Batch.objects.filter(pk=batch.pk).update(begun=0, judged=max(batch.judged, 0))
                 return True
         return _cannot(batch, "its files give other figures than those that were published")
     except DatabaseError:
@@ -164,10 +224,36 @@ def _fill_steps() -> bool:
         return _cannot(batch, "the calculation stopped")
 
 
+def _tell(batch: Batch, worked: Worked, changed: dict[str, int]) -> None:
+    """Who looks at an old plan later finds why an order in it stands otherwise than when it was published."""
+    if batch.rules != steps.RULES or worked.exclusions == batch.judged:
+        note("Nexus", "worked_again", str(batch.pk), rules=[batch.rules, steps.RULES], orders=changed)
+    if worked.exclusions != batch.judged:
+        note("Nexus", "judged_again", str(batch.pk), exclusions=[batch.judged, worked.exclusions], orders=changed)
+
+
+def compare_again() -> None:
+    """The previews that wait speak of the plan, or of the list of excluded materials, before this change. The caller
+    holds `Site`."""
+    Batch.objects.filter(state=Batch.State.READY).update(state=Batch.State.WAITING, tries=0)
+
+
+def judge_again() -> None:
+    """A plan that could not be judged with the list before is tried with this one. One that is worked on at this
+    moment is not waited for: whoever writes it finds the list changed."""
+    left = Batch.objects.filter(judged=steps.CANNOT).select_for_update(skip_locked=True, no_key=True)
+    Batch.objects.filter(pk__in=list(left.values_list("pk", flat=True))).update(judged=0, begun=0)
+
+
 def _cannot(batch: Batch, why: str) -> bool:
-    """Said on the pages, and not tried again and again."""
-    log.error("plan %s stays without steps: %s", batch.pk, why)
-    Batch.objects.filter(pk=batch.pk).update(rules=steps.CANNOT, begun=0)
+    """Said on the pages, and not tried again and again. A plan whose steps are there keeps them: only its judgement
+    stays that of the list before."""
+    if steps.standing(batch) == "ready":
+        log.error("plan %s stays as it was judged: %s", batch.pk, why)
+        Batch.objects.filter(pk=batch.pk).update(judged=steps.CANNOT, begun=0)
+    else:
+        log.error("plan %s stays without steps: %s", batch.pk, why)
+        Batch.objects.filter(pk=batch.pk).update(rules=steps.CANNOT, begun=0)
     return True
 
 

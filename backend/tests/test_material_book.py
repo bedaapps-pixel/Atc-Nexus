@@ -278,7 +278,14 @@ def test_p17_what_is_in_stock_and_nobody_asks_for_is_found_apart_from_every_tota
     )
     every = get(c, "materials/idle")
     assert (every["total"], [x["code"] for x in every["rows"]]) == (3, ["BUSH-1", "COP-40%", "COP-400"])
-    assert every["rows"][0] == {"code": "BUSH-1", "uom": "KG", "name": "Name of BUSH-1", "onHand": -3, "held": 0}
+    assert every["rows"][0] == {
+        "code": "BUSH-1",
+        "uom": "KG",
+        "name": "Name of BUSH-1",
+        "onHand": -3,
+        "held": 0,
+        "excluded": False,
+    }
     found = lambda q: [x["code"] for x in get(c, "materials/idle", q=q)["rows"]]  # noqa: E731
     assert found("40%") == ["COP-40%"] and found(" name  cop ") == ["COP-40%", "COP-400"] == found("cop-")
     assert found("RM-01") == [] == found("none")  # somebody asks for it

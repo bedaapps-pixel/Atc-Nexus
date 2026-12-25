@@ -1,0 +1,273 @@
+import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, SearchInput, Section, Select, SidePanel, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
+import { DataPage } from "hadi-ui/templates";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { to } from "../addresses";
+import type { ApiError } from "../api/call";
+import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key } from "../api/excluded";
+import { keyOf } from "../api/materials";
+import { useAct, useAnswer, useList, useView } from "../hooks";
+import { Bar, List, To, Top, Views, useExcel, type PageProps } from "../parts";
+import { wordsOf } from "../search";
+import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
+import { BACK, EXCLUDED_ROWS, FORM, LIST, named } from "../words/settings";
+
+/** `open` in the address: the form that excludes materials. */
+const ADD = "add";
+
+/** What holds for everybody who uses Nexus. Its first view is the list of excluded materials (T084; R042 to R044). */
+export function SettingsView({ plan, active, user, onStop, onChange }: PageProps) {
+  const { format } = useHadi();
+  const view = useView();
+  const toast = useToast();
+  const excel = useExcel(onStop);
+  const phone = useMedia("(max-width: 640px)");
+  const [confirm, dialog] = useConfirm();
+  const text = view.get("q");
+  const table = useList("excluded", plan.revision);
+  const answer = useAnswer(String(plan.revision), list, onStop);
+  /** The list that a change of this window answered with, or a refusal: newer than what was read before it. */
+  const [told, setTold] = useState<ExcludedList | null>(null);
+  const data = told && !(answer.data && answer.data.version >= told.version) ? told : answer.data;
+  const { busy, fault, act } = useAct((e) => {
+    setTold((before) => listThere(e) ?? before);
+    onStop(e);
+  });
+
+  const all = useMemo(() => data?.rows ?? [], [data]);
+  const rows = useMemo(() => {
+    const fits = wordsOf(text);
+    return all.filter((r) => fits(r.code, r.name, r.why, r.by));
+  }, [all, text]);
+
+  const changed = (next: ExcludedList, said: string) => {
+    setTold(next);
+    toast(said);
+    onChange(); // the plan is judged again, and the frame waits for it
+  };
+  const back = async (of: ExcludedRow[], clear?: () => void) => {
+    const what = of.length === 1 ? of[0]!.code : format.count(of.length, MATERIALS);
+    const orders = of.length === 1 && of[0]!.orders ? format.count(of[0]!.orders, ORDERS) : null;
+    if (!(await confirm({ title: BACK.title(what), body: BACK.body(of.length, orders), confirm: BACK.button }))) return;
+    await act(() => countAgain(of, data!.version), (next) => {
+      clear?.();
+      changed(next, BACK.done(what, of.length));
+    });
+  };
+
+  const filters = <SearchInput label="Search the excluded materials" placeholder={LIST.search} value={view.typed} onChange={view.type} />;
+  const adding = user.mayPublish && view.open === ADD;
+  return (
+    <>
+      {dialog}
+      <DataPage
+        title="Settings"
+        strip={
+          <>
+            <Top
+              title="Settings"
+              views={<Views label="What is set here" value="excluded" onChange={() => undefined} tabs={[{ value: "excluded", label: LIST.title, count: data ? data.rows.length : answer.busy ? null : undefined }]} />}
+              filters={filters}
+              on={text ? 1 : 0}
+              plan={plan}
+              active={active}
+              mayPublish={user.mayPublish}
+              excel={{ onWrite: () => excel.write(rows.length, EXCLUDED_ROWS, () => excludedExcel(plan.revision, text)), busy: excel.busy }}
+              fault={fault || excel.fault}
+            />
+            {!!data?.alike.length && (
+              <Notice action={user.mayPublish && !adding && <Button onClick={() => view.show(ADD)}>{LIST.look(data.alike.length)}</Button>}>{LIST.alike(data.alike.length, named(data.alike.map((a) => a.code)))}</Notice>
+            )}
+          </>
+        }
+        table={
+          <div className="nx-cards">
+            <List
+              list={table}
+              answer={{ ...answer, data }}
+              failed="The list of excluded materials could not be read"
+              mayPublish={user.mayPublish}
+              label={LIST.title}
+              toolbar={<>{user.mayPublish && <Button variant="main" onClick={() => view.show(ADD)}>{LIST.add}</Button>}<Bar>{filters}</Bar></>}
+              columns={columnsOf(format, phone, user.mayPublish ? { busy, onBack: (r) => void back([r]) } : undefined)}
+              rows={rows}
+              rowKey={keyOf}
+              noun={MATERIALS}
+              plain={phone}
+              phone="cards"
+              bulk={user.mayPublish && !phone ? (of, clear) => <Button busy={busy} onClick={() => void back(of, clear)}>{BACK.many(format.count(of.length, MATERIALS))}</Button> : undefined}
+              empty={all.length ? <Empty title={LIST.noneFits} action={<Button onClick={() => view.set({ q: null })}>{NO_FILTERS}</Button>} /> : <Empty title={LIST.none}>{LIST.noneMeans}</Empty>}
+              note={LIST.foot}
+            />
+          </div>
+        }
+        panel={
+          adding && data && (
+            <ExcludePanel
+              key={view.get("of")}
+              list={data}
+              pick={view.get("of")}
+              onStop={onStop}
+              onThere={setTold}
+              onDone={changed}
+              // Opened by a link from another page it is no step of its own here.
+              onClose={() => (view.get("of") ? view.set({ open: null, of: null }) : view.close())}
+            />
+          )
+        }
+      />
+    </>
+  );
+}
+
+/** Nothing of it can be filtered from its head, so that Export writes what the page shows. */
+function columnsOf(format: Format, phone: boolean, change?: { busy: boolean; onBack: (r: ExcludedRow) => void }): Column<ExcludedRow>[] {
+  const own = { filterable: false };
+  const { columns: say } = LIST;
+  const link = (r: ExcludedRow) => (r.there === "asked" ? to.material(r) : to.idle(r));
+  return [
+    {
+      id: "code", header: say.code, value: (r) => r.code, width: 150, pinned: true, ...own,
+      cell: (r) => <span className="nx-two"><strong>{r.there === "gone" ? r.code : <To href={link(r)} or={r.code}>{r.code}</To>}</strong><small className="hd-note">{r.uom}</small></span>,
+    },
+    {
+      id: "name", header: say.name, value: (r) => r.name, width: phone ? 200 : 300, ...own,
+      cell: (r) => <span className="nx-two nx-since">{r.name && <span>{r.name}</span>}{LIST.there[r.there] && <small className="hd-note">{LIST.there[r.there]}</small>}</span>,
+    },
+    { id: "why", header: say.why, value: (r) => r.why, cell: (r) => <span className="nx-since">{r.why}</span>, width: 240, ...own },
+    { id: "since", header: say.since, kind: "date", value: (r) => r.at, cell: (r) => <span className="nx-two"><span className="nx-day">{format.date(r.at)}</span><small className="hd-note">{r.by}</small></span>, width: 130, ...own },
+    { id: "orders", header: say.orders, kind: "number", value: (r) => r.orders, cell: (r) => (r.orders === null ? LIST.notKnown : format.number(r.orders)), width: 150, ...own },
+    ...(change
+      ? [{ id: "back", header: "", value: () => "", cell: (r: ExcludedRow) => <Button aria-label={`${BACK.button}: ${r.code}`} disabled={change.busy} onClick={() => change.onBack(r)}>{BACK.button}</Button>, width: 150, sortable: false, ...own }]
+      : []),
+  ];
+}
+
+// ------------------------------------------------------------------ adding to it
+
+/** Typed letters are sent when the next one does not come for so long. */
+const PAUSE = 250;
+type Tick = Key & { name: string; orders?: number | null; excluded?: boolean };
+
+interface PanelProps {
+  list: ExcludedList;
+  /** `code|unit` that a link asked for: it is ticked as soon as it is found. */
+  pick: string;
+  onStop: (e: ApiError) => void;
+  /** The list as it stands there now, after a refusal. */
+  onThere: (next: ExcludedList) => void;
+  onDone: (next: ExcludedList, said: string) => void;
+  onClose: () => void;
+}
+/** Finds materials, and excludes those that are ticked. It says what becomes of the orders before anything is saved. */
+function ExcludePanel({ list: now, pick, onStop, onThere, onDone, onClose }: PanelProps) {
+  const { format } = useHadi();
+  const [text, setText] = useState(pick.split("|")[0]!);
+  const [asked, setAsked] = useState(text);
+  const [category, setCategory] = useState("");
+  const [picked, setPicked] = useState<ReadonlyMap<string, Tick>>(new Map());
+  const [why, setWhy] = useState("");
+  const [missing, setMissing] = useState("");
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(text), PAUSE);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  const there = useMemo(() => new Set(now.rows.map(keyOf)), [now]);
+  const waiting = useRef(pick);
+  const words = asked.trim();
+  const found = useAnswer(words || category ? `${words} ${category}` : null, () => find(words, category).then((answer) => {
+    const wanted = answer.rows.find((r) => keyOf(r) === waiting.current);
+    waiting.current = "";
+    if (wanted) setPicked((before) => new Map(before).set(keyOf(wanted), wanted));
+    return answer;
+  }), onStop);
+  // What somebody else excluded meanwhile is no longer to be chosen.
+  const ticks = useMemo(() => [...picked].filter(([key]) => !there.has(key)), [picked, there]);
+  const chosen = ticks.map(([, t]) => t);
+  const some = chosen.length > 0 && chosen.length <= MOST;
+  const looked = useAnswer(some ? `${now.version} ${ticks.map(([key]) => key).sort().join(" ")}` : null, () => look(chosen), onStop);
+  const { busy, fault, act } = useAct((e) => {
+    const list = listThere(e);
+    if (list) onThere(list);
+    onStop(e);
+  });
+
+  const tick = (of: Tick[], on: boolean) =>
+    setPicked((before) => {
+      const next = new Map(before);
+      for (const m of of) if (on) next.set(keyOf(m), m); else next.delete(keyOf(m));
+      return next;
+    });
+  const rows: Tick[] = words || category ? (found.data?.rows ?? []) : now.alike;
+  const free = rows.filter((r) => !there.has(keyOf(r)));
+  const shown = new Set(rows.map(keyOf));
+  const others = chosen.filter((t) => !shown.has(keyOf(t)));
+  const total = found.data?.total ?? 0;
+  const many = format.count(chosen.length, MATERIALS);
+
+  const save = () => {
+    if (!why.trim()) {
+      setMissing(FORM.whyMissing);
+      box.current?.focus();
+      return;
+    }
+    void act(() => exclude(chosen, why.trim(), now.version), (next) => {
+      onDone(next, FORM.done(chosen.length === 1 ? chosen[0]!.code : many, chosen.length));
+      onClose();
+    });
+  };
+  const listed = (of: Tick[]) => (
+    <ul className="nx-found">
+      {of.map((r) => {
+        const out = there.has(keyOf(r));
+        return (
+          <li key={keyOf(r)}>
+            <Checkbox
+              label={<><b>{r.code}</b> {r.name}, {r.uom}</>}
+              hint={out ? FORM.already : r.orders === undefined ? undefined : FORM.waits(r.orders, format.count(r.orders ?? 0, ORDERS))}
+              disabled={out}
+              checked={!out && picked.has(keyOf(r))}
+              onChange={(e) => tick([r], e.target.checked)}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const answered = () => {
+    if (!words && !category) return now.alike.length ? <Section title={FORM.alike(now.alike.length)} level={3}>{listed(rows)}</Section> : <p className="hd-note">{FORM.begin}</p>;
+    if (found.error && !found.busy && found.error.code !== "stale") return <Failed title="The materials could not be searched" onRetry={found.again}>{found.error.message}</Failed>;
+    if (!found.data) return <Loading rows={3} />;
+    if (!rows.length) return <p>{FORM.nothing}</p>;
+    return (
+      <Section title={FORM.found(format.number(total))} level={3} end={free.length > 1 && <Button onClick={() => tick(free, true)}>{FORM.all(free.length)}</Button>} note={total > rows.length ? FORM.first(format.number(rows.length)) : undefined}>
+        <div aria-busy={found.busy}>{listed(rows)}</div>
+      </Section>
+    );
+  };
+  return (
+    <SidePanel title={LIST.add} sub={FORM.sub} onClose={onClose} panelKey={ADD}>
+      <div className="nx-gap">
+        <Field label={FORM.text}><TextInput value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></Field>
+        <Field label={FORM.category}>
+          <Select value={category} onChange={(e) => setCategory(e.target.value)} options={[{ value: "", label: FORM.every }, ...now.categories.map((c) => ({ value: c, label: c }))]} />
+        </Field>
+        {answered()}
+        {others.length > 0 && <Section title={FORM.others(others.length)} level={3}>{listed(others)}</Section>}
+        <form className="nx-form" onSubmit={(e) => { e.preventDefault(); if (some && !busy) save(); }}>
+          <Field label={FORM.why} error={missing && !why.trim() ? missing : undefined}><TextInput ref={box} value={why} maxLength={WHY_MOST} onChange={(e) => setWhy(e.target.value)} autoComplete="off" /></Field>
+          <Notice>{FORM.only}</Notice>
+          {chosen.length > MOST && <Notice tone="warning">{FORM.tooMany(MOST)}</Notice>}
+          {some && <p role="status">{looked.waits ? FORM.waitsFor[looked.waits] : looked.data && !looked.old ? <Looked n={chosen.length} of={looked.data} /> : looked.busy ? "…" : ""}</p>}
+          {fault && <Notice tone="danger">{fault}</Notice>}
+          <Button variant="main" type="submit" busy={busy} disabled={!some}>{FORM.save(many)}</Button>
+        </form>
+      </div>
+    </SidePanel>
+  );
+}
+function Looked({ n, of: { held, freed, months } }: { n: number; of: { held: number; freed: number; months: number } }) {
+  const { format } = useHadi();
+  return FORM.look(n, held ? `${format.count(held, ORDERS)} ${held === 1 ? "waits" : "wait"}` : null, freed, months);
+}

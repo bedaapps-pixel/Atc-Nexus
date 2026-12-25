@@ -10,7 +10,7 @@ import { inList } from "../quantity";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { shown } from "../table";
-import { DAYS, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
+import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
 import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
@@ -310,7 +310,7 @@ function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] 
     },
     { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 98, ...own },
     { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 112, ...own },
-    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>, width: 168, ...own },
+    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}</span>, width: 168, ...own },
     { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 208, sortable: false, ...own },
     {
       id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 134, ...own,
@@ -359,7 +359,7 @@ function OnPhone({ r, format }: { r: OrderRow; format: Format }) {
       <span className="nx-ends"><span><strong>{r.sec || r.ref}</strong> {r.sec && <span className="hd-muted">{r.ref}</span>}</span> <span>{r.start ? format.date(r.start) : FILTER.noStart}</span></span>{" "}
       <Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{" "}
       {first && <span className="nx-one">{what}</span>}{" "}
-      <span className="hd-note">{first ? `${who}${rest.length ? `, +${rest.length} more` : ""}` : r.why ? NO_DAY(r.why) : wantsReason(r) ? reason : r.product}</span>
+      <span className="hd-note">{first ? `${who}${rest.length ? `, +${rest.length} more` : ""}` : r.why ? NO_DAY(r.why) : wantsReason(r) ? reason : r.product}{r.leftOut > 0 && `, ${EXCLUDED.materials(r.leftOut)}`}</span>
     </span>
   );
 }

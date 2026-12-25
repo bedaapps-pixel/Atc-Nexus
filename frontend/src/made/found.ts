@@ -38,7 +38,10 @@ export const foundAnswers = {
     },
     "idle": {
       "total": 2,
-      "rows": [{"code": "ELSE-12", "uom": "KG", "name": "Test wire", "held": 0, "onHand": 0}, {"code": "IDLE-12", "uom": "KG", "name": "Test wire", "held": 1, "onHand": 3}],
+      "rows": [
+        {"code": "ELSE-12", "uom": "KG", "name": "Test wire", "held": 0, "excluded": false, "onHand": 0},
+        {"code": "IDLE-12", "uom": "KG", "name": "Test wire", "held": 1, "excluded": false, "onHand": 3},
+      ],
     },
   },
   "p/mo/12": {

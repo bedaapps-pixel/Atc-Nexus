@@ -44,6 +44,7 @@ class Finding:
     ref: str = ""
     code: str = ""
     detail: str = ""
+    excluded: bool = False  # it is about an excluded material: it stands there, and nobody has to do anything (R042)
 
 
 @dataclass(slots=True)
@@ -55,6 +56,7 @@ class Component:
     uom: str
     qty: Decimal | None
     bom: str = ""  # the code in the BoM columns: compared, never used
+    excluded: bool = False  # worked out by the calculation: its material raises no alert (R042)
 
 
 @dataclass(slots=True)
@@ -111,6 +113,7 @@ class Receipt:
     counted: bool = False
     why_not: str = ""
     left: Decimal = ZERO
+    excluded: bool = False  # of an excluded material: it is given out as before, and nobody is asked about it (R042)
 
 
 @dataclass(slots=True)
@@ -128,6 +131,7 @@ class Inputs:
     receipts: list[Receipt]
     references: list[Reference] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    excluded: frozenset[tuple[str, str]] = frozenset()  # the excluded materials, each a whole code with its unit (R044)
 
 
 @dataclass(slots=True)
@@ -186,6 +190,7 @@ class Pool:
     needs: list[Need] = field(default_factory=list)
     receipts: list[Receipt] = field(default_factory=list)
     unread: int = 0  # lines of this code whose quantity, unit or Start is missing
+    excluded: bool = False  # given out like every other one; only who judges an order or a purchase passes it by (R042)
 
     @property
     def _own(self) -> Stock | None:
@@ -228,6 +233,7 @@ class OrderResult:
     sec: str = ""
     sec_from: str = "unassigned"  # direct, sales_line, ambiguous, unassigned
     group: str = ""
+    left_out: int = 0  # how many different materials of the order and its parts are excluded (R043)
 
 
 @dataclass(slots=True)

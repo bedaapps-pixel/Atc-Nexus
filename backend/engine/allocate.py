@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import date
 from decimal import Decimal
 
@@ -26,7 +26,7 @@ def plan(inputs: Inputs) -> Plan:
     findings = list(inputs.findings)
     stock = {s.code: s for s in inputs.stock if s.code}
     orders = _open_orders(inputs.orders, findings)
-    pools = _pools(orders, stock, findings)
+    pools = _pools(orders, stock, inputs.excluded, findings)
     _receipts(inputs, pools, stock, findings)
     lines: dict[int, list[Line]] = {}
     for pool in pools.values():
@@ -34,6 +34,7 @@ def plan(inputs: Inputs) -> Plan:
         for need in pool.needs:
             lines.setdefault(need.order.row, []).append((pool, need))
     results = judge(inputs, orders, pools, lines, findings)
+    _mark(inputs, pools, findings)
     return Plan(inputs.cutoff, pools, results, inputs.receipts, findings)
 
 
@@ -44,7 +45,18 @@ def _open_orders(orders: list[Order], findings: list[Finding]) -> list[Order]:
     return [o for o in orders if o.state in OPEN_STATES]
 
 
-def _pools(orders: list[Order], stock: dict[str, Stock], findings: list[Finding]) -> dict[tuple[str, str], Pool]:
+def _mark(inputs: Inputs, pools: dict[tuple[str, str], Pool], findings: list[Finding]) -> None:
+    """What was found about an excluded material. A finding knows the code alone: one that also counts in another unit
+    is not marked."""
+    if inputs.excluded:
+        codes = {code for code, _ in inputs.excluded} - {p.code for p in pools.values() if not p.excluded}
+        for f in findings:
+            f.excluded = f.code in codes
+
+
+def _pools(
+    orders: list[Order], stock: dict[str, Stock], excluded: Collection[tuple[str, str]], findings: list[Finding]
+) -> dict[tuple[str, str], Pool]:
     pools: dict[tuple[str, str], Pool] = {}
     for order in orders:
         if order.start is None:
@@ -62,11 +74,12 @@ def _pools(orders: list[Order], stock: dict[str, Stock], findings: list[Finding]
                 if bad:
                     findings.append(Finding(kind, "orders", c.row, order.ref, c.code, c.name))
             own = stock.get(c.code)
+            uom = c.uom or (own.uom if own else "")
+            c.excluded = (c.code, uom) in excluded
             if not c.code or not (c.category or own):
                 continue  # nobody can say which material it is, or that it is one: only its order is marked
-            uom = c.uom or (own.uom if own else "")
             category = c.category or (own.category if own else "")
-            pool = pools.setdefault((c.code, uom), Pool(c.code, uom, c.name, category, own))
+            pool = pools.setdefault((c.code, uom), Pool(c.code, uom, c.name, category, own, excluded=c.excluded))
             if order.unread(c):
                 pool.unread += 1  # what it asks for is not known, so the material says so (A40)
             else:
@@ -114,6 +127,7 @@ def _receipts(
 ) -> None:
     for r in inputs.receipts:
         r.why_not = _why_not(r, stock)
+        r.excluded = (r.code, r.uom) in inputs.excluded
         if r.why_not:
             if r.why_not != "closed" and (r.why_not != "not_ready" or r.status not in TRANSFER_STATUSES):
                 # With its quantity: it is the only place where a delivery that nobody counts is still seen (A35).

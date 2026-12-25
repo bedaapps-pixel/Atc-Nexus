@@ -4,7 +4,7 @@ import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import { letGo, move, type Change, type Giver, type LetGo, type Stand, type Take } from "../api/hands";
 import { bring, useAnswer } from "../hooks";
-import { To } from "../parts";
+import { Excluded, To } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS } from "../words";
 import { HANDS, OTHER_ORDERS, waitsFor } from "../words/hands";
@@ -72,7 +72,7 @@ function Lets({ of, n, months, onFollow }: { of: LetGo } & Shared) {
   const seen = of.holds.length > 5 ? 3 : of.holds.length;
   const has = (h: LetGo["holds"][number]) => (
     <li key={`${h.code}|${h.uom}`} className="nx-ends">
-      <span><To href={to.material(h, months)} or={<b>{h.code}</b>}>{h.code}</To> <span className="hd-note">{h.name}</span></span>
+      <span><To href={to.material(h, months)} or={<b>{h.code}</b>}>{h.code}</To> <span className="hd-note">{h.name}{h.excluded && <>, <Excluded /></>}</span></span>
       <span className="nx-day">{quantity(h.qty)} {h.uom}</span>
     </li>
   );

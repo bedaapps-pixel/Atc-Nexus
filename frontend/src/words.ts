@@ -10,6 +10,7 @@ export const CONDITION: Record<Condition, { label: string; tone: Tone; means: st
   wait: { label: "Waits for a delivery", tone: "warning", means: "Enough in all, if every delivery comes, and some of them are late." },
   check: { label: "To check", tone: "unknown", means: "Something in the files does not agree. Put it right first." },
   enough: { label: "Enough", tone: "success", means: "Every open order has it in stock or gets it in time." },
+  excluded: { label: "Excluded", tone: "neutral", means: "It raises no alert, holds no order and asks for no purchase. Its quantities stay as they are." },
 };
 
 export const LINE: Record<LineStatus, { label: string; tone: Tone }> = {
@@ -94,7 +95,7 @@ export const FINDING: Record<string, { label: string; means: string; matters: bo
 };
 
 /** The four groups a person sorts the materials into, on the page and before publishing. */
-export const GROUPS: { id: string; of: Condition[]; label: string; means: string; none: (months: number) => string }[] = [
+export const GROUPS: { id: string; of: Exclude<Condition, "excluded">[]; label: string; means: string; none: (months: number) => string }[] = [
   { id: "short", of: ["short"], label: CONDITION.short.label, means: CONDITION.short.means, none: (m) => `Nothing runs short in ${m} months` },
   { id: "wait", of: ["risk", "wait"], label: CONDITION.wait.label, means: CONDITION.wait.means, none: (m) => `Nothing waits for a delivery in ${m} months` },
   { id: "check", of: ["check"], label: CONDITION.check.label, means: CONDITION.check.means, none: () => "Nothing has to be checked" },
@@ -103,8 +104,24 @@ export const GROUPS: { id: string; of: Condition[]; label: string; means: string
 /** The tabs: what needs a look, then all. A material can stand in more than one. */
 export const TABS = [
   ...GROUPS.slice(0, 3),
-  { id: "all", of: ["short", "risk", "wait", "check", "enough"] as Condition[], label: "All", means: "What runs short first, then what the most orders wait for.", none: () => "No open order asks for a material" },
+  { id: "all", of: ["short", "risk", "wait", "check", "enough", "excluded"] as Condition[], label: "All", means: "What runs short first, then what the most orders wait for.", none: () => "No open order asks for a material" },
 ];
+
+/** Of the list of excluded materials, where any page speaks of it. */
+export const EXCLUDED = {
+  many: (n: string) => `${n} excluded`,
+  open: "Open the list",
+  exclude: "Exclude this material",
+  /** Of an order. */
+  materials: (n: number) => `${n} ${n === 1 ? "material" : "materials"} excluded`,
+  pending: { says: "being judged again", means: "The list of excluded materials was changed. This page still shows the plan as it was before, and shows the new one by itself in a moment." },
+  /** Under those of an order: what is missing of them holds nothing, and is said all the same. */
+  hold: (n: number) => `${n === 1 ? "It holds" : "They hold"} nothing here, whatever is missing.`,
+  /** Of one material, after its figures. */
+  wouldHold: (orders: number | null, said: string) => (orders === null ? "Whom it would hold if it counted is not known." : orders ? `If it counted, ${said} would wait for it.` : "If it counted, no order would wait for it."),
+  takenBack: "It was taken back a moment ago, and the plan is being judged again.",
+  never: { says: "judged with an earlier list", means: "The list of excluded materials was changed, and this plan cannot be judged with it: its files are too old. The next plan is." },
+};
 
 /** Beside a balance that is not below zero only because it counts a late delivery without a new date. */
 export const HANGS = { short: "if it comes", means: "Only if a late delivery without a confirmed date still comes" };

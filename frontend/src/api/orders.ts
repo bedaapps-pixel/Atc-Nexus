@@ -46,7 +46,7 @@ export type Reason = "waits" | "started" | "postponed" | "not_needed" | "other" 
 /** What is wrong in the files, about an order or about a material. */
 export type Fault = "no_start" | "no_components" | "line_unread" | "incoming_differs" | "no_stock" | "unit" | "stock_value" | "same_rank" | "no_rank";
 /** Why an order has no day, or asks for nothing. */
-export type Why = Fault | "uncovered" | "date_unconfirmed" | "no_material" | "zero";
+export type Why = Fault | "uncovered" | "date_unconfirmed" | "no_material" | "zero" | "left_out";
 /** What is to be put right. In place of `line_unread` it is what the component lacks first; `start`: a part starts after its order. */
 export type Cause = Exclude<Fault, "line_unread"> | "start" | "no_category" | "no_code" | "no_quantity" | "no_unit";
 
@@ -75,6 +75,8 @@ export interface OrderHead {
   unconfirmed: boolean;
   /** Why there is no day on which it can start: what holds it first. Empty: `ready` has one. */
   why: Why | "";
+  /** How many of its materials, and of those of its parts, are excluded (R043). */
+  leftOut: number;
   /** The day it can start. None: nobody can promise one. */
   ready: string | null;
   /** None too when its Start has passed and stock covers it: how late it was is not known. */
@@ -166,6 +168,8 @@ export interface OrderLine {
   noDay: boolean;
   /** It is among what holds the order: such lines stand first. The others are for “Show all materials” (p18). */
   holds: boolean;
+  /** Its material is excluded: it stands here with its quantities and holds nothing. */
+  excluded: boolean;
   check: Check | null;
 }
 export interface Named {

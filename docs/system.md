@@ -105,7 +105,7 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D015 | Reasons and marks belong to no plan | They have to outlive the next upload. They hold no figure and change none | Writing them into the plan: gone with it | Agreed with the plan of piece 2 |
 | D016 | The pages go out one by one, each behind a switch until its release | Finished work is not kept waiting, and nobody sees half a page | One release at the end | The owner: as fast as possible, without faults |
 | D017 | Other periods are added up when they are asked for, from the stored needs and deliveries | Twelve months by week for every material would be 52 more figures each, and few are read | Storing them with the plan | Assumed, piece 3 |
-| D018 | When the list of excluded materials changes, the worker judges the kept plans again; the revision stays and `Site.exclusions` grows; each plan keeps the state it was judged with (`Batch.judged`) | No quantity changes, so nobody's preview is refused; and no page works the judgement out by itself | Judging on every request: slow, and each page could differ | Assumed, piece 3 |
+| D018 | When the list of excluded materials changes, the worker judges the kept plans again; the revision stays and `Site.exclusions` grows; each plan keeps the state it was judged with (`Batch.judged`) | No quantity changes, so nobody's preview is refused; and no page works the judgement out by itself | Judging on every request: slow, and each page could differ | Built, T083 |
 | D019 | A deduction marks the plan `due`; the worker works it out again from its own files, and the revision grows in the same transaction as the figures | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Assumed, piece 3 |
 | D020 | A deduction ends with its upload; the next one offers it to be confirmed again | The specification ties it to one upload, and the rows may have changed | Carrying it on by itself: a need could vanish unseen | Assumed, piece 3 |
 | D021 | D004 gets two exceptions: a deduction, and the judgement after a change of the excluded materials. Both are done by one function from the files, the deductions and the list, with `Site` locked while it writes, and what the server keeps in memory is keyed by `Batch.written`, which grows with every writing | A published plan otherwise never changes | A new plan for each change: ten kept plans would soon be ten versions of one day | Assumed, piece 3 |
@@ -160,6 +160,13 @@ flowchart TB
   lists -- "the rows of the pages" --> orders
   lists -- "the actions" --> buying
   lists -- "the months" --> store
+  web --> excluded["excluded: the list of excluded materials, what is found for it, and what a change of it would free"]
+  excluded -- "what holds an order without it" --> calc
+  excluded -- "a change waits for the worker" --> jobs
+  excluded -- "the lines of a material" --> store
+  excluded --> steps
+  excluded --> excel
+  excluded --> db
   web --> hands["hands: if material changed hands: reads what is touched, writes nothing"]
   hands --> calc
   hands -- "the turn of what holds an order" --> orders
@@ -223,7 +230,7 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel files
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
@@ -417,7 +424,11 @@ erDiagram
 
 **A plan without steps.** `Batch.rules` is the version of the calculation. The worker looks for published plans whose version is older, or that have an order without a step, when no upload waits: the one in use first, one plan in one transaction, 6 to 7 seconds each at the size of the plant. `/api/revision` says `steps`: `ready`, `pending` or `never`; it is left out while there is no plan. The figures of the plan have to come out the same: material, order and shares are compared in the database, and if one differs no step is written. Such a plan, and one whose files cannot be read, gets −1 (`never`) and is not tried again. After a stop in the middle it is tried again, three times in all.
 
-**What piece 3 adds** (planned; only added):
+**Excluded materials.** `Excluded` is the list, `Site.exclusions` its version; it grows with every change, and a change names the version it read (409 `changed` with the list of now). The files are given out as before; `engine/readiness.py`, `steps.py` and `advice.py` then judge without the codes of the list. A new upload and every published plan go through one function, `jobs._written`: it reads the list, works the plan out from its files, and writes with `Site` locked; when the list changed in between it writes nothing and begins again. The one in use comes first, 7 to 9 seconds at the size of the plant; an upload that waits goes before the others. `store.save` writes a new plan, `store.judge` only what a judgement changes. A plan that cannot be judged again keeps what it says and gets −1 in `judged`.
+
+`/api/revision` says `judging` (`ready`, `pending`, `never`) and `written`. The revision stays, so a page sends beside it which writing it shows, in the header `Nexus-Written`; when that is another one by now the answer is 409 `stale`, and the page reads all of itself again. So no page and no file holds the old state beside the new one. A call without the header is not held to it.
+
+**What piece 3 adds** (built with T082; only added; `Material`, `Receipt`, `Finding` and `Idle` also got `excluded`, as it was when the plan was judged):
 
 ```mermaid
 erDiagram
@@ -430,7 +441,7 @@ erDiagram
     bool due "a deduction is not in the figures yet"
   }
   ORDER {
-    int left_out "how many of its materials are excluded"
+    int left_out "how many of its materials are excluded; empty: written by a version that knows no list"
   }
   EXCLUDED {
     int id PK

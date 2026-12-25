@@ -165,7 +165,14 @@ def test_p17_t066_a_material_nobody_asks_for_is_found_with_its_stock_and_its_hol
     )
     d = find(c, "old-1")
     assert d["idle"]["total"] == 2
-    assert d["idle"]["rows"][0] == {"code": "OLD-1", "uom": "KG", "name": "Test wire", "onHand": 12, "held": 4}
+    assert d["idle"]["rows"][0] == {
+        "code": "OLD-1",
+        "uom": "KG",
+        "name": "Test wire",
+        "onHand": 12,
+        "held": 4,
+        "excluded": False,
+    }
     # By its name too, and what is asked for is not among them: the page has that itself.
     assert names(find(c, "wire")["idle"], "code") == ["ELSE", "OLD-1", "OLD-10"]
     # The list of Material Explorer finds the same.

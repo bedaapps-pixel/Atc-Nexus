@@ -458,4 +458,4 @@ def test_t056_the_number_of_questions_to_the_database_does_not_grow(c):
         return len(q)
 
     few, many = count(3), count(60)
-    assert few == many <= 20, (few, many)
+    assert few == many <= 25, (few, many)

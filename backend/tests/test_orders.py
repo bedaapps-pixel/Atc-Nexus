@@ -96,6 +96,7 @@ def test_t053_page_41_a_row_says_everything():
         "status": "late",
         "unconfirmed": False,
         "why": "",
+        "leftOut": 0,
         "ready": "2026-12-07",
         "lateDays": 2,
         "alone": VENDOR,

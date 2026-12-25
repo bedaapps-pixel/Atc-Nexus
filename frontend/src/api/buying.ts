@@ -152,6 +152,8 @@ export interface Delivery {
   daysEarlier: number | null;
   /** `still`: more than 60 days late. `date`: late. `earlier`: to bring forward. `other`: nothing to ask. */
   kind: "still" | "date" | "earlier" | "other";
+  /** Its material is excluded, so nobody is asked about it: it stands under `other`, however late it is. */
+  excluded: boolean;
   /** Under `earlier` by the day of the files, and its own day has come since: ask whether it has left. */
   passed: boolean;
   /** Why it stands under `other` although it comes too late. */

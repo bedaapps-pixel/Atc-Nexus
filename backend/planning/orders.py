@@ -89,6 +89,8 @@ def head(o: Order, cutoff: date, held: Sequence[Mapping[str, Any]], zero: Collec
         # Inside Data Issue: it waits for the new date of a late delivery (C24, p17), alone or beside a fault.
         "unconfirmed": o.status == Status.DATA and any(w["kind"] == Kind.CONFIRM for w in held),
         "why": _why(o, held, zero),
+        # How many of its materials, and of those of its parts, are excluded (R043).
+        "leftOut": o.left_out or 0,
         "ready": o.ready,
         "lateDays": o.late_days,
         "alone": o.alone,
@@ -99,7 +101,7 @@ def _why(o: Order, held: Sequence[Mapping[str, Any]], zero: Collection[int]) -> 
     """Why there is no day on which it can start: what holds it first, a fault in the files by its name. Empty where
     there is a day."""
     if o.status == Status.NONE:
-        return "zero" if o.n in zero else "no_material"
+        return "left_out" if o.left_out else "zero" if o.n in zero else "no_material"
     if o.status not in (Status.DATA, Status.SHORT):
         return ""
     return cause(held[0]["key"]) or ("date_unconfirmed" if o.status == Status.DATA else "uncovered")

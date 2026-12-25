@@ -19,6 +19,7 @@ class Condition(StrEnum):
     WAIT = "wait"  # enough in all, and an order waits for a delivery that is overdue or comes after its Start
     CHECK = "check"  # the figures cannot be trusted before something is put right
     ENOUGH = "enough"
+    EXCLUDED = "excluded"  # by a person, for everybody: nothing is said of it but its figures (R042)
 
 
 class Action(StrEnum):
@@ -48,8 +49,13 @@ def freed(on_hand: Decimal | None, opening: Decimal | None) -> Decimal | None:
     return None if on_hand is None or opening is None else max(ZERO, on_hand) - opening
 
 
-def advise(months: Sequence[Month], *, fault: str, unread: int, freed: Decimal | None, differ: bool) -> Advice:
+def advise(
+    months: Sequence[Month], *, fault: str, unread: int, freed: Decimal | None, differ: bool, excluded: bool = False
+) -> Advice:
     """`differ`: the deliveries of the material and its stock report say different totals."""
+    if excluded:
+        lowest = min((m.closing for m in months if m.closing is not None), default=None)
+        return Advice([Condition.EXCLUDED], [], None, lowest, 0, False, months)
     waiting = sum(m.waiting for m in months)
     if fault and not unread and not any(m.demand for m in months):
         return Advice([Condition.ENOUGH], [], None, None, waiting, False, months)  # nobody asks for it here
@@ -99,4 +105,5 @@ def advice_of(pool: Pool, cutoff: date, months: int) -> Advice:
         unread=pool.unread,
         freed=freed(pool.on_hand, pool.opening),
         differ=disagree(pool),
+        excluded=pool.excluded,
     )
