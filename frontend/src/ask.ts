@@ -1,5 +1,5 @@
 /** The conversation with the assistant, for the frame: it goes on while the person opens other pages, and with its panel closed. */
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import { isOpen } from "./ai";
 import { ask, carryOut, opening, rate, stop, talk as read, type Closed, type Place, type Talked } from "./api/ai";
 import { ApiError } from "./api/call";
@@ -8,6 +8,9 @@ import { useWhileSeen } from "./hooks";
 const EVERY = 1200;
 /** After these the box is closed, and says why. */
 const CLOSES: Closed[] = ["off", "month", "day", "no_plan"];
+
+/** Opens the panel from inside a page. Null: this person may not ask. */
+export const OpenAsk = createContext<(() => void) | null>(null);
 
 /** A question that the server has not taken yet, or did not take. */
 export interface Sending {
