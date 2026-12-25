@@ -7,7 +7,7 @@ import { keyOf } from "../api/materials";
 import { may } from "../api/session";
 import { nameOf } from "../board";
 import { Chooser } from "../Chooser";
-import { ColumnsButton, Pull, seen } from "../Columns";
+import { ColumnsButton, Pull, seen, type Head } from "../Columns";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
 import { SidePanel, withSteps } from "../Panel";
@@ -139,7 +139,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   ];
   // On a phone each row is a card, and a card has every figure.
   const phone = useMedia("(max-width: 640px)");
-  const kept = useKept({ page: "procurement", view: keptIn(view, plan.defaultMonths), table: list, columns: phone ? null : CELLS, absent, first: active.cutoff, onStop });
+  const kept = useKept({ page: "procurement", view: keptIn(view, plan.defaultMonths), table: list, columns: phone ? null : HEADS, absent, first: active.cutoff, onStop });
 
   const { open } = view;
   const call = open ? data?.calls.find((c) => c.key === open) : undefined;
@@ -326,6 +326,15 @@ function Table({ label, box, list, size, into, busy, by, groups, open, onOpen, p
   useFollow(box, open);
   const { state, onState } = list;
   const cells = useMemo(() => (phone ? CELLS : seen({ state, heads: CELLS })), [phone, state]);
+  const first = phone ? 0 : (state.widths[NAME.id] ?? 0);
+  const px = (width: number) => `calc(${width}px * var(--nx-wider, 1))`;
+  const across = {
+    zoom: size === 1 ? undefined : size,
+    "--first": first ? px(first) : undefined,
+    // The right edge stands still: what a first column of its own width leaves is the last one's.
+    "--cells": cells.map((c, i) => (first && i === cells.length - 1 ? `minmax(${px(c.width)}, 1fr)` : px(c.width))).join(" "),
+    "--least": px((first || FIRST_LEAST) + cells.reduce((sum, c) => sum + c.width, 0)),
+  } as CSSProperties;
   // One ear for all the buttons, so that opening a panel draws only the rows whose mark changes.
   const press = (e: MouseEvent<HTMLElement>) => {
     const { opens, part } = (e.target as HTMLElement).closest<HTMLElement>("[data-opens]")?.dataset ?? {};
@@ -337,12 +346,13 @@ function Table({ label, box, list, size, into, busy, by, groups, open, onOpen, p
   return (
     <div className="hd-scroll nx-room" ref={into} tabIndex={0} role="region" aria-label={label} aria-busy={busy || undefined}>
       {/* The roles are said, since the parts of this table are drawn as blocks and a browser would forget them. */}
-      <table role="table" className="hd-table nx-groups" style={{ zoom: size === 1 ? undefined : size, "--cells": cells.map((c) => `calc(${c.width}px * var(--nx-wider, 1))`).join(" "), "--least": `calc(${FIRST_LEAST + cells.reduce((sum, c) => sum + c.width, 0)}px * var(--nx-wider, 1))` } as CSSProperties} onClick={press}>
+      <table role="table" className="hd-table nx-groups" style={across} onClick={press}>
         <caption className="hd-sr">{label}</caption>
         <thead role="rowgroup">
           <tr role="row">
             <th scope="col" role="columnheader" data-pin>
               <span className="nx-pair"><span>{COLUMNS.action}</span><span>{by === "supplier" ? COLUMNS.material : COLUMNS.supplier}</span></span>
+              <Pull state={state} onState={onState} head={{ ...NAME, header: by === "supplier" ? COLUMNS.material : COLUMNS.supplier, width: first }} size={size} least={240} />
             </th>
             {cells.map((c) => <th key={c.id} scope="col" role="columnheader" data-kind={c.kind} title={c.means}>{c.header}<Pull state={state} onState={onState} head={c} size={size} /></th>)}
           </tr>
@@ -443,7 +453,7 @@ function MaterialHead({ id, m, rows }: { id: string; m: Affecting; rows: ActionR
   return (
     <>
       <span className="nx-head-code"><button type="button" id={id} className="hd-link" data-opens={keyOf(m)}>{m.code}</button><Code>{m.code}</Code></span>
-      <span className="nx-one" title={m.name}>{m.name}</span>
+      <span className="nx-whole">{m.name}</span>
       <span className="hd-muted">{m.uom}</span>
       <span>{affects(format, m)}</span>
       {hold && <span className="hd-note">{holdSays(format, hold)}</span>}
@@ -457,8 +467,8 @@ const affects = (format: Format, m: Affecting) => (m.orders === null ? "Whom it 
 /** `says`: what stands over the days, where the person has hidden all of them. */
 const MaterialOf = ({ r, says }: { r: ActionRow; says: string | null | false }) => (
   <span className="nx-two">
-    <button type="button" className="hd-link nx-one" title={r.code} data-opens={keyOf(r)} data-part={r.action}>{r.code}</button>
-    <span className="hd-note nx-one" title={r.name}>{r.name}</span>
+    <button type="button" className="hd-link nx-whole" title={r.code} data-opens={keyOf(r)} data-part={r.action}>{r.code}</button>
+    <span className="hd-note nx-whole" title={r.name}>{r.name}</span>
     {!!r.off && <span className="hd-note"><Taken off={r.off} /></span>}
     {says && <span className="hd-note">{says}</span>}
   </span>
@@ -466,8 +476,8 @@ const MaterialOf = ({ r, says }: { r: ActionRow; says: string | null | false }) 
 const SupplierOf = ({ r }: { r: ActionRow }) =>
   r.supplierKey ? (
     <span className="nx-two">
-      <button type="button" className="hd-link nx-one" title={r.supplier!} data-opens={r.supplierKey}>{r.supplier}</button>
-      <span className="hd-note nx-one">{whence(r.origin!, r.country!)}</span>
+      <button type="button" className="hd-link nx-whole" title={r.supplier!} data-opens={r.supplierKey}>{r.supplier}</button>
+      <span className="hd-note nx-whole">{whence(r.origin!, r.country!)}</span>
     </span>
   ) : (
     <span className="hd-muted">{r.action === "purchase" ? UNASSIGNED.label : NO_SUPPLIER.label}</span>
@@ -501,4 +511,7 @@ const CELLS: Cell[] = [
   { id: "orders", header: COLUMNS.orders.label, means: COLUMNS.orders.means, kind: "number", width: 68, cell: (r) => r.orders },
 ];
 /** The least that is left for the action and its material. */
-const FIRST_LEAST = 240;
+const FIRST_LEAST = 300;
+/** That column: it takes what the others leave until somebody pulls it. */
+const NAME: Head = { id: "name", header: COLUMNS.material, width: 0 };
+const HEADS: Head[] = [NAME, ...CELLS];

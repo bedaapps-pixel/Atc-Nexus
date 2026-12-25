@@ -22,9 +22,9 @@ What a page holds reaches from its one edge to the other, on every page: the own
 ## The width of a panel, the columns, and the next row
 
 - The edge between a list and its side panel is pulled (`Panel.tsx`): by the mouse, by the arrow keys, by a finger that rests on it. Two presses bring back the usual width, 416. The panel gets no narrower than 300 and leaves the list 480; under 900 the panel stands in place of the list and has no edge. Each page keeps its own width, on the account. The assistant is pulled in the same way: 400 at first, 320 at least, and 648 stay for the menu and the page.
-- Every table hides its columns, puts them in another order and has them pulled, under “Columns”; the first column stays. Procurement draws its table itself, so it has the same from `Columns.tsx`, and a kept view of it holds the columns too. A thin line between two heads says where a column is pulled.
+- Every table hides its columns, puts them in another order and has them pulled, under “Columns”; the first column stays. Procurement draws its table itself, so it has the same from `Columns.tsx`, its first column too, and a kept view of it holds the columns too. A thin line between two heads says where a column is pulled.
 - Over the title of a panel stand previous and next, and the place in the list (`steps.ts`). They follow the list as it stands there, with its order and its filters, and bring the open row into sight. The focus stays on the button; at an end that button is off. Words that are not saved are asked about first.
-- A name takes two lines before it is cut, and then the whole of it is in its title. A day never breaks. On a phone the button of the ring stands in the bar on top, so that it lies over no figure.
+- A name takes two lines before it is cut, and then the whole of it is in its title; in Procurement, whose rows are as high as what stands in them, it is whole. A day never breaks. On a phone the button of the ring stands in the bar on top, so that it lies over no figure.
 - A long list draws only the rows in sight and guesses the height of the others at 34, where ours have 49 and more. Near its end nothing holds the place but the hand (`data-last`, `edge.ts`): without that it trembled there and did not come to rest.
 
 ## Material Explorer
@@ -40,7 +40,7 @@ The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2
 - Each list fills the window by “Full screen” at the end of its bar, on a phone at the end of the line of Filters, and comes back by “Normal size” or Escape (`full.tsx`). Escape first closes what is open: a menu, a question, a panel, and empties the search. The menu, the views and Export are not drawn meanwhile. Filters, order, place, ticks and the panel stay. Another page stands in its frame again. Tables of a few lines inside a page have no such button.
 - Under a finger the edge of a heading does not change the width of a column, so that a swipe that begins there moves the list.
 - A click opens the panel beside the table: what to do with its steps, the balances, the orders in their turn, the deliveries. Back closes it. The address holds everything that was chosen, so it can be sent to someone.
-- Widths and hidden columns stay on that computer. What rows are looked at, and in which order, is kept with the page (below, “found as it was left”).
+- Widths and hidden columns stay with the person, on every computer. What rows are looked at, and in which order, is kept with the page (below, “found as it was left”).
 
 ## Data
 

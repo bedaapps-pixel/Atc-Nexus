@@ -405,13 +405,31 @@ function holdStays(): void {
     // then the next one begins anew
   }
 }
-function findStays(): void {
+/** The router calls the step that a window is opened at by this name, on every page. */
+const OPENED = "default";
+/**
+ * Whoever opens another page by its address, in the same tab, is at a step of the same name: what is told of it belongs
+ * to the page that was left, and its order and filters are never those of the page that is opened now.
+ */
+const stepOf = (path: string, stay: { key: string; search: string }, here: { pathname: string; search: string }) => {
+  if (stay.key !== OPENED && stay.key !== `${OPENED} ${path}`) return stay.key;
+  return path === here.pathname && stay.search === setUpOf(path, here.search) ? OPENED : `${OPENED} ${path}`;
+};
+function findStays(here: { pathname: string; search: string }): void {
   try {
     const was = JSON.parse(sessionStorage.getItem(STAYS) ?? "null") as Stays | null;
     if (!was || was.who !== person()) return;
-    for (const [path, stay] of was.stays) stays.set(path, stay);
-    for (const [key, step] of was.steps) steps.set(key, step);
-    for (const [key, { at, ...rest }] of was.places) places.set(key, { ...rest, spot: spotAt(at) });
+    const [stepped, placed] = [new Map(was.steps), new Map(was.places)];
+    for (const [path, stay] of was.stays) {
+      const key = stepOf(path, stay, here);
+      stays.set(path, { ...stay, key });
+      const [step, place] = [stepped.get(stay.key), placed.get(stay.key)];
+      if (step) steps.set(key, step);
+      if (place) {
+        const { at, ...rest } = place;
+        places.set(key, { ...rest, spot: spotAt(at) });
+      }
+    }
   } catch {
     // written by another version, or by nobody
   }
@@ -426,8 +444,10 @@ export function dropStays(): void {
 }
 /** Once, around all pages. The first of them is drawn when the plan is there, which is later. */
 export function useStays(): void {
+  const { pathname, search } = useLocation();
+  const find = useEffectEvent(() => findStays({ pathname, search }));
   useLayoutEffect(() => {
-    findStays();
+    find();
     window.addEventListener("pagehide", holdStays);
     return () => window.removeEventListener("pagehide", holdStays);
   }, []);

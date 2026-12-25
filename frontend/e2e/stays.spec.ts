@@ -67,6 +67,22 @@ test.describe("on a computer", () => {
     await clear(page).click();
     await expect(clear(page)).toHaveCount(0);
   });
+  test("a page opened by its address has nothing of the page that stood in the tab before", async ({ page }) => {
+    await page.goto("/plan");
+    const month = page.getByRole("columnheader", { name: "Month Filter: Month" });
+    await month.hover();
+    await month.getByRole("button", { name: "Filter: Month" }).click();
+    await page.waitForTimeout(600); // a second press beside the first is passed over at once
+    await page.locator(".hd-float input[type=checkbox]").nth(1).click();
+    await page.keyboard.press("Escape");
+    await expect(clear(page)).toHaveText("Clear 1");
+    await page.goto("/reports/projection");
+    await expect(page.locator(".nx-list tbody td").first()).toBeVisible();
+    await expect(page.locator(".nx-list .hd-table-foot")).not.toContainText(/\d of [\d,]+ months/);
+    await expect(clear(page)).toHaveCount(0);
+    await page.goBack();
+    await expect(clear(page)).toHaveText("Clear 1");
+  });
   test("the search and the ring lead back to it as the menu does", async ({ page }) => {
     const was = "/orders?view=late&q=MO";
     await page.goto(was);
@@ -82,7 +98,9 @@ test.describe("on a computer", () => {
     const piece = (name: RegExp) => page.locator(".nx-ring").getByRole("menuitem", { name });
     for (const name of [/^Go to/, /^MO Readiness/]) {
       await expect(piece(name)).toBeVisible();
-      const { x, y, width, height } = (await piece(name).boundingBox())!;
+      let at: Awaited<ReturnType<ReturnType<typeof piece>["boundingBox"]>> = null;
+      await expect.poll(async () => (at = await piece(name).boundingBox())).not.toBeNull(); // the pieces change places just then
+      const { x, y, width, height } = at!;
       await page.mouse.click(x + width / 2, y + height / 2);
     }
     await expect.poll(() => at(page)).toBe(was);
