@@ -74,6 +74,10 @@
   margin-block-start: auto;
   padding-block: 8px;
 }
+/* The menu ends where an entry does: the ring of the focus is drawn inside it, whole. */
+.hd-root .hd-side > .hd-side-list a:focus-visible {
+  outline-offset: -2px;
+}
 /* The open page is a tab that runs into the page: over the line between them. */
 .hd-root .hd-side > .hd-side-list a {
   margin-inline-end: 1px;
