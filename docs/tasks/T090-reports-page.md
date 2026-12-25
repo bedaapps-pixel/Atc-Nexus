@@ -35,7 +35,7 @@ On 25 December 2026, behind the switch `reports`, which is on: `ReportsView.tsx`
 - Every filter stands in the address. What of a filter the plan does not have stays in sight, with no rows.
 - With a product group or SEC item in To buy and Late, the page says “Plant-wide quantities”.
 
-Run: `reports.test.tsx` (18), `e2e/reports.spec.ts` (22: 1440, 1280 and 390, light and dark, in our letters and in wider ones, with axe and by keyboard; `a kept report` is the one the paper names). Looked at with 9,231 orders in a real Nexus. Not done: a person opening the file in Excel.
+Run: `reports.test.tsx` (18), `e2e/reports.spec.ts` (22: 1440, 1280 and 390, light and dark, in our letters and in wider ones, with axe and by keyboard; `a kept report` is the one the paper names). Looked at with 9,231 orders in a real Nexus, whose own browser tests passed as well (24). Not done: a person opening the file in Excel.
 
 Repaired on the way: in Material Explorer a date breaks no more inside “needed 16 Jan 2027”; what App says when a page did not load no longer promises that files chosen on Data and not sent yet are safe.
 
