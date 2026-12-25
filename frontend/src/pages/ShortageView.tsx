@@ -123,7 +123,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             empty={
               filtered ? (
                 <Empty title="No material fits" action={<Button onClick={clear}>{NO_FILTERS}</Button>}>
-                  Here stands what needs something. A material that has enough is in Material Explorer.
+                  Here stands what needs something. A material that has enough or is excluded is in <To href={to.materials({ q: text, months })} or="Material Explorer">Material Explorer</To>.
                 </Empty>
               ) : data?.rows.length ? (
                 <Empty title={`Nothing is missing, late or to be checked in ${months} months`}>Every open order has its materials in stock or gets them in time.</Empty>

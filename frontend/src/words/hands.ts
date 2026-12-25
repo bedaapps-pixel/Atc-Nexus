@@ -22,6 +22,8 @@ export const HANDS = {
   /** What it lacks, and who has it. */
   takes: "If it got what it lacks",
   takesNone: "It lacks nothing that another order could have from stock.",
+  /** In its place for an order without a Start. */
+  noStart: "It has no start date. Nothing is given out to it until it has one, so it holds only itself.",
   giversNone: "No other order has it from stock while it waits for something else.",
   givers: "Other orders that have it",
   compare: "Compare",

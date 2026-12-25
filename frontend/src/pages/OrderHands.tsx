@@ -61,7 +61,7 @@ function Answer(p: Shared) {
       {unsure.length > 0 && <Notice tone="unknown">{HANDS.unsure} {unsure.map((w) => waitsFor(w).join(" ")).join("; ")}.</Notice>}
       <Lets of={data} {...p} />
       <h4>{HANDS.takes}</h4>
-      {data.takes.length ? data.takes.map((t, i) => <From key={`${t.n} ${t.code} ${t.uom}`} take={t} first={i === 0} {...p} />) : <p>{HANDS.takesNone}</p>}
+      {data.takes.length ? data.takes.map((t, i) => <From key={`${t.n} ${t.code} ${t.uom}`} take={t} first={i === 0} {...p} />) : <p>{data.order.start ? HANDS.takesNone : HANDS.noStart}</p>}
     </div>
   );
 }

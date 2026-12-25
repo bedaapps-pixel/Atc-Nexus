@@ -2,14 +2,15 @@ import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, Si
 import type { ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
-import { keyOf, material, type ActionKind, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
+import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
 import { Code, CopyButton, ExcludedStory, Taken, To } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
+import { inTurn, TO_DO } from "../words/actions";
 import { source } from "../words/buying";
 import { TAKEN } from "../words/data";
-import { DO, LATE, REASON, doing } from "../words/materials";
+import { LATE, REASON, namesOf } from "../words/materials";
 import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
 import type { Months as Reach } from "../range";
@@ -215,8 +216,6 @@ const SEE_FIRST: Record<string, string> = {
   no_date: "which has no date",
 };
 
-/** The order of every page (`FIRST` in words/actions.ts): data, then what is missing, then what comes late. */
-const TURN: ActionKind[] = ["check", "buy", "advance", "confirm", "hold"];
 /** Each action with whom, how much and by when, so that nobody has to look for it. */
 function WhatToDo({ m, period }: { m: MaterialDetail; period: Reach }) {
   const { format } = useHadi();
@@ -226,32 +225,32 @@ function WhatToDo({ m, period }: { m: MaterialDetail; period: Reach }) {
   const slow = m.receipts.filter((r) => r.counted && r.late > 0);
   const first = m.needs.find((n) => (n.uncovered ?? 0) > 0);
   const covers = m.actions.find((a) => a.kind === "hold")?.qty;
-  const lines: Record<string, ReactNode> = {
-    check: (
+  const lines: Record<ToDo, ReactNode> = {
+    verify: (
+      <span>
+        The deliveries that count add up to {quantity(m.received)} {u}, and the stock report says {quantity(m.control)} {u} is coming. See in Odoo which is right.
+      </span>
+    ),
+    data: (
       <>
-        {m.disputed && (
-          <span>
-            The deliveries that count add up to {quantity(m.received)} {u}, and the stock report says {quantity(m.control)} {u} is coming. See in Odoo which is right.
-          </span>
-        )}
         {m.unread > 0 && <span>{m.unread} of its order lines {m.unread === 1 ? "has" : "have"} no quantity, unit, category or start date.</span>}
         {m.fault && <span>Put it right in Odoo, then upload the files again.</span>}
       </>
     ),
-    confirm: late.map((r) => (
+    late: late.map((r) => (
       <span key={r.n}>
         Ask {r.supplier || "the supplier"} for a new date of {r.po || r.ref}: {quantity(r.qty)} {u} was due {format.date(r.scheduled)},{" "}
         {format.count(r.daysOverdue ?? 0, DAYS)} ago.{" "}
         {r.serves === 0 ? (r.earlier ? `Orders that start before these months use ${quantity(r.earlier)} ${u} of it.` : "No order of these months needs it yet.") : r.used < (r.qty ?? 0) ? `The orders of these months use ${quantity(r.used)} ${u} of it.` : ""}
       </span>
     )),
-    advance: slow.map((r) => (
+    expedite: slow.map((r) => (
       <span key={r.n}>
         Ask {r.supplier || "the supplier"} for {quantity(r.late)} {u} of {r.po || r.ref}{" "}
         {r.askFor ? `by ${format.date(r.askFor)}` : `as soon as possible, for an order of ${format.date(r.lateFor)}`}. It is due {format.date(r.scheduled)}.
       </span>
     )),
-    buy: (
+    purchase: (
       <>
         <span>No delivery that counts covers this. {first && <>The first order that needs it starts {format.date(first.start)}.</>}</span>
         {m.receipts.filter((r) => r.whyNot in SEE_FIRST).map((r) => (
@@ -269,10 +268,10 @@ function WhatToDo({ m, period }: { m: MaterialDetail; period: Reach }) {
   return (
     <Section title="What to do" level={3} end={<To href={to.procurement({ view: "material", months: period, open: keyOf(m) })}>Procurement</To>}>
       <ol className="hd-lines nx-lines">
-        {m.actions.toSorted((a, b) => TURN.indexOf(a.kind) - TURN.indexOf(b.kind)).map((a) => (
+        {inTurn(m.actions.flatMap((a) => namesOf(a.kind, m).map((kind) => ({ kind, qty: a.qty })))).map((a) => (
           <li key={a.kind}>
             <span className="hd-row">
-              <Badge tone={DO[a.kind].tone}>{doing(a, m.disputed)}</Badge>
+              <Badge tone={TO_DO[a.kind].tone}>{TO_DO[a.kind].label}</Badge>
               {a.qty !== null && <b>{quantity(a.qty)} {u}</b>}
             </span>
             {lines[a.kind]}

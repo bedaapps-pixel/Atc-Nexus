@@ -31,6 +31,7 @@ REFUSED = {
     Why.HOLDS: "That is more than the other order has from stock. At most {most} can change hands.",
     Why.LACKS: "That is more than the order still needs. At most {most} can change hands.",
 }
+NO_START = "This order has no start date. Nothing is given out to it until it has one, so it holds only itself."
 NOTHING_LEFT = "None of it can change hands: the other order has none from stock, or this one has all it needs."
 
 
@@ -114,7 +115,10 @@ def _moved(of: Sheet, giver: int, receiver: int, material: Key, asked: Decimal |
         return move(of, giver, receiver, material, MORE if asked is None else asked), asked
     except Refused as e:
         left = f"{quantity(e.most)} {material[1]}" if e.most else ""
-        said = NOTHING_LEFT if e.most == 0 else REFUSED[e.why].format(most=left)
+        if e.why == Why.NOT_ASKED and of.orders[receiver].start is None:
+            said = NO_START
+        else:
+            said = NOTHING_LEFT if e.most == 0 else REFUSED[e.why].format(most=left)
         raise Stop(400, e.why.value, said) from None
 
 

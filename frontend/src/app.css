@@ -196,6 +196,12 @@ body {
 .nx-under {
   display: block;
 }
+/* A link in small letters that a finger still hits. */
+.nx-press > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
 /* What the files say, whole: its end is often the figure that matters. */
 .nx-words {
   overflow-wrap: anywhere;

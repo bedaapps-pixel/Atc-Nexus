@@ -14,8 +14,8 @@ export const STATE: Record<State, { label: string; tone: Tone; means: string; no
   short: { label: "Uncovered Shortage", tone: "danger", means: "Something is covered by neither stock nor an open delivery.", none: "No order has an uncovered shortage" },
   late: { label: "Late Material", tone: "warning", means: "Everything has a date, some of it after the start.", none: "No order waits for late material" },
   covered: { label: "Covered by Incoming", tone: "info", means: "What is not in stock arrives in time.", none: "No order is covered by incoming deliveries" },
-  ready: { label: "Ready Now", tone: "success", means: "Stock covers all of it.", none: "No order is ready" },
-  none: { label: "No material lines", tone: "neutral", means: "It asks for no raw material and no consumable.", none: "Every order asks for material" },
+  ready: { label: "Ready Now", tone: "success", means: "Stock covers what it asks for. Excluded materials and what was taken off as written twice are not asked for.", none: "No order is ready" },
+  none: { label: "No material lines", tone: "neutral", means: "It waits for no material: it has no raw material and no consumable, or they are excluded, taken off as written twice, or there with a quantity of 0.", none: "Every order asks for material" },
 };
 /** The views of MO Readiness, in the order of the book (p18). */
 export const VIEWS: { id: State | "all"; label: string; means: string; none: string }[] = [
@@ -67,7 +67,7 @@ export const WHY: Record<Why | Cause, { says: string; means: string }> = {
   same_rank: { says: "Two orders with the same turn", means: FAULT.same_rank! },
   no_rank: { says: "Order number that cannot be read", means: FAULT.no_rank! },
   start: { says: "The part starts after the order", means: "The two starts do not fit, so no delivery can free the order." },
-  no_material: { says: "No raw material and no consumable", means: STATE.none.means },
+  no_material: { says: "No raw material and no consumable", means: "It asks for no raw material and no consumable." },
   zero: { says: "Asks for 0 of its material", means: "Its raw material and consumables stand in the file with a quantity of 0." },
   left_out: { says: "All its materials are excluded", means: "Every material it asks for is excluded, so it waits for none." },
   written_twice: { says: "Written twice with another order", means: "All it asks for is written in another order too, and was taken off here. The other one asks for it." },
@@ -117,7 +117,7 @@ export function canStart(o: OrderHead, day: (iso: string) => string, days: (n: n
   if (o.why === "uncovered") return `${STATE.short.means} ${WHY.uncovered.means}`;
   if (o.status === "none") return WHY[o.why || "no_material"].means;
   if (o.why) return `${WHY[o.why].says}. ${WHY[o.why].means}`;
-  if (o.status === "ready") return o.leftOut ? "Stock covers all that is not excluded." : STATE.ready.means;
+  if (o.status === "ready") return o.leftOut ? "Stock covers all that is not excluded." : "Stock covers what it asks for.";
   const from = o.ready ? `It can start on ${day(o.ready)}` : "";
   if (o.status === "late") return `${STATE.late.means} ${from}${o.lateDays ? `, ${days(o.lateDays)} late` : ""}.`;
   return `${STATE[o.status].means}${from && ` ${from}.`}`;

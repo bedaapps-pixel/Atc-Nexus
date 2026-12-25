@@ -141,6 +141,15 @@ describe("its filters", () => {
     expect(await screen.findByText("No material fits")).toBeTruthy();
     expect((screen.getByRole("combobox", { name: "SEC item" }) as HTMLSelectElement).value).toBe("TEST-01"); // a filter that is on is seen
   });
+  it("an excluded material that is searched for is in Material Explorer, and the link searches there (R043)", async () => {
+    serve("plant", "excluded");
+    const router = open("/shortages?q=fb-1660&months=3");
+    await screen.findByText("No material fits");
+    expect(document.querySelector(".hd-empty")!.textContent).toContain("A material that has enough or is excluded is in Material Explorer.");
+    await userEvent.click(within(document.querySelector<HTMLElement>(".hd-empty")!).getByRole("link", { name: "Material Explorer" }));
+    expect(router.state.location.pathname + router.state.location.search).toBe("/materials?view=all&q=fb-1660&months=3");
+    expect((await screen.findByRole("button", { name: "FB-1660" })).closest("tr")!.textContent).toContain("Excluded");
+  });
   it("choose by action, category and words, and the address holds them", async () => {
     const router = open(to.shortages({ action: "hold" }));
     const holds = real.rows.filter((r) => r.actions.some((a) => a.kind === "hold")).map((r) => r.code);

@@ -13,7 +13,7 @@ from engine.steps import supplier_key
 
 from .buying import NOT_NAMED
 from .models import Batch, Idle, Material, Order, Receipt, Wait
-from .search import LEAST, fold, wanted
+from .search import LEAST, typed, wanted
 from .store import not_requested
 from .web import Stop, call, with_steps
 
@@ -24,7 +24,7 @@ SHOWN = 8  # of each kind
 def find(request):
     site = with_steps(request.GET.get("revision"))
     text = request.GET.get("q", "").strip()
-    if len(text) < LEAST:
+    if len(typed(text)) < LEAST:
         raise Stop(400, "bad_request", f"A search begins with {LEAST} letters.")
     batch, fits, first = site.active, wanted(text), _exact_first(text)
     idle = not_requested(batch.pk, text)
@@ -41,11 +41,11 @@ type First = Callable[[str], tuple]
 
 def _exact_first(text: str) -> First:
     """What begins with the text, then the others, each by its name: so the one that was typed whole is the first."""
-    typed = fold(text)
+    begins = typed(text)
 
     def first(name: str) -> tuple:
-        said = fold(name)
-        return not said.startswith(typed), said, name
+        said = typed(name)
+        return not said.startswith(begins), said, name
 
     return first
 

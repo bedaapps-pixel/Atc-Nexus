@@ -154,7 +154,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { again } = plan;
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
-  const { revision, defaultMonths, upload, today, written, judging } = plan.data ?? {};
+  const { revision, defaultMonths, upload, today, written, judging, judgedWith } = plan.data ?? {};
   const active = plan.data?.published.find((b) => b.inUse);
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
@@ -193,11 +193,14 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   // The plan keeps its number when it is judged again, such as after a change of the list of excluded materials (D018).
   // What is asked with is set before the pages ask: their effects come after this one.
   useLayoutEffect(() => { if (written !== undefined) showing(written); }, [written]);
-  const judged = useRef({ revision, written });
+  // While two versions of Nexus run side by side it can be written again with the list it had: then there is nothing to tell.
+  const judged = useRef({ revision, written, with: judgedWith });
   useEffect(() => {
-    if (judged.current.revision === revision && written !== undefined && written !== judged.current.written) toast("The plan is judged again. You see it as it is now.");
-    judged.current = { revision, written };
-  }, [revision, written, toast]);
+    const was = judged.current;
+    const now = { revision, written: written ?? was.written, with: judgedWith ?? was.with };
+    if (was.revision === revision && was.with !== undefined && was.written !== now.written && was.with !== now.with) toast("The plan is judged again. You see it as it is now.");
+    judged.current = now;
+  }, [revision, written, judgedWith, toast]);
 
   // An upload is followed from here, so that whoever went on to another page hears of its end.
   // A reading that is still on its way is let in: asking again would throw it away, and with a slow server for ever.

@@ -42,6 +42,20 @@ for (const { name, of } of SCREENS)
       });
   });
 
+test("the views of Settings and of Data by keyboard: the chosen one keeps the focus", async ({ page }) => {
+  for (const [at, then] of [["/settings?made=excluded", "/settings/rules"], ["/data?made=twice", "/data/twice"]] as const) {
+    await page.goto(at);
+    await page.getByRole("tab", { selected: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL((url) => url.pathname === then);
+    await still(page);
+    await expect(page.getByRole("tab", { selected: true })).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page).toHaveURL((url) => url.pathname === at.split("?")[0]);
+    await expect(page.getByRole("tab", { selected: true })).toBeFocused();
+  }
+});
+
 test("leave out: found, ticked with the keyboard, saved, seen on another page, and counted again", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Exclude materials" }).press("Enter");

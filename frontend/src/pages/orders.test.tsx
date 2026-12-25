@@ -141,7 +141,7 @@ describe("a link from another page opens exactly its rows", () => {
     expect(n).toBeGreaterThan(0);
     open(to.orders({ material: code }));
     await waitFor(() => expect(foot()).toBe(n));
-    await userEvent.click(screen.getByRole("button", { name: `Show also orders without the component ${code}` }));
+    await userEvent.click(screen.getByRole("button", { name: `With ${code}: take this filter off, and show orders without it too` }));
     await waitFor(() => expect(foot()).toBe(plant.length));
   });
   it("one order, whose panel is open", async () => {

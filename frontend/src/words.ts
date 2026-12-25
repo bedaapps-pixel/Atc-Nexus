@@ -120,7 +120,7 @@ export const EXCLUDED = {
   /** Of one material, after its figures. */
   wouldHold: (orders: number | null, said: string) => (orders === null ? "Whom it would hold if it counted is not known." : orders ? `If it counted, ${said} would wait for it.` : "If it counted, no order would wait for it."),
   takenBack: "It was taken back a moment ago, and the plan is being judged again.",
-  never: { says: "judged with an earlier list", means: "The list of excluded materials was changed, and this plan cannot be judged with it: its files are too old. The next plan is." },
+  never: { says: "judged with an earlier list", means: "The list of excluded materials was changed, and Nexus could not judge this plan with it, so it stands as it was. The next plan is judged with the list as it is then." },
 };
 
 /** Beside a balance that is not below zero only because it counts a late delivery without a new date. */

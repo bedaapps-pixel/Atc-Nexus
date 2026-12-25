@@ -17,7 +17,7 @@ from engine.steps import Kind, still_needed
 from . import deductions, notes, steps
 from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
 from .periods import firsts_of, range_of
-from .search import LEAST, fold, wanted
+from .search import LEAST, typed, wanted
 from .store import number
 from .web import call, with_steps
 
@@ -178,10 +178,10 @@ def asking(batch: Batch, text: str) -> set[int]:
     """The orders that ask for a component with this in its code, in whatever unit, and those they make a part for
     (p18). One letter alone is looked for as a whole code. What an order without a Start asks for is not kept with the
     plan: `_not_searched`."""
-    whole, words = fold(text.strip()), wanted(text)
+    whole, words = typed(text), wanted(text)
 
     def fits(code: str) -> bool:
-        return words(code) if len(whole) >= LEAST else fold(code) == whole
+        return words(code) if len(whole) >= LEAST else typed(code) == whole
 
     materials = Material.objects.filter(batch=batch).values_list("n", "code")
     materials = [n for n, code in materials if fits(code)]

@@ -163,6 +163,7 @@ def test_t065_every_other_order_that_changes_is_named_with_before_and_after():
         (dict(qty="NaN"), "quantity", "above 0"),
         (dict(to="P/MO/3"), "unit", "different units"),
         (dict(to="P/MO/4"), "not_asked", "does not ask"),
+        (dict(to="P/MO/7"), "not_asked", "This order has no start date. Nothing is given out to it"),
         (dict(material="BAD|KG", to="P/MO/4"), "fault", "put right first"),
         (dict(qty="4.5"), "holds", "At most 4 KG"),
         (dict(qty="1e999999"), "holds", "At most 4 KG"),
@@ -181,6 +182,7 @@ def test_t065_a_move_that_cannot_be_is_refused_with_its_reason(asked, code, says
             order_row("P/MO/4", day(9), 5, code="BAD"),
             order_row("P/MO/5", day(10), 6),
             order_row("P/MO/6", day(11), 3),
+            order_row("P/MO/7", None, 3),
         ],
         **stocks(RM_01=4),
     )

@@ -104,8 +104,8 @@ def excluded() -> tuple[int, frozenset[Material]]:
 
 
 def judging(batch: Batch, exclusions: int) -> str:
-    """Whether the plan was judged with the list of now: `ready`; `pending`, the worker is at it; `never`, it cannot be
-    done from its files, so it stands as it was."""
+    """Whether the plan was judged with the list of now: `ready`; `pending`, the worker is at it; `never`, it could not
+    be done, so it stands as it was."""
     if batch.judged == exclusions and not _unjudged(exclusions).filter(pk=batch.pk).exists():
         return "ready"
     return "never" if CANNOT in (batch.rules, batch.judged) else "pending"

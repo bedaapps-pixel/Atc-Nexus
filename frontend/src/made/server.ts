@@ -63,11 +63,13 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   let { plant, stock, hands, excluded } = judge();
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
   let written = 1;
+  let judgedWith = leftOut.list().version;
   let due: number | null = null;
   const work = () => {
     if (due === null || Date.now() < due) return;
     ({ plant, stock, hands, excluded } = judge(plant.notes));
     due = null;
+    judgedWith = leftOut.list().version;
     written++;
   };
   const user = { fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
@@ -83,7 +85,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     id: 3, state: "published", cutoff: CUTOFF, uploadedBy: "Ann Planner", uploadedAt: `${CUTOFF}T06:00:00Z`, publishedBy: "Ann Planner", publishedAt: `${CUTOFF}T06:05:00Z`, until: null, inUse: true, problems: [],
     summary: { orders: plant.orders.length, materials: MATERIALS.length, conditions: { short: 9, risk: 4, wait: 3, check: 3, enough: 6 }, findings: { incoming_differs: 1, no_components: 3, no_start: 1 }, against: null },
   };
-  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", excluded });
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {

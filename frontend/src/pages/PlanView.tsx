@@ -232,7 +232,7 @@ function Deliveries({ m, months }: { m: MaterialDetail; months: number }) {
       cell: (r) => (
         <span className="nx-two">
           {r.po ? <Code>{r.po}</Code> : <span>No purchase order</span>}
-          {r.supplier && <small>{r.counted ? <To href={to.supplier(`supplier:${r.supplier}`, months)} or={r.supplier}>{r.supplier}</To> : r.supplier}</small>}
+          {r.supplier && <small className="nx-press">{r.counted ? <To href={to.supplier(`supplier:${r.supplier}`, months)} or={r.supplier}>{r.supplier}</To> : r.supplier}</small>}
         </span>
       ),
       width: 176,

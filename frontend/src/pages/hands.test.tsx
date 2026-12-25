@@ -129,7 +129,7 @@ describe("on the answers of the server", () => {
     await waitFor(() => expect(document.querySelector("[aria-busy=true]")).toBeNull());
     expect(document.body.textContent).not.toMatch(/\bsteps?\b|undefined|null|NaN|Invalid/i);
     if (!LET[ref]!.holds.length) expect(screen.getByText(HANDS.hasNone)).toBeTruthy();
-    if (!LET[ref]!.takes.length) expect(screen.getByText(HANDS.takesNone)).toBeTruthy();
+    if (!LET[ref]!.takes.length) expect(screen.getByText(LET[ref]!.order.start ? HANDS.takesNone : HANDS.noStart)).toBeTruthy();
   });
 });
 

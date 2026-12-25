@@ -14,6 +14,7 @@ import { CUTOFF, MATERIALS, Plant } from "./made/plant";
 import { pretend, type Scene } from "./made/server";
 import { Code, CopyText, Day, Do, Period, PlanLine, To, Views } from "./parts";
 import { shown, ticked } from "./table";
+import { EXCLUDED } from "./words";
 
 /** The first to open a page would wait until its file is made ready, on a busy machine longer than a test waits for anything. */
 beforeAll(() => Promise.all(Object.values(import.meta.glob("./pages/*View.tsx")).map((file) => file())), 60_000);
@@ -165,6 +166,9 @@ describe("a list in every state", () => {
     open("/orders");
     expect(await screen.findByText("What the orders of this plan wait for cannot be worked out")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Upload the Odoo files" })).toBeNull();
+    // It is so of files that are too old, and of a worker that was stopped three times.
+    expect(screen.getByText("Nexus tried, and does not try again. It shows here when new files are published.")).toBeTruthy();
+    expect(EXCLUDED.never.means).toBe("The list of excluded materials was changed, and Nexus could not judge this plan with it, so it stands as it was. The next plan is judged with the list as it is then.");
   });
   it("reads the plan again when it is another one by now", async () => {
     // One row on the list: hundreds, drawn at each of the four answers, took longer on a busy machine than a test may.

@@ -155,7 +155,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           <div className="hd-pagebar-sheet">{more}</div>
         </Popover>
       )}
-      {material && <Button icon={<X />} aria-label={`Show also orders without the component ${material}`} onClick={() => view.set({ material: null })}>With {material}</Button>}
+      {material && <Button icon={<X />} aria-label={`With ${material}: take this filter off, and show orders without it too`} onClick={() => view.set({ material: null })}>With {material}</Button>}
       {!small && waits}
     </>
   );

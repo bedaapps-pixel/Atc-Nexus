@@ -64,6 +64,8 @@ export const to = {
   procurement: (of: ProcurementAt = {}) => address("/procurement", of),
   supplier: (key: string, months?: Months) => address("/procurement", { months, open: key }),
   material: (of: Of, months?: Months) => address("/materials", { view: "all", months, open: `${of.code}|${of.uom}` }),
+  /** The whole list of Material Explorer, or only what fits `q`. */
+  materials: (of: { q?: string; months?: Months } = {}) => address("/materials", { view: "all", ...of }),
   /** What is in stock and no open order asks for, found by its code and opened. */
   idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
   /** The orders that wait for a material, whatever is asked about it. */

@@ -1,8 +1,8 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
-import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
@@ -131,11 +131,24 @@ export function ExcludedStory({ code, of }: { code: string; /** Left out: only t
 }
 
 /** The views of a page with their numbers. `null`: not known yet. Its room is kept, so that nothing moves when it comes. */
-export const Views = ({ tabs, ...rest }: { label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) => (
-  <div className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined}>
+export const Views = ({ tabs, ref, ...rest }: { ref?: Ref<HTMLDivElement>; label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) => (
+  <div ref={ref} className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined}>
     <Tabs {...rest} tabs={tabs.map((t) => ({ ...t, count: t.count ?? undefined }))} />
   </div>
 );
+
+/** The same where each view is a page of its own. The chosen tab is another one then, and takes the focus of the one that was pressed. */
+export function Ways({ tabs, ...rest }: { label: string; value: string; tabs: { value: string; label: string; href: string; count?: number | null }[] }) {
+  const go = useNavigate();
+  const { state } = useLocation();
+  const pushed = useNavigationType() === "PUSH"; // Back puts the focus where it was pressed (`useBack`)
+  const box = useRef<HTMLDivElement>(null);
+  const came = pushed && !!(state as { tab?: boolean } | null)?.tab;
+  useEffect(() => {
+    if (came && document.activeElement === document.body) box.current?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus();
+  }, [came]);
+  return <Views ref={box} {...rest} onChange={(next) => void go(tabs.find((t) => t.value === next)!.href, { state: { tab: true } })} tabs={tabs.map(({ value, label, count }) => ({ value, label, count }))} />;
+}
 
 export const MONTHS = [3, 6, 9, 12];
 /** The months of the address, or those a plan opens with. */
@@ -233,7 +246,7 @@ export function Waits({ of, mayPublish }: { of: "pending" | "never"; mayPublish:
         <Empty title="Nexus works out what each order waits for">This takes about a minute, once after an update. The page shows it by itself when it is there.</Empty>
       ) : (
         <Empty title="What the orders of this plan wait for cannot be worked out" action={mayPublish && <Link className="hd-btn hd-btn-main" to="/data">Upload the Odoo files</Link>}>
-          {mayPublish ? "Its files are too old for that. Upload new ones, and it shows here." : "Its files are too old for that. It shows here when new ones are published."}
+          {mayPublish ? "Nexus tried, and does not try again. Upload new files, and it shows here." : "Nexus tried, and does not try again. It shows here when new files are published."}
         </Empty>
       )}
     </div>

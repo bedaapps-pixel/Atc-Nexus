@@ -421,17 +421,21 @@ export function useBack(): void {
     };
     const press = ({ target }: Event) => {
       now.pressed = pressedAt(target) ?? now.pressed;
-      now.folds = folds().filter((f) => f.el.open).map((f) => f.name);
+      folded();
     };
+    const folded = () => { now.folds = [...folds().filter((f) => f.el.open).map((f) => f.name), ...unfolded]; };
     const hands = ["wheel", "touchstart", "pointerdown", "keydown"];
     document.addEventListener("scroll", moved, { capture: true, passive: true });
     document.addEventListener("click", press, { capture: true });
+    // A press is heard before the fold opens, and somebody may leave without another one. This event does not bubble.
+    document.addEventListener("toggle", folded, { capture: true });
     for (const h of hands) document.addEventListener(h, byHand, { capture: true, passive: true });
     return () => {
       clearTimeout(timer);
       watch.disconnect();
       document.removeEventListener("scroll", moved, { capture: true });
       document.removeEventListener("click", press, { capture: true });
+      document.removeEventListener("toggle", folded, { capture: true });
       for (const h of hands) document.removeEventListener(h, byHand, { capture: true });
     };
   }, [key, how]);

@@ -31,6 +31,8 @@ TRIES_FOR_ADDRESS = 20  # then each name has one
 BODY_MOST = 128 * 1024  # enough for the rows of an Excel file of 20,000 materials
 LIST_MOST = settings.DATA_UPLOAD_MAX_MEMORY_SIZE  # where a row is named by more than a number
 UNREADABLE = "The request could not be read."
+TOO_LARGE = "This is larger than Nexus takes: five files of 32 MB at most."
+TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again."
 WRITTEN = "Nexus-Written"  # the header with which a page says which writing of the plan it shows (`Batch.written`)
 
 
@@ -83,7 +85,7 @@ def call(
                     if publish and not user.may_publish:
                         raise Stop(403, "not_allowed", "Your account cannot change the plan.")
                 if int(request.META.get("CONTENT_LENGTH") or 0) > most:
-                    raise Stop(413, "too_large", "This is larger than Nexus takes: five files of 32 MB at most.")
+                    raise Stop(413, "too_large", TOO_LARGE if most > LIST_MOST else TOO_LONG)
                 if not all(map(readable, request.GET.values())):
                     raise Stop(400, "bad_request", UNREADABLE)
                 response = do(request, *args, **kwargs)

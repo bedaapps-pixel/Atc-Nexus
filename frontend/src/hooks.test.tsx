@@ -190,6 +190,27 @@ describe("Back to a panel", () => {
     await act(() => router.navigate("/orders"));
     expect(all().map((d) => d.open)).toEqual([false, false]);
   });
+  it("a fold that was opened by keyboard is open again after Back, also when nothing else was pressed before leaving", async () => {
+    forgetPlaces();
+    const Folds = () => <div className="hd-panel-body">{["one", "two"].map((n) => <Fold key={n} title="The others">{n}</Fold>)}</div>;
+    const router = createMemoryRouter([{ element: <Around />, children: [{ path: "/orders", element: <Folds /> }, { path: "/data", element: "Data" }] }], { initialEntries: ["/orders"] });
+    render(<HadiProvider locale="en-GB"><RouterProvider router={router} /></HadiProvider>);
+    const all = () => [...document.querySelectorAll("details")];
+    // Enter on it is a click, and the browser opens it after everybody has heard that.
+    await userEvent.click(all()[1]!.querySelector("summary")!);
+    await waitFor(() => expect(all().map((d) => d.open)).toEqual([false, true]));
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    await act(() => router.navigate("/data"));
+    await act(() => router.navigate(-1));
+    await waitFor(() => expect(all().map((d) => d.open)).toEqual([false, true]));
+    // And one that was closed again stays closed.
+    await userEvent.click(all()[1]!.querySelector("summary")!);
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    await act(() => router.navigate("/data"));
+    await act(() => router.navigate(-1));
+    await act(() => new Promise((r) => setTimeout(r, 150)));
+    expect(all().map((d) => d.open)).toEqual([false, false]);
+  });
   it("puts the focus on what was pressed, also when it comes late or says the same as another, and leaves it alone once somebody presses anything", async () => {
     forgetPlaces();
     const Lines = () => {

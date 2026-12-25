@@ -250,7 +250,47 @@ describe("every page says that a material is excluded (R042)", () => {
   });
 });
 
+describe("the views of Settings and of Data are pages, and the keyboard stays on them", () => {
+  it.each([["/settings", /^Excluded materials/, /^How Nexus counts/, "/settings/rules"], ["/data", /^Files/, /^Written twice/, "/data/twice"]])("%s", async (at, first, second, then) => {
+    serve();
+    const router = open(at);
+    (await screen.findByRole("tab", { name: first })).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(router.state.location.pathname).toBe(then));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("tab", { name: second })));
+    await userEvent.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(router.state.location.pathname).toBe(at));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("tab", { name: first })));
+  });
+  it("a page that is opened by a link begins as every other one", async () => {
+    serve();
+    open("/settings/rules");
+    await screen.findByRole("tab", { name: /^How Nexus counts/ });
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe("the plan keeps its number when it is judged again (D018)", () => {
+  it.each([
+    ["the same list: another version of Nexus wrote it again", 4, 4, false],
+    ["another list", 4, 5, true],
+    ["a version of before, that names no list", undefined, 4, false],
+  ])("%s", async (_, before, after, told) => {
+    serve("excluded");
+    const answer = fetch;
+    let now: { written: number; judgedWith?: number } = { written: 1, judgedWith: before };
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const r = await answer(url, init);
+      return url === "/api/data" || url === "/api/revision" ? Response.json({ ...(await r.json()), ...now }) : r;
+    });
+    open("/settings");
+    await table();
+    now = { written: 2, judgedWith: after };
+    window.dispatchEvent(new Event("focus")); // it looks at once when the page comes back
+    await waitFor(() => expect(asked.filter((a) => a.url === "/api/data")).toHaveLength(2));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(!!screen.queryByText("The plan is judged again. You see it as it is now.")).toBe(told);
+  });
   it("is asked for with the writing that the page shows, and read again when that is another one", async () => {
     showing(0);
     serve();

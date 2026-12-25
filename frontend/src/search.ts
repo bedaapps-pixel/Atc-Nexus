@@ -8,6 +8,8 @@ import { isOn } from "./switches";
 import { BRINGS, FIND, IDLE_ROW, NAMED } from "./words/find";
 import { STATE } from "./words/orders";
 
+/** What was typed, or a name that is held against it: with one space between the words and none around them. A lengthening mark of Arabic that stood alone leaves nothing behind, and counts as no letter (`typed` of the server). */
+export const typed = (text: string) => fold(text).split(/\s+/).filter(Boolean).join(" ");
 /** Whether every word that was typed is somewhere in a text, in any order and in small or large letters. The server compares in the same way (backend/planning/search.py). */
 export function wordsOf(text: string): (...within: string[]) => boolean {
   const words = fold(text).split(/\s+/).filter(Boolean);
@@ -68,7 +70,7 @@ interface Kind {
 }
 
 async function everything(text: string, revision: number, months: number, shown?: Months): Promise<Hit[]> {
-  if (text.length < LEAST) return [];
+  if (typed(text).length < LEAST) return [];
   const [ours, theirs] = await Promise.all([
     materials(revision, months).then(({ rows }) => rows, (e: ApiError) => e.message),
     find(text, revision).catch((e: ApiError) => e.message),
@@ -88,13 +90,13 @@ async function everything(text: string, revision: number, months: number, shown?
 }
 
 const isExact = (text: string) => {
-  const typed = fold(text);
-  return (name: string) => fold(name) === typed;
+  const whole = typed(text);
+  return (name: string) => typed(name) === whole;
 };
 /** What was typed whole first, then what begins with it, then what has it in its own name, then those whose category does. */
 function ofMaterials(rows: Material[], text: string, shown?: Months): Kind {
-  const [exact, typed] = [isExact(text), fold(text)];
-  const rank = (r: Material) => (exact(r.code) ? 0 : fold(r.code).startsWith(typed) ? 1 : 2);
+  const [exact, begins] = [isExact(text), typed(text)];
+  const rank = (r: Material) => (exact(r.code) ? 0 : typed(r.code).startsWith(begins) ? 1 : 2);
   const all = nearest(text, rows).sort((a, b) => rank(a) - rank(b));
   const some = all.slice(0, SHOWN);
   return { label: FIND.materials, total: all.length, exact: some.some((r) => exact(r.code)), hits: some.map((r) => ({ id: `m${r.n}`, label: nameOf(r, all), href: to.material(r, shown) })) };

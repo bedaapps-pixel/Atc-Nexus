@@ -20,7 +20,7 @@ from .excel import Column, about, handed, known, workbook
 from .hands import sheet
 from .models import Batch, Excluded, Finding, Idle, Material, Order, Site, User, Wait
 from .orders import UNREAD, cause
-from .search import fold, wanted
+from .search import typed, wanted
 from .steps import in_period
 from .store import Line, lines
 from .web import LIST_MOST, UNREADABLE, Stop, active, body, call, note, readable, whole, with_steps
@@ -108,7 +108,7 @@ def found(plan: Batch, there: Collection[Key], text: str, category: str) -> dict
     """The materials of the plan whose code begins with the text, then those that say every word of it in their code,
     name or category. Each with the orders that wait for it."""
     asked, idle = _known(plan)
-    typed, fits = fold(text.strip()), wanted(text)
+    begins, fits = typed(text), wanted(text)
     rows = [
         {"code": x.code, "uom": x.uom, "name": x.name, "category": x.category, "orders": x.would_hold}
         for x in asked.values()
@@ -120,7 +120,7 @@ def found(plan: Batch, there: Collection[Key], text: str, category: str) -> dict
             for (code, uom), name in idle.items()
             if fits(code, name)
         ]
-    rows.sort(key=lambda x: (not fold(x["code"]).startswith(typed), x["code"], x["uom"]))
+    rows.sort(key=lambda x: (not typed(x["code"]).startswith(begins), x["code"], x["uom"]))
     return {
         "total": len(rows),
         "rows": [x | {"excluded": (x["code"], x["uom"]) in there} for x in rows[:FOUND_MOST]],
@@ -267,7 +267,7 @@ def listed(request: HttpRequest) -> dict[str, Any]:
 @call("GET", publish=True)
 def find(request: HttpRequest) -> dict[str, Any]:
     text, category = request.GET.get("text", ""), request.GET.get("category", "")
-    if not fold(text).split() and not category:
+    if not typed(text) and not category:
         raise Stop(400, "text", "Type the beginning of a code, or choose a category.")
     there = set(Excluded.objects.values_list("code", "uom"))
     return found(active().active, there, text, category)

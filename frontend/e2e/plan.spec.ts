@@ -103,3 +103,11 @@ test("the list opens a material from the keyboard, and Back finds the list as it
   await expect(page.getByRole("table", { name: "Material Plan" })).toBeVisible();
   await expect.poll(() => rows.allInnerTexts()).toEqual(before);
 });
+
+test("the link of a supplier can be hit with a finger", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/plan?open=OM-0001|L");
+  const link = page.locator(".nx-press > a").first();
+  await expect(link).toBeVisible();
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+});

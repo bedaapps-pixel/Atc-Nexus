@@ -4,7 +4,7 @@ import { to } from "./addresses";
 import { forget } from "./api/call";
 import type { Found } from "./api/find";
 import { foundAnswers } from "./made/found";
-import { finder, search, wordsOf, type Hit } from "./search";
+import { finder, search, typed, wordsOf, type Hit } from "./search";
 import { FIND } from "./words/find";
 
 const none = foundAnswers["nothing at all"] as Found;
@@ -34,6 +34,14 @@ describe("how a search compares", () => {
     for (const text of ["bushing 36", "KV cu", "material/copper 36", "", "  "]) expect(finder(text)(m), text).toBe(true);
     expect(finder("bushing 24")(m)).toBe(false);
     expect(wordsOf("creme")("Crème")).toBe(true);
+  });
+  it("the lengthening mark of Arabic hinders nothing and is no letter, as on the server", async () => {
+    for (const text of ["محـــول", "محول ــ نحاس", "ـمحول", "نحاس ـ محول"]) expect([wordsOf(text)("محول نحاس"), wordsOf("محول")(text)], text).toEqual([true, true]);
+    expect([typed(" محـــول ــ  نحاسـ"), typed("ــ")]).toEqual(["محول نحاس", ""]);
+    serve([material(1, "RM-01", "محول ــ نحاس"), material(2, "محول نحاس")], [200, none]);
+    for (const q of ["ــ", "مـ"]) expect(await search(q, 1, 6)).toEqual([]);
+    expect(asked).toEqual([]);
+    expect((await search("محــول ـ نحاس", 1, 6)).map((h) => h.id)).toEqual(["m2", "m1"]);
   });
 });
 

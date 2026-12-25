@@ -12,7 +12,7 @@ from django.test import Client
 from django.utils.http import urlencode
 
 from planning.models import Batch
-from planning.search import fold, wanted
+from planning.search import fold, typed, wanted
 from tests.make import day, fixture, order_row, receipt_row, stock_row
 from tests.test_answers import written
 from tests.test_server import fresh, person, publish  # noqa: F401
@@ -202,10 +202,30 @@ def test_t066_every_word_is_wanted_in_any_order_and_any_letters():
     assert wanted("")("anything") and wanted("creme")("Crème") and wanted("شركه")("شَرِكة")
 
 
+TATWEEL = "\u0640"
+
+
+def test_the_lengthening_mark_of_arabic_hinders_no_search():
+    for text in ("محـــول", f"محول {TATWEEL}{TATWEEL} نحاس", f"{TATWEEL}محول", f"نحاس {TATWEEL} محول"):
+        assert wanted(text)("محول نحاس") and wanted("محول")(text), text
+    assert typed(f" محـــول {TATWEEL}{TATWEEL}  نحاس{TATWEEL}") == typed("محول نحاس")
+    assert typed(TATWEEL * 2) == ""
+
+
+@pytest.mark.django_db
+def test_the_lengthening_mark_is_no_letter_and_changes_no_order():
+    names = ("نحاس محول", f"محول {TATWEEL} نحاس", "محول")
+    c = open_plan(orders=[order_row(f"P/MO/{n}", day(20), 1, so=name) for n, name in enumerate(names)])
+    for q in (TATWEEL * 2, f"م{TATWEEL}", f"{TATWEEL} م"):  # as a letter alone, and not as everything
+        assert find(c, q, status=400)["code"] == "bad_request"
+    for q in ("محول نحاس", f"محـــول {TATWEEL}{TATWEEL} نحاس"):
+        assert [r["name"] for r in find(c, q)["salesLines"]["rows"]] == [names[1], names[0]]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="Needs node.")
 def test_t066_the_server_compares_as_the_pages_do():
     """`fold` of hadi-ui, asked itself."""
-    texts = ["CU-01 Crème", "ÅNGSTRÖM", "شَرِكة الأسلاك", "إلى آخرـه", "Straße", "ﬁlter", "Ⅳ", "İstanbul", "½ in"]
+    texts = ["CU-01 Crème", "ÅNGSTRÖM", "شَرِكة الأسلاك", "إلى آخـــرـه", "Straße", "ﬁlter", "Ⅳ", "İstanbul", "½ in"]
     asked = "import { fold } from 'hadi-ui'; console.log(JSON.stringify(JSON.parse(process.argv[1]).map(fold)))"
     done = subprocess.run(
         ["node", "--input-type=module", "-e", asked, json.dumps(texts)], cwd=FRONT, capture_output=True, text=True

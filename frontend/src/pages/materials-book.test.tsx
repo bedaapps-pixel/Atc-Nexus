@@ -71,6 +71,18 @@ describe("the list", () => {
     open("/materials?view=all&open=ABSENT|KG");
     expect((await section(/^What to do$/)).querySelector("li")!.textContent).toMatch(/^Data Issue/);
   });
+  it("names both where two totals differ and a line cannot be read, in the order of every page", async () => {
+    const answer = fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const r = await answer(url, init);
+      return /materials\/\d+/.test(url) ? Response.json({ ...(await r.json()), unread: 2 }) : r;
+    });
+    open("/materials?view=all&open=DIFFER|KG");
+    const all = [...(await section(/^What to do$/)).querySelectorAll("li")];
+    expect(all.map((li) => li.querySelector(".hd-badge")!.textContent).slice(0, 2)).toEqual(["Data Issue", "Verify Supply"]);
+    expect(all[0]!.textContent).toMatch(/2 of its order lines have no quantity, unit, category or start date\.$/);
+    expect(all[1]!.textContent).toMatch(/See in Odoo which is right\.$/);
+  });
   it("T072: copies a code and a description, and opens nothing by it", async () => {
     const wrote: string[] = [];
     vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: { writeText: async (t: string) => void wrote.push(t) } } }));

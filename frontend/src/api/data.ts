@@ -49,10 +49,12 @@ export interface Data {
   /** Which writing of the plan in use the pages read: it grows when the plan is judged again, and the revision stays. */
   written: number;
   /**
-   * Whether it was judged with the list of excluded materials as it is now. `never`: that cannot be done from its files.
+   * Whether it was judged with the list of excluded materials as it is now. `never`: that could not be done.
    * `due`: it is worked out again, after something written twice was taken off or given back.
    */
   judging: "ready" | "pending" | "never" | "due";
+  /** The state of that list with which it was judged. Left out: the version before this one answered. */
+  judgedWith?: number;
   /** How many materials of the plan in use are excluded. */
   excluded: number;
   /** How many deductions are in its figures: needs that were written twice (R046). Left out: none. */

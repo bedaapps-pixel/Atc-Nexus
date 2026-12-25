@@ -19,6 +19,12 @@ def fold(text: str) -> str:
     return _MARKS.sub("", unicodedata.normalize("NFKD", text.lower())).translate(_LETTERS)
 
 
+def typed(text: str) -> str:
+    """The same of what was typed, or of a name that is held against it, with one space between the words and none
+    around them: a mark of Arabic that stood alone leaves nothing behind, and counts as no letter."""
+    return " ".join(fold(text).split())
+
+
 def wanted(text: str) -> Callable[..., bool]:
     """Whether every word that was typed is somewhere in what is said of a row, in any order."""
     words = fold(text).split()

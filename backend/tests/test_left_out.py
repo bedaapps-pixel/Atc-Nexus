@@ -493,9 +493,11 @@ def test_t083_a_plan_that_cannot_be_judged_again_stays_as_it_was_and_says_so(c):
     exclude(c, BOLT)
     assert get(c, "revision")["judging"] == "never" and get(c, "revision")["steps"] == "ready"
     assert states(c) == before and jobs.fill_steps() is False  # not tried again and again
+    assert get(c, "data")["judgedWith"] == steps.CANNOT
     batch.files.filter(pk=broken.pk).update(data=kept)
     exclude(c, CORE)  # with the next list it is tried again
     assert get(c, "revision")["judging"] == "ready" and states(c)["2"][:1] == ("none",)
+    assert get(c, "data")["judgedWith"] == 2
 
 
 @django

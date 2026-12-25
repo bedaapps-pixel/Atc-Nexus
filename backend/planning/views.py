@@ -157,6 +157,7 @@ def data(request):
         },
         "otherClassification": _other_classification(site) if request.user.may_publish else None,
         **(_judged(site, site.active) if site.active else {"written": 0, "judging": "ready"}),
+        "judgedWith": site.active.judged if site.active else 0,
         "excluded": Material.objects.filter(batch=site.active_id, excluded=True).count(),
         **({"takenOff": off} if site.active and (off := deductions.counted(site.active).count()) else {}),
         "published": [
