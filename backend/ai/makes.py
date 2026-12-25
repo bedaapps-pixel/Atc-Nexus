@@ -78,7 +78,8 @@ def _title(desk: Desk, said: str) -> str:
 def lay(desk: Desk, act: str, title: str, says: Sequence[tuple[str, str]], give: Mapping[str, Any]) -> str:
     symbol = desk.ledger.show("p", {
         "what": "proposal", "act": act, "title": title, "says": [{"field": k, "after": v} for k, v in says if v],
-        "give": dict(give),
+        # `laid`: this very laying down, so that the same one said twice is told from an equal one of another day.
+        "give": {**give, "laid": uuid.uuid4().hex},
     })  # fmt: skip
     return WAITS.format(symbol, symbol)
 
@@ -260,7 +261,7 @@ def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
 
 def _done_before(ask: Ask, symbol: str, put: Mapping[str, Any]) -> dict[str, Any] | None:
     """What became of the very same proposal under another answer of this conversation. One that was laid aside there
-    can still be wanted here. After a new plan the same symbol stands for another one."""
+    can still be wanted here; and an equal one that was laid down anew is another one (`laid`)."""
     others = Ask.objects.filter(talk=ask.talk_id, did__has_key=symbol).exclude(pk=ask.pk)
     for did, places in others.values_list("did", "answer__places"):
         if (places or {}).get(symbol) == put and not did[symbol].get("no"):

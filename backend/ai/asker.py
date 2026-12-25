@@ -125,6 +125,8 @@ def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any
     again, spent, broken, told_last = 0, Decimal(0), False, 0
     for step in range(1, STEPS_MOST + 1):
         _still_open(ask, desk)
+        if spent >= money.ONE_END:
+            raise Ended("steps")
         if not connection.in_atomic_block:
             connection.close()  # it can take a minute, and the database has only so many places
         reply = provider.say(SYSTEM, TOOLS, messages)
@@ -140,7 +142,7 @@ def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any
         messages.append({"role": "assistant", "content": reply.content})
         if reply.stop == "tool_use":
             last = bool(told_last) or step >= STEPS_MOST - 1 - WRITTEN_AGAIN or spent >= money.ONE_MOST
-            if told_last >= LAST_SAID or spent >= money.ONE_END:
+            if told_last >= LAST_SAID:
                 raise Ended("steps")
             told_last += last
             messages.append(

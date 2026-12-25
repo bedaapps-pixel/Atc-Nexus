@@ -9,6 +9,7 @@ otherwise is not known here, and goes out as it was typed: docs/ai.md says so.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -26,14 +27,26 @@ ARABIC = re.compile(f"[{_ARABIC}]")
 # Letters and digits. All else parts two words, and so does the change of the writing: Arabic joins its small words to
 # what follows, also to a code (“للRM-01”).
 _WORD = re.compile(rf"(?:(?=[{_ARABIC}])[^\W_]|[\u064b-\u065f\u0670])+|(?:(?![{_ARABIC}])[^\W_])+")
-_JOINED = ("ال", "و", "ف", "ب", "ل", "ك")
+# What Arabic writes together with the word that follows: “and”, then “for”, “with” or “as”, then “the”.
+_JOINED = re.compile("([وف]?)([بكل]?)(ال)?")
 # Words that a part of a name is not looked for by: those of Nexus itself, and what stands in every other sentence.
+# Who is called one of them is hidden by the whole name.
 _EVERYDAY = frozenset(
-    {"planning", "purchasing", "management", "stores", "quality", "factory", "admin", "engineer", "manager"}
+    {"planning", "purchasing", "management", "stores", "quality", "factory", "admin", "engineer", "eng", "manager"}
     | {"new", "general", "first", "best", "modern", "total", "full", "next", "last", "other", "main", "high", "low"}
+    | {"jan", "january", "feb", "february", "mar", "march", "apr", "april", "may", "jun", "june", "jul", "july", "aug"}
+    | {"august", "sep", "september", "oct", "october", "nov", "november", "dec", "december", "day", "sun", "sunday"}
+    | {"one", "two", "will", "long", "short", "young", "rich", "mark", "bill", "grant", "hope", "art", "miss", "major"}
+    | {typed(x) for x in ("على", "أمل", "كل", "من", "بعد", "قبل", "يوم", "اول", "مهندس", "مدير", "مخزن", "جديد")}
 )
-_BEGINS_NOTHING = frozenset(["al", "el", "the", "abu"])  # “Al Fanar Co.” is called “Al Fanar”
-_UNSEEN = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")  # they come along with what is copied
+# “Al Fanar Co.” is asked for as “Fanar”, and “شركة النور” as “النور”.
+_BEGINS_NOTHING = frozenset({"al", "el", "the", "company", "messrs", *(typed(x) for x in (
+    "شركة", "الشركة", "مؤسسة", "مصنع", "مجموعة", "مكتب"))})  # fmt: skip
+# They come along with what is copied, and nobody sees them.
+_UNSEEN = re.compile("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]")
+# Behind a code, without a space: “RM-01-B” is another thing than “RM-01”.
+_LONGER = re.compile(r"[-.][A-Z0-9]{1,4}(?![^\W_])")
+_CODES = {"M", "O", "P", "T"}
 _SAME = str.maketrans("‐‑‒–—−’‘ʼ٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "------'''01234567890123456789")
 
 # The letter of its symbol, the name as the plan has it, and whether it is only a part that several have.
@@ -52,7 +65,7 @@ class Names:
     signed: dict[str, list[tuple[str, str, Name]]] = field(default_factory=dict)
 
     def add(self, letter: str, name: str, stands_for: str = "", *, loud: bool = False, part: bool = False) -> None:
-        said = name.translate(_SAME)
+        said = _even(name)
         words = [*_WORD.finditer(said)]
         key = _key(said)
         if not _is_name(key) or name in NAMELESS:
@@ -77,6 +90,11 @@ class Names:
             if said[:begin].endswith(begins) and said.startswith(ends, end):
                 return begin - len(begins), end + len(ends), of
         return begin, end, self.of[key]
+
+
+def _even(said: str) -> str:
+    """Letter for letter as it is looked for: a letter with its mark is one, however a computer stores it."""
+    return _UNSEEN.sub("", unicodedata.normalize("NFC", said)).translate(_SAME)
 
 
 def _key(said: str) -> str:
@@ -108,6 +126,9 @@ def _of_plan(batch_id: int, written: int) -> Names:
             out.add(letter, name)
     said = Material.objects.filter(**of).values_list("name", "category")
     common = _own_words() | {_key(w) for pair in said for w in _words(" ".join(pair))}
+    for table, column in ((Receipt, "country"), (Order, "product"), (Order, "group")):
+        for name in table.objects.filter(**of).order_by(column).values_list(column, flat=True).distinct():
+            common |= {_key(w) for w in _words(name)}
     suppliers = Receipt.objects.filter(**of).order_by("supplier").values_list("supplier", flat=True).distinct()
     begins = [(x, w) for x in suppliers if (w := _begin(x)) and _key(w) not in common]
     _parts(out, "S", [(x, w) for x, w in begins if len(_key(w)) >= FIRST_LEAST])
@@ -116,7 +137,7 @@ def _of_plan(batch_id: int, written: int) -> Names:
 
 
 def _words(said: str) -> list[str]:
-    return [m[0] for m in _WORD.finditer(said.translate(_SAME))]
+    return [m[0] for m in _WORD.finditer(_even(said))]
 
 
 @lru_cache(maxsize=1)
@@ -126,8 +147,8 @@ def _own_words() -> frozenset[str]:
 
 
 def _begin(name: str) -> str:
-    words = name.split()
-    return " ".join(words[: 2 if words and _key(words[0]) in _BEGINS_NOTHING else 1])
+    """The word that a supplier is called by."""
+    return next((w for w in name.split() if _key(w) and _key(w) not in _BEGINS_NOTHING), "")
 
 
 def of_people() -> Names:
@@ -157,7 +178,7 @@ def _parts(out: Names, letter: str, some: Iterable[tuple[str, str]], *, loud: bo
     of them: it is asked for as it was typed."""
     whose: dict[str, tuple[str, set[str]]] = {}
     for name, word in some:
-        whose.setdefault(_key(word.translate(_SAME)), (word, set()))[1].add(name)
+        whose.setdefault(_key(_even(word)), (word, set()))[1].add(name)
     for word, names in whose.values():
         out.add(letter, word, next(iter(names)) if len(names) == 1 else word, loud=loud, part=len(names) > 1)
 
@@ -167,7 +188,7 @@ def _parts(out: Names, letter: str, some: Iterable[tuple[str, str]], *, loud: bo
 
 def hidden(said: str, known: Sequence[Names], ledger: Ledger) -> str:
     """The same words with a symbol in the place of each name."""
-    said = _UNSEEN.sub("", said)
+    said = _UNSEEN.sub("", unicodedata.normalize("NFC", said))
     out, at = [], 0
     for begin, end, (letter, name, part) in _found(said.translate(_SAME), known):
         out += [said[at:begin], ledger.name(letter, name, part=part)]
@@ -184,6 +205,21 @@ def in_words(said: Iterable[str], known: Sequence[Names]) -> list[list[str]]:
     return [[letters[x["kind"]], x["label"]] for x in ledger.names.values()]
 
 
+def _begins(known: Sequence[Names], more: re.Match[str]) -> bool:
+    return any(typed(more[0][1:]) in k.longest for k in known)
+
+
+def _cuts(word: str) -> list[tuple[int, str]]:
+    """Where the name can begin in a word, and what was lost there: “للنجار” is “for” and “النجار”."""
+    out = [(0, "")]
+    if ARABIC.match(word):
+        m = _JOINED.match(word)
+        out += [(at, "") for at in (m.end(1), m.end(2), m.end()) if 0 < at < len(word)]
+        if m[2] == "ل" and word.startswith("ل", m.end(2)):
+            out += [(m.end(2) + 1, "ال"), (m.end(2) + 1, "")]
+    return [*dict.fromkeys(x for x in out if x[0] < len(word))]
+
+
 def _found(said: str, known: Sequence[Names]) -> Iterator[tuple[int, int, Name]]:
     """The longest name at each place."""
     words = [m.span() for m in _WORD.finditer(said)]
@@ -191,15 +227,20 @@ def _found(said: str, known: Sequence[Names]) -> Iterator[tuple[int, int, Name]]
     while i < len(words):
         begin, end = words[i]
         word, n = said[begin:end], 0
-        # Arabic joins its small words to what follows.
-        for cut in (0, *(len(x) for x in _JOINED if word.startswith(x) and word != x)):
-            first = typed(word[cut:])
+        for cut, the in _cuts(word):
+            first = typed(the + word[cut:])
             for n in range(min(max((k.longest.get(first, 0) for k in known), default=0), len(words) - i), 0, -1):
                 end = words[i + n - 1][1]
-                text = said[begin + cut : end]
+                text = the + said[begin + cut : end]
                 key = typed(text)
                 if of := next((k for k in known if key in k.of and (key not in k.loud or text.isupper())), None):
-                    yield of.at(said, begin + cut, end, key)
+                    start, end, name = of.at(said, begin + cut, end, key)
+                    if name[0] in _CODES and (more := _LONGER.match(said, end)) and not _begins(known, more):
+                        end = more.end()  # nothing of the plan, so it is looked up as it was typed, and not found
+                        name = name[0], said[start:end], False
+                        while i + n < len(words) and words[i + n][0] < end:
+                            n += 1
+                    yield start, end, name
                     break
             else:
                 n = 0

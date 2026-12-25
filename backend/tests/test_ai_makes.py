@@ -17,7 +17,7 @@ from ai import paper_pdf, papers, regular, reports
 from ai.asker import answer
 from ai.ledger import Ledger
 from ai.management.commands.assist import clean_up, take
-from ai.models import KEPT_FOR, Ask, Paper, Regular
+from ai.models import KEPT_FOR, Ask, Paper, Regular, Talk
 from ai.offered import TOOLS, carried_out
 from ai.query import ROWS_MOST, Query, Refused, run
 from ai.tables import TABLES, Field, Table
@@ -636,8 +636,12 @@ def test_a_proposal_that_an_answer_lays_down_again_is_carried_out_once(c, two):
     assert presses(c, first)["asks"][0]["did"]["p1"] == did and Task.objects.count() == 1
     # What the same symbol stands for after a new plan is another one.
     Site.objects.update(revision=99)
-    presses(c, again(calls("propose_task", **task | {"title": "Write"}), says("[[p1]]")))
-    assert [*Task.objects.order_by("pk").values_list("title", flat=True)] == ["Call", "Write"]
+    presses(c, again(calls("propose_task", **task), says("[[p1]]")))
+    assert Task.objects.count() == 2
+    # So it is after a fault, with the same plan.
+    Talk.objects.update(said=[], ledger={}, revision=0)
+    presses(c, again(calls("propose_task", **task), says("[[p1]]")))
+    assert Task.objects.count() == 3
 
 
 # ------------------------------------------------------------------ rows that would mislead

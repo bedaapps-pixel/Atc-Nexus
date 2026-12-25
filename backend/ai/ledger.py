@@ -120,7 +120,7 @@ class Ledger:
         if found := DIGIT.search(rest):
             near = rest[max(0, found.start() - 20) : found.end() + 20].strip()
             out.append(f"A figure is written by hand near “{near}”. Every figure and every day stands as its symbol.")
-        if LINK.search(said):
+        if LINK.search(SYMBOL.sub(" ", said)):
             out.append("An answer holds no link and no address of a page. Nexus puts one on every symbol by itself.")
         if "[[" in SYMBOL.sub(" ", said):
             out.append("A symbol is not written as [[a1]].")

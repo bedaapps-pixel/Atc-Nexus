@@ -20,13 +20,13 @@ from ai.asker import answer
 from ai.ledger import Ledger
 from ai.management.commands.assist import LEFT_ALONE, Assistant, clean_up, take
 from ai.models import KEPT_FOR, Ask, Setting, Spent, Talk
-from ai.names import Names, hidden, of_people, of_plan
+from ai.names import Names, _of_plan, hidden, of_people, of_plan
 from ai.offered import DO, TOOLS, carried_out
 from ai.prompt import SYSTEM
 from ai.provider import Away, Reply
 from ai.tables import NEVER, TABLES, _sent
 from ai.tools import Desk, _said
-from planning.models import Batch, Event, Site, User
+from planning.models import Batch, Event, Receipt, Site, User
 from planning.reports import REPORTS
 from planning.reports.frame import Col, of
 from planning.search import typed
@@ -478,6 +478,33 @@ def test_people_are_hidden_by_any_word_of_their_name_also_when_they_left(c, here
     assert ledger.names["U2"] == {"kind": "person", "label": "Hassan", "part": True}
 
 
+@pytest.mark.parametrize(
+    ("said", "goes_out"),
+    [
+        ("ما المواد الناقصة على الطلب؟", None), ("Shortages in May 2027, and which one is late", None),
+        ("أي شركة متأخرة؟", None), ("What comes from Egypt?", None),
+        ("للنجار ولمحمد والنجار", "للU1 ولU2 وU1"), ("ولشركة النور للتجارة، وللنور", "ولS1، وللS1"),
+        ("RM-\u061c0147 and Mu\u0308ller", "M1 and U1"), ("RM-0147-B, RM-0147-RM-0148.", "M1, M2-M3."),
+        ("RM-0147. Then", "M1. Then"),
+    ],
+)  # fmt: skip
+def test_an_everyday_word_is_no_name_and_a_name_is_none_of_them(c, said, goes_out):
+    day = CUTOFF + timedelta(days=4)
+    use(
+        [order(SECRET_ORDER, CUTOFF + timedelta(days=3), line(8, SECRET_CODE), line(2, "RM-0148"))],
+        [stock(0, 0, 9, SECRET_CODE)],
+        [by(receipt(4, day, SECRET_CODE), "شركة النور للتجارة"), by(receipt(3, day, SECRET_CODE), "Egypt Cables")],
+    )
+    Receipt.objects.update(country="Egypt")
+    for i, full in enumerate(("علي النجار", "محمد حسن", "May Adel", "Eng One", "Anna M\u00fcller")):
+        User.objects.create_user(f"u{i}", password=PASSWORD, first_name=full)
+    _of_plan.cache_clear()
+    ledger = Ledger()
+    assert hidden(said, [of_plan(Batch.objects.get()), of_people()], ledger) == (goes_out or said)
+    if "-B" in said:
+        assert ledger.names["M1"]["label"] == "RM-0147-B"
+
+
 def test_a_supplier_whose_first_word_another_has_too_is_hidden_and_asked_for(c):
     day = CUTOFF + timedelta(days=4)
     use([order(SECRET_ORDER, CUTOFF + timedelta(days=3), line(8, SECRET_CODE))], [stock(0, 0, 9, SECRET_CODE)],
@@ -498,6 +525,11 @@ def test_a_supplier_whose_first_word_another_has_too_is_hidden_and_asked_for(c):
 def test_an_answer_leads_nobody_out_of_nexus(c, here, link):
     x = ask(c, made=Made(says(f"Look at {link}"), says(link), says(link)))["asks"][-1]
     assert (x["state"], x["why"], x["answer"]) == ("failed", "unsure", None)
+
+
+@pytest.mark.parametrize("said", ["[[M1]]([[a1]])", "[[M1]](high voltage)"])
+def test_what_only_looks_like_a_link_is_shown(c, here, said):
+    assert ask(c, made=Made(table("materials"), says(said)))["asks"][-1]["state"] == "done"
 
 
 def test_a_conversation_begins_anew_under_other_instructions_and_after_a_fault(c, here, monkeypatch):
@@ -525,8 +557,10 @@ def test_a_question_ends_when_it_costs_too_much(c, here):
     made = Made(dear, says("With what I have."))
     x = ask(c, made=made)["asks"][-1]
     assert x["state"] == "done" and "last thing you could look up" in made.sent[1]
-    made = Made(dear, dear, dear)
-    assert ask(c, made=made)["asks"][-1]["why"] == "steps" and len(made.sent) == 2
+    by_hand = replace(says("There are 5."), used=dear.used)
+    for goes_on in (dear, by_hand):
+        made = Made(goes_on, goes_on, goes_on)
+        assert ask(c, made=made)["asks"][-1]["why"] == "steps" and len(made.sent) == 2
 
 
 def test_the_instructions_ask_for_the_first_step():
