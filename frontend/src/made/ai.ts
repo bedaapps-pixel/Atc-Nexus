@@ -15,6 +15,7 @@ export const aiAnswers = {
       "state": "done",
       "doing": "",
       "answer": {
+        "next": [],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
         "text": "It waits for two things, and no single answer frees it.\n\n- [[M2]] ([[M2.name]]): [[a14]] are missing, and nobody has ordered them.\n- [[M1]] comes from [[S1]]. The delivery of [[a6]] is [[a7]] late, and its new day is not known.\n\n**First step: ask [[S1]] for a new day of [[M1]].**\n\n[[n1]]",
         "about": [{"page": "MO Readiness", "shown": "P/MO/26013", "start": "", "table": "order", "months": 6}],
@@ -39,6 +40,7 @@ export const aiAnswers = {
       "state": "done",
       "doing": "",
       "answer": {
+        "next": [],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
         "text": "الأمر [[O1]] مستني حاجتين:\n\n- [[M2]] ناقص منه [[a14]] ومحدش طلبه.\n- [[M1]] جاي من [[S1]]، وميعاده [[a6]] عدّى.\n\n**أول خطوة: كلّم [[S1]] على ميعاد جديد لـ [[M1]].**\n\n[[n1]]",
         "about": [{"page": "MO Readiness", "shown": "P/MO/26013", "start": "", "table": "order", "months": 6}],
@@ -63,6 +65,7 @@ export const aiAnswers = {
       "state": "done",
       "doing": "",
       "answer": {
+        "next": [],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
         "text": "[[M1]] stays below zero from the first month on.\n\n[[c1]]",
         "about": [{"page": "Material Explorer", "shown": "Material is PB-0030", "start": "", "table": "projection", "months": 6}],
@@ -95,6 +98,7 @@ export const aiAnswers = {
       "state": "done",
       "doing": "",
       "answer": {
+        "next": [],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
         "text": "Both files are ready, with [[a1]] materials in them.\n\n[[f1]]\n\nAnd it can come every morning:\n\n[[p1]]",
         "about": [{"page": "Material Explorer", "shown": "", "start": "", "table": "materials", "months": 6}],
@@ -125,6 +129,7 @@ export const aiAnswers = {
       "state": "done",
       "doing": "",
       "answer": {
+        "next": [],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
         "text": "Nexus can look at every new plan:\n\n[[p1]]",
         "about": [],
@@ -152,6 +157,7 @@ export const aiAnswers = {
       "state": "done",
       "doing": "",
       "answer": {
+        "next": [],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
         "text": "[[S1]] is late with [[M1]], so a call comes first.\n\n[[p1]]\n\n[[w1]]",
         "about": [],
@@ -184,6 +190,7 @@ export const aiAnswers = {
       "state": "done",
       "doing": "",
       "answer": {
+        "next": [],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
         "text": "Here it is, to be copied.\n\n[[m1]]",
         "about": [],
@@ -222,12 +229,16 @@ export const aiAnswers = {
   },
   "waiting": {
     "key": "00000000-0000-4000-8000-000000000008",
+    "title": "What needs me today?",
+    "pinned": false,
     "asks": [
       {"key": "00000000-0000-4000-8000-000000000009", "question": "What needs me today?", "at": "2026-12-21T06:11:00Z", "state": "waiting", "doing": "", "answer": null, "why": "", "good": null, "did": {}},
     ],
   },
   "failed": {
     "key": "00000000-0000-4000-8000-000000000008",
+    "title": "What needs me today?",
+    "pinned": false,
     "asks": [
       {"key": "00000000-0000-4000-8000-000000000009", "question": "What needs me today?", "at": "2026-12-21T06:11:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
     ],
@@ -253,6 +264,8 @@ export const aiAnswers = {
     "voice": false,
     "talk": {
       "key": "00000000-0000-4000-8000-000000000008",
+      "title": "What needs me today?",
+      "pinned": false,
       "asks": [
         {"key": "00000000-0000-4000-8000-000000000009", "question": "What needs me today?", "at": "2026-12-21T06:11:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],
@@ -264,6 +277,8 @@ export const aiAnswers = {
     "voice": false,
     "talk": {
       "key": "00000000-0000-4000-8000-000000000008",
+      "title": "What needs me today?",
+      "pinned": false,
       "asks": [
         {"key": "00000000-0000-4000-8000-000000000009", "question": "What needs me today?", "at": "2026-12-21T06:11:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],

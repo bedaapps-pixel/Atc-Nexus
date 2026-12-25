@@ -21,12 +21,13 @@ from team.accounts import GONE, ROLES, changing, key_of, photos, profile_of, rig
 from team.models import Grant
 from team.rights import GIVEN, RIGHTS, YES, may, rights_of, role
 
-from . import makes, money, regular
+from . import makes, money, regular, talks
 from .models import Ask, Paper, Regular, Setting, Spent, Talk
 from .papers import FILES, file_name
 
 QUESTION_MOST = 2000  # letters
 GOES_ON = timedelta(hours=8)  # so long the panel opens with the last conversation
+OPEN_MOST = 2  # questions of one person at once, each in a conversation of its own: three are answered at a time
 SHOWN_MOST = 30  # questions of one conversation
 PAPERS_SHOWN = 100
 KINDS = ("order", "material", "supplier")
@@ -83,7 +84,7 @@ def _mine(user: User, key: uuid.UUID) -> Talk:
 
 def _talk(of: Talk) -> dict[str, Any]:
     asks = [*of.asks.order_by("-pk")[:SHOWN_MOST]][::-1]
-    return {"key": of.key, "asks": [_ask(x) for x in asks]}
+    return {"key": of.key, "title": of.title, "pinned": of.pinned_at is not None, "asks": [_ask(x) for x in asks]}
 
 
 def _ask(x: Ask) -> dict[str, Any]:
@@ -117,14 +118,23 @@ def ask(request: HttpRequest) -> dict[str, Any]:
     try:
         with transaction.atomic():
             User.objects.select_for_update(no_key=True).get(pk=user.pk)  # two at once are asked one after the other
-            if Ask.objects.filter(talk__user=user, state__in=Ask.OPEN).exists():
-                raise Stop(409, "busy", "Your last question is still being answered.")
             of = _mine(user, key_of(data, "talk")) if data.get("talk") else Talk.objects.create(user=user)
-            Ask.objects.create(talk=of, key=key, question=question.strip(), place=place)
+            open_ = [*Ask.objects.filter(talk__user=user, state__in=Ask.OPEN).values_list("talk", flat=True)]
+            if of.pk in open_:
+                raise Stop(409, "busy", "Your last question is still being answered.")
+            if len(open_) >= OPEN_MOST:
+                raise Stop(409, "busy", "Two of your chats are still being answered. Wait for one, or stop it.")
+            Ask.objects.create(talk=of, key=key, question=question.strip(), place=place | _length(data))
+            of = talks.asked(of, question, place)
             money.add(user, asks=1)
     except IntegrityError:  # the key of a question of somebody else
         raise Stop(400, "bad_request", UNREADABLE) from None
     return _talk(of)
+
+
+def _length(data: dict[str, Any]) -> dict[str, str]:
+    """Whether this person wants it in detail: said with each question, since it can change between two of them."""
+    return {"length": "detailed"} if data.get("detailed") is True else {}
 
 
 def _place(given: Any) -> dict[str, str]:

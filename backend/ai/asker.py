@@ -20,13 +20,14 @@ from planning.web import DEFAULT_MONTHS
 from team import faults
 from team.rights import may
 
-from . import money
+from . import money, talks
 from .ledger import Ledger
 from .models import Ask, Setting, Talk
 from .offered import TOOLS, carried_out, doing
 from .prompt import SYSTEM
 from .provider import Away, Provider
 from .query import Query, in_words
+from .reply import taken_apart
 from .tables import TABLES
 from .tools import Desk, told_whole
 
@@ -41,6 +42,9 @@ MADE_FOR = "made for"  # in what is kept of a conversation: the instructions, th
 
 LAST = "This was the last thing you could look up. Answer now with what you have, and say what is missing."
 AGAIN = "Nexus could not show this answer. {} Write the whole answer again, with the symbols, and nothing about this."
+IN_SHORT = "They want it short."
+IN_DETAIL = "They want it in detail."
+NO_TITLE = "The conversation has no title yet."
 EMPTY = "There were no words in it."
 
 
@@ -76,7 +80,7 @@ class Stopped(Exception):
 def answer(ask: Ask, provider: Provider) -> None:
     """Whatever happens, the question is closed afterwards, and what it cost is written down."""
     try:
-        said, places, about, plan = _asked(ask, provider)
+        made = _asked(ask, provider)
     except Stopped:
         return
     except Ended as e:
@@ -92,7 +96,7 @@ def answer(ask: Ask, provider: Provider) -> None:
         _close(ask, Ask.State.FAILED, why="fault")
     else:
         trouble()
-        _close(ask, Ask.State.DONE, answer={"text": said, "places": places, "about": about, "plan": plan})
+        _close(ask, Ask.State.DONE, answer=made)
 
 
 def _close(ask: Ask, state: str, **more: Any) -> None:
@@ -101,7 +105,7 @@ def _close(ask: Ask, state: str, **more: Any) -> None:
     there.update(state=state, done_at=timezone.now(), doing="", **more)
 
 
-def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+def _asked(ask: Ask, provider: Provider) -> dict[str, Any]:
     talk, user = ask.talk, ask.talk.user
     site = Site.objects.select_related("active").get(pk=1)
     if site.active is None:
@@ -124,13 +128,14 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
     Talk.objects.filter(pk=talk.pk).update(
         said=messages, ledger=ledger.kept() | {MADE_FOR: made_for}, revision=site.revision
     )
-    about = [_about(ledger, x) for x in ledger.used(said)]
-    return (
-        said,
-        told_whole(desk, ledger.places(said)),
-        about,
-        {"revision": site.revision, "cutoff": site.active.cutoff.isoformat()},
-    )
+    reply = taken_apart(said)
+    return {
+        "text": reply.words,
+        "places": told_whole(desk, ledger.places(reply.words)),
+        "about": [_about(ledger, x) for x in ledger.used(reply.words)],
+        "plan": {"revision": site.revision, "cutoff": site.active.cutoff.isoformat()},
+        "next": talks.answered(desk, talk.pk, reply),
+    }
 
 
 def _made_for(model: str) -> str:
@@ -166,7 +171,7 @@ def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any
                 {"role": "user", "content": _looked_up(ask, desk, reply.calls, last, open_=told_last < LAST_SAID)}
             )
             continue
-        wrong = desk.ledger.faults(reply.text) if reply.text else [EMPTY]
+        wrong = desk.ledger.faults(reply.text) if taken_apart(reply.text or "").words else [EMPTY]
         if not wrong:
             return reply.text
         again += 1
@@ -212,6 +217,9 @@ def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
         around.append(f"The person is on the page {page}.")
     if thing := _thing(desk, ask.place):
         around.append(f"{thing} is open there: “this” means it.")
+    around.append(IN_DETAIL if ask.place.get("length") else IN_SHORT)
+    if ask.talk.title_by == Talk.TitleBy.QUESTION:
+        around.append(NO_TITLE)
     said = desk.known(ask.question)
     desk.ledger.typed.append(said)
     return f"{' '.join(around)}\n\n{said}".strip()
