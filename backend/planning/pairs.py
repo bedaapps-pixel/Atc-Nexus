@@ -125,7 +125,9 @@ def detail(batch: Batch, x: Both) -> dict[str, Any]:
         "order": engine_pairs.side_by_side(reservation, order, there),
     }
     said = _said(x, _in_both(x, lines), len(own))
-    still = engine_pairs.still_in_both(order, reservation, there) if said["decision"] == OFF else []
+    # Nothing is said of an excluded material, and so not that it still counts twice (R042).
+    said_of = [rows_of(line for line in lines[n] if not line[1].excluded) for n in x.two]
+    still = engine_pairs.still_in_both(*said_of, there) if said["decision"] == OFF else []
     return {
         **said,
         "starts": starts,

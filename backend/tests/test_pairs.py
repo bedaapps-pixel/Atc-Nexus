@@ -26,7 +26,7 @@ from planning.models import Batch, Deduction, Event, Material, Need, Order, Pair
 from tests.make import CUTOFF, fixture, line, order, order_row, receipt_row, stock, stock_row
 from tests.test_answers import written
 from tests.test_buying import keep
-from tests.test_left_out import exclude, get, judge
+from tests.test_left_out import back, exclude, get, judge
 from tests.test_material_book import _a_plan
 from tests.test_server import fresh, person, post, publish, send, work  # noqa: F401
 from tests.test_steps import made_up
@@ -713,6 +713,19 @@ def test_t086_with_a_part_of_it_taken_off_what_still_counts_twice_is_named(c):
     judge()
     approve(c, 6, 5, pair=pair())
     assert still() == []
+
+
+@django
+def test_t086_r042_an_excluded_material_is_not_named_among_what_still_counts_twice(c):
+    publish(c, fixture(**written_twice()))
+    pair = lambda: next(x for x in listed(c) if x["soLine"] == "S-A")  # noqa: E731
+    still = lambda: [x["code"] for x in get(c, "pairs/{}/{}".format(*pair()["pair"]))["still"]]  # noqa: E731
+    approve(c, 6, pair=pair())
+    assert still() == ["RM-02"]
+    exclude(c, ("RM-02", "KG"))
+    assert still() == []
+    back(c, ("RM-02", "KG"))
+    assert still() == ["RM-02"]
 
 
 @django

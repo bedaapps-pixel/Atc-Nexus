@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from engine.allocate import plan
 from engine.model import Inputs
+from engine.steps import is_late
 from planning import steps, store
 from planning.buying import DIFFERS, origin, quantity
 from planning.models import Batch, Need, Note, Order, Receipt, Site, User, Wait
@@ -1132,3 +1133,80 @@ def test_t055_shuffled_files_give_the_same_answer(c):
     one = get(c)
     publish(c, fixture(orders=rows[::-1]))
     assert get(c) == one
+
+
+# ------------------------------------------------------------ a line of which nothing is open
+
+
+def nothing_open():
+    """RM-01 has a late line of 0 that is older than the one of 4; RM-02 and ELSE have a late line of 0 and no other;
+    and one of 0 is not late yet."""
+    zero = [
+        by(receipt(0, date(2026, 8, 1), ref="IN/0"), "North"),
+        by(receipt(0, NOV, "RM-02", ref="IN/2"), "Zero"),
+        by(receipt(0, NOV, "ELSE", ref="IN/3"), "Zero"),
+        by(receipt(0, day(9), "RM-02", ref="IN/4"), "Zero"),
+    ]
+    lots = [*zero, by(receipt(4, NOV, ref="IN/1"), "North"), by(receipt(9, day(4), "RM-02", ref="IN/5"), "Zero")]
+    asks = [order("P/MO/1", day(5), 4), order("P/MO/2", day(3), line(9, "RM-02"))]
+    return use(asks, [stock(0), stock(0, code="RM-02")], lots)
+
+
+def test_p14_p18_c24_a_line_with_nothing_open_is_not_late_and_nobody_is_asked_about_it(c):
+    """And everybody else is asked about as before (R027), in the order of R036: the oldest of North is 11 days late,
+    and not the 122 of its line of 0."""
+    batch = nothing_open()
+    asked = [("late", "IN/1", 4, 11), ("expedite", "IN/5", 9, None)]
+    assert [(x["action"], x["transfer"], x["qty"], x["days"]) for x in rows_of(c)] == asked
+    assert counted(c) == {"late": (1, 1), "expedite": (1, 1), "all": (2, 2)}
+    assert {k: (x["dates"], x["oldest"], x["others"]) for k, x in calls(c).items()} == {
+        "supplier:North": (1, 11, 0),
+        "supplier:Zero": (0, None, 1),  # what is due on the 9th
+    }
+    north = panel(c, "supplier:North")
+    assert [x["transfer"] for x in north["deliveries"]] == ["IN/1"] and "IN/0" not in north["message"]
+    assert " 0 KG" not in north["message"] + panel(c, "supplier:Zero")["message"]
+
+    overview = c.get("/api/overview").json()
+    assert (overview["pairs"]["late"], overview["needed"]) == (1, 1)
+    assert [(x["supplier"], x["lines"], x["oldest"]) for x in overview["suppliers"]["rows"]] == [("North", 1, 11)]
+    says = {x["code"]: [a["kind"] for a in x["actions"]] for x in overview["critical"]["rows"]}
+    assert says == {"RM-01": ["late"], "RM-02": ["expedite"]}
+    short = c.get("/api/shortages").json()
+    assert {x["code"]: [a["kind"] for a in x["actions"]] for x in short["rows"]} == says
+    assert short["lateUnasked"] == 0
+    assert store.late_since(batch.pk) == {1: NOV}
+    # Ctrl K leads to Procurement only where it asks something of the supplier: of Zero from the first month on.
+    found = c.get("/api/find", {"q": "Zero"}).json()["suppliers"]["rows"]
+    assert [(x["supplier"], x["months"]) for x in found] == [("Zero", 1)]
+    reported = c.get("/api/reports/late").json()["rows"]
+    assert len(reported) == 1
+
+
+def test_p18_a_line_with_nothing_open_stays_in_sight_at_its_material(c):
+    nothing_open()
+    of = {x["ref"]: x for x in c.get("/api/materials/1").json()["receipts"]}
+    assert (of["IN/0"]["qty"], of["IN/0"]["overdue"], of["IN/0"]["daysOverdue"], of["IN/0"]["counted"]) == (
+        0, False, None, True,
+    )  # fmt: skip
+    assert (of["IN/0"]["scheduled"], of["IN/0"]["usable"]) == ("2026-08-01", None)
+    assert (of["IN/1"]["overdue"], of["IN/1"]["daysOverdue"]) == (True, 11)
+
+
+def test_p14_a_supplier_with_nothing_but_lines_of_0_is_not_called(c):
+    use([order("P/MO/1", day(5), 4)], [stock(4)], [by(receipt(0, NOV), "Zero")])
+    assert get(c)["calls"] == [] == rows_of(c)
+    found = c.get("/api/find", {"q": "Zero"}).json()["suppliers"]["rows"]
+    assert [(x["supplier"], x["months"]) for x in found] == [("Zero", None)]
+
+
+def test_c4_a_quantity_that_nobody_knows_is_not_0(c):
+    """The upload refuses such a line, and one that is kept all the same is asked about."""
+    late, nothing, unknown = (receipt(q, NOV) for q in (4, 0, None))
+    for r in (late, nothing, unknown):
+        r.overdue = True
+    assert [is_late(r) for r in (late, nothing, unknown)] == [True, False, True]
+    batch = use([order("P/MO/1", day(5), 4)], [stock(4)], [receipt(4, NOV), receipt(0, NOV)])
+    known = Receipt.objects.filter(batch=batch, qty=4)
+    known.update(qty=None)
+    assert Receipt.objects.filter(steps.LATE, batch=batch).count() == 1

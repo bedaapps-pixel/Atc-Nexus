@@ -178,6 +178,12 @@ def still_needed(start: date | None, cutoff: date) -> bool:
     return start is not None and (cutoff - start).days > OLD_START
 
 
+def is_late(r: Receipt) -> bool:
+    """Its day has passed, and something of it is still open (C24, p14). Of a line of 0 nothing is, and nobody is asked
+    about it. A quantity that nobody knows is not 0."""
+    return r.overdue and r.qty != 0
+
+
 def still_coming(r: Receipt, cutoff: date) -> bool:
     """R029: a delivery more than 60 days late. True is the question, not the answer."""
-    return bool(r.overdue and r.scheduled and (cutoff - r.scheduled).days > STILL_COMING)
+    return bool(is_late(r) and r.scheduled and (cutoff - r.scheduled).days > STILL_COMING)

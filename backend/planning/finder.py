@@ -14,6 +14,7 @@ from engine.steps import supplier_key
 from .buying import NOT_NAMED
 from .models import Batch, Idle, Material, Order, Receipt, Wait
 from .search import LEAST, typed, wanted
+from .steps import LATE
 from .store import not_requested
 from .web import Stop, call, with_steps
 
@@ -148,7 +149,7 @@ def _deliveries(batch: Batch, fits: Callable[..., bool], first: First) -> dict[s
 
 def _asked(batch: Batch, keys: set[str]) -> dict[str, int]:
     """By supplier: the shortest period in which Procurement asks something of them. A late delivery is in every one."""
-    late = Receipt.objects.filter(batch=batch, overdue=True, excluded=False).only("po", "supplier", "ref")
+    late = Receipt.objects.filter(LATE, batch=batch, excluded=False).only("po", "supplier", "ref")
     out = {key: 1 for r in late if (key := supplier_key(r)) in keys}
     waits = Wait.objects.filter(batch=batch, key__in=keys - out.keys(), receipt_n__isnull=False)
     waits = list(waits.values_list("key", "order_n").distinct())

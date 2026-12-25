@@ -17,7 +17,7 @@ from django.utils import timezone
 from engine.advice import Action, freed
 from engine.model import ZERO
 from engine.rules import STILL_COMING, ask_for
-from engine.steps import material_key, still_coming, supplier_key
+from engine.steps import is_late, material_key, still_coming, supplier_key
 
 from .models import Batch, Material, Need, Note, Order, Receipt, Take, Wait
 from .periods import range_of
@@ -77,8 +77,9 @@ def _passed(kind: str, r: Receipt, today: date) -> bool:
 
 
 def _in_turn(lots: Iterable[Receipt], a: Answer, cutoff: date) -> list[tuple[str, Receipt]]:
-    """By what is asked. In each, first what orders wait for, then the earliest day."""
-    asked = [(_kind(r, a, cutoff), r) for r in lots if r.counted]
+    """By what is asked. In each, first what orders wait for, then the earliest day. One whose day has passed with
+    nothing left open stands at its material alone: there is nothing to ask, and it is not on its way."""
+    asked = [(_kind(r, a, cutoff), r) for r in lots if r.counted and (is_late(r) or not r.overdue)]
     return sorted(asked, key=lambda x: (KINDS.index(x[0]), x[1].n not in a.waited, x[1].scheduled, x[1].n))
 
 

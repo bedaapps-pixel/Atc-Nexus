@@ -20,11 +20,12 @@ from engine.model import ZERO, Plan, Stock
 from engine.months import WAITING, Cut, Month, View, counted_in, gap_at_start, ledger, overdue_demand
 from engine.readiness import disagree
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, month_end, next_month
+from engine.steps import is_late
 
 from . import bulk, deductions, periods
 from .models import BATCH_TABLES, Batch, Excluded, Finding, Idle, Material, Need, Order, Receipt, Take
 from .search import wanted
-from .steps import Found
+from .steps import LATE, Found
 
 # ------------------------------------------------------------------ writing
 
@@ -431,7 +432,7 @@ def _of_needs(ask: str, given: list[Any]) -> dict[int, list[tuple]]:
 
 def late_since(batch_id: int) -> dict[int, date]:
     """By material: the day the oldest of its late deliveries was due."""
-    late = Receipt.objects.filter(batch_id=batch_id, overdue=True, counted=True).values_list("material_n")
+    late = Receipt.objects.filter(LATE, batch_id=batch_id).values_list("material_n")
     return dict(late.annotate(Min("scheduled")))
 
 
@@ -558,7 +559,7 @@ def shortages(batch_id: int, months: int) -> dict[str, Any]:
     asked = _asked(batch_id, next_month(rows[0].advice.months[-1].first)) if rows else {}
     asks = {pair: i for i, pair in enumerate(sorted({pair for of in asked.values() for pair in of}))}
     since = late_since(batch_id)
-    unasked = Receipt.objects.filter(batch_id=batch_id, overdue=True, counted=True, excluded=False, material_n=None)
+    unasked = Receipt.objects.filter(LATE, batch_id=batch_id, excluded=False, material_n=None)
     return {
         "asks": [{"group": group, "sec": sec} for group, sec in asks],
         # Procurement asks about these too. No open order asks for them, so they have no row here.
@@ -760,8 +761,8 @@ def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date, toda
         "supplier": r.supplier,
         "scheduled": r.scheduled,
         "usable": r.usable,
-        "overdue": r.overdue,
-        "daysOverdue": (cutoff - r.scheduled).days if r.overdue and r.scheduled else None,
+        "overdue": is_late(r),
+        "daysOverdue": (cutoff - r.scheduled).days if is_late(r) and r.scheduled else None,
         "counted": r.counted,
         "whyNot": r.why_not,
         "qty": number(r.qty),

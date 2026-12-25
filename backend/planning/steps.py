@@ -32,6 +32,8 @@ Waits = dict[int, list[Held]]
 
 # The components that affect an order: some is missing, comes after the Start, or hangs on a late delivery (p14).
 AFFECTED = Q(uncovered__gt=0) | Q(late__gt=0) | Q(from_overdue__gt=0)
+# The delivery lines that are late: `engine.steps.is_late` of the stored ones that count.
+LATE = Q(overdue=True, counted=True) & ~Q(qty=0)
 
 
 # ------------------------------------------------------------------ writing
@@ -192,7 +194,7 @@ def answers(batch: Batch, months: int, skip: int = 0) -> dict[str, Answer]:
     orders = in_period(batch, months, skip).exclude(held=0)
     shown = {n: (start, alone) for n, start, alone in orders.values_list("n", "start", "alone")}
     out: dict[str, Answer] = {}
-    late = Receipt.objects.filter(batch=batch, overdue=True, counted=True, excluded=False)
+    late = Receipt.objects.filter(LATE, batch=batch, excluded=False)
     for r in late.only("n", "supplier", "po", "ref"):
         a = out.setdefault(key := supplier_key(r), Answer(key, supplier=r.supplier))
         a.kinds.add(Kind.CONFIRM.value)
