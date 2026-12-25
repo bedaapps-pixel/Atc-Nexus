@@ -64,12 +64,12 @@ interface Props {
   view: View;
   revision: number;
   at: Pressed | null;
-  mayPublish: boolean;
+  mayExclude: boolean;
   onStop: (e: ApiError) => void;
   onClose: () => void;
 }
 
-export function MaterialPanel({ n, view, revision, at, mayPublish, onStop, onClose }: Props) {
+export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClose }: Props) {
   const { format } = useHadi();
   const { count: months, reach, cut } = view;
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
@@ -100,7 +100,7 @@ export function MaterialPanel({ n, view, revision, at, mayPublish, onStop, onClo
       <TakenOnce m={data} months={reach} />
       <Deliveries m={data} period={reach} />
       <Needs m={data} period={reach} />
-      {mayPublish && !data.excluded && <p><To href={to.exclude(data)}>{EXCLUDED.exclude}</To></p>}
+      {mayExclude && !data.excluded && <p><To href={to.exclude(data)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
   );
 }

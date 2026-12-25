@@ -8,6 +8,8 @@ import { tableOf } from "./kept";
 
 /** Which writing of the plan the pages show (`Data.written`). When it is another one, all that they have read is read again. */
 export const Written = createContext(0);
+/** Whether whoever is signed in may take the Excel files (R053). Without it no page has the button. */
+export const TakesFiles = createContext(true);
 
 export interface Loaded<T> {
   data: T | null;

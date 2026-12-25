@@ -4,6 +4,7 @@ import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { OF_MATERIAL } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
+import { may } from "../api/session";
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Day, Do, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
@@ -109,7 +110,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const reset = () => view.set({ q: null, start: null, held: null, kind: null, group: null, odoo: null, material: null, alone: null, unconfirmed: null });
 
   const ask = (of: OrderRow[], done: () => void = () => undefined) => setAsking({ orders: of.map((r) => ({ ref: r.ref, note: r.note })), done });
-  const columns = columnsOf({ format, cutoff, phone, onAsk: user.mayPublish ? (r) => ask([r]) : undefined });
+  const columns = columnsOf({ format, cutoff, phone, onAsk: may(user, "reasons") ? (r) => ask([r]) : undefined });
 
   /** What is chosen and not in this plan. With a component that nobody asks for no order is left to look in. */
   const absent = !known ? [] : material && !all.length ? [`the component ${material}`] : [
@@ -227,7 +228,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
-            bulk={user.mayPublish && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>Say why {format.count(of.length, ORDERS)} did not start</Button> : undefined}
+            bulk={may(user, "reasons") && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>Say why {format.count(of.length, ORDERS)} did not start</Button> : undefined}
             empty={
               chosen ? (
                 <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>

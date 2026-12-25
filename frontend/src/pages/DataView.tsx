@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { get, type ApiError } from "../api/call";
 import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Data, type Finding } from "../api/data";
 import { pairs } from "../api/pairs";
-import type { User } from "../api/session";
+import { may, type User } from "../api/session";
 import { useAct, useAnswer, useLoad } from "../hooks";
 import { Excluded, PlanLine } from "../parts";
 import { isOn } from "../switches";
@@ -139,7 +139,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
           ) : (
             active && <Checks key={active.id} title="What was found in the files" found={active.summary.findings} open={kind} onOpen={setKind} />
           )}
-          <Others part={others} plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`)} />
+          <Others part={others} plan={plan} mayPublish={user.mayPublish} mayGoBack={may(user, "restore")} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`)} />
         </div>
       </Beside>
     </Page>
@@ -383,7 +383,7 @@ function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onS
   );
 }
 
-function Others({ part, plan, mayPublish, busy, onUse }: { part: RefObject<HTMLDivElement | null>; plan: Data; mayPublish: boolean; busy: boolean; onUse: (b: Batch) => void }) {
+function Others({ part, plan, mayPublish, mayGoBack, busy, onUse }: { part: RefObject<HTMLDivElement | null>; plan: Data; mayPublish: boolean; mayGoBack: boolean; busy: boolean; onUse: (b: Batch) => void }) {
   const { format } = useHadi();
   const [confirm, dialog] = useConfirm();
   const rows = plan.published.filter((b) => !b.inUse);
@@ -406,7 +406,7 @@ function Others({ part, plan, mayPublish, busy, onUse }: { part: RefObject<HTMLD
     { id: "by", header: "By", value: (b) => b.publishedBy, width: 140, filterable: false },
     { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 114, filterable: false },
     { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 136, filterable: false },
-    ...(mayPublish
+    ...(mayGoBack
       ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button disabled={busy} onClick={() => void ask(b)}>Use this plan</Button>, width: 150, filterable: false, sortable: false }]
       : []),
   ];

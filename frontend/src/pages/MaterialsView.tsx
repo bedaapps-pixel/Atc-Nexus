@@ -3,6 +3,7 @@ import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
+import { may } from "../api/session";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
@@ -181,10 +182,10 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
       panel={
         open &&
         (unasked && !opened ? (
-          <Unasked of={unasked} mayPublish={user.mayPublish} onClose={close} />
+          <Unasked of={unasked} mayExclude={may(user, "leave_out")} onClose={close} />
         ) : data && !busy && !error ? (
           opened ? (
-            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayPublish={user.mayPublish} onStop={onStop} onClose={close} />
+            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} />
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
               <p>{open.split("|")[0]} is not in the plan in use. No open order asks for it.</p>
@@ -197,13 +198,13 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
 }
 
 /** Nothing was worked out for it, so there is nothing more to say than what the files do. */
-function Unasked({ of: m, mayPublish, onClose }: { of: IdleMaterial; mayPublish: boolean; onClose: () => void }) {
+function Unasked({ of: m, mayExclude, onClose }: { of: IdleMaterial; mayExclude: boolean; onClose: () => void }) {
   return (
     <SidePanel title={m.code} sub={<Code>{m.name}</Code>} onClose={onClose} panelKey={keyOf(m)}>
       <Status tone="neutral">{IDLE.label}</Status>
       <p>{IDLE.means}</p>
       <Facts items={[{ label: `On hand, in ${m.uom}`, value: quantity(m.onHand) }, { label: "On quality hold", value: quantity(m.held) }]} />
-      {m.excluded ? <ExcludedStory code={m.code} /> : mayPublish && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
+      {m.excluded ? <ExcludedStory code={m.code} /> : mayExclude && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
   );
 }

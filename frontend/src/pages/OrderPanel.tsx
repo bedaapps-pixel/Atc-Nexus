@@ -2,6 +2,7 @@ import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Stat
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
+import { may } from "../api/session";
 import { bring, useAnswer, useOpened } from "../hooks";
 import { Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
@@ -60,7 +61,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
         </div>
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
-        <Reason data={data} may={user.mayPublish} onReason={onReason} />
+        <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />

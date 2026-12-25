@@ -3087,7 +3087,7 @@ export const answers = {
     "goneOrder": {"status": 404, "body": {"code": "gone", "message": "This order is not in the plan."}},
     "goneSupplier": {"status": 404, "body": {"code": "gone", "message": "There is nothing to ask this supplier for in the plan in use."}},
     "goneToBuy": {"status": 404, "body": {"code": "gone", "message": "There is nothing to buy of this material in these months."}},
-    "not_allowed": {"status": 403, "body": {"code": "not_allowed", "message": "Your account cannot change the plan."}},
+    "not_allowed": {"status": 403, "body": {"code": "not_allowed", "message": "Your account cannot write reasons."}},
     "stale": {"status": 409, "body": {"code": "stale", "message": "The plan in use changed after this page was opened, so nothing was done. Look at the new one first."}},
     "steps_never": {"status": 409, "body": {"code": "steps_never", "message": "What the orders of this plan wait for could not be worked out from its files. Upload new files."}},
     "steps_pending": {"status": 409, "body": {"code": "steps_pending", "message": "Nexus is working out what each order waits for. It takes a minute or two."}},

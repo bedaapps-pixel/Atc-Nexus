@@ -6,6 +6,7 @@ import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
 import type { Reason, There } from "../api/orders";
+import type { Right } from "../api/session";
 import { answers } from "./answers";
 import { found } from "./find";
 import { Hands } from "./hands";
@@ -25,6 +26,7 @@ export const SCENES = {
   noplan: "No plan yet",
   old: "The files are nine days old",
   reads: "Whoever is signed in only reads",
+  nofiles: "With reads: and takes no Excel files either, as a Viewer who was not given them",
   pending: "The steps are still worked out: 409 steps_pending, for ten seconds",
   never: "The steps of this plan cannot be worked out: 409 steps_never",
   stale: "Somebody publishes another plan after the first answers: 409 stale",
@@ -74,6 +76,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     written++;
   };
   const user = { id: is("reads") ? 2 : 1, fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
+  const rights: Right[] = is("reads") ? ["read", "tasks", ...(is("nofiles") ? [] : ["export" as const])] : ["read", "tasks", "export", "reasons", "publish", "leave_out", "deduct", "tasks_all", "restore", "accounts", "activity"];
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();
@@ -98,8 +101,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const refuse = (what: keyof typeof answers.refusals): [number, unknown] => [answers.refusals[what].status, answers.refusals[what].body];
     const count = Number(ask.get("months") ?? 6);
     const months: Months = ask.has("from") ? rangeOf(ask.get("from")!, count) : count;
-    if (path === "/api/me") return [200, { csrf: "made", user: signedIn ? user : null }];
-    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", user: signedIn ? user : null }];
+    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
     const small = twice?.answer(path, ask, body, seen);
     if (small) return small;

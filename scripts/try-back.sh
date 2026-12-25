@@ -86,6 +86,37 @@ def say(url, **data):
     return ask("POST", url, json.dumps(data).encode())
 
 
+# Whoever only reads, in a browser of their own (T116): their right to the Excel files is written down by the step.
+theirs = {}
+
+
+def takes_a_file():
+    """What the server says when they ask for one: 200, or that they may not."""
+    global cookies
+    cookies, mine = theirs, cookies
+    try:
+        if "nexus_session" not in theirs:
+            say("/api/sign-in", name="rita", password=PASSWORD + "-own")
+        n = ask("GET", "/api/materials?months=6")["rows"][0]["n"]
+        asks = json.dumps({"revision": revision(), "months": 6, "rows": [n], "shown": ""}).encode()
+        head = {"Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items()), "Content-Type": "application/json", "X-CSRFToken": ask("GET", "/api/me")["csrf"]}
+        head["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+        c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=60)
+        c.request("POST", "/api/materials.xlsx", asks, head)
+        r = c.getresponse()
+        return r.status if r.read()[:2] == b"PK" else (r.status, "no file")
+    finally:
+        cookies = mine
+
+
+def stays(table):
+    """The database refuses to change or to delete a line of it, asked straight there."""
+    words = "do $$ begin {} raise exception 'it was done'; exception when restrict_violation then null; end $$"
+    for what in (f"update {table} set at = now();", f"delete from {table};", f"truncate {table};"):
+        sql(words.format(what))
+    return True
+
+
 def wants(what, good, seen=""):
     print("ok:" if good else "FAILED:", what, seen, flush=True)
     if not good:
@@ -203,11 +234,23 @@ start("before")
 compose("exec", "-T", "app", "python", "manage.py", "account", "ann", "--may-publish", said=PASSWORD + "\n")
 say("/api/sign-in", name="ann", password=PASSWORD)
 say("/api/password", old=PASSWORD, new=PASSWORD + "-own")
+compose("exec", "-T", "app", "python", "manage.py", "account", "rita", said=PASSWORD + "\n")
+mine, cookies = cookies, theirs
+say("/api/sign-in", name="rita", password=PASSWORD)
+say("/api/password", old=PASSWORD, new=PASSWORD + "-own")
+cookies = mine
 first, second = publish(upload(1)), publish(upload(2))
 waiting, seen, number = upload(3), page(), revision()
 wants("two plans are published, and a preview waits", plans() == {first, second} and len(seen) > 10)
+wants("whoever only reads takes an Excel file", takes_a_file() == 200)
+ACCOUNTS = "select md5(string_agg(concat_ws(' ', id, username, password, is_superuser, is_active, must_change), ',' order by id)) from planning_user"
+LINES = "select id::text || ' ' || at || who || what || target || detail::text from planning_event order by id"
+accounts, lines = sql(ACCOUNTS), sql(LINES)
 
 start("now")
+wants("no account is made or changed by it, and nobody is an engineer", sql(ACCOUNTS) == accounts and sql("select count(*) from planning_user where engineer") == "0")
+wants("whoever only reads takes an Excel file as before, and that is written down", takes_a_file() == 200 and sql('select username, "right", by_id is null from team_grant join planning_user u on u.id = user_id') == "rita|export|t")
+wants("every line of the activity is there, and the database refuses to change one", sql(LINES).startswith(lines) and stays("planning_event"))
 print("   the pages say of the steps:", ask("GET", "/api/revision")["steps"], flush=True)
 until("the plan in use gets its steps by itself, within a minute", steps_there, 60)
 until("every plan does", all_there, 60)
@@ -217,11 +260,12 @@ publish(waiting)
 wants("the preview that waited is published", plans() == {first, second, waiting})
 until("and has its steps", steps_there, 60)
 wants("something waits in them", all(int(sql(f"select count(*) from planning_wait where batch_id = {p}")) for p in plans()))
-sql("insert into planning_note (kind, about, choice, words, at, version, by_id) select 'reason', 'P/MO/00001', '', '', now(), 1, id from planning_user")
+sql("insert into planning_note (kind, about, choice, words, at, version, by_id) select 'reason', 'P/MO/00001', '', '', now(), 1, id from planning_user where username = 'ann'")
 seen, waiting_with_steps = page(), upload(4)
 
 start("before")
 wants("the version before shows the same plan", page() == seen)
+wants("whoever only reads takes an Excel file from it too", takes_a_file() == 200)
 use(first)
 wants("it goes back to an older plan, one with steps", page() != seen)
 wants("it compares the waiting preview again, and writes it over", looked_at() == waiting_with_steps)
@@ -244,6 +288,8 @@ wants("none is given up", sql(CANNOT) == "0" and steps_there())
 wants("the one that was written by both has the waits of its orders and no others", waiting_with_steps in plans() and sql(UNLIKE) == "0")
 wants("the same plans, and the same figures", plans() == kept and page() == seen)
 wants("what somebody wrote is still there", sql("select count(*) from planning_note") == "1")
+wants("and every line of the activity, those of the version before as done", sql(LINES).startswith(lines) and sql("select distinct result from planning_event") == "done" and stays("planning_event"))
+wants("whoever only reads takes an Excel file here again", takes_a_file() == 200 and sql(ACCOUNTS) == accounts)
 publish(upload(15))
 wants("a new plan has its steps at once", steps_there())
 

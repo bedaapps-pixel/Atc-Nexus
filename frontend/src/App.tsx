@@ -6,9 +6,9 @@ import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate }
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
-import { me, signIn, signOut, type User } from "./api/session";
+import { may, me, signIn, signOut, type User } from "./api/session";
 import { forgetViews } from "./api/views";
-import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
+import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT } from "./kept";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
@@ -148,7 +148,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const [draft, setDraft] = useState<Draft>({ files: [] });
 
   const whoIsIt = (e: ApiError) => {
-    if (e.code === "sign_in" || e.code === "new_password") me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
+    if (["sign_in", "new_password", "not_allowed"].includes(e.code)) me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
   };
   const plan = useLoad("data", () => get<Data>("/api/data"), whoIsIt);
   const { again } = plan;
@@ -269,6 +269,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (
         <Written value={plan.data.written}>
+        <TakesFiles value={may(user, "export")}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
@@ -297,6 +298,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             </Routes>
           </Suspense>
         </Arrives>
+        </TakesFiles>
         </Written>
       ) : plan.error && !plan.busy ? (
         <div className="nx-scroll"><Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed></div>

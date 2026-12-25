@@ -1,7 +1,7 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
-import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { use, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
@@ -9,7 +9,7 @@ import type { Batch, Data } from "./api/data";
 import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
-import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
+import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
 import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS } from "./words";
 import { asksIn } from "./words/buying";
@@ -207,9 +207,8 @@ interface ExcelProps {
   busy: boolean;
 }
 /** The green button, in one place on every page (p18). */
-export const Excel = ({ onWrite, busy }: ExcelProps) => (
-  <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>Export</Button>
-);
+export const Excel = ({ onWrite, busy }: ExcelProps) =>
+  use(TakesFiles) && <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>Export</Button>;
 /** Writes a file once, however often it is pressed, and says how much is in it. */
 export function useExcel(onStop: (e: ApiError) => void) {
   const { format } = useHadi();

@@ -18,14 +18,14 @@ export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
 }
 
 /** One supplier: the message, the deliveries it speaks of, and the orders that wait for the answer. */
-export function SupplierPanel({ call, plan, months, mayPublish, onStop, onClose, onFollow, onCopied }: PanelProps & { call: Call; mayPublish: boolean; onCopied: () => void }) {
+export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, onFollow, onCopied }: PanelProps & { call: Call; /** That it was copied is written down, for everyone. */ mayMark: boolean; onCopied: () => void }) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${months} ${call.key} ${plan.today}`, () => supplier(call.key, plan.revision, months), onStop);
   const { fault, act } = useAct(onStop);
   // The list is read again after a mark. Until it is there, the version of the mark just left is known here.
   const [left, setLeft] = useState(0);
   const mark = () => {
-    if (!mayPublish) return;
+    if (!mayMark) return;
     const version = Math.max(left, versionOf(call.copied));
     void act(() => markCopied(call.key, version), (notes) => setLeft(notes[0]!.version)).then(onCopied);
   };
