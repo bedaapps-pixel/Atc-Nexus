@@ -15,7 +15,7 @@ As listed in [the log](../build-log.md).
 All tests, `tools/compare.py`
 
 ## Built
-The same 45 tests of the calculation, 32 of the server and 16 of the pages, and the comparison with the old results: 9,231 orders, 1,669 materials over six months and 111,153 lines, no difference.
+The same 45 tests of the calculation, 32 of the server and 16 of the pages, and the comparison with the old results: no difference.
 
 What went: one month was modelled twice; a rule stood in two files; the list and the details worked the same thing out apart; about 25 answers no page reads; a write to the database every second; four copies of the same waiting-and-error code in the pages; the materials fetched again for every word typed in the search; pages sent uncompressed (620 KB, now under 190).
 

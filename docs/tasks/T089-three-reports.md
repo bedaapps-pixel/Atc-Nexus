@@ -44,7 +44,7 @@ On 25 December 2026: `planning/reports.py`. The file is written by the functions
 - After the first check, 25 December: To buy says what was taken off as written twice, and Readiness why an order has no material lines: small letters on the page, a column of its own in the file, there only when a row has it.
 - The category of a late delivery comes from the receipts file when no order asks for the material (`Receipt.category`, `0005_receipt_category.py`, only added). Plans published before have it not: they say “Not known” until the next upload.
 
-Run: `test_reports.py`: every figure against the answer of its page, on 80 made-up plans and on the sample of the plant's size (9,231 orders), there also the five seconds. Measured in a running Nexus with that sample, twelve months: To buy, 1,059 rows, 0.4 s and its file 0.5 s; Late, 387 rows, 0.4 and 0.9 s; Readiness, 9,231 rows, 0.8 and 1.4 s.
+Run: `test_reports.py`: every figure against the answer of its page, on 80 made-up plans and on the sample of the plant's size, there also the five seconds. Measured in a running Nexus with that sample, twelve months: To buy, 1,059 rows, 0.4 s and its file 0.5 s; Late, 387 rows, 0.4 and 0.9 s; Readiness, all orders, 0.8 and 1.4 s.
 
 Found on the way: the notes of the Excel files named Verify Supply before Data Issue, the pages the other way round. Now as on the pages.
 

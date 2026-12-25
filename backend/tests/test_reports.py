@@ -143,7 +143,7 @@ def in_time(what, most=5):
 
 
 def test_t089_c5_every_figure_is_that_of_its_page_on_the_plant_sized_sample_and_in_time(c, tmp_path):
-    """9,231 orders: rows and file each in under 5 seconds, also when nobody asked before."""
+    """A plan of the plant's size: rows and file each in under 5 seconds, also when nobody asked before."""
     when = date(2030, 1, 15)
     write(tmp_path, when, plant())
     inputs = read_batch([Upload(f.name, f.read_bytes()) for f in sorted(tmp_path.iterdir())], when).inputs

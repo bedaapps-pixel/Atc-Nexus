@@ -42,6 +42,6 @@ On 24 December 2026. How it runs: `docs/system.md`, “Excluded materials”.
 - An excluded material that is short stands in Material Explorer under All, in Material Plan and in Shortage Analysis for whoever looks for it; what would be red or amber about it has the quiet tone.
 - With an empty list no answer and no file has a word or a figure more; only `/api/revision` says `written` and `judging`.
 
-Run: `test_left_out.py` (35 with those of T084). The judgement against a slow and simple one of its own on 2,000 random plans, and against the plan without the material on 1,300. With an empty list 150 random plans and a made-up plant of 9,231 orders gave the same as the version before in 7,950 answers, 1,484 of them Excel files. At that size the list answers in under 0.1 s and the plan is judged again in 7 to 9 s; 73 changes in 25 s ended in the state of the last.
+Run: `test_left_out.py` (35 with those of T084). The judgement against a slow and simple one of its own on 2,000 random plans, and against the plan without the material on 1,300. With an empty list 150 random plans and a made-up plant gave the same as the version before in 7,950 answers, 1,484 of them Excel files. At that size the list answers in under 0.1 s and the plan is judged again in 7 to 9 s; 73 changes in 25 s ended in the state of the last.
 
 ## Review

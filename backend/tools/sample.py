@@ -1,9 +1,9 @@
 """Five made-up workbooks for looking at the pages. No name, code or figure is the company's.
 
-python -m tools.sample FOLDER [DATE] [plant]     plant: as many rows as the plant's files have, not fifteen materials
+python -m tools.sample FOLDER [DATE] [plant]     plant: about as many rows as a plant has, not fifteen materials
 
-As many rows, codes as long and figures of as many digits, two decimals among them, as in the plant's files of
-16 December 2026 (docs/compare.md, docs/release.md); names and units at least as long. What they say is made up here.
+The large one has the size of a plant's files: long codes, names and units, and figures of up to seven digits, two
+decimals among them. What they say is made up here.
 """
 
 import random
@@ -78,9 +78,9 @@ def plant() -> Size:
             f"{' '.join(words * 3 if i % 400 == 1 else words[: 1 + i % 7])}, {i} mm",
             *usual[i % 4],
         )
-        for i in range(1669)
+        for i in range(1700)
     ]
-    return Size(materials, orders=9230, lines=112_841, receipts=1486, days=330)
+    return Size(materials, orders=9299, lines=113_000, receipts=1500, days=330)
 
 
 def spread(r: random.Random, total: int, among: int, most: int) -> list[int]:

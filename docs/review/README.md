@@ -29,7 +29,7 @@ Two of them worked the calculation out again on their own, on 20,000 and on 1,50
 | [T047](../tasks/T047-tests-that-see-their-rule.md) | Code 5; general 3 |
 | [T048](../tasks/T048-against-all-he-asked.md) | The coordinator |
 
-The plant's own files were worked out again after them: 9,231 orders and 1,669 materials over six months, no figure moved.
+The plant's own files were worked out again after them: no figure moved.
 
 ### Not repaired, and why
 

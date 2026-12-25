@@ -33,6 +33,6 @@ On 24 and 25 December 2026: `engine/pairs.py` finds the pairs and sets the two s
 - “Two real needs” goes over to the next plan at its publication, when both orders have the same lines and quantities, the same product and the same sales line (`deductions.carry_on`). Otherwise the pair is to be looked at again.
 - After the first check, 25 December: what was taken off before is given to whoever opens the pair, with the material, the orders, the proof and the name, also when so much of it cannot be taken off any more (`before`, `pairs.once_more`). It stays until somebody decides, and through further uploads.
 
-Run: the `test_t085_…` of `backend/tests/test_pairs.py`: 3,000 random pairs of rows for what is offered; 2,200 random plans in which the calculation without a deduction is the one before. Every answer, panel and Excel file of 60 random plans and of a made-up plant of 9,231 orders gave the same sum in 7fe8ed6 and here, with pairs in all of them. At that size, with 1,025 pairs, the list answers in 0.5 s.
+Run: the `test_t085_…` of `backend/tests/test_pairs.py`: 3,000 random pairs of rows for what is offered; 2,200 random plans in which the calculation without a deduction is the one before. Every answer, panel and Excel file of 60 random plans and of a made-up plant gave the same sum in 7fe8ed6 and here, with pairs in all of them. At that size, with 1,025 pairs, the list answers in 0.5 s.
 
 ## Review

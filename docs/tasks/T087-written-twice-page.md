@@ -40,6 +40,6 @@ On 24 and 25 December 2026, behind the switch `twice`: `/data/twice`, `DataTabs.
 - After the first check, 25 December: whoever only reads sees what was taken off before as well, without the button. Below a decision for a part stands what still counts in both.
 - `pairs.test.tsx` failed now and then, since one test read the panel while it still said “Loading”. It waits for the answer now, and the made server lets it wait on purpose.
 
-Run: `pairs.test.tsx` (20) on the answers of the server; `e2e/pairs.spec.ts` (12: 1440, 1280 and 390, light and dark, wide letters, keyboard, phone, axe); all specs of the pages, and those that need a running Nexus. Looked at in a running Nexus with 9,231 orders and 230 pairs, light and dark, at the three widths.
+Run: `pairs.test.tsx` (20) on the answers of the server; `e2e/pairs.spec.ts` (12: 1440, 1280 and 390, light and dark, wide letters, keyboard, phone, axe); all specs of the pages, and those that need a running Nexus. Looked at in a running Nexus with a plan of the plant's size and 230 pairs, light and dark, at the three widths.
 
 ## Review

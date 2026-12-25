@@ -39,7 +39,7 @@ On 24 December 2026, behind the switch `settings`: `planning/excluded.py`, `Sett
 - When somebody else changed the list first, the form stays as it was filled in, shows the list of now, and takes the second press.
 - On a phone each material is a card.
 
-Run: `settings.test.tsx` (28), `e2e/settings.spec.ts` (9: 1440, 1280 and 390, light and dark, with axe and by keyboard). Looked at with 9,231 orders in a real Nexus.
+Run: `settings.test.tsx` (28), `e2e/settings.spec.ts` (9: 1440, 1280 and 390, light and dark, with axe and by keyboard). Looked at with a plan of the plant's size in a real Nexus.
 
 Found on the way, there before and not touched: on Material Plan the link of a supplier under a delivery is lower than WCAG 2.2 asks of a target (2.5.8), and in MO Readiness the button “With …” has another name for a screen reader than it shows. This spec reads only its own part of these pages.
 

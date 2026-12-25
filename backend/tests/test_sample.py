@@ -14,13 +14,12 @@ def read(folder, size):
     return read_batch([Upload(f.name, f.read_bytes()) for f in sorted(folder.iterdir())], DAY).inputs
 
 
-def test_the_large_one_has_as_many_rows_as_the_plants_files(tmp_path):
+def test_the_large_one_has_the_rows_of_a_plant(tmp_path):
     files = read(tmp_path, plant())
     p = plan(files)
-    # docs/compare.md and docs/release.md
-    assert (len(p.orders), len(p.pools), len(files.receipts)) == (9_231, 1_669, 1_486)
-    assert sum(len(x.needs) for x in p.pools.values()) == 112_841
-    assert 1_200 < len(p.findings) < 2_200  # the plant's have 1,647
+    assert (len(p.orders), len(p.pools), len(files.receipts)) == (9_300, 1_700, 1_500)
+    assert sum(len(x.needs) for x in p.pools.values()) == 113_000
+    assert 1_200 < len(p.findings) < 2_200
     most = max(abs(x.stock.on_hand - sum(n.component.qty for n in x.needs)) for x in p.pools.values())
     assert 1_000_000 < most < 10_000_000
 

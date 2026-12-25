@@ -46,7 +46,7 @@ None.
 - The chart of Overview: with `group`, with an empty one, or without. The server takes the orders itself.
 - Beyond the task, Material Plan: page 18 wants the Excel control in the same place on the operational views and names Material Plan among them. A row is a material in a month, `[n, month]`, as the list has it; of one open material its months. “Not requested” has no file: it is of page 17, and neither page 18 nor page 20 asks for one.
 - These three calls take 512 KB, since 20,000 rows of a plan are 205 KB; every other one still 128 KB (`web.py`).
-- With files of the plant's size and 12 months: 9,231 orders in about 2 seconds, 701 KB; 1,432 actions in under 1 second, 85 KB; 20,028 rows of the plan in about 2 seconds, 936 KB.
+- With files of the plant's size and 12 months: all orders in about 2 seconds, 701 KB; 1,432 actions in under 1 second, 85 KB; 20,028 rows of the plan in about 2 seconds, 936 KB.
 - Read back with openpyxl, also as a browser saves it (`frontend/e2e/xlsx.spec.ts`). In Excel itself: not opened yet, row 12 of piece 2.
 
 ## Review

@@ -35,29 +35,19 @@ From the day `.github/hadi-gate.mjs` (Hadi 0.16.0) is on `main`, every change to
 
 ## Installing it, once
 
-On the server, as root, in a folder of its own. The Nexus before this one in `/opt/atc-nexus` is only read: nothing in it is pulled, stopped, changed or removed.
+On the server, as root, in a folder of its own (`$NEXUS`; `$OLD` is the one before, `$KEY` the file of the key). The Nexus before this one in `$OLD` is only read: nothing in it is pulled, stopped, changed or removed.
 
-1. `ssh-keygen -t ed25519 -N '' -f /root/.ssh/nexus_read -C 'nexus: reads its repository'`. The **public** part goes to the repository, Settings, Deploy keys, without write access. The private part never leaves the server.
-2. `GIT_SSH_COMMAND='ssh -i /root/.ssh/nexus_read -o IdentitiesOnly=yes' git clone -b live git@github.com:bedaapps-pixel/Atc-Nexus.git /opt/nexus`, then `git -C /opt/nexus config core.sshCommand 'ssh -i /root/.ssh/nexus_read -o IdentitiesOnly=yes'`. The branch `live` is there after the first merge into `main` has passed its checks.
+1. `ssh-keygen -t ed25519 -N '' -f $KEY -C 'nexus: reads its repository'`. The **public** part goes to the repository, Settings, Deploy keys, without write access. The private part never leaves the server.
+2. `GIT_SSH_COMMAND='ssh -i $KEY -o IdentitiesOnly=yes' git clone -b live git@github.com:bedaapps-pixel/Atc-Nexus.git $NEXUS`, then `git -C $NEXUS config core.sshCommand 'ssh -i $KEY -o IdentitiesOnly=yes'`. The branch `live` is there after the first merge into `main` has passed its checks.
 3. A backup of the old one, with its own `scripts/backup.sh`.
-4. In `/opt/nexus`: `scripts/server/first-day.sh beside`. Makes the settings and the backup key, starts the first version where only the server reaches it (`127.0.0.1:8010`), and takes over the owner's account with the password it has. Nobody sees it.
+4. In `$NEXUS`: `scripts/server/first-day.sh beside`. Makes the settings and the backup key, starts the first version where only the server reaches it (`127.0.0.1:8010`), and takes over the owner's account with the password it has. Nobody sees it.
 5. `scripts/server/first-day.sh plan`. The files of the plan that the old one uses, uploaded and published by an account of its own, `setup`, which is closed again. Prints the figures.
 6. `scripts/server/first-day.sh switch`. The new one takes the address, gives it back once, and takes it again. At each step the site itself is asked who answers. When something does not, the old one stays.
 7. `scripts/server/first-day.sh look`. Signs in at the address, opens the materials and their Excel, and prints the figures again.
 8. `scripts/server/install.sh`: the two clocks, for new versions and for the backup of the night. `--take-away` removes them.
 9. In the repository, the variable `NEXUS_DOMAIN`, so that the check `live` asks the site. Without it that check is green when the version was sent.
 
-Steps 4 to 7 were played once on another machine, on 24 December: the old Nexus as it stands on `main` before the merge, with the plant's files of 16 December, behind a Traefik 3.6. The old one came back, and the new one after it. The figures:
-
-| | Rows | Mark |
-|---|---|---|
-| Materials on the page, six months | 1669, of them short 396 | `ba317585c163c9ee64639f47d5c01b7a` |
-| material | 1669 | `b8228fda99edb63c85dca637a6a9dd34` |
-| order | 9231 | `ebbee50168d2f6d0d64d445f25d34243` |
-| need | 112841 | `182f2528feb1d76ce7324f19333a3b32` |
-| receipt | 1486 | `3ad1c595c2093f816fb7bb4cb456a39f` |
-| take | 25055 | `a51661681a63a4a05ab7aa90c4247253` |
-| finding | 1647 | `14668ef11f928a028ed9916959acab14` |
+Steps 4 to 7 were played once on another machine, on 24 December: the old Nexus as it stands on `main` before the merge, with the plant's files, behind a Traefik 3.6. The old one came back, and the new one after it. Figures and marks of each table stand with the owner's papers, outside this repository.
 
 The same marks on the server mean the same figures, to the last one. Its Excel of the short materials had no other cell than the one the owner was given on 23 December. With other files in the old one the marks are others, and that is no fault.
 

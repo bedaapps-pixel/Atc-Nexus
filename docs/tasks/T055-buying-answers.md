@@ -75,7 +75,7 @@ Chosen where the text left it open:
 
 Run on 24 December 2026: 82 tests in `test_buying.py`, one of them on 120 made-up plans over 1, 3 and 12 months held against Materials and the waits; 40 faults put in one at a time: 5 were not noticed at first; one of these was no fault, the other four are noticed now. Each address asks the database the same number of times with 3 orders and with 60.
 
-| Middle of six, in ms | 9,231 orders, 112,841 lines, 5 suppliers | 9,040 orders, 109,139 lines, 140 suppliers |
+| Middle of six, in ms | The plant's size, 5 suppliers | 9,040 orders, 109,139 lines, 140 suppliers |
 |---|---|---|
 | The lists, 6 months; again | 326; 120 | 330; 110 |
 | The lists, 12 months; again | 592; 189 | 461; 130 |
