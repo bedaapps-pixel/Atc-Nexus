@@ -59,12 +59,13 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   const clear = () => set({ q: null, category: null, group: null, sec: null, action: null });
   const shows = [either(partsOf(action).map((a) => TO_DO[a as ToDo].label)), category && `Category ${either(partsOf(category))}`, either(partsOf(group).map((g) => (g === NONE ? GROUP.none : `Product group ${g}`))), either(partsOf(sec).map((s) => (s === NONE ? NO_SEC : `SEC item ${s}`))), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean).join(", ");
   const write = () => {
-    const now = shown(rows, columns, list.state).rows;
+    // The rows of one plan have other numbers in the next one.
+    const now = answer.old ? [] : shown(rows, columns, list.state).rows;
     excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), shows || "All materials that need something"));
   };
 
-  /** The ticked ones, in the order of the list. */
-  const inOrder = (of: ShortageRow[]) => { const on = new Set(of); return shown(rows, columns, list.state).rows.filter((r) => on.has(r)); };
+  /** The ticked ones, in the order of the list. One that a filter in a head hides stays ticked: the bar counts it and says that it is not in sight. */
+  const inOrder = (of: ShortageRow[]) => { const on = new Set(of); return shown(rows, columns, { ...list.state, filters: {} }).rows.filter((r) => on.has(r)); };
   const { onGive, form } = useOneTask(MATERIALS);
   const over = (of: ShortageRow[], clear: () => void) => {
     const these = inOrder(of);

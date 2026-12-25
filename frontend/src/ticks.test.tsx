@@ -183,21 +183,42 @@ describe("what a material says of itself", () => {
     expect(unsure.length).toBeGreaterThan(0);
     expect(sum(many, ACTIONS.purchase.label).at(-1)).toBe(`${unsure.length} not known`);
   }, 20_000);
-  it("counts, writes and names the same rows when a filter in a head hides one of them", async () => {
+  it("counts, adds, writes and names the same rows also when a filter in a head hides some of them", async () => {
     localStorage.setItem("hadi.table.materials", JSON.stringify({ sort: [], filters: {}, hidden: { short: false }, order: [], widths: {}, page: 1 }));
     const { rows } = await list<Figures>("/api/materials?months=6");
     const many = await words("/materials?view=all", /^Material Explorer/);
+    const before = sum(many, "On Hand");
+    expect(before).toEqual(total(rows.map((r) => ({ qty: r.onHand, uom: r.uom }))));
     await userEvent.click(screen.getByRole("button", { name: "Filter: Short from" }));
-    const choice = (await screen.findAllByRole("checkbox")).find((c) => c.closest(".hd-float, [role=dialog], [popover]"))!;
-    await userEvent.click(choice);
+    await userEvent.click((await screen.findAllByRole("checkbox")).find((c) => !c.closest("table"))!);
     await waitFor(() => expect(document.querySelectorAll("tbody .hd-box").length).toBeLessThan(many));
-    const seen = [...document.querySelectorAll("tbody tr:has(.hd-box)")].map((tr) => rows.find((r) => tr.querySelector("strong")!.textContent === r.code)!);
     await userEvent.keyboard("{Escape}");
-    expect(sum(many, "On Hand")).toEqual(total(seen.map((r) => ({ qty: r.onHand, uom: r.uom }))));
+    expect(within(bar(many)).getByText(/not on this page/)).toBeTruthy();
+    expect(sum(many, "On Hand")).toEqual(before);
     await userEvent.click(screen.getByRole("button", { name: "Export these" }));
-    await screen.findByText(new RegExp(`^${seen.length} materials? written to Excel\\.$`));
-    expect(posted.find((p) => p.url === "/api/materials.xlsx")!.body.rows).toEqual(seen.map((r) => r.n));
+    await screen.findByText(`${many} materials written to Excel.`);
+    expect(posted.find((p) => p.url === "/api/materials.xlsx")!.body.rows).toEqual(rows.map((r) => r.n));
   }, 20_000);
+  it.each(["/materials?view=all", "/shortages"])("%s writes nothing under a new plan before its rows are there", async (at) => {
+    open(at);
+    await rowsThere(/^(Material Explorer|Shortage Analysis)/, 3);
+    const made = window.fetch;
+    let go = () => undefined as void;
+    const wait = new Promise<void>((done) => (go = done));
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (/^\/api\/(materials|shortages)\?/.test(url) ? wait.then(() => made(url, init)) : made(url, init)));
+    next = true;
+    window.dispatchEvent(new Event("focus"));
+    await screen.findByText(/Somebody changed the plan in use/);
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(await screen.findByText(/there is nothing to write/)).toBeTruthy();
+    expect(posted).toHaveLength(0);
+    go();
+  }, 20_000);
+  it("has the focus back in the list after “Clear”", async () => {
+    await words("/shortages", /^Shortage Analysis/);
+    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector("thead .hd-box")));
+  });
 });
 
 describe("ticked rows of Procurement", () => {
@@ -229,6 +250,22 @@ describe("ticked rows of Procurement", () => {
     expect(head.checked).toBe(false);
     // The button is gone with its bar.
     expect(document.activeElement).toBe(table.getByRole("checkbox", { name: "Tick all rows" }));
+  }, 20_000);
+  it("takes off only the ticks of those that went into the task", async () => {
+    open("/procurement");
+    const table = await rowsOf();
+    await userEvent.click(table.getByRole("checkbox", { name: "Tick all rows" }));
+    await userEvent.click(screen.getByRole("radio", { name: /^QC hold review/ }));
+    const hold = made.actions.filter((r) => r.action === "hold");
+    await waitFor(() => expect(bar(hold.length)).toBeTruthy());
+    await userEvent.click(screen.getByRole("button", { name: "One task for these" }));
+    const dialog = await screen.findByRole("dialog", { name: "Give a task" });
+    await choose(await within(dialog).findByRole("combobox", { name: "Who does it" }), "2");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Give the task" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("region", { name: /chosen$/ })).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: /^All/ }));
+    await waitFor(() => expect(bar(made.actions.length - hold.length)).toBeTruthy());
   }, 20_000);
   it("forgets the ticks with the plan: in another file the same row is another delivery", async () => {
     open("/procurement");

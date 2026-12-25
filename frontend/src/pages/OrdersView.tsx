@@ -182,8 +182,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const now = known ? shown(rows, columns, list.state).rows : [];
     excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), shows));
   };
-  /** The ticked ones, in the order of the list. */
-  const inOrder = (of: OrderRow[]) => { const on = new Set(of.map((r) => r.ref)); return shown(rows, columns, list.state).rows.filter((r) => on.has(r.ref)); };
+  /** The ticked ones, in the order of the list. One that a filter in a head hides stays ticked: the bar counts it and says that it is not in sight. */
+  const inOrder = (of: OrderRow[]) => { const on = new Set(of.map((r) => r.ref)); return shown(rows, columns, { ...list.state, filters: {} }).rows.filter((r) => on.has(r.ref)); };
   const { onGive, form } = useOneTask(ORDERS);
   const over = (of: OrderRow[], clear: () => void) => {
     const these = inOrder(of);

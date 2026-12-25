@@ -74,7 +74,12 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     for (const k of keys) if (on) next.add(k); else next.delete(k);
     return { revision: plan.revision, keys: next };
   }), [plan.revision]);
-  const untick = () => setTicked({ revision: plan.revision, keys: NO_TICKS });
+  /** Those the task was given for, as long as the plan is the same: what a filter hides was not in it and stays ticked. */
+  const untick = (given: ActionRow[]) => setTicked((was) => {
+    if (was.revision !== plan.revision) return was;
+    const gone = new Set(given.map((r) => r.key));
+    return { ...was, keys: new Set([...was.keys].filter((k) => !gone.has(k))) };
+  });
   /** The ticked ones that are in sight, in the order of the list. None while other rows are read. */
   const picked = useMemo(() => (ticks.size && !answer.old ? groups.flatMap((g) => g.rows.filter((r) => ticks.has(r.key))) : []), [groups, ticks, answer.old]);
   const { onGive, form } = useOneTask(ACTION_ROWS);
@@ -201,14 +206,14 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
             ticks={phone ? null : ticks}
             onTick={onTick}
             chosen={phone ? 0 : picked.length}
-            onClear={untick}
+            onClear={() => setTicked({ revision: plan.revision, keys: NO_TICKS })}
             bulk={
               <Ticks
                 adds={COLUMNS.qty.label}
                 sums={sumsOf(picked)}
                 onExcel={() => excel.write(picked.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, picked.map((r) => r.key), TICKS.only(format.count(picked.length, ACTION_ROWS), "Procurement")))}
                 busy={excel.busy}
-                onTask={picked[0] && onGive && (() => onGive(picked[0]!.code, picked.map((r) => [ACTIONS[r.action].label, `${r.code} ${r.name}`, r.qty !== null && `${COLUMNS.qty.label.toLowerCase()} ${quantity(r.qty)} ${r.uom}`, r.open !== null && `open ${quantity(r.open)} ${r.uom}`, r.supplierKey && r.supplier, r.po, r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", ")), untick))}
+                onTask={picked[0] && onGive && (() => onGive(picked[0]!.code, picked.map((r) => [ACTIONS[r.action].label, `${r.code} ${r.name}`, r.qty !== null && `${COLUMNS.qty.label.toLowerCase()} ${quantity(r.qty)} ${r.uom}`, r.open !== null && `open ${quantity(r.open)} ${r.uom}`, r.supplierKey && r.supplier, r.po, r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", ")), () => untick(picked)))}
               />
             }
             toolbar={<>{actions}<Bar clear={clear}>{filters}</Bar>{kept.button}</>}
@@ -352,7 +357,7 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
             <strong>{TICKS.chosen(format.number(chosen))}</strong>
             {bulk}
             {/* The bar goes away with its button, so the focus goes back to the list. */}
-            <Button variant="quiet" onClick={() => { onClear(); box.current?.querySelector<HTMLElement>("thead .hd-box")?.focus(); }}>{TICKS.clear}</Button>
+            <Button variant="quiet" onClick={() => { onClear(); box.current?.querySelector<HTMLElement>("thead .hd-box")?.focus({ preventScroll: true }); }}>{TICKS.clear}</Button>
           </div>
         )}
         {body()}
@@ -475,9 +480,9 @@ const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick 
   );
 });
 /** One material can be late twice, also in one PO: the day tells them apart. */
-const nameOfRow = (r: ActionRow, by: By, format: Format) => [ACTIONS[r.action].label, r.code, by === "material" && r.supplierKey && r.supplier, r.po || r.transfer, r.due && format.date(r.due)].filter(Boolean).join(", ");
+const nameOfRow = (r: ActionRow, by: By, format: Format) => [ACTIONS[r.action].label, r.code, by === "material" && r.supplierKey && r.supplier, r.po || r.transfer || r.uom, r.due && format.date(r.due)].filter(Boolean).join(", ");
 /** What a heading says, in words. */
-const headOf = (g: Group) => g.call ? nameOf(g.call) : g.material?.code ?? (g.key === ALL_TO_BUY ? UNASSIGNED : NO_SUPPLIER).label;
+const headOf = (g: Group) => g.call ? nameOf(g.call) : (g.material && `${g.material.code}, ${g.material.uom}`) ?? (g.key === ALL_TO_BUY ? UNASSIGNED : NO_SUPPLIER).label;
 const DAYS_OF = { due: 1, usable: 1, target: 1, days: 1 };
 
 function SupplierHead({ id, group }: { id: string; group: Group }) {

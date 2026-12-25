@@ -100,11 +100,12 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const unasked = open && nobody.data?.rows.find((r) => keyOf(r) === open);
   const write = () => {
-    const seen = shown(rows, columns, list.state).rows;
+    // The rows of one plan have other numbers in the next one.
+    const seen = answer.old ? [] : shown(rows, columns, list.state).rows;
     excel.write(seen.length, MATERIALS, () => materialsExcel(plan.revision, months, seen.map((r) => r.n), [words, ...ticked(columns, list.state, format.monthShort)].join(", "), cut ?? {}));
   };
-  /** The ticked ones, in the order of the list. */
-  const inOrder = (of: Row[]) => { const on = new Set(of); return shown(rows, columns, list.state).rows.filter((r) => on.has(r)); };
+  /** The ticked ones, in the order of the list. One that a filter in a head hides stays ticked: the bar counts it and says that it is not in sight. */
+  const inOrder = (of: Row[]) => { const on = new Set(of); return shown(rows, columns, { ...list.state, filters: {} }).rows.filter((r) => on.has(r)); };
   const { onGive, form } = useOneTask(MATERIALS);
   const over = (of: Row[], clear: () => void) => {
     const these = inOrder(of);

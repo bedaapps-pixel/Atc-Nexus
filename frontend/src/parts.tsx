@@ -8,7 +8,7 @@ import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
-import { copy, larger, TakesFiles, useAct, useSpot, useWider, Wider, type Answered, type ListState, type Begins } from "./hooks";
+import { copy, larger, TakesFiles, useAct, useAfterBar, useSpot, useWider, Wider, type Answered, type ListState, type Begins } from "./hooks";
 import { Chooser } from "./Chooser";
 import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
@@ -296,6 +296,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
   useSpot(box, list.spot);
+  useAfterBar(box);
   useFollow(box, table.openKey);
   const { data, error, busy, old, again, waits } = answer;
   const full = useFullList(!waits);
