@@ -149,6 +149,8 @@ test("a figure is of its own column, also where columns are hidden and in anothe
     await page.getByRole("button", { name: `Move to the start: ${first}`, exact: true }).click();
     await page.keyboard.press("Escape");
     const heads = await page.locator("thead tr").last().locator("th").evaluateAll((all) => all.map((h) => (h.querySelector(".hd-th-sort, .hd-clip") ?? h).textContent!.trim()));
+    expect(heads.map(plain), at).not.toContain(plain(hide));
+    expect(heads.every(Boolean), heads.join(" | ")).toBe(true);
     let seen = 0;
     for (const n of [3, 5, 6]) {
       const cell = page.locator(row).first().locator("> *").nth(n);

@@ -56,8 +56,10 @@
   animation: nx-waits 1.2s ease-in-out infinite alternate;
 }
 /* My account and the reply of a supplier have no bar of their own that could leave the room free. */
-.hd-main:has(> .nx-corner:not(:empty)) .nx-scroll:is(.nx-me, .nx-reply) {
-  padding-block-start: 48px;
+@media screen {
+  .hd-main:has(> .nx-corner:not(:empty)) .nx-scroll:is(.nx-me, .nx-reply) {
+    padding-block-start: 48px;
+  }
 }
 @media print {
   .nx-corner,
