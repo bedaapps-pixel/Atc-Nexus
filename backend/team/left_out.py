@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from django.contrib.postgres.expressions import ArraySubquery
-from django.db.models import Exists, F, Func, JSONField, OuterRef, Q, QuerySet, TextField, Value
+from django.db.models import F, Func, JSONField, Q, QuerySet, TextField, Value
 from django.db.models.functions import Concat
 
 from planning.models import Excluded, Idle, Material, Site
@@ -51,8 +51,13 @@ def code_list() -> Func:
 
 
 def _codes() -> QuerySet[Excluded]:
-    there = {"batch__in": Site.objects.values("active"), "code": OuterRef("code")}
-    return Excluded.objects.exclude(Exists(Material.shown.filter(**there)) | Exists(Idle.shown.filter(**there)))
+    """Two lists, each read once. Asked again for every excluded material (`Exists`), PostgreSQL takes the question for
+    so dear that it compiles it first, which takes seconds in a plan of some thousand materials."""
+    there = {"batch__in": Site.objects.values("active")}
+    return Excluded.objects.exclude(
+        Q(code__in=Material.shown.filter(**there).values("code"))
+        | Q(code__in=Idle.shown.filter(**there).values("code"))
+    )
 
 
 def tasks() -> QuerySet[Task]:

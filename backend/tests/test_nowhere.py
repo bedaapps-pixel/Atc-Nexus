@@ -2,6 +2,7 @@
 only the list, its file and the activity still name it. An address that is added has to be named here too."""
 
 import io
+import json
 import uuid
 import zipfile
 from datetime import date
@@ -13,10 +14,11 @@ from ahead.models import Line, Promise, Reply
 from ai.models import Ask, Regular, Talk
 from ai.query import Query
 from nexus.urls import urlpatterns
-from planning.models import Material, Receipt, Site, User
+from planning.models import Excluded, Material, Receipt, Site, User
 from planning.reports import REPORTS
 from planning.views import page
-from team.models import Task, TaskLine
+from team import left_out
+from team.models import Notice, Task, TaskLine, Turn
 from team.notices import ALERT, from_nexus
 from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
 from tests.test_left_out import NOV, back, exclude, get, judge
@@ -353,3 +355,17 @@ def test_r042_a_fault_in_a_line_goes_with_the_material_of_that_line_alone(c):
     assert of() == {"P/MO/00002"}
     back(c, (CODE, UNIT))
     assert of() == {"P/MO/00001", "P/MO/00002"}
+
+
+def test_r042_the_lists_of_the_team_stay_cheap_with_many_materials_and_many_excluded(c):
+    """By the price that PostgreSQL itself puts on them, which is the same on a slow machine. From 100,000 on it compiles
+    a question before it asks it, and a page then waits for seconds."""
+    publish(c, files())
+    plan, who = Site.objects.get().active, User.objects.get()
+    like = {"name": "", "category": "", "unread": 0, "months": []}
+    one = Material.objects.filter(batch=plan).values().first()
+    Material.objects.bulk_create(Material(**one | like | {"n": 1000 + i, "code": f"MANY-{i}"}) for i in range(5000))
+    Excluded.objects.bulk_create(Excluded(code=f"MANY-{i}", uom=UNIT, why="", by=who, version=1) for i in range(400))
+    for rows in (Turn.objects.filter(until=None), Notice.objects.filter(to=who)):
+        [asked_] = json.loads(left_out.shown(rows).explain(format="json"))
+        assert asked_["Plan"]["Total Cost"] < 10_000, rows.model
