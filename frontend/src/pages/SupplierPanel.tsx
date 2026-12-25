@@ -1,9 +1,10 @@
-import { DataTable, Failed, Fold, Loading, Notice, Section, SidePanel, Status, useHadi, type Column } from "hadi-ui";
+import { DataTable, Failed, Fold, Loading, Notice, Section, Status, useHadi, type Column } from "hadi-ui";
 import { useState } from "react";
 import { markCopied, supplier, type Call, type Delivery, type Waiting } from "../api/buying";
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
 import { useAct, useAnswer, useOpened } from "../hooks";
+import { SidePanel } from "../Panel";
 import { Code, CopyText, Excluded, To, ToOrder, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";

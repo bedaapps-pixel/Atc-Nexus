@@ -1,4 +1,4 @@
-import { Badge, Button, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, PageBar, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, PageBar, Section, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
@@ -7,6 +7,7 @@ import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Da
 import { pairs } from "../api/pairs";
 import { may, type User } from "../api/session";
 import { useAct, useAnswer, useLoad } from "../hooks";
+import { SidePanel } from "../Panel";
 import { Excluded, PlanLine } from "../parts";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";

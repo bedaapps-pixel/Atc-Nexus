@@ -10,6 +10,7 @@ import { App } from "../App";
 import { pretend, type Scene } from "../made/server";
 import { exactly } from "../quantity";
 import { DECIDED, DONE, LOOK, PAIRS, PANEL, TAKEN, TOLD, UNDO } from "../words/data";
+import { SIDE } from "../words/panel";
 
 let asked: { url: string; body?: Record<string, unknown>; written?: string }[] = [];
 /** Its worker needs a second (made/twice.ts), and the frame asks again every one and a half. */
@@ -255,7 +256,7 @@ describe("taking off", () => {
     expect(within(there).queryByRole("button", { name: PANEL.putBefore })).toBeNull();
     expect(within(there).getByRole("table").textContent).toMatch(/RM-01.*106.*RM-02.*55/);
     expect(within(there).queryByRole("textbox")).toBeNull();
-    expect(within(there).getAllByRole("button").length).toBe(1); // that closes it
+    expect(within(there).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([SIDE.previous, SIDE.next, "Close"]);
     expect((await rows()).find((r) => r.startsWith("S-B"))).toContain(DECIDED.both.label);
   });
   it("has nothing to decide where the two have no material in common", async () => {

@@ -285,7 +285,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
       onSearch={small ? () => setSearching(true) : undefined}
-      notifications={small && bell}
+      notifications={small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}
       foot={
         <Account bell={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}

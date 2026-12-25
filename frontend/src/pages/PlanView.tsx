@@ -366,7 +366,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onO
     { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <Named code={l.r.code} under={[phone && l.r.uom, inDoubt(l.r)].filter(Boolean).join(", ")} excluded={l.r.conditions.includes("excluded")} off={l.r.off} />, width: phone ? 126 : 132, pinned: true, filterable: false },
     { id: "month", header: "Month", kind: "date", value: (l) => l.month, cell: (l) => `${format.monthShort(l.month)}\u00a0${l.month.slice(0, 4)}`, width: 82 },
     ...(phone ? [gap, closing] : []), // beside the month without moving the list
-    { id: "name", header: "Description", value: (l) => l.r.name, cell: (l) => <span className="nx-one" title={l.r.name}>{l.r.name}</span>, width: 150, filterable: false },
+    { id: "name", header: "Description", value: (l) => l.r.name, cell: (l) => <span className="nx-lines-2" title={l.r.name}>{l.r.name}</span>, width: 150, filterable: false },
     { id: "uom", header: "Unit", value: (l) => l.r.uom, width: 62, filterable: false, sortable: false },
     of("demand", MONTH.demand, (l) => l.r.demand[l.i] ?? null, 75),
     of("older", MONTH.older, (l) => once(l.r.older, l.i), 82, "amber"),

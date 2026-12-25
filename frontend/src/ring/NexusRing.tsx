@@ -37,9 +37,9 @@ interface Props {
   pages: PageLink[];
   /** What the page that is open is called. */
   title: string;
-  /** No side menu, and a button that lies on the page. */
+  /** No side menu: its button stands in the bar over the page. */
   small: boolean;
-  /** Where its button stands in the side menu. */
+  /** Where its button stands: in the side menu, or in the bar of a phone. */
   foot: HTMLElement | null;
   onTheme: (to: "light" | "dark") => void;
   onSearch: () => void;
@@ -177,9 +177,8 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
 
   return (
     <>
-      {small ? (
-        <button type="button" className="nx-ring-button" aria-label={RING.title} aria-haspopup="menu" onClick={press}><RingIcon /></button>
-      ) : foot && createPortal(<IconButton label={RING.button} icon={<RingIcon />} aria-haspopup="menu" onClick={press} />, foot)}
+      {/* In the bar over the page on a phone, and not on the page itself: there it lay over the figures. */}
+      {foot && createPortal(<IconButton label={small ? RING.title : RING.button} tip={!small} icon={<RingIcon />} aria-haspopup="menu" onClick={press} />, foot)}
       {open && <OpenRing of={open} title={title} page={page()} doing={doing} revision={revision} months={shown} usual={shown === defaultMonths} onStop={onStop} onClose={() => setOpen(null)} />}
       {run && (
         <RunBar

@@ -8,6 +8,7 @@ import { tasks, type Glance, type TaskDetail, type TaskRow, type Tasks, type Tas
 import { useNotices } from "../Bell";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useStep, useView } from "../hooks";
+import { withSteps } from "../Panel";
 import { Bar, List, To, Top, Views, type PageProps } from "../parts";
 import { NO_FILTERS } from "../words";
 import { NOTICES } from "../words/notices";
@@ -145,11 +146,14 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
             />
           </div>
         }
-        panel={
+        panel={withSteps(
           !noticing && open !== null && (
             <TaskPanel key={open} id={open} news={`${news} ${plan.today} ${plan.revision}`} draft={drafts[open] ?? ""} onDraft={(words) => setDrafts((d) => ({ ...d, [open]: words }))} onDone={done} onClose={view.close} onStop={onStop} />
-          )
-        }
+          ),
+          view.open,
+          () => rows.map((t) => String(t.id)), // the server gives them in their one order
+          (id) => view.show(id),
+        )}
       />
       {giving && <GiveTask onGiven={done} onClose={() => setGiving(false)} onStop={onStop} />}
     </>

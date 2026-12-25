@@ -163,7 +163,7 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<
     cell: (r) => { const q = value(r); return <span data-tone={q !== null && red?.(q) ? "danger" : undefined}>{inList(q)}</span>; },
   });
   const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <Named code={r.code} under={phone ? r.uom : undefined} off={r.off} />, width: phone ? 126 : 124, pinned: true, filterable: false };
-  const name: Column<ShortageRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <Two of={r.name} under={r.uom} />, width: 130, filterable: false };
+  const name: Column<ShortageRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <Two of={r.name} under={r.uom} />, width: 150, filterable: false };
   const category: Column<ShortageRow> = {
     id: "category", header: "Category", value: (r) => r.category, width: 100, filterable: false,
     cell: (r) => { const at = r.category.split(" / "); return <Two of={at.at(-1)!} under={at.slice(0, -1).join(" / ")} title={r.category} />; },
@@ -180,15 +180,15 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<
     ...(phone ? [] : [shortage]),
     { ...amount("closing", "Closing", (r) => r.closing, (q) => q < 0), width: 92 },
     ...(phone ? [] : [act]),
-    { id: "first", header: "First affected start", kind: "date", value: (r) => r.first, cell: (r) => <span className="nx-day">{r.first ? day(r.first) : ""}</span>, width: 96, filterable: false },
+    { id: "first", header: "First affected start", kind: "date", value: (r) => r.first, cell: (r) => <span className="nx-day">{r.first ? day(r.first) : ""}</span>, width: 112, filterable: false },
     { id: "waiting", header: "Affected orders", kind: "number", value: (r) => r.waiting, cell: (r) => <b>{quantity(r.waiting)}</b>, width: 104, filterable: false },
   ];
 }
 
-/** Two lines, each cut where it has no room and whole where the mouse rests. */
+/** What it is, on two lines where it takes them, and one under it: whole where the mouse rests. */
 const Two = ({ of, under, title = of }: { of: string; under: string; title?: string }) => (
   <span className="nx-two" title={title}>
-    <span className="nx-one">{of}</span>
+    <span className="nx-lines-2">{of}</span>
     <span className="nx-one hd-note">{under}</span>
   </span>
 );

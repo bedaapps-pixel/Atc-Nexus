@@ -1,4 +1,4 @@
-import { Button, Empty, Facts, SearchInput, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { Button, Empty, Facts, SearchInput, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
 import { to } from "../addresses";
@@ -6,6 +6,7 @@ import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type 
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useTable, useView } from "../hooks";
+import { SidePanel, withSteps } from "../Panel";
 import { useKept } from "../KeptViews";
 import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
 import { inAddress } from "../range";
@@ -193,7 +194,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           )}
         </div>
       }
-      panel={
+      panel={withSteps(
         open &&
         (unasked && !opened ? (
           <Unasked of={unasked} mayExclude={may(user, "leave_out")} onClose={close} />
@@ -205,8 +206,11 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               <p>{open.split("|")[0]} is not in the plan in use. No open order asks for it.</p>
             </SidePanel>
           )
-        ) : null)
-      }
+        ) : null),
+        open,
+        () => (idle ? shown(nobody.data?.rows ?? [], idleColumns(phone, narrow, () => undefined), idleTable.state).rows : shown(rows, columns, list.state).rows).map(keyOf),
+        (key) => show(key),
+      )}
     />
   );
 }
@@ -263,11 +267,11 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
   value: (r) => r.name,
   cell: (r) => (
     <span className="nx-two">
-      <span className="nx-one nx-name" title={r.name}><Code>{r.name}</Code></span>
+      <span className="nx-name" title={r.name}><Code>{r.name}</Code></span>
       <span className="hd-note nx-needs">{under(r)}</span>
     </span>
   ),
-  width: 141,
+  width: 196, // “KG, needed 16 Nov 2026” on one line
   pinned: !phone, // two of them would leave no room there
   filterable: false,
 });
@@ -276,8 +280,8 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
 const Unit = ({ of, more }: { of: string; more?: boolean }) => <span className="nx-one" title={of}>{of}{more && ","}</span>;
 
 /**
- * Page 17: two columns that stand still, what there is, and three for each month. With the menu open on a screen of 1440
- * they and three whole months are in sight, also with seven figures below zero, and 18 stay free. In the letters of the
+ * Page 17: two columns that stand still, what there is, and three for each month. Beside the narrow menu on a screen
+ * of 1440 they and three whole months are in sight, also with seven figures below zero. In the letters of the
  * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */

@@ -1,5 +1,7 @@
 import { useEffect, type RefObject } from "react";
 
+/** So near its foot a long list is held still (app.css, `data-last`). */
+const [NEAR, TRIES] = [1200, 8];
 /**
  * The edges of a list that is wider than its room. A fade of one width says that there is more behind the far edge, and
  * another one that something lies under the columns that stay (app.css): a figure cut there is not read as another one.
@@ -16,9 +18,20 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
       return;
     }
     const say = (name: string, size: number) => list.style.setProperty(name, `${size}px`);
+    let end = { high: box.scrollHeight, tries: 0 };
+    /** Moved to its end, a long list draws other rows and ends elsewhere by then: it goes on to there, and does not chase it for ever. */
+    const goesOn = () => {
+      const [high, most] = [box.scrollHeight, box.scrollHeight - box.clientHeight];
+      const there = box.scrollTop > 0 && box.scrollTop >= Math.min(most, end.high - box.clientHeight) - 1;
+      const again = there && most - box.scrollTop > 1 && end.tries < TRIES;
+      end = { high, tries: again ? end.tries + 1 : there ? end.tries : 0 };
+      if (again) box.scrollTop = high;
+    };
     const more = () => {
+      goesOn();
       list.toggleAttribute("data-moved", box.scrollLeft > 1);
       list.toggleAttribute("data-more", box.scrollWidth - box.clientWidth - box.scrollLeft > 1);
+      list.toggleAttribute("data-last", box.scrollHeight - box.clientHeight - box.scrollTop < NEAR);
     };
     /** Where the columns that stay end, from the start of the list. */
     const held = () => {

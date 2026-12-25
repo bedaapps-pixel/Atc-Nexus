@@ -1,4 +1,4 @@
-import { Button, Facts, Failed, Field, Loading, Notice, Person, Section, SidePanel, Status, Textarea, useConfirm, useHadi, useToast } from "hadi-ui";
+import { Button, Facts, Failed, Field, Loading, Notice, Person, Section, Status, Textarea, useConfirm, useHadi, useToast } from "hadi-ui";
 import { useState } from "react";
 import { to } from "../addresses";
 import { photoOf } from "../api/accounts";
@@ -7,6 +7,7 @@ import { person } from "../api/session";
 import { complete, task as read, writeOn, type TaskDetail } from "../api/tasks";
 import { useAct, useLoad } from "../hooks";
 import { moment } from "../moment";
+import { SidePanel } from "../Panel";
 import { To } from "../parts";
 import { usePress } from "../press";
 import { detailOf, did, LETTERS, PANEL, saysOf, stateOf, TASKS } from "../words/tasks";

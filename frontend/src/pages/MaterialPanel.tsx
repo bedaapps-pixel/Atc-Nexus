@@ -1,9 +1,10 @@
-import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
+import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
 import type { ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
+import { SidePanel } from "../Panel";
 import { Code, CopyButton, ExcludedStory, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";

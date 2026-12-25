@@ -15,6 +15,7 @@ import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { useOffer } from "./ring/offers";
+import { useFollow } from "./steps";
 import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
@@ -299,6 +300,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
   useSpot(box, list.spot);
+  useFollow(box, table.openKey);
   const { data, error, busy, old, again, waits } = answer;
   const full = useFullList(!waits);
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;

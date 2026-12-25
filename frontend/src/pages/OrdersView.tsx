@@ -1,4 +1,4 @@
-import { Button, Checkbox, Empty, Popover, SearchInput, SidePanel, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
+import { Button, Checkbox, Empty, Popover, SearchInput, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -7,6 +7,7 @@ import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type Orde
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
+import { SidePanel, withSteps } from "../Panel";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Views, useExcel, type PageProps } from "../parts";
@@ -252,7 +253,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             note={[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}
           />
         }
-        panel={
+        panel={withSteps(
           view.open && data && !answer.error && (
             opened ? (
               <OrderPanel key={opened.ref} n={opened.n} turn={written} part={view.part} onPart={(part) => view.show(opened.ref, part)} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
@@ -261,8 +262,11 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                 {beyond.error ? <p>{beyond.error.message}</p> : <p>It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use.</p>}
               </SidePanel>
             )
-          )
-        }
+          ),
+          view.open,
+          () => shown(rows, columns, list.state).rows.map((r) => r.ref),
+          (ref) => view.show(ref),
+        )}
       />
       {asking && <ReasonDialog orders={asking.orders} onStop={(e) => { if (e.code === "changed") answer.again(); onStop(e); }} onClose={() => setAsking(null)} onWritten={afterWriting} />}
     </>
@@ -337,24 +341,24 @@ function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] 
   return [
     { ...order, width: 136, cell: (r) => <><strong>{r.sec || r.ref}</strong> <small>{r.sec ? r.ref : NO_SEC}</small></> },
     {
-      id: "product", header: "Product", value: (r) => r.product, width: 174, ...own,
+      id: "product", header: "Product", value: (r) => r.product, width: 214, ...own,
       cell: (r) => <Two first={r.product} then={[r.soLine, r.parentN !== null && PART_OF].filter(Boolean).join(", ")} />,
     },
-    { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 98, ...own },
-    { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 112, ...own },
-    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}{r.twiceWith && <span className="hd-note">{TAKEN.with(r.twiceWith)}</span>}</span>, width: 180, ...own },
-    { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 208, sortable: false, ...own },
+    { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 84, ...own },
+    { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 104, ...own },
+    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}{r.twiceWith && <span className="hd-note">{TAKEN.with(r.twiceWith)}</span>}</span>, width: 172, ...own },
+    { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 222, sortable: false, ...own },
     {
-      id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 134, ...own,
+      id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 130, ...own,
       cell: (r) => (r.why ? <span className="nx-why hd-note" title={`${WHY[r.why].says}. ${WHY[r.why].means}`}>— {NO_DAY(r.why)}</span> : <span className="nx-day">{format.date(r.ready)}</span>),
     },
-    { id: "late", header: "Days late", kind: "number", value: (r) => r.lateDays, cell: (r) => (r.lateDays ? <strong>{format.number(r.lateDays)}</strong> : format.number(r.lateDays)), width: 106, ...own },
+    { id: "late", header: "Days late", kind: "number", value: (r) => r.lateDays, cell: (r) => (r.lateDays ? <strong>{format.number(r.lateDays)}</strong> : format.number(r.lateDays)), width: 86, ...own },
   ];
 }
-/** Two lines, each cut at the edge and whole in its title. */
+/** What it is, on two lines where it takes them, and one line under it. What is cut is whole in its title. */
 const Two = ({ first, then, more }: { first: string; then: string; more?: ReactNode }) => (
   <span className="nx-two">
-    <span className="nx-one" title={first}>{first}</span>
+    <span className="nx-lines-2" title={first}>{first}</span>
     {(then || more) && <span className="hd-note nx-tail"><span className="nx-one" title={then}>{then}</span>{more}</span>}
   </span>
 );
