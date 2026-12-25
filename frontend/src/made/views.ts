@@ -9,6 +9,8 @@ const MOST = 30;
 export class Shelf {
   private readonly of = new Map<string, KeptView[]>();
   private last = 0;
+  /** When whoever is signed in took the file of a report last. */
+  readonly taken: Record<string, string> = {};
 
   private list = (page: string) => (this.of.get(page) ?? []).toSorted((a, b) => (fold(a.name) < fold(b.name) ? -1 : 1));
   private now = (page: string): Said => [200, { views: this.list(page) }];
@@ -21,6 +23,7 @@ export class Shelf {
   answer(path: string, asked: string | null, body: Record<string, unknown>): Said {
     const page = String(body.page ?? asked ?? [...this.of].find(([, all]) => all.some((v) => v.id === body.id))?.[0]);
     if (path === "/api/views" && !("name" in body)) return this.now(page);
+    if (path === "/api/views/reports") return [200, { views: Object.fromEntries([...this.of.keys()].filter((of) => of.startsWith("report-")).map((of) => [of, this.list(of)])), taken: this.taken }];
     const all = this.of.get(page) ?? [];
     const version = Number(body.version);
     if (path === "/api/views") {
@@ -35,7 +38,12 @@ export class Shelf {
     const view = all.find((v) => v.id === body.id);
     if (body.id && !view) return this.refuse(page, 404, "gone", "This view is not there any more: it was deleted in another window.");
     if (view && version !== view.version) return this.changed(page, view);
-    if (path === "/api/views/delete") this.of.set(page, all.filter((v) => v !== view));
+    if (path === "/api/views/rename") {
+      const name = String(body.name).trim().replace(/\s+/g, " ");
+      const there = all.find((v) => v !== view && fold(v.name) === fold(name));
+      if (there) return this.refuse(page, 409, "changed", `There is a view “${there.name}” already. Choose another name.`);
+      this.put(page, { ...view!, name, version: version + 1 });
+    } else if (path === "/api/views/delete") this.of.set(page, all.filter((v) => v !== view));
     else for (const v of all) if (v.opens || v === view) this.put(page, { ...v, opens: v === view, version: v.version + 1 });
     return this.now(page);
   }

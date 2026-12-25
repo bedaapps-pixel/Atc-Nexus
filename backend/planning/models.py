@@ -15,6 +15,8 @@ from django.utils import timezone
 class User(AbstractUser):
     first_name = models.CharField("full name", max_length=150, blank=True)
     must_change = models.BooleanField(default=True)  # a temporary password, good for one thing only
+    # The role between the other two (R053). A Super Admin is `is_superuser`, and who is neither is a Viewer (D023).
+    engineer = models.BooleanField(default=False, db_default=False)
 
     @property
     def shown(self) -> str:
@@ -22,7 +24,9 @@ class User(AbstractUser):
 
     @property
     def may_publish(self) -> bool:
-        return self.is_superuser
+        from team.rights import may  # it needs the tables, and they need this one
+
+        return may(self, "publish")
 
 
 class SignInTry(models.Model):
@@ -96,11 +100,21 @@ class Site(models.Model):
 
 
 class Event(models.Model):
+    """Who did what, and with which result (R062). The database refuses to change or to delete a line (D024)."""
+
+    class Result(models.TextChoices):
+        DONE = "done"
+        REFUSED = "refused"
+
     at = models.DateTimeField(auto_now_add=True, db_index=True)
     who = models.CharField(max_length=150)
     what = models.CharField(max_length=40)
     target = models.CharField(max_length=200, blank=True)
     detail = models.JSONField(default=dict)
+    # The three have their default in the database: the version before writes lines without them.
+    kind = models.CharField(max_length=20, blank=True, default="", db_default="")
+    ref = models.CharField(max_length=40, blank=True, default="", db_default="")  # the number of what it speaks of
+    result = models.CharField(max_length=7, choices=Result, default=Result.DONE, db_default=Result.DONE)
 
 
 class Note(models.Model):

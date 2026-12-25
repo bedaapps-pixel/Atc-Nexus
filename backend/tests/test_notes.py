@@ -92,7 +92,9 @@ def test_t057_two_people_write_to_one_order_at_once_and_the_second_sees_the_firs
     # What stands there is what the first one wrote, and the second can go on from it.
     assert Note.objects.get().words == "The crane is broken"
     assert give(ben, (ONE, version + 1), choice="other", words="Waits for the drawing").status_code == 200
-    kept = [e.detail["after"]["words"] for e in Event.objects.filter(what="wrote_reason").order_by("pk")][-2:]
+    kept = [
+        e.detail["after"]["words"] for e in Event.objects.filter(what="wrote_reason", result="done").order_by("pk")
+    ][-2:]
     assert kept == ["The crane is broken", "Waits for the drawing"]
 
 
@@ -112,7 +114,7 @@ def test_t057_twenty_orders_and_one_changed_none_is_written():
         1,
     )
     assert Note.objects.get().about == refs[6]  # the only one there is
-    assert Event.objects.filter(what="wrote_reason").count() == 1
+    assert Event.objects.filter(what="wrote_reason", result="done").count() == 1
     # Read again, all twenty are written, each with its own version, in the order they were asked for.
     r = give(ann, *refs[:6], (refs[6], 1), *refs[7:])
     assert [(n["about"], n["choice"], n["version"]) for n in r.json()["notes"]] == [
@@ -127,7 +129,7 @@ def test_t057_the_same_press_twice_writes_once():
     assert (give(c, ONE).status_code, give(c, ONE).status_code) == (200, 409)
     assert (copied(c).status_code, copied(c).status_code) == (200, 409)
     assert Note.objects.count() == 2 and set(Note.objects.values_list("version", flat=True)) == {1}
-    assert Event.objects.filter(what__in=notes.WRITTEN.values()).count() == 2
+    assert Event.objects.filter(what__in=notes.WRITTEN.values(), result="done").count() == 2
 
 
 def test_t057_a_sentence_names_a_few_orders_and_the_answer_all_of_them():
@@ -146,14 +148,14 @@ def test_t057_a_sentence_names_a_few_orders_and_the_answer_all_of_them():
 def test_t057_only_who_may_publish_writes():
     reader = person("reader", publish=False)
     publish(person())
-    before = Event.objects.count()
+    before = Event.objects.filter(result="done").count()
     for r in (give(reader, ONE), copied(reader)):
         assert said(r)[:2] == (403, "not_allowed")
     nobody = Client(headers={"host": "localhost"})
     for r in (give(nobody, ONE), copied(nobody)):
         assert said(r)[:2] == (401, "sign_in")
     assert reader.get("/api/notes/reasons").status_code == 405
-    assert not Note.objects.exists() and Event.objects.count() == before
+    assert not Note.objects.exists() and Event.objects.filter(result="done").count() == before
 
 
 def test_t057_a_copied_message_leaves_its_mark_at_its_supplier():

@@ -1,11 +1,11 @@
 /** The kept views of a page (T088, R047): one button for all of them, on every page the same. What a view holds stands in kept.ts. */
-import { Bookmark, House, Trash2 } from "lucide-react";
-import { Button, Field, fold, IconButton, Loading, Notice, Popover, Select, TextInput, useHadi, useToast } from "hadi-ui";
+import { Bookmark, House, Pencil, Trash2 } from "lucide-react";
+import { Button, Field, fold, IconButton, Loading, Notice, Popover, TextInput, useHadi, useToast } from "hadi-ui";
 import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
-import { deleteView, keepView, noteViews, openWith, views as read, viewsKnown, type KeptState, type KeptView } from "./api/views";
+import { deleteView, keepView, noteViews, openWith, renameView, views as read, viewsKnown, type KeptState, type KeptView } from "./api/views";
 import { baseAt, noteBase, openTable, useAct, wasHere, type Base, type Table } from "./hooks";
 import { addressOf, fitted, PAGES, same, stateOf, tableOf, type Fits } from "./kept";
 import { spanOf } from "./parts";
@@ -125,42 +125,51 @@ async function viewsOf(page: string, columns: Head[] | null): Promise<{ views: K
   return { views: viewsKnown(page) ?? there, waits };
 }
 
-/** The view that a page opens with. None too when the server does not say: the page opens all the same. */
-export async function opensWith(page: string): Promise<KeptView | null> {
+/** The view that a page opens with, or the one with the number `kept`. None too when the server does not say: the page opens all the same. */
+async function opensWith(page: string, kept: string | null): Promise<KeptView | null> {
   const all = viewsKnown(page) ?? (await read(page).catch(() => []));
-  return all.find((v) => v.opens) ?? null;
+  return all.find((v) => (kept === null ? v.opens : String(v.id) === kept)) ?? null;
 }
 const TABLE_OF = (page: string, at: KeptState["at"]) => (page === "materials" && at.view === "idle" ? "idle" : page);
+/** A report says its filters with its answer, so of one that is not read yet they are those that the view has. */
+const namesOf = (page: string, view: KeptView) => PAGES[page] ?? Object.keys(view.state.at);
 const baseOf = (page: string, view: KeptView): Base => ({ page, table: TABLE_OF(page, view.state.at), id: view.id, state: view.state });
-/** What the table and the button of the page find when they are drawn next. */
-export const beginWith = (page: string, view: KeptView) => openTable(baseOf(page, view));
 
+/** What a link to a page can say beside its address. */
+export interface Begins {
+  /** Only the period is in the address, and it came from the page before: a view that the page opens with goes before it. */
+  begins?: boolean;
+  /** What of the page has the focus, since what was pressed is gone. */
+  focus?: string;
+}
 /**
  * Around a page: opened from the menu, it comes with the view the person chose for that. A link with choices in it is
- * opened as it says, Back finds what was there, and a filter that somebody took off here stays off.
+ * opened as it says, Back finds what was there, and a filter that somebody took off here stays off. `kept` in the
+ * address, the number of a view, opens that one.
  */
 export function OpensWith({ page, first, children }: { page: string; /** The day of the files. */ first: string; children: ReactNode }) {
   const at = useLocation();
   const go = useNavigate();
   const [done, setDone] = useState("");
-  const fresh = !at.search && at.state === null && !wasHere(at.key) && done !== at.key;
-  const waits = fresh && viewsKnown(page)?.some((v) => v.opens) !== false;
+  const kept = new URLSearchParams(at.search).get("kept");
+  const from = at.state as Begins | null;
+  const fresh = (from ? !!from.begins : !at.search) && !wasHere(at.key) && done !== at.key;
+  const waits = kept !== null || (fresh && viewsKnown(page)?.some((v) => v.opens) !== false);
   const open = useEffectEvent((view: KeptView | null) => {
-    if (!view) return setDone(at.key);
+    if (!view && kept === null) return setDone(at.key);
     // The page is drawn when its address is the one of the view, and not a moment before.
-    beginWith(page, view);
-    const names = PAGES[page]!;
-    const said = Object.entries(addressOf(names, fitted(view.state, null, first))).flatMap(([k, v]) => (v ? [[k, v]] : []));
-    void go({ pathname: at.pathname, search: String(new URLSearchParams(said)) }, { replace: true, state: { opens: false } });
+    if (view) openTable(baseOf(page, view));
+    const said = view ? Object.entries(addressOf(namesOf(page, view), fitted(view.state, null, first))).flatMap(([k, v]) => (v ? [[k, v]] : [])) : [...new URLSearchParams(at.search)].filter(([k]) => k !== "kept");
+    void go({ pathname: at.pathname, search: String(new URLSearchParams(said)) }, { replace: true, state: { opens: false, focus: from?.focus } });
   });
   useEffect(() => {
     if (!waits) return;
     let gone = false;
-    void opensWith(page).then((view) => !gone && open(view));
+    void opensWith(page, kept).then((view) => !gone && open(view));
     return () => {
       gone = true;
     };
-  }, [waits, page, at.key]);
+  }, [waits, page, kept, at.key]);
   return waits ? <div className="nx-scroll"><Loading rows={12} /></div> : children;
 }
 
@@ -183,8 +192,13 @@ interface Of {
 export interface Kept {
   /** Stands in the bar of the table, after the filters. */
   button: ReactNode;
-  /** All of them to choose from at once, where choosing one is the first thing to do. */
-  pick: ReactNode;
+  /** The same button where the views themselves stand over the page (Reports): it keeps one more. */
+  keep: ReactNode;
+  /** All of them by name, for whoever shows them over the page; the one that is on; and whether the page is still as it says. */
+  all: KeptView[];
+  on: KeptView | undefined;
+  changed: boolean;
+  choose: (v: KeptView | null) => void;
   /** What of the view that is on is not there any more. Stands over the list. */
   notice: ReactNode;
 }
@@ -283,6 +297,7 @@ export function useKept({ page, names = PAGES[page]!, view, table, columns = NO_
     onLeave: () => { note(inBrowser(page).map((v) => v.mark)); setWaits(null); },
     onRead: () => void act(() => viewsOf(page, columns), readAll),
     onOpens: (v: KeptView | null) => void act(() => openWith(page, v), show),
+    onRename: (v: KeptView, name: string, done: () => void) => void act(() => renameView(page, v, name), (views) => { show(views); done(); }),
     onDelete: (v: KeptView) => void act(() => deleteView(page, v), (views) => {
       show(views);
       if (on?.id !== v.id) return;
@@ -310,14 +325,8 @@ export function useKept({ page, names = PAGES[page]!, view, table, columns = NO_
   const lost = !!fits && (fits.gone.length + fits.unnamed > 0 || !!fits.past);
   return {
     button: popover(on?.name ?? KEPT.views, true),
-    pick: (
-      <>
-        {all.length > 0 && (
-          <Select className="nx-pick" aria-label={KEPT.button("")} title={on?.name} placeholder={KEPT.without} value={on ? String(on.id) : ""} onChange={(e) => choose(all.find((v) => String(v.id) === e.target.value) ?? null)} options={all.map((v) => ({ value: String(v.id), label: v.id === on?.id && changed ? `${v.name}, ${KEPT.changed}` : v.name }))} />
-        )}
-        {popover(KEPT.keep, false)}
-      </>
-    ),
+    keep: popover(KEPT.keep, false),
+    all, on, changed, choose,
     notice: told && movedSay ? movedSay : !!says?.length && (
       <Notice tone="warning" action={lost && !changed && !moved && <Button busy={busy} onClick={() => { setTold(true); void save(on!.name, on!.version); }}>{KEPT.withoutThem}</Button>}>
         {says.join(" ")}
@@ -343,13 +352,16 @@ interface InsideProps {
   save: (name: string, version: number, done?: () => void) => Promise<void>;
   onRead: () => void;
   onOpens: (v: KeptView | null) => void;
+  onRename: (v: KeptView, name: string, done: () => void) => void;
   onDelete: (v: KeptView) => void;
   onClose: () => void;
 }
-function Inside({ all, on, changed, moved, busy, fault, waits, onLeave, choose, save, onRead, onOpens, onDelete, onClose }: InsideProps) {
+function Inside({ all, on, changed, moved, busy, fault, waits, onLeave, choose, save, onRead, onOpens, onRename, onDelete, onClose }: InsideProps) {
   const { format } = useHadi();
   const [name, setName] = useState("");
+  /** The one that is to be deleted, or to get another name: its line asks. */
   const [sure, setSure] = useState<number | null>(null);
+  const [other, setOther] = useState<{ id: number; name: string } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const readAgain = useEffectEvent(onRead);
   useEffect(() => readAgain(), []);
@@ -366,17 +378,24 @@ function Inside({ all, on, changed, moved, busy, fault, waits, onLeave, choose, 
     const list = line?.parentElement;
     if (list) list.scrollTop = line.offsetTop - (list.clientHeight - line.offsetHeight) / 2;
   }, [all]);
-  /** Which one was to be deleted: the focus stays with it, or with the one that took its place. */
-  const goal = useRef<{ id: number; at: number } | null>(null);
+  /** Which one was to be deleted or renamed: the focus stays with it, or with the one that took its place. */
+  const goal = useRef<{ id: number; at: number; on?: string } | null>(null);
+  const returns = (v: KeptView, at: number, on?: string) => void (goal.current = { id: v.id, at, on });
   useEffect(() => {
-    if (!goal.current || sure !== null || busy) return;
-    const { id, at } = goal.current;
+    if (!goal.current || sure !== null || other || busy) return;
+    const { id, at, on = ".nx-delete" } = goal.current;
     goal.current = null;
     const lines = box.current?.querySelectorAll("li") ?? [];
     const stays = all.findIndex((v) => v.id === id);
     const line = lines[stays < 0 ? Math.min(at, lines.length - 1) : stays];
-    (line?.querySelector<HTMLElement>(stays < 0 ? "button" : ".nx-delete") ?? box.current?.querySelector("input"))?.focus();
-  }, [all, sure, busy]);
+    (line?.querySelector<HTMLElement>(stays < 0 ? "button" : on) ?? box.current?.querySelector("input"))?.focus();
+  }, [all, sure, other, busy]);
+  const leave = (v: KeptView, at: number) => { returns(v, at, ".nx-rename"); setOther(null); };
+  const rename = (v: KeptView, at: number) => {
+    const name = other!.name.trim();
+    if (name === v.name) leave(v, at);
+    else if (name) onRename(v, name, () => leave(v, at));
+  };
   return (
     <div className="nx-choose nx-views-kept" ref={box}>
       <p className="hd-note">{all.length ? KEPT.means : `${KEPT.none} ${KEPT.means}`}</p>
@@ -389,8 +408,16 @@ function Inside({ all, on, changed, moved, busy, fault, waits, onLeave, choose, 
           {all.map((v, at) => sure === v.id ? (
             <li key={v.id}>
               <span className="hd-grow">{KEPT.sure(v.name)}</span>
-              <Button variant="danger" busy={busy} onClick={() => { goal.current = { id: v.id, at }; onDelete(v); setSure(null); }}>{KEPT.yes}</Button>
-              <Button autoFocus onClick={() => { goal.current = { id: v.id, at }; setSure(null); }}>{KEPT.no}</Button>
+              <Button variant="danger" busy={busy} onClick={() => { returns(v, at); onDelete(v); setSure(null); }}>{KEPT.yes}</Button>
+              <Button autoFocus onClick={() => { returns(v, at); setSure(null); }}>{KEPT.no}</Button>
+            </li>
+          ) : other?.id === v.id ? (
+            <li key={v.id}>
+              <form className="nx-renames" onSubmit={(e) => { e.preventDefault(); rename(v, at); }}>
+                <TextInput autoFocus aria-label={KEPT.otherName(v.name)} value={other.name} maxLength={NAME_MOST} onChange={(e) => setOther({ id: v.id, name: e.target.value })} />
+                <Button type="submit" busy={busy} disabled={!other.name.trim()}>{KEPT.rename}</Button>
+                <Button onClick={() => leave(v, at)}>{KEPT.leave}</Button>
+              </form>
             </li>
           ) : (
             <li key={v.id} data-on={v.id === on?.id || undefined}>
@@ -398,6 +425,7 @@ function Inside({ all, on, changed, moved, busy, fault, waits, onLeave, choose, 
                 <span className="nx-two"><strong>{v.name}</strong>{(v.opens || v.id === on?.id) && <small className="hd-note">{[v.opens && KEPT.opens, v.id === on?.id && KEPT.on, v.id === on?.id && changed && KEPT.changed].filter(Boolean).join(", ")}</small>}</span>
               </button>
               <Button variant="quiet" icon={<House />} aria-pressed={v.opens} aria-label={(v.opens ? KEPT.noMore : KEPT.open)(v.name)} onClick={() => onOpens(v.opens ? null : v)}>{v.opens ? KEPT.opensPage : KEPT.openWith}</Button>
+              <IconButton className="nx-rename" variant="quiet" icon={<Pencil />} label={KEPT.renames(v.name)} onClick={() => setOther({ id: v.id, name: v.name })} />
               <IconButton className="nx-delete" variant="quiet" icon={<Trash2 />} label={KEPT.delete(v.name)} onClick={() => setSure(v.id)} />
             </li>
           ))}
@@ -411,7 +439,7 @@ function Inside({ all, on, changed, moved, busy, fault, waits, onLeave, choose, 
           if (name.trim()) void save(name, 0, () => setName(""));
         }}
       >
-        <Field label={KEPT.name}><TextInput value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label={KEPT.name}><TextInput value={name} maxLength={NAME_MOST} onChange={(e) => setName(e.target.value)} /></Field>
         <Button type="submit" busy={busy} disabled={!name.trim()}>{KEPT.keep}</Button>
       </form>
     </div>

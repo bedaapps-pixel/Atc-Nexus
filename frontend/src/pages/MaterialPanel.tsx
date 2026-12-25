@@ -15,6 +15,7 @@ import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
 import type { Months as Reach } from "../range";
 import { BalanceChart } from "./BalanceChart";
+import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 import { MissedOn, keyIn, named, type View } from "./periods";
 
 /** A figure of the list that was pressed. */
@@ -65,14 +66,14 @@ interface Props {
   view: View;
   revision: number;
   at: Pressed | null;
-  mayPublish: boolean;
+  mayExclude: boolean;
   onStop: (e: ApiError) => void;
   onClose: () => void;
   /** A period of the chart was pressed: what makes its balance, as from the list. */
   onPart: (part: string) => void;
 }
 
-export function MaterialPanel({ n, view, revision, at, mayPublish, onStop, onClose, onPart }: Props) {
+export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClose, onPart }: Props) {
   const { format } = useHadi();
   const { count: months, reach, cut } = view;
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
@@ -100,11 +101,12 @@ export function MaterialPanel({ n, view, revision, at, mayPublish, onStop, onClo
       <Story m={data} />
       <BalanceChart m={data} onOpen={(period) => onPart(`balance:${period}`)} />
       <WhatToDo m={data} period={reach} />
+      <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />
       <Months m={data} as={as} period={reach} />
       <TakenOnce m={data} months={reach} />
       <Deliveries m={data} period={reach} />
       <Needs m={data} period={reach} />
-      {mayPublish && !data.excluded && <p><To href={to.exclude(data)}>{EXCLUDED.exclude}</To></p>}
+      {mayExclude && !data.excluded && <p><To href={to.exclude(data)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
   );
 }
@@ -420,7 +422,7 @@ function Deliveries({ m, period }: { m: MaterialDetail; period: Reach }) {
   return (
     <Section title={counted.length ? `Deliveries (${counted.length})` : rest.length ? "No delivery that counts" : "No delivery is open"} level={3}>
       {differs && <p>They add up to {quantity(m.received)} {m.uom}, and the stock report says {quantity(m.control)} is coming. No order of these months hangs on the difference.</p>}
-      {counted.length > 0 && <ul className="hd-lines nx-lines">{counted.map((r) => <Delivery key={r.n} r={r} uom={m.uom} period={period} />)}</ul>}
+      {counted.length > 0 && <ul className="hd-lines nx-lines">{counted.map((r) => <Delivery key={r.n} r={r} code={m.code} uom={m.uom} period={period} />)}</ul>}
       {rest.length > 0 && (
         <Fold title="Not counted" count={rest.length}>
           <ul className="hd-lines nx-lines">
@@ -437,7 +439,7 @@ function Deliveries({ m, period }: { m: MaterialDetail; period: Reach }) {
   );
 }
 
-function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: Reach }) {
+function Delivery({ r, code, uom, period }: { r: ReceiptLine; code: string; uom: string; period: Reach }) {
   const { format } = useHadi();
   const ordered = r.po || r.ref;
   // What it gives, so that the parts add up to what is open.
@@ -472,6 +474,7 @@ function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: Rea
         <span className="hd-note">No order of these months needs it</span>
       )}
       {rest && <span className="hd-note">{r.serves > 0 ? "And " : ""}{rest}</span>}
+      <span><TasksOfDelivery transfer={r.ref} code={code} uom={uom} /></span>
     </li>
   );
 }

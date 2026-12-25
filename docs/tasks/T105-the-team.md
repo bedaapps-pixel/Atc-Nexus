@@ -33,5 +33,6 @@ written on 24 December 2026; to be read by someone who did not write it
 To the owner, with the plan: who works with Nexus, and what each of them has to be able to do.
 
 ## Built
+On 24 December 2026: the rules R053 to R066, the decisions D022 to D028, the tables and the rights in `docs/system.md`, the tasks T116 to T127, the drawings in `docs/shots/plan-4/`, and `docs/piece-4-book.md` with every line of pages 21 and 22. No code, no table, no account and no right came from it. The list of colleagues is empty and waits for the owner.
 
 ## Review

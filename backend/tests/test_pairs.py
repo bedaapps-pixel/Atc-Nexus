@@ -447,7 +447,7 @@ def test_t086_a14_from_the_yes_to_every_page(c):
     said_ = approve(c, 4, worker=False)
     assert (said_["decision"], said_["work"], said_["off"][0]["qty"], said_["off"][0]["by"]) == ("off", "due", 4, "Pat")
     assert in_rows(batch) == before and get(c, "revision") == {
-        "revision": 1, "today": str(CUTOFF), "steps": "ready", "written": seen["written"], "judging": "due"
+        "revision": 1, "today": str(CUTOFF), "steps": "ready", "written": seen["written"], "judging": "due",
     }  # the figures stay until the worker is done, and every page says so  # fmt: skip
     judge()
     assert rm01(c) == (12, 2, -2)

@@ -60,7 +60,54 @@ In R033 “to check” says who has to act next, inside (R020), and not what sta
 | R048 | A report has no figure of its own: each is read where its page reads it (C5) | To buy 46 PC on Buying and in the report | agreed, 17 December 2026 |
 | R049 | The fixed rules can be read and not changed (p21, p22) | The 25th comes from the calculation | agreed, 17 December 2026 |
 
-Piece 3 begins with three of the eight reports of page 19. On 24 December 2026, 18:52 in Riyadh, the owner took back that it ends there: the others come after piece 3 (T104). Until then what they hold stands on the pages Material Explorer, Material Plan, Shortage Analysis, MO Readiness and Procurement, with their Excel files. A further report is one entry in `REPORTS` of `backend/planning/reports.py`, with figures that a page already has (R048).
+Piece 3 begins with three of the eight reports of page 19. On 24 December 2026, 18:52 in Riyadh, the owner took back that it ends there: the others come after piece 3 (T104). Until then what they hold stands on the pages Material Explorer, Material Plan, Shortage Analysis, MO Readiness and Procurement, with their Excel files. Since T110 the reports are a folder, `backend/planning/reports/`: `frame.py` holds what each has to say of itself, a file for each report holds its declaration, and a further one is one more entry in `REPORTS` of `__init__.py`, with figures that a page already has (R048). One with more rows than a browser takes, Requirements, gives them out 200 at a time, and the server searches, filters, sorts and counts them; its file is written row by row, one at a time (T111). The list of all stands at `/reports`, each at `/reports/{id}` (T114). QC hold impact and Verify supply are ready-made views of Procurement meeting: they have columns of their own and are not counted among the eight (p19).
+
+### The rules of the eight reports and the team
+
+Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2026. A right for a person by name, and a new account, need the owner's yes each time.
+
+| No. | Rule | Example | State |
+|---|---|---|---|
+| R050 | Requirements has one row for each component line of an order, in its own order and once. What stock, late and dated deliveries give and what nothing covers add up to the need. Its deliveries stand in the row by name, and each by itself on a sheet of its own (p19) | Needs 40: stock 12, late 8, dated 15, uncovered 5. Two deliveries: still one row | agreed, 25 December 2026 |
+| R051 | Projection has one row for a material, a unit and a month. Stock of the day of the files stands in every row and is never added up over months. What is late is added once, in the first month (C24, p19, p20) | On hand 900 in six rows is 900 and not 5,400 | agreed, 25 December 2026 |
+| R052 | What a release of held stock would cover is worked out for one month end: the smaller of what is held and what is short then. Chosen by the person, else the month end that runs lowest. The held stock is counted nowhere as supply (C36, p14) | Held 7, short 34 at the end of May: covers 7, stays 27 | agreed, 25 December 2026 |
+| R053 | What a person may do comes from the role (Super Admin, Engineer, Viewer) and from rights given to that person by name; a right the role can never have cannot be given (p21) | A Viewer can be given Excel files, never publishing | agreed, 25 December 2026 |
+| R054 | The server looks at the rights each time something is asked for. A right taken away ends with the next press; a new password, a closed account or a lowered role ends the sessions (p21) | Closed at 10:00, the page left open says at the next press that one has to sign in | agreed, 25 December 2026 |
+| R055 | The last open Super Admin can be neither closed nor lowered (p21) | Two close each other in the same second: one stays | agreed, 25 December 2026 |
+| R056 | An account is closed and never deleted. Its open tasks go to somebody else in the same step (p21, p22) | Three open tasks: the account closes when it is said who takes them | agreed, 25 December 2026 |
+| R057 | No release makes an account or gives a right. Whoever has an account keeps what it could do before, with one exception towards less: only the first open account that could publish becomes a Super Admin. Every other one becomes an Engineer who uploads and publishes, a closed one a Viewer | Today everyone may take Excel files: each account of today keeps that, by name. The second of two who publish goes on publishing, and sees no accounts and no activity | agreed, 25 December 2026 |
+| R058 | Everyone may give a task, read all and write on all. The person who has a task, and whoever manages every task, may hand it over, complete it and change its words. Having a task gives no other right (p21, p22) | Whoever gave it cannot complete it while a colleague has it | agreed, 25 December 2026 |
+| R059 | A task has two clocks, in days of the calendar in Riyadh: in all since it was given, and with the person who has it since they got it. Both stop on the day it is completed (p22) | Given on the 10th, handed over on the 13th, completed on the 16th: 6 and 3, and on the 17th still 6 and 3 | agreed, 25 December 2026 |
+| R060 | Only handing over to another person begins the second clock again. A comment, a change of the words or saving the same person does not (p22) | A comment on the 11th: nothing begins again | agreed, 25 December 2026 |
+| R061 | A task changes no figure, no delivery and no order. It belongs to no plan, stays through every upload and every going back, and is never completed by itself (p5, p22, I07) | The order is ready since today's files: the task says so and stays open | agreed, 25 December 2026 |
+| R062 | Who did what, when, about what and with which result is written down, also what was refused. Nobody can change or delete a line; only a Super Admin reads them (p21) | “Refused: wrong password” is a line; the password is in none | agreed, 25 December 2026 |
+| R063 | A notice goes to whom it concerns, inside Nexus only, and never about what one did oneself. It goes after 90 days | Handed over by A from B to C: B and C are told, A is not | agreed, 25 December 2026 |
+| R064 | What was written on a task cannot be changed or deleted, also not by whoever wrote it (p22, full signed history) | A mistake is put right with a second line | agreed, 25 December 2026 |
+| R065 | A fault of Nexus itself is kept with its place, kind and count, without a figure of the plant, a name or anything typed | “E-1042, the file of a report could not be written, 3 times” | agreed, 25 December 2026 |
+| R066 | Writing reasons, leaving materials out, taking off what is written twice, publishing and managing every task are rights of their own, as the table below has them since the owner's yes to it (R032, R042, R046) | An Engineer writes reasons, and publishes only when that was given by name | agreed, 25 December 2026 |
+
+**What each role may do** (R053). “If given”: to one person by name. The lines marked * are not in the table of p21 and were added because Nexus has something there that the book does not name.
+
+| Right | Name in the code | Super Admin | Engineer | Viewer | The server refuses without it |
+|---|---|---|---|---|---|
+| Look at every page | `read` | yes | yes | yes | Every address with a figure |
+| Take part in tasks | `tasks` | yes | yes | yes | Giving, writing, one's own handing over and completing |
+| Take Excel files | `export` | yes | yes | if given | Every address that ends in `.xlsx` |
+| Write reasons and marks * | `reasons` | yes | yes | no | A reason of an order, the mark that a message was copied |
+| Upload and publish | `publish` | yes | if given | no | Sending files, dropping them, publishing |
+| Leave materials out | `leave_out` | yes | if given | no | Every change of the list |
+| Take off what is written twice * | `deduct` | yes | if given | no | Deciding on a pair, taking off, undoing |
+| Manage every task * | `tasks_all` | yes | if given | no | Handing over, completing or changing the task of somebody else (p22: the manager) |
+| Go back to an earlier plan | `restore` | yes | no | no | Using a kept plan again |
+| Accounts and settings | `accounts` | yes | no | no | Every address of accounts |
+| See the activity | `activity` | yes | no | no | Activity, its file, errors |
+| Change how Nexus counts | `rules` | no | no | no | There is no such address (R049) |
+
+The table in the code is `RIGHTS` in `backend/team/rights.py`; a test holds the two together. Which address asks for which right stands line by line in T117.
+
+On the pages the table stands under Settings, Who may do what, as the server answers it, and a right is given in the panel of an account under Settings, Accounts. Both are seen only with the right `accounts`, also before the first plan; everybody has My account in the menu of the account (T119, behind the switch `team`).
+
+A Super Admin is `User.is_superuser`, an Engineer `User.engineer`, and whoever is neither is a Viewer. A right of the column “if given” counts when a row of `Grant` says so; a row for a right that the role can never have counts for nothing.
 
 ### Where piece 2 leaves the specification
 
@@ -112,6 +159,13 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D019 | A deduction marks the plan `due`; the worker works it out again from its own files, and the revision grows in the same transaction as the figures | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Built, T086 |
 | D020 | A deduction ends with its upload; the next one offers it to be confirmed again | The specification ties it to one upload, and the rows may have changed | Carrying it on by itself: a need could vanish unseen | Built, T086 |
 | D021 | D004 gets two exceptions: a deduction, and the judgement after a change of the excluded materials. Both are done by one function from the files, the deductions and the list, with `Site` locked while it writes, and what the server keeps in memory is keyed by `Batch.written`, which grows with every writing | A published plan otherwise never changes | A new plan for each change: ten kept plans would soon be ten versions of one day | Built, T083 and T086 |
+| D022 | The team is a part of the server of its own, `backend/team/`, with its own steps in the database. It reads the answers of `planning` and never writes there; `engine/` does not know it | p22: a task never alters a figure. What is not there cannot be done by mistake | Everything in `planning`: one import away from a figure | Agreed, piece 4 |
+| D023 | Which role has which right is a table in the code; what a person was given is a row in the database; Super Admin stays `is_superuser`, as today | One look shows the whole table, a change of it goes through the checks, and the version before still knows who may publish | Roles that can be put together on a page: nobody could say any more what “Engineer” means | Agreed, piece 4 |
+| D024 | The database itself refuses to change or delete a line of the activity and of a task's history | “Nobody can” then also holds against a fault in the program | Trusting that no program line does it | Agreed, piece 4 |
+| D025 | Notices come with the question that every open page asks each minute | No new line to the server, nothing leaves the application, no new cost. A minute is soon enough between colleagues | An open line for each page; e-mail, which nobody asked for | Agreed, piece 4 |
+| D026 | A photo is cut small in the browser and kept in the database, in a table of its own | No library to open pictures on the server, one backup holds everything, and a list of people does not carry pictures | Files beside the database: a second thing to back up | Agreed, piece 4 |
+| D027 | Requirements comes 200 rows at a time, and its file is written row by row, one at a time | Measured: 518 MB held in memory, 31 MB row by row, but 233 MB of `/tmp`. As it was built: 102 MB, nothing in `/tmp` (T111) | All at once, as the other lists: it does not fit beside other people's work | Built within the limits of today: `compose.yaml` is unchanged |
+| D028 | A task keeps the name of what it is about (number, code and unit), with what the plan said then | Rows change with every plan, names stay (p23) | A tie to the row: gone after the next plan | Agreed, piece 4 |
 
 ## The parts
 
@@ -152,6 +206,8 @@ flowchart LR
 ```mermaid
 flowchart TB
   pages["frontend/src: pages, panel, words"] -- "/api/…" --> web["web: signed in, may they, the plan still the same, errors, tries"]
+  web -- "may they" --> rights["team/rights: what each role may, and what one was given by name"]
+  rights --> db
   views --> door["door: whose turn it is to sign in, which browsers are known"]
   door -- "one password at a time" --> db
   web --> views["views: is the input right; upload, publish, go back, drop"]
@@ -184,9 +240,11 @@ flowchart TB
   web --> kept["kept: the kept views of a person, page by page"]
   kept -- "which reports there are" --> reports
   kept --> db
-  web --> reports["reports: the reports, each one entry; no figure of their own"]
+  web --> reports["reports/: the reports, a file for each; no figure of their own"]
   reports -- "the orders" --> orders
   reports -- "the actions" --> buying
+  reports -- "the materials and their months" --> store
+  reports -- "the file of Shortage Analysis" --> excel
   reports -- "the file" --> lists
   web -- "half months, weeks, a later first month" --> periods["periods: the same ledger cut otherwise, for the page and the file of Material Explorer"]
   periods --> calc
@@ -257,8 +315,9 @@ flowchart TB
 ```
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel files
+backend/team/        rights, accounts, pictures (what is a photo), acts (what stands in the activity, and its words), activity (its lines, read), faults (the errors that happened: kept, counted, numbered) and errors (their page), tasks (given, handed over, completed), turns (who has one, since when) and says (what the plan says of what a task is about), notices (each is written here, counted and deleted), bell (their list, and what was read) and changed (which tasks speak of something that another plan says otherwise), and the tables of the team: reads `planning`, never writes there (D022)
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_pairs (one need written twice), whole (all that is said of a plan, to hold two versions against each other), test_kept (kept views), test_reports (the reports against their pages), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_pairs (one need written twice), whole (all that is said of a plan, to hold two versions against each other), test_kept (kept views), test_reports (the first three reports against their pages), test_reports_all (the frame, and Monthly shortages against the file of its page), test_report_projection, test_report_buying (Projection and the reports for purchasing against their pages), test_report_requirements (each component line once, its parts, the 200 rows at a time and the long file), test_answers (the real answers, kept for the pages), test_limits (what is refused), test_team_tables (the tables of the team, and lines that nobody changes), test_rights (every address with every kind of account), conftest (what differs in the databases of the tests), make (made-up data), test_accounts (accounts, profiles, photos, and the command at the server), test_activity (every kind of line, done and in vain), test_faults (faults of Nexus itself), test_tasks (tasks, their two clocks, and that no figure changes), test_notices (who is told what, and when it goes), test_team_answers (the real answers about the team, kept for the pages)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
@@ -295,7 +354,8 @@ erDiagram
   USER {
     int id PK
     string username UK
-    bool is_superuser "may publish"
+    bool is_superuser "a Super Admin"
+    bool engineer "an Engineer; neither of the two: a Viewer"
     bool must_change "a temporary password"
     bool is_active
   }
@@ -529,6 +589,106 @@ erDiagram
 
 `Pair` and `Deduction` go with their plan and are not emptied when it is worked out again. `Excluded` and `KeptView` belong to no plan. That a person has a name only once on a page, and that one view at most opens it, is held by a lock on the row of the person while a view is written (`planning/kept.py`). What a view may hold of a page's address stands in `PAGES` there and in `frontend/src/kept.ts`; a test holds the two together.
 
+**What piece 4 adds** (built with T116; only added). `User` got `engineer` (no, when nothing is said), `Event` got `kind`, `ref` and `result` (“done”, when nothing is said), each with its default in the database: the version before writes its accounts and lines without them. `Profile.version` is the version of the whole account: it grows with every change of the name, the role, the rights, the password or whether it is open.
+
+```mermaid
+erDiagram
+  USER ||--o{ GRANT : "was given"
+  USER ||--o| PROFILE : "has"
+  USER ||--o| PHOTO : "has"
+  USER ||--o{ TURN : "had the task"
+  USER ||--o{ NOTICE : "is told"
+  TASK ||--|{ TURN : "went through"
+  TASK ||--|{ TASK_LINE : "has as history"
+  TASK ||--o{ NOTICE : "speaks of"
+  GRANT {
+    int user_id FK "one for each person and right"
+    string right
+    int by_id FK "empty: the account could do that before there were rights"
+    datetime at
+  }
+  PROFILE {
+    int user_id PK
+    string position
+    string department
+    string email "Nexus sends nothing to it"
+    int version
+  }
+  PHOTO {
+    int user_id PK
+    bytes picture "256 by 256, at most 100 KB"
+    string kind
+    datetime at
+  }
+  TASK {
+    int id PK
+    uuid key UK "one press, one task"
+    string title
+    string words
+    string about_kind "order, material, supplier, delivery, report, or empty"
+    string about "its own name, no row of a plan"
+    json then "what the plan said when it was given"
+    int by_id FK
+    datetime at
+    date due "may be empty"
+    datetime done_at "with who, or both empty"
+    int done_by_id FK
+    datetime touched_at
+    int version
+  }
+  TURN {
+    int id PK
+    int task_id FK
+    int person_id FK
+    int given_by_id FK
+    datetime since
+    datetime until "empty for one at most of each task"
+  }
+  TASK_LINE {
+    int id PK
+    int task_id FK
+    string kind "made, said, handed, changed, done"
+    int by_id FK
+    datetime at
+    string words
+  }
+  NOTICE {
+    int id PK
+    int to_id FK
+    string kind
+    int task_id FK "may be empty"
+    json detail
+    datetime at
+    datetime seen_at
+  }
+  FAULT {
+    int id PK "the number the person is told"
+    string place
+    string kind
+    string version
+    datetime first
+    datetime last
+    int count
+    datetime seen_at
+    int seen_by_id FK
+  }
+```
+
+None of them has a tie to `Batch`: a plan that is published, brought back or deleted cannot reach them (I07). An account is never deleted, so no tie to a person can break.
+
+**Lines that stay** (D024). A trigger of the database refuses to change or to delete a row of `Event` and of `TaskLine`, and to empty the two tables, whoever asks; the program sees an `IntegrityError`. So a line is written once and whole: nothing is filled in later. The key of the database can still take the trigger or a whole table away, as `restore.sh` does before it puts a backup in; no address and no command of Nexus does. In the databases of the tests alone emptying is let through (`tests/conftest.py`).
+
+**What was so before is written down** (R057). The step `team/0002` gives every account that is not a Super Admin the row `export`, closed ones too, since until then everybody who was signed in could take the Excel files. It runs once. The step `team/0005` keeps the first open Super Admin and makes the others Engineers who publish (R057); it writes each into the activity as done “at the server”. An account that is made, or lowered from Super Admin, by the version before after a going back has no such row: somebody gives it by name.
+
+| What | Unique | Deleted |
+|---|---|---|
+| Grant | Person and right | When it is taken away; the activity keeps both |
+| Profile, photo | Person | A photo when the person takes it away |
+| Task, turn, line | One open turn for a task; one task for a key; done with a day and a person, or neither | Never |
+| Notice | | After 90 days |
+| Fault | Place, kind and version | A year after it last happened |
+| Event | | Never |
+
 Two more tables stand by themselves: `SignInTry` (name, address or known browser, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 
 Why the ties are so:
@@ -566,7 +726,8 @@ Why the ties are so:
 | What goes wrong | What stops it here |
 |---|---|
 | Decimals drift | D005 |
-| Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file, wrote a reason or copied a message (each with what stood there before). Accounts made on the server do not stand there |
+| Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file, wrote a reason or copied a message (each with what stood there before). Accounts and rights stand there too, also those made with the command at the server, and what was refused, with why (T118, T120). A Super Admin reads them in Settings, Activity, a hundred at a time, and takes them as a file. Nobody changes or deletes a line: the database refuses it (D024) |
+| A new colleague does not know which button | The Guide (T126), in the menu of the account: the common tasks step by step, only those the account may do. A step has no name of a button in it by hand: it takes the constant that the button has (`words/guide.ts`), so a renamed button renames the guide, and a test looks for each on its page. What to do on the server: `running.md` |
 | The same files twice | The same files for the same day as the plan in use are known by their content and refused. With a later day they are a new plan, with an earlier one they are refused as all files are (p5). A wrong day is put right by using a kept plan again whose day is not after the right one, then sending the files with the right day, and the classification with them when that plan has another one: the page says so until the next plan is published. When that plan was made from the same files for the right day, using it again is all |
 | Two people publish | A lock, the revision, one upload at a time, and a preview that only who uploaded it can publish or drop (p5): anybody else is refused by the server, not only by the page |
 | Two people decide about one pair | The version of the pair, the lock on `Site`, and one decision at a time: the second is shown what the first one did, and nothing is taken off twice |
@@ -574,6 +735,25 @@ Why the ties are so:
 | Two people write a reason to one order (piece 2) | Each writes against the version they read; the second is shown the first one's |
 | A bad file takes the place of the plan | It never becomes `ready` |
 | Another system is slow or calls twice | Not needed: Nexus speaks to no other system |
+| Two people hand over one task | Each names the version they read, and the task is locked before it is compared: the second is told who was quicker and shown the task as it is now. A comment moves no version, so it stops nobody (T121) |
+| A panel waits for its tasks, or fails with them | They are asked for beside it and drawn in a place of their own; when they do not come a line says so there and nowhere else (`TasksAbout.tsx`, T123). A delivery is asked about only when its “Tasks” is opened |
+| A page of tasks stands open while others work | It hears within a minute that something was written (`touched`), says so, and reads again; what is being typed stays (T122) |
+| “Give a task” or “Write” is pressed twice | The key of the press stands at the task and at the comment, once in the whole table: the second press finds what the first one made (T121). The page sends the same key again after a connection that was lost (`press.ts`, T122) |
+| A notice is lost, or speaks of what never happened | It is written in the transaction of what it speaks of, so both are there or neither (T124) |
+| The question of each minute grows slow with the notices | An index of the unread ones alone (`notice_unread`): with 10,000 notices it reads the unread and nothing else (T124) |
+| A plan is published while many tasks are open | `team/changed.py` asks for all tasks at once, by the kind of thing, while `Site` is locked; without an open task about a thing it asks nothing of the plan (T124) |
+| A task lies with somebody who cannot sign in | Whoever gets a task is locked and looked at before it is written, and closing an account locks the same row: of the two that meet, the second sees the first (T121) |
+| A task changes a figure | `team/tasks.py`, `turns.py` and `says.py` import nothing of `engine` and write into no table of a plan; a test holds that, and another every answer and file before and after (D022, R061) |
+| Someone is shown a button they may not press, or types the address | The server looks at the right at every address and every time; an address without a right named, or with an unknown one, stops the start (T117). The page leaves out what the person may not do, and asks again who they are when it is refused |
+| Nobody is left who can give rights | R055: `one_super_admin_stays` in `team/rights.py`, with the rows locked before they are counted. `manage.py account` and every change in `team/accounts.py` go through it, one after the other, and look again whether who asks still may |
+| Two people change one account | The version of the account (`Profile.version`, 0 before its first change): the second is shown what the first did (T118) |
+| A temporary password is read by somebody else later | It is shown once, in the panel that asked for it, and is gone when that closes: neither the address nor the browser keeps it (T119) |
+| “New account” is pressed twice | The temporary password is made of the key of the press and the secret of the server, so the second press finds the account of the first and is told the same one; it is kept nowhere (T118) |
+| A stolen session of a Super Admin fills the list of accounts | 30 accounts and passwords in an hour at most; a password of one's own is changed only with the one that one has (T118) |
+| A colleague leaves with open tasks | R056: the account closes only together with the handing over, in one step (T121). The command at the server closes nobody who has open tasks: whoever hands them over signs it, and nobody is signed in there |
+| A password in the activity or in an error | People type it into the wrong box: a name that nobody has is written as “an unknown name” (T120). Of a fault only the place in the program and the name of its kind are kept, never what it says, nor what was asked or typed (T125) |
+| Nexus fails and nobody knows | The person is told a number, a Super Admin finds it in Settings, Errors, with where, what and how often (T125). When even that cannot be written, the person gets the ordinary answer without a number |
+| A page that breaks fills the list of errors | Ten in an hour from one session, 1 KB each, only while signed in; what has not the shape of a page, a kind and a place is left out (T125) |
 | Money or goods leave before the record | Not needed: it moves nothing |
 | The figures drift from Odoo | They are a picture of one day, and every page says which. After four days in the colour of a warning |
 
@@ -581,15 +761,18 @@ Why the ties are so:
 
 What differs from server to server comes from the environment: the address, the keys, the port, the network of the proxy, where backups go, how much room a release wants. Those a person must fill in stand in `.env.example`; the others have a value that works, and stand in `compose.yaml`, `backend/nexus/settings.py` and the scripts that read them. Nobody writes a secret into this repository.
 
-What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour and ten plans in `planning/jobs.py`, the tries in `planning/web.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
+What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour and ten plans in `planning/jobs.py` (which plan was in use before is read by `plan_changes()`: a change that was refused is a line of the activity, and none of the plan), the tries in `planning/web.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
 
 ## What protects it
 
-- No figure is given without a sign-in. Open without one: the empty pages, signing in and out, “who am I”, and the health answer. Changing the plan needs the right to publish.
+- No figure is given without a sign-in. Open without one: the empty pages, signing in and out, “who am I”, and the health answer. Everything else asks for a right of the table, by name, and the server looks it up at each request: nothing of it is kept in the session, so it ends with the next press (R053, R054).
 - The session is kept as a digest: a copy of the database signs nobody in. It lasts eight hours. Five wrong passwords for one name wait a quarter of an hour; after twenty from one address each name has one try there, and whoever has no wrong one of their own still gets in.
 - Ten tries for one name in ten minutes, from everywhere together, and the next one waits. **Nobody is locked out by others for it:** a browser in which this person has signed in before has its own five tries and its own turn. It is known by a mark that only the right password gives (`planning/door.py`), which holds half a year, for this person and this password, and signs nobody in. Up to ten people have one in the same browser. A browser that is new, or the first one after a new password, waits for as long as somebody goes on guessing: `account NAME --let-in` on the server opens the door for it (`release.md`).
 - Passwords are looked at one after the other, whoever asks, and those of known browsers beside them in a turn of their own. Who comes when the places to wait are taken, or has waited a quarter of a minute, is told to try again in a moment: on the machine where it was built about 25 known people can sign in in the same second, and 16 with browsers that are new. One person has two of these places in each of the two processes. The application has two processors at most (`compose.yaml`), and one address has 100 requests a second after the first 500 (`compose.traefik.yaml`).
 - A request says how large it is, and is refused before it is read when that is too much: 4 KB to sign in, 512 KB for the rows of an Excel file of orders, actions or months, 128 KB elsewhere, five files of 32 MB for an upload, and those only after it is known who sends them and that they may. `/tmp` holds 200 MB, one upload of the largest files, and nothing stays there. Forty requests that stop half way keep nobody waiting; more than that Traefik holds back (`compose.traefik.yaml`).
 - The containers of the application run without rights of their own, with a disk they cannot write; that of the database must write. Only the application is on the network of the proxy.
+- A new password, a closing and a lowered role end the sessions of that person in the same step, and a session of before does not come back when the account is opened again (R054). A temporary password stands in the answer that made it and nowhere else.
+- A photo is a PNG, JPEG or WebP of 256 by 256 and 100 KB at most, by what is in it. Only the parts that draw it are kept (`team/pictures.py`): where it was taken goes, and a picture with anything behind it is refused. It is given out as a picture and with a rule that lets nothing in it run, only to whoever is signed in.
+- What is refused is written down with the code of the refusal and never with its words, 60 lines in an hour at most for one person and act, and the last says that more are not written.
 - Files are read in memory, by what is in them; formulas and errors in cells are refused; text in the Excel file is written as text.
 - Backups are encrypted. Without the key nobody opens one, the owner included.

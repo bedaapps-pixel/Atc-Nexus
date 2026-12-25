@@ -1,25 +1,33 @@
-import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
+import { BookOpen, Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, ListTodo, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
-import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
+import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
-import { me, signIn, signOut, type User } from "./api/session";
+import { broke } from "./api/faults";
+import { may, me, signIn, signOut, type User } from "./api/session";
+import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
-import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
-import { PAGES as KEPT } from "./kept";
+import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
+import { PAGES as KEPT, REPORT_PAGE } from "./kept";
+import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
 import { Mark, Opens } from "./Mark";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, RulesView, SettingsView, ShortageView } from "./pages";
+import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
+import { TeamHere } from "./pages/TasksAbout";
 import { NoPlan, type PageProps } from "./parts";
 import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
+import { isOn } from "./switches";
 import { TOLD } from "./words/data";
+import { TELL } from "./words/faults";
+import { ACCOUNT, PAGE } from "./words/menu";
+import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 
@@ -55,15 +63,19 @@ class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
   }
 }
 
-/** A fault in a page says so, in place of an empty screen. */
-class Fence extends Component<{ children: ReactNode }, { broken: boolean }> {
-  state = { broken: false };
+/** A fault in a page says so, in place of an empty screen, and with the number that a Super Admin finds it under (T125). */
+class Fence extends Component<{ children: ReactNode }, { broken: boolean; number: string | null }> {
+  state = { broken: false, number: null as string | null };
   static getDerivedStateFromError = () => ({ broken: true });
+  componentDidCatch(fault: unknown) {
+    void broke(location.pathname, fault).then((number) => this.setState({ number }));
+  }
   render() {
-    if (!this.state.broken) return this.props.children;
+    const { broken, number } = this.state;
+    if (!broken) return this.props.children;
     return (
       <StopPage kind="failed" actions={<Button variant="main" onClick={() => location.assign("/")}>Open Nexus again</Button>}>
-        {SAFE}
+        {SAFE}{number && ` ${TELL(number)}`}
       </StopPage>
     );
   }
@@ -103,29 +115,36 @@ interface PageEntry {
   href: string;
   label: string;
   icon: ReactNode;
-  /** Left out: Data, which the frame draws itself, since it holds the files that were chosen there. */
+  /** Left out: Data, which the frame draws itself, since it holds the files that were chosen there, and Tasks, which belong to no plan. */
   view?: {
     Page: ComponentType<PageProps>;
     /** What stands there before the first plan: for whoever uploads, and for whoever only reads. */
     may: string;
     reads: string;
+    /** Around it, once the team is there: the way to what needs no plan. */
+    begins?: ComponentType<{ user: User; children: ReactNode }>;
   };
 }
 /** Every page, in the order of the menu (p18). One that is not released yet (switches.ts) is left out, and the others keep their order. */
 const PAGES: PageEntry[] = [
-  { href: "/overview", label: "Overview", icon: <LayoutDashboard />, view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
-  { href: "/materials", label: "Material Explorer", icon: <Boxes />, view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
-  { href: "/plan", label: "Material Plan", icon: <ChartColumn />, view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
-  { href: "/orders", label: "MO Readiness", icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
-  { href: "/shortages", label: "Shortage Analysis", icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
-  { href: "/procurement", label: "Procurement", icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
-  { href: "/reports", label: "Reports", icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
-  { href: "/data", label: "Data", icon: <Database /> },
-  { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
+  { href: "/overview", label: PAGE.overview, icon: <LayoutDashboard />, view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
+  { href: "/materials", label: PAGE.materials, icon: <Boxes />, view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
+  { href: "/plan", label: PAGE.plan, icon: <ChartColumn />, view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
+  { href: "/orders", label: PAGE.orders, icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
+  { href: "/shortages", label: PAGE.shortages, icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
+  { href: "/procurement", label: PAGE.procurement, icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
+  { href: "/reports", label: PAGE.reports, icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
+  { href: "/tasks", label: PAGE.tasks, icon: <ListTodo /> },
+  { href: "/data", label: PAGE.data, icon: <Database /> },
+  { href: "/settings", label: PAGE.settings, icon: <Settings />, view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
 
-/** With the view that the person chose for it. The other pages have none, and Reports looks for that of each report itself. */
+/** With the view that the person chose for it. The other pages have none. */
 const opens = (page: string, first: string, drawn: ReactNode) => (page in KEPT ? <OpensWith page={page} first={first}>{drawn}</OpensWith> : drawn);
+/** Before the first plan. */
+const begins = (Around: ComponentType<{ user: User; children: ReactNode }> | undefined, user: User, drawn: ReactNode) => (Around && isOpen(to.accounts()) ? <Around user={user}>{drawn}</Around> : drawn);
+/** The same of a report, each of which has views of its own. */
+const OneReport = (props: PageProps) => <OpensWith page={REPORT_PAGE(useParams().id!)} first={props.active.cutoff}><ReportView {...props} /></OpensWith>;
 
 interface FrameProps {
   user: User;
@@ -147,8 +166,9 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const [password, setPassword] = useState(false);
   const [draft, setDraft] = useState<Draft>({ files: [] });
 
+  const askWho = () => void me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
   const whoIsIt = (e: ApiError) => {
-    if (e.code === "sign_in" || e.code === "new_password") me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
+    if (["sign_in", "new_password", "not_allowed"].includes(e.code)) askWho();
   };
   const plan = useLoad("data", () => get<Data>("/api/data"), whoIsIt);
   const { again } = plan;
@@ -159,9 +179,12 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
   const silent = useRef(false);
-  useWhileSeen(() => {
-    get<{ revision: number; today: string; written?: number; judging?: Data["judging"] }>("/api/revision").then(
+  const team = isOn("team");
+  const [told, setTold] = useState<Glance>();
+  const ask = () =>
+    get<{ revision: number; today: string; written?: number; judging?: Data["judging"]; tasks?: Glance }>(`/api/revision${team ? "?team=1" : ""}`).then(
       (r) => {
+        if (team) setTold(r.tasks);
         if (silent.current) toast("Nexus answers again.");
         silent.current = false;
         if (revision !== undefined && (r.revision !== revision || r.today !== today || (r.written !== undefined && (r.written !== written || r.judging !== judging)))) again();
@@ -175,7 +198,10 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         stop(e);
       },
     );
-  }, 60_000);
+  useWhileSeen(() => void ask(), 60_000);
+  // How many tasks are mine stands in the menu from the start, and not after a minute.
+  const first = useEffectEvent(() => { if (team) void ask(); });
+  useEffect(() => first(), []);
   // Whichever page found it first, the person hears that the plan is another one, unless they changed it here.
   const shown = useRef(revision);
   // The same plan, written anew and with a new number, was worked out again: something written twice was taken off or given back (D019).
@@ -220,8 +246,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (!upload && old.state === "ready" && old.mine !== false && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
-  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
-  const title = items.find((i) => i.current)?.label ?? "Nexus";
+  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
+  const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : "Nexus");
   // Once, when Nexus opens: not again with every folding of the menu.
   const [fresh, setFresh] = useState(true);
   useEffect(() => {
@@ -241,6 +267,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     return found.map(({ href, ...hit }) => ({ ...hit, run: () => { if (href) void go(href); } }));
   };
 
+  const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
     { value: "dark", label: "Dark", icon: <Moon /> },
@@ -254,17 +281,20 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
       onSearch={small ? () => setSearching(true) : undefined}
+      notifications={small && bell}
       foot={
-        <Menu
+        <Account bell={!small && bell}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<CircleUserRound />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             "line",
-            { label: "Search", icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
-            { label: "Change my password", icon: <KeyRound />, onSelect: () => setPassword(true) },
-            { label: "Sign out", icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
+            { label: ACCOUNT.search, icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
+            ...(isOpen(to.me()) ? [{ label: ME.title, icon: <CircleUserRound />, onSelect: () => void go(to.me()) }] : []),
+            ...(isOpen(to.guide()) ? [{ label: ACCOUNT.guide, icon: <BookOpen />, onSelect: () => void go(to.guide()) }] : []),
+            { label: ACCOUNT.password, icon: <KeyRound />, onSelect: () => setPassword(true) },
+            { label: ACCOUNT.out, icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
           ]}
-        />
+        /></Account>
       }
     >
       <CommandPalette
@@ -276,6 +306,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (
         <Written value={plan.data.written}>
+        <TakesFiles value={may(user, "export")}>
+        <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
@@ -285,18 +317,27 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                   key={href}
                   path={href}
                   element={
-                    !view ? (
+                    href === "/tasks" ? (
+                      <TasksView plan={plan.data!} active={active} user={user} onStop={stop} told={told} onTold={() => void ask()} />
+                    ) : !view ? (
                       <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
                     ) : active ? (
                       opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)
                     ) : (
-                      <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />
+                      begins(view.begins, user, <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />)
                     )
                   }
                 />
               ))}
+              <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
-              {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView onStop={stop} />} />}
+              {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
+              {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}
+              {may(user, "accounts") && isOpen(to.rights()) && <Route path={to.rights()} element={<RightsView user={user} onStop={stop} />} />}
+              {isOpen(to.me()) && <Route path={to.me()} element={<MyAccount user={user} onStop={stop} onUser={onUser} onSelf={askWho} />} />}
+              {may(user, "activity") && isOpen(to.activity()) && <Route path={to.activity()} element={<ActivityView user={user} onStop={stop} />} />}
+              {may(user, "activity") && isOpen(to.faults()) && <Route path={to.faults()} element={<FaultsView user={user} onStop={stop} />} />}
+              {isOpen(to.guide()) && <Route path={to.guide()} element={<GuideView user={user} />} />}
               {/* Not released yet: its address leads to Material Explorer. */}
               {PAGES.filter((p) => !pages.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}
               {Object.entries(MOVED).map(([from, now]) => <Route key={from} path={from} element={<Navigate to={{ pathname: now, search }} replace />} />)}
@@ -304,6 +345,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             </Routes>
           </Suspense>
         </Arrives>
+        </TeamHere>
+        </TakesFiles>
         </Written>
       ) : plan.error && !plan.busy ? (
         <div className="nx-scroll"><Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed></div>

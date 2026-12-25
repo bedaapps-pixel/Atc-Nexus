@@ -14,7 +14,7 @@ cd backend && python -m tools.sample /tmp/samples  five made-up Odoo files of to
 
 Sign in, choose a password, upload the files, publish. `python -m tools.sample FOLDER 2030-01-15` makes the files of another day. `scripts/try.sh stop` takes the copy and its data away.
 
-Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then in `backend` with `NEXUS_DEBUG=1`: `python manage.py migrate`, `… account ann --may-publish`, `… runserver`, `… work` beside it; and in `frontend` `npm ci && npm run dev`.
+Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then in `backend` with `NEXUS_DEBUG=1`: `python manage.py migrate`, `… account ann --super-admin`, `… runserver`, `… work` beside it; and in `frontend` `npm ci && npm run dev`.
 
 ## What runs by itself
 
@@ -28,6 +28,18 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_lists_excel.py`, `frontend/e2e/xlsx.spec.ts` | The Excel files of MO Readiness, the readiness chart, Procurement and Material Plan: every cell against the answer of the page, the words of the pages, the figures of the book, a filter that changes no figure; and as a browser saves them | the same; the second as `nexus.spec.ts`, after it |
 | `backend/tests/test_answers.py`, `frontend/src/made/answers.test.ts` | The types and the made-up answers of the pages are those of the server. The first keeps the real answers to one made-up plan, with every state, kind and cause, in `frontend/src/made/answers.ts`; `tsc` reads it as the types of `src/api`; the second holds the made-up plant against it. After a wanted change of an answer: `WRITE_ANSWERS=1 python -m pytest tests/test_answers.py` | `python -m pytest` in `backend`, then `npm run check` in `frontend` |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
+| `backend/tests/test_team_tables.py`, `conftest.py` | The tables of the team (T116): what the database itself refuses, also straight there; that the version before can write; what is written down of today's accounts; that going back, dropping and the clean-up leave every row | the same |
+| `backend/tests/test_rights.py`, `frontend/src/rights.test.tsx` | Every address with every kind of account, asked without the page (T117, I08); the table of `system.md` against the code; an address without a right stops the start; a right that is taken away; the last Super Admin, also in two connections at once. And what each page offers, right by right | the same; `npm run check` |
+| `backend/tests/test_accounts.py` | Accounts (T118): made, changed, closed, opened, each done and refused with its line; two people at once, one press twice, two Super Admins who close each other; sessions that end; photos with something behind them; that no answer and no line holds a password; the command at the server | the same |
+| `frontend/src/pages/accounts.test.tsx`, `frontend/e2e/accounts.spec.ts` | The pages Accounts, Who may do what and My account (T119): the password shown once and gone with the panel; what a person gets and loses before it is saved; the last Super Admin; two people at one account; closing with its open tasks, also one that came meanwhile; who does not see them; before the first plan; the names of the rights against the server. In a browser: an account from beginning to end by keyboard, a photo that is cut, and all of it at 1440, 1280 and 390, light and dark | `npm run check`; `npx playwright test accounts.spec.ts` in `frontend`, without Nexus |
+| `backend/tests/test_activity.py`, `frontend/src/pages/activity.test.tsx`, `frontend/e2e/activity.spec.ts` | The activity (T120): each kind that page 21 names done once and once in vain, and both lines found; no password, quantity or words of a comment in one; paging while new lines come; 100,000 lines within a second; the file; who may read it. The page on the real answers, and in a browser at 1440, 1280 and 390 together with Errors | the same; `npm run check`; `npx playwright test activity.spec.ts` in `frontend`, without Nexus |
+| `backend/tests/test_faults.py`, `frontend/src/pages/faults.test.tsx` | Errors that happened (T125): in an address, in the worker and in a page, each with the number the person is told; a thousand times is one line; two at once; nothing of what the fault says; the line that cannot be written; looked at, and looked at too late | the same; `npm run check` |
+| `backend/tests/test_tasks.py`, `frontend/src/made/room.test.ts` | Tasks (T121): the clock of page 22 and midnight in Riyadh; who may and who may not, with the line of the refusal; the history; one press twice, two who hand over at once, a task given while the account closes; closing with its tasks (R056); the five kinds of things and what the plan says of them; going back (I07); every answer and file before and after; ten thousand tasks. The second: the made-up team of the pages behaves as the server does | the same; `npm run check` |
+| `frontend/src/pages/tasks.test.tsx`, `frontend/e2e/tasks.spec.ts` | The Tasks page (T122): the three views and what stands in the address; one task with its history; giving, writing, handing over, completing, and a press that comes twice; two windows; a page that is left open; who may not; switched off. In a browser at 1440, 1280 and 390, with `a task from hand to hand` by keyboard | `npm run check`; `npx playwright test tasks.spec.ts` in `frontend`, without Nexus |
+| `frontend/src/pages/about.test.tsx`, `frontend/e2e/tasks.spec.ts` | A task from where the question arises (T123): from an order, a material, a supplier, what to buy, a delivery and a report, each with the right thing, there at once, and leading back; a panel that does not wait for its tasks and stands without them; who may not; switched off. In a browser `a task from an order` by keyboard, and each place at 1440, 1280 and 390, light and dark | `npm run check`; `npx playwright test tasks.spec.ts` in `frontend`, without Nexus |
+| `backend/tests/test_notices.py`, `frontend/src/bell.test.tsx`, `frontend/e2e/notices.spec.ts` | Notices (T124): each case tells each person concerned once, and never whoever did it; a plan with three tasks of which one speaks of an order that is now ready; going back; read on one device and seen on the other; 10,000 notices and the question of the minute; gone after 90 days, and nothing else with them. The bell and the list, by keyboard too, at 1440, 1280 and 390; switched off | `python -m pytest tests/test_notices.py` in `backend`; `npm run check`; `npx playwright test notices.spec.ts` in `frontend`, without Nexus |
+| `backend/tests/test_reports_whole.py` | The eight reports together against their pages (T115): for 1, 6 and 12 months, with materials left out and needs taken off, with a filter by product, country and supplier, and at the size of the plant | the same |
+| `backend/tests/test_team_answers.py` | The real answers about the team, kept for the pages in `frontend/src/made/team.ts`, as `test_answers.py` keeps those of the plan: `WRITE_ANSWERS=1 python -m pytest tests/test_team_answers.py` | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others: from one address, from many, and many at once | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/src/pages/materials-book.test.tsx` | Material Explorer as page 17 has it, on the real answers of `src/made/materials.ts`: columns, older demand, 0 and dash, the names of page 14, copying, what nobody asks for, what each figure opens and that it adds up | the same |
@@ -49,15 +61,16 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_piece3_store.py`, `test_left_out.py` | The tables of piece 3; excluded materials: the judgement against a slow and simple one and against a plan without the material, on random plans; an empty list changes nothing; every answer and Excel file; two people, two workers and two processes at once | the same |
 | `frontend/src/pages/settings.test.tsx`, `frontend/e2e/settings.spec.ts` | Settings with its list and its form, by keyboard and on a phone; what the other pages say of an excluded material; the page reads again when its plan is judged again | `npm run check`; `npx playwright test settings` |
 | `backend/tests/test_pairs.py`, `whole.py`, `frontend/src/pages/pairs.test.tsx`, `frontend/e2e/pairs.spec.ts` | One need written twice (T085 to T087): what is found and offered; the calculation against a slow and simple one on random plans; nothing decided, nothing changed; the look before against the new figures; two people, new files, a changed list, another plan and back, undo, each while the worker is at it; the page and its panel in every state, by keyboard and on a phone | `python -m pytest tests/test_pairs.py` in `backend`; `npm run check`; `npx playwright test pairs` |
-| `backend/tests/test_kept.py`, `test_reports.py` | Kept views: who sees them, two windows, one that opens the page, names and limits. The reports: every figure against the answer of its page, on many made-up plans and on the plant-sized sample, there also the time; the files | `python -m pytest` in `backend` |
-| `frontend/src/kept.test.tsx`, `frontend/src/pages/reports.test.tsx`, `frontend/e2e/reports.spec.ts` | A view on each page, what is gone in it, a link before a view, the take-over from the browser; the reports, their groups, filters and file; in a browser at 1440, 1280 and 390, light and dark, in wider letters, by keyboard | `npm run check`; `npx playwright test reports` |
+| `backend/tests/test_kept.py`, `test_reports.py`, `test_reports_all.py`, `test_report_projection.py`, `test_report_buying.py`, `test_report_requirements.py` | Kept views: who sees them, two windows, one that opens the page, names and limits. The reports: every figure against the answer of its page, on many made-up plans, with materials left out, needs taken off and months that begin later, and on the plant-sized sample, there also the time; the files | `python -m pytest` in `backend` |
+| `frontend/src/kept.test.tsx`, `frontend/src/pages/reports.test.tsx`, `frontend/e2e/reports.spec.ts` | A view on each page, what is gone in it, its other name, a link before a view, the take-over from the browser; the list of the reports, each one, their ready-made views, Requirements in parts, months, month end, groups, filters and file; in a browser at 1440, 1280 and 390, light and dark, in wider letters, by keyboard | `npm run check`; `npx playwright test reports` |
+| `frontend/src/pages/guide.test.tsx`, `frontend/e2e/guide.spec.ts` | The guide (T126): every button and page that a step names stands on its page, for whoever may press it; no name is written into a step by hand; what each role sees of it; the colours against the words of the pages; nothing cut at 1440, 1280 and 390, light and dark, the keyboard and Back | `npm run check`; the second in a browser |
 | `python -m tools.sample FOLDER DATE plant` | Made-up files of about the plant's size: 1,700 materials, 9,300 orders, 113,000 lines, 1,500 deliveries. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
 | `backend/tests/test_which_checks.py` | Which checks a push plays, and that no release goes out without all of them: a check left out, failed or stopped, a run of a stranger, other code, GitHub without an answer | `python -m pytest` in `backend` |
 | `backend/tests/test_first_day.py` | That the command back to the Nexus before this one refuses and touches nothing | the same |
 | `scripts/try-gap.sh` | That a release leaves nobody without an answer: real containers behind a Traefik, asked all the time | by itself; in the checks the job `gap`, only when the change can touch the server or a release (`scripts/touches-release.sh`) |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
-| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database; the same with an excluded material, and with a need that was taken off because it is written twice, which the version before does not know. Held side by side are the quantities that both versions give | `scripts/try-back.sh`, by itself |
+| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database; the same with an excluded material, and with a need that was taken off because it is written twice, which the version before does not know. An account that only reads takes an Excel file in each of the versions, and no line of the activity is lost or can be changed. Held side by side are the quantities that both versions give | `scripts/try-back.sh`, by itself |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
 ## The scenarios of the specification
@@ -151,7 +164,7 @@ P is the line in `product.md`.
 | | All categories; 3, 6, 9, 12 months | The address changes, a reload keeps it. A longer period changes no month before it | P7 |
 | | A column: sort, filter, wider, hide, move | After a reload widths and order stay, sorting and filter are gone, unless kept as a view | P7 |
 | | Views: keep this one, choose it on another computer, let it open the page, delete it | The same columns, order, filters and period, on the plan in use; a link with choices in it is not changed by it (R047) | |
-| Reports | Each report; a kept view, then Export | The figures are those of Procurement and MO Readiness (R048); the file has the rows, columns and order of the page | |
+| Reports | The list; each report; a kept view from the list, then Export; Requirements: the next part, a row opened, its file | The figures are those of Procurement and MO Readiness (R048); the file has the rows, columns and order of the page | |
 | | Export | The file has the rows, the order and the count of the screen; the sheet `Report Notes` says of which day, plan and filter | P9 |
 | | The code of a material; arrow keys, Enter, Ctrl C | The panel; the cell is copied | P7 |
 | | − 100 % +; the button beside it | The table alone changes; it takes the whole width | P13 |
@@ -185,6 +198,9 @@ P is the line in `product.md`.
 | A second upload while one is worked out | “Another upload is being worked out.” |
 | Publishing after the hour, or after someone else published | It is told, and compared again in the second case, by itself |
 | Any change by an account that only reads | 403, also without the page |
+| An account with a name that is taken, a right the role can never have, the thirty-first in an hour | One sentence, and nobody is made |
+| Closing or lowering the last Super Admin; one's own account a new temporary password | Why, and nothing is changed |
+| A photo that is none, or has something behind it, or is not 256 by 256, or over 100 KB | One sentence |
 | Anything without a sign-in | 401 |
 
 ## Not tested, or not by a machine
@@ -257,7 +273,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
 | A14 | T086 | Piece 3, below |
 | I09 | piece 3 | |
-| I07 | piece 4 | |
+| I07 | T121, T127 | Tasks, accounts and rights outlive a going back |
 
 ## The scenarios for piece 3
 
@@ -276,3 +292,17 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | p19, kept views | T088, T090 | Two computers, one name: `test_kept.py`, `test_t088_…`; the browser test `a kept report` |
 
 A look at a deduction, a change of the list and a publication at the same moment: T083 and T086 hold them against each other. By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with MO Readiness and Procurement before and after; one pair taken off and undone; each report opened in Excel by a person.
+
+## The scenarios for the eight reports and the team
+
+| Scenario | Task | Where |
+|---|---|---|
+| C5, C46 for all eight; I05 by product, country, supplier | T110 to T113, T115 | Each report against its page: `test_t110_c5_…` and `test_t110_c46_…` in `test_reports_all.py`, `test_t112_c5_…` in `test_report_projection.py`, `test_t113_c5_…` in `test_report_buying.py`, `test_t111_c5_…` in `test_report_requirements.py` |
+| C19, C20, C24 in Projection; p15, p16, p41 | T112 | `test_report_projection.py` |
+| QC hold impact, accepted by a person (p19) | T113, T115 | By hand: a material that is short, with stock on hold. On paper: short then, the part a release covers, what stays; the same for another month end; and Material Explorer shows the same balance as before. `test_t113_…` holds the figures |
+| Verify supply, accepted by a person (p19) | T113, T115 | By hand: a material whose two totals differ. Its delivery lines in the file of the transfers come to “The deliveries say”; the stock file has “The stock report says”; no report says buy or expedite for it. `test_t113_…` holds the figures |
+| I07 | T116, T121, T127 | A task changed, then the plan of yesterday: person, days, history, rights and accounts stay. The rows: `test_i07_…` in `test_team_tables.py` |
+| I08 | T117, T118, T127 | Every address with every role, without the page: `test_t117_every_address_…` and `test_i08_…` in `test_rights.py`, `test_i08_…` in `test_accounts.py`; closing ends the session: `test_r056_closed_…`, `test_r054_…` |
+| The clock test of p22 | T121 | 6 days in all, 3 with the last, and the same a day later |
+| p22, handing over before closing | T118, T127 | The account closes with its tasks handed over |
+

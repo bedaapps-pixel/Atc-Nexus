@@ -14,7 +14,7 @@ from django.utils import timezone
 from engine.steps import supplier_key
 
 from .models import Batch, Event, Note, Order, Receipt, User
-from .web import UNREADABLE, Stop, active, body, call, readable
+from .web import UNREADABLE, Stop, active, body, call, line, readable, speaks_of
 
 # Why it did not start. The words stand on the page.
 CHOICES = (
@@ -86,12 +86,7 @@ def _write(user: User, kind: str, read: Mapping[str, int], choice: str, words: s
         for about, was in before.items()
     }
     Event.objects.bulk_create(
-        Event(
-            who=user.username[:150],
-            what=WRITTEN[kind],
-            target=about[:200],
-            detail={"before": _kept(before[about]), "after": _kept(after[about])},
-        )
+        line(user.username, WRITTEN[kind], about, before=_kept(before[about]), after=_kept(after[about]))
         for about in after
     )
     return {"notes": [{"about": about} | after[about] for about in read]}
@@ -121,10 +116,11 @@ def _named(orders: Collection[str]) -> str:
 # ------------------------------------------------------------------ the addresses
 
 
-@call("POST", publish=True)
+@call("POST", right="reasons", act="wrote_reason")
 def reasons(request):
     data = body(request)
     read = _orders(data.get("orders"))
+    speaks_of(request, ", ".join(read))
     choice, words = data.get("choice"), data.get("words", "")
     if choice not in CHOICES:
         raise Stop(400, "choice", "Choose one of the reasons.")
@@ -159,13 +155,14 @@ def _version(given: Any) -> bool:
     return type(given) is int and given >= 0
 
 
-@call("POST", publish=True)
+@call("POST", right="reasons", act="copied_message")
 def messages(request):
     """Copying needs no right and asks nobody. Only the mark comes here. `supplier` is the key of who answers."""
     data = body(request)
     key, version = data.get("supplier"), data.get("version")
     if not isinstance(key, str) or not _version(version):
         raise Stop(400, "bad_request", UNREADABLE)
+    speaks_of(request, key)
     if not _has_delivery(active().active, key):
         raise Stop(404, "gone", "The plan in use has no delivery of this supplier, so no mark was made.")
     return write(request.user, Note.Kind.MESSAGE, {key: version})

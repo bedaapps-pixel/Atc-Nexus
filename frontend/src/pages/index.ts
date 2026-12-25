@@ -1,6 +1,6 @@
 /** Each page is loaded when it is opened. */
 import { lazy } from "react";
-import { isOpen, MOVED } from "../addresses";
+import { isOpen, MOVED, pageOf } from "../addresses";
 
 /** The page did not arrive: no connection, or this window is older than the program on the server. */
 export class NotLoaded extends Error {}
@@ -13,10 +13,18 @@ const FILES = {
   "/shortages": () => import("./ShortageView"),
   "/procurement": () => import("./BuyingView"),
   "/reports": () => import("./ReportsView"),
+  "/reports/": () => import("./ReportView"),
+  "/tasks": () => import("./TasksView"),
   "/data": () => import("./DataView"),
   "/data/twice": () => import("./PairsView"),
   "/settings": () => import("./SettingsView"),
   "/settings/rules": () => import("./RulesView"),
+  "/settings/accounts": () => import("./AccountsView"),
+  "/settings/rights": () => import("./RightsView"),
+  "/account": () => import("./MyAccount"),
+  "/settings/activity": () => import("./ActivityView"),
+  "/settings/errors": () => import("./FaultsView"),
+  "/guide": () => import("./GuideView"),
 };
 const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
 
@@ -27,14 +35,24 @@ export const OrdersView = lazy(() => arrived(FILES["/orders"]()).then((m) => ({ 
 export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) => ({ default: m.ShortageView })));
 export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
 export const ReportsView = lazy(() => arrived(FILES["/reports"]()).then((m) => ({ default: m.ReportsView })));
+export const ReportView = lazy(() => arrived(FILES["/reports/"]()).then((m) => ({ default: m.ReportView })));
 export const RulesView = lazy(() => arrived(FILES["/settings/rules"]()).then((m) => ({ default: m.RulesView })));
+export const AccountsView = lazy(() => arrived(FILES["/settings/accounts"]()).then((m) => ({ default: m.AccountsView })));
+export const RightsView = lazy(() => arrived(FILES["/settings/rights"]()).then((m) => ({ default: m.RightsView })));
+export const MyAccount = lazy(() => arrived(FILES["/account"]()).then((m) => ({ default: m.MyAccount })));
+export const ActivityView = lazy(() => arrived(FILES["/settings/activity"]()).then((m) => ({ default: m.ActivityView })));
+export const FaultsView = lazy(() => arrived(FILES["/settings/errors"]()).then((m) => ({ default: m.FaultsView })));
+export const TasksView = lazy(() => arrived(FILES["/tasks"]()).then((m) => ({ default: m.TasksView })));
+export const GuideView = lazy(() => arrived(FILES["/guide"]()).then((m) => ({ default: m.GuideView })));
 export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
 export const PairsView = lazy(() => arrived(FILES["/data/twice"]()).then((m) => ({ default: m.PairsView })));
+/** Settings before the first plan. */
+export const SettingsBegin = lazy(() => arrived(FILES["/settings"]()).then((m) => ({ default: m.SettingsBegin })));
 export const SettingsView = lazy(() => arrived(FILES["/settings"]()).then((m) => ({ default: m.SettingsView })));
 
 /** Fetches the page that an address leads to, before it is drawn. */
 export function fetchPage(pathname: string): void {
-  const to = pathname === "/" ? "/overview" : (MOVED[pathname] ?? pathname);
+  const to = pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname));
   const file = isOpen(to) ? FILES[to as keyof typeof FILES] : undefined;
   (file ?? FILES["/materials"])().catch(() => undefined);
 }

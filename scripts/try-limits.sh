@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/try.env
 trap 'docker compose exec -T app python manage.py account limits --close >/dev/null' EXIT
-echo 'Try-Limits-2030' | docker compose exec -T app python manage.py account limits --may-publish >/dev/null
+echo 'Try-Limits-2030' | docker compose exec -T app python manage.py account limits --super-admin >/dev/null
 started() { docker compose logs --no-color app | grep -c "Booting worker"; } # one more for each that was killed
 BEFORE=$(started)
 

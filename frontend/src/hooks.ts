@@ -8,6 +8,8 @@ import { tableOf } from "./kept";
 
 /** Which writing of the plan the pages show (`Data.written`). When it is another one, all that they have read is read again. */
 export const Written = createContext(0);
+/** Whether whoever is signed in may take the Excel files (R053). Without it no page has the button. */
+export const TakesFiles = createContext(true);
 
 export interface Loaded<T> {
   data: T | null;
@@ -163,20 +165,22 @@ export interface Table {
   /** What stands there is that of a view from now on, or it is no more. */
   onLent: (lent: boolean) => void;
 }
+/** What a list is left with: its page too, where the server gives it out in parts. */
+type Left = Pick<TableState, "sort" | "filters" | "page">;
 const setUp = ({ widths, order, hidden }: TableState) => ({ widths, order, hidden });
 /**
  * Widths, order and hidden columns are the person's own and stay. A sort or a filter of last week would hide rows, so it
  * ends with the page. While a kept view is on (`lent`), its columns are the view's, and the person's own wait unchanged.
  */
-export function useTable(name: string, plan: number, before?: Pick<TableState, "sort" | "filters">): Table {
+export function useTable(name: string, plan: number, before?: Left): Table {
   const { key } = useLocation();
   const [kept, keep] = useStored<Partial<TableState>>(`table.${name}`, {});
   const own = (): TableState => ({ ...emptyState, ...kept, sort: [], filters: {}, page: 1 });
-  const begin = (left?: Pick<TableState, "sort" | "filters">) => {
+  const begin = (left?: Left) => {
     const step = recall(key);
     const of = [left ? null : opening, step?.base].find((b) => b?.table === name);
     if (!of) return { plan, name, lent: false, table: { ...own(), ...left } };
-    return { plan, name, lent: true, table: of !== opening && step?.now?.plan === plan ? { ...step.now.table, page: 1 } : tableOf(of.state) };
+    return { plan, name, lent: true, table: of !== opening && step?.now?.plan === plan ? step.now.table : tableOf(of.state) };
   };
   const [now, setNow] = useState(() => begin(before));
   if (now.name !== name) setNow(begin()); // the page shows another table, such as another report
@@ -231,6 +235,7 @@ export function useView() {
 
   const step = (change: Change, replace: boolean, opens: boolean) => {
     const next = new URLSearchParams(now.current.at);
+    if ("q" in change) for (const k of ["page", "before"]) next.delete(k); // what is searched for begins at its first page
     for (const [k, v] of Object.entries(change)) if (v) next.set(k, v); else next.delete(k);
     now.current = { at: next, opens, typed: "q" in change ? null : now.current.typed };
     if ("q" in change) setBox((b) => ({ ...b, text: change.q ?? "", sent: change.q ?? "" }));
@@ -323,7 +328,7 @@ const spotAtTop = (): Spot => {
   return { get: () => now, put: (at, left) => void (now = { ...at, left }) };
 };
 /** Where a list stood when its page was left: how it was sorted and filtered, and how far it was moved. */
-interface Place extends Pick<TableState, "sort" | "filters"> {
+interface Place extends Left {
   plan: number;
   spot: Spot;
 }
@@ -358,14 +363,17 @@ export function useList(name: string, plan: number, of = ""): ListState {
     const place = places.get(key); // a step that is new has a key of its own
     return place?.plan === plan ? place : undefined;
   });
-  const table = useTable(name, plan, before && { sort: before.sort, filters: before.filters });
+  const table = useTable(name, plan, before && { sort: before.sort, filters: before.filters, page: before.page });
   const [now, setNow] = useState({ of, spot: before?.spot ?? spotAtTop() });
-  if (now.of !== of) setNow({ of, spot: spotAtTop() });
+  const { sort, filters, page } = table.state;
+  if (now.of !== of) {
+    setNow({ of, spot: spotAtTop() });
+    if (page !== 1) table.onState({ ...table.state, page: 1 });
+  }
   const { spot } = now;
-  const { sort, filters } = table.state;
   useEffect(() => {
-    write(places, key, { plan, sort, filters, spot });
-  }, [key, plan, sort, filters, spot]);
+    write(places, key, { plan, sort, filters, page, spot });
+  }, [key, plan, sort, filters, page, spot]);
   return { ...table, name, spot };
 }
 /** Puts the table inside `box` where `spot` says as soon as it is in sight, and writes down where it is moved to. */
