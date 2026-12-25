@@ -10,8 +10,8 @@ export interface Drawn {
   /** The bars of one `stack` stand on each other. Left out: a bar of its own. */
   as: "bar" | "line";
   stack?: string;
-  /** Its colour: `need` grey, `comes` blue, `unsure` amber, `rest` that of the words, `less` red, `good` green, `check` violet. */
-  look: "need" | "comes" | "unsure" | "rest" | "less" | "good" | "check";
+  /** Its colour: `need` grey, `comes` blue, `unsure` amber, `rest` that of the words, `less` red. Those of the states of page 12: `good` green, `ahead` their blue, `check` violet. */
+  look: "need" | "comes" | "unsure" | "rest" | "less" | "good" | "ahead" | "check";
   /** What of it lies below zero is red. */
   alarm?: boolean;
 }
@@ -21,11 +21,16 @@ interface Props {
   /** Each once. */
   labels: string[];
   series: Drawn[];
+  /** Left out: things are counted. */
   unit?: string;
   /** Opens what stands behind a label. */
   onOpen?: (at: number) => void;
   note?: ReactNode;
   height?: number;
+  /** Takes the height that the card beside it leaves. */
+  grow?: boolean;
+  /** Stands over the whole width of a page of two columns. */
+  whole?: boolean;
 }
 /** As wide as a finger, however many there are: then they move in their own frame. */
 const FINGER = 44;
@@ -33,12 +38,12 @@ const [TOP, FOOT] = [8, 24];
 /** On paper no finger presses, so all periods stand in this width, and the drawing with its axis grows to the width of the sheet. */
 const PAPER = 900;
 
-/** Round steps for an axis from `low` to `high`, with zero on it. */
-export function ticksOf(low: number, high: number): number[] {
+/** Round steps for an axis from `low` to `high`, with zero on it. `least`: no step is smaller, as 1 where things are counted. */
+export function ticksOf(low: number, high: number, least = 0): number[] {
   const [from, to] = [Math.min(0, low), Math.max(0, high)];
   const raw = (to - from || 1) / 4;
   const ten = 10 ** Math.floor(Math.log10(raw));
-  const step = ([1, 2, 5].find((m) => m * ten >= raw) ?? 10) * ten;
+  const step = Math.max(least, ([1, 2, 5].find((m) => m * ten >= raw) ?? 10) * ten);
   const first = Math.floor(from / step);
   return Array.from({ length: Math.max(1, Math.ceil(to / step)) - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(12)));
 }
@@ -49,7 +54,7 @@ export function ticksOf(low: number, high: number): number[] {
  * writes figures in another way than our tables, and presses many periods into the width of a panel. It draws what it is
  * given and works out nothing; the same figures stand as a table, in the words of every other page.
  */
-export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }: Props) {
+export function Plot({ title, labels, series, unit, onOpen, note, height: least = 190, grow, whole }: Props) {
   const { t } = useHadi();
   const id = useId();
   const [table, setTable] = useState(false);
@@ -57,6 +62,7 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
   /** The one that Tab comes to; the arrows go from there. */
   const [stop, setStop] = useState(0);
   const [room, setRoom] = useState(300);
+  const [high, setHigh] = useState(least);
   const frame = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [seen, setSeen] = useState(0);
@@ -73,25 +79,30 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
   }, []);
   useEffect(() => {
     if (!frame.current || typeof ResizeObserver === "undefined") return;
-    const see = new ResizeObserver(([e]) => e!.contentRect.width > 0 && setRoom(Math.floor(e!.contentRect.width)));
+    const see = new ResizeObserver(([e]) => {
+      if (!e!.contentRect.width) return;
+      setRoom(Math.floor(e!.contentRect.width));
+      setHigh(Math.floor(e!.contentRect.height));
+    });
     see.observe(frame.current);
     return () => see.disconnect();
   }, [table]);
 
+  const height = grow && !paper ? Math.max(least, high) : least;
   const bars = series.filter((s) => s.as === "bar");
   const stacks = [...new Set(bars.map((s) => s.stack ?? s.name))];
   const tops = labels.flatMap((_, i) => [
     ...stacks.map((k) => bars.filter((s) => (s.stack ?? s.name) === k).reduce((sum, s) => sum + (s.values[i] ?? 0), 0)),
     ...series.filter((s) => s.as === "line").map((s) => s.values[i] ?? 0),
   ]);
-  const ticks = ticksOf(Math.min(0, ...tops), Math.max(0, ...tops));
+  const ticks = ticksOf(Math.min(0, ...tops), Math.max(0, ...tops), unit ? 0 : 1);
   const [floor, top] = [ticks[0]!, ticks.at(-1)!];
   const y = (v: number) => TOP + ((top - v) / (top - floor)) * (height - TOP - FOOT);
   const width = paper ? PAPER : Math.max(room, labels.length * FINGER);
   const edge = paper ? Math.max(...ticks.map((v) => inList(v).length)) * 7 + 8 : 0;
   const step = width / Math.max(1, labels.length);
   const mid = (i: number) => step * (i + 0.5);
-  const bar = Math.min(20, (step * 0.64) / Math.max(1, stacks.length));
+  const bar = Math.min(stacks.length > 1 ? 20 : 40, (step * 0.64) / Math.max(1, stacks.length));
   // A label that has no room for its letters is left out, and stands in what is said of its place. The first and the last one stay inside.
   const every = Math.ceil((Math.max(...labels.map((l) => l.length)) * 7 + 8) / step);
   const word = (l: string, i: number) => {
@@ -114,7 +125,7 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
   const line = (values: Drawn["values"]) => values.map((v, i) => (v === null ? "" : `${i && values[i - 1] !== null ? "L" : "M"}${mid(i).toFixed(1)} ${y(v).toFixed(1)}`)).join("");
 
   return (
-    <figure className="hd-chart hd-block nx-plot" aria-labelledby={id}>
+    <figure className="hd-chart hd-block nx-plot" data-grow={grow || undefined} data-whole={whole || undefined} style={{ "--least": `${least}px` } as CSSProperties} aria-labelledby={id}>
       <figcaption>
         <strong id={id}>{title}</strong>
         <Button variant="quiet" onClick={() => { setTable(!table); setSeen(0); }}>{table ? t.showChart : t.showTable}</Button>
@@ -128,7 +139,8 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
         </div>
       ) : (
         <>
-          <ul className="hd-legend">{series.map((s) => <li key={s.name}><i data-look={s.look} data-as={s.as} aria-hidden />{s.name}</li>)}</ul>
+          {/* The title names the one that stands alone. */}
+          {series.length > 1 && <ul className="hd-legend">{series.map((s) => <li key={s.name}><i data-look={s.look} data-as={s.as} aria-hidden />{s.name}</li>)}</ul>}
           <div className="nx-plot-body" onPointerLeave={() => setAt(null)}>
             {!paper && <ol className="nx-plot-axis" aria-hidden style={{ blockSize: height }}>
               {ticks.map((v) => <li key={v} style={{ insetBlockStart: y(v) }}>{inList(v)}</li>)}

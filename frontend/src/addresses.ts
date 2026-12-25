@@ -77,6 +77,8 @@ export const to = {
   supplier: (key: string, months?: Months) => address("/procurement", { months, open: key }),
   /** `part`: the figure whose sum stands on top of the panel, such as `balance:2026-12-01`. */
   material: (of: Of, months?: Months, part?: string) => address("/materials", { view: "all", months, open: `${of.code}|${of.uom}`, part }),
+  /** What runs short in these months: the view that Material Explorer opens with. */
+  runShort: (months?: Months) => address("/materials", { months }),
   /** The whole list of Material Explorer, or only what fits `q`. */
   materials: (of: { q?: string; months?: Months } = {}) => address("/materials", { view: "all", ...of }),
   /** What is in stock and no open order asks for, found by its code and opened. */

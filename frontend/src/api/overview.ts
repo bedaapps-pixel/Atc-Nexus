@@ -60,6 +60,10 @@ export interface Overview {
   /** Of `pairs.late` too: those with a fault, of which nobody knows how much is needed. */
   unsure: number;
   readiness: Readiness[];
+  /** The same orders by the month they start in, one for each of `months.orders`; the first holds those from before the files too. Without a Start: in none. A state that no order of the month has is left out. */
+  starts: Partial<Record<State, number>>[];
+  /** How many pairs of material and unit are below zero at the end of each of `months.materials`. */
+  below: number[];
   /** By how many orders they affect, then by the earliest need. */
   critical: First<Critical>;
   /** Suppliers with a late delivery: by their late lines, then by the oldest. */
