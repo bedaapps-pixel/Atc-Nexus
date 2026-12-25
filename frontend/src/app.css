@@ -1551,10 +1551,6 @@ a.nx-over-bar:hover {
 .hd-panel-body:has(.nx-save[data-on]) {
   scroll-padding-block-end: 210px;
 }
-.nx-temporary:focus,
-.nx-told:focus {
-  outline: 0;
-}
 .nx-temporary .nx-words {
   font: 600 var(--hd-fs-lead, 18px) / 1.6 ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 }

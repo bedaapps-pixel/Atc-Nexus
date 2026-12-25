@@ -105,6 +105,8 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 
 The table in the code is `RIGHTS` in `backend/team/rights.py`; a test holds the two together. Until the owner's yes the five rights of R066 (`reasons`, `publish`, `leave_out`, `deduct`, `tasks_all`) say “no” there for an Engineer. His yes puts in what stands above and changes nothing else. Which address asks for which right stands line by line in T117.
 
+On the pages the table stands under Settings, Who may do what, as the server answers it, and a right is given in the panel of an account under Settings, Accounts. Both are seen only with the right `accounts`, also before the first plan; everybody has My account in the menu of the account (T119, behind the switch `team`).
+
 A Super Admin is `User.is_superuser`, an Engineer `User.engineer`, and whoever is neither is a Viewer. A right of the column “if given” counts when a row of `Grant` says so; a row for a right that the role can never have counts for nothing.
 
 ### Where piece 2 leaves the specification
@@ -739,6 +741,7 @@ Why the ties are so:
 | Someone is shown a button they may not press, or types the address | The server looks at the right at every address and every time; an address without a right named, or with an unknown one, stops the start (T117). The page leaves out what the person may not do, and asks again who they are when it is refused |
 | Nobody is left who can give rights | R055: `one_super_admin_stays` in `team/rights.py`, with the rows locked before they are counted. `manage.py account` and every change in `team/accounts.py` go through it, one after the other, and look again whether who asks still may |
 | Two people change one account | The version of the account (`Profile.version`, 0 before its first change): the second is shown what the first did (T118) |
+| A temporary password is read by somebody else later | It is shown once, in the panel that asked for it, and is gone when that closes: neither the address nor the browser keeps it (T119) |
 | “New account” is pressed twice | The temporary password is made of the key of the press and the secret of the server, so the second press finds the account of the first and is told the same one; it is kept nowhere (T118) |
 | A stolen session of a Super Admin fills the list of accounts | 30 accounts and passwords in an hour at most; a password of one's own is changed only with the one that one has (T118) |
 | A colleague leaves with open tasks | R056: the account closes only together with the handing over, in one step (T121). The command at the server closes nobody who has open tasks: whoever hands them over signs it, and nobody is signed in there |

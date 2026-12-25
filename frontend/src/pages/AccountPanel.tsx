@@ -19,9 +19,11 @@ interface Props {
 }
 
 /** The temporary password: it lives in the panel that asked for it, and goes with it. */
-function Temporary({ of, name }: { of: string; name: string }) {
+function Temporary({ of, name, comes }: { of: string; name: string; /** In a panel that is open already: the button that asked for it is gone, so it takes the focus. */ comes?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.focus(), []);
+  useEffect(() => {
+    if (comes) box.current?.focus();
+  }, [comes]);
   return (
     <div ref={box} tabIndex={-1} role="group" aria-label={PASSWORD.temporary} className="nx-gap nx-temporary" data-private>
       <Notice tone="warning">{PASSWORD.once(name)}</Notice>
@@ -190,7 +192,7 @@ export function AccountPanel({ account: now, self, table, onStop, onTold, onClos
             </div>
           </form>
           <Section title={PASSWORD.title} level={3}>
-            {password ? <Temporary of={password} name={name} /> : self ? <p>{PASSWORD.own} <To href={to.me()}>{ME.title}</To></p> : <Button busy={busy} onClick={() => void anew()}>{PASSWORD.button}</Button>}
+            {password ? <Temporary of={password} name={name} comes /> : self ? <p>{PASSWORD.own} <To href={to.me()}>{ME.title}</To></p> : <Button busy={busy} onClick={() => void anew()}>{PASSWORD.button}</Button>}
           </Section>
           <Section title={CLOSE.title} level={3}>
             {now.last ? <p>{PANEL.last}</p> : (
