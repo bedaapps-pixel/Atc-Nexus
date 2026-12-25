@@ -315,7 +315,9 @@ def _balances(batch_id: int, months: int, skip: int, written: int, month: date |
         if (line := by_n.get(n)) is None:
             continue  # it is excluded (R042)
         short = Condition.SHORT in line.advice.conditions and not line.blind
-        if month:  # what the month begins with, so that its first day too says what is new on it
+        # What a later month begins with, so that its first day too says what is new on it. The month of the files has
+        # no day before its first: what is late from older months counts on that one, and is no news of it.
+        if month and month > batch.cutoff:
             here = out.setdefault(Week(None, month - timedelta(days=1)), {})
             if short and (before := series[0].before) is not None and before < 0:
                 here[n] = before

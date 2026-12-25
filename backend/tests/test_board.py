@@ -335,7 +335,7 @@ def test_a090_a_month_by_day_says_what_its_weeks_say(c):
         for k in range(1, len(days), 5):
             one = asked(c, "overview/week", near=month, at=k, **what)
             assert one["below"]["count"] == near["below"][k], (seed, k)
-            assert sum(x["fresh"] for x in one["below"]["rows"]) == near["fresh"][k], (seed, k)
+            assert sum(x["fresh"] for x in one["below"]["rows"]) == (near["fresh"][k] or 0), (seed, k)
             assert one["deliveries"]["count"] == near["deliveries"][k], (seed, k)
             for x in one["below"]["rows"]:
                 n = next(m["n"] for m in asked(c, "materials", **what)["rows"] if (m["code"], m["uom"]) == (x["code"], x["uom"]))  # fmt: skip
@@ -354,3 +354,27 @@ def test_a090_only_a_month_that_is_asked_for_is_looked_at_from_near(c):
     assert ask("week?months=3&near=2027-02&at=29") == 400
     first = asked(c, "overview/weeks", months=3, near="2026-12")["weeks"]
     assert first[:2] == [{"first": None, "last": "2026-12-15"}, {"first": "2026-12-16", "last": "2026-12-16"}]
+
+
+def test_a149_files_of_the_first_of_a_month_say_nothing_new_on_that_day(c):
+    """All that is late from the months before counts on that day, so nobody can say what is new on it."""
+    held = [order("MO/1", day(20, 11), 10), order("MO/2", day(9), 10, line(9, "RM-02"))]
+    use(held, [stock(5), stock(3, code="RM-02")], cutoff=day(1))
+    said = asked(c, "overview/weeks", months=3, near="2026-12")
+    assert said["below"][:3] == [None, 1, 1] and said["fresh"][:3] == [None, None, 0]
+    first = asked(c, "overview/week", months=3, near="2026-12", at=1)["below"]
+    assert [(r["code"], r["fresh"]) for r in first["rows"]] == [("RM-01", False)]
+    assert said["fresh"][2:].count(1) == 1 and said["fresh"][9] == 1  # RM-02 alone, on the day it runs out
+    # A later month begins with what the one before it leaves.
+    later = asked(c, "overview/weeks", months=3, near="2027-01")
+    assert later["below"][:2] == [2, 2] and later["fresh"][:2] == [None, 0]
+
+
+@pytest.mark.parametrize("files", (2, 16, 31))
+def test_a149_files_of_a_later_day_say_what_falls_below_zero_on_it(c, files):
+    held = [order("MO/1", day(files - 1), 10), order("MO/2", day(files), 10, line(9, "RM-02"))]
+    use(held, [stock(5), stock(3, code="RM-02")], cutoff=day(files))
+    said = asked(c, "overview/weeks", months=3, near="2026-12")
+    assert (said["below"][1], said["fresh"][1]) == (2, 1)
+    first = asked(c, "overview/week", months=3, near="2026-12", at=1)["below"]
+    assert [(r["code"], r["fresh"]) for r in first["rows"]] == [("RM-02", True), ("RM-01", False)]
