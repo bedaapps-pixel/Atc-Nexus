@@ -1573,6 +1573,9 @@ a.nx-over-bar:hover {
   .nx-node {
     transition: none;
   }
+  svg[data-turned] {
+    animation: none;
+  }
 }
 /* On paper every list stands whole, and a drawing takes the width of the sheet. A box that is no block, or that hides
    what stands out of it, loses at the end of the sheet what does not fit: so none is one. */
@@ -2673,6 +2676,93 @@ a.nx-over-bar:hover {
 }
 .nx-plot .hd-hit:is(:hover, :focus-visible) {
   fill: color-mix(in srgb, var(--hd-text) 7%, transparent);
+}
+/* Into the time of a chart (nearer.tsx): one finger moves the page or the frame, two go into it. */
+[data-time] {
+  touch-action: pan-x pan-y;
+}
+[data-time][aria-busy] > svg {
+  opacity: 0.55;
+  transition: opacity 0.15s 0.15s;
+}
+svg[data-turned] {
+  transform-origin: var(--from, 50%) 50%;
+  animation: nx-into 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+svg[data-turned="out"] {
+  animation-name: nx-out;
+}
+svg[data-turned="aside"] {
+  animation-name: nx-aside;
+}
+@keyframes nx-into {
+  from {
+    opacity: 0.2;
+    transform: scaleX(0.45);
+  }
+}
+@keyframes nx-out {
+  from {
+    opacity: 0.2;
+    transform: scaleX(1.6);
+  }
+}
+@keyframes nx-aside {
+  from {
+    opacity: 0.2;
+  }
+}
+.nx-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.nx-where ol {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-where li + li::before {
+  content: "›";
+  padding-inline: 6px;
+  color: var(--hd-muted);
+}
+.nx-where li > button {
+  min-block-size: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-link, var(--hd-text));
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.nx-where li > button[aria-current] {
+  color: var(--hd-text);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: default;
+}
+.nx-where-ways {
+  display: flex;
+  margin-inline-start: auto;
+}
+@media (pointer: coarse) {
+  .nx-where li > button {
+    min-block-size: 44px;
+  }
+}
+@media print {
+  .nx-where-ways {
+    display: none;
+  }
 }
 /* As a table: a period and a figure stay on one line, and what has no room moves in its frame. */
 .nx-plot .hd-table :is(th, td) {

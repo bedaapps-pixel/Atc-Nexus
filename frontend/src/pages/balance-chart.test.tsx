@@ -76,7 +76,7 @@ describe("the chart of a material", () => {
   it("is red only below zero, and never of what is excluded; and says what hangs on a late delivery", () => {
     const of = materialAnswers.detail.find((d) => d.code === "RM-01")!;
     const reds = (m: MaterialDetail) => {
-      render(<HadiProvider locale="en-GB"><BalanceChart m={m} onOpen={() => undefined} /></HadiProvider>);
+      render(<HadiProvider locale="en-GB"><BalanceChart m={m} revision={1} onStop={() => undefined} onOpen={() => undefined} /></HadiProvider>);
       const [seen, said] = [document.querySelectorAll('[data-look="less"]').length, document.querySelector(".hd-note")!.textContent];
       cleanup();
       return [seen, /^Part of the balance is there only if a late delivery/.test(said)];

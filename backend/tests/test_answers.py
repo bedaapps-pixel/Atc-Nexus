@@ -189,6 +189,8 @@ def asked(monkeypatch):
         "board": get(f"/api/overview/board?{plan}"),
         "weeks": (weeks := get(f"/api/overview/weeks?{plan}")),
         "week": [get(f"/api/overview/week?{plan}&at={i}") for i in range(len(weeks["weeks"]))],
+        "days": get(f"/api/overview/weeks?{plan}&near=2027-01"),
+        "day": [get(f"/api/overview/week?{plan}&near=2027-01&at={i}") for i in (0, 8, 31)],
         "rules": get("/api/rules"),
         "reports": get(f"/api/reports?{plan}"),
         "report": {r.id: get(f"/api/reports/{r.id}?{plan}&packed=1") for r in REPORTS},

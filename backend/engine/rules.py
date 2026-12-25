@@ -80,15 +80,18 @@ class By(StrEnum):
     MONTH = "month"
     HALF = "half"
     WEEK = "week"
+    DAY = "day"
 
 
-# The days on which a period begins (R040). In every month the same, so the last week has seven to ten days.
+# The days on which a period begins (R040). In every month the same, so the last week has seven to ten days. By day each
+# does.
 _BEGINS = {By.MONTH: (1,), By.HALF: (1, 16), By.WEEK: (1, 8, 15, 22)}
 
 
 def days_of(month: date, by: By) -> list[tuple[date, date]]:
     """The periods of a month: the first and the last day of each."""
-    firsts = [month.replace(day=n) for n in _BEGINS[by]]
+    begins = range(1, month_end(month).day + 1) if by == By.DAY else _BEGINS[by]
+    firsts = [month.replace(day=n) for n in begins]
     return list(zip(firsts, [d - timedelta(days=1) for d in firsts[1:]] + [month_end(month)], strict=True))
 
 

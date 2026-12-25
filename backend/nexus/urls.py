@@ -38,6 +38,7 @@ urlpatterns = [
     path("api/materials.xlsx", views.materials_excel),
     path("api/materials/idle", views.idle_materials),
     path("api/materials/<int:n>", views.material),
+    path("api/materials/<int:n>/near", views.material_near),
     path("api/shortages", views.shortages),
     path("api/shortages.xlsx", views.shortages_excel),
     path("api/plan.xlsx", lists_excel.plan_excel),
