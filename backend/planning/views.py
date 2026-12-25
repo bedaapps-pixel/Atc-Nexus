@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -22,13 +22,13 @@ from psycopg import Cursor
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
-from team import changed
+from team import beside, changed, things
 from team.acts import UNKNOWN
 from team.rights import rights_of
 from team.turns import glance
 
 from . import deductions, door, jobs, steps, store
-from .excel import chosen, handed, materials_book, words_of
+from .excel import Column, chosen, handed, materials_book, words_of
 from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
 from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
 from .periods import view_of
@@ -550,14 +550,22 @@ def materials_excel(request):
     cut = list(store.cut(site.active, view))
     rows, shown = chosen(data, {x.n: x for x, _ in cut}), words_of(data)
     file = materials_book(
-        rows, site, view.count, shown, request.user, "Material Explorer", view, {x.n: series for x, series in cut}
-    )
+        rows, site, view.count, shown, request.user, "Material Explorer", view, {x.n: series for x, series in cut},
+        _beside(site.active, rows, None),
+    )  # fmt: skip
     return handed(request, site, "Material Explorer", "materials", len(rows), shown, file)
 
 
 @call("POST", right="export", reads=True, act="exported")
 def shortages_excel(request):
     return _excel(request, "Shortage Analysis", "shortages")
+
+
+def _beside(batch: Batch, rows: Iterable[store.Line], months: int | None) -> list[tuple[Column, Callable]]:
+    """`months=None`: other periods, for which a state of before means nothing."""
+    key = lambda x: f"{x.code}|{x.uom}"  # noqa: E731
+    more = beside.cells(batch, things.MATERIAL, {key(x) for x in rows}, beside.MATERIAL_STATE, months)
+    return [(column, lambda x, of=of: of(key(x))) for column, of in more]
 
 
 def _excel(request: HttpRequest, report: str, target: str) -> HttpResponse:
@@ -567,7 +575,7 @@ def _excel(request: HttpRequest, report: str, target: str) -> HttpResponse:
     site = active(data.get("revision", -1))
     months = whole(data.get("months"), "months", 1, MAX_MONTHS)
     rows, shown = chosen(data, {x.n: x for x in store.lines(site.active_id, months)}), words_of(data)
-    file = materials_book(rows, site, months, shown, request.user, report)
+    file = materials_book(rows, site, months, shown, request.user, report, more=_beside(site.active, rows, months))
     return handed(request, site, report, target, len(rows), shown, file)
 
 

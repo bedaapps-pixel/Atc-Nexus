@@ -29,15 +29,19 @@ TAKEN = "taken"  # to whoever had it: `to`, the number of whoever has it now
 SAID = "said"  # to whoever has it and whoever gave it: `words`
 DONE = "done"  # the same
 RIGHTS = "rights"  # to whose they are: `role`, `given`
+FOLLOWED = "followed"  # `did`, `cutoff`, `things`: what this person follows, each as it stood and as it stands
 PLAN = "plan"  # `did`, `cutoff`, `things`: all that changed for this person, each with how many tasks speak of it
 
 
 def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
     """One for each of them, and none for whoever did it. The caller holds the transaction."""
-    those = {user.pk for user in to} - {by.pk}
-    Notice.objects.bulk_create(
-        Notice(to_id=pk, kind=kind, task=task, at=at, detail={"by": by.pk} | detail) for pk in sorted(those)
-    )
+    for pk in sorted({user.pk for user in to} - {by.pk}):
+        write(pk, by, kind, at, task, **detail)
+
+
+def write(to: int, by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
+    """Also to whoever did it, where they do not know what came of it: what a new plan says of what they follow."""
+    Notice.objects.create(to_id=to, kind=kind, task=task, at=at, detail={"by": by.pk} | detail)
 
 
 def day(of: date | None) -> str | None:

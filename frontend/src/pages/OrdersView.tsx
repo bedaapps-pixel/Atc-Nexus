@@ -9,6 +9,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
+import { MarkFilter, MarksFoot, MarksLine, markIn, markSaid, markedBy, marksColumn, useMarks, type Marks } from "../Marks";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
@@ -76,6 +77,9 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const [alone, unconfirmed] = [!!view.get("alone"), !!view.get("unconfirmed")];
   const list = useList("orders", revision, `${tab.id} ${months}`);
 
+  const marks = useMarks("order");
+  const mark = markIn(marks, view.get("mark"));
+
   const answer = useAnswer(`${revision} ${months} ${material}`, () => (material ? ordersWith(material, revision, months) : orders(revision, months)), onStop);
   const { data } = answer;
   // What an order asks for is too much to be here, so the server looks for a component. The rest is found at once.
@@ -90,22 +94,24 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const asked = new Set(using?.rows.map((r) => r.n));
     const starts = oneOf(partsOf(start).map((which) => startsIn(which, cutoff)));
     const [inGroup, inState] = [among(group), among(odoo)];
+    const marked = markedBy(marks, mark);
     const by = held ? oneOf(heldParts(held, kind).map(({ key, kind }) => { const fits = heldBy(key, kind); return (r) => fits(r) && (!alone || aloneIn(r, key)); })) : (r: OrderRow) => !alone || aloneIn(r, "");
-    return (out?: "start" | "group" | "odoo" | "held") => all.filter(
+    return (out?: "start" | "group" | "odoo" | "held" | "mark") => all.filter(
       (r) =>
         (says(r) || asked.has(r.n)) &&
         (out === "start" || starts(r)) &&
         (out === "group" || inGroup(r.group || NONE)) &&
         (out === "odoo" || inState(r.state)) &&
         (!unconfirmed || r.unconfirmed) &&
-        (out === "held" || by(r)),
+        (out === "held" || by(r)) &&
+        (out === "mark" || marked(r.ref)),
     );
-  }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone]);
+  }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone, marks, mark]);
   const found = useMemo(() => but(), [but]);
   /** What each choice of a filter would leave on this view. */
   const near = useMemo(() => {
-    const seen = (out: "start" | "group" | "odoo" | "held") => but(out).filter((r) => tab.id === "all" || r.status === tab.id);
-    return { start: seen("start"), group: seen("group"), odoo: seen("odoo"), held: seen("held") };
+    const seen = (out: "start" | "group" | "odoo" | "held" | "mark") => but(out).filter((r) => tab.id === "all" || r.status === tab.id);
+    return { start: seen("start"), group: seen("group"), odoo: seen("odoo"), held: seen("held"), mark: seen("mark") };
   }, [but, tab]);
   const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
   /** Rows that say nothing of what was typed: they are here for a component. */
@@ -114,17 +120,17 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     return text.trim() ? rows.filter((r) => !says(r)).length : 0;
   }, [rows, text]);
 
-  const known = !!data && !answer.old && !asks.busy;
+  const known = !!data && !answer.old && !asks.busy && !(mark && marks?.busy);
   // Counted for the filter itself: how many rows it leaves, also while it is off.
   const waitForDate = known ? rows.filter((r) => r.unconfirmed).length : null;
   // Said only where a component may have been meant.
   const unsearched = (material ? (data?.notSearched ?? 0) : 0) || (using && (using.rows.length || !rows.length) ? using.notSearched : 0);
   const wide = months === plan.defaultMonths ? 0 : 1;
-  const chosen = [text, start, held, group, odoo, material, alone, unconfirmed].filter(Boolean).length;
-  const reset = () => view.set({ q: null, start: null, held: null, kind: null, group: null, odoo: null, material: null, alone: null, unconfirmed: null });
+  const chosen = [text, start, held, group, odoo, material, alone, unconfirmed, mark].filter(Boolean).length;
+  const reset = () => view.set({ q: null, start: null, held: null, kind: null, group: null, odoo: null, material: null, alone: null, unconfirmed: null, mark: null });
 
   const ask = (of: OrderRow[], done: () => void = () => undefined) => setAsking({ orders: of.map((r) => ({ ref: r.ref, note: r.note })), done });
-  const columns = columnsOf({ format, cutoff, phone, onAsk: may(user, "reasons") ? (r) => ask([r]) : undefined });
+  const columns = columnsOf({ format, cutoff, phone, marks, onAsk: may(user, "reasons") ? (r) => ask([r]) : undefined });
 
   /** What is chosen and not in this plan. With a component that nobody asks for no order is left to look in. */
   const absent = !known ? [] : material && !all.length ? [`the component ${material}`] : [
@@ -140,10 +146,11 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     <>
       <Chooser label="Product group" several={GROUP.several} all={GROUP.all} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NONE), group).map((g) => ({ value: g, label: g === NONE ? GROUP.none : g, count: near.group.filter((r) => (r.group || NONE) === g).length }))} />
       <Chooser label="State in Odoo" several="states" all={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s, count: near.odoo.filter((r) => r.state === s).length }))} />
+      {marks && <MarkFilter value={mark} onChange={sets("mark")} many={(m) => near.mark.filter((r) => markedBy(marks, m)(r.ref)).length} />}
       <Checkbox label={ALONE.label} hint={ALONE.means} checked={alone} onChange={(e) => view.set({ alone: e.target.checked ? "1" : null })} />
     </>
   );
-  const inMore = [group, odoo, alone].filter(Boolean).length;
+  const inMore = [group, odoo, alone, mark].filter(Boolean).length;
   const waits = (tab.id === "all" || tab.id === "data" || unconfirmed) && (
     <Button className="nx-waits" aria-pressed={unconfirmed} title={`${WAITS_FOR_DATE.label}. ${WAITS_FOR_DATE.means}`} onClick={() => view.set({ unconfirmed: unconfirmed ? null : "1" })}>
       {UNCONFIRMED_SHORT} <b>{waitForDate === null ? "" : format.number(waitForDate)}</b>
@@ -172,7 +179,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const beyond = useAnswer(view.open && known && !open ? `${revision} ${view.open}` : null, () => orders(revision, 12), onStop);
   const opened = open ?? (view.open ? beyond.data?.rows.find((r) => r.ref === view.open) : undefined);
 
-  const shows = [tab.label, start && `start ${either(partsOf(start).map((s) => START[s as keyof typeof START] ?? s))}`, held && `held by ${either(heldParts(held, kind).map((h) => nameOf(all, h.key, h.kind)))}`, either(partsOf(group).map((g) => (g === NONE ? GROUP.none : g))), either(partsOf(odoo)), material && `with ${material}`, alone && ALONE.label, unconfirmed && WAITS_FOR_DATE.label, code && `“${code}”`].filter(Boolean).join(", ");
+  const shows = [tab.label, start && `start ${either(partsOf(start).map((s) => START[s as keyof typeof START] ?? s))}`, held && `held by ${either(heldParts(held, kind).map((h) => nameOf(all, h.key, h.kind)))}`, either(partsOf(group).map((g) => (g === NONE ? GROUP.none : g))), either(partsOf(odoo)), material && `with ${material}`, alone && ALONE.label, unconfirmed && WAITS_FOR_DATE.label, either(markSaid(mark)), code && `“${code}”`].filter(Boolean).join(", ");
   const write = () => {
     const now = known ? shown(rows, columns, list.state).rows : [];
     excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), shows));
@@ -229,7 +236,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             key={tab.id}
             list={list}
             // Before the server has looked for a component nobody can say that nothing is found.
-            answer={{ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }}
+            answer={{ ...answer, busy: answer.busy || asks.busy || (!!mark && !!marks?.busy), old: answer.old || (asks.busy && !rows.length) || (!!mark && !!marks?.busy) }}
             failed="The orders could not be read"
             instead={outside(months, plan, active, answer, view.set)}
             mayPublish={user.mayPublish}
@@ -252,13 +259,13 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                 <Empty title={tab.none} />
               )
             }
-            note={[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}
+            note={<>{[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")} <MarksFoot marks={marks} onMark={(m) => view.set({ view: null, mark: m })} /></>}
           />
         }
         panel={
           view.open && data && !answer.error && (
             opened ? (
-              <OrderPanel key={opened.ref} n={opened.n} turn={written} part={view.part} onPart={(part) => view.show(opened.ref, part)} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
+              <OrderPanel key={opened.ref} marks={marks} n={opened.n} turn={written} part={view.part} onPart={(part) => view.show(opened.ref, part)} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
             ) : !beyond.busy && known && (
               <SidePanel title={view.open} onClose={view.close} panelKey={view.open}>
                 {beyond.error ? <p>{beyond.error.message}</p> : <p>It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use.</p>}
@@ -340,16 +347,18 @@ interface Drawn {
   format: Format;
   cutoff: string;
   phone: boolean;
+  marks: Marks | null;
   /** Left out for whoever only reads. */
   onAsk?: (r: OrderRow) => void;
 }
 /** All of them stand in sight at 1440 with the menu open, and at 1280 with it closed. What is chosen above narrows the rows, so their heads only sort. */
-function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] {
+function columnsOf({ format, cutoff, phone, marks, onAsk }: Drawn): Column<OrderRow>[] {
   const own = { filterable: false };
   const order: Column<OrderRow> = { id: "ref", header: "SEC item, order", value: (r) => [r.sec, r.ref].filter(Boolean).join(" "), pinned: true, ...own };
-  if (phone) return [{ ...order, header: "Order, state, what holds it", width: 320, cell: (r) => <OnPhone r={r} format={format} /> }];
+  if (phone) return [{ ...order, header: "Order, state, what holds it", width: 320, cell: (r) => <OnPhone r={r} format={format} marks={marks} /> }];
   return [
     { ...order, width: 136, cell: (r) => <><strong>{r.sec || r.ref}</strong> <small>{r.sec ? r.ref : NO_SEC}</small></> },
+    ...marksColumn(marks, (r: OrderRow) => r.ref, (r) => r.ref),
     {
       id: "product", header: "Product", value: (r) => r.product, width: 174, ...own,
       cell: (r) => <Two first={r.product} then={[r.soLine, r.parentN !== null && PART_OF].filter(Boolean).join(", ")} />,
@@ -396,7 +405,7 @@ function Holds({ r, format, onAsk }: { r: OrderRow } & Pick<Drawn, "format" | "o
 }
 
 /** On a phone the order, its state and what holds it, whole in one place. The rest is in the panel. */
-function OnPhone({ r, format }: { r: OrderRow; format: Format }) {
+function OnPhone({ r, format, marks }: { r: OrderRow; format: Format; marks: Marks | null }) {
   const [first, ...rest] = r.held;
   const { what, who } = first ? told(first, format) : { what: "", who: "" };
   const reason = r.note && stands(r.note) ? NOT_STARTED[r.note.choice as keyof typeof NOT_STARTED] : r.old ? ASK_WHY.old : ASK_WHY.other;
@@ -404,6 +413,7 @@ function OnPhone({ r, format }: { r: OrderRow; format: Format }) {
     <span className="nx-order">
       <span className="nx-ends"><span><strong>{r.sec || r.ref}</strong> {r.sec && <span className="hd-muted">{r.ref}</span>}</span> <span>{r.start ? format.date(r.start) : FILTER.noStart}</span></span>{" "}
       <Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{" "}
+      <MarksLine marks={marks} of={r.ref} />{" "}
       {first && <span className="nx-one">{what}</span>}{" "}
       <span className="hd-note">{first ? `${who}${rest.length ? `, +${rest.length} more` : ""}` : r.why ? (r.why === "written_twice" && r.twiceWith ? TAKEN.with(r.twiceWith) : NO_DAY(r.why)) : wantsReason(r) ? reason : r.product}{r.leftOut > 0 && `, ${EXCLUDED.materials(r.leftOut)}`}{r.twiceWith && r.why !== "written_twice" && `, ${TAKEN.with(r.twiceWith)}`}</span>
     </span>

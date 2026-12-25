@@ -15,11 +15,12 @@ import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Writt
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
+import { forgetMarks, MarksHere } from "./Marks";
 import { leaveFull } from "./full";
 import { look } from "./look";
 import { Curtain, Mark, Opens } from "./Mark";
-import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+import { Card, Core, Dial, Flagged, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
+import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, FollowingView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -143,6 +144,7 @@ const PAGES: PageEntry[] = [
   { href: "/procurement", label: PAGE.procurement, icon: <Lift />, group: "plan", view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
   { href: "/reports", label: PAGE.reports, icon: <Plate />, group: "team", view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
   { href: "/tasks", label: PAGE.tasks, icon: <Card />, group: "team" },
+  { href: "/following", label: PAGE.following, icon: <Flagged />, group: "team", view: { Page: FollowingView, may: "Orders and materials are followed from their lists, so four files of Odoo come first.", reads: "The orders and materials you follow show here when a plan is published." } },
   { href: "/data", label: PAGE.data, icon: <Files />, group: "files" },
   { href: "/settings", label: PAGE.settings, icon: <Dial />, group: "files", view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
@@ -166,7 +168,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
-  useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
+  useEffect(() => () => { forgetPlaces(); forgetViews(); forgetMarks(); }, []);
   useBack();
   useLayoutEffect(() => leaveFull, [pathname]);
   const toast = useToast();
@@ -311,6 +313,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       {plan.data ? (
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
+        <MarksHere value={isOn("marks") && active ? { revision: plan.data.revision, mayWrite: may(user, "reasons"), onStop: stop } : null}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
         {isOn("ring") && active && (
           <Suspense>
@@ -355,6 +358,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
           </Suspense>
         </Arrives>
         </TeamHere>
+        </MarksHere>
         </TakesFiles>
         </Written>
       ) : plan.error && !plan.busy ? (

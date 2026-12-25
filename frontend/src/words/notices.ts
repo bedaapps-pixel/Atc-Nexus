@@ -1,8 +1,9 @@
 /** The words of notices (T124): one sentence for each kind, and beneath it what belongs to it. */
 import type { Format } from "hadi-ui";
 import { to } from "../addresses";
-import type { Changed, Notice } from "../api/notices";
+import type { Changed, FollowedChange, Notice } from "../api/notices";
 import { conditionSaid } from "../words";
+import { stateSaid } from "./marks";
 import { STATE } from "./orders";
 
 export const NOTICES = {
@@ -26,6 +27,15 @@ function nowSays(of: Changed): string {
   return of.now === "late" ? `${of.label} is late now` : `${of.label} has another day`;
 }
 
+/** “P/MO/1 was Late Material, now Ready Now” */
+function followedSays({ kind, label, before, now, start, ready }: FollowedChange, format: Format): string {
+  if (!now) return `${label} is not in this plan any more`;
+  if (!before) return `${label} is new, “${stateSaid(kind, now)}”`;
+  if (before !== now) return `${label} was “${stateSaid(kind, before)}”, now “${stateSaid(kind, now)}”`;
+  const day = (iso: string | null) => (iso ? format.date(iso) : "no day");
+  return start ? `${label} starts on ${day(start[1])}, not ${day(start[0])}` : ready ? `${label} can start on ${day(ready[1])}, not ${day(ready[0])}` : `${label} has another day`;
+}
+
 /** `href`: where it leads. */
 export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href: string } {
   const by = n.by.fullName;
@@ -36,6 +46,16 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   if (n.kind === "said") return { title: `${by} wrote on ${quoted(n.task)}`, body: n.of.words, href };
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
   if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
+  if (n.kind === "followed") {
+    const { did, cutoff, things, more } = n.of;
+    const [first] = things;
+    return {
+      title: `${did === "published" ? "New files" : "The files of before"}: what you follow changed`,
+      // Empty: all of it is about materials that are excluded by now.
+      body: things.length ? `${[...things.map((t) => followedSays(t, format)), ...(more ? [`${format.number(more)} more`] : [])].join("; ")}. Files of ${format.date(cutoff)}, by ${by}.` : "",
+      href: to.following({ view: first?.kind === "material" ? "materials" : undefined }),
+    };
+  }
   const { did, cutoff, tasks, things, more } = n.of;
   const named = [...things.map(nowSays), ...(more ? [`${format.number(more)} more`] : [])].join("; ");
   return {

@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
+import { Changed, Follow, Remarks, type Marks } from "../Marks";
 import { bring, useAnswer, useOpened } from "../hooks";
 import { Code, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
@@ -26,6 +27,7 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   onPart: (part: string) => void;
   /** The months of the list, which the links keep. */
   months: Months;
+  marks: Marks | null;
   onClose: () => void;
   /** Opens another order here, by its number: Back returns to this one. */
   onFollow: (ref: string) => void;
@@ -33,7 +35,7 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   onReason: (order: Asked) => void;
 }
 
-export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
+export function OrderPanel({ n, turn, part, onPart, months, marks, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
   const body = useRef<HTMLDivElement>(null);
@@ -50,8 +52,9 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
     );
   const o = data.order;
   const start = ago(format, o.start, active.cutoff);
+  const about = { kind: "order", key: o.ref, label: o.ref } as const;
   return (
-    <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={o.product} onClose={onClose} panelKey={o.ref}>
+    <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={<>{o.product}<Follow marks={marks} about={about} /></>} onClose={onClose} panelKey={o.ref}>
       <div ref={body} className="nx-gap">
         <div className="nx-lines">
           <Status tone={STATE[o.status].tone}>{STATE[o.status].label}</Status>
@@ -60,11 +63,13 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
             {canStart(o, format.date, (days) => format.count(days, DAYS))}
           </p>
         </div>
+        <Changed marks={marks} of={o.ref} />
         {o.leftOut > 0 && <LeftOut n={o.leftOut} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} />
-        <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
+        <Remarks about={about} />
+        <TasksAbout about={about} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
         <Parts title="It is a part of" of={data.partOf ? [data.partOf] : []} onFollow={onFollow} />

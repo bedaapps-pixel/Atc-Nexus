@@ -12,6 +12,7 @@ import type { Right } from "../api/session";
 import { answers } from "./answers";
 import { found } from "./find";
 import { Hands } from "./hands";
+import { Marks } from "./marks";
 import { part } from "./parts";
 import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
@@ -45,6 +46,8 @@ export const SCENES = {
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
   mine: "My upload is worked out and waits for me to publish it",
+  nobefore: "There is no plan before this one, and nobody follows or wrote anything",
+  between: "The plan before is still worked out, so nobody knows yet what changed",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -71,6 +74,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     return { plant, stock: new Stockroom(plant), hands: new Hands(plant), excluded: [...out].filter((code) => MATERIALS.some((m) => m.code === code)).length };
   };
   let { plant, stock, hands, excluded } = judge();
+  const marks = new Marks({ none: is("nobefore") || is("calm"), reads: is("reads"), pending: is("between") }, plant.list(12, 7).rows, stock.list(6));
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
   let written = 1;
   let judgedWith = leftOut.list().version;
@@ -163,6 +167,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (of) shelf.taken[`report-${of}`] = `${TODAY}T10:00:00Z`;
       return [200, body];
     }
+    const beside = marks.answer(path, ask, body, revision, () => plant.list(12, revision).rows, (m) => stock.list(m));
+    if (beside) return beside;
     if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
     const n = Number(path.split("/").at(-1));
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.

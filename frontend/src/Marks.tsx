@@ -1,0 +1,325 @@
+/** What stands beside an order or a material on every page (R071 to R073): the sign that it stands otherwise than in the plan before, the star, and the notes of the team. */
+import { ArrowDown, ArrowUp, MessageSquareText, Star } from "lucide-react";
+import { Button, Comments, Failed, IconButton, Notice, Section, Tooltip, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { createContext, use, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { photoOf } from "./api/accounts";
+import { ApiError, forget } from "./api/call";
+import { follow, marks as ask, remark, remarks, takeBack, type Change, type LastNote, type MarkKind, type Marks as Said, type Remark, type What } from "./api/marks";
+import { Chooser } from "./Chooser";
+import { useAct, useLoad, useWhileSeen } from "./hooks";
+import { usePress } from "./press";
+import type { Months } from "./range";
+import { known, partsOf } from "./several";
+import { MARKS, NOTES, STAR, changeSaid, footSaid, stateSaid, type Mark } from "./words/marks";
+
+/** What the frame lends to every page. Null: the marks are not released, or there is no plan. */
+export const MarksHere = createContext<Here | null>(null);
+interface Here {
+  revision: number;
+  /** Whether the person may write notes: whoever may write reasons. */
+  mayWrite: boolean;
+  onStop: (e: ApiError) => void;
+}
+
+// ------------------------------------------------------------------ what a press changes, the same for the list and the panel beside it
+
+interface Own {
+  follows: ReadonlySet<string>;
+  notes: Readonly<Record<string, LastNote>>;
+}
+const NOTHING: Own = { follows: new Set(), notes: {} };
+let own: Record<MarkKind, Own> = { order: NOTHING, material: NOTHING };
+/** How often something was changed here, and at which turn a star was. An answer that was asked for before is older than what stands here. */
+let turn = 0;
+let starred = 0;
+/** The stars go to the server one after the other, so the last press is the last word there too. */
+let sending: Promise<unknown> = Promise.resolve();
+const watching = new Set<() => void>();
+const watch = (told: () => void) => (watching.add(told), () => void watching.delete(told));
+function put(kind: MarkKind, change: Partial<Own>): void {
+  own = { ...own, [kind]: { ...own[kind], ...change } };
+  for (const told of watching) told();
+}
+/** What was read of the notes of one thing, and when: an answer about all of them that was asked for before does not know it. */
+let heard: { turn: number; kind: MarkKind; key: string; note?: LastNote }[] = [];
+const withNote = (notes: Own["notes"], key: string, note?: LastNote) => {
+  if (note) return { ...notes, [key]: note };
+  return Object.fromEntries(Object.entries(notes).filter(([k]) => k !== key));
+};
+/** An answer about everything of one kind, asked for at the turn `at`. */
+function arrived(kind: MarkKind, at: number, said: Said): void {
+  const notes = heard.filter((h) => h.kind === kind && h.turn > at).reduce((now, h) => withNote(now, h.key, h.note), said.notes as Own["notes"]);
+  put(kind, { notes, ...(starred <= at && { follows: new Set(said.follows) }) });
+}
+/** Nothing of a person stays after a sign-out. */
+export function forgetMarks(): void {
+  starred = ++turn;
+  heard = [];
+  own = { order: NOTHING, material: NOTHING };
+}
+
+async function star(kind: MarkKind, keys: string[], on: boolean): Promise<void> {
+  const before = own[kind].follows;
+  const now = new Set(before);
+  for (const key of keys) if (on) now.add(key); else now.delete(key);
+  const mine = (starred = ++turn);
+  forget("/api/marks");
+  put(kind, { follows: now });
+  const sent = sending.then(() => follow(kind, keys, on));
+  sending = sent.catch(() => undefined);
+  try {
+    const { follows } = await sent;
+    forget("/api/marks");
+    if (mine === starred) put(kind, { follows: new Set(follows) });
+  } catch (e) {
+    // Only what this press changed goes back: others may have come since.
+    const back = new Set(own[kind].follows);
+    for (const key of keys) if (before.has(key)) back.add(key); else back.delete(key);
+    starred = ++turn;
+    forget("/api/marks");
+    put(kind, { follows: back });
+    throw e;
+  }
+}
+/** Of a note that stands beside a row, as many letters as the server gives. */
+const SHORT = 200;
+/** Every note of one thing was read. */
+function noted(kind: MarkKind, key: string, of: Remark[]): void {
+  const last = of.at(-1);
+  const note = last && { count: of.length, words: last.words.length > SHORT ? `${last.words.slice(0, SHORT - 1)}…` : last.words, by: last.by.fullName, at: last.at };
+  heard = [...heard.filter((h) => h.kind !== kind || h.key !== key), { turn: ++turn, kind, key, note }];
+  forget("/api/marks");
+  put(kind, { notes: withNote(own[kind].notes, key, note) });
+}
+
+// ------------------------------------------------------------------ for a page
+
+export interface Marks {
+  kind: MarkKind;
+  /** Nothing is known yet: neither a star nor a filter says anything. */
+  busy: boolean;
+  /** Why they could not be read. */
+  fault: string;
+  said: Said | null;
+  changeOf: (key: string) => Change | undefined;
+  follows: (key: string) => boolean;
+  noteOf: (key: string) => LastNote | undefined;
+  onStar: (keys: string[], on: boolean) => void;
+}
+/** Of every order, or of every material in these months. Other periods than whole months from the first have no state of before. Null: they are not there. */
+export function useMarks(kind: MarkKind, months: Months = 0): Marks | null {
+  const here = use(MarksHere);
+  const toast = useToast();
+  const count = kind === "order" ? undefined : typeof months === "number" ? months : 0;
+  const { data, error, busy, again } = useLoad(
+    here ? `marks ${kind} ${here.revision} ${count}` : null,
+    async () => {
+      const at = turn;
+      const said = await ask(kind, here!.revision, count);
+      arrived(kind, at, said);
+      return said;
+    },
+    (e) => here?.onStop(e),
+  );
+  useWhileSeen(() => { if (!busy) { forget("/api/marks"); again(); } }, data?.why === "pending" ? 10_000 : null);
+  const mine = useSyncExternalStore(watch, () => own[kind]);
+  const stop = here?.onStop;
+  return useMemo(() => {
+    if (!stop) return null;
+    return {
+      kind, busy: busy && !data, fault: error && !busy ? error.message : "", said: data,
+      changeOf: (key) => data?.changed[key],
+      follows: (key) => mine.follows.has(key),
+      noteOf: (key) => mine.notes[key],
+      onStar: (keys, on) => void star(kind, keys, on).catch((e: ApiError) => { toast(e.message); stop(e); }),
+    };
+  }, [stop, kind, busy, error, data, mine, toast]);
+}
+
+// ------------------------------------------------------------------ the filter
+
+/** Whether a row has one of the chosen marks. */
+export function markedBy(marks: Marks | null, chosen: string): (key: string) => boolean {
+  const tests: Record<Mark, (key: string) => boolean> = {
+    worse: (key) => marks?.changeOf(key)?.what === "worse",
+    better: (key) => marks?.changeOf(key)?.what === "better",
+    new: (key) => marks?.changeOf(key)?.what === "new",
+    followed: (key) => !!marks?.follows(key),
+    noted: (key) => !!marks?.noteOf(key),
+  };
+  const on = partsOf(chosen) as Mark[];
+  return (key) => !on.length || on.some((m) => tests[m](key));
+}
+/** What of the address is a mark. While they are not there none is on. */
+export const markIn = (marks: Marks | null, chosen: string) => (marks ? known(chosen, MARKS.choice) : "");
+export const markSaid = (chosen: string) => partsOf(chosen).map((m) => MARKS.choice[m as Mark]);
+
+/** `many`: how many rows a choice leaves with the other filters on. */
+export const MarkFilter = ({ value, many, onChange }: { value: string; many: (mark: string) => number; onChange: (value: string) => void }) => (
+  <Chooser label={MARKS.title} several={MARKS.several} all={MARKS.all} value={value} onChange={onChange} options={Object.entries(MARKS.choice).map(([mark, label]) => ({ value: mark, label, count: many(mark) }))} />
+);
+
+/** At the foot of a list: what became of all there is since the plan before. A press on a part shows those alone. */
+export function MarksFoot({ marks, onMark }: { marks: Marks | null; onMark: (mark: Mark) => void }) {
+  const { format } = useHadi();
+  if (marks?.fault) return <span className="nx-since">{MARKS.failed(marks.fault)}</span>;
+  const foot = marks?.said && footSaid(marks.said, format);
+  if (!foot) return null;
+  return (
+    <span className="nx-since">
+      {foot.says}
+      {foot.parts.map(({ says, mark }, i) => <span key={says}>{i ? ", " : " "}{mark ? <button type="button" className="hd-link" onClick={() => onMark(mark)}>{says}</button> : says}</span>)}
+      {foot.parts.length > 0 && "."}
+    </span>
+  );
+}
+
+// ------------------------------------------------------------------ in a row
+
+const SIGN: Partial<Record<What, ReactNode>> = { better: <ArrowUp aria-hidden />, worse: <ArrowDown aria-hidden />, new: MARKS.sign.new };
+
+/** Better, worse or new, and where the mouse rests how it stood and how it stands. */
+export function ChangeSign({ kind, change }: { kind: MarkKind; change?: Change }) {
+  const { format } = useHadi();
+  const sign = change && SIGN[change.what];
+  if (!sign) return null;
+  const words = changeSaid(kind, change, format);
+  return (
+    <Tooltip words={words}>
+      <span className="nx-sign" data-what={change.what}>{sign}<span className="hd-sr">{MARKS.sign[change.what]}. {words}</span></span>
+    </Tooltip>
+  );
+}
+function StarSign({ name, on, onStar }: { name: string; on: boolean; onStar: (on: boolean) => void }) {
+  return (
+    <IconButton
+      variant="quiet"
+      // The arrow keys come here from the cell beside it, and the Tab key passes the list in a few steps.
+      tabIndex={-1}
+      className="nx-star"
+      label={STAR.label(name)}
+      icon={<Star />}
+      aria-pressed={on}
+      onClick={(e) => {
+        e.stopPropagation();
+        onStar(!on);
+      }}
+    />
+  );
+}
+function NoteSign({ note }: { note: LastNote }) {
+  const { format } = useHadi();
+  return (
+    <Tooltip words={NOTES.last(note, format)}>
+      <span className="nx-noted"><MessageSquareText aria-hidden />{note.count > 1 && <span aria-hidden>{note.count}</span>}<span className="hd-sr">{NOTES.open(note.count)}. {NOTES.last(note, format)}</span></span>
+    </Tooltip>
+  );
+}
+/** One slim column right after the code, so that no other cell and no height of a row is another one. */
+export function marksColumn<T>(marks: Marks | null, keyOf: (r: T) => string, nameOf: (r: T) => string): Column<T>[] {
+  if (!marks) return [];
+  const says = (key: string) => {
+    const [change, note] = [marks.changeOf(key), marks.noteOf(key)];
+    return [change && SIGN[change.what] && MARKS.sign[change.what], marks.follows(key) && STAR.says(true), note && NOTES.open(note.count)].filter(Boolean).join(", ");
+  };
+  return [{
+    id: "marks", header: MARKS.title, value: (r) => says(keyOf(r)), width: 96, sortable: false, filterable: false,
+    cell: (r) => {
+      const key = keyOf(r);
+      const note = marks.noteOf(key);
+      return (
+        <span className="nx-marks">
+          <span><ChangeSign kind={marks.kind} change={marks.changeOf(key)} /></span>
+          {!marks.busy && !marks.fault && <StarSign name={nameOf(r)} on={marks.follows(key)} onStar={(on) => marks.onStar([key], on)} />}
+          {note && <NoteSign note={note} />}
+        </span>
+      );
+    },
+  }];
+}
+/** On a phone, in the card of a row: the same in words. What can be pressed stands in the panel. */
+export function MarksLine({ marks, of }: { marks: Marks | null; of: string }) {
+  const [change, note] = [marks?.changeOf(of), marks?.noteOf(of)];
+  const sign = change && SIGN[change.what];
+  if (!marks || (!sign && !note && !marks.follows(of))) return null;
+  return (
+    <span className="nx-marks-line">
+      {sign && <span className="nx-sign" data-what={change.what}>{change.before ? <>{sign} {MARKS.was(stateSaid(marks.kind, change.before.state))}</> : MARKS.choice.new}</span>}
+      {marks.follows(of) && <span className="nx-star" data-on><Star aria-hidden /> {STAR.says(true)}</span>}
+      {note && <span className="nx-noted"><MessageSquareText aria-hidden /> {NOTES.open(note.count)}</span>}
+    </span>
+  );
+}
+
+// ------------------------------------------------------------------ in a panel
+
+type About = { kind: MarkKind; key: string; label: string };
+
+/** Under the name of a panel. */
+export function Follow({ marks, about: { key, label } }: { marks: Marks | null; about: About }) {
+  if (!marks || marks.busy || marks.fault) return null;
+  const on = marks.follows(key);
+  return <span className="nx-follows"><Button className="nx-follow" icon={<Star />} aria-label={STAR.label(label)} aria-pressed={on} title={STAR.means(on)} onClick={() => marks.onStar([key], !on)}>{STAR.says(on)}</Button></span>;
+}
+/** How it stood in the plan before and how it stands now, also when only its days moved. */
+export function Changed({ marks, of }: { marks: Marks | null; of: string }) {
+  const { format } = useHadi();
+  const change = marks?.changeOf(of);
+  const than = marks?.said?.than;
+  if (!change || !than) return null;
+  return (
+    <p className="nx-changed" data-what={change.what}>
+      {change.what in SIGN && change.what !== "new" && <span className="nx-sign" data-what={change.what}>{SIGN[change.what]}</span>}
+      <span>{changeSaid(marks.kind, change, format)} <span className="hd-note">{MARKS.since(format.date(than.cutoff))}.</span></span>
+    </p>
+  );
+}
+/** What the team wrote about it, for everybody to read. `data-part="notes"` is where a link to them begins. */
+export function Remarks({ about }: { about: About }) {
+  const here = use(MarksHere);
+  return here && <Written key={`${about.kind} ${about.key}`} about={about} here={here} />;
+}
+function Written({ about, here: { mayWrite, onStop } }: { about: About; here: Here }) {
+  const found = useLoad(`remarks ${about.kind} ${about.key}`, () => remarks(about), onStop);
+  const { fault, setFault, act } = useAct(onStop);
+  const [confirm, dialog] = useConfirm();
+  const press = usePress();
+  const { again } = found;
+  const { kind, key } = about;
+  const notes = found.data?.notes;
+  // The list beside it says how many there are, also of those that somebody else wrote meanwhile.
+  useEffect(() => { if (notes) noted(kind, key, notes); }, [notes, kind, key]);
+  const add = async (words: string) => {
+    setFault("");
+    try {
+      await remark(about, words, press.keyOf([about, words]));
+      press.wrote();
+      again();
+    } catch (e) {
+      setFault((e as ApiError).message);
+      onStop(e as ApiError);
+      throw e; // so that the words stay in the box
+    }
+  };
+  const back = async (id: number) => {
+    if (await confirm({ title: NOTES.back.title, body: NOTES.back.body, confirm: NOTES.back.confirm, danger: true })) void act(() => takeBack(id), again);
+  };
+  return (
+    <Section title={notes?.length ? NOTES.open(notes.length) : NOTES.title} level={3}>
+      <div className="nx-gap nx-near" data-part="notes">
+        {!notes ? (
+          found.error && !found.busy && <Failed title={NOTES.failed} onRetry={again}>{found.error.message}</Failed>
+        ) : (
+          <Comments
+            label={NOTES.title}
+            placeholder={NOTES.add}
+            comments={notes.map((n) => ({ id: String(n.id), who: n.by.fullName, picture: photoOf(n.by), when: n.at, text: n.words, onDelete: mayWrite && n.mayTakeBack ? () => void back(n.id) : undefined }))}
+            onAdd={mayWrite ? add : undefined}
+          />
+        )}
+        {fault && <Notice tone="danger">{fault}</Notice>}
+        {dialog}
+      </div>
+    </Section>
+  );
+}

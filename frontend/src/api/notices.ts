@@ -1,4 +1,5 @@
 /** Notices (T124): what concerns whoever is signed in, and never what they did themselves. How many are unread comes with the question of the minute (`Glance`). */
+import type { MarkKind, MaterialState } from "./marks";
 import type { State } from "./orders";
 import type { Condition } from "./materials";
 import type { Named } from "./tasks";
@@ -13,6 +14,16 @@ export type Changed = { label: string } & (
   /** `day`: another day than before. */
   | { kind: "delivery"; now: "late" | "day" | "gone" }
 );
+/** Something followed that stands otherwise. The days are there when they are other ones: before, and now. */
+export interface FollowedChange {
+  kind: MarkKind;
+  label: string;
+  /** Empty: that plan did not have it, or this one does not. */
+  before: State | MaterialState | "";
+  now: State | MaterialState | "";
+  start?: [string | null, string | null];
+  ready?: [string | null, string | null];
+}
 interface About {
   given: { due: string | null };
   handed: { due: string | null };
@@ -24,6 +35,8 @@ interface About {
   rights: { role: string; given: string[] };
   /** `tasks`: how many of mine speak of something that changed; `more`: so many things are not named. */
   plan: { did: "published" | "used_again"; cutoff: string; tasks: number; things: Changed[]; more: number };
+  /** What of all that I follow stands otherwise in the new plan (R072). */
+  followed: { did: "published" | "used_again"; cutoff: string; things: FollowedChange[]; more: number };
 }
 export type Notice = {
   [K in keyof About]: { id: number; kind: K; at: string; read: boolean; by: Named; task: { id: number; title: string } | null; of: About[K] };

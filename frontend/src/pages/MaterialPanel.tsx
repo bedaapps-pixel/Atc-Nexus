@@ -4,6 +4,7 @@ import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
+import { Changed, Follow, Remarks, type Marks } from "../Marks";
 import { Code, CopyButton, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
@@ -64,6 +65,7 @@ function speak(m: MaterialDetail, view: View, format: Format): Speak {
 interface Props {
   n: number;
   view: View;
+  marks: Marks | null;
   revision: number;
   at: Pressed | null;
   mayExclude: boolean;
@@ -73,7 +75,7 @@ interface Props {
   onPart: (part: string) => void;
 }
 
-export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClose, onPart }: Props) {
+export function MaterialPanel({ n, view, marks, revision, at, mayExclude, onStop, onClose, onPart }: Props) {
   const { format } = useHadi();
   const { count: months, reach, cut } = view;
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
@@ -85,6 +87,7 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
       </SidePanel>
     );
   const as = speak(data, view, format);
+  const about = { kind: "material", key: keyOf(data), label: data.code } as const;
   return (
     <SidePanel
       title={data.code}
@@ -92,16 +95,19 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
         <>
           {data.name && <Code>{data.name}</Code>}
           <span className="nx-under"><span className="nx-code">Copy the code<CopyButton>{data.code}</CopyButton></span></span>
+          <Follow marks={marks} about={about} />
         </>
       }
       onClose={onClose}
       panelKey={`${data.code} ${at?.what} ${at?.month}`}
     >
       {at && <Behind m={data} at={at} as={as} period={reach} />}
+      <Changed marks={marks} of={about.key} />
       <Story m={data} />
       <BalanceChart m={data} onOpen={(period) => onPart(`balance:${period}`)} />
       <WhatToDo m={data} period={reach} />
-      <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />
+      <Remarks about={about} />
+      <TasksAbout about={about} />
       <Months m={data} as={as} period={reach} />
       <TakenOnce m={data} months={reach} />
       <Deliveries m={data} period={reach} />

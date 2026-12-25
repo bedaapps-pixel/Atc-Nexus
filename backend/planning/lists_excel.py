@@ -13,6 +13,7 @@ from engine.model import Fault, Status
 from engine.months import View
 from engine.rules import MAX_MONTHS
 from engine.steps import Kind
+from team import beside, things
 
 from .buying import Do, actions, calls
 from .excel import (
@@ -120,6 +121,8 @@ def _note(of: Callable[[Mapping[str, Any]], Any]) -> Callable[[Mapping[str, Any]
 
 
 def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
+    refs = {x["ref"] for x in rows}
+    more = beside.cells(batch, things.ORDER, refs, STATE, MAX_MONTHS)
     parents = {x["parentN"] for x in rows}
     parents = dict(Order.objects.filter(batch=batch, n__in=parents - {None}).values_list("n", "ref"))
     return [
@@ -159,6 +162,7 @@ def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
             if any("twiceWith" in x for x in rows)
             else []
         ),
+        *((column, lambda x, of=of: of(x["ref"])) for column, of in more),
     ]
 
 

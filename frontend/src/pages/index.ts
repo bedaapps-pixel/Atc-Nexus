@@ -15,6 +15,7 @@ const FILES = {
   "/reports": () => import("./ReportsView"),
   "/reports/": () => import("./ReportView"),
   "/tasks": () => import("./TasksView"),
+  "/following": () => import("./FollowingView"),
   "/data": () => import("./DataView"),
   "/data/twice": () => import("./PairsView"),
   "/settings": () => import("./SettingsView"),
@@ -43,6 +44,7 @@ export const MyAccount = lazy(() => arrived(FILES["/account"]()).then((m) => ({ 
 export const ActivityView = lazy(() => arrived(FILES["/settings/activity"]()).then((m) => ({ default: m.ActivityView })));
 export const FaultsView = lazy(() => arrived(FILES["/settings/errors"]()).then((m) => ({ default: m.FaultsView })));
 export const TasksView = lazy(() => arrived(FILES["/tasks"]()).then((m) => ({ default: m.TasksView })));
+export const FollowingView = lazy(() => arrived(FILES["/following"]()).then((m) => ({ default: m.FollowingView })));
 export const GuideView = lazy(() => arrived(FILES["/guide"]()).then((m) => ({ default: m.GuideView })));
 export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
 export const PairsView = lazy(() => arrived(FILES["/data/twice"]()).then((m) => ({ default: m.PairsView })));

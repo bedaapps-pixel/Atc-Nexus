@@ -30,6 +30,8 @@ const RELEASED = {
   team: true,
   /** The action ring over every page, and its macros. */
   ring: true,
+  /** What changed since the plan before, the stars with their page, and the notes of the team. */
+  marks: true,
 };
 export type Switch = keyof typeof RELEASED;
 

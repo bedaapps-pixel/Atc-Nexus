@@ -329,7 +329,7 @@ export const teamAnswers = {
       {"kind": "plan", "words": "Files and plans"},
       {"kind": "materials", "words": "Excluded materials"},
       {"kind": "twice", "words": "Written twice"},
-      {"kind": "notes", "words": "Reasons and messages"},
+      {"kind": "notes", "words": "Reasons, messages and notes"},
       {"kind": "tasks", "words": "Tasks"},
       {"kind": "files", "words": "Excel files"},
       {"kind": "refused", "words": "Not allowed"},

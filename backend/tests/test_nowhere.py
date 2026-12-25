@@ -103,6 +103,9 @@ def asked(c, before):
         "api/tasks/about": [("tasks/about", {"kind": "material", "key": f"{CODE}|{UNIT}"})],
         "api/tasks/<int:pk>": [(f"tasks/{pk}", {}) for pk in before["tasks"]],
         "api/notices": [("notices", {})],
+        "api/marks": [("marks", {"kind": kind}) for kind in ("material", "order")],
+        "api/following": [("following", {})],
+        "api/remarks": [("remarks", {"kind": "material", "key": f"{x}|{UNIT}"}) for x in (CODE, IDLE)],
     }  # fmt: skip
 
 
@@ -167,6 +170,12 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         r = post(other, "/api/tasks", **task)
         assert r.status_code == 200, r.json()
         given[kind] = r.json()["id"]
+    # I follow it, what nobody asks for as well, and a colleague wrote what they know of it.
+    keys = [f"{x}|{UNIT}" for x in (CODE, IDLE)]
+    assert post(c, "/api/follow", kind="material", keys=keys, on=True).status_code == 200
+    for i, key in enumerate(keys):
+        said = {"about": {"kind": "material", "key": key}, "words": "Quirk sends it", "key": str(uuid.UUID(int=i))}
+        assert post(other, "/api/remarks", **said).status_code == 200
     send(c, files(hold=[stock_row("RM-01", 1)]))
     before = {
         "orders": get(c, "orders")["rows"],

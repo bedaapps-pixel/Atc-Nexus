@@ -4,6 +4,7 @@ import { toBuy, type ActionRow, type Affecting, type HoldReview, type Totals } f
 import { keyOf } from "../api/materials";
 import { to } from "../addresses";
 import { useAnswer } from "../hooks";
+import { Changed, Follow, Remarks, useMarks } from "../Marks";
 import { Code, CopyText, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, MATERIALS, ORDERS } from "../words";
@@ -54,16 +55,19 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
   const hold = rows.find((r) => r.hold)?.hold;
   const check = rows.find((r) => r.check)?.check;
   const { data, error, busy, again } = useAnswer(purchase ? `${plan.revision} ${months} ${m.n} ${plan.today}` : null, () => toBuy(m.n!, plan.revision, months), onStop);
+  const marks = useMarks("material", months);
+  const about = { kind: "material", key: keyOf(m), label: m.code } as const;
   const parts = useRef<HTMLDivElement>(null);
   // The purchase stands first; what stands below it was asked for by its name.
   useEffect(() => {
     if (part && part !== "purchase") parts.current?.querySelector(`[data-part~="${CSS.escape(part)}"]`)?.scrollIntoView({ block: "start" });
   }, [part, data]);
   return (
-    <SidePanel title={<Code>{m.code}</Code>} sub={`${m.name}, ${m.uom}`} onClose={onClose} panelKey={keyOf(m)}>
+    <SidePanel title={<Code>{m.code}</Code>} sub={<>{m.name}, {m.uom}<Follow marks={marks} about={about} /></>} onClose={onClose} panelKey={keyOf(m)}>
       <p>
         {m.orders === null ? "None of the order lines that ask for it can be read, so whom it affects is not known." : m.orders ? <>{format.count(m.orders, ORDERS)} affected, the first starts {format.date(m.first)}.</> : "No order needs it now."}
       </p>
+      <Changed marks={marks} of={about.key} />
       {m.n !== null && (
         <p className="hd-row">
           <To href={to.material(m, months)}>Material Explorer</To>
@@ -107,7 +111,8 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
             )}
           </Part>
         )}
-        <TasksAbout about={{ kind: "material", key: keyOf(m), label: m.code }} />
+        <Remarks about={about} />
+        <TasksAbout about={about} />
         {deliveries.length > 0 && (
           <Part of="expedite late" title={`Deliveries to ask about (${deliveries.length})`}>
             <ul className="hd-lines nx-lines nx-asked">{deliveries.map((r) => <Line key={r.key} r={r} onFollow={onFollow} />)}</ul>

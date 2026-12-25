@@ -2382,3 +2382,116 @@ tr[data-ring] > * {
     display: none;
   }
 }
+
+/* ---- What stands beside an order or a material (Marks.tsx): what changed, the star, the notes. */
+/* Three places that stay where they are, so that the eye finds each one down the list. */
+.nx-marks {
+  display: grid;
+  grid-template-columns: 28px 24px auto;
+  align-items: center;
+  justify-content: start;
+  column-gap: 2px;
+}
+.nx-marks > .nx-noted {
+  grid-column: 3;
+}
+.nx-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+  font-weight: 700;
+}
+.nx-sign svg,
+.nx-noted svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.nx-sign svg {
+  stroke-width: 2.6;
+}
+.nx-sign[data-what="better"] {
+  color: var(--hd-success);
+}
+.nx-sign[data-what="worse"] {
+  color: var(--hd-danger);
+}
+.nx-noted {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
+.nx-marks .nx-star {
+  inline-size: 24px;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  border-color: transparent;
+  background: none;
+  color: var(--hd-muted);
+  opacity: 0;
+}
+:is(tr:hover, tr:focus-within) .nx-marks .nx-star {
+  opacity: 1;
+}
+/* A star that is on is filled, so that it is told from the others without its colour. */
+.nx-star[data-on],
+.nx-marks .nx-star[aria-pressed="true"] {
+  color: var(--hd-warning);
+  opacity: 1;
+}
+.nx-star[data-on] svg,
+:is(.nx-star, .nx-follow)[aria-pressed="true"] svg {
+  fill: var(--hd-warning);
+  stroke: var(--hd-warning);
+}
+/* Under the name of a panel, on a line of its own. */
+.nx-follows {
+  display: block;
+  margin-block-start: var(--hd-space-2);
+}
+.hd-row > .nx-follows {
+  margin-block-start: 0;
+}
+.nx-marks-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  font-size: var(--hd-fs-note);
+}
+.nx-marks-line .nx-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hd-muted);
+}
+.nx-marks-line svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.nx-changed {
+  display: flex;
+  gap: var(--hd-space-2);
+}
+.nx-changed .nx-sign {
+  align-self: start;
+  block-size: 1.5em;
+}
+.nx-since {
+  white-space: normal;
+}
+/* A finger cannot rest on a row: there the star is a sign, and it is pressed in the panel. */
+@media (hover: none) {
+  .nx-marks .nx-star {
+    pointer-events: none;
+  }
+}
+@media print {
+  .nx-marks .nx-star:not([aria-pressed="true"]) {
+    display: none;
+  }
+}

@@ -8,6 +8,7 @@ export const PAGE = {
   procurement: "Procurement",
   reports: "Reports",
   tasks: "Tasks",
+  following: "Following",
   data: "Data",
   settings: "Settings",
 };

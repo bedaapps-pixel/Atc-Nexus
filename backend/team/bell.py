@@ -19,6 +19,7 @@ from .notices import theirs, unread
 from .rights import RIGHT_WORDS
 
 PAGE = 100
+SAID = ("kind", "label", "now", "before", "start", "ready")  # of a thing; its key is for `left_out` alone
 NAMED_MOST = 3  # things that a notice names; of the others it says how many
 
 
@@ -28,7 +29,7 @@ def _things(says: Mapping[str, Any], excluded: left_out.Keys) -> dict[str, Any]:
     there = left_out.unnamed(says["things"], excluded)
     gone = [x for x in says["things"] if x not in there]
     return {
-        "things": [{k: x[k] for k in ("kind", "label", "now")} for x in there[:NAMED_MOST]],
+        "things": [{k: v for k, v in x.items() if k in SAID} for x in there[:NAMED_MOST]],
         "more": says["more"] + max(0, len(there) - NAMED_MOST),
         "tasks": max(0, says["tasks"] - sum(x.get("tasks", 1) for x in gone)),
     }

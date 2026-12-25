@@ -345,6 +345,11 @@ def lines(batch_id: int, months: int, skip: int = 0) -> tuple[Line, ...]:
     return _now(batch_id, months, skip)[0]
 
 
+def lines_once(batch_id: int, months: int) -> tuple[Line, ...]:
+    """The same of a plan that is looked at beside the one in use, without keeping it: it would push that one out."""
+    return tuple(x for x in _of_materials(batch_id, months) if not x.excluded)
+
+
 def every_line(batch_id: int, months: int) -> tuple[Line, ...]:
     """With the excluded ones, for the list of them alone (`excluded.py`)."""
     shown, left_out = _now(batch_id, months)

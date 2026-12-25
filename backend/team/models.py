@@ -130,6 +130,51 @@ class TaskLine(models.Model):
     key = models.UUIDField(null=True, unique=True)  # of the press that wrote a comment: two of them write one
 
 
+class Thing(models.Model):
+    """What somebody follows or writes about. It goes by its own name (`says.py`), and by no row of a plan (D028)."""
+
+    class Kind(models.TextChoices):
+        ORDER = "order"
+        MATERIAL = "material"
+
+    kind = models.CharField(max_length=8, choices=Kind)
+    key = models.TextField()
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        abstract = True
+
+
+class Follow(Thing):
+    """A star: this person hears when another plan says otherwise of it (R072). It is theirs alone."""
+
+    user = account()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "kind", "key"], name="one_star")]  # noqa: RUF012
+
+
+class Remark(Thing):
+    """A note of the team on an order or a material (R073). It is never written over: whoever wrote it takes it back,
+    and then no page has it and the row stays."""
+
+    words = models.TextField()
+    by = account()
+    press = models.UUIDField(unique=True, default=uuid.uuid4)  # two presses of one button write one
+    taken_at = models.DateTimeField(null=True)
+    taken_by = account(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["kind", "key"], condition=models.Q(taken_at=None), name="remark_there")]  # noqa: RUF012
+        constraints = [  # noqa: RUF012
+            models.CheckConstraint(
+                condition=models.Q(taken_at=None, taken_by=None)
+                | models.Q(taken_at__isnull=False, taken_by__isnull=False),
+                name="remark_taken_by_somebody",
+            )
+        ]
+
+
 class Notice(models.Model):
     """What concerns one person, said to that person inside Nexus and nowhere else (R063)."""
 
