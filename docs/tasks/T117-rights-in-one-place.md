@@ -101,6 +101,7 @@ To the owner: the table of rights (question 1 of the plan). The task does not wa
 | POST `/api/views/delete` | signed in | `read` | every account |
 | GET `/api/ring` | signed in | `read` | every account, its own ring |
 | POST `/api/ring` | signed in | `read` | every account, its own ring |
+| POST `/api/me/own` | signed in | `read` | every account, its own settings |
 | GET `/api/health` | nobody asks who it is | open | everyone |
 | GET `/api/… (anything else)` | nobody asks who it is | open | everyone |
 

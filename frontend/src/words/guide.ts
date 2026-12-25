@@ -7,6 +7,8 @@ import type { Right } from "../api/session";
 import { CONDITION, GROUPS, LINE, ROLE, type Tone } from "../words";
 import { ACTIONS, TO_DO } from "./actions";
 import { ACTIVITY } from "./activity";
+import { AI_SETTINGS, MINE, SHOWS, WHEN } from "./ai";
+import { AI } from "./ask";
 import { COPY, UNASSIGNED, VIEWS } from "./buying";
 import { DECIDED, PAIRS, PANEL, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
@@ -21,6 +23,8 @@ import { TITLE as RULES } from "./rules";
 import { BACK, FORM, LIST } from "./settings";
 import { FORM as TASK, PANEL as TASK_PANEL, TASK_VIEWS, TASKS } from "./tasks";
 import { ACCOUNTS, CLOSE, MAKE, ME, OPEN, PANEL as ACCOUNT_PANEL, PASSWORD, TABLE } from "./team";
+import { SIZE } from "./size";
+import { TOUR } from "./tour";
 
 /** What stands on a page. */
 export interface Word {
@@ -80,6 +84,20 @@ export const TEAM = {
   password: PASSWORD.button,
   close: CLOSE.title,
   reopen: OPEN.title,
+};
+
+/** The buttons and pages of the assistant. */
+export const ASK = {
+  open: AI.name,
+  send: SHOWS.act.report.press,
+  mine: MINE.tab,
+  now: MINE.now(ANY),
+  time: MINE.time(ANY),
+  asked: WHEN.asked,
+  month: AI_SETTINGS.month,
+  day: AI_SETTINGS.day,
+  save: AI_SETTINGS.save,
+  who: AI_SETTINGS.people,
 };
 
 export const GUIDE = {
@@ -210,6 +228,31 @@ export const EVERYONE: Topic[] = [
     ],
   },
   {
+    id: "ask",
+    title: "Ask for an answer or a chart",
+    right: "assistant",
+    steps: [
+      step`Press ${w(ASK.open)} at the foot of the menu, or Ctrl and I. It opens beside the page you are on, and knows what is open there. In the ring of an order, a material or a supplier it opens about that one.`,
+      step`Ask in Arabic or English, as you would ask a colleague: which orders wait for this supplier, what runs short first, what if this order starts a week later.`,
+      step`Every figure in the answer comes from Nexus, and an underlined name opens its page. What Nexus does not know, the answer says it does not know.`,
+      step`Ask for a chart in the same way: late deliveries of each supplier as bars, or the balance of a material over the months as a line.`,
+      step`It can also write a message to a supplier, prepare a task or tell you when something runs short. Nothing of that happens before you press the button under the answer.`,
+    ],
+  },
+  {
+    id: "words",
+    title: "Have a report made the way you want it",
+    right: "assistant",
+    steps: [
+      step`Press ${w(ASK.open)} and say what the report is called and what stands in it: which charts and of what kind, which lists, which columns and in which order, for which months. What you do not say is chosen for you.`,
+      step`The name is taken letter for letter, also an Arabic one, and is the name of the file. Everything else in the report is in English.`,
+      only("export", step`Take it under the answer as Excel or as PDF. The first page says the most important thing; the whole lists stand in Excel.`),
+      step`Is something not as you want it? Say only that: take the ring out, call it something else, add the first start. The rest stays as it was.`,
+      only("export", step`To have it come by itself, say when, such as every day at seven, and press ${w(ASK.send)}. The report is then made from the plan in use at that hour, and stands in your notices.`),
+      only("export", step`Under ${at.reports}, ${w(ASK.mine)} has what you keep. ${w(ASK.now)} makes one at once. ${w(ASK.time)} changes the hour, or keeps it for ${w(ASK.asked)}. The files made for you stand below, for 30 days.`),
+    ],
+  },
+  {
     id: "task",
     title: "Give a task",
     right: "tasks",
@@ -258,6 +301,8 @@ export const EVERYONE: Topic[] = [
     steps: [
       step`While the menu is narrow it says each page in one word: ${w(SHORT.orders)} is ${at.orders}. The button at its foot makes it wide.`,
       step`The menu of your account stands at the foot of the menu, under your letters. Choose there between light and dark.`,
+      step`${w(TOUR.menu)} in the same menu goes through five things on the pages, as at your first sign-in. Leave it at any moment with ${w(TOUR.skip)} or with Escape.`,
+      step`${w(SIZE.title)} there makes the letters larger and gives the rows more room. It is kept at your account.`,
       step`Press ${w(ACCOUNT.password)} for a new password. At least ten letters or figures.`,
       step`Press ${w(TEAM.me)} for your name, your position, your department and your photo, and to see what you may do.`,
       step`Press ${w(ACCOUNT.out)} on a computer that others use too. After eight hours Nexus asks for the password again by itself.`,
@@ -318,6 +363,16 @@ export const ADMIN: Topic[] = [
       step`Find the plan by the day of its files and press ${w(UPLOAD.use)}. Nexus asks once more. Then everybody sees that plan.`,
       step`The wrong one stays in the list, so this too can be taken back in the same way. What people wrote, their tasks and their accounts stay as they are.`,
       step`Was only the day of the files wrong? Bring back a plan whose day is not later than the right one. Then upload the files again with the right day.`,
+    ],
+  },
+  {
+    id: "assistant",
+    title: "Say who may ask, and what it may cost",
+    right: "accounts",
+    steps: [
+      step`Open ${at.settings}, then ${w(ASK.open)}. Every person who may ask can be switched on and off under ${w(ASK.who)}.`,
+      step`Under ${w(ASK.month)} and ${w(ASK.day)} you set how much may be used. At the limit it stops until the next month or day. Press ${w(ASK.save)}.`,
+      step`Nobody sees more through it than their own account may see, and only who may take Excel files gets files from it.`,
     ],
   },
   {

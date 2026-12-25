@@ -1,10 +1,10 @@
-import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
+import { Badge, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
 import type { ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
-import { Beside, Code, CopyButton, ExcludedStory, Taken, To, ToOrder } from "../parts";
+import { Beside, Code, CopyButton, ExcludedStory, SmallTable, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
@@ -304,7 +304,7 @@ function Months({ m, as, period }: { m: MaterialDetail; as: Speak; period: Reach
   ];
   return (
     <Section title={`${BY[as.by].title}, in ${m.uom}`} level={3} note={as.later ? `${CARRIED}: ${quantity(m.months[0]!.opening)}` : <Opening m={m} />} end={<To href={to.plan(m, period)}>Material Plan</To>}>
-      <DataTable label={`${m.code} ${BY[as.by].title.toLowerCase()}`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.months} rowKey={keyIn} zoom={false} />
+      <SmallTable label={`${m.code} ${BY[as.by].title.toLowerCase()}`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.months} rowKey={keyIn} />
       <Older m={m} />
     </Section>
   );
@@ -530,7 +530,7 @@ function Needs({ m, period }: { m: MaterialDetail; period: Reach }) {
   return (
     <Section title={`Orders that need it (${m.needs.length})`} level={3} note={[m.earlierNeeds ? `${m.earlierNeeds} start before these months: they are in what is carried in` : "", m.laterNeeds > 0 ? `${m.laterNeeds} more start after these months` : ""].filter(Boolean).join(". ") || undefined} end={waits && <To href={to.waiting(m, period)}>Orders that wait</To>}>
       {m.needs.length > 0 && (
-        <DataTable label={`Orders that need ${m.code}`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={25} zoom={false} />
+        <SmallTable label={`Orders that need ${m.code}`} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={25} />
       )}
     </Section>
   );

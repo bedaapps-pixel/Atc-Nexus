@@ -10,6 +10,7 @@ import type { Packed } from "../api/reports";
 import type { Ring } from "../api/ring";
 import type { Right } from "../api/session";
 import { answers } from "./answers";
+import { Assistant } from "./assistant";
 import { boardOf, weekOf, weeksIn } from "./board";
 import { found } from "./find";
 import { Hands } from "./hands";
@@ -17,6 +18,7 @@ import { part } from "./parts";
 import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
+import type { Own } from "../own";
 import { monthsAfter, rangeOf, type Months } from "../range";
 import { Team } from "./room";
 import { Stockroom } from "./stock";
@@ -45,8 +47,12 @@ export const SCENES = {
   confirm: "The same after new files: a deduction of before asks to be confirmed",
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
+  ai_off: "The assistant has no key: it says that it is not there",
+  ai_day: "The limit of the day is reached",
+  ai_fails: "The provider does not answer",
   mine: "My upload is worked out and waits for me to publish it",
   nocopy: "The browser refuses to copy",
+  first: "Whoever is signed in was never here: the tour begins",
 } as const;
 export type Scene = keyof typeof SCENES;
 
@@ -71,6 +77,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     for (const [about, note] of notes ?? []) plant.notes.set(about, note);
     return { plant, stock: new Stockroom(plant, out), hands: new Hands(plant), excluded: [...out.keys()].filter((code) => MATERIALS.some((m) => m.code === code)).length };
   };
+  const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"));
   let { plant, stock, hands, excluded } = judge();
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
   let written = 1;
@@ -84,10 +91,11 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     written++;
   };
   const user = { id: is("reads") ? 3 : 1, fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
-  const rights: Right[] = is("reads") ? ["read", "tasks", ...(is("nofiles") ? [] : ["export" as const])] : ["read", "tasks", "export", "reasons", "publish", "leave_out", "deduct", "tasks_all", "restore", "accounts", "activity"];
+  const rights: Right[] = is("reads") ? ["read", "tasks", ...(is("nofiles") ? [] : ["export" as const])] : ["read", "tasks", "export", "assistant", "reasons", "publish", "leave_out", "deduct", "tasks_all", "restore", "accounts", "activity"];
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();
+  const own: Own = is("first") ? {} : { tour: 1 };
   let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;
   let revision = 7;
@@ -115,8 +123,16 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const refuse = (what: keyof typeof answers.refusals): [number, unknown] => [answers.refusals[what].status, answers.refusals[what].body];
     const count = Number(ask.get("months") ?? 6);
     const months: Months = ask.has("from") ? rangeOf(ask.get("from")!, count) : count;
-    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
-    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
+    if (path === "/api/me/own") {
+      for (const [name, value] of Object.entries(body.own as Own)) if (value === null) delete own[name]; else own[name] = value;
+      return [200, { kept: Object.keys(body.own as Own).length }];
+    }
+    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
+    if (path.startsWith("/api/ai")) {
+      if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
+      return is("reads") ? refuse("not_allowed") : (assistant.answer(path, body) ?? say(404, "missing", "There is no made-up answer for this."));
+    }
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
     if (/^\/api\/(accounts|activity|faults|people|tasks|notices|me\/)/.test(path)) {
       if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again. If it happens again, tell a Super Admin this number: E-3.");

@@ -1,5 +1,5 @@
-import { emptyState, useStored, type TableState } from "hadi-ui";
-import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { emptyState, useStored, type Column, type TableState } from "hadi-ui";
+import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
@@ -10,6 +10,15 @@ import { tableOf } from "./kept";
 export const Written = createContext(0);
 /** Whether whoever is signed in may take the Excel files (R053). Without it no page has the button. */
 export const TakesFiles = createContext(true);
+/** By how much the letters are larger than at first, and the columns wider (own.ts). */
+export const Wider = createContext(1);
+/** The columns of a table for the letters of this person. A list of one column has the whole width as it is. */
+export function useWider<T>(columns: Column<T>[]): Column<T>[] {
+  const by = use(Wider);
+  return useMemo(() => (by === 1 || columns.length === 1 ? columns : columns.map((c) => (c.width ? { ...c, width: Math.ceil(c.width * by) } : c))), [columns, by]);
+}
+/** A width that somebody pulled is kept for the letters of the beginning, so that it is right in any size and in a view of somebody else's. */
+export const larger = (state: TableState, by: number): TableState => (by === 1 ? state : { ...state, widths: Object.fromEntries(Object.entries(state.widths).map(([id, w]) => [id, by > 1 ? Math.round(w * by) : w * by])) });
 
 export interface Loaded<T> {
   data: T | null;
@@ -47,6 +56,12 @@ export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (
   }, [key, wanted]);
   const again = useCallback(() => setTurn((t) => t + 1), []);
   return { data: key ? state.data : null, error: state.error, busy: !!key && state.of !== wanted, old: state.key !== key, again };
+}
+
+/** What is read, and in its place what a change of this window was answered with, until the next reading. */
+export function useTold<T>({ data }: Loaded<T>): [T | null, (now: T) => void] {
+  const [told, setTold] = useState<{ of: T | null; now: T } | null>(null);
+  return [told && told.of === data ? told.now : data, (now) => setTold({ of: data, now })];
 }
 
 /** Whether something of another question stands in sight and is dimmed until the right one comes: neither an empty place nor the word on a failure is. */
