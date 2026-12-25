@@ -71,8 +71,9 @@ it("nor what was still on its way of the kept views when they signed out", async
   const waits: ((r: Response) => void)[] = [];
   vi.stubGlobal("fetch", () => new Promise<Response>((done) => waits.push(done)));
   const page = await opened();
+  page.keep(me as never);
   const all = [page.views("orders"), page.ofReports()];
-  page.forgetViews();
+  page.keep({ ...me, user: { ...user, id: 8 } } as never);
   waits[0]!(Response.json({ views: views.orders }));
   waits[1]!(Response.json({ views: { "report-late": views.orders }, taken: {} }));
   await Promise.all(all);

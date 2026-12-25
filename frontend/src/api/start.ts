@@ -41,8 +41,10 @@ export async function whoIsThere(onPlans: (data: Data) => void): Promise<User | 
 /** The plans: those that came with the beginning, for the first who asks, and from then on as the server has them. */
 export async function readPlans(): Promise<Data> {
   const first = plans;
-  plans = null;
-  if (first) return first;
+  if (first) {
+    queueMicrotask(() => (plans = null)); // StrictMode asks twice in one go while Nexus is being developed
+    return first;
+  }
   // Somebody signed in here. The kept views come along, or each page would wait for its own.
   const all = viewsKnown("materials") ? null : await ask();
   // Whoever asked may have signed out since, and somebody else come.

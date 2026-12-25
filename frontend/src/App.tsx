@@ -11,7 +11,6 @@ import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
 import { readPlans, whoIsThere } from "./api/start";
 import type { Glance } from "./api/tasks";
-import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
 import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, useWhileSeen, Wider, Written, type Begins } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
@@ -228,7 +227,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
-  useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
+  useEffect(() => forgetPlaces, []);
   useStays();
   useBack();
   useLayoutEffect(() => leaveFull, [pathname]);
