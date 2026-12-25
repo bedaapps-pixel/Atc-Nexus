@@ -48,6 +48,17 @@ describe("ahead", () => {
     await vi.waitFor(() => expect(viewsKnown("orders")).toEqual([{ id: 5 }]));
     expect(lists().sort()).toEqual(["/api/orders", "/api/views"]);
   });
+  it("asks for them once while the answer is on its way", async () => {
+    vi.stubGlobal("fetch", (url: string) => (asked.push(url), url.startsWith("/api/views") ? new Promise((done) => setTimeout(() => done(Response.json({ views: [] })), 500)) : Promise.resolve(Response.json({}))));
+    vi.advanceTimersByTime(130_000);
+    for (let i = 0; i < 3; i++) await ahead("/orders", plan);
+    expect(lists().filter((url) => url === "/api/views")).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(500);
+    vi.advanceTimersByTime(130_000);
+    await ahead("/orders", plan);
+    expect(lists().filter((url) => url === "/api/views")).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(500);
+  });
   it("what is on its way holds up nobody who wants one order", async () => {
     vi.stubGlobal("fetch", (url: string) => (asked.push(url), url.includes("ref=") ? Promise.resolve(Response.json({ rows: [{ ref: "MO/1" }] })) : new Promise(() => {})));
     void ahead("/orders", plan);
@@ -90,12 +101,13 @@ describe("the pointer", () => {
   const on = (connection: object) => vi.stubGlobal("navigator", Object.assign(Object.create(navigator) as Navigator, { connection }));
   it.each([{ effectiveType: "3g", downlink: 0.4 }, { effectiveType: "4g", downlink: 10, saveData: true }])("on the line %o a list comes when its link is pressed and not before", async (line) => {
     on(line);
+    vi.advanceTimersByTime(130_000); // the kept views are old too, and wait for the press as well
     render(<Menu />);
     fireEvent.pointerOver(screen.getByText("Orders"));
     await rest(4000);
     expect(asked).toEqual([]);
     fireEvent.pointerDown(screen.getByText("Orders"));
-    expect(lists()).toEqual(["/api/orders"]);
+    expect(lists().sort()).toEqual(["/api/orders", "/api/views"]);
   });
   it("in a quiet moment the lists of the menu come on a fast line, and on no other", async () => {
     const first = render(<Menu />);

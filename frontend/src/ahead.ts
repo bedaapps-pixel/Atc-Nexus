@@ -12,7 +12,7 @@ import { materials, shortages } from "./api/materials";
 import { orders } from "./api/orders";
 import { overview } from "./api/overview";
 import { reports } from "./api/reports";
-import { views, viewsKnown, viewsOld } from "./api/views";
+import { renewViews, viewsKnown } from "./api/views";
 import { PAGES } from "./kept";
 import { fetchPage } from "./pages";
 
@@ -37,7 +37,7 @@ export function ahead(href: string, plan?: Plan, all = true): Promise<unknown> {
   fetchPage(pathname);
   const page = pageAt(pathname);
   const list = LISTS[page];
-  if (all && page.slice(1) in PAGES && viewsOld(page.slice(1))) void views(page.slice(1)).catch(() => undefined);
+  if (all && page.slice(1) in PAGES) renewViews(page.slice(1));
   if (!all || !list || !plan?.published.some((p) => p.inUse) || OTHERS.some((name) => searchParams.has(name))) return Promise.resolve();
   // A view of the person's own may open the page with something else.
   if (!searchParams.size && viewsKnown(page.slice(1))?.some((v) => v.opens && OTHERS.some((name) => v.state.at[name]))) return Promise.resolve();

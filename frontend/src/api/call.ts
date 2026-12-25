@@ -90,13 +90,14 @@ export async function download(url: string, body: object | null, otherwise: stri
 export const query = (of: Record<string, string | number | undefined>) =>
   new URLSearchParams(Object.entries(of).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]]))).toString();
 
-/** `mark`: what the server calls this very answer. `here`: it has arrived. */
+/** `mark`: what the server calls this very answer. `here`: it has arrived. `last`: what was there before, until then. */
 interface Read {
   of: number;
   at: number;
   answer: Promise<unknown>;
   mark?: string | null;
   here?: boolean;
+  last?: Read;
 }
 let kept = new Map<string, Read>();
 /** The same answer as `before` is not sent again: the server only says that it still holds. */
@@ -112,17 +113,17 @@ async function fetched(url: string, now: Read, before?: Read): Promise<unknown> 
 export function once<T>(url: string, revision: number, fresh = Infinity): Promise<T> {
   const found = kept.get(url);
   if (found && Date.now() - found.at < fresh) return found.answer as Promise<T>;
-  const now: Read = { of: revision, at: Date.now(), answer: Promise.resolve() };
+  const now: Read = { of: revision, at: Date.now(), answer: Promise.resolve(), last: found?.here ? found : found?.last };
   const answer = (now.answer = fetched(url, now, found)) as Promise<T>;
   kept = new Map([...kept].filter(([, k]) => k.of === revision));
   kept.set(url, now);
-  answer.then(() => (now.here = true), () => kept.get(url)?.answer === answer && kept.delete(url));
+  answer.then(() => Object.assign(now, { here: true, last: undefined }), () => kept.get(url)?.answer === answer && kept.delete(url));
   return answer;
 }
 /** What was read of it in this window, however long ago. Nothing is fetched, and what is still on its way is not waited for. */
 export const readBefore = <T>(url: string) => {
   const found = kept.get(url);
-  return found?.here ? (found.answer as Promise<T>) : undefined;
+  return (found?.here ? found : found?.last)?.answer as Promise<T> | undefined;
 };
 /** Nothing of the plan stays in this window after a sign-out. With the start of an address: only those are asked for again. */
 export const forget = (start = "") => {

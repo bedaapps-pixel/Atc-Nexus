@@ -58,6 +58,17 @@ describe("an answer about the plan", () => {
     expect(await once("/api/orders?revision=1", 1, 0)).toBe("second");
     expect(await readBefore("/api/orders?revision=1")).toBe("second");
   });
+  it("stays at hand while it is asked for again", async () => {
+    server({ says: "first", mark: null });
+    await once("/api/x", 1);
+    let done: (r: Response) => void = () => {};
+    vi.stubGlobal("fetch", () => new Promise<Response>((d) => (done = d)));
+    const next = once("/api/x", 1, 0);
+    expect(await readBefore("/api/x")).toBe("first");
+    done(Response.json("second"));
+    await next;
+    expect(await readBefore("/api/x")).toBe("second");
+  });
   it("without a mark comes whole each time", async () => {
     server({ says: "whole", mark: null });
     await once("/api/x", 1);

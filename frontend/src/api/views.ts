@@ -24,19 +24,20 @@ interface Views {
   views: KeptView[];
 }
 
-/** What was read last of each page, so that a page that opens does not wait for it twice. */
-const known = new Map<string, { views: KeptView[]; at: number }>();
+/**
+ * What was read last of each page, so that a page that opens does not wait for it twice. Whoever comes next in this
+ * window gets another map: an answer writes into the one that was there when it was asked for.
+ */
+let known = new Map<string, { views: KeptView[]; at: number }>();
 export const viewsKnown = (page: string) => known.get(page)?.views;
-/** After two minutes another window may have changed them. */
-export const viewsOld = (page: string) => Date.now() - (known.get(page)?.at ?? 0) > 120_000;
-export const forgetViews = () => known.clear();
+export const forgetViews = () => void (known = new Map());
 /** Also what a refusal says: the views as they are now. */
-export const noteViews = (page: string, views: KeptView[]) => {
-  known.set(page, { views, at: Date.now() });
+export const noteViews = (page: string, views: KeptView[], of = known) => {
+  of.set(page, { views, at: Date.now() });
   return views;
 };
-export const noteAll = (all: Record<string, KeptView[]>) => {
-  for (const [page, views] of Object.entries(all)) noteViews(page, views);
+export const noteAll = (all: Record<string, KeptView[]>, of = known) => {
+  for (const [page, views] of Object.entries(all)) noteViews(page, views, of);
 };
 /** Of every report at once: the views of whoever is signed in, and when they took its file last. */
 export interface OfReports {
@@ -45,13 +46,22 @@ export interface OfReports {
   taken: Record<string, string>;
 }
 export async function ofReports(): Promise<OfReports> {
+  const of = known;
   const all = await get<OfReports>("/api/views/reports");
-  noteAll(all.views);
+  noteAll(all.views, of);
   return all;
 }
-const change = async (page: string, url: string, body: object) => noteViews(page, (await read<Views>(await send(url, body))).views);
+const noted = async (page: string, answer: Promise<Views>, of = known) => noteViews(page, (await answer).views, of);
+const change = (page: string, url: string, body: object) => noted(page, send(url, body).then((r) => read<Views>(r)));
 
-export const views = async (page: string) => noteViews(page, (await get<Views>(`/api/views?${new URLSearchParams({ page })}`)).views);
+export const views = (page: string) => noted(page, get<Views>(`/api/views?${new URLSearchParams({ page })}`));
+const asking = new Set<string>();
+/** After two minutes another window may have changed them. Asked for once at a time, and a failure says nothing. */
+export const renewViews = (page: string) => {
+  if (asking.has(page) || Date.now() - (known.get(page)?.at ?? 0) <= 120_000) return;
+  asking.add(page);
+  void views(page).catch(() => undefined).finally(() => asking.delete(page));
+};
 /** `version` 0: a new one. */
 export const keepView = (page: string, name: string, state: KeptState, version: number) => change(page, "/api/views", { page, name, state, version });
 /** Without a view: the page opens as it is. */

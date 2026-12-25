@@ -67,6 +67,18 @@ it("what one person asked for does not reach the next one in this window", async
   expect(page.viewsKnown("orders")).toBeUndefined();
   expect(asked).toEqual(["/api/start", "/api/data"]);
 });
+it("nor what was still on its way of the kept views when they signed out", async () => {
+  const waits: ((r: Response) => void)[] = [];
+  vi.stubGlobal("fetch", () => new Promise<Response>((done) => waits.push(done)));
+  const page = await opened();
+  const all = [page.views("orders"), page.ofReports()];
+  page.forgetViews();
+  waits[0]!(Response.json({ views: views.orders }));
+  waits[1]!(Response.json({ views: { "report-late": views.orders }, taken: {} }));
+  await Promise.all(all);
+  expect(page.viewsKnown("orders")).toBeUndefined();
+  expect(page.viewsKnown("report-late")).toBeUndefined();
+});
 it("after a sign-in in this window the kept views come along with the plans, and are not asked for again", async () => {
   answers({ "/api/start": { me, data, views }, "/api/data": data });
   const page = await opened();
