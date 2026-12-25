@@ -46,6 +46,8 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_finder.py`, `frontend/src/search.test.ts`, `frontend/src/pages/links.test.tsx`, `frontend/e2e/find.spec.ts` | Row 13 of piece 2 from the material on: what Ctrl K finds and where it leads, that the server and the pages compare in one way, material, orders, order, supplier and back three times with filter, place and row | `npx playwright test find.spec.ts` in `frontend`, without Nexus |
 | `backend/tests/test_piece3_store.py`, `test_left_out.py` | The tables of piece 3; excluded materials: the judgement against a slow and simple one and against a plan without the material, on random plans; an empty list changes nothing; every answer and Excel file; two people, two workers and two processes at once | the same |
 | `frontend/src/pages/settings.test.tsx`, `frontend/e2e/settings.spec.ts` | Settings with its list and its form, by keyboard and on a phone; what the other pages say of an excluded material; the page reads again when its plan is judged again | `npm run check`; `npx playwright test settings` |
+| `backend/tests/test_kept.py`, `test_reports.py` | Kept views: who sees them, two windows, one that opens the page, names and limits. The reports: every figure against the answer of its page, on many made-up plans and on the plant-sized sample, there also the time; the files | `python -m pytest` in `backend` |
+| `frontend/src/kept.test.tsx`, `frontend/src/pages/reports.test.tsx`, `frontend/e2e/reports.spec.ts` | A view on each page, what is gone in it, a link before a view, the take-over from the browser; the reports, their groups, filters and file; in a browser at 1440, 1280 and 390, light and dark, in wider letters, by keyboard | `npm run check`; `npx playwright test reports` |
 | `python -m tools.sample FOLDER DATE plant` | Made-up files with as many rows as the plant's of 16 December 2026: 1,669 materials, 9,231 orders, 112,841 lines, 1,486 deliveries, about as many findings. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
 | `scripts/try-gap.sh` | That a release leaves nobody without an answer: real containers behind a Traefik, asked all the time | by itself; in the checks the job `gap`, only when the change can touch the server or a release (`scripts/touches-release.sh`) |
@@ -115,7 +117,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | I02 | Test | `test_i02_two_people_cannot_publish_over_each_other` |
 | I03 | Test | `test_i03_ten_publications_are_kept_and_an_older_one_can_be_used_again` |
 | I04 | Test | `test_i04_a_line_that_cannot_be_read_leaves_the_others_and_clears_when_it_is_put_right` |
-| I05 | Test | The materials file: A9, T016. By product, country and supplier: `test_i05_filtered_by_group_country_and_supplier_each_row_keeps_its_figures`. The reports of piece 3 again |
+| I05 | Test | The materials file: A9, T016. By product, country and supplier: `test_i05_filtered_by_group_country_and_supplier_each_row_keeps_its_figures`. In the reports: `test_t089_i05_a_filter_takes_rows_away_and_changes_no_figure` |
 | I06 | Test | `test_t083_a49_one_excluded_code_short_the_order_is_ready_and_nobody_is_asked`: every quantity before, between and after; `test_t083_with_an_empty_list_every_figure_is_as_it_was_before_there_was_one` |
 | I07 | Not in this piece | Piece 4: tasks |
 | I08 | Test | `test_i08_nothing_is_open_without_a_sign_in`, `test_i08_an_account_without_the_right_cannot_change_the_plan`, `test_t084_i08_who_only_reads_sees_the_list_and_the_server_refuses_the_rest` |
@@ -141,7 +143,9 @@ P is the line in `product.md`.
 | | Search box: a code, two words, something that is not there | Rows at once; “No material fits” with a way back | P7 |
 | | All actions: Check data, Confirm delivery, Bring forward, Buy, Review hold | Only rows with it, and it stands first in the row | P7 |
 | | All categories; 3, 6, 9, 12 months | The address changes, a reload keeps it. A longer period changes no month before it | P7 |
-| | A column: sort, filter, wider, hide, move; Views | After a reload widths and order stay, sorting and filter are gone, unless kept as a view | P7 |
+| | A column: sort, filter, wider, hide, move | After a reload widths and order stay, sorting and filter are gone, unless kept as a view | P7 |
+| | Views: keep this one, choose it on another computer, let it open the page, delete it | The same columns, order, filters and period, on the plan in use; a link with choices in it is not changed by it (R047) | |
+| Reports | Each report; a kept view, then Export | The figures are those of Procurement and MO Readiness (R048); the file has the rows, columns and order of the page | |
 | | Export | The file has the rows, the order and the count of the screen; the sheet `Report Notes` says of which day, plan and filter | P9 |
 | | The code of a material; arrow keys, Enter, Ctrl C | The panel; the cell is copied | P7 |
 | | − 100 % +; the button beside it | The table alone changes; it takes the whole width | P13 |
@@ -255,7 +259,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | C20, A26, A27, A44, I09 | T080, T081 | The ledger, the page and the file |
 | A47, A48, A49, I06 | T083, T084 | The judgement and the list |
 | A13, A14, C7 | T085, T086 | Pairs and deductions |
-| I05 by product, country, supplier; A40, A53 | T089 | The reports |
-| p19, kept views | T088, T090 | Two computers, one name |
+| I05 by product, country, supplier; A9, A40, A53, C5, C42, C46, p18, p20 | T089 | The reports, `test_reports.py`: `test_t089_i05_…`, `test_t089_a9_a40_…`, C5 and A53 `test_t089_c5_…` (each figure as its page has it, unrounded), C42 `test_t089_c42_…`, p18 `test_t089_p18_…`, p20 `test_t089_p20_…` |
+| p19, kept views | T088, T090 | Two computers, one name: `test_kept.py`, `test_t088_…`; the browser test `a kept report` |
 
 A look at a deduction, a change of the list and a publication at the same moment: T083 and T086 hold them against each other. By hand, before its release: the balance of one material by week added up on paper; one material left out and taken back in, with MO Readiness and Procurement before and after; one pair taken off and undone; each report opened in Excel by a person.

@@ -60,7 +60,7 @@ In R033 “to check” says who has to act next, inside (R020), and not what sta
 | R048 | A report has no figure of its own: each is read where its page reads it (C5) | To buy 46 PC on Buying and in the report | agreed, 17 December 2026 |
 | R049 | The fixed rules can be read and not changed (p21, p22) | The 25th comes from the calculation | agreed, 17 December 2026 |
 
-Piece 3 begins with three of the eight reports of page 19. On 24 December 2026, 18:52 in Riyadh, the owner took back that it ends there: the others come after piece 3 (T104). Until then what they hold stands on the pages Material Explorer, Material Plan, Shortage Analysis, MO Readiness and Procurement, with their Excel files.
+Piece 3 begins with three of the eight reports of page 19. On 24 December 2026, 18:52 in Riyadh, the owner took back that it ends there: the others come after piece 3 (T104). Until then what they hold stands on the pages Material Explorer, Material Plan, Shortage Analysis, MO Readiness and Procurement, with their Excel files. A further report is one entry in `REPORTS` of `backend/planning/reports.py`, with figures that a page already has (R048).
 
 ### Where piece 2 leaves the specification
 
@@ -167,6 +167,13 @@ flowchart TB
   excluded --> steps
   excluded --> excel
   excluded --> db
+  web --> kept["kept: the kept views of a person, page by page"]
+  kept -- "which reports there are" --> reports
+  kept --> db
+  web --> reports["reports: the reports, each one entry; no figure of their own"]
+  reports -- "the orders" --> orders
+  reports -- "the actions" --> buying
+  reports -- "the file" --> lists
   web --> hands["hands: if material changed hands: reads what is touched, writes nothing"]
   hands --> calc
   hands -- "the turn of what holds an order" --> orders
@@ -230,7 +237,7 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel files
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_kept (kept views), test_reports (the reports against their pages), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
@@ -490,7 +497,7 @@ erDiagram
   }
 ```
 
-`Pair` and `Deduction` go with their plan and are not emptied when it is worked out again. `Excluded` and `KeptView` belong to no plan.
+`Pair` and `Deduction` go with their plan and are not emptied when it is worked out again. `Excluded` and `KeptView` belong to no plan. That a person has a name only once on a page, and that one view at most opens it, is held by a lock on the row of the person while a view is written (`planning/kept.py`). What a view may hold of a page's address stands in `PAGES` there and in `frontend/src/kept.ts`; a test holds the two together.
 
 Two more tables stand by themselves: `SignInTry` (name, address, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 
@@ -509,6 +516,7 @@ Why the ties are so:
 | Order, need, receipt | The row in its file | Start, quantity, day | With its batch |
 | Part, wait, idle | The row in its batch | What a wait is about, when it is no material or no delivery | With its batch; after a deletion by the version before, at the next clean-up |
 | Note | One for each kind and order or supplier | | Never |
+| Kept view | Its name, for a person and a page (by a lock) | | When the person deletes it |
 | Event | | | Never |
 
 ## The road of an upload, and what if it stops
@@ -531,6 +539,7 @@ Why the ties are so:
 | Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file, wrote a reason or copied a message (each with what stood there before). Accounts made on the server do not stand there |
 | The same files twice | The same files for the same day as the plan in use are known by their content and refused. With a later day they are a new plan, with an earlier one they are refused as all files are (p5). A wrong day is put right by using a kept plan again whose day is not after the right one, then sending the files with the right day, and the classification with them when that plan has another one: the page says so until the next plan is published. When that plan was made from the same files for the right day, using it again is all |
 | Two people publish | A lock, the revision, and one upload at a time |
+| One person changes a kept view in two windows | The version: the second is told, and sees the views as they are now |
 | Two people write a reason to one order (piece 2) | Each writes against the version they read; the second is shown the first one's |
 | A bad file takes the place of the plan | It never becomes `ready` |
 | Another system is slow or calls twice | Not needed: Nexus speaks to no other system |
