@@ -6,7 +6,7 @@ import { isOpen, to } from "../addresses";
 import { overview, type Critical, type LateSupplier, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { useAnswer, useView } from "../hooks";
-import { Morning } from "../Morning";
+import { Morning, useMorning } from "../Morning";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
@@ -31,6 +31,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const all = !!view.get("all");
   const answer = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
   const { data, error, busy, old, again, waits } = answer;
+  const summary = useMorning(plan.revision, onStop);
 
   const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
@@ -45,7 +46,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));
     return (
       <div className="nx-scroll nx-over" aria-busy={busy} data-old={old || undefined}>
-        {isOn("morning") && <Morning revision={plan.revision} onStop={onStop} />}
+        <Morning of={summary} />
         <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof lengths(data).orders !== "number")}</p>
         <Cards of={data} />
         <div className="nx-over-first">

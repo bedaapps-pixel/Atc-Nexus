@@ -46,9 +46,9 @@ export class Replies {
     for (const { n, qty, day } of rows) {
       const f = reply.found[n]!;
       f.kept = { qty, day };
-      this.promises.push({ id: this.promises.length + 1, delivery: f.delivery, po: f.po, transfer: f.transfer, code: f.code, uom: f.uom, name: f.name, qty, day, words: f.sentences.map((s) => reply.pieces[s - 1]).join(" "), by: ANN, at: reply.kept.at, passed: day < TODAY });
+      this.promises.push({ id: this.promises.length + 1, delivery: f.delivery, uom: f.uom, qty, day, words: f.sentences.map((s) => reply.pieces[s - 1]).join(" "), by: ANN, at: reply.kept.at, passed: day < TODAY });
     }
-    return [200, { ...reply, count: rows.length }];
+    return [200, { ...reply }];
   }
 
   private of(supplier: string): Promises {

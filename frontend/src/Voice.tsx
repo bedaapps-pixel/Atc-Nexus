@@ -3,34 +3,11 @@ import { Mic, Square, Volume2, X } from "lucide-react";
 import { Button, IconButton, Segmented, useStored } from "hadi-ui";
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { usePlaceIn } from "./hooks";
 import { recognition, spoken, useListening, useVoices, voiceFor, type Listening, type Tongue } from "./voice";
 import { NOT_HEARD, VOICE } from "./words/voice";
 
 const TONGUES: { value: Tongue; label: string }[] = [{ value: "ar-EG", label: "العربية" }, { value: "en-US", label: "English" }];
-
-/** The box belongs to the library and has no place for a button of ours yet, so one is made for it before “Send”. */
-function usePlaces(): { box: HTMLElement | null; panel: HTMLElement | null; foot: HTMLElement | null } {
-  const [box, setBox] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    const panel = document.querySelector(".hd-assistant");
-    if (!panel) return;
-    let place: HTMLElement | null = null;
-    const look = () => {
-      const end = panel.querySelector(".hd-askbox-end");
-      if (!end || place?.parentElement === end) return;
-      place = document.createElement("span");
-      place.className = "nx-mic";
-      end.prepend(place);
-      setBox(place);
-    };
-    const seen = new MutationObserver(look); // the box can be drawn anew
-    seen.observe(panel, { childList: true, subtree: true });
-    queueMicrotask(look);
-    return () => { seen.disconnect(); place?.remove(); };
-  }, []);
-  const panel = box?.closest<HTMLElement>(".hd-assistant") ?? null;
-  return { box, panel, foot: box?.closest<HTMLElement>(".hd-assistant-foot") ?? null };
-}
 
 /** Behind what already stands there, as if it were typed. */
 function into(field: HTMLTextAreaElement, words: string) {
@@ -41,7 +18,10 @@ function into(field: HTMLTextAreaElement, words: string) {
 }
 
 export function Microphone() {
-  const { box, panel, foot } = usePlaces();
+  /** Before “Send”: the box has no place for a button of ours yet. */
+  const box = usePlaceIn(() => document.querySelector<HTMLElement>(".hd-assistant"), (panel) => panel.querySelector(".hd-askbox-end"), "nx-mic", true);
+  const panel = box?.closest<HTMLElement>(".hd-assistant") ?? null;
+  const foot = box?.closest<HTMLElement>(".hd-assistant-foot") ?? null;
   const [tongue, setTongue] = useStored<Tongue>("nexus.speaks", "ar-EG");
   /** The words stand in the box. The line above it goes when they are sent or taken out. */
   const [landed, setLanded] = useState(false);

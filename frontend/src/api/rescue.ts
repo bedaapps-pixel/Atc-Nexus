@@ -23,8 +23,6 @@ export interface MoveStep extends About {
   giver: {
     n: number;
     ref: string;
-    sec: string;
-    start: string | null;
     status: State;
     /** The other materials it waits for in any case. */
     waits: string[];

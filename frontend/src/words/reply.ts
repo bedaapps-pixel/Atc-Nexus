@@ -4,7 +4,6 @@ import { quantity } from "../quantity";
 import type { Tone } from "../words";
 
 type Day = (iso: string) => string;
-export const PROMISES = { one: "promise", other: "promises" };
 
 export const REPLY = {
   /** In the panel of a supplier. */
@@ -14,7 +13,6 @@ export const REPLY = {
   state: { waiting: "Being read", working: "Being read", done: "Not kept yet", failed: "Not read" },
   kept: "Kept",
 
-  page: "Supplier reply",
   back: "Back to the supplier",
   title: (supplier: string) => `A reply from ${supplier}`,
   came: (source: string, by: string) => (source ? `${source}, sent in by ${by}` : `Pasted by ${by}`),
@@ -70,10 +68,8 @@ export const REPLY = {
 };
 
 /** What the words leave open, said in the line. */
-export const DOUBT: Record<FoundLine["doubt"], string> = {
-  "": "",
+export const DOUBT = {
   day: "The day is not clear in the words. Choose it.",
-  two: "",
   quantity: "The quantity is not clear in the words. Type it.",
 };
 export const TWO = "It can be read as two days. Which one?";
@@ -98,9 +94,7 @@ export const also = ({ gets, still, earlier, later }: Effect): string => {
 export const UNREAD: Record<string, string> = {
   declined: "The AI did not want to read these words. Read them yourself.",
   long: "It is too long to be read at once. Paste only the part about the deliveries.",
-  off: "The assistant is not available just now. Everything else in Nexus works.",
   month: "The assistant has reached its limit for this month.",
-  day: "You have reached your limit for today. The assistant is back tomorrow.",
   away: "The assistant was started again meanwhile. Send the reply again.",
 };
 export const UNREAD_ELSE = "Something went wrong while it was read. Send it again.";

@@ -170,7 +170,7 @@ export interface AiAnswers {
 export interface AheadAnswers {
   /** Without a plan before, and with one. */
   morning: { first: Morning; then: Morning };
-  reply: { read: Reply; effect: Effect; kept: Reply & { count: number } };
+  reply: { read: Reply; effect: Effect; kept: Reply };
   promises: Promises;
   /** By the name of the order. */
   rescue: Record<string, Rescue>;

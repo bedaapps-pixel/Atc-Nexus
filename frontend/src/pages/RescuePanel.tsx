@@ -14,7 +14,7 @@ import { DAYS } from "../words";
 import { STATE, WHY } from "../words/orders";
 import { asTask, by, GIVE, gives, helps, IF, OTHERS, RESCUE, STEP, TASKS_GIVEN, THEN, THINGS, whom, why } from "../words/rescue";
 import { LETTERS } from "../words/tasks";
-import { Form, usePeople, Who } from "./GiveTask";
+import { Form, usePeople, WhoOf } from "./GiveTask";
 import { Both } from "./OrderHands";
 import { TeamHere } from "./TasksAbout";
 
@@ -149,7 +149,7 @@ function Ask({ s, turn, months }: { s: AskStep } & OneProps) {
   return (
     <Told s={s} turn={turn} what={s.do === "buy" ? much : <>{whom(s)}, for {much}</>} end={<To href={door.href}>{door.says}</To>}>
       <p>{why(s, format.date, (n) => format.count(n, DAYS))}</p>
-      <p className="nx-rescue-touch">{helps(s, format.count(s.others, OTHERS))}</p>
+      <p>{helps(s, format.count(s.others, OTHERS))}</p>
     </Told>
   );
 }
@@ -160,7 +160,7 @@ function Ask({ s, turn, months }: { s: AskStep } & OneProps) {
 function GiveSteps({ of: { order: o, steps }, onTold, onClose, onStop }: { of: Rescue; onTold: () => void; onClose: () => void; onStop: (e: ApiError) => void }) {
   const { format } = useHadi();
   const toast = useToast();
-  const { data: people } = usePeople(onStop);
+  const people = usePeople(onStop);
   const { busy, fault, act } = useAct(onStop);
   const [rows, setRows] = useState(() => steps.map((s) => ({ s, title: asTask(s, o.ref, format.date).slice(0, LETTERS.title), on: true, who: "", given: false })));
   const [told, setTold] = useState(false);
@@ -174,13 +174,16 @@ function GiveSteps({ of: { order: o, steps }, onTold, onClose, onStop }: { of: R
     if (busy || !open.length || open.some((r) => !r.who)) return;
     void act(
       async () => {
-        for (const [i, r] of rows.entries()) {
-          if (!r.on || r.given) continue;
-          const said = `${i} ${r.who}`;
-          const key = keys.current.get(said) ?? crypto.randomUUID();
-          keys.current.set(said, key);
-          await giveTask({ title: r.title, words: "", due: "by" in r.s ? r.s.by : null }, Number(r.who), { kind: "order", key: o.ref }, key);
-          change(i, { given: true });
+        try {
+          for (const [i, r] of rows.entries()) {
+            if (!r.on || r.given) continue;
+            const said = `${i} ${r.who}`;
+            const key = keys.current.get(said) ?? crypto.randomUUID();
+            keys.current.set(said, key);
+            await giveTask({ title: r.title, words: "", due: "by" in r.s ? r.s.by : null }, Number(r.who), { kind: "order", key: o.ref }, key);
+            change(i, { given: true });
+          }
+        } finally {
           onTold();
         }
       },
@@ -190,7 +193,7 @@ function GiveSteps({ of: { order: o, steps }, onTold, onClose, onStop }: { of: R
       },
     );
   };
-  const name = (who: string) => people?.find((p) => String(p.id) === who)?.fullName ?? "";
+  const name = (who: string) => people.data?.find((p) => String(p.id) === who)?.fullName ?? "";
   return (
     <Form title={GIVE.title} save={GIVE.save(open.length)} dirty={rows.some((r) => r.who || !r.on)} busy={busy} fault={[fault, fault && given > 0 && GIVE.part(given, given + open.length), told && !open.length && GIVE.noneTicked].filter(Boolean).join(" ")} onSave={save} onClose={onClose}>
       <p>{GIVE.means}</p>
@@ -198,7 +201,7 @@ function GiveSteps({ of: { order: o, steps }, onTold, onClose, onStop }: { of: R
         {rows.map((r, i) => (
           <li key={i}>
             <Checkbox label={r.title} checked={r.on} disabled={busy || r.given} onChange={(e) => change(i, { on: e.target.checked })} />
-            {r.given ? <span className="hd-note">{GIVE.given(name(r.who))}</span> : r.on && <Who label={GIVE.person(r.title)} hideLabel value={r.who} error={told && !r.who ? GIVE.noWho : undefined} onChange={(who) => change(i, { who })} onStop={onStop} />}
+            {r.given ? <span className="hd-note">{GIVE.given(name(r.who))}</span> : r.on && <WhoOf of={people} label={GIVE.person(r.title)} hideLabel value={r.who} error={told && !r.who ? GIVE.noWho : undefined} onChange={(who) => change(i, { who })} />}
           </li>
         ))}
       </ul>

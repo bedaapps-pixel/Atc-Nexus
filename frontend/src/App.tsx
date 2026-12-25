@@ -12,6 +12,7 @@ import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
+import { placeOf } from "./ai";
 import { OpenAsk, useAsk } from "./ask";
 import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
@@ -322,7 +323,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
-        <OpenAsk value={mayAsk ? (question) => { openAsk(true); if (question && !asking.busy) asking.send(question, { page: "data" }); } : null}>
+        <OpenAsk value={mayAsk ? (question) => { openAsk(true); if (question && !asking.busy) asking.send(question, placeOf(pathname, search).place); } : null}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>

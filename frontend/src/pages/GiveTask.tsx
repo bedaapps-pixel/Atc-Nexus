@@ -43,8 +43,21 @@ export const Form = ({ title, save, dirty, busy, fault, onSave, onClose, childre
 );
 
 /** One person out of all who can sign in. `without`: whoever has it already. */
-export function Who({ label, hideLabel, value, error, without, onChange, onStop }: { label: string; hideLabel?: boolean; value: string; error?: string; without?: number; onChange: (who: string) => void; onStop: (e: ApiError) => void }) {
-  const { data, error: fault, busy } = usePeople(onStop);
+interface WhoProps {
+  label: string;
+  hideLabel?: boolean;
+  value: string;
+  error?: string;
+  without?: number;
+  onChange: (who: string) => void;
+}
+export function Who({ onStop, ...rest }: WhoProps & { onStop: (e: ApiError) => void }) {
+  const people = usePeople(onStop);
+  return <WhoOf of={people} {...rest} />;
+}
+
+/** The same, for a form that reads the people itself. */
+export function WhoOf({ of: { data, error: fault, busy }, label, hideLabel, value, error, without, onChange }: WhoProps & { of: ReturnType<typeof usePeople> }) {
   const options = (data ?? []).filter((p) => p.id !== without).map((p) => ({ value: String(p.id), label: p.id === person() ? FORM.you(p.fullName) : [p.fullName, p.position].filter(Boolean).join(", ") }));
   return (
     <Field label={label} hideLabel={hideLabel} error={error ?? (busy ? undefined : fault?.message)}>
