@@ -2,6 +2,9 @@ import { emptyState, useStored, type TableState } from "hadi-ui";
 import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ApiError } from "./api/call";
+import { person } from "./api/session";
+import type { KeptState } from "./api/views";
+import { tableOf } from "./kept";
 
 /** Which writing of the plan the pages show (`Data.written`). When it is another one, all that they have read is read again. */
 export const Written = createContext(0);
@@ -91,47 +94,97 @@ export function useWhileSeen(run: () => void, every: number | null): void {
   }, [every]);
 }
 
-/** The view that a page is opened with (T088), until its table is drawn. `id`: which of the kept ones. */
-interface Opening {
-  /** Which table it is of. */
-  name: string;
+/** The kept view a page is set up by (T088), as this window chose it: another window may have changed it since. */
+export interface Base {
+  page: string;
+  /** Which table of the page it sets up. */
+  table: string;
   id: number;
-  table: TableState;
+  state: KeptState;
 }
-let opening: Opening | null = null;
-export const openTable = (next: Opening) => void (opening = next);
-/** The view this page is being opened with. */
-export const openedWith = () => opening?.id ?? null;
-
-/** Widths, order and hidden columns are the person's own and stay. A sort or a filter of last week would hide rows, so it ends with the page. */
-export function useTable(name: string, plan: number, before?: Pick<TableState, "sort" | "filters">): [TableState, (next: TableState) => void] {
-  const [kept, keep] = useStored<Partial<TableState>>(`table.${name}`, {});
-  const begin = (): TableState => (!before && opening?.name === name ? opening.table : { ...emptyState, ...kept, sort: before?.sort ?? [], filters: before?.filters ?? {}, page: 1 });
-  const [now, setNow] = useState(begin);
-  const [of, setOf] = useState({ plan, name });
-  if (of.name !== name) {
-    // The page shows another table, such as another report.
-    setOf({ plan, name });
-    setNow(begin);
-  } else if (of.plan !== plan) {
-    // And with the plan: a tick from the one before could hide what is new and most urgent in this one.
-    setOf({ plan, name });
-    setNow({ ...now, sort: [], filters: {}, page: 1 });
+/** What of a view belongs to a step in the history of the browser. */
+interface Step {
+  /** `null`: none is on. */
+  base?: Base | null;
+  /** How its table stood when the step was left, with what was changed and not kept. */
+  now?: { plan: number; table: TableState };
+}
+const steps = new Map<string, Step>();
+const inHistory = () => window.history.state as { key?: string; viewed?: Step & { key: string; who?: number } } | null;
+/** From this window, or after a reload from the history itself: there it stands for whoever was signed in. */
+function recall(key: string): Step | undefined {
+  const there = inHistory()?.viewed;
+  return steps.get(key) ?? (there?.key === key && there.who === person() ? there : undefined);
+}
+/** Written into the step of the browser too, unless it is another one by now. */
+function engrave(key: string): void {
+  if ((inHistory()?.key ?? "default") !== key) return;
+  try {
+    window.history.replaceState({ ...inHistory(), viewed: { ...steps.get(key), key, who: person() } }, "");
+  } catch {
+    // The browser takes no more of them for a moment: a reload then finds the page without the view.
   }
-  const settle = useEffectEvent(() => {
-    if (opening?.name !== name) return;
-    const { widths, order, hidden } = opening.table;
-    opening = null;
-    keep({ widths, order, hidden });
-  });
-  useEffect(() => settle(), [name]);
-  return [
-    now,
-    (next) => {
-      setNow(next);
-      keep({ widths: next.widths, order: next.order, hidden: next.hidden });
+}
+/** Which view is on at this step. */
+export function noteBase(key: string, base: Base | null): void {
+  if (!base && !recall(key)?.base) return;
+  write(steps, key, { ...recall(key), base });
+  engrave(key);
+}
+
+/** The view that a page is opened with, until its table is drawn. */
+let opening: Base | null = null;
+export const openTable = (next: Base) => void (opening = next);
+/** The view that is on at a step: the one the page is being opened with, or the one Back and a reload find. */
+export const baseAt = (key: string, page: string): Base | null => [opening, recall(key)?.base].find((b) => b?.page === page) ?? null;
+
+export interface Table {
+  state: TableState;
+  onState: (next: TableState) => void;
+  /** As a kept view has it; `null`: with the person's own columns again. `at`: what the view holds of the address. */
+  onView: (next: TableState | null, at?: KeptState["at"]) => void;
+  /** What stands there is that of a view from now on, or it is no more. */
+  onLent: (lent: boolean) => void;
+}
+const setUp = ({ widths, order, hidden }: TableState) => ({ widths, order, hidden });
+/**
+ * Widths, order and hidden columns are the person's own and stay. A sort or a filter of last week would hide rows, so it
+ * ends with the page. While a kept view is on (`lent`), its columns are the view's, and the person's own wait unchanged.
+ */
+export function useTable(name: string, plan: number, before?: Pick<TableState, "sort" | "filters">): Table {
+  const { key } = useLocation();
+  const [kept, keep] = useStored<Partial<TableState>>(`table.${name}`, {});
+  const own = (): TableState => ({ ...emptyState, ...kept, sort: [], filters: {}, page: 1 });
+  const begin = (left?: Pick<TableState, "sort" | "filters">) => {
+    const step = recall(key);
+    const of = [left ? null : opening, step?.base].find((b) => b?.table === name);
+    if (!of) return { plan, name, lent: false, table: { ...own(), ...left } };
+    return { plan, name, lent: true, table: of !== opening && step?.now?.plan === plan ? { ...step.now.table, page: 1 } : tableOf(of.state) };
+  };
+  const [now, setNow] = useState(() => begin(before));
+  if (now.name !== name) setNow(begin()); // the page shows another table, such as another report
+  else if (now.plan !== plan) {
+    // And with the plan: a tick from the one before could hide what is new and most urgent in this one. What a view sorts and filters by is chosen for every plan.
+    const { sort, filters } = (now.lent && recall(key)?.base?.state.table) || emptyState;
+    setNow({ ...now, plan, table: { ...now.table, sort, filters, page: 1 } });
+  }
+  useEffect(() => {
+    if (opening?.table === name) opening = null;
+  }, [name]);
+  useEffect(() => {
+    if (now.lent && now.name === name) write(steps, key, { ...recall(key), now: { plan: now.plan, table: now.table } });
+  }, [key, name, now]);
+  return {
+    state: now.table,
+    onState: (next) => {
+      setNow((n) => ({ ...n, table: next }));
+      if (!now.lent && JSON.stringify(setUp(next)) !== JSON.stringify(setUp(now.table))) keep(setUp(next));
     },
-  ];
+    onView: (next) => {
+      if (next || now.lent) setNow((n) => ({ ...n, lent: !!next, table: next ?? own() }));
+    },
+    onLent: (lent) => setNow((n) => ({ ...n, lent })),
+  };
 }
 
 type Change = Record<string, string | null>;
@@ -259,10 +312,11 @@ interface Place extends Pick<TableState, "sort" | "filters"> {
 const places = new Map<string, Place>();
 /** The same for what is no list: how far a panel was moved, and what was opened in it. */
 const left = new Map<string, Record<string, unknown>>();
-/** Whether a list was drawn at this step before: then Back finds it as it was left. */
-export const wasHere = (key: string) => places.has(key);
+/** Whether a list was drawn at this step before: then Back, or a reload, finds it as it was left. */
+export const wasHere = (key: string) => places.has(key) || !!recall(key)?.base;
 export const forgetPlaces = () => {
   places.clear();
+  steps.clear();
   left.clear();
 };
 function write<T>(to: Map<string, T>, key: string, what: T) {
@@ -271,10 +325,8 @@ function write<T>(to: Map<string, T>, key: string, what: T) {
   if (to.size > 50) to.delete(to.keys().next().value!);
 }
 
-export interface ListState {
+export interface ListState extends Table {
   name: string;
-  state: TableState;
-  onState: (next: TableState) => void;
   spot: Spot;
 }
 /**
@@ -287,15 +339,15 @@ export function useList(name: string, plan: number, of = ""): ListState {
     const place = places.get(key); // a step that is new has a key of its own
     return place?.plan === plan ? place : undefined;
   });
-  const [state, onState] = useTable(name, plan, before);
+  const table = useTable(name, plan, before && { sort: before.sort, filters: before.filters });
   const [now, setNow] = useState({ of, spot: before?.spot ?? spotAtTop() });
   if (now.of !== of) setNow({ of, spot: spotAtTop() });
   const { spot } = now;
-  const { sort, filters } = state;
+  const { sort, filters } = table.state;
   useEffect(() => {
     write(places, key, { plan, sort, filters, spot });
   }, [key, plan, sort, filters, spot]);
-  return { name, state, onState, spot };
+  return { ...table, name, spot };
 }
 /** Puts the table inside `box` where `spot` says as soon as it is in sight, and writes down where it is moved to. */
 export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
@@ -369,6 +421,12 @@ export function useBack(): void {
   const { key } = useLocation();
   const how = useNavigationType();
   const last = useRef(key);
+  // Written there at the last moment, and not with every width that is pulled: a browser refuses too many.
+  useEffect(() => {
+    const leave = () => { if (steps.get(key)?.base) engrave(key); };
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  }, [key]);
   useLayoutEffect(() => {
     const before = how === "POP" ? left.get(key) : undefined; // a step that is new has a key of its own
     // A choice on a page is the same step under another key.

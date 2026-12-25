@@ -118,7 +118,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     odoo && !all.some((r) => r.state === odoo) && `the state “${odoo}” in Odoo`,
   ];
   // On a phone the list has one column, and what a view says of the others stays as it is.
-  const kept = useKept({ page: "orders", view: keptIn(view, plan.defaultMonths), table: list, columns: phone ? null : columns, absent, onStop });
+  const kept = useKept({ page: "orders", view: keptIn(view, plan.defaultMonths), table: list, columns: phone ? null : columns, absent, first: cutoff, onStop });
 
   const sets = (name: string) => (e: { target: { value: string } }) => view.set({ [name]: e.target.value });
   const more = (

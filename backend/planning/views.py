@@ -41,6 +41,7 @@ def _me(request: HttpRequest) -> dict[str, Any]:
     return {
         "csrf": get_token(request),
         "user": {
+            "id": user.pk,  # by it a browser that several people use tells what it did for whom
             "fullName": user.shown,
             "mustChange": user.must_change,
             "mayPublish": user.may_publish,

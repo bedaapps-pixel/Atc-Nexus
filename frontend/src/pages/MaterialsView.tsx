@@ -33,7 +33,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const category = idle ? "" : get("category");
   const todo = idle ? "" : get("do");
   const list = useList("materials", plan.revision, view);
-  const [idleTable, setIdleTable] = useTable("idle", plan.revision);
+  const idleTable = useTable("idle", plan.revision);
 
   const answer = useAnswer(
     `${plan.revision} ${months} ${cut?.by} ${cut?.from}`,
@@ -66,8 +66,15 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
 
   const absent = category && data && !data.rows.some((r) => r.category === category) ? [`the category “${category}”`] : [];
   const kept = useKept({
-    page: "materials", view: { get, set }, columns, absent, onStop,
-    table: { state: idle ? idleTable : list.state, onState: (next, at) => (at.view === "idle" ? setIdleTable : list.onState)(next) },
+    page: "materials", view: { get, set }, columns, absent, first: active.cutoff, onStop,
+    table: {
+      ...(idle ? idleTable : list),
+      onView: (next, at) => {
+        const [one, other] = at?.view === "idle" ? [idleTable, list] : [list, idleTable];
+        one.onView(next);
+        other.onView(null);
+      },
+    },
   });
 
   const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label }));
@@ -128,7 +135,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             <List
               key={view}
               {...shared}
-              list={{ name: "idle", state: idleTable, onState: setIdleTable, spot: list.spot }}
+              list={{ ...idleTable, name: "idle", spot: list.spot }}
               answer={nobody}
               failed="What is in stock could not be read"
               label={`Material Explorer: ${IDLE.label}`}

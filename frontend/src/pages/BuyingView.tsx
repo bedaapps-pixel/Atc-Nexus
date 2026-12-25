@@ -125,7 +125,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     country && !data.calls.some((c) => fold(c.country) === fold(country)) && `the country “${country}”`,
     material && !data.materials.some((m) => keyOf(m) === material) && `the material “${labelOf(material)}”`,
   ];
-  const kept = useKept({ page: "procurement", view: keptIn(view, plan.defaultMonths), absent, onStop });
+  const kept = useKept({ page: "procurement", view: keptIn(view, plan.defaultMonths), absent, first: active.cutoff, onStop });
 
   const { open } = view;
   const call = open ? data?.calls.find((c) => c.key === open) : undefined;
