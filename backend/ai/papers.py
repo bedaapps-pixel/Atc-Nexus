@@ -15,7 +15,7 @@ be changed by a sentence, kept under its name, and made every morning by Nexus a
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -31,6 +31,7 @@ from .models import Paper
 from .query import UNIT, Found, Out, Query, Refused, Without, bare, in_words
 from .tables import TABLES
 from .tools import Desk, chart_of, in_time, not_drawn, unit_of
+from .unnamed import Unnamed
 
 EXCEL, PDF = "excel", "pdf"
 FILES = (EXCEL, PDF)
@@ -133,9 +134,10 @@ def content(desk: Desk, recipe: Mapping[str, Any]) -> Content:
     site = desk.site
     figures = [figure_of(desk, x) for x in recipe["figures"]]
     sections = [_section(desk, x) for x in recipe["parts"]]
-    said = lambda text: KEY.sub(lambda m: figures[int(m[1]) - 1].said, text)  # noqa: E731
+    of = Unnamed().of  # the words of a set-up are older than the list of excluded materials can be (R042)
+    said = lambda text: KEY.sub(lambda m: figures[int(m[1]) - 1].said, of(text))  # noqa: E731
     return Content(
-        title=recipe["title"],
+        title=of(recipe["title"]),
         cutoff=site.active.cutoff,
         revision=site.revision,
         at=timezone.localtime(),
@@ -146,10 +148,17 @@ def content(desk: Desk, recipe: Mapping[str, Any]) -> Content:
         headline=said(recipe["headline"]),
         below=said(recipe["below"]),
         words=said(recipe["words"]),
-        figures=[x for x in figures if x.show],
+        figures=[replace(x, label=of(x.label)) for x in figures if x.show],
         decide=decisions(desk, Query.of(recipe["decide"])) if recipe["decide"] else [],
-        sections=sections,
+        sections=[_unnamed(x, of) for x in sections],
     )
+
+
+def _unnamed(x: Section, of: Callable[[Any], Any]) -> Section:
+    """Its rows are without them already, and so is what is drawn from them."""
+    chart = x.chart and x.chart | {"title": of(x.chart["title"])}
+    columns = [replace(c, head=of(c.head)) for c in x.columns]
+    return replace(x, title=of(x.title), about=of(x.about), shown=of(x.shown), columns=columns, chart=chart)
 
 
 # ------------------------------------------------------------------ the first page
@@ -382,7 +391,7 @@ def make(site: Site, user: User, recipe: Mapping[str, Any], desk: Desk | None = 
     of = content(desk or Desk(user, site, Ledger()), recipe)
     return Paper.objects.create(
         user=user,
-        title=recipe["title"],
+        title=of.title,
         recipe=recipe,
         revision=site.revision,
         cutoff=site.active.cutoff,

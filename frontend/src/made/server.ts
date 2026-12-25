@@ -115,6 +115,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   };
   const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") ? mine : null, published: is("noplan") ? [] : [{ ...batch, summary: { ...batch.summary, materials: MATERIALS.length - excluded } }], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
+  const who = () => ({ csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null });
+
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
     work();
@@ -127,12 +129,9 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       for (const [name, value] of Object.entries(body.own as Own)) if (value === null) delete own[name]; else own[name] = value;
       return [200, { kept: Object.keys(body.own as Own).length }];
     }
-    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
-    if (path === "/api/start") {
-      const [, me] = answer("/api/me", ask, {});
-      return [200, { me, data: signedIn ? data() : null, views: signedIn ? shelf.all() : null }];
-    }
-    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
+    if (path === "/api/me") return [200, who()];
+    if (path === "/api/start") return [200, { me: who(), data: signedIn ? data() : null, views: signedIn ? shelf.all() : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, who()];
     if (path.startsWith("/api/ai")) {
       if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
       return is("reads") ? refuse("not_allowed") : (assistant.answer(path, body) ?? say(404, "missing", "There is no made-up answer for this."));

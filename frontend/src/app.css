@@ -35,6 +35,12 @@ body {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* Whole, in as many lines as it takes: where a row is as high as what stands in it. */
+.nx-whole {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .nx-actions {
   display: flex;
   flex-wrap: wrap;
@@ -699,7 +705,7 @@ body {
 }
 .nx-groups tr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--cells);
+  grid-template-columns: var(--first, minmax(0, 1fr)) var(--cells);
 }
 .nx-groups :is(th, td) {
   display: block;
@@ -757,8 +763,9 @@ body {
 .nx-groups .nx-pair > * {
   min-inline-size: 0;
 }
-.nx-groups .hd-link.nx-one {
+.nx-groups .nx-pair .hd-link {
   max-inline-size: 100%;
+  text-align: start;
 }
 .nx-groups .nx-code {
   gap: 0;
@@ -799,9 +806,6 @@ body {
   gap: 2px 14px;
   inline-size: max-content;
   max-inline-size: calc(100cqi - 2 * var(--hd-gutter) - 24px); /* clear of the fade at the far edge */
-}
-.nx-head > .nx-one {
-  max-inline-size: 260px;
 }
 /* A long name takes a line of its own, and the next line stands close under it. */
 .nx-head > .hd-link {

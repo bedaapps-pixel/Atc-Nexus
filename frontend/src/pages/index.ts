@@ -1,6 +1,6 @@
 /** Each page is loaded when it is opened, or a moment before (`fetchPage`). */
 import { createElement, lazy, useState, type ComponentType } from "react";
-import { isOpen, MOVED, pageOf } from "../addresses";
+import { isOpen, pageAt } from "../addresses";
 
 /** The page did not arrive: no connection, or this window is older than the program on the server. */
 export class NotLoaded extends Error {}
@@ -80,6 +80,6 @@ export const SettingsView = page("/settings", (file) => file.SettingsView);
 
 /** Fetches the page that an address leads to, before it is drawn. */
 export function fetchPage(pathname: string): void {
-  const to = pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname));
+  const to = pageAt(pathname);
   load(isOpen(to) && to in FILES ? (to as At) : "/materials").catch(() => undefined);
 }

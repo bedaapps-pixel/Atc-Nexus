@@ -9,9 +9,9 @@ import brotli
 import pytest
 from django.http import Http404
 from django.test import Client, RequestFactory
-from django.urls import get_resolver
 from django.utils import timezone
 
+from nexus.urls import urlpatterns
 from planning import kept, once, store
 from planning.models import Batch, KeptView, Site, User
 from planning.web import Stop
@@ -65,11 +65,7 @@ def test_d040_every_list_is_worked_out_once_and_says_what_it_reads(caplog, monke
 
 
 def test_d040_no_list_is_forgotten_here():
-    def views(patterns):
-        for p in patterns:
-            yield from views(p.url_patterns) if hasattr(p, "url_patterns") else [(str(p.pattern), p.callback)]
-
-    keep = {path for path, view in views(get_resolver().url_patterns) if hasattr(view, "beside")}
+    keep = {str(p.pattern) for p in urlpatterns if hasattr(p.callback, "beside")}
     assert keep == {"api/" + path.partition("?")[0] for path in LISTS}
 
 

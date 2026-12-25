@@ -33,6 +33,7 @@ from .papers import number
 from .query import Query, Refused, in_words, number_of, run
 from .tables import NAMELESS, TABLES
 from .tools import Desk, in_english, set_of, told_whole
+from .unnamed import LISTS
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 TITLE_MOST, MESSAGE_MOST = 90, 3000
@@ -352,7 +353,10 @@ def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
 
 def _done_before(ask: Ask, symbol: str, put: Mapping[str, Any]) -> dict[str, Any] | None:
     """What became of the very same proposal under another answer of this conversation. One that was laid aside there
-    can still be wanted here; and an equal one that was laid down anew is another one (`laid`)."""
+    can still be wanted here; and an equal one that was laid down anew is another one (`laid`). The list of excluded
+    materials can have been changed back since: there the version that the proposal was made for says it."""
+    if put["act"] in LISTS:
+        return None
     others = Ask.objects.filter(talk=ask.talk_id, did__has_key=symbol).exclude(pk=ask.pk)
     for did, places in others.values_list("did", "answer__places"):
         if (places or {}).get(symbol) == put and not did[symbol].get("no"):

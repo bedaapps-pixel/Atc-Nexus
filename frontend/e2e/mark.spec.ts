@@ -15,10 +15,12 @@ test("the mark in the menu lives all the time, and stronger under the pointer", 
 });
 test("what stands over the opening goes by itself and is never in the way", async ({ page }) => {
   await page.goto("/overview");
-  // From the moment the menu is there, and not from the first byte: a slow machine needs longer than that to begin.
   const link = page.getByRole("link", { name: "Explorer" });
   await link.waitFor();
-  await link.click({ timeout: 900 });
+  // What a pointer finds at that place is the link itself, from the moment the menu is there: how long a slow machine
+  // needs for the page behind it says nothing about the curtain.
+  expect(await link.evaluate((a) => { const at = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)); })).toBe(true);
+  await link.click();
   await expect(page.locator(".nx-curtain")).toBeHidden({ timeout: 3000 });
 });
 

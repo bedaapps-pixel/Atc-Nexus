@@ -53,16 +53,22 @@ export function ColumnsButton<H extends Head>({ state, onState, heads, stays }: 
   );
 }
 
-/** At the end of a head, as in `DataTable`: pulled, moved by the arrow keys, and pressed twice for the first width. `size`: how large the table is drawn. */
-export function Pull({ state, onState, head, size }: Pick<SetUp<Head>, "state" | "onState"> & { head: Head; size: number }) {
+/**
+ * At the end of a head, as in `DataTable`: pulled, moved by the arrow keys, and pressed twice for the first width.
+ * `size`: how large the table is drawn. A `width` of 0 is of a column that takes what the others leave: it is pulled
+ * from as wide as it stands there.
+ */
+export function Pull({ state, onState, head, size, least = LEAST }: Pick<SetUp<Head>, "state" | "onState"> & { head: Head; size: number; least?: number }) {
   const wider = use(Wider); // it is kept for the letters of the beginning, as in every table
-  const set = (width: number) => onState({ ...state, widths: { ...state.widths, [head.id]: Math.max(LEAST, Math.round(width)) } });
+  const set = (width: number) => onState({ ...state, widths: { ...state.widths, [head.id]: Math.max(least, Math.round(width)) } });
+  const standing = (el: HTMLElement) => head.width || el.parentElement!.getBoundingClientRect().width / size / wider;
   const pull = (e: PointerEvent<HTMLElement>) => {
     if (e.button) return;
     e.preventDefault();
+    const was = standing(e.currentTarget);
     const [el, from, turn] = [e.currentTarget, e.clientX, getComputedStyle(e.currentTarget).direction === "rtl" ? -1 : 1];
     el.setPointerCapture(e.pointerId);
-    const move = (m: globalThis.PointerEvent) => set(head.width + ((m.clientX - from) * turn) / size / wider);
+    const move = (m: globalThis.PointerEvent) => set(was + ((m.clientX - from) * turn) / size / wider);
     const end = () => {
       el.removeEventListener("pointermove", move);
       for (const over of ["pointerup", "pointercancel", "lostpointercapture"]) el.removeEventListener(over, end);
@@ -75,8 +81,8 @@ export function Pull({ state, onState, head, size }: Pick<SetUp<Head>, "state" |
     const by = { ArrowRight: 16 * turn, ArrowLeft: -16 * turn }[e.key];
     if (!by) return;
     e.preventDefault();
-    set(head.width + by);
+    set(standing(e.currentTarget) + by);
   };
   const usual = () => onState({ ...state, widths: Object.fromEntries(Object.entries(state.widths).filter(([id]) => id !== head.id)) });
-  return <span className="hd-grip" role="separator" aria-orientation="vertical" aria-label={COLUMNS_OF.width(head.header)} aria-valuenow={head.width} aria-valuemin={LEAST} tabIndex={0} onPointerDown={pull} onDoubleClick={usual} onKeyDown={press} />;
+  return <span className="hd-grip" role="separator" aria-orientation="vertical" aria-label={COLUMNS_OF.width(head.header)} aria-valuenow={head.width || least} aria-valuemin={least} tabIndex={0} onPointerDown={pull} onDoubleClick={usual} onKeyDown={press} />;
 }

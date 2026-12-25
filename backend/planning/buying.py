@@ -367,7 +367,7 @@ def counts(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
 
 
 @call("GET", right="read")
-@once("notes", "names", "twice")
+@once("notes", "names")
 def buying(request):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)

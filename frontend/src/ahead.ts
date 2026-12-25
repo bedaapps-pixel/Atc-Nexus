@@ -4,6 +4,7 @@
  * page asks again and says it itself.
  */
 import { useEffect, useEffectEvent } from "react";
+import { pageAt } from "./addresses";
 import { board } from "./api/board";
 import { buying } from "./api/buying";
 import type { Data } from "./api/data";
@@ -32,7 +33,7 @@ const OTHERS = ["months", "from", "by", "material", "kept"];
 export function ahead(href: string, plan?: Plan): Promise<unknown> {
   const { pathname, searchParams } = new URL(href, location.origin);
   fetchPage(pathname);
-  const page = pathname === "/" ? "/overview" : pathname;
+  const page = pageAt(pathname);
   const list = LISTS[page];
   if (!list || !plan?.published.some((p) => p.inUse) || OTHERS.some((name) => searchParams.has(name))) return Promise.resolve();
   // A view of the person's own may open the page with other months.
@@ -76,7 +77,6 @@ export function useAhead(plan: Plan | null, pages: string[]): void {
 
   const revision = plan?.revision;
   const others = useEffectEvent(async (gone: () => boolean) => {
-    for (const page of pages) fetchPage(page);
     for (const page of pages) {
       if (gone() || !fast() || document.visibilityState !== "visible") return;
       await ahead(page, plan!);

@@ -16,6 +16,9 @@ export const NAMES = {
   size: "size",
 };
 
+/** Kept by an earlier version and asked for by the library still: at a desk the menu is always narrow (the owner's wish), also for whoever left it wide. */
+const GONE = new Set(["menu.narrow"]);
+
 /** How large the letters are, and how much room stands around them (size.css). */
 export interface Size {
   text: "normal" | "large" | "larger";
@@ -89,7 +92,7 @@ export function storeOf(first: Own, before: Own = {}, keep: (said: Own) => Promi
   /** The page goes away, so this cannot wait for its turn. */
   const leave = () => void post();
   return {
-    read: (name) => (kept.has(name) ? kept.get(name) : inBrowser(name)),
+    read: (name) => (GONE.has(name) ? undefined : kept.has(name) ? kept.get(name) : inBrowser(name)),
     write: (name, value) => {
       kept.set(name, value);
       waiting.add(name);

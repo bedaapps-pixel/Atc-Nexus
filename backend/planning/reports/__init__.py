@@ -44,7 +44,7 @@ SAME = "Every figure is the one of the page {}, on the same plan and the same mo
 
 
 @call("GET")
-@once("notes", "names", "twice")
+@once("notes", "names")
 def listed(request: HttpRequest) -> dict[str, Any]:
     """Every report with the number of its rows in these months, and with its ready-made views."""
     site = with_steps(request.GET.get("revision"))

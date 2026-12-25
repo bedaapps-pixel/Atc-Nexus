@@ -33,6 +33,9 @@ export const noteViews = (page: string, views: KeptView[]) => {
   known.set(page, views);
   return views;
 };
+export const noteAll = (all: Record<string, KeptView[]>) => {
+  for (const [page, views] of Object.entries(all)) noteViews(page, views);
+};
 /** Of every report at once: the views of whoever is signed in, and when they took its file last. */
 export interface OfReports {
   /** By the page of the report, such as `report-late`. */
@@ -41,7 +44,7 @@ export interface OfReports {
 }
 export async function ofReports(): Promise<OfReports> {
   const all = await get<OfReports>("/api/views/reports");
-  for (const [page, views] of Object.entries(all.views)) noteViews(page, views);
+  noteAll(all.views);
   return all;
 }
 const change = async (page: string, url: string, body: object) => noteViews(page, (await read<Views>(await send(url, body))).views);

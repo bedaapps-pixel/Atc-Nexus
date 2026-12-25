@@ -20,10 +20,12 @@ from types import SimpleNamespace
 from typing import Any
 
 import brotli
+from django.apps import apps
 from django.db import connection
-from django.db.models import Count, Max, Sum
-from django.http import HttpRequest, HttpResponse, HttpResponseNotModified, JsonResponse
+from django.db.models import Count, Sum
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils import timezone
+from django.utils.cache import get_conditional_response
 
 from .models import BATCH_TABLES, Batch, Deduction, Event, Note, Pair, Site, User
 
@@ -65,16 +67,13 @@ BESIDE: dict[str, Beside] = {
             ),
         ),
     ),
+    # Whichever line says that another plan was in use, `Site.revision` grew with it.
     "plans": (
         _tables(Event),
-        lambda _: (
-            Event.objects.filter(what__in=("published", "used_again")).aggregate(last=Max("pk"))["last"],
-            tuple(Batch.objects.filter(state=Batch.State.PUBLISHED).order_by("pk").values_list("pk", "written")),
-        ),
+        lambda _: tuple(Batch.objects.filter(state=Batch.State.PUBLISHED).order_by("pk").values_list("pk", "written")),
     ),
 }
 OF_PLAN = _tables(Site, Batch, *BATCH_TABLES)
-_NAMED = re.compile(r"\b(?:planning|team|ai|django|auth)_[a-z]+\b")
 
 
 class Answer:
@@ -89,6 +88,7 @@ class Answer:
 
 _kept: OrderedDict[str, Answer] = OrderedDict()
 _places = Lock()
+_turns = [Lock() for _ in range(64)]  # one for each answer, near enough
 
 
 def forget() -> None:
@@ -112,13 +112,14 @@ def _keep(key: str, answer: Answer) -> None:
 
 
 class _Reads:
-    """Which tables were asked while an answer was worked out."""
+    """Every word that was said to the database while an answer was worked out: the names of the tables are among
+    them."""
 
     def __init__(self) -> None:
         self.tables: set[str] = set()
 
     def __call__(self, execute, sql, params, many, context):
-        self.tables.update(_NAMED.findall(str(sql)))
+        self.tables.update(re.findall(r"\w+", str(sql)))
         return execute(sql, params, many, context)
 
 
@@ -129,6 +130,18 @@ def once(*beside: str):
     allowed = OF_PLAN.union(*(BESIDE[name][0] for name in beside))
 
     def wrap(view: Callable[..., Any]):
+        def work(key: str, request: HttpRequest, *args: Any, **kwargs: Any) -> Answer:
+            reads = _Reads()
+            with connection.execute_wrapper(reads):
+                said = view(SimpleNamespace(GET=request.GET), *args, **kwargs)
+            answer = Answer(JsonResponse(said, safe=False).content)
+            every = _tables(*apps.get_models(include_auto_created=True))
+            if other := (reads.tables & every) - allowed:
+                log.error("%s reads %s and does not say so: not kept", view.__name__, ", ".join(sorted(other)))
+            else:
+                _keep(key, answer)
+            return answer
+
         @functools.wraps(view)
         def inner(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
             site = Site.objects.select_related("active").get(pk=1)
@@ -141,14 +154,9 @@ def once(*beside: str):
             key = hashlib.sha256(repr(of).encode()).hexdigest()  # the names of all accounts are in it, so it is short
             found = _find(key)
             if found is None:
-                reads = _Reads()
-                with connection.execute_wrapper(reads):
-                    whole = JsonResponse(view(SimpleNamespace(GET=request.GET), *args, **kwargs), safe=False).content
-                found = Answer(whole)
-                if other := reads.tables - allowed:
-                    log.error("%s reads %s and does not say so: not kept", view.__name__, ", ".join(sorted(other)))
-                else:
-                    _keep(key, found)
+                # After a new plan all windows ask at once. The first one works it out, and the others wait for it.
+                with _turns[int(key[:8], 16) % len(_turns)]:
+                    found = _find(key) or work(key, request, *args, **kwargs)
             return _handed(request, found)
 
         inner.beside = beside
@@ -160,17 +168,14 @@ def once(*beside: str):
 def _handed(request: HttpRequest, answer: Answer) -> HttpResponse:
     """Whoever has this very answer already hears that it still holds. Whoever does not read brotli gets it whole, and
     the middleware makes it small as every other."""
-    marks = [m.strip().removeprefix("W/") for m in request.headers.get("If-None-Match", "").split(",")]
-    if answer.mark in marks:
-        response = HttpResponseNotModified()
-    elif _reads_brotli(request.headers.get("Accept-Encoding", "")):
+    if _reads_brotli(request.headers.get("Accept-Encoding", "")):
         response = HttpResponse(answer.small, content_type="application/json")
         response["Content-Encoding"] = "br"
         response["Vary"] = "Accept-Encoding"
     else:
         response = HttpResponse(brotli.decompress(answer.small), content_type="application/json")
     response["ETag"] = answer.mark
-    return response
+    return get_conditional_response(request, etag=answer.mark, response=response)
 
 
 def _reads_brotli(said: str) -> bool:
