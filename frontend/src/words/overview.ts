@@ -31,12 +31,12 @@ export const BAND = {
   plans: (n: number) => `The last ${n} plans`,
   trend: (says: string[]) => `Ready Now in the last ${says.length} plans: ${says.join(", ")}`,
 };
-export const OF_SHORT = (one: boolean) => `${one ? "order lacks" : "orders lack"} something that is not ordered`;
+// Many materials have a delivery that comes, only a smaller one: never say of an order or a material that nothing is ordered.
+export const OF_SHORT = (one: boolean) => `${one ? "order needs" : "orders need"} more than stock and open deliveries cover`;
 export const OF_MATERIALS: Record<Exclude<Action, "verify">, { one: string; other: string }> = {
   expedite: { one: "material comes after a Start", other: "materials come after a Start" },
   late: { one: "material is past its delivery day", other: "materials are past their delivery day" },
   hold: { one: "material has stock on hold that may help", other: "materials have stock on hold that may help" },
-  // Many of them have a delivery that comes, only a smaller one: never say that nothing is ordered.
   purchase: { one: "material needs more than stock and open deliveries cover", other: "materials need more than stock and open deliveries cover" },
 };
 /** Every late delivery is asked about, and how many of them orders need is said beside it (R027). */

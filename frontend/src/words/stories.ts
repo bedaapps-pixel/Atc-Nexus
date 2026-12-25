@@ -82,7 +82,7 @@ export const ORDERS_STORY = {
   },
   now: {
     title: {
-      short: (says, n) => `${says} ${s(n, "lacks", "lack")} something nobody has ordered`,
+      short: (says, n) => `${says} ${s(n, "needs", "need")} more than stock and open deliveries cover`,
       late: (says, n) => `${says} ${s(n, "gets its", "get their")} material after the start`,
       confirm: (says, n) => `${says} ${s(n, "waits", "wait")} for a day nobody has given`,
       fix: (says, n) => `${says} ${s(n, "waits", "wait")} for the files to be put right`,

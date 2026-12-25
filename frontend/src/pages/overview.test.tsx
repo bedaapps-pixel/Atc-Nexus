@@ -16,7 +16,8 @@ import { partsOf } from "../several";
 import { choicesOf, choose } from "../test-choose";
 import { Stockroom } from "../made/stock";
 import { UNCONFIRMED } from "../words/orders";
-import { OF_MATERIALS } from "../words/overview";
+import { OF_MATERIALS, OF_SHORT } from "../words/overview";
+import { ORDERS_STORY } from "../words/stories";
 
 const asked: { url: string; body?: string }[] = [];
 /** `instead`: other answers for some addresses, by how they begin. None: it fails. */
@@ -391,7 +392,7 @@ describe("what the page says", () => {
     await flow();
     const said = (await cards()).map((c) => [...c.querySelectorAll("title")].reduce((says, t) => says.replace(t.textContent, ""), c.textContent!).replace(/\d[\d,]*/g, "#"));
     expect(said).toEqual([
-      "Ready Now# Ready Now of # orders# more than in the plan of # Dec #The last # plans", "Uncovered Shortage# Uncovered Shortageorders lack something that is not ordered",
+      "Ready Now# Ready Now of # orders# more than in the plan of # Dec #The last # plans", "Uncovered Shortage# Uncovered Shortageorders need more than stock and open deliveries cover",
       "Purchase required# Purchase requiredmaterials need more than stock and open deliveries cover", "Late delivery# Late deliverymaterials are past their delivery day, orders need # of them, and of # it is not known",
       "Expedite delivery# Expedite deliverymaterials come after a Start", "QC hold review# QC hold reviewmaterials have stock on hold that may help",
     ]);
@@ -403,7 +404,9 @@ describe("what the page says", () => {
     open("/overview");
     await flow();
     expect((await cards())[2]!.textContent).toMatch(/need more than stock and open deliveries cover/);
-    for (const { one, other } of Object.values(OF_MATERIALS)) expect(`${one} ${other}`).not.toMatch(/no open delivery|not ordered/);
+    const { now, decide } = ORDERS_STORY;
+    const said = [...Object.values(OF_MATERIALS).flatMap(Object.values<string>), OF_SHORT(true), OF_SHORT(false), now.title.short("2", 2), now.why.short, decide.short.why];
+    for (const words of said) expect(words).not.toMatch(/no open delivery|not ordered|nobody has ordered|nor ordered/);
   });
   it("has no trend where only one plan is kept, nor for a range that begins later", async () => {
     serve([], { "/api/overview/board?": { ...boardOf(plant, 6, 0, 7), plans: [{ cutoff: "2026-12-20", ready: { "": 1 } }] } });
