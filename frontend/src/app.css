@@ -1167,6 +1167,12 @@ a.nx-band-n:hover strong {
   fill: var(--hd-surface);
   pointer-events: auto;
 }
+.nx-over-box > .nx-where {
+  padding-inline: 16px;
+}
+.nx-hz-note {
+  padding-inline: 16px;
+}
 .nx-hz.hd-scroll {
   min-block-size: 480px;
   overflow: auto;
@@ -2810,14 +2816,17 @@ a.nx-over-bar:hover {
   opacity: 0.55;
   transition: opacity 0.15s 0.15s;
 }
-[data-time] > svg[data-turned] {
+[data-time] > svg[data-turned],
+[data-time] > svg > g[data-turned] {
   transform-origin: var(--from, 50%) 50%;
   animation: nx-into 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-[data-time] > svg[data-turned="out"] {
+[data-time] > svg[data-turned="out"],
+[data-time] > svg > g[data-turned="out"] {
   animation-name: nx-out;
 }
-[data-time] > svg[data-turned="aside"] {
+[data-time] > svg[data-turned="aside"],
+[data-time] > svg > g[data-turned="aside"] {
   animation-name: nx-aside;
 }
 @keyframes nx-into {
@@ -2839,7 +2848,8 @@ a.nx-over-bar:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-time] > svg,
-  [data-time] > svg[data-turned] {
+  [data-time] > svg[data-turned],
+  [data-time] > svg > g[data-turned] {
     transition: none;
     animation: none;
   }
