@@ -32,5 +32,26 @@ written on 24 December 2026; to be read by someone who did not write it
 None to the owner. Whether the server has the room is looked up, read only, when the task begins.
 
 ## Built
+`backend/planning/reports/requirements.py` on the frame of T110, which learned a long report (`Report.long`): its rows are asked for in parts of 200, and search, filters, sort, headings and counts are the server's. Nothing is stored again: the order of the rows and their number come from one question to the database, the names and words from the plan.
+
+The size of the file, measured first on a made-up plan of 113,000 lines with 21 columns:
+
+| Way | Time | Memory at its peak | In `/tmp` |
+|---|---|---|---|
+| As the other files, in memory | 14.5 s | 662 MB | nothing |
+| Row by row with the library that writes our files | 14.7 s | 88 MB | 215 MB |
+| Chosen: that library writes the empty book, and Nexus puts the rows into it one by one while it is packed (`long_workbook`) | 8.0 s | 102 MB, of a process that has 60 by itself | nothing |
+
+So **`compose.yaml` stays as it is**: the application keeps 768 MB and `/tmp` 200 MB. On the running Nexus both its processes together stood at 315 MB at the most. The file came in 7.8 s with 10.9 MB; Material Explorer meanwhile answered mostly in 0.1 s, once in 1.1 s. One such file is written at a time: a second is asked to wait half a minute (a lock of the database that ends with the answer). The first 200 rows come in about half a second, on the page in 1.4 s with everything that opens around them.
+
+Chosen, or other than the task says:
+- An order without a Start stands in no month, so its lines are not in the report. How many such orders there are stands under the list and in the notes.
+- Gap at Start is not known where the Start was before the day of the files.
+- A row opens in place on where its quantity comes from: stock, each delivery with its PO, supplier, day, transfer and row, and what nothing covers. The order itself is one press on its number.
+- The columns that are shown take 1,334 px with the button that opens a row. Product, Sales line, Product group and Category are hidden until chosen.
+- On paper stands the part that is on the screen, and the head of the sheet says which: “rows 201 to 400 of …”.
+- An answer of a report now has each text once (`texts`) and its cells say which: Projection for twelve months fell from 6.3 to 3.6 MB, and from 0.8 to 0.45 s.
+
+Run: `backend/tests/test_report_requirements.py`, 14 tests with each line of “Done when”, the last ones at the size of the plant (the first part under 2 s, the file under 30 s); on a running Nexus the page against the file, `e2e/xlsx.spec.ts`. LibreOffice opened the file with its three sheets. Not run: desktop Excel, by a person; and nothing was measured on the owner's server.
 
 ## Review
