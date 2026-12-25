@@ -98,6 +98,9 @@ ADDRESSES = {
     ("GET", "/api/people/7/photo"): (SIGNED_IN, "read"),
     ("GET", "/api/activity"): (PUBLISHES, "activity"),
     ("POST", "/api/activity.xlsx"): (PUBLISHES, "activity"),
+    ("GET", "/api/faults"): (PUBLISHES, "activity"),
+    ("POST", "/api/faults"): (SIGNED_IN, "read"),
+    ("POST", "/api/faults/9999/seen"): (PUBLISHES, "activity"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
 }

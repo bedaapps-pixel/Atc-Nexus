@@ -16,6 +16,7 @@ from engine import workbooks
 from engine.allocate import plan
 from engine.model import Off, Plan
 from engine.workbooks import REFERENCE, Refused, Upload, read_batch
+from team import faults
 
 from . import bulk, deductions, steps, store
 from .models import BATCH_TABLES, STEP_TABLES, Batch, Event, Order, SignInTry, Site, SourceFile
@@ -58,10 +59,12 @@ def work_out(batch: Batch) -> None:
     except Refused as e:
         _end(batch, Batch.State.REFUSED, e.problems)
         _not_taken(batch, "files", problems=len(e.problems))
-    except Exception:
+    except Exception as e:
         log.exception("batch %s could not be worked out", batch.pk)
-        _end(batch, Batch.State.FAILED, ["Nexus could not work these files out. The plan in use was not touched."])
-        _not_taken(batch, "fault")
+        n = faults.caught(e, "worker")
+        words = "Nexus could not work these files out. The plan in use was not touched."
+        _end(batch, Batch.State.FAILED, [faults.told(words, n)])
+        _not_taken(batch, "fault", **({"fault": faults.number(n)} if n else {}))
     else:
         if written:
             bulk.count(BATCH_TABLES)
@@ -243,8 +246,9 @@ def _fill_steps() -> tuple[type[Model], ...] | None:
         raise  # the database may be away for a moment: the next round tries again
     except Refused as e:
         return _cannot(batch, " ".join(e.problems))
-    except Exception:
+    except Exception as e:
         log.exception("the steps of plan %s", batch.pk)
+        faults.caught(e, "worker")
         return _cannot(batch, "the calculation stopped")
 
 
@@ -326,3 +330,4 @@ def clean_up() -> None:
     steps.sweep()
     SignInTry.objects.filter(at__lt=now - timedelta(days=1)).delete()
     SessionStore.clear_expired()
+    faults.clean_up()

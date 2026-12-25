@@ -6,11 +6,12 @@ import time
 from pathlib import Path
 
 from django.core.management.base import BaseCommand
-from django.db import DatabaseError, close_old_connections
+from django.db import DatabaseError, InterfaceError, OperationalError, close_old_connections
 from django.utils import timezone
 
 from planning import jobs
 from planning.models import Site
+from team import faults
 
 log = logging.getLogger("nexus.work")
 SAY_SO_EVERY, CLEAN_EVERY = 30, 300
@@ -43,12 +44,17 @@ class Worker:
                 self.cleaned = now
             if now > self.fill_from and jobs.fill_steps():  # when nobody waits for anything else
                 return
-        except DatabaseError:
+        except DatabaseError as e:
             log.warning("the database did not answer as it should, trying again", exc_info=True)
             self.lost = True
             self.fill_from = now + CLEAN_EVERY  # it is tried three times: not all of them in the same bad moment
             close_old_connections()
+            if not isinstance(e, (OperationalError, InterfaceError)):  # it is there: then the fault is ours
+                faults.caught(e, "worker")
             time.sleep(4)
+        except Exception as e:
+            faults.caught(e, "worker")
+            raise  # the container starts it again
         time.sleep(1)
 
 

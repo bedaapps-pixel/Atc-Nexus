@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS
+from team import faults
 from team.acts import ACTS
 from team.acts import known as an_act
 from team.rights import REFUSED, known, may
@@ -118,10 +119,12 @@ def call(
                 _not_done(request, inner.act, e.body["code"], kwargs)
             except (SuspiciousOperation, MultiPartParserError, RecursionError):  # too many files, too deep, no form
                 response = JsonResponse({"code": "bad_request", "message": UNREADABLE}, status=400)
-            except Exception:
+            except Exception as e:
                 log.exception("%s %s", request.method, request.path)
-                response = JsonResponse({"code": "fault", "message": "Nexus could not do that. Try again."}, status=500)
-                _not_done(request, inner.act, "fault", kwargs)
+                n = faults.caught(e, request.resolver_match.route if request.resolver_match else "?")
+                words = faults.told("Nexus could not do that. Try again.", n)
+                response = JsonResponse({"code": "fault", "message": words}, status=500)
+                _not_done(request, inner.act, "fault", kwargs, **({"fault": faults.number(n)} if n else {}))
             finally:
                 for handler in request.upload_handlers:  # what came of a file that was cut off would stay in /tmp
                     handler.upload_interrupted()
@@ -271,7 +274,7 @@ def speaks_of(request: HttpRequest, target: str = "", *, ref: Any = "", what: st
     request.spoken = {"target": target, "ref": ref} | ({"what": what} if what else {})
 
 
-def not_done(who: str, what: str, why: str, target: str = "", *, ref: Any = "") -> None:
+def not_done(who: str, what: str, why: str, target: str = "", *, ref: Any = "", **more: Any) -> None:
     """What was refused stands in the activity too (R062): `why` is the code of the refusal and never its words. The
     last line of an hour that has too many says that more are not written. Whatever happens here, the person gets their
     answer."""
@@ -281,16 +284,16 @@ def not_done(who: str, what: str, why: str, target: str = "", *, ref: Any = "") 
             there = Event.objects.filter(at__gt=since, who=who, what=what, result=Event.Result.REFUSED).count()
             if there < REFUSED_MOST:
                 last = {"last": True} if there == REFUSED_MOST - 1 else {}
-                note(who, what, target, ref=ref, result=Event.Result.REFUSED, why=why, **last)
+                note(who, what, target, ref=ref, result=Event.Result.REFUSED, why=why, **last, **more)
     except Exception:
         log.exception("a refusal could not be written down")
 
 
-def _not_done(request: HttpRequest, act: str, why: str, at: dict[str, Any]) -> None:
+def _not_done(request: HttpRequest, act: str, why: str, at: dict[str, Any], **more: Any) -> None:
     """Of an address that stands for an act; and of every other one, when somebody asked for what they may not do."""
     if (act or why == "not_allowed") and request.user.is_authenticated:
         said = {"what": act or "asked", "target": request.path.removeprefix("/api/"), "ref": at.get("pk", "")}
-        not_done(request.user.username, why=why, **said | getattr(request, "spoken", {}))
+        not_done(request.user.username, why=why, **said | getattr(request, "spoken", {}) | more)
 
 
 def same_plan(site: Site, revision: Any) -> None:

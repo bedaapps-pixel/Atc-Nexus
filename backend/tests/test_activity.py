@@ -19,6 +19,7 @@ from planning import jobs
 from planning.models import Batch, Event, Site, User
 from planning.web import call, note
 from team.acts import ACTS, KINDS, WHY
+from team.models import Fault
 from team.rights import RIGHT_WORDS, RIGHTS
 from tests.make import fixture, order_row
 from tests.test_accounts import as_is, chief, made, refused, sign_in
@@ -149,8 +150,9 @@ def test_t120_files_that_nexus_could_not_work_out_are_a_line_too(monkeypatch):
     send(c)
     Batch.objects.filter(state="waiting").update(state="working", tries=2)
     jobs.take_up_again()
-    whys = [x[3] for x in told(c, kind="plan") if x[3] != "done"]
-    assert whys == ["refused: Nexus failed", "refused: the calculation stopped twice"]
+    failed, stopped = (x[3] for x in told(c, kind="plan") if x[3] != "done")
+    assert re.fullmatch(r"refused: Nexus failed \(E-\d+\)", failed)
+    assert stopped == "refused: the calculation stopped twice"
     assert Batch.objects.get().state == "failed"
 
 
@@ -197,7 +199,8 @@ def test_t120_a_fault_in_the_middle_leaves_a_line_that_says_so(monkeypatch):
     monkeypatch.setattr("planning.excluded.the_list", fails)
     r = post(c, "/api/excluded", codes=[{"code": "RM-01", "uom": "x"}], why="W", version=9)
     assert r.status_code == 500
-    assert told(c, kind="materials") == [("Pat", "Excluded materials", "RM-01", "refused: Nexus failed")]
+    number = f"E-{Fault.objects.get().pk}"  # by it the line and the fault find each other
+    assert told(c, kind="materials") == [("Pat", "Excluded materials", "RM-01", f"refused: Nexus failed ({number})")]
     assert "password" not in json.dumps([*Event.objects.values("detail")])
 
 

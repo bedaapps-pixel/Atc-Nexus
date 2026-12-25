@@ -97,6 +97,7 @@ def why_of(e: Event) -> str:
         said = f"{n} {'thing' if n == 1 else 'things'} to put right in the files"
     else:
         said = WHY.get(e.detail.get("why", ""), "it was not possible")
+        said += f" ({e.detail['fault']})" if e.detail.get("fault") else ""
     return f"{said}, and more within that hour" if e.detail.get("last") else said
 
 
