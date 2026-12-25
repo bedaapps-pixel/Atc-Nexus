@@ -9,7 +9,7 @@ import { overview, type Critical, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { chosen as ordersOf, groupOf, groupsOf, nameOf, PARTS, readyOver, type Part } from "../board";
-import { dims, useAnswer, useLoad, useView, useWhileSeen } from "../hooks";
+import { dims, useAnswer, useLoad, useView, useWhileSeen, useWindow } from "../hooks";
 import { Morning, useMorning } from "../Morning";
 import { Excel, outside, Taken, To, Top, useExcel, Waits, Way, type PageProps } from "../parts";
 import { arrived } from ".";
@@ -43,7 +43,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const go = useNavigate();
   const { format } = useHadi();
   const excel = useExcel(onStop);
-  const small = useMedia("(max-width: 900px)");
+  const small = useWindow("(max-width: 900px)");
   const own = !!view.get("from");
   // Without a first month of its own only the three periods of the page. A link with another number opens the usual one.
   const months: Months = own ? monthsIn(view.get, plan.defaultMonths) : (SPANS.find((m) => m === countOf(view.get("months"))) ?? plan.defaultMonths);

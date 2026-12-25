@@ -1,4 +1,4 @@
-import { emptyState, useStored, type Column, type TableState } from "hadi-ui";
+import { emptyState, useMedia, useStored, type Column, type TableState } from "hadi-ui";
 import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
@@ -788,6 +788,18 @@ export function typeIn(box: HTMLTextAreaElement | null, words: string) {
 export function useFew<T>(rows: T[], most: number): { some: T[]; left: number; more: () => void } {
   const [every, setEvery] = useState(false);
   return { some: every ? rows : rows.slice(0, most), left: every ? 0 : Math.max(0, rows.length - most), more: () => setEvery(true) };
+}
+
+/**
+ * What a width of the window decides about the page. A browser measures the sheet as if it stood upright before it turns
+ * it, and counts the sheets by what stands there then: so while it is printed, that stays which the screen showed.
+ */
+export function useWindow(query: string): boolean {
+  const now = useMedia(query);
+  const paper = usePaper();
+  const [screen, setScreen] = useState(now);
+  if (!paper && screen !== now) setScreen(now);
+  return paper ? screen : now;
 }
 
 /** Whether it is being printed: what is drawn for paper alone is there before the sheet is laid out. */

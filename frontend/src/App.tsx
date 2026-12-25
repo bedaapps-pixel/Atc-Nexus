@@ -13,7 +13,7 @@ import { readPlans, whoIsThere } from "./api/start";
 import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
-import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, useWhileSeen, Wider, Written, type Begins } from "./hooks";
+import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, usePaper, useWhileSeen, Wider, Written, type Begins } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { OpenAsk, useAsk } from "./ask";
 import { Account, Bell, Initials } from "./Bell";
@@ -67,6 +67,9 @@ const AskPanel = lazy(() => arrived(import("./AskPanel")).then((m) => ({ default
 const Player = lazy(() => import("./run/Player").then((m): PlayerHere => ({ default: m.Player }), (): PlayerHere => ({ default: () => null })));
 type PlayerHere = { default: ComponentType<PlayerProps> };
 
+/** The columns grow with the letters of the person, and paper has the letters Nexus begins with (size.css). */
+const Widths = ({ by, children }: { by: number; children: ReactNode }) => <Wider value={usePaper() ? 1 : by}>{children}</Wider>;
+
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
   /** What the person set, once it is known who is there. The same one until somebody else signs in: it holds what is not sent yet. */
@@ -92,9 +95,9 @@ export function App() {
     <HadiProvider fullPage locale="en-GB" density={size.room} theme={theme} look={look} link={Link} store={store} strings={{ askAbout: AI.first }}>
       <Fence>
         <ToastProvider>
-          <Wider value={wider(size)}>
+          <Widths by={wider(size)}>
             <Door theme={theme} onTheme={setTheme} own={store} size={size} onSize={onSize} onPerson={onPerson} />
-          </Wider>
+          </Widths>
         </ToastProvider>
       </Fence>
     </HadiProvider>

@@ -2003,6 +2003,11 @@ a.nx-over-bar:hover {
     inline-size: 100%;
     block-size: auto;
   }
+  /* The flow stands on the first sheet, under the figures, whatever shape its room on the screen had. */
+  .nx-flow-room {
+    inline-size: min(100% - 32px, 120mm / var(--nx-paper, 0.62) * var(--nx-shape));
+    margin-inline: auto;
+  }
   /* The weeks are never higher than a sheet, and their names as much smaller as the drawing they belong to. */
   .nx-hz {
     inline-size: min(100% - 32px, 165mm / var(--nx-paper, 0.62) * var(--nx-shape));
@@ -2018,7 +2023,7 @@ a.nx-over-bar:hover {
     inline-size: calc(100% * var(--nx-side));
     block-size: auto;
   }
-  :is(.nx-stack, .nx-key, .nx-meter, .nx-over-side li) i,
+  :is(.nx-stack, .nx-key, .nx-meter, .nx-over-side li, .nx-over-track) i,
   :is(.nx-flow-room, .nx-hz, .nx-trend) * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
