@@ -102,7 +102,7 @@ test("by keyboard alone: every figure is reached and named, and a name of the fl
   await there(page);
   await page.getByRole("combobox", { name: "Product group" }).focus();
   const met: string[] = [];
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 100; i++) {
     await page.keyboard.press("Tab");
     const now = page.locator(":focus");
     if (!(await now.count())) break;

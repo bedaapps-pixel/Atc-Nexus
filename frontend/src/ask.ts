@@ -1,5 +1,5 @@
 /** The conversation with the assistant, for the frame: it goes on while the person opens other pages, and with its panel closed. */
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Thing } from "./addresses";
 import { isOpen } from "./ai";
 import { ask, carryOut, opening, rate, stop, talk as read, type Closed, type Place, type Talked } from "./api/ai";
@@ -9,6 +9,9 @@ import { useWhileSeen } from "./hooks";
 const EVERY = 1200;
 /** After these the box is closed, and says why. */
 const CLOSES: Closed[] = ["off", "month", "day", "no_plan"];
+
+/** Opens the panel from inside a page, and asks the question that comes along. Null: this person may not ask. */
+export const OpenAsk = createContext<((question?: string) => void) | null>(null);
 
 /** A question that the server has not taken yet, or did not take. */
 export interface Sending {
@@ -33,6 +36,8 @@ export interface Asking {
   talk: Talked | null;
   sending: Sending | null;
   busy: boolean;
+  /** Questions can be spoken. */
+  voice: boolean;
   /** Why nobody can ask, in words. */
   closed: string;
   send: (question: string, place: Place | null) => void;
@@ -49,6 +54,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const [pointed, setPointed] = useState<Pointed | null>(null);
   const [talk, setTalk] = useState<Talked | null>(null);
   const [closed, setClosed] = useState("");
+  const [voice, setVoice] = useState(false);
   const [sending, setSending] = useState<Sending | null>(null);
   const shown = may && open;
   const last = talk?.asks.at(-1);
@@ -64,6 +70,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const begins = () => {
     opening().then((now) => {
       setClosed(now.words);
+      setVoice(now.voice);
       setTalk((before) => before ?? now.talk);
     }, stopped);
   };
@@ -111,6 +118,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     talk,
     sending,
     busy: answering || (!!sending && !sending.fault),
+    voice,
     closed,
     send,
     // The same press once more when the server did not hear it, else the same question anew.
