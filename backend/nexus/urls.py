@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 
 from planning import (
+    arrivals,
     board,
     buying,
     excluded,
@@ -43,6 +44,7 @@ urlpatterns = [
     path("api/plan.xlsx", lists_excel.plan_excel),
     path("api/orders", orders.orders),
     path("api/orders.xlsx", lists_excel.orders_excel),
+    path("api/orders/arrivals", arrivals.arrivals),
     path("api/orders/<int:n>", order.order),
     path("api/orders/<int:n>/let-go", hands.letting_go),
     path("api/orders/<int:n>/from/<int:giver>", hands.handing_over),

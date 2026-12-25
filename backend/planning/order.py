@@ -119,7 +119,7 @@ def _read(batch: Batch, n: int) -> Read | None:
     for parent, child in Part.objects.filter(batch=batch).order_by("n").values_list("parent_n", "child_n"):
         children[parent].append(child)
         parents[child] = parent
-    family = _below(n, children)
+    family = below(n, children)
     there = orders.in_bulk([(batch.pk, x) for x in {*family, *(parents[x] for x in family if x in parents)}])
     by_n = {o.n: o for o in there.values()}
     waits = list(Wait.objects.filter(batch=batch, order_n=n).order_by("n"))
@@ -145,7 +145,7 @@ def _read(batch: Batch, n: int) -> Read | None:
     return out
 
 
-def _below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
+def below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
     """The order and every one that makes a part for it, each once even when the ties go round."""
     out = [n]
     for member in out:
