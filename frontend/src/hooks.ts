@@ -347,12 +347,18 @@ interface Moved {
   line: number;
   over: number;
 }
-const linesOf = (box: Element) => [...box.querySelectorAll("li, tbody tr")];
+/** Of a long table only the rows near the sight are drawn: they have a number, and the room for the others has none. */
+const linesOf = (box: Element) => {
+  const all = [...box.querySelectorAll("li, tbody tr")], numbered = all.filter((l) => l.hasAttribute("aria-rowindex"));
+  return numbered.length ? numbered : all;
+};
+/** So a row goes by its number, and not by its turn among those that are drawn. */
+const numberOf = (line: Element, turn: number) => Number(line.getAttribute("aria-rowindex") ?? turn);
 const overOf = (box: Element, line: Element) => box.getBoundingClientRect().top - line.getBoundingClientRect().top;
 const movedOf = (box: Element): Moved => {
   const lines = box.scrollTop ? linesOf(box) : [];
-  const line = lines.findLastIndex((l) => l.clientHeight && overOf(box, l) >= 0);
-  return { top: box.scrollTop, line, over: line < 0 ? 0 : overOf(box, lines[line]!) };
+  const turn = lines.findLastIndex((l) => l.clientHeight && overOf(box, l) >= 0);
+  return { top: box.scrollTop, ...(turn < 0 ? { line: -1, over: 0 } : { line: numberOf(lines[turn]!, turn), over: overOf(box, lines[turn]!) }) };
 };
 /** False: what it was moved to is not there yet. Lines out of sight have a height that is guessed (app.css), so the line counts and not the way to it. */
 function moveTo(box: Element | null, { top, line, over }: Moved): boolean {
@@ -361,7 +367,7 @@ function moveTo(box: Element | null, { top, line, over }: Moved): boolean {
     box.scrollTop = top;
     return Math.abs(box.scrollTop - top) < 2;
   }
-  const at = linesOf(box)[line];
+  const at = linesOf(box).find((l, turn) => numberOf(l, turn) === line);
   if (!at) return false;
   box.scrollTop += over - overOf(box, at);
   return Math.abs(over - overOf(box, at)) < 2;
