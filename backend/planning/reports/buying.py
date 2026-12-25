@@ -91,7 +91,7 @@ MEETING = Report(
     target=pair_of,
     columns=(
         CODE,
-        replace(NAME, width=122),
+        replace(NAME, width=114),
         Col("action", "Action", lambda x: ACTIONS[x["action"]], width=112, sheet=20),
         SUPPLIER,
         ORIGIN_IS,
@@ -149,7 +149,7 @@ EXPEDITE = Report(
         replace(TRANSFER, width=110, hidden=False),
         ROW,
         CODE,
-        replace(NAME, width=118),
+        replace(NAME, width=110),
         OPEN,
         Col("qty", "To bring forward", lambda x: known(x["qty"]), "number", 90,
             means="The part of it that comes after the Start of its order"),
