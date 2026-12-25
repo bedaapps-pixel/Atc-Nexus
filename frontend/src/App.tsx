@@ -13,9 +13,8 @@ import { readPlans, whoIsThere } from "./api/start";
 import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
-import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, useWhileSeen, Wider, Written, type Begins } from "./hooks";
+import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, usePaper, useWhileSeen, Wider, Written, type Begins } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
-import { placeOf } from "./ai";
 import { OpenAsk, useAsk } from "./ask";
 import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
@@ -31,7 +30,9 @@ import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamFrame } from "./pages/TasksAbout";
 import { NoPlan, type PageProps } from "./parts";
+import { placeOf } from "./place";
 import { NexusRing } from "./ring";
+import type { PlayerProps } from "./run/Player";
 import { monthsIn } from "./range";
 import { SizeDialog } from "./SizeDialog";
 import { search as searchFor } from "./search";
@@ -63,6 +64,12 @@ const AGAIN: Begins = { begins: true };
 /** As it was left. Its place is looked up before it is drawn, which nobody sees. */
 const Stay = ({ children }: { children: ReactNode }) => useStay() && children;
 const AskPanel = lazy(() => arrived(import("./AskPanel")).then((m) => ({ default: m.AskPanel })));
+/** What Ask AI carries out on the pages. Where it does not arrive its answers are there all the same. */
+const Player = lazy(() => import("./run/Player").then((m): PlayerHere => ({ default: m.Player }), (): PlayerHere => ({ default: () => null })));
+type PlayerHere = { default: ComponentType<PlayerProps> };
+
+/** The columns grow with the letters of the person, and paper has the letters Nexus begins with (size.css). */
+const Widths = ({ by, children }: { by: number; children: ReactNode }) => <Wider value={usePaper() ? 1 : by}>{children}</Wider>;
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
@@ -89,9 +96,9 @@ export function App() {
     <HadiProvider fullPage locale="en-GB" density={size.room} theme={theme} look={look} link={Link} store={store} strings={{ askAbout: AI.first }}>
       <Fence>
         <ToastProvider>
-          <Wider value={wider(size)}>
+          <Widths by={wider(size)}>
             <Door theme={theme} onTheme={setTheme} own={store} size={size} onSize={onSize} onPerson={onPerson} />
-          </Wider>
+          </Widths>
         </ToastProvider>
       </Fence>
     </HadiProvider>
@@ -250,6 +257,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
+  const over = useMedia("(max-width: 1279px)"); // the assistant lies over the page (hadi-ui)
   const [password, setPassword] = useState(false);
   const [sizing, setSizing] = useState(false);
   /** The cards over figures and names. */
@@ -376,7 +384,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   }, [mayAsk, asks, openAsk]);
 
   const tale = plan.data && active ? { plan: plan.data, active, user, onStop: stop } : null;
-  const bell = team && <Bell mine={may(user, "tasks")} told={told} onTold={() => void ask()} onStop={stop} />;
+  const bell = team && <Bell mine={may(user, "tasks")} told={told} onTold={() => void ask()} onStop={stop} onAnswer={mayAsk ? (answer) => asking.show({ answer }) : undefined} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
     { value: "dark", label: "Dark", icon: <Moon /> },
@@ -403,7 +411,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
-      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
+      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} over={over} onStop={stop} /></Suspense></Arrives>}
       foot={
         <Account ring={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
@@ -451,11 +459,23 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
           </Suspense>
         )}
         {active && explains && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
-        <OpenAsk value={mayAsk ? (question) => {
-          openAsk(true);
-          if (!question) return;
-          if (asking.busy) toast(AI.still);
-          else asking.send(question, placeOf(pathname, search).place);
+        {mayAsk && active && (asking.open || asking.talk) && (
+          <Suspense>
+            <Player asking={asking} revision={plan.data.revision} months={plan.data.defaultMonths} title={title} small={small} over={over} onTask={() => void ask()} onStop={stop} />
+          </Suspense>
+        )}
+        <OpenAsk value={mayAsk ? {
+          ask: (question) => {
+            openAsk(true);
+            if (!question) return;
+            if (asking.busy) toast(AI.still);
+            else asking.send(question, placeOf(pathname, search).place);
+          },
+          show: asking.show,
+          busy: asking.busy,
+          ended: asking.ended,
+          turn: asking.turn,
+          onStop: stop,
         } : null}>
         <Arrives key={pathname}>
           <Stay>

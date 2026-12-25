@@ -165,6 +165,15 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - It is drawn at 1920 by 1080 and made larger or smaller as a whole, so it looks the same on every wall. The sizes that somebody has for the pages do not touch it, and what is set up on it stays in that browser and not with the account.
 - Nobody stands beside it: the buttons go when no hand is at them, a fault is tried again every half minute, and the old figures stay in sight meanwhile. Days that the files are old are said in amber.
 
+## My dashboard
+
+- A row is always full. A card takes what the cards beside it leave, and the last row takes what the window leaves, so no hole can be made by arranging.
+- Outside of arranging a card has no frame of tools: its menu alone. While arranging, edges are dashed, and the lines that can be pulled are seen.
+- Before the first card stand the ready ones, each drawn with the figures of today, so that one chooses by what one sees.
+- A figure has the colour of its meaning as a small square before its name, never as the colour of the number.
+- A slicer that a card does not know is named beside its title. A filtered look on an unfiltered figure is the worst fault that a dashboard can have.
+- On a phone, and beside Ask AI, the cards stand under each other in their order, and arrows take the place of pulling.
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |
@@ -298,7 +307,7 @@ One slim column, Marks, beside what names the row on MO Readiness, Material Expl
 | Covered by Incoming | What is not in stock arrives in time |
 | Ready Now | All its material is in usable stock, also that of the parts made for it. It says nothing about machines, people or a part that is not finished |
 | No material lines | It asks for no raw material and no consumable; the reason stands beside it |
-| Purchase required | No open delivery covers it |
+| Purchase required | Stock and open deliveries do not cover it |
 | Expedite delivery | A delivery has a day, and an order needs it earlier |
 | Late delivery | Its day has passed and there is no new one |
 | QC hold review | Held stock might cover what is missing |

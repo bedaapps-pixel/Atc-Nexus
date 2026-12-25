@@ -16,7 +16,7 @@ export interface Drawn {
   name: string;
   values: (number | null)[];
   /** The bars of one `stack` stand on each other. Left out: a bar of its own. */
-  as: "bar" | "line";
+  as: "bar" | "line" | "area";
   stack?: string;
   look: Look;
   /** A colour of its own for each bar: the labels are states. */
@@ -41,6 +41,8 @@ interface Props {
   grow?: boolean;
   /** Stands over the whole width of a page of two columns. */
   whole?: boolean;
+  /** Inside a card that says the title and has the table: the drawing alone, as high as its room, with the figures over the bars. */
+  bare?: boolean;
   /** The place that stands in the frame when there is no room for all of them. The first one, unless said. */
   sees?: number;
   /** The labels are periods, and one goes into them (nearer.tsx). */
@@ -64,7 +66,9 @@ const FINGER = 44;
 const NAME = 10;
 /** The place of a name, with the space to the next one: codes are capitals, which are wide. */
 const wide = (letters: number) => letters * 8 + 12;
-const [TOP, FOOT] = [8, 24];
+const FOOT = 24;
+/** In a card a period of a line needs no more: it is read as a whole, and each has its figure under the mouse. */
+const CLOSE = 26;
 /** On paper no finger presses, so all periods stand in this width, and the drawing with its axis grows to the width of the sheet. */
 const PAPER = 900;
 
@@ -78,13 +82,15 @@ export function ticksOf(low: number, high: number, least = 0): number[] {
   return Array.from({ length: Math.max(1, Math.ceil(to / step)) - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(12)));
 }
 
+const ON_PAPER = 190;
 /**
  * Until the Chart of Hadi has what it lacks for this (docs/design.md, Material Explorer); then it goes.
  * Bars and lines over one axis, in the shape of the charts of Hadi. Its own part, because theirs has no line over bars,
  * writes figures in another way than our tables, and presses many periods into the width of a panel. It draws what it is
  * given and works out nothing; the same figures stand as a table, in the words of every other page.
  */
-export function Plot({ title, labels, series, unit, onOpen, names, note, height: least = 190, grow, whole, sees = 0, time }: Props) {
+export function Plot({ title, labels, series, unit, onOpen, names, note, height: least = ON_PAPER, grow, whole, bare, sees = 0, time }: Props) {
+  const TOP = bare ? 22 : 8;
   const { t } = useHadi();
   const id = useId();
   const [table, setTable] = useState(false);
@@ -106,18 +112,20 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
       removeEventListener("afterprint", off);
     };
   }, []);
-  const height = grow && !paper ? Math.max(least, high) : least;
+  // In a card of a dashboard the least is that of a small picture: a sheet has the usual height.
+  const height = grow && !paper ? Math.max(least, high) : paper && bare ? Math.max(least, ON_PAPER) : least;
   const bars = series.filter((s) => s.as === "bar");
+  const lines = series.filter((s) => s.as !== "bar");
   const stacks = [...new Set(bars.map((s) => s.stack ?? s.name))];
   const tops = labels.flatMap((_, i) => [
     ...stacks.map((k) => bars.filter((s) => (s.stack ?? s.name) === k).reduce((sum, s) => sum + (s.values[i] ?? 0), 0)),
-    ...series.filter((s) => s.as === "line").map((s) => s.values[i] ?? 0),
+    ...lines.map((s) => s.values[i] ?? 0),
   ]);
   const ticks = ticksOf(Math.min(0, ...tops), Math.max(0, ...tops), unit ? 0 : 1);
   const [floor, top] = [ticks[0]!, ticks.at(-1)!];
   const y = (v: number) => TOP + ((top - v) / (top - floor)) * (height - TOP - FOOT);
   const longest = Math.max(...labels.map((l) => l.length));
-  const width = paper ? PAPER : Math.max(room, labels.length * (names ? Math.max(FINGER, wide(Math.min(longest, NAME))) : FINGER));
+  const width = paper ? PAPER : Math.max(room, labels.length * (names ? Math.max(FINGER, wide(Math.min(longest, NAME))) : bare && !bars.length ? CLOSE : FINGER));
   const edge = paper ? Math.max(...ticks.map((v) => inList(v).length)) * 7 + 8 : 0;
   const step = width / Math.max(1, labels.length);
   const mid = (i: number) => step * (i + 0.5);
@@ -185,14 +193,18 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
       onOpen(i);
     }
   };
+  /** Over a bar, or over all that stands on each other, where one series or one stack is drawn. */
+  const over = bare && stacks.length === 1 && !lines.length;
   const line = (values: Drawn["values"]) => values.map((v, i) => (v === null ? "" : `${i && values[i - 1] !== null ? "L" : "M"}${mid(i).toFixed(1)} ${y(v).toFixed(1)}`)).join("");
 
   return (
-    <figure className="hd-chart hd-block nx-plot" data-grow={grow || undefined} data-whole={whole || undefined} style={{ "--least": `${least}px` } as CSSProperties} aria-labelledby={id}>
-      <figcaption>
-        <strong id={id}>{title}</strong>
-        <Button variant="quiet" onClick={() => { setTable(!table); setSeen(0); }}>{table ? t.showChart : t.showTable}</Button>
-      </figcaption>
+    <figure className="hd-chart hd-block nx-plot" data-grow={grow || undefined} data-whole={whole || undefined} data-bare={bare || undefined} style={{ "--least": `${least}px` } as CSSProperties} aria-labelledby={bare ? undefined : id} aria-label={bare ? title : undefined}>
+      {!bare && (
+        <figcaption>
+          <strong id={id}>{title}</strong>
+          <Button variant="quiet" onClick={() => { setTable(!table); setSeen(0); }}>{table ? t.showChart : t.showTable}</Button>
+        </figcaption>
+      )}
       {table ? (
         <div className="hd-scroll" tabIndex={0} role="region" aria-label={title}>
           <table className="hd-table hd-table-auto">
@@ -203,7 +215,7 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
       ) : (
         <>
           {/* The title names the one that stands alone. */}
-          {series.length > 1 && <ul className="hd-legend">{series.map((s) => <li key={s.name}><i data-look={s.look} data-as={s.as} aria-hidden />{s.name}</li>)}</ul>}
+          {series.length > 1 && !bare && <ul className="hd-legend">{series.map((s) => <li key={s.name}><i data-look={s.look} data-as={s.as} aria-hidden />{s.name}</li>)}</ul>}
           <div className="nx-plot-body" onPointerLeave={() => setAt(null)}>
             {!paper && <ol className="nx-plot-axis" aria-hidden style={{ blockSize: height }}>
               {ticks.map((v) => <li key={v} style={{ insetBlockStart: y(v) }}>{inList(v)}</li>)}
@@ -231,12 +243,14 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
                         const [a, b] = [y(Math.max(from, from + v)), y(Math.min(from, from + v))];
                         return <rect key={s.name} data-look={s.looks?.[i] ?? (s.alarm && v < 0 ? "less" : s.look)} x={mid(i) + bar * (stacks.indexOf(k) - stacks.length / 2) + 1} width={Math.max(1, bar - 2)} y={a} height={Math.max(1, b - a - (from ? 1 : 0))} />;
                       })}
+                      {over && tops[i]! > 0 && <text x={mid(i)} y={y(tops[i]!) - 6} textAnchor="middle" className="nx-plot-n">{inList(tops[i]!)}</text>}
                       {i % every === 0 && <text {...word(short(l), i)} y={height - 6}>{short(l)}</text>}
                     </g>
                   );
                 })}
-                {series.filter((s) => s.as === "line").map((s) => (
+                {lines.map((s) => (
                   <g key={s.name}>
+                    {s.as === "area" && s.values.every((v) => v !== null) && <path className="nx-plot-area" data-look={s.look} d={`${line(s.values)}L${mid(labels.length - 1).toFixed(1)} ${y(0)}L${mid(0).toFixed(1)} ${y(0)}Z`} />}
                     <path className="nx-plot-line" data-look={s.look} d={line(s.values)} clipPath={s.alarm ? `url(#${id}over)` : undefined} />
                     {s.alarm && <path className="nx-plot-line" data-look="less" d={line(s.values)} clipPath={`url(#${id}under)`} />}
                     {s.values.map((v, i) => v !== null && <circle key={i} data-look={s.alarm && v < 0 ? "less" : s.look} cx={mid(i)} cy={y(v)} r={at === i ? 5 : 3.5} />)}

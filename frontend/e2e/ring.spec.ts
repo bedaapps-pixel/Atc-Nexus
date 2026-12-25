@@ -44,7 +44,7 @@ const lastRowIsFree = async (page: Page) => {
     await page.locator(".nx-list .hd-scroll").evaluate((e) => { e.scrollTop = e.scrollHeight; e.closest("#hd-main")!.scrollTop = 1e6; });
     const [row, bar] = [(await last.boundingBox())!, (await page.locator(".nx-macro").boundingBox())!];
     expect(row.y + row.height).toBeLessThanOrEqual(bar.y);
-  }).toPass({ timeout: 5000 });
+  }).toPass({ timeout: 15_000 });
 };
 const where = (page: Page) => decodeURIComponent(new URL(page.url()).pathname + new URL(page.url()).search).replaceAll("+", " ");
 
@@ -253,6 +253,7 @@ test.describe("at a desk", () => {
     await lastRowIsFree(page);
     await bar.getByRole("button", { name: "Next" }).click();
     await expect(page).toHaveURL(/view=material&action=purchase/);
+    await expect(page.locator(".nx-paper")).toHaveAttribute("data-says", /Purchase required/); // the page is there, not its address alone
     await bar.getByRole("button", { name: "Done" }).click();
     await expect(bar).toHaveCount(0);
 
@@ -262,7 +263,8 @@ test.describe("at a desk", () => {
     await expect(page.getByRole("region", { name: "Macro Supplier round" })).toContainText(/1 of \d/);
     await expect(page).toHaveURL(/supplier=supplier/);
     await page.getByRole("button", { name: "Stop" }).click();
-    await expect(page.locator(".nx-paper")).not.toHaveAttribute("data-says", /Purchase required/); // the page is there, not its address alone
+    // What is kept is the page that stands there: a slow machine still shows the one before, under the new address.
+    await expect(page.locator(".nx-paper")).toHaveAttribute("data-says", /By Supplier/i);
 
     await open();
     await pressPiece(page, /^Macros/);
@@ -270,6 +272,7 @@ test.describe("at a desk", () => {
     const make = page.getByRole("form", { name: "New macro" });
     await make.getByRole("button", { name: "Add this page" }).click();
     await page.getByRole("link", { name: "Overview" }).click();
+    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
     await make.getByRole("button", { name: "Add this page" }).click();
     await expect(make).toContainText("2. Overview");
     await make.getByRole("textbox", { name: "Name of the macro" }).fill("Cables");

@@ -149,6 +149,8 @@ export const REASON_FORM = {
   done: (orders: string) => `The reason of ${orders} is written.`,
   back: (orders: string) => `The reason of ${orders} is taken back.`,
   replaces: (n: number) => `${n} of them already ${n === 1 ? "has" : "have"} a reason. The new one takes its place, and the record of changes keeps the old one.`,
+  /** Filled in by Ask AI over one that stands there already. */
+  stands: (what: string, words: string, by: string, on: string) => `A reason stands there already: ${what}${words && `, “${words}”`}${by && `, ${by}`}, ${on}. What is filled in here takes its place, and the record of changes keeps the old one.`,
   most: 500,
   tooMany: (n: string) => `A reason goes to 500 orders at once, and ${n} are ticked. Tick fewer.`,
   letters: 300,

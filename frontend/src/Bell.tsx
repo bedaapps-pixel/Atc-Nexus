@@ -17,6 +17,8 @@ interface Told {
   onTold: () => void;
   onStop: (e: ApiError) => void;
 }
+/** An answer of the assistant that a colleague shared opens in its panel. */
+type OnAnswer = { onAnswer?: (key: string) => void };
 
 /** So many pages of them, one after the other. Read anew only when what is unread is another. */
 export function useNotices(parts: number, { told, onTold, onStop }: Told) {
@@ -38,7 +40,7 @@ export function useNotices(parts: number, { told, onTold, onStop }: Told) {
 }
 
 /** The bell (T124), in the corner of every page: what waits for the person, and under it what happened. The number on it is of what was not read. */
-export function Bell({ mine, ...props }: Told & { /** Whether the person may have tasks. */ mine: boolean }) {
+export function Bell({ mine, onAnswer, ...props }: Told & OnAnswer & { /** Whether the person may have tasks. */ mine: boolean }) {
   const { format } = useHadi();
   const { data, error, busy, again, open, all } = useNotices(1, props);
   const notes = data?.rows ?? [];
@@ -71,14 +73,18 @@ export function Bell({ mine, ...props }: Told & { /** Whether the person may hav
           ) : (
             <ul>
               {notes.map((n) => {
-                const { title, body, href } = saysOfNotice(n, format);
+                const { title, body, href, answer } = saysOfNotice(n, format);
+                const press = () => { if (!n.read) open(n.id); close(); };
+                const says = (
+                  <>
+                    <span className="hd-note-title">{title}</span>
+                    {body && <span>{body}</span>}
+                    <time className="hd-note" dateTime={n.at}>{format.time(n.at)}</time>
+                  </>
+                );
                 return (
                   <li key={n.id} data-new={!n.read || undefined}>
-                    <Link href={href} onClick={() => { if (!n.read) open(n.id); close(); }}>
-                      <span className="hd-note-title">{title}</span>
-                      {body && <span>{body}</span>}
-                      <time className="hd-note" dateTime={n.at}>{format.time(n.at)}</time>
-                    </Link>
+                    {answer ? <button type="button" onClick={() => { press(); onAnswer?.(answer); }}>{says}</button> : <Link href={href} onClick={press}>{says}</Link>}
                   </li>
                 );
               })}

@@ -21,6 +21,7 @@ KINDS = {
     "notes": "Reasons, messages and notes",
     "tasks": "Tasks",
     "files": "Excel files",
+    "dashboards": "Dashboards",
     "refused": "Not allowed",
 }
 
@@ -40,6 +41,7 @@ ACTS = {
     "account_opened": Act("accounts", "Opened an account again"),
     "password_given": Act("accounts", "Gave a new temporary password"),
     "let_in": Act("accounts", "Forgot the wrong tries for a name"),
+    "answer_shared": Act("notes", "Shared an answer of the assistant"),
     "ai_changed": Act("accounts", "Changed the limits of the assistant"),
     "ai_voice": Act("accounts", "Opened or closed speaking to the assistant"),
     "profile_changed": Act("accounts", "Changed what is said of themselves"),
@@ -70,6 +72,7 @@ ACTS = {
     "task_changed": Act("tasks", "Changed a task"),
     "task_done": Act("tasks", "Completed a task"),
     "exported": Act("files", "Took an Excel file"),
+    "dashboard_shown": Act("dashboards", "Changed who sees their dashboard"),
     "asked": Act("refused", "Asked for what their account may not do"),
 }
 
@@ -92,12 +95,14 @@ WHY = {
     "department": "the department cannot be read", "photo": "no photo", "too_large": "too large",
     "too_many": "too many", "had": "had already", "why": "without a reason", "words": "the words", "codes": "the list",
     "choice": "the reason", "orders": "the list", "proof": "without proof", "bad_request": "not readable",
-    "method": "not readable", "off": "nothing to take off", "never": "the plan cannot be worked out again",
+    "method": "not readable", "off": "nothing to take off", "empty": "nothing to show",
+    "never": "the plan cannot be worked out again",
     "quantity": "the quantity",
     "month": "the limit of the month", "day": "the limit of a day", "many": "as many files as a day may have",
     "same_row": "the same line twice", "material": "not the same material",
     "same_person": "the person who has it already", "who": "nobody who can sign in", "done": "completed already",
-    "title": "no title", "due": "no day", "hand_to": "open tasks that nobody takes",
+    "not_open": "the assistant is not open for them", "title": "no title", "due": "no day",
+    "hand_to": "open tasks that nobody takes",
     "kind": "a kind of file that is not read", "file": "a file that cannot be read", "row": "a day or a quantity",
     "twice": "the same lines twice", "chain": "reduced already", "kept": "more than there is",
 }  # fmt: skip

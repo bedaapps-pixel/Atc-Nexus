@@ -7,7 +7,7 @@ from typing import Any
 
 from ahead.first import first_step, of_thing
 
-from . import reports, tools
+from . import boards, handbook, reports, steps, tools
 from .makes import open_page, propose_alert, propose_count_again, propose_exclude, propose_task, write_message
 from .query import Refused
 from .regular import COMPARES
@@ -26,6 +26,7 @@ def look_at(desk: Desk, given: Mapping[str, Any]) -> str:
 TOOLS = [
     *tools.TOOLS,
     *reports.TOOLS,
+    handbook.TOOL,
     a_tool("propose_alert", "Lays before the person an alert: after every new plan Nexus looks at the rows of a set, "
            "and tells them of those that were not there before. For what is new or worse since the last files, use a "
            "set of changed_orders or changed_materials.",
@@ -73,13 +74,15 @@ TOOLS = [
                of=a_text("The symbol of the order, purchase order, transfer or material"),
                day=a_text("As 2026-12-31, or empty where there is none"),
                quantity=a_text("Of new_delivery, as the person said it, such as 500. Else empty")))),
+    *boards.TOOLS,
+    steps.TOOL,
 ]  # fmt: skip
 
-DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = tools.DO | reports.DO | {
-    "look_at": look_at, "first_step": first_step,
+DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = tools.DO | reports.DO | boards.DO | {
+    "look_at": look_at, "first_step": first_step, "explain": handbook.explain,
     "propose_alert": propose_alert, "propose_task": propose_task, "open_page": open_page,
     "propose_exclude": propose_exclude, "propose_count_again": propose_count_again,
-    "write_message": write_message, "what_if": what_if,
+    "write_message": write_message, "what_if": what_if, "do_steps": steps.do_steps,
 }  # fmt: skip
 
 _MEANWHILE = {
@@ -87,9 +90,12 @@ _MEANWHILE = {
     "first_step": "Finding the first step", "make_report": "Making the report", "make_again": "Making the report",
     "my_reports": "Looking at the reports",
     "write_message": "Writing the message", "open_page": "Finding the page",
-    "what_if": "Working the plan out once more", "propose_report": "Setting up the report",
+    "explain": "Reading how Nexus works", "what_if": "Working the plan out once more",
+    "propose_report": "Setting up the report",
     "propose_alert": "Setting up the alert", "propose_task": "Writing the task",
     "propose_exclude": "Looking at which orders change", "propose_count_again": "Looking at the list",
+    "my_dashboard": "Looking at your dashboard", "change_dashboard": "Changing your dashboard",
+    "do_steps": "Preparing the steps",
 }  # fmt: skip
 
 

@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("team", "0006_settings"),
+        ("team", "0007_dashboards"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

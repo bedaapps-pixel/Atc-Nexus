@@ -18,7 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from planning import excluded, kept
-from planning.lists_excel import STATE
+from planning.lists_excel import NO_GROUP, STATE
 from planning.models import Excluded, Idle, Material, Site, User
 from planning.reports import REPORTS
 from planning.web import Stop, needs
@@ -70,8 +70,13 @@ def filled(desk: Desk, said: str) -> str:
     return SYMBOL.sub(put, said).replace("**", "")
 
 
-def _title(desk: Desk, said: str) -> str:
-    title = " ".join(filled(desk, in_english(said)).split())
+def line_of(desk: Desk, said: str) -> str:
+    """Words for a page: in English, in one line, with the names that a person reads."""
+    return " ".join(filled(desk, in_english(said)).split())
+
+
+def title_of(desk: Desk, said: str) -> str:
+    title = line_of(desk, said)
     if not title or len(title) > TITLE_MOST:
         raise Refused(f"A title has 1 to {TITLE_MOST} letters.")
     return title
@@ -115,7 +120,7 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
             raise Refused("An alert on a column needs above or below, and a number.")
         recipe |= {"op": given["op"], "value": str(edge), "head": found.columns[at].head}
     regular.fitting(desk, recipe)  # refused now, with the reason, and not on the day it looks
-    title = _title(desk, given["title"])
+    title = title_of(desk, given["title"])
     says = [("Tells you of", regular.condition_in_words(recipe)), ("Looks", "After every new plan"),
             ("Tells", "What has changed, each time" if TABLES[query.table].compares else
              "Only what was not there the time before")]  # fmt: skip
@@ -123,9 +128,14 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
 
 
 def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
+    return lay(desk, "task", *task_of(desk, given))
+
+
+def task_of(desk: Desk, given: Mapping[str, Any]) -> tuple[str, list[tuple[str, str]], dict[str, Any]]:
+    """What a task is called, what the person reads of it, and what is given."""
     if not may(desk.user, "tasks"):
         raise Refused("This person may not take part in tasks.")
-    title, words = _title(desk, given["title"]), filled(desk, in_english(given["words"])).strip()
+    title, words = title_of(desk, given["title"]), filled(desk, in_english(given["words"])).strip()
     if given["person"] in ("me", ""):
         who = desk.user
     else:
@@ -146,8 +156,11 @@ def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
     hidden(f"{title}\n{words}", desk.names, seen := Ledger())
     codes = {x["label"] for x in seen.names.values() if x["kind"] == "material" and not x.get("part")}
     names = [] if kind == "material" else sorted(codes)
-    give = {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due, "names": names}
-    return lay(desk, "task", title, says, give)
+    return (
+        title,
+        says,
+        {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due, "names": names},
+    )
 
 
 def _about(desk: Desk, symbol: str) -> tuple[str, str, str]:
@@ -178,7 +191,7 @@ def propose_exclude(desk: Desk, given: Mapping[str, Any]) -> str:
         there |= {(code, uom): name for code, uom, name in rows.values_list("code", "uom", "name") if code}
     if {code for code, _ in there} != {*codes}:
         raise Refused("One of these materials is not in the plan in use. Use find first.")
-    why = " ".join(filled(desk, in_english(given["why"])).split())
+    why = line_of(desk, given["why"])
     if not why:
         raise Refused("The list keeps a reason. Ask the person for it in one short question.")
     if len(why) > excluded.WHY_MOST:
@@ -256,16 +269,20 @@ def _moved(moved: Sequence[Mapping[str, Any]]) -> list[tuple[str, str]]:
     return out
 
 
+def state_of(at: Mapping[str, str], sort: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
+    """A page as it opens, as a kept view has it (`planning/kept.py`)."""
+    table = {"sort": [*sort], "order": [], "filters": {}, "hidden": {}, "widths": {}}
+    return {"at": {**at}, "table": table, "heads": {}}
+
+
 def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
     """A page of Nexus with the filters of a set. What a page cannot filter by is said, and never passed over."""
     query = set_of(desk, given["set"])
-    page, at, left = _page_of(desk, query)
-    table = {"sort": [], "order": [], "filters": {}, "hidden": {}, "widths": {}}
+    page, at, left = page_of(desk, query)
     shown = {f.id for f in TABLES[query.table].fields}
-    if query.sort in shown and page.startswith("report-"):
-        table["sort"] = [{"id": query.sort, "desc": query.down}]
-    state = {"at": at, "table": table, "heads": {}}
-    title, save = _title(desk, given["title"]), given["save"]
+    sorts = query.sort in shown and page.startswith("report-")
+    state = state_of(at, [{"id": query.sort, "desc": query.down}] if sorts else [])
+    title, save = title_of(desk, given["title"]), given["save"]
     symbol = desk.ledger.show("w", {"what": "page", "title": title, "page": page, "state": state, "left": left})
     said = f"{symbol} opens the page. Put [[{symbol}]] on a line of its own."
     if left:
@@ -276,11 +293,12 @@ def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
     return said
 
 
+NONE_THERE = "-"  # in an address: those without a product group or a SEC item
 _PAGES = {"changed_orders": "orders", "changed_materials": "materials", "materials": "materials",
-          "suppliers": "procurement"}  # fmt: skip
+          "suppliers": "procurement", "waits": "orders"}  # fmt: skip
 
 
-def _page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
+def page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
     table = TABLES[query.table]
     page, at, left = _PAGES.get(query.table) or f"report-{query.table}", {}, []
     report = next((r for r in REPORTS if r.id == query.table), None)
@@ -290,6 +308,8 @@ def _page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
         one = len(values) == 1 and values[0]
         if query.table.startswith("changed_"):
             left.append(in_words(Query(query.table, where=((name, op, values),))))
+        elif query.table == "waits" and op == "is" and one and (there := _of_wait(desk, query, name, one)):
+            at |= there
         elif op == "is" and one and name in filters and (value := _as_there(desk, query, name, one)):
             at[name] = value
         elif one and "q" not in at and ((op == "is" and f.hides and one not in NAMELESS) or op == "contains"):
@@ -297,7 +317,7 @@ def _page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
         else:
             left.append(in_words(Query(query.table, where=((name, op, values),))))
     if page in ("orders", "materials"):
-        at["view"] = "all"
+        at.setdefault("view", "all")
     if report and len(query.by) == 1 and query.by[0] in {g.id for g in report.groups}:
         at["by"] = query.by[0]
     if query.start:
@@ -307,6 +327,19 @@ def _page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
     if query.limit:
         left.append(f"the first {query.limit}")
     return page, at, left
+
+
+def _of_wait(desk: Desk, query: Query, name: str, said: str) -> dict[str, str]:
+    """MO Readiness has a filter for some of what stands beside a thing that an order waits for."""
+    value = _as_there(desk, query, name, said) if name in ("supplier", "group", "state") else ""
+    if name == "state":
+        view = next((state for state, words in STATE.items() if words == value), "")
+        return {"view": view} if view else {}
+    if not value or value in NAMELESS:
+        return {}
+    if name == "supplier":
+        return {"held": f"supplier:{value}"}
+    return {"group": NONE_THERE if value == NO_GROUP else value}
 
 
 def _as_there(desk: Desk, query: Query, name: str, said: str) -> str:
@@ -342,19 +375,39 @@ def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
     """Once: a second press finds what became of the first, also under another answer that lays the same before them
     again."""
     with transaction.atomic():
-        Talk.objects.select_for_update(no_key=True).only("pk").get(pk=ask.talk_id)
-        ask = Ask.objects.select_for_update().get(pk=ask.pk)
-        put = ((ask.answer or {}).get("places") or {}).get(symbol)
-        if not put or put.get("what") != "proposal":
-            raise Stop(404, "gone", "This proposal is not there any more.")
+        _persons(user, ask, symbol)
+        ask, put = held(ask, symbol, "proposal", "This proposal is not there any more.")
         if symbol in ask.did:
             return
         if (done := _done_before(ask, symbol, put)) is None:
             done = _ACTS[put["act"]](user, put, uuid.uuid5(ask.key, symbol)) if yes else {"no": True}
-            at = timezone.now().isoformat(timespec="milliseconds").replace("+00:00", "Z")  # as other moments go out
-            done |= {"at": at}
-        ask.did = ask.did | {symbol: done}
-        ask.save(update_fields=["did"])
+        became(ask, symbol, done)
+
+
+def _persons(user: User, ask: Ask, symbol: str) -> None:
+    """Whoever presses, before the conversation as everywhere, and whoever is given the task: always in one order, so
+    that two who give each other one at the same moment do not wait for each other."""
+    put = (((ask.answer or {}).get("places") or {}).get(symbol)) or {}
+    to = (put.get("give") or {}).get("who") if put.get("act") == "task" else None
+    who = {user.pk, *([to] if isinstance(to, int) else [])}
+    list(User.objects.select_for_update(no_key=True).filter(pk__in=who).order_by("pk").values_list("pk"))
+
+
+def held(ask: Ask, symbol: str, what: str, gone: str) -> tuple[Ask, dict[str, Any]]:
+    """The question as it is by now, and what its answer shows under this symbol. Nobody else writes into the
+    conversation until the transaction is over."""
+    Talk.objects.select_for_update(no_key=True).only("pk").filter(pk=ask.talk_id).first()
+    there = Ask.objects.select_for_update().filter(pk=ask.pk).first()  # none: removed in another window
+    put = (((there and there.answer) or {}).get("places") or {}).get(symbol)
+    if not there or not put or put.get("what") != what:
+        raise Stop(404, "gone", gone)
+    return there, put
+
+
+def became(ask: Ask, symbol: str, done: Mapping[str, Any]) -> None:
+    now = timezone.now().isoformat(timespec="milliseconds").replace("+00:00", "Z")  # as other moments go out
+    ask.did = ask.did | {symbol: {"at": now} | done}
+    ask.save(update_fields=["did"])
 
 
 def _done_before(ask: Ask, symbol: str, put: Mapping[str, Any]) -> dict[str, Any] | None:

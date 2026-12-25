@@ -14,7 +14,21 @@ from django.utils import timezone
 
 from planning import jobs
 from planning.models import Batch, Event, Site, User
-from team.models import Fault, Follow, Grant, Notice, Photo, Profile, Remark, Setting, Task, TaskLine, Turn
+from team.models import (
+    Dashboard,
+    DashboardShown,
+    Fault,
+    Follow,
+    Grant,
+    Notice,
+    Photo,
+    Profile,
+    Remark,
+    Setting,
+    Task,
+    TaskLine,
+    Turn,
+)
 from team.rights import rights_of
 from tests.test_server import fresh, more, person, post, publish, send, work  # noqa: F401
 
@@ -203,8 +217,10 @@ def test_i07_going_back_dropping_an_upload_and_the_clean_up_leave_every_row_of_t
     Fault.objects.create(place="here", kind="OSError", version="1")
     Follow.objects.create(user=who, kind="order", key="WO/1")
     Remark.objects.create(kind="order", key="WO/1", words="Ask on Sunday", by=who, press=uuid.uuid4())
+    board = Dashboard.objects.create(user=who, rows=[{"high": 136, "cards": []}])
+    DashboardShown.objects.create(dashboard=board, to=ada("ben"))
     was = everything()
-    assert all(was.values()) and len(was) == 13
+    assert all(was.values()) and len(was) == 15
 
     assert post(c, f"/api/plans/{first.pk}/use", revision=2).status_code == 200
     send(c, more(3), cutoff="2026-12-03")
@@ -226,7 +242,7 @@ def test_i07_going_back_dropping_an_upload_and_the_clean_up_leave_every_row_of_t
 def test_t116_nothing_of_the_team_is_tied_to_a_plan_and_the_calculation_does_not_know_it():
     for table in apps.get_app_config("team").get_models():
         to = {f.related_model for f in table._meta.local_fields if f.is_relation}
-        assert to <= {User, Task}, table
+        assert to <= {User, Task, Dashboard}, table
 
     def imports(file):
         for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):

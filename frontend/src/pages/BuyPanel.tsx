@@ -1,5 +1,6 @@
 import { Badge, Facts, Failed, Loading, Notice, Section, Status, useHadi, type Format } from "hadi-ui";
 import { useEffect, useRef, type ReactNode } from "react";
+import { AskedAbout } from "../AskedAbout";
 import { toBuy, type ActionRow, type Affecting, type HoldReview, type Totals } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { to } from "../addresses";
@@ -115,6 +116,7 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
           </Part>
         )}
         <Remarks about={about} />
+        <AskedAbout kind="material" id={keyOf(m)} />
         <TasksAbout about={about} />
         {deliveries.length > 0 && (
           <Part of="expedite late" title={`Deliveries to ask about (${deliveries.length})`}>

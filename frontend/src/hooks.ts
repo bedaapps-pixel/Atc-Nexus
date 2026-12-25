@@ -1,4 +1,4 @@
-import { emptyState, useStored, type Column, type TableState } from "hadi-ui";
+import { emptyState, useMedia, useStored, type Column, type TableState } from "hadi-ui";
 import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
@@ -43,8 +43,8 @@ export interface Loaded<T> {
   again: () => void;
 }
 
-/** Reads what `read` gives, and reads it again when `key` changes. What was read stays in sight meanwhile. */
-export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (e: ApiError) => void): Loaded<T> {
+/** Reads what `read` gives, and reads it again when `key` changes. What was read stays in sight meanwhile. `signal`: nobody waits for it any more. */
+export function useLoad<T>(key: string | null, read: (signal: AbortSignal) => Promise<T>, onStop: (e: ApiError) => void): Loaded<T> {
   const [state, setState] = useState<{ data: T | null; error: ApiError | null; of: string; key: string | null }>({ data: null, error: null, of: "", key: null });
   const [turn, setTurn] = useState(0);
   const wanted = `${turn} ${use(Written)} ${key}`;
@@ -53,7 +53,8 @@ export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (
   useEffect(() => {
     if (!key) return;
     let gone = false;
-    start().then(
+    const stopped = new AbortController();
+    start(stopped.signal).then(
       (data) => {
         if (!gone) setState({ data, error: null, of: wanted, key });
       },
@@ -66,6 +67,7 @@ export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (
     );
     return () => {
       gone = true;
+      stopped.abort();
     };
   }, [key, wanted]);
   const again = useCallback(() => setTurn((t) => t + 1), []);
@@ -772,6 +774,32 @@ export function useSettled<T>(now: T, pause = PAUSE): T {
     return () => clearTimeout(timer);
   }, [now, settled, pause]);
   return settled;
+}
+
+/** Puts words in a box as if they were typed, so that they can be changed before they are sent. */
+export function typeIn(box: HTMLTextAreaElement | null, words: string) {
+  if (!box) return;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, words);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  box.focus();
+}
+
+/** The first of some rows, and all of them after a press. `left`: so many are not shown. */
+export function useFew<T>(rows: T[], most: number): { some: T[]; left: number; more: () => void } {
+  const [every, setEvery] = useState(false);
+  return { some: every ? rows : rows.slice(0, most), left: every ? 0 : Math.max(0, rows.length - most), more: () => setEvery(true) };
+}
+
+/**
+ * What a width of the window decides about the page. A browser measures the sheet as if it stood upright before it turns
+ * it, and counts the sheets by what stands there then: so while it is printed, that stays which the screen showed.
+ */
+export function useWindow(query: string): boolean {
+  const now = useMedia(query);
+  const paper = usePaper();
+  const [screen, setScreen] = useState(now);
+  if (!paper && screen !== now) setScreen(now);
+  return paper ? screen : now;
 }
 
 /** Whether it is being printed: what is drawn for paper alone is there before the sheet is laid out. */

@@ -1,5 +1,5 @@
 # T130 · A card over whatever the pointer rests on
-State: in work. After: T129. Rules: none new.
+State: done. After: T129. Rules: none new.
 Release: its own.
 
 ## What

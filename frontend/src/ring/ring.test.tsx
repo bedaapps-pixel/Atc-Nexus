@@ -11,7 +11,9 @@ import { orderRow, orders } from "../api/orders";
 import { MOST, type Ring } from "../api/ring";
 import { pretend, type Scene } from "../made/server";
 import { choose } from "../test-choose";
+import { MACROS } from "../words/ring";
 import { towards } from "./ActionRing";
+import { offered } from "./offers";
 import { placed, START } from "./pieces";
 import { nameOf, under } from "./things";
 
@@ -212,6 +214,40 @@ describe("a ring of one's own", () => {
     await waitFor(() => expect(screen.queryByRole("form", { name: "New macro" })).toBeNull());
     expect(now.macros.map((m) => m.label)).toEqual(["Once"]);
     expect(sent).toHaveLength(2);
+  });
+
+  it("takes no file of another page when the person goes there meanwhile", async () => {
+    const one: Ring["macros"][number] = { id: "own-1", label: "Mine 1", steps: [{ label: "Orders", href: "/orders?view=all", do: "excel" }] };
+    serve(() => [200, { places: [], macros: [one], version: 1 }]);
+    const answers = fetch;
+    const never = new Promise<Response>(() => undefined);
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => (url.startsWith("/api/orders?") ? never : answers(url, init))));
+    const router = open("/shortages");
+    await ring();
+    press(/^Macros/);
+    press(/^Mine 1/);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/orders"));
+    await new Promise((done) => setTimeout(done, 200)); // its list is still being read
+    await act(() => router.navigate("/materials?view=all"));
+    expect(await screen.findByText(MACROS.went)).toBeTruthy();
+    await waitFor(() => expect(offered("list")).toMatchObject({ at: "/materials?view=all", state: "ready" }));
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    expect(asked.filter((url) => url.endsWith(".xlsx"))).toEqual([]);
+  });
+
+  it("a macro that Ask AI keeps leaves the one that is being made alone", async () => {
+    let now: Ring = { places: [], macros: [], version: 0 };
+    serve((body) => [200, (now = body ? { ...body, version: body.version + 1 } : now)]);
+    open("/shortages");
+    await ring();
+    press(/^Macros/);
+    press(/^New macro/);
+    const bar = within(await screen.findByRole("form", { name: "New macro" }));
+    await user.click(bar.getByRole("button", { name: "Add this page" }));
+    await user.type(bar.getByRole("textbox"), "Half done");
+    await act(() => offered("macro")!("Its own", macro(1).steps));
+    expect(now.macros.map((m) => m.label)).toEqual(["Its own"]);
+    expect((bar.getByRole("textbox") as HTMLInputElement).value).toBe("Half done");
   });
 
   it("lets no other macro begin while one is made", async () => {

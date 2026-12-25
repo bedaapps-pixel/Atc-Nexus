@@ -40,7 +40,7 @@ export function Odd({ upload, of, onStop }: { upload: number; of: string; onStop
       cell: (x) => (
         <span className="hd-row">
           {x.right ? <Badge tone="success">{ODD.isRight(x.right.by)}</Badge> : <Button busy={busy} onClick={() => right(x, true)}>{ODD.right}</Button>}
-          {x.right ? <Button variant="quiet" busy={busy} onClick={() => right(x, false)}>{ODD.undo}</Button> : ask && <Button variant="quiet" onClick={() => ask(askWhy(x, ...sides(x, format)))}>{ODD.ask}</Button>}
+          {x.right ? <Button variant="quiet" busy={busy} onClick={() => right(x, false)}>{ODD.undo}</Button> : ask && <Button variant="quiet" onClick={() => ask.ask(askWhy(x, ...sides(x, format)))}>{ODD.ask}</Button>}
         </span>
       ),
       width: 256,

@@ -20,7 +20,7 @@ def cases(db, monkeypatch, settings):
 
 def test_every_question_has_its_truth_and_none_is_passed_by_saying_nothing(cases):
     kinds = Counter(c.trap for c in cases.values())
-    assert kinds[False] >= 55 and kinds[True] >= 20
+    assert kinds[False] >= 65 and kinds[True] >= 23
     # Every state is there with a count of its own, so that no two can be taken for each other.
     states = Counter(x["state"] for x in answers.Plant().rows("readiness"))
     assert len(states) == len({*states.values()}) == 5

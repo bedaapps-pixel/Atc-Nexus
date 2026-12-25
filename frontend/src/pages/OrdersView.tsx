@@ -316,7 +316,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             ) : !beyond.busy && known && (
               <SidePanel title={view.open} onClose={view.close} panelKey={view.open}>
                 <Elsewhere marks={marks} about={{ kind: "order", key: view.open, label: view.open }}>
-                  {() => <p>{beyond.error ? beyond.error.message : "It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use."}</p>}
+                  {() => <p data-gone>{beyond.error ? beyond.error.message : "It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use."}</p>}
                 </Elsewhere>
               </SidePanel>
             )

@@ -6,7 +6,8 @@ import { changeRegular, mine, type MadePaper, type Regular, type RegularChange }
 import type { ApiError } from "../api/call";
 import { TakeFiles } from "../AskShows";
 import { TakesFiles, useAct, useLoad, useTold, useWhileSeen } from "../hooks";
-import { DAYS, FILE, LAST, MINE as SAYS, WHEN } from "../words/ai";
+import { DAYS, LAST, MINE as SAYS, WHEN } from "../words/ai";
+import { FILE } from "../words/files";
 import { ReportTabs } from "./ReportTabs";
 
 /** Short lists: a filter in each head would be more to read than the rows. */

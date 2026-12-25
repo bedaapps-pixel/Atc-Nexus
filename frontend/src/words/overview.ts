@@ -13,8 +13,8 @@ export const OWN = { id: "own", label: "Own range", first: "First month", last: 
 export const COVERS = (orders: string, materials?: string, later = false) =>
   later ? `${orders}. Orders that start before are left out. Those without a Start and late deliveries have no month, so they are in every period.` : materials ? `Orders: ${orders}, with every open order from before. Materials and suppliers: ${materials}.` : `${orders}, with every open order from before`;
 
-/** The two views of the page. */
-export const WAYS = { answers: "Who frees them", weeks: "Week by week" };
+/** The three views of the page. */
+export const WAYS = { answers: "Who frees them", weeks: "Week by week", mine: "My dashboard" };
 export const GROUP_PICK = "Product group";
 /** A product group chooses orders. What a material or a supplier needs is that of the whole plant, and the page says so. */
 export const WHOLE_PLANT = "whole plant";
@@ -31,12 +31,13 @@ export const BAND = {
   plans: (n: number) => `The last ${n} plans`,
   trend: (says: string[]) => `Ready Now in the last ${says.length} plans: ${says.join(", ")}`,
 };
-export const OF_SHORT = (one: boolean) => `${one ? "order lacks" : "orders lack"} something that is not ordered`;
+// Many materials have a delivery that comes, only a smaller one: never say of an order or a material that nothing is ordered.
+export const OF_SHORT = (one: boolean) => `${one ? "order needs" : "orders need"} more than stock and open deliveries cover`;
 export const OF_MATERIALS: Record<Exclude<Action, "verify">, { one: string; other: string }> = {
   expedite: { one: "material comes after a Start", other: "materials come after a Start" },
   late: { one: "material is past its delivery day", other: "materials are past their delivery day" },
   hold: { one: "material has stock on hold that may help", other: "materials have stock on hold that may help" },
-  purchase: { one: "material is on no open delivery", other: "materials are on no open delivery" },
+  purchase: { one: "material needs more than stock and open deliveries cover", other: "materials need more than stock and open deliveries cover" },
 };
 /** Every late delivery is asked about, and how many of them orders need is said beside it (R027). */
 export const NEEDED = (n: string, unsure: string) => `orders need ${n} of them${unsure && `, and of ${unsure} it is not known`}`;

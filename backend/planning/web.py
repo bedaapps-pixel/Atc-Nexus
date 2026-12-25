@@ -7,6 +7,7 @@ import json
 import logging
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from datetime import timedelta
 from typing import Any
 
@@ -42,6 +43,7 @@ TOO_LARGE = "This is larger than Nexus takes: five files of 32 MB at most."
 TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again."
 JUDGED_SINCE = "The plan was judged again since this page was read. Look at it as it is now."
 OTHER_PLAN = "The plan in use changed after this page was opened, so nothing was done. Look at the new one first."
+DONE_MOST = 200  # times in an hour that one person does what is written down each time (`not_too_often`)
 REFUSED_MOST = 60  # lines in an hour about what one person was refused in one act: nobody can fill the activity
 OPEN = "open"  # in place of a right: whoever asks, also without a sign-in
 WRITTEN = "Nexus-Written"  # the header with which a page says which writing of the plan it shows (`Batch.written`)
@@ -109,6 +111,7 @@ def call(
 
         @functools.wraps(view)
         def inner(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+            helped = _helped.set(request.headers.get(HELPED) == "1")
             try:
                 if request.method != method:
                     raise Stop(405, "method", "This address does not take that.")
@@ -136,6 +139,7 @@ def call(
                 response = JsonResponse({"code": "fault", "message": words}, status=500)
                 _not_done(request, inner.act, "fault", kwargs, **({"fault": faults.number(n)} if n else {}))
             finally:
+                _helped.reset(helped)
                 for handler in request.upload_handlers:  # what came of a file that was cut off would stay in /tmp
                     handler.upload_interrupted()
             response["Cache-Control"] = "no-store"
@@ -262,6 +266,12 @@ def let_try(name: str, where: str, *, own: bool) -> None:
     SignInTry.objects.create(name=name, address=where)
 
 
+# The page sends it with a press on a form that the assistant had filled in, and with a file that it took (ai/steps.py).
+# It says how the person came to it and opens nothing: they did it, with their own rights.
+HELPED = "Nexus-Helped"
+_helped: ContextVar[bool] = ContextVar("helped", default=False)
+
+
 def line(
     who: str, what: str, target: str = "", *, ref: Any = "", result: str = Event.Result.DONE, **detail: Any
 ) -> Event:
@@ -269,6 +279,8 @@ def line(
     It is never changed afterwards (D024), so whoever writes it knows all of it. Never in it: a password, a session,
     what a file holds, the words of a comment."""
     act = ACTS[what]
+    if _helped.get():
+        detail["helped"] = True
     return Event(
         who=who[:150], what=what, kind=act.kind, target=target[:200], ref=str(ref), result=result, detail=detail
     )
@@ -276,6 +288,13 @@ def line(
 
 def note(who: str, what: str, target: str = "", **more: Any) -> None:
     line(who, what, target, **more).save(force_insert=True)
+
+
+def not_too_often(who: str, what: str) -> None:
+    """What somebody does stands in the activity for good: a stolen session cannot fill it."""
+    since = timezone.now() - timedelta(hours=1)
+    if Event.objects.filter(at__gt=since, who=who, what=what).count() >= DONE_MOST:
+        raise Stop(429, "too_many", f"{DONE_MOST} times in an hour are the most. Try again later.")
 
 
 def speaks_of(request: HttpRequest, target: str = "", *, ref: Any = "", what: str = "") -> None:

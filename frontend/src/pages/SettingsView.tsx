@@ -1,7 +1,8 @@
 import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, Status, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import type { ApiError } from "../api/call";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ofKey } from "../addresses";
+import { helped, type ApiError } from "../api/call";
 import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key, type Look } from "../api/excluded";
 import { keyOf } from "../api/materials";
 import type { State } from "../api/orders";
@@ -10,6 +11,7 @@ import { Chooser } from "../Chooser";
 import { useAct, useAnswer, useList, useSettled, useView } from "../hooks";
 import { SidePanel } from "../Panel";
 import { Bar, List, OrderName, Top, useExcel, type PageProps } from "../parts";
+import { useOffer, type Outcome } from "../ring/offers";
 import { wordsOf } from "../search";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { SettingsTabs } from "./SettingsTabs";
@@ -51,19 +53,31 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
     toast(said);
     onChange(); // the plan is judged again, and the frame waits for it
   };
-  const back = async (of: ExcludedRow[], clear?: () => void) => {
+  /** `withAi`: Ask AI asks for it, and the person presses. */
+  const back = async (of: ExcludedRow[], clear?: () => void, withAi = false): Promise<Outcome> => {
     const what = called(of, format);
     const orders = of.length === 1 && of[0]!.orders ? format.count(of[0]!.orders, ORDERS) : null;
-    if (!(await confirm({ title: BACK.title(what), body: BACK.body(of.length, orders), confirm: BACK.button }))) return;
-    await act(() => countAgain(of, data!.version), (next) => {
+    if (!(await confirm({ title: BACK.title(what), body: BACK.body(of.length, orders), confirm: BACK.button }))) return "left";
+    let out: Outcome = "fault";
+    await act(() => helped(withAi, () => countAgain(of, data!.version)), (next) => {
+      out = "done";
       clear?.();
       changed(next, BACK.done(what, of.length));
     });
+    return out;
   };
 
   const filters = <SearchInput label="Search the excluded materials" placeholder={LIST.search} value={view.typed} onChange={view.type} />;
   const mayExclude = may(user, "leave_out");
   const adding = mayExclude && view.open === ADD;
+  // The question goes with its page, and nobody answers it then.
+  const gone = useRef<() => void>(undefined);
+  useEffect(() => () => gone.current?.(), []);
+  useOffer("countAgain", mayExclude && data ? (keys) => {
+    const of = data.rows.filter((r) => keys.includes(keyOf(r)));
+    if (of.length !== keys.length) return null;
+    return Promise.race([back(of, undefined, true), new Promise<Outcome>((tell) => { gone.current = () => tell("left"); })]);
+  } : undefined);
   return (
     <>
       {dialog}
@@ -182,6 +196,9 @@ function ExcludePanel({ plan, list: now, pick, onStop, onThere, onDone, onClose 
   const [picked, setPicked] = useState<ReadonlyMap<string, Tick>>(new Map());
   const [why, setWhy] = useState("");
   const [missing, setMissing] = useState("");
+  /** What Ask AI filled in. Once none of it is there any more, the form is the person's own. */
+  const [byAi, setByAi] = useState<{ keys: string[]; why: string }>({ keys: [], why: "" });
+  const withAi = byAi.keys.some((key) => picked.has(key)) || (!!byAi.why && why === byAi.why);
   const box = useRef<HTMLInputElement>(null);
 
   const there = useMemo(() => new Set(now.rows.map(keyOf)), [now]);
@@ -219,13 +236,40 @@ function ExcludePanel({ plan, list: now, pick, onStop, onThere, onDone, onClose 
   const total = found.data?.total ?? 0;
   const many = format.count(chosen.length, MATERIALS);
 
+  const came = useRef<(what: Outcome) => void>(undefined);
+  useEffect(() => () => came.current?.("left"), []); // after a press that saved it, nobody hears this
+  useOffer("exclude", {
+    tick: async (keys) => {
+      const all: Tick[] = [];
+      for (const key of keys) {
+        const { code } = ofKey(key);
+        const row = await find(code, "").then((answer) => answer.rows.find((r) => keyOf(r) === key), () => undefined);
+        if (!row || there.has(key)) return false;
+        all.push(row);
+      }
+      setByAi((before) => ({ ...before, keys }));
+      setCategory("");
+      setText(all.length === 1 ? all[0]!.code : "");
+      tick(all, true);
+      return true;
+    },
+    write: (words) => {
+      if (why.trim() && why !== words) return false;
+      setByAi((before) => ({ ...before, why: words }));
+      setWhy(words);
+      return true;
+    },
+    came: () => new Promise((tell) => { came.current = tell; }),
+  });
+
   const save = () => {
     if (!why.trim()) {
       setMissing(FORM.whyMissing);
       box.current?.focus();
       return;
     }
-    void act(() => exclude(chosen, why.trim(), now.version, plan), (next) => {
+    void act(() => helped(withAi, () => exclude(chosen, why.trim(), now.version, plan)), (next) => {
+      came.current?.("done");
       onDone(next, FORM.done(called(chosen, format), chosen.length));
       onClose();
     });

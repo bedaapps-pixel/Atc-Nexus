@@ -3,7 +3,7 @@ import type { Format } from "hadi-ui";
 import { to } from "../addresses";
 import type { Changed, FollowedChange, Notice } from "../api/notices";
 import { conditionSaid } from "../words";
-import { FILE } from "./ai";
+import { FILE } from "./files";
 import { stateSaid } from "./marks";
 import { STATE } from "./orders";
 
@@ -48,8 +48,8 @@ function followedSays({ kind, label, before, now, start, ready }: FollowedChange
   return start ? `${label} starts on ${day(start[1])}, not ${day(start[0])}` : ready ? `${label} can start on ${day(ready[1])}, not ${day(ready[0])}` : `${label} has another day`;
 }
 
-/** `href`: where it leads. */
-export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href: string } {
+/** `href`: where it leads. `answer`: in place of a page it opens the panel of the assistant with that answer. */
+export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href: string; answer?: string } {
   const by = n.by.fullName;
   const href = to.tasks({ open: n.task?.id });
   if (n.kind === "given" || n.kind === "handed")
@@ -57,6 +57,7 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   if (n.kind === "taken") return { title: `${by} handed over ${quoted(n.task)} to ${n.of.to}`, body: "It is not on your list any more.", href };
   if (n.kind === "said") return { title: `${by} wrote on ${quoted(n.task)}`, body: n.of.words, href };
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
+  if (n.kind === "shown") return { title: `${by} shows you their dashboard`, body: "You look at it with your own rights, and it stays theirs to change.", href: to.dashboard(n.by.id) };
   if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
   if (n.kind === "followed") {
     const { did, cutoff, followed, others } = n.of;
@@ -68,6 +69,7 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
       href: to.following({ view: first?.kind === "material" ? "materials" : undefined }),
     };
   }
+  if (n.kind === "shared") return { title: `${by} shared an answer of Ask AI with you`, body: n.of.title, href: "", answer: n.of.ask };
   if (n.kind === "paper") return { title: `“${n.of.title}” is ready`, body: `${n.of.files.map((f) => FILE[f]).join(" and ")}, from the files of ${format.date(n.of.cutoff)}.`, href: to.mine() };
   if (n.kind === "alert") {
     const rest = n.of.new - n.of.names.length;

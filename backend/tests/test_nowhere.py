@@ -11,14 +11,14 @@ import pytest
 from django.utils import timezone
 
 from ahead.models import Line, Promise, Reply
-from ai.models import Ask, Regular, Talk
+from ai.models import Ask, Regular, Share, Talk
 from ai.query import Query
 from nexus.urls import urlpatterns
 from planning.models import Excluded, Material, Receipt, Site, User
 from planning.reports import REPORTS
 from planning.views import page
 from team import left_out
-from team.models import Notice, Task, TaskLine, Turn
+from team.models import Dashboard, DashboardShown, Notice, Task, TaskLine, Turn
 from team.notices import ALERT, from_nexus
 from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
 from tests.test_left_out import NOV, back, exclude, get, judge
@@ -35,6 +35,7 @@ NAMES_IT = {  # the list of what is excluded, what was done, and the search in t
 NOT_ABOUT_MATERIALS = {
     "api/me", "api/rules", "api/accounts", "api/people", "api/people/<int:pk>/photo", "api/faults", "api/health",
     "api/views", "api/me/profile", "api/views/reports", "api/ring", "api/ai/settings",
+    "api/ai/answers/<uuid:key>/people",
 }  # fmt: skip
 # A file that was made before is what it was on its day, like one that somebody took to their own computer.
 MADE_BEFORE = {f"api/ai/papers/<uuid:key>.{x}" for x in ("xlsx", "pdf", "pptx")}
@@ -134,7 +135,11 @@ def asked(c, before):
         "api/remarks": [("remarks", {"kind": "material", "key": f"{x}|{UNIT}"}) for x in (CODE, IDLE)],
         "api/ai": [("ai", {})],
         "api/ai/mine": [("ai/mine", {})],
+        "api/ai/talks": [("ai/talks", q) for q in ({}, {"find": "short"}, {"kind": "material", "id": f"{CODE}|{UNIT}"})],
         "api/ai/talks/<uuid:key>": [(f"ai/talks/{before['talk']}", {})],
+        "api/ai/answers/<uuid:key>": [(f"ai/answers/{before['shared']}", {})],
+        "api/dashboard": [("dashboard", {})],
+        "api/dashboard/<int:owner>": [(f"dashboard/{before['colleague']}", {})],
         "api/morning": [("morning", {})],
         "api/likely": [("likely", {})],
         "api/orders/<int:n>/rescue": [(f"orders/{n}/rescue", {}) for n in of_order],
@@ -144,23 +149,49 @@ def asked(c, before):
     }  # fmt: skip
 
 
-def said_before(user):
-    """An answer of the assistant with its name, its description under a bar and a figure of it; an alert about it
-    alone, and what that one told."""
+def said_before(user, other):
+    """An answer of the assistant with its name, its description under a bar and a figure of it, in a conversation that
+    is called after it; the same from a colleague; an alert about it alone, and what that one told."""
     places = {
         "M1": {"kind": "material", "label": CODE, "name": NAME, "uom": UNIT},
         "a1": {"value": 5, "kind": "number", "unit": UNIT, "of": f"Shortage, {CODE}"},
         "c1": {"title": f"{CODE} and more", "labels": [NAME, "Wire"], "series": [], "kind": "bars"},
     }
-    answer = {"text": "[[M1]] lacks [[a1]]. [[c1]]", "places": places, "about": [{"shown": f"Code is {CODE}"}]}
-    talk = Talk.objects.create(user=user)
-    Ask.objects.create(talk=talk, key=uuid.uuid4(), question="What is short?", state=Ask.State.DONE, answer=answer)
+    leads = {"do": "open", "label": f"Open {CODE}", "open": {"kind": "material", "key": f"{CODE}|{UNIT}"}}
+    places["g1"] = {"what": "run", "title": f"Look at {CODE}", "steps": [leads]}
+    places["g2"] = {"what": "run", "title": "Look at the orders", "steps": [{"do": "open", "label": "Open the orders"}]}
+    answer = {"text": "[[M1]] lacks [[a1]]. [[c1]] [[g1]] [[g2]]", "places": places, "about": [{"shown": f"Code is {CODE}"}],
+              "next": [f"Who brings {CODE}?", "What is late?"]}  # fmt: skip
+    named = {"title": f"{CODE} is short", "title_by": Talk.TitleBy.ANSWER, "says": f"{CODE} lacks 5 {UNIT}."}
+    named |= {"about": [{"kind": "material", "id": f"{CODE}|{UNIT}"}, {"kind": "order", "id": "P/MO/00001"}]}
+    asks = [
+        Ask.objects.create(
+            talk=Talk.objects.create(user=of, **named), key=uuid.uuid4(), question="What is short?",
+            state=Ask.State.DONE, answer=answer,
+        )
+        for of in (user, other)
+    ]  # fmt: skip
+    Share.objects.create(ask=asks[1], to=user)
     query = Query("materials", where=(("code", "is", (CODE,)),)).kept()
     recipe = {"query": query, "column": "", "op": "", "value": "", "head": ""}
     Regular.objects.create(user=user, key=uuid.uuid4(), kind=Regular.Kind.ALERT, title="It is short", recipe=recipe)
     tell = {"title": "It is short", "table": "materials", "cutoff": "2026-12-01"}
     from_nexus(user, ALERT, timezone.now(), names=[CODE, "RM-02"], new=2, all=2, **tell)
-    return talk.key
+    return asks[0].talk.key, asks[1].key
+
+
+def drawn_before(user, other):
+    """A dashboard with a card that is called after it, one that asks for it alone and one that lists it; it is shown to
+    a colleague, who shows the same."""
+    asks = lambda **q: Query("buy", show=("code", "name", "qty"), **q).kept()  # noqa: E731
+    own = {"labels": "", "values": [], "split": ""}
+    of = [
+        {"title": f"To buy of {CODE}", "of": own | {"query": asks(where=(("code", "is", (CODE,)),))}},
+        {"title": "To buy", "of": own | {"query": asks()}},
+    ]
+    rows = [{"high": 300, "cards": [{"id": f"c{i}", "kind": "list", "span": 12} | x]} for i, x in enumerate(of)]
+    for a, b in ((user, other), (other, user)):
+        DashboardShown.objects.create(dashboard=Dashboard.objects.create(user=a, rows=rows), to=b)
 
 
 def written_before(user):
@@ -222,6 +253,12 @@ def taken(c):
     return out
 
 
+def looked(c):
+    """What the cards of one's own dashboard say, as the page asks for them: with what it was given."""
+    cards = [{"of": x["of"], "kind": x["kind"]} for r in get(c, "dashboard")["rows"] for x in r["cards"]]
+    return post(c, f"/api/dashboard/look?revision={Site.objects.get().revision}", cards=cards, over=["supplier"]).json()
+
+
 def everything(c, before):
     """What is answered, by route: all of it in one text, whatever becomes of a question that has no answer now."""
     out = {}
@@ -229,6 +266,7 @@ def everything(c, before):
         answers = [c.get(f"/api/{path}", q) for path, q in some]
         assert max(r.status_code for r in answers) < 500, route
         out[route] = " ".join(r.content.decode() for r in answers).lower()
+    out["api/dashboard"] += str(looked(c)).lower()
     for route, path, data in taken(c):
         r = post(c, f"/{path}", shown="", **data)
         assert r.status_code == 200, (path, r.content[:300])
@@ -268,8 +306,9 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     r = post(other, "/api/tasks", **task)
     assert r.status_code == 200 and "names" not in r.json()["then"], r.json()
     given["step"] = r.json()["id"]
-    talk = said_before(User.objects.get(pk=me))
+    talk, shared = said_before(User.objects.get(pk=me), User.objects.get(username="ann"))
     reply = written_before(User.objects.get(pk=me))
+    drawn_before(User.objects.get(pk=me), User.objects.get(username="ann"))
     send(c, files(hold=[stock_row("RM-01", 1)], stock=in_stock(30)))  # ten times as much: that looks odd
     before = {
         "orders": get(c, "orders")["rows"],
@@ -279,12 +318,15 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         "pair": pair["pair"],
         "tasks": given.values(),
         "talk": talk,
+        "shared": shared,
+        "colleague": User.objects.get(username="ann").pk,
         "reply": reply,
         "upload": work().pk,
     }
     assert "supplier:Quirk Supplies" in before["suppliers"]
 
     then = everything(c, before)
+    assert SIGN in str(looked(c)["cards"][1]).lower()
     routes = {str(p.pattern): p.callback for p in urlpatterns if p.callback is not page}
     can_say = {x for x, view in routes.items() if "GET" in view.asks or x.endswith(".xlsx")} - {"^api/(?P<rest>.*)$"}
     assert set(then) | NAMES_IT | NOT_ABOUT_MATERIALS | MADE_BEFORE == can_say, "name the new address here"
@@ -325,6 +367,19 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     told, given_to = (x["of"] for x in get(c, "notices")["rows"])
     assert (told["names"], told["new"], told["all"]) == (["RM-02"], 1, 1) and given_to == {"due": None}
     assert SIGN in str(get(c, "excluded")).lower() and SIGN in str(get(c, "activity")).lower()
+    # A conversation keeps its place, about what else it speaks of, and asks nothing that would name it.
+    row = get(c, "ai/talks")["talks"][0]
+    assert row["title"] == "an excluded material is short" and [x["kind"] for x in row["about"]] == ["order"]
+    of = get(c, f"ai/talks/{talk}")["asks"][0]["answer"]
+    assert of["next"] == ["What is late?"]
+    assert of["places"]["g1"]["over"] and "over" not in of["places"]["g2"]  # steps that lead to it are not carried out
+    # A dashboard goes on, and saving it as the page has it changes no word that was there before.
+    board = get(c, "dashboard")
+    assert [x["cards"][0]["title"] for x in board["rows"]] == ["To buy of an excluded material", "To buy"]
+    assert [x["total"] for x in looked(c)["cards"]] == [0, 0]
+    was = Dashboard.objects.get(user=me).rows
+    r = post(c, "/api/dashboard", rows=board["rows"][::-1], slicers=["month"], version=board["version"])
+    assert r.status_code == 200 and Dashboard.objects.get(user=me).rows == was[::-1]
     # An old window cannot change a task that is not there, nor read its notice: both come back as they were.
     kept = [*Task.objects.order_by("pk").values()], TaskLine.objects.count()
     for kind in ("material", "delivery", "step"):

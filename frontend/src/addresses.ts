@@ -84,6 +84,8 @@ export const to = {
   overview: (of: { months?: Months; group?: string } = {}) => address("/overview", of),
   /** The first page for a television or a meeting. */
   screen: (of: { months?: Months; group?: string } = {}) => address("/screen", of),
+  /** The dashboard that a person made, by the number of their account; without one it is my own. */
+  dashboard: (of?: number) => address("/overview", { view: "mine", of }),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),
@@ -188,6 +190,6 @@ export const pageOf = (pathname: string) => (pathname.startsWith("/procurement/r
 export const pageAt = (pathname: string) => (pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname)));
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
-  const what = BEHIND[pageOf(href.split("?")[0]!)];
+  const what = BEHIND[pageOf(href.split(/[?#]/)[0]!)];
   return !what || isOn(what);
 }

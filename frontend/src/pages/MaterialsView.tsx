@@ -1,6 +1,7 @@
 import { Button, Empty, Facts, SearchInput, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
+import { AskedAbout } from "../AskedAbout";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { may } from "../api/session";
@@ -206,6 +207,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               label={`Material Explorer: ${IDLE.label}`}
               columns={idleColumns(phone, narrow, wide, marks, (r) => show(keyOf(r)))}
               rows={nobody.data?.rows ?? []}
+              total={nobody.data?.total}
               rowKey={keyOf}
               leads={to.idle}
               empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
@@ -256,7 +258,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
               <Elsewhere marks={marks} about={{ kind: "material", key: open, label: open.split("|")[0]! }}>
-                {(there) => <p>{there ? `No open order asks for ${open.split("|")[0]}, and it is only on its way.` : <>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</>}</p>}
+                {(there) => <p data-gone>{there ? `No open order asks for ${open.split("|")[0]}, and it is only on its way.` : <>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</>}</p>}
               </Elsewhere>
             </SidePanel>
           )
@@ -279,6 +281,7 @@ function Unasked({ of: m, marks, mayExclude, onClose }: { of: IdleMaterial; mark
       <p>{IDLE.means}</p>
       <Facts items={[{ label: `On hand, in ${m.uom}`, value: quantity(m.onHand) }, { label: "On quality hold", value: quantity(m.held) }]} />
       <Remarks about={about} />
+      <AskedAbout kind="material" id={keyOf(m)} />
       <TasksAbout about={about} />
       {mayExclude && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>

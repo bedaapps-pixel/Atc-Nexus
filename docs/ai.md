@@ -8,7 +8,7 @@
 |---|---|---|
 | Looks up tables of the plan, compares it with the one before, works out a “what if” in memory | Gives a task, sets a report or an alert at an hour, keeps a view | Publishes, deletes, touches an account or a right |
 | Draws charts and makes files, for whoever may take Excel files | Excludes a material from all of Nexus or brings it back, for whoever has the right `leave_out`. The card names the orders whose state changes; another plan or another list since then is refused | Writes to Odoo, or sends anything out of Nexus |
-| Writes a message for a supplier, to copy | | Works out a figure by itself |
+| Writes a message for a supplier, to copy. Puts, draws, moves and takes off the cards of the person's own dashboard, where Undo takes it back | | Works out a figure by itself |
 
 A person never gets more through it than their own rights allow, also in a report of every morning: it is asked again each time.
 
@@ -32,6 +32,40 @@ Real data goes to the provider only after the factory has agreed to that in writ
 
 It is not there for the assistant either (R042): no table, search, look at a thing or “what if” has it. Its code still goes out as a symbol when somebody types it. Answers, charts, alerts and what they told of from before say “an excluded material” in its place, or leave it out, as long as it is excluded; whoever types the code reads it. A file that was made before keeps what it held on its day. One that is made afterwards, also by a set-up that was kept before, does not name it. A conversation begins anew once the list has changed: the plan keeps its number then, and its figures are others.
 
+## Chats
+
+A person has as many as they like, each under a subject that the answer gives it. Tables `Talk` and `Ask`, addresses `/api/ai/talks…` (`talks.py`, `views.py`); on the page `AskTalks.tsx`, over the whole window or beside the page.
+
+- **A chat stays 30 days after it was last used**, a pinned one until it is unpinned. It goes as a whole, never a question out of it. Its owner can rename it and delete it. Deleting is for good, and takes the answers that were shared along; files, reports, alerts and tasks made from it stay.
+- **A chat knows what it was about.** The panel of an order, a material or a supplier lists the chats that spoke of it (“Asked about it”).
+- **One answer can be shared**, never a chat, with whoever has the right `assistant`. They hear of it in their notices and see the question and the answer as they were, without files, proposals and steps. To take it back is one press, and the notice goes with it. It is seen only while the account of whoever shared it is open, and Activity says that an answer was shared, not which question. Whoever shares with somebody new two hundred times in an hour is told to wait.
+- **An answer has one order**: the conclusion, two to four figures, a chart or a table, why, the first step, then what was made, and two or three questions that may come next. The rule stands in `prompt.py`; `partsOf` in `frontend/src/ai.ts` takes it apart, and what is not written so is shown as it came.
+- Short or detailed is kept with the account and goes out with each question.
+
+## My dashboard, by words
+
+`my_dashboard` looks at what stands there and `change_dashboard` changes it (`boards.py`, by `team/dashboards.py`): put a card, draw it otherwise, let it show something else, rename it, to the top or the end, take it off, a slicer on or off. The owner agreed to the drawing on 25 December 2026: it happens at once, without a press, since the page is the person's own and Undo there takes it back, also when the page was opened only later: the last five states before a change of Ask AI are kept with it, until the person changes something by hand. It changes the page only when the question asks for it, and says when colleagues see it too.
+
+- A card is a question of `query.py` with what is drawn of it, and never a figure. It is worked out once before it is put there, so none is put there that the page could not show.
+- It goes to nobody else's dashboard, and the assistant cannot share one.
+- The names on it go out as symbols, those of excluded materials not at all.
+
+## On the page
+
+Asked to do something on a page, it carries the steps out there, before the eyes of the person. The owner said yes to it on 25 December 2026. The tool is `do_steps` (`backend/ai/steps.py`): a closed set of steps, ten at most. The server checks each and gives it its address and its words; what a page does not have is refused with what it does have, and what a page cannot filter by stands on the card. `frontend/src/run` plays them.
+
+| It does at once | It fills in, and the person presses | There is no step for it |
+|---|---|---|
+| Opens a page, an order, a material, a supplier's message; filters, sorts, changes the months; takes the list as Excel; fills the screen with the table | Excludes a material, counts one again, gives a task, writes a reason | Publishing, deleting, accounts and rights, how Nexus counts, anything in Odoo, sending anything |
+
+- **It goes where a press of the person would lead**: to the addresses of `addresses.ts`, and by the buttons that a page lends (`ring/offers.ts`). So each step has the person's own rights, asked of the server again, and no figure is worked out in another way.
+- **No step presses a button that saves.** The form is the ordinary one. Views, reports and alerts are still laid before the person as a proposal.
+- **It stops** at once with Stop or Esc, and the page stays as it is. A press on the page, or going to another one, pauses it until “Carry on”; it then goes back to the page of its step. Words that the person wrote in the form meanwhile stay. It stops by itself, and says why, when the plan in use changed, a page cannot be read or takes longer than 20 seconds, or something is not there. A step is ticked only for what the page really shows: rows that are still read again are waited for, and a file counts when it has arrived. In another tab of the browser it waits. A step that the screen has no way for, such as sorting on a phone, is passed over, and the card says so.
+- **It never begins by itself twice**: the server keeps with the question that the steps began and how they ended (`POST /api/ai/ran`). In a window where the question was not asked, or while something is being written on the page, the card has a button instead.
+- **The activity** says it was the person, with Ask AI, for a file that it took and for what was saved from a form that it had filled in (header `Nexus-Helped`). It is a remark of the page and gives no right.
+- “Keep as a macro” puts the way into the ring of the person, with the file at its end (`do: excel` of a step). A macro keeps neither the order of the rows nor the full screen.
+- Whoever adds a page, a filter or a column that sorts adds it to `PAGES` in `steps.py` too; a test holds its names and words against those of the pages.
+
 ## Slides for a meeting
 
 A report can also be a PowerPoint file (`powerpoint` among its `files`), from the same set-up as Excel and PDF. A part has three fields more for its slide: `says`, the sentence over it; `points`, up to three beside a chart; `cards`, its rows as six cards. A sentence whose figure is none or zero that day is left out, and the title of the part stands there. “Planning meeting” is Nexus' own (`MEETING` in `backend/ai/reports.py`): what can start, what holds the most orders, whom to call, what to buy, and a last slide to be filled in there with who and until when. It knows nothing of an earlier meeting.
@@ -51,6 +85,16 @@ These parts are in `backend/ahead`. Only the reading of a reply asks the provide
 ## Speaking
 
 A Super Admin opens it under Settings, Ask AI (`voice` in `ai_setting`, `POST /api/ai/voice`); until then there is no microphone, and the pages are sent with `microphone=()`. The provider of the assistant takes no sound, so the browser itself turns speech into words, at its maker, with every name in it. The owner agreed to Google and Apple on 25 December 2026, so `recognition()` in `frontend/src/voice.ts` gives the microphone only to Chrome and to Safari; any other browser shows none. The words land in the box, and the person sends them. An answer is read aloud only by a voice that is on the device: one that is not would send the answer away.
+
+## What it knows of Nexus itself
+
+Whoever does not understand a page, a column, a state or a button can ask (tool `explain`, `handbook.py`). It answers from `backend/ai/handbook.json` alone, and says so when nothing stands there.
+
+- **No second text.** The file is gathered from the words that the pages have (`frontend/src/words/handbook.ts`): what each page is for and what stands on it (`words/pages.ts`), columns and figures (`words/tells.ts`), states and actions, the rules, the steps of the guide. The reports are read from the server.
+- **A new page does not go live unknown to it.** A page without an entry in `words/pages.ts` does not compile; a new file of words, or another word on a page, fails `handbook.test.ts` until the file is written anew: `WRITE_ANSWERS=1 npx vitest run src/handbook.test.ts` in `frontend`. A new button whose word stands in a file that is there already is not noticed by itself: whoever adds one writes its line in `words/pages.ts`.
+- **It goes by the rights of the person**: of what the account may not do it says which right is needed, and not how it is done.
+- **It leads there.** A page, a report or a topic of the guide stands in the answer as a link; its address comes from the file, never from the provider.
+- It knows the page the person is on, also one below another, such as “Written twice?” or one report.
 
 ## Where it runs
 
@@ -83,7 +127,7 @@ scripts/server/try-answers.sh                      # every question three times,
 scripts/server/try-answers.sh --times 1 --most 3   # a first look
 ```
 
-It makes up a plant in a database of its own, asks 80 questions whose answers are known from the tables, 21 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. Do it again after a change of the model or of `backend/ai/prompt.py`.
+It makes up a plant in a database of its own, asks 94 questions whose answers are known, from the tables or from what Nexus says of itself, 24 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. Do it again after a change of the model or of `backend/ai/prompt.py`.
 
 ## What it costs
 
@@ -97,12 +141,13 @@ Counted from the prices of the provider on 25 December 2026, in `money.py`. For 
 - The limit of the month, and how many questions a person has in a day, are set in Settings, Ask AI. At the limit nobody can ask until the next month or a higher limit.
 - At $0.60 a question is told to answer with what it has, and at $1.00 it ends without an answer.
 - A person can have 100 files made within a day; reports at an hour do not end at that.
+- The handbook adds about 1,200 tokens to what is kept for every question, a hundredth of a cent each time, and a page of it 150 to 750 tokens to a question about Nexus. Such a question needs one look and costs about 1 cent, or about 3.5 cents when it is the first in a while.
 - About 5.5 cents for a question is an estimate: it was never asked with a real key yet.
 - Another model: `NEXUS_AI_MODEL` in `.env`, then `scripts/assistant.sh now`. One whose price is not known is refused.
 
 ## How long it is kept
 
-Questions, answers and files: 30 days, then the assistant's container deletes them. Reports and alerts at an hour stay until their owner takes them away. What was spent stays, by day and person, without the words.
+Chats: 30 days after they were last used, a pinned one until it is unpinned. Files: 30 days. Then the assistant's container deletes them. Reports and alerts at an hour stay until their owner takes them away. What was spent stays, by day and person, without the words.
 
 ## When it does not answer
 
@@ -125,3 +170,5 @@ docker rm -f nexus-assistant-1
 ```
 
 Nothing hangs on a notice. The second line takes away the container, which that version does not know. Conversations, reports at an hour and the right stay in the database, and are there again with the next version that has the assistant. Versions from this one on leave out what only a later one knows.
+
+The version before “On the page” (`1209231`) refuses a macro that takes a file, and the page sends all macros of a person at once. Whoever has one could then change nothing in their ring until it is deleted there. Nothing else hangs on it.

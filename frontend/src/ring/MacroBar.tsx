@@ -10,6 +10,8 @@ export interface Running {
   /** None yet: they are being looked up. */
   steps: Step[] | null;
   at: number;
+  /** The file of this step is taken as soon as its page is there. */
+  takes?: boolean;
 }
 export function RunBar({ run: { label, steps, at }, onStep, onStop }: { run: Running; /** To the step with this number; one past the last ends it. */ onStep: (at: number) => void; onStop: () => void }) {
   const last = at + 1 === steps?.length;

@@ -1,12 +1,12 @@
 import { ofLane, ofWeek } from "../tells/overview";
 import { telling } from "../tells/told";
-import { addDays, Button, Failed, Loading, useHadi, useMedia, type Format } from "hadi-ui";
+import { addDays, Button, Failed, Loading, useHadi, type Format } from "hadi-ui";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { to } from "../addresses";
 import { week as readWeek, weeks as readWeeks, type Board, type Week, type Weeks } from "../api/board";
 import type { ApiError } from "../api/call";
 import { answersOf, chosen, lacks, lanesOf, nameOf, partsOf, PARTS, setOf, shownOf, thingOf, type Lanes } from "../board";
-import { dims, useLoad, useRoom, useSettled } from "../hooks";
+import { dims, useLoad, useRoom, useSettled, useWindow } from "../hooks";
 import { useHint, useNearer, useTurns, Where, type Nearer } from "../nearer";
 import { ticksOf } from "../Plot";
 import { To } from "../parts";
@@ -153,7 +153,7 @@ interface HorizonProps {
 function Horizon({ board, lanes, come, at, onAt, plant, days, near, busy, onPoint }: HorizonProps) {
   const words = wordsOf(days);
   const { format } = useHadi();
-  const tight = useMedia("(max-width: 900px)");
+  const tight = useWindow("(max-width: 900px)");
   const box = useRef<HTMLDivElement>(null);
   const { w: room, h: high } = useRoom(box, { w: 1200, h: 660 });
   const { weeks } = board;

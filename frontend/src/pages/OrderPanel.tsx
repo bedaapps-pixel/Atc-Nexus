@@ -1,6 +1,7 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, Status, useHadi, type Format } from "hadi-ui";
 import { LifeBuoy } from "lucide-react";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { AskedAbout } from "../AskedAbout";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderHead, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
@@ -89,6 +90,7 @@ function Panel({ n, turn, part, onPart, months, marks, plan, active, user, onSto
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} onRescue={() => onPart("rescue")} />
         <Remarks about={about} />
+        <AskedAbout kind="order" id={o.ref} />
         <TasksAbout about={about} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />

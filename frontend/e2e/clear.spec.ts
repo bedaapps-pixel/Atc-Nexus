@@ -114,6 +114,8 @@ test("the assistant beside a page is pulled too, and the page keeps its room", a
   await expect.poll(width).toBe(1440 - 648);
   await inside(page);
   await go(page, "/reports");
+  // The page is there, not its address alone: one that comes while the window is narrow already closes what lies over it.
+  await expect(page.locator(".hd-assistant")).toContainText("It sees: Reports");
   await expect.poll(width).toBe(1440 - 648);
   // Where it lies over the page it is pulled as well, and on a phone it has the whole screen.
   await page.setViewportSize({ width: 1100, height: 800 });

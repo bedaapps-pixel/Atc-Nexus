@@ -1,20 +1,18 @@
 /** The microphone in the box of the assistant, and an answer read aloud (docs/ai.md). Both are there once a Super Admin has opened speaking. */
 import { Mic, Square, Volume2, X } from "lucide-react";
-import { Button, IconButton, Segmented, useStored } from "hadi-ui";
+import { IconButton, Segmented, useStored } from "hadi-ui";
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { usePlaceIn } from "./hooks";
+import { typeIn, usePlaceIn } from "./hooks";
 import { recognition, spoken, useListening, useVoices, voiceFor, type Listening, type Tongue } from "./voice";
 import { NOT_HEARD, VOICE } from "./words/voice";
 
 const TONGUES: { value: Tongue; label: string }[] = [{ value: "ar-EG", label: "العربية" }, { value: "en-US", label: "English" }];
 
-/** Behind what already stands there, as if it were typed. */
+/** Behind what already stands there. */
 function into(field: HTMLTextAreaElement, words: string) {
   const before = field.value.trimEnd();
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, before ? `${before} ${words}` : words);
-  field.dispatchEvent(new Event("input", { bubbles: true }));
-  field.focus();
+  typeIn(field, before ? `${before} ${words}` : words);
 }
 
 export function Microphone() {
@@ -107,5 +105,5 @@ export function ReadAloud({ text }: { text: string }) {
       speechSynthesis.speak(says);
     });
   };
-  return <Button className="nx-aloud" icon={on ? <Square /> : <Volume2 />} aria-pressed={on} onClick={on ? quiet : read}>{on ? VOICE.quiet : VOICE.read}</Button>;
+  return <IconButton label={on ? VOICE.quiet : VOICE.read} icon={on ? <Square /> : <Volume2 />} aria-pressed={on} onClick={on ? quiet : read} />;
 }

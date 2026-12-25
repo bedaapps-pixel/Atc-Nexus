@@ -334,6 +334,7 @@ export const teamAnswers = {
       {"kind": "notes", "words": "Reasons, messages and notes"},
       {"kind": "tasks", "words": "Tasks"},
       {"kind": "files", "words": "Excel files"},
+      {"kind": "dashboards", "words": "Dashboards"},
       {"kind": "refused", "words": "Not allowed"},
     ],
   },

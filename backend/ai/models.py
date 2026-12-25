@@ -10,6 +10,7 @@ import uuid
 from datetime import timedelta
 
 from django.db import models
+from django.db.models.functions import Now
 from django.utils import timezone
 
 from team.models import account
@@ -51,14 +52,34 @@ class Setting(models.Model):
 
 
 class Talk(models.Model):
-    """The questions of one person that belong together. Nobody else sees them."""
+    """The questions of one person that belong together. Nobody else sees them, apart from an answer that was shared
+    (`Share`). They go after 30 days, and one that is pinned stays until it is let go."""
+
+    class TitleBy(models.TextChoices):
+        QUESTION = "question"  # the beginning of its first question, until there is a better one
+        ANSWER = "answer"  # the assistant named it
+        PERSON = "person"  # and this one nobody else changes
 
     key = models.UUIDField(unique=True, default=uuid.uuid4)
     user = account()
     at = models.DateTimeField(default=timezone.now)
+    # Each new column has its value in the database too: the version before writes conversations without them.
+    last_at = models.DateTimeField(default=timezone.now, db_default=Now())  # of its last question
+    title = models.CharField(max_length=120, blank=True, default="", db_default="")
+    title_by = models.CharField(max_length=8, choices=TitleBy, default=TitleBy.QUESTION, db_default=TitleBy.QUESTION)
+    says = models.CharField(max_length=200, blank=True, default="", db_default="")  # the first line of its last answer
+    pinned_at = models.DateTimeField(null=True)
+    let_go_at = models.DateTimeField(null=True)  # no longer pinned: the 30 days begin here
+    # The orders, materials and suppliers it speaks of, as the pages name them.
+    about = models.JSONField(default=list, db_default=models.Value([], models.JSONField()))
+    # What it is found by: its questions, and the names in its answers.
+    words = models.TextField(blank=True, default="", db_default="")
     revision = models.PositiveIntegerField(default=0)  # of the plan that `said` and `ledger` speak of
     said = models.JSONField(default=list)  # what went to the provider and came back, as it was: with symbols, no names
     ledger = models.JSONField(default=dict)  # which figure and which name each symbol stands for (`ledger.py`)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "-last_at"], name="talks_of_one")]  # noqa: RUF012
 
 
 class Ask(models.Model):
@@ -75,6 +96,9 @@ class Ask(models.Model):
     key = models.UUIDField(unique=True)  # of the press that sent it: two of them are one question
     question = models.TextField()
     place = models.JSONField(default=dict)  # the page it was asked on, and the thing that was open there
+    detailed = models.BooleanField(
+        default=False, db_default=False
+    )  # as the person chose: it can change between two questions
     at = models.DateTimeField(default=timezone.now)
     state = models.CharField(max_length=7, choices=State, default=State.WAITING)
     began_at = models.DateTimeField(null=True)
@@ -92,6 +116,18 @@ class Ask(models.Model):
         indexes = [  # noqa: RUF012
             models.Index(fields=["at"], condition=models.Q(state__in=("waiting", "working")), name="ask_open")
         ]
+
+
+class Share(models.Model):
+    """An answer that somebody showed to a colleague. It goes with the answer. The database does not hold it to
+    that: the version before knows nothing of these, and has to be able to delete a question."""
+
+    ask = models.ForeignKey(Ask, on_delete=models.CASCADE, related_name="shares", db_constraint=False)
+    to = account()
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["ask", "to"], name="shared_once")]  # noqa: RUF012
 
 
 class Paper(models.Model):

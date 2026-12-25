@@ -248,7 +248,7 @@ def _decision(x: Mapping[str, Any], others: int) -> Decision:
     line = x["po"] or x["transfer"] or "The delivery"
     due = shown(x["due"], "date")
     do, why = {
-        "Purchase required": (f"Buy {much}{thing}", "Nobody has ordered it."),
+        "Purchase required": (f"Buy {much}{thing}", "Not enough is ordered."),
         "Late delivery": (f"Get a new date{f' from {who}' if who else ''} for {much}{thing}",
                           f"{line} was due {due}." if due else f"{line} is late."),
         "Expedite delivery": (f"Bring forward {much}{thing}{f' from {who}' if who else ''}",

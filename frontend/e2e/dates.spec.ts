@@ -104,6 +104,10 @@ test("into the time with something said of a mark: it goes, the page stands, and
     for (const [i, key] of [...keys].entries()) {
       await page.keyboard.press(key);
       await expect(page).toHaveURL(i < keys.length - 1 ? /near=/ : /^((?!near=).)*$/);
+      // The step is drawn, not only in the address: a key before that would count from the step that was left.
+      const steps = 1 + [...keys.slice(0, i + 1)].reduce((sum, k) => sum + (k === "+" ? 1 : -1), 0);
+      await expect(page.locator(".nx-where li")).toHaveCount(steps);
+      await expect(page.locator(".nx-dated[aria-busy]")).toHaveCount(0);
       await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("[data-row]")), { message: `${at} after ${key}` }).toBe(true);
       await page.waitForTimeout(350); // a step rests before the next
     }

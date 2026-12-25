@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
 
@@ -20,13 +20,15 @@ from planning.web import DEFAULT_MONTHS
 from team import faults
 from team.rights import may
 
-from . import money
+from . import money, talks
+from .handbook import page_name
 from .ledger import Ledger
 from .models import Ask, Setting, Talk
 from .offered import TOOLS, carried_out, doing
 from .prompt import SYSTEM
 from .provider import Away, Provider
 from .query import Query, in_words
+from .reply import taken_apart
 from .tables import TABLES
 from .tools import Desk, told_whole
 
@@ -42,6 +44,11 @@ PLAN = ("revision", "exclusions", "active__written")  # another one of these, an
 
 LAST = "This was the last thing you could look up. Answer now with what you have, and say what is missing."
 AGAIN = "Nexus could not show this answer. {} Write the whole answer again, with the symbols, and nothing about this."
+IN_SHORT = "They want it short."
+IN_DETAIL = "They want it in detail."
+ON_BOARD = ("They look at My dashboard now: a chart, a table or a figure that they ask for belongs on it, and “it” or "
+            "“this card” is one of its cards. A question gets an answer as always.")  # fmt: skip
+NO_TITLE = "The conversation has no title yet."
 EMPTY = "There were no words in it."
 
 
@@ -77,7 +84,7 @@ class Stopped(Exception):
 def answer(ask: Ask, provider: Provider) -> None:
     """Whatever happens, the question is closed afterwards, and what it cost is written down."""
     try:
-        said, places, about, plan = _asked(ask, provider)
+        made = _asked(ask, provider)
     except Stopped:
         return
     except Ended as e:
@@ -86,6 +93,8 @@ def answer(ask: Ask, provider: Provider) -> None:
         trouble(e.why)
         _close(ask, Ask.State.FAILED, why=e.why)
     except Exception as e:
+        if not Ask.objects.filter(pk=ask.pk).exists():
+            return  # its person removed the conversation meanwhile
         log.error("a question could not be answered: %s", type(e).__name__)  # its words can hold the question
         faults.caught(e, "assistant")
         # What was said before can be the very thing that the provider does not take: the next question begins anew.
@@ -93,7 +102,7 @@ def answer(ask: Ask, provider: Provider) -> None:
         _close(ask, Ask.State.FAILED, why="fault")
     else:
         trouble()
-        _close(ask, Ask.State.DONE, answer={"text": said, "places": places, "about": about, "plan": plan})
+        _close(ask, Ask.State.DONE, answer=made)
 
 
 def _close(ask: Ask, state: str, **more: Any) -> None:
@@ -102,7 +111,7 @@ def _close(ask: Ask, state: str, **more: Any) -> None:
     there.update(state=state, done_at=timezone.now(), doing="", **more)
 
 
-def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+def _asked(ask: Ask, provider: Provider) -> dict[str, Any]:
     talk, user = ask.talk, ask.talk.user
     site = Site.objects.select_related("active").get(pk=1)
     if site.active is None:
@@ -123,16 +132,22 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
     messages = [*(talk.said if same else []), {"role": "user", "content": _question(ask, desk, first=not same)}]
     # What was said is thrown away with a question that failed: the next one goes on from the last answer.
     said = _said(ask, provider, desk, messages)
-    Talk.objects.filter(pk=talk.pk).update(
-        said=messages, ledger=ledger.kept() | {MADE_FOR: made_for}, revision=site.revision
-    )
-    about = [_about(ledger, x) for x in ledger.used(said)]
-    return (
-        said,
-        told_whole(desk, ledger.places(said)),
-        about,
-        {"revision": site.revision, "cutoff": site.active.cutoff.isoformat()},
-    )
+    reply = taken_apart(said)
+    named = told_whole(desk, ledger.places(f"{reply.title}\n{reply.words}"))
+    with transaction.atomic():
+        there = Talk.objects.select_for_update().filter(pk=talk.pk)
+        there.only("pk").get()
+        if not Ask.objects.filter(pk=ask.pk, state=Ask.State.WORKING).exists():
+            raise Stopped  # nothing of it is shown, so the conversation does not speak of it either
+        there.update(said=messages, ledger=ledger.kept() | {MADE_FOR: made_for}, revision=site.revision)
+        asks_next = talks.answered(desk, talk.pk, reply, named)
+    return {
+        "text": reply.words,
+        "places": {symbol: named[symbol] for symbol in ledger.places(reply.words)},
+        "about": [_about(ledger, x) for x in ledger.used(reply.words)],
+        "plan": {"revision": site.revision, "cutoff": site.active.cutoff.isoformat()},
+        "next": asks_next,
+    }
 
 
 def _made_for(model: str, site: Site) -> str:
@@ -169,7 +184,7 @@ def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any
                 {"role": "user", "content": _looked_up(ask, desk, reply.calls, last, open_=told_last < LAST_SAID)}
             )
             continue
-        wrong = desk.ledger.faults(reply.text) if reply.text else [EMPTY]
+        wrong = desk.ledger.faults(reply.text) if taken_apart(reply.text or "").words else [EMPTY]
         if not wrong:
             return reply.text
         again += 1
@@ -202,19 +217,20 @@ def _looked_up(ask: Ask, desk: Desk, calls: list[dict[str, Any]], last: bool, *,
 
 # ------------------------------------------------------------------ what stands around the question
 
-PAGES = {"overview": "Overview", "orders": "MO Readiness", "materials": "Material Explorer", "plan": "Material Plan",
-         "shortages": "Shortage Analysis", "procurement": "Procurement", "reports": "Reports", "tasks": "Tasks",
-         "data": "Data", "settings": "Settings"}  # fmt: skip
-
 
 def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
     batch: Batch = desk.batch
     # A conversation can go on after midnight. What was said before is never changed, so the day is said each time.
     around = [f"Today is {desk.today:%A} {desk.today}.", *([f"The files are of {batch.cutoff}."] if first else [])]
-    if page := PAGES.get(ask.place.get("page", "")):
+    if page := page_name(ask.place.get("page", "")):
         around.append(f"The person is on the page {page}.")
     if thing := _thing(desk, ask.place):
         around.append(f"{thing} is open there: “this” means it.")
+    if ask.place.get("board"):
+        around.append(ON_BOARD)
+    around.append(IN_DETAIL if ask.detailed else IN_SHORT)
+    if ask.talk.title_by == Talk.TitleBy.QUESTION:
+        around.append(NO_TITLE)
     said = desk.known(ask.question)
     desk.ledger.typed.append(said)
     return f"{' '.join(around)}\n\n{said}".strip()
@@ -241,7 +257,7 @@ def _about(ledger: Ledger, symbol: str) -> dict[str, Any]:
     if order := ledger.names.get(symbol):
         return {
             "table": "order",
-            "page": PAGES["orders"],
+            "page": page_name("orders"),
             "shown": order["label"],
             "months": DEFAULT_MONTHS,
             "start": "",

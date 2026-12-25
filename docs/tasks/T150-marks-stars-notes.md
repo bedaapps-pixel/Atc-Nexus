@@ -1,6 +1,6 @@
 # T150 · What changed, stars and notes
-State: built. After: T127. Feature: P061, P062, P063. Rules: R071, R072, R073.
-Release: joint, fourth batch of 25 December.
+State: built. After: T127. Feature: P062, P063, P064. Rules: R071, R072, R073.
+Release: joint, fifth batch.
 
 ## What
 - A mark beside each order and material that stands better, worse or is new since the plan before, with what it was and what it is. A filter, and the count at the foot.
@@ -11,7 +11,7 @@ Release: joint, fourth batch of 25 December.
 The owner said yes to it on 25 December 2026, after seeing the list of what would make Nexus easier.
 
 ## How
-`planning/changes.py` is the one place that says what changed. `team/follows.py`, `team/remarks.py` and `team/marks.py` answer the pages; `team/changed.py` writes the notice when a plan is published or brought back. `frontend/src/Marks.tsx` has everything that stands in a row or a panel, and `pages/FollowingView.tsx` the page. Two new tables, `team/0007`; the version before does not know them, and nothing hangs on them. It leaves out a notice of a kind that it does not know, and a page that was opened before this version gets one that it can read.
+`planning/changes.py` is the one place that says what changed. `team/follows.py`, `team/remarks.py` and `team/marks.py` answer the pages; `team/changed.py` writes the notice when a plan is published or brought back. `frontend/src/Marks.tsx` has everything that stands in a row or a panel, and `pages/FollowingView.tsx` the page. Two new tables, `team/0008`; the version before does not know them, and nothing hangs on them. It leaves out a notice of a kind that it does not know, and a page that was opened before this version gets one that it can read.
 
 ## Done when
 - No figure, state or order of rows is another one than before.

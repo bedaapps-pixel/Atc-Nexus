@@ -1,5 +1,6 @@
 import { Failed, Fold, Loading, Notice, Section, Status, useHadi, type Column } from "hadi-ui";
 import { useState } from "react";
+import { AskedAbout } from "../AskedAbout";
 import { markCopied, supplier, type Call, type Delivery, type Waiting } from "../api/buying";
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
@@ -59,6 +60,7 @@ export function SupplierPanel({ call, plan, months, mayMark, mayRead, onStop, on
             {fault && <Notice tone="warning">{fault}</Notice>}
           </Section>
           {mayRead && isOn("reply") && <TheirReplies supplier={call.key} replies={told.data?.replies ?? []} />}
+          <AskedAbout kind="supplier" id={call.key} />
           <TasksAbout about={{ kind: "supplier", key: call.key, label: call.key.slice(call.key.indexOf(":") + 1) }} />
           {(["late", "passed", "earlier"] as const).map((part) => {
             const some = of(part);

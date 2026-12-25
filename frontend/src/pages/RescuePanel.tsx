@@ -62,7 +62,7 @@ export function RescuePanel(p: Props) {
       actions={
         <>
           {team && steps.length > 0 && <Button variant="main" icon={<ClipboardPlus />} onClick={() => setGiving(true)}>{GIVE.open(steps.length)}</Button>}
-          {ask && <Button onClick={() => ask()}>{RESCUE.ask}</Button>}
+          {ask && <Button onClick={() => ask.ask()}>{RESCUE.ask}</Button>}
           {back}
         </>
       }

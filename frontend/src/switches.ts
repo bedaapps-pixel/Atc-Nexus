@@ -30,6 +30,8 @@ const RELEASED = {
   team: true,
   /** Ask AI. Without a key on the server it says that it is not there. */
   assistant: true,
+  /** Ask AI puts cards and slicers on My dashboard, so its page offers to ask. */
+  adds: true,
   /** The action ring over every page, and its macros. */
   ring: true,
   /** “Earlier plans” on Shortage Analysis (T142). */
