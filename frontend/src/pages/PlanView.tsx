@@ -8,7 +8,7 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, Excel, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type ExcelProps, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
@@ -60,6 +60,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
     const now = open ? { rows: one ? data!.months.map((_, i): [number, number] => [one.n, i]) : [], said: [one ? `${one.code}, ${one.uom}` : ""] } : (every.current?.now() ?? { rows: [], said: [] });
     excel.write(answer.old ? 0 : now.rows.length, ROWS, () => planExcel(plan.revision, months, now.rows, now.said.join(", ") || "All materials"));
   };
+  const file = isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined;
   return (
     <DataPage
       title="Material Plan"
@@ -81,14 +82,13 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
           notice={typeof wanted !== "number" && <Notice tone="neutral">{BEGINS(spanOf(wanted, format), spanOf(rangeOf(active.cutoff, months), format))}</Notice>}
         />
       }
       table={
         !open ? (
-          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
+          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} excel={file} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
         ) : (
           <div className="nx-page nx-scroll">
             {error && !busy ? (
@@ -96,7 +96,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
             ) : !data || busy ? (
               <Loading rows={8} />
             ) : (
-              <One rows={data.rows} open={open} months={months} revision={data.revision} period={period} onStop={onStop} onOpen={(r) => show(keyOf(r))} onList={() => set({ open: null })} />
+              <One rows={data.rows} open={open} months={months} revision={data.revision} period={period} excel={file} onStop={onStop} onOpen={(r) => show(keyOf(r))} onList={() => set({ open: null })} />
             )}
           </div>
         )
@@ -113,10 +113,11 @@ interface OneProps extends Pick<PageProps, "onStop"> {
   months: number;
   revision: number;
   period: ReactNode;
+  excel?: ExcelProps;
   onOpen: (r: MaterialRow) => void;
   onList: () => void;
 }
-function One({ rows, open, months, revision, period, onStop, onOpen, onList }: OneProps) {
+function One({ rows, open, months, revision, period, excel, onStop, onOpen, onList }: OneProps) {
   const { format } = useHadi();
   const at = rows.findIndex((r) => keyOf(r) === open);
   const row = rows[at];
@@ -141,6 +142,7 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
           <IconButton label="The next material" icon={<ChevronRight />} disabled={!after} onClick={() => after && onOpen(after)} />
           {row && <span className="hd-note">{format.number(at + 1)} of {format.number(rows.length)} that open orders ask for</span>}
         </span>
+        {row && excel && <Excel {...excel} />}
       </div>
       {!row ? (
         <Empty title={`${open.split("|")[0]} is not in the plan in use`} action={<Button onClick={onList}>Show the list</Button>}>No open order asks for it.</Empty>
@@ -343,10 +345,11 @@ interface EveryProps extends Pick<PageProps, "onStop"> {
   text: string;
   mayPublish: boolean;
   toolbar: ReactNode;
+  excel?: ExcelProps;
   onOpen: (r: MaterialRow) => void;
   onAll: () => void;
 }
-function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
+function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, excel, onOpen, onAll }: EveryProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const { data } = answer;
@@ -387,6 +390,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onO
       {kept.notice}
       <div className="nx-tight">
         <List
+          excel={excel}
           list={list}
           answer={answer}
           failed="The materials could not be read"

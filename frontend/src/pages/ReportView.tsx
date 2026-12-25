@@ -201,7 +201,6 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             active={active}
             mayPublish={user.mayPublish}
             // How many rows a long one has is known when they are here.
-            excel={{ onWrite: write, busy: excel.busy || (long && answer.busy && !old) }}
             part={total > size ? REPORTS.part(format.number(first + 1), format.number(Math.min(first + size, total)), format.number(total)) : undefined}
             fault={excel.fault}
             notice={kept.notice}
@@ -217,6 +216,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
         <div className="nx-tight">
           <List
             list={list}
+            excel={{ onWrite: write, busy: excel.busy || (long && answer.busy && !old) }}
             answer={{ ...answer, data, old, busy: answer.busy || (!known && !!asks), waits: answer.waits ?? every.waits }}
             failed={REPORTS.failed}
             instead={instead}

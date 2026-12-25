@@ -9,7 +9,7 @@ import { nameOf } from "../board";
 import { Chooser } from "../Chooser";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
+import { Bar, Code, Excel, outside, Period, Taken, Top, Views, Waits, useExcel, type ExcelProps, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { useOffer } from "../ring/offers";
@@ -159,7 +159,6 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
           notice={kept.notice}
         />
@@ -167,6 +166,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
       table={
         <Grouped
           shows={`${tab.id} ${action} ${months}`}
+          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           list={list}
           answer={answer}
           instead={outside(months, plan, active, answer, view.set)}
@@ -248,10 +248,11 @@ interface GroupedProps {
   open: string | null;
   onOpen: (key: string, part?: string) => void;
   toolbar: ReactNode;
+  excel?: ExcelProps;
   empty: ReactNode;
 }
 /** The table of both views. `DataTable` has no headings between its rows, so this one is drawn here, in its look and with its states. On a phone each row is a card. */
-function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, toolbar, empty }: GroupedProps) {
+function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, toolbar, excel, empty }: GroupedProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const zoom = useZoom({ name: "procurement", on: !phone });
@@ -278,6 +279,7 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
         <div className="hd-table-foot">
           <span>{tab.means}{late.length > 0 && ` ${LATE_NEEDED(ofLate(late), ofLate(late.filter((r) => r.qty)), unsure.length ? ofLate(unsure) : null)}`}</span>
           <span className="hd-end">{[by === "supplier" && groups.some((g) => g.call) && format.count(groups.filter((g) => g.call).length, SUPPLIERS), format.count(pairs, MATERIALS), format.count(rows, ACTION_ROWS)].filter(Boolean).join(", ")}</span>
+          {excel && <Excel {...excel} />}
           {!phone && <ZoomControl zoom={zoom} label={label} fit={false} />}
         </div>
       </>

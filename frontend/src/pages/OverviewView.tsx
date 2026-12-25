@@ -8,7 +8,7 @@ import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { chosen as ordersOf, groupOf, nameOf, PARTS, type Part } from "../board";
 import { dims, useAnswer, useLoad, useView } from "../hooks";
-import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
+import { Excel, outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
 import { isOn } from "../switches";
@@ -73,7 +73,10 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     return (
       // Without an order nothing in it takes the keyboard, so the page itself does: it is longer than a phone.
       <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={dims(answer) || dims(drawn) || undefined}>
-        <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
+        <div className="nx-first">
+          <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
+          {isOn("excel") && <Excel onWrite={write} busy={excel.busy} />}
+        </div>
         {given && !weeks ? (
           <ByAnswer {...given}>{band}</ByAnswer>
         ) : (
@@ -126,7 +129,6 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
           active={active}
           mayPublish={user.mayPublish}
           months={months}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
         />
       }

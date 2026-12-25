@@ -100,7 +100,6 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
-            excel={{ onWrite: write, busy: excel.busy }}
             fault={excel.fault}
             notice={kept.notice}
           />
@@ -115,6 +114,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
         <div className="nx-tight">
           <List
             list={list}
+            excel={{ onWrite: write, busy: excel.busy }}
             answer={answer}
             failed="The shortages could not be read"
             mayPublish={user.mayPublish}

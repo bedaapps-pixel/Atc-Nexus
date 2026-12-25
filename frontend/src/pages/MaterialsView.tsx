@@ -137,7 +137,6 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={idle ? undefined : { onWrite: write, busy: excel.busy }}
           fault={excel.fault}
           notice={kept.notice}
         />
@@ -163,6 +162,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             <List
               key={view}
               {...shared}
+              excel={{ onWrite: write, busy: excel.busy }}
               list={list}
               answer={answer}
               failed="The materials could not be read"

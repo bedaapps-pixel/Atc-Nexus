@@ -48,13 +48,8 @@ body {
   align-items: center;
   gap: var(--hd-space-1);
 }
-.nx-day,
-.nx-plan {
+.nx-day {
   white-space: nowrap;
-}
-/* Files that are too old: the whole line says it. */
-.nx-plan[data-tone] b {
-  color: inherit;
 }
 /* Where the line over a page takes two, they stand close: the rows below need the height. */
 .hd-fillpage > .hd-pagebar {
@@ -65,9 +60,7 @@ body {
   row-gap: 4px;
   padding-block: 4px 8px;
 }
-/* At a desk the line over a page is one, and as high on every page: Export stands at the same place on all of them
-   (p18), whatever is beside it. Where there is no room, the line of the plan takes two lines of small letters first,
-   and then the views move in their own strip. */
+/* At a desk the line over a page is one, and as high on every page. Where there is no room, the views move in their own strip. */
 @media (min-width: 901px) {
   .hd-fillpage > .hd-pagebar {
     flex-wrap: nowrap;
@@ -86,18 +79,6 @@ body {
     flex-wrap: nowrap;
     min-inline-size: min-content;
   }
-  .hd-pagebar-actions > .nx-plan {
-    white-space: normal;
-    text-align: end;
-  }
-  .hd-pagebar-actions > .nx-plan[data-more] {
-    min-inline-size: 200px;
-  }
-  .hd-pagebar-actions > .nx-excel {
-    flex: none;
-    align-self: start;
-    margin-block-start: 4px;
-  }
 }
 /* On a small screen it stands over the views, so there too it is always at one place. */
 @media (max-width: 900px) {
@@ -106,9 +87,6 @@ body {
     flex-wrap: nowrap;
     inline-size: 100%;
     justify-content: space-between;
-  }
-  .hd-pagebar-actions > .nx-excel {
-    align-self: start;
   }
 }
 /* One piece of the line of the plan stays on one line. */
@@ -360,11 +338,6 @@ body {
   display: none;
 }
 @media (max-width: 640px) {
-  /* Beside the day of the files: over the whole width it would take a row of the list. */
-  .hd-pagebar-actions .nx-excel {
-    flex: none;
-    margin-inline-start: auto;
-  }
   /* At the end of the line of Filters. */
   .hd-pagebar-views:has(> .nx-full) {
     display: contents;

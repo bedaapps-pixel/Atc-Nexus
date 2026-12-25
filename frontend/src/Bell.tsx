@@ -1,10 +1,14 @@
-import { Notifications, useHadi } from "hadi-ui";
+import { Button, Failed, Link, Loading, Popover, useHadi } from "hadi-ui";
+import { Bell as Sign } from "lucide-react";
 import type { ReactNode } from "react";
+import { to } from "./addresses";
 import type { ApiError } from "./api/call";
 import { markRead, notices, type Notices } from "./api/notices";
-import type { Glance } from "./api/tasks";
+import { tasks, type Glance } from "./api/tasks";
 import { useLoad } from "./hooks";
-import { saysOfNotice } from "./words/notices";
+import { DAYS } from "./words";
+import { BELL, saysOfNotice } from "./words/notices";
+import { TASKS } from "./words/tasks";
 
 interface Told {
   /** What the question of the minute said last. */
@@ -33,20 +37,90 @@ export function useNotices(parts: number, { told, onTold, onStop }: Told) {
   return { ...loaded, open: (id: number) => mark({ one: id }), all: () => { if (newest) mark({ until: newest }); } };
 }
 
-/** The bell (T124): the same notices as the list of the page Tasks, from every page. */
-export function Bell(props: Told) {
+/** The bell (T124), in the corner of every page: what waits for the person, and under it what happened. The number on it is of what was not read. */
+export function Bell({ mine, ...props }: Told & { /** Whether the person may have tasks. */ mine: boolean }) {
   const { format } = useHadi();
   const { data, open, all } = useNotices(1, props);
+  const notes = data?.rows ?? [];
+  const fresh = notes.filter((n) => !n.read).length;
   return (
-    <Notifications
-      onReadAll={all}
-      notes={(data?.rows ?? []).map((n) => ({ id: String(n.id), when: n.at, read: n.read, ...saysOfNotice(n, format), onOpen: () => { if (!n.read) open(n.id); } }))}
-    />
+    <Popover
+      label={BELL.label}
+      align="end"
+      className="hd-notes nx-bell"
+      trigger={
+        <button type="button" className="hd-btn hd-btn-quiet hd-btn-icon" aria-label={fresh ? `${BELL.label}: ${fresh}` : BELL.label}>
+          <Sign />
+          {fresh > 0 && <b className="hd-count">{fresh > 99 ? "99+" : fresh}</b>}
+        </button>
+      }
+    >
+      {(close) => (
+        <>
+          {mine && <Mine many={props.told?.mine ?? 0} touched={props.told?.touched ?? ""} onStop={props.onStop} onClose={close} />}
+          <div className="hd-notes-head">
+            <strong>{BELL.label}{fresh > 0 && <b>{format.number(fresh)}</b>}</strong>
+            {fresh > 0 && <Button variant="quiet" onClick={all}>{BELL.read}</Button>}
+          </div>
+          {notes.length === 0 ? (
+            <p className="hd-none hd-muted">{BELL.none}</p>
+          ) : (
+            <ul>
+              {notes.map((n) => {
+                const { title, body, href } = saysOfNotice(n, format);
+                return (
+                  <li key={n.id} data-new={!n.read || undefined}>
+                    <Link href={href} onClick={() => { if (!n.read) open(n.id); close(); }}>
+                      <span className="hd-note-title">{title}</span>
+                      {body && <span>{body}</span>}
+                      <time className="hd-note" dateTime={n.at}>{format.time(n.at)}</time>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </Popover>
+  );
+}
+/** So many of the tasks: those whose day has passed first, then as the page Tasks has them, the longest waiting first. */
+const FIRST = 4;
+function Mine({ many, touched, onStop, onClose }: { many: number; touched: string; onStop: (e: ApiError) => void; onClose: () => void }) {
+  const { format } = useHadi();
+  const { data, error, busy, again } = useLoad(many ? `mine ${many} ${touched}` : null, () => tasks("mine"), onStop);
+  const rows = [...(data?.rows ?? [])].sort((a, b) => Number(b.late) - Number(a.late)).slice(0, FIRST);
+  return (
+    <>
+      <div className="hd-notes-head">
+        <strong>{BELL.tasks}{many > 0 && <b>{format.number(many)}</b>}</strong>
+        <Link className="hd-btn hd-btn-quiet" href={to.tasks()} onClick={onClose}>{BELL.every}</Link>
+      </div>
+      {!many ? (
+        <p className="hd-none hd-muted">{TASKS.none.mine}</p>
+      ) : error && !busy ? (
+        <Failed title={TASKS.failed} onRetry={again}>{error.message}</Failed>
+      ) : !data ? (
+        <Loading rows={3} />
+      ) : (
+        <ul>
+          {rows.map((t) => (
+            <li key={t.id} data-late={t.late || undefined}>
+              <Link href={to.tasks({ open: t.id })} onClick={onClose}>
+                <span className="hd-note-title"><b>{t.title}</b></span>
+                <span className="hd-note">{[t.about?.label, t.due && BELL.due(format.date(t.due), t.late), BELL.waits(format.count(t.pending, DAYS))].filter(Boolean).join(" · ")}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
-/** The foot of the menu. On a desk the assistant, the ring and the bell stand beside the account: no page has a bar on top there. */
-export const Account = ({ bell, children }: { bell: ReactNode; children: ReactNode }) => (bell ? <div className="nx-foot">{children}{bell}</div> : children);
+/** The foot of the menu. On a desk the ring stands beside the account. */
+export const Account = ({ ring, children }: { ring: ReactNode; children: ReactNode }) => (ring ? <div className="nx-foot">{children}{ring}</div> : children);
 /** Who is signed in, by the first letters of the first and the last name. They are drawn (menu.css) and not written: the button says the whole name. */
 export function Initials({ of }: { of: string }) {
   const names = of.trim().split(/\s+/);

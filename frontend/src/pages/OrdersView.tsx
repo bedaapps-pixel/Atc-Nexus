@@ -216,7 +216,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
-            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             fault={excel.fault || (asks.error && !asks.busy && !answer.error ? `The components were not searched. ${asks.error.message}` : "")}
             notice={kept.notice}
           />
@@ -225,6 +224,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           <List
             key={tab.id}
             list={list}
+            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             // Before the server has looked for a component nobody can say that nothing is found.
             answer={{ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }}
             failed="The orders could not be read"

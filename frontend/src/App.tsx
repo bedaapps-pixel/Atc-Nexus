@@ -288,7 +288,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     return () => window.removeEventListener("keydown", keys);
   }, [mayAsk, asks, openAsk]);
 
-  const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} />;
+  const bell = team && <Bell mine={may(user, "tasks")} told={told} onTold={() => void ask()} onStop={stop} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
     { value: "dark", label: "Dark", icon: <Moon /> },
@@ -309,13 +309,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
       panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
       foot={
-        <Account
-          bell={!small && <>
-            {mayAsk && <IconButton className="nx-foot-ask" label={AI.open} icon={<Sparkles />} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)} />}
-            {isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}
-            {bell}
-          </>}
-        ><Menu
+        <Account ring={!small && isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
@@ -329,6 +323,12 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         /></Account>
       }
     >
+      {!small && (
+        <div className="nx-corner">
+          {mayAsk && <Button className="nx-ask" variant="quiet" icon={<Sparkles />} title={AI.open} aria-label={AI.open} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)}><span>{AI.name}</span></Button>}
+          {bell}
+        </div>
+      )}
       <CommandPalette
         open={searching}
         onOpen={setSearching}

@@ -45,7 +45,6 @@ export function PairsView({ plan, active, user, onStop, onChange }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={{ onWrite: () => excel.write(rows.length, PAIR_ROWS, () => pairsExcel(plan.revision, text)), busy: excel.busy }}
           fault={excel.fault}
         />
       }
@@ -53,6 +52,7 @@ export function PairsView({ plan, active, user, onStop, onChange }: PageProps) {
         <div className="nx-cards">
           <List
             list={table}
+            excel={{ onWrite: () => excel.write(rows.length, PAIR_ROWS, () => pairsExcel(plan.revision, text)), busy: excel.busy }}
             answer={answer}
             failed={PAIRS.failed}
             mayPublish={user.mayPublish}
