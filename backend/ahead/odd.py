@@ -21,7 +21,8 @@ from planning.store import number
 from planning.views import only_theirs
 from planning.web import Stop, body, call, note, speaks_of
 
-from .history import orders_left, same_lines
+from .history import Name as Named
+from .history import by_name, orders_left, same_lines
 from .models import Learned, Right
 
 TIMES = 5  # so many times as much, or that part of it
@@ -214,12 +215,9 @@ def _moved(was: _Files, new: _Files) -> Iterable[dict[str, Any]]:
                 yield _row("moved", (r.code, r.uom), None, x.scheduled, r.scheduled, file="receipts", **more)
 
 
-def _lines(pk: int) -> Mapping[tuple[str, ...], list[Receipt]]:
-    out: dict[tuple[str, ...], list[Receipt]] = defaultdict(list)
+def _lines(pk: int) -> Mapping[Named, list[Receipt]]:
     rows = Receipt.objects.filter(batch=pk, excluded=False).exclude(code="").exclude(scheduled=None)
-    for r in rows.exclude(status__in=OVER_STATUSES).order_by("scheduled", "n"):
-        out[r.ref, r.po, r.code, r.uom].append(r)
-    return out
+    return by_name(rows.exclude(status__in=OVER_STATUSES).order_by("scheduled", "n"))
 
 
 def _waiting_for(pk: int) -> Mapping[int, int]:

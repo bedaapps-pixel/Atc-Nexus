@@ -61,41 +61,51 @@ def orders_left(before: int, batch: Batch) -> int | None:
 
 
 def _read(batch: Batch) -> None:
-    rows: dict[Name, list[Receipt]] = defaultdict(list)
-    over: dict[Name, str] = {}
-    for r in Receipt.objects.filter(batch=batch).exclude(code="").order_by("scheduled", "n"):
-        name = r.ref, r.po, r.code, r.uom
-        if r.status in OVER_STATUSES:
-            over[name] = r.status
-        elif r.scheduled:
-            rows[name].append(r)
-    there: dict[Name, list[Line]] = defaultdict(list)
-    for x in Line.objects.filter(left=None).order_by("due", "pk"):
-        there[x.ref, x.po, x.code, x.uom].append(x)
-    for x in _back(rows.keys() - there.keys()):  # it had left the files, and is in them again
-        there[x.ref, x.po, x.code, x.uom].append(x)
-    new, old = [], []
+    lots = list(Receipt.objects.filter(batch=batch).exclude(code="").order_by("scheduled", "n"))
+    over = {name_of(r): r.status for r in lots if r.status in OVER_STATUSES}
+    rows = by_name(r for r in lots if r.scheduled and r.status not in OVER_STATUSES)
+    there = by_name(still_open())
+    there |= by_name(_back(rows.keys() - there.keys()))  # it had left the files, and is in them again
+    new, old, seen = [], [], []
     for name, found in rows.items():
         pairs, rest = same_lines(there.get(name, []), found)
         for x, r in pairs:
-            _seen(x, r, batch.cutoff)
-            old.append(x)
+            if _seen(x, r, batch.cutoff):
+                old.append(x)
+            seen.append(x.pk)
         new += [_first(r, batch.cutoff) for r in rest]
-    seen = {x.pk for x in old}
+    gone = {x.pk for lines in there.values() for x in lines} - {*seen}
     for name, lines in there.items():
         for x in lines:
-            if x.pk not in seen and x.left is None:
+            if x.pk in gone and x.left is None:
                 x.left, x.cancelled = batch.cutoff, over.get(name) == "Cancelled"
                 old.append(x)
     Line.objects.bulk_create(new, batch_size=1000)
-    fields = ["supplier", "name", "qty", "last_seen", "due", "moves", "left", "cancelled"]
-    Line.objects.bulk_update(old, fields, batch_size=1000)
+    Line.objects.filter(pk__in=seen).update(last_seen=batch.cutoff)
+    # Of most lines nothing else is another one than in the files before.
+    Line.objects.bulk_update(old, ["supplier", "name", "qty", "due", "moves", "left", "cancelled"], batch_size=1000)
+
+
+def still_open() -> Iterable[Line]:
+    return Line.objects.filter(left=None).order_by("due", "pk")
+
+
+def name_of(x: Line | Receipt) -> Name:
+    return x.ref, x.po, x.code, x.uom
+
+
+def by_name[L: (Line, Receipt)](rows: Iterable[L]) -> dict[Name, list[L]]:
+    """Those of one name stand together in the turn in which they come."""
+    out: dict[Name, list[L]] = defaultdict(list)
+    for x in rows:
+        out[name_of(x)].append(x)
+    return out
 
 
 def _back(names: Iterable[Name]) -> list[Line]:
     wanted = set(names)
     gone = Line.objects.filter(ref__in={ref for ref, *_ in wanted}).exclude(left=None).order_by("due", "pk")
-    return [x for x in gone if (x.ref, x.po, x.code, x.uom) in wanted]
+    return [x for x in gone if name_of(x) in wanted]
 
 
 def same_lines[L: (Line, Receipt)](
@@ -118,11 +128,13 @@ def _day(x: Line | Receipt) -> date | None:
     return x.due if isinstance(x, Line) else x.scheduled
 
 
-def _seen(x: Line, r: Receipt, cutoff: date) -> None:
+def _seen(x: Line, r: Receipt, cutoff: date) -> bool:
+    """True: something of it is another one than before."""
+    was = x.due, x.qty, x.supplier, x.name, x.left, x.cancelled
     if x.due != r.scheduled:
         x.moves = [*x.moves, [cutoff.isoformat(), r.scheduled.isoformat()]]
-    x.due, x.qty, x.supplier, x.name = r.scheduled, r.qty, r.supplier, r.name
-    x.last_seen, x.left, x.cancelled = cutoff, None, False
+    x.due, x.qty, x.supplier, x.name, x.left, x.cancelled = now = r.scheduled, r.qty, r.supplier, r.name, None, False
+    return was != now
 
 
 def _first(r: Receipt, cutoff: date) -> Line:
@@ -142,20 +154,19 @@ class Habit(NamedTuple):
     usual: int | None  # None: too few of them to say
 
 
-def came(x: Line) -> date | None:
+def came(last_seen: date, left: date) -> date | None:
     """The day it came: the middle between the last files with it and the first without. None when nobody can say."""
-    if x.left is None or x.cancelled or (gap := (x.left - x.last_seen).days) > GAP_MOST:
-        return None
-    return x.last_seen + timedelta(days=(gap + 1) // 2)
+    gap = (left - last_seen).days
+    return None if gap > GAP_MOST else last_seen + timedelta(days=(gap + 1) // 2)
 
 
 def habits() -> Mapping[str, Habit]:
     """By supplier: the days between the first day it was promised for and the day it came."""
     days: dict[str, list[int]] = defaultdict(list)
-    for x in Line.objects.exclude(left=None).exclude(supplier="").order_by("-left", "-pk"):
-        day = came(x)
-        if day and len(days[x.supplier]) < LATEST:
-            days[x.supplier].append((day - x.first_due).days)
+    there = Line.objects.filter(cancelled=False).exclude(left=None).exclude(supplier="").order_by("-left", "-pk")
+    for who, first_due, last_seen, left in there.values_list("supplier", "first_due", "last_seen", "left"):
+        if len(days[who]) < LATEST and (day := came(last_seen, left)):
+            days[who].append((day - first_due).days)
     return {who: Habit(sorted(d), usual(d)) for who, d in days.items() if d}
 
 

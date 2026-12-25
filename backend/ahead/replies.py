@@ -18,10 +18,11 @@ from ai import money
 from ai.views import CLOSED, why_closed
 from engine.hands import Change, Promised, come_on
 from engine.model import Status
-from planning.hands import secs_of, sheet
-from planning.models import Batch, Order, Receipt, User
+from planning.hands import sheet
+from planning.models import Batch, Order, User
 from planning.store import number
 from planning.web import UNREADABLE, Stop, active, body, call, note, readable, speaks_of, with_steps
+from team.accounts import key_of
 from team.rights import may
 
 from .letter import BYTES_MOST, KINDS, LETTERS_MOST, Unreadable, words_of
@@ -46,7 +47,7 @@ SHOWN_REPLIES = 5
 def send(request: HttpRequest) -> dict[str, Any]:
     """As a form: the words, or one file."""
     given, user = request.POST, request.user
-    key, supplier, file = _uuid(given.get("key")), given.get("supplier", ""), request.FILES.get("file")
+    key, supplier, file = key_of(given), given.get("supplier", ""), request.FILES.get("file")
     if not readable(supplier) or not supplier:
         raise Stop(400, "bad_request", UNREADABLE)
     if there := Reply.objects.filter(key=key, user=user).first():
@@ -93,8 +94,9 @@ def one(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     return _told(_there(key))
 
 
-def _there(key: uuid.UUID) -> Reply:
-    if reply := Reply.objects.select_related("user", "kept_by").filter(key=key).first():
+def _there(key: uuid.UUID, *, lock: bool = False) -> Reply:
+    there = Reply.objects.select_related("user", "kept_by")
+    if reply := (there.select_for_update(of=("self",)) if lock else there).filter(key=key).first():
         return reply
     raise Stop(404, "gone", "This reply is not there any more. What was kept of it stands beside the deliveries.")
 
@@ -105,13 +107,6 @@ def _told(r: Reply) -> dict[str, Any]:
         "older": r.older, "pieces": r.pieces, "state": r.state, "why": r.why, "found": r.found,
         "kept": {"by": r.kept_by.shown, "at": r.kept_at} if r.kept_at else None,
     }  # fmt: skip
-
-
-def _uuid(said: Any) -> uuid.UUID:
-    try:
-        return uuid.UUID(str(said))
-    except ValueError:
-        raise Stop(400, "bad_request", UNREADABLE) from None
 
 
 # ------------------------------------------------------------------ what a person ticked
@@ -170,14 +165,13 @@ def _effect(batch: Batch, changes: Sequence[Change]) -> dict[str, Any]:
     gets = [c for c in changes if c.before.ready is None and c.after.ready]
     moved = [c for c in changes if c.before.ready and c.after.ready and c.before.ready != c.after.ready]
     lost = [c for c in changes if c.before.ready and not c.after.ready]
-    products = dict(Order.objects.filter(batch=batch, n__in=[c.order.row for c in gets]).values_list("n", "product"))
-    secs = secs_of(batch)
+    there = Order.objects.filter(batch=batch, n__in=[c.order.row for c in gets])
+    names = {n: {"sec": sec, "product": product} for n, sec, product in there.values_list("n", "sec", "product")}
     still = [c for c in changes if c.before.ready is None and not c.after.ready]
     return {
         "gets": [
             {
-                "n": c.order.row, "ref": c.order.ref, "sec": secs[c.order.row], "product": products[c.order.row],
-                "start": c.order.start,
+                "n": c.order.row, "ref": c.order.ref, **names[c.order.row], "start": c.order.start,
                 "ready": max(c.after.ready, today) if c.after.status is Status.READY else c.after.ready,
                 "onTime": c.after.ready <= c.order.start,
                 "waited": sorted({w.need.component.code for w in c.before.waits if w.need}),
@@ -193,9 +187,7 @@ def _effect(batch: Batch, changes: Sequence[Change]) -> dict[str, Any]:
 @call("POST", right="reasons", act="promise_kept")
 @transaction.atomic
 def keep(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
-    data = body(request)
-    needs_words = Reply.objects.select_for_update(of=("self",)).filter(key=key)
-    reply = needs_words.select_related("user").first() or _there(key)
+    data, reply = body(request), _there(key, lock=True)
     speaks_of(request, reply.supplier)
     if reply.kept_at:
         raise Stop(409, "changed", OTHER_REPLY)
@@ -216,7 +208,7 @@ def keep(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     reply.kept_by, reply.kept_at = request.user, timezone.now()
     reply.save(update_fields=["kept_by", "kept_at", "found"])
     note(request.user.username, "promise_kept", reply.supplier, rows=len(rows))
-    return _told(reply) | {"count": len(rows)}
+    return _told(reply)
 
 
 # ------------------------------------------------------------------ beside the deliveries
@@ -226,7 +218,7 @@ def keep(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
 def promises(request: HttpRequest) -> dict[str, Any]:
     """What a supplier promised for what is still open, and their last replies for whoever may read them."""
     key, batch = request.GET.get("supplier", ""), active().active
-    last = Reply.objects.filter(supplier=key).select_related("user", "kept_by").defer("pieces").order_by("-pk")
+    last = Reply.objects.filter(supplier=key).select_related("user", "kept_by").defer("pieces", "found").order_by("-pk")
     return {
         "promises": [_promise(p) for p in standing(batch, key)],
         "replies": [
@@ -239,25 +231,20 @@ def promises(request: HttpRequest) -> dict[str, Any]:
 def standing(batch: Batch, supplier: str) -> list[Promise]:
     """Of each delivery the last that was promised, while the files do not have that day themselves."""
     there = open_of(batch, supplier)
-    days: dict[str, set[date]] = {}
-    lots = {n: k for k, x in there.items() for n in x.receipts}
-    for n, day in Receipt.objects.filter(batch=batch, n__in=lots).values_list("n", "scheduled"):
-        days.setdefault(lots[n], set()).add(day)
     rows = Promise.objects.filter(supplier=supplier, back_at=None).select_related("by").order_by("-pk")
     last: dict[str, uuid.UUID] = {}
     out = []
     for p in rows:
-        key = "|".join((p.po or p.ref, p.code, p.uom))
-        if key in there and last.setdefault(key, p.set) == p.set and p.day not in days[key]:
+        of = there.get(p.delivery)
+        if of and last.setdefault(p.delivery, p.set) == p.set and p.day not in of.days:
             out.append(p)
     return sorted(out, key=lambda p: (p.day, p.pk))
 
 
 def _promise(p: Promise) -> dict[str, Any]:
     return {
-        "id": p.pk, "delivery": "|".join((p.po or p.ref, p.code, p.uom)), "po": p.po, "transfer": p.ref, "code": p.code,
-        "uom": p.uom, "name": p.name, "qty": number(p.qty), "day": p.day, "words": p.words, "by": p.by.shown,
-        "at": p.at, "passed": p.day < timezone.localdate(),
+        "id": p.pk, "delivery": p.delivery, "uom": p.uom, "qty": number(p.qty), "day": p.day, "words": p.words,
+        "by": p.by.shown, "at": p.at, "passed": p.day < timezone.localdate(),
     }  # fmt: skip
 
 
@@ -275,4 +262,4 @@ def take_back(request: HttpRequest) -> dict[str, Any]:
     p.back_by, p.back_at = request.user, timezone.now()
     p.save(update_fields=["back_by", "back_at"])
     note(request.user.username, "promise_back", p.supplier)
-    return {"id": p.pk}
+    return {}

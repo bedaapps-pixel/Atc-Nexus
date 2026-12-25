@@ -17,7 +17,7 @@ from engine.model import ZERO, Pool, Status
 from engine.rules import ask_for
 from engine.steps import Kind, Wait, still_coming
 from planning import models as db
-from planning.hands import secs_of, sheet
+from planning.hands import sheet
 from planning.models import Batch
 from planning.order import order_detail
 from planning.store import number
@@ -61,7 +61,7 @@ def plan_for(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
     hold = {(t["material"], t["uom"]): t["held"] or 0 for t in detail["todo"] if t["kind"] == Kind.BUY}
     steps = [
         *checks,
-        *_moves(a, secs_of(batch)),
+        *(_move(m, a.givers[m.giver.row], a.pools[m.material]) for m in a.moves),
         *sorted(
             _asked(left, others, hold, batch.cutoff, today), key=lambda s: ("call", "earlier", "buy").index(s["do"])
         ),
@@ -92,11 +92,7 @@ def _then(a: Gathered, steps: Sequence[Mapping[str, Any]], today: date) -> dict[
 # ------------------------------------------------------------------ what another order hands over
 
 
-def _moves(a: Gathered, secs: Mapping[int, str]) -> list[dict[str, Any]]:
-    return [_move(m, a.givers[m.giver.row], a.pools[m.material], secs) for m in a.moves]
-
-
-def _move(m: Handed, giver: Change, pool: Pool, secs: Mapping[int, str]) -> dict[str, Any]:
+def _move(m: Handed, giver: Change, pool: Pool) -> dict[str, Any]:
     """With what the giver waits for in any case, and how it gets the material back."""
     code, uom = m.material
     own = [n for n in pool.needs if n.order.row == m.giver.row]
@@ -105,8 +101,8 @@ def _move(m: Handed, giver: Change, pool: Pool, secs: Mapping[int, str]) -> dict
     return {
         "do": "move", "code": code, "uom": uom, "name": pool.name, "qty": number(m.qty),
         "to": m.receiver.row, "via": m.receiver.ref, "giver": {
-            "n": m.giver.row, "ref": m.giver.ref, "sec": secs[m.giver.row], "start": m.giver.start,
-            "status": giver.after.status.value, "waits": sorted(other),
+            "n": m.giver.row, "ref": m.giver.ref, "status": giver.after.status.value,
+            "waits": sorted(other),
             # Of what it needs of this material then: what a delivery with a day brings and by when, what hangs on a
             # late one, and what has to be bought for it.
             "back": max(last, default=None),

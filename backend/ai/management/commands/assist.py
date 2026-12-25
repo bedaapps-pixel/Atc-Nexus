@@ -8,7 +8,6 @@ import sys
 import threading
 import time
 from collections.abc import Callable
-from datetime import timedelta
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -18,13 +17,12 @@ from django.utils import timezone
 from ahead import reading
 from ai import provider, regular
 from ai.asker import answer
-from ai.models import KEPT_FOR, Ask, Paper, Setting, Talk
+from ai.models import KEPT_FOR, LEFT_ALONE, Ask, Paper, Setting, Talk
 from team import faults
 
 log = logging.getLogger("nexus.ai")
 AT_ONCE = 3  # questions
 SAY_SO_EVERY, CLEAN_EVERY, LOOK_EVERY = 30, 600, 15  # seconds
-LEFT_ALONE = timedelta(minutes=12)  # longer than any question can take: whoever had it is gone
 LEAVE_WITHIN = 50  # seconds that an answer still has when the container is told to stop
 ALIVE = Path("/tmp/alive")  # noqa: S108  read by the check of the container (compose.yaml)
 

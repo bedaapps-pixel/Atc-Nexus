@@ -19,7 +19,7 @@ import xlsxwriter
 
 from planning.excel import UNKNOWN
 
-from .looks import BRAND, DEEP, INK, LINE, LOOKS, PARTS, TINT, colours
+from .looks import BRAND, DEEP, INK, LINE, LOOKS, TINT, colours
 from .names import ARABIC
 from .papers import EXCEL, Content, Decision, Section, label_of, lies, number, of_one, shown
 from .query import UNIT, Out
@@ -50,6 +50,10 @@ def _hex(colour: str) -> str:
     return colour.lstrip("#").upper()
 
 
+def _fill(colour: str) -> str:
+    return f'<a:solidFill><a:srgbClr val="{_hex(colour)}"/></a:solidFill>'
+
+
 @dataclass(frozen=True)
 class Run:
     text: str
@@ -60,7 +64,7 @@ class Run:
 
 def _run(x: Run) -> str:
     size = f' sz="{round(x.size * 100)}"' if x.size else ""
-    fill = f'<a:solidFill><a:srgbClr val="{_hex(x.colour)}"/></a:solidFill>' if x.colour else ""
+    fill = _fill(x.colour) if x.colour else ""
     bold = ' b="1"' if x.bold else ""
     return f'<a:r><a:rPr lang="en-GB"{size}{bold} dirty="0">{fill}</a:rPr><a:t>{escape(_clean(x.text))}</a:t></a:r>'
 
@@ -115,7 +119,7 @@ class Slide:
         self.shapes.append(
             f'<p:sp><p:nvSpPr><p:cNvPr id="{self._id()}" name={quoteattr(name)}/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
             f'<p:spPr>{_at(*at)}<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 3500"/></a:avLst>'
-            f'</a:prstGeom><a:solidFill><a:srgbClr val="{_hex(TINT)}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>'
+            f"</a:prstGeom>{_fill(TINT)}<a:ln><a:noFill/></a:ln></p:spPr>"
             '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-GB"/></a:p></p:txBody></p:sp>'
         )
 
@@ -154,9 +158,8 @@ class Row:
 
 def _cell(lines: Sequence[str], fill: str = "", under: str = "") -> str:
     none = "".join(f'<a:{x} w="0"><a:noFill/></a:{x}>' for x in ("lnL", "lnR", "lnT"))
-    rule = (f'<a:lnB w="9525"><a:solidFill><a:srgbClr val="{_hex(under)}"/></a:solidFill></a:lnB>' if under
-            else '<a:lnB w="0"><a:noFill/></a:lnB>')  # fmt: skip
-    back = f'<a:solidFill><a:srgbClr val="{_hex(fill)}"/></a:solidFill>' if fill else "<a:noFill/>"
+    rule = f'<a:lnB w="9525">{_fill(under)}</a:lnB>' if under else '<a:lnB w="0"><a:noFill/></a:lnB>'
+    back = _fill(fill) if fill else "<a:noFill/>"
     return (f"<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>{''.join(lines)}</a:txBody>"
             f'<a:tcPr marL="109728" marR="109728" marT="0" marB="0" anchor="ctr">{none}{rule}{back}</a:tcPr>'
             "</a:tc>")  # fmt: skip
@@ -194,9 +197,7 @@ def _part(x: Section, of: Content) -> Slide:
         out.chart(x.title, (0.5, 1.6, 8.6 if x.points or x.about else 12.3, 5.2), _chart(x.chart))
         points = [_line([Run(p.head, 20, True)], after=2) + _line([Run(p.words, 16)], after=20) for p in x.points]
         out.words("Words", (9.35, 1.75, 3.38, 4.9), [*points, *([_line([Run(x.about, 14)])] if x.about else [])])
-    elif x.cards and (cards := _cards(out, x)):
-        return cards
-    else:
+    elif not (x.cards and _cards(out, x)):
         _rows(out, x, of)
     return out
 
@@ -236,12 +237,13 @@ def _rows(out: Slide, x: Section, of: Content) -> None:
         out.words("Under it", (EDGE, end, ACROSS, 0.5), [_line([Run(" ".join(under), 14)])])
 
 
-def _cards(out: Slide, x: Section) -> Slide | None:
-    """The first number large with its unit, the names of the thing, and what else its row says in small letters."""
+def _cards(out: Slide, x: Section) -> bool:
+    """The first number large with its unit, the names of the thing, and what else its row says in small letters. False:
+    it has no number."""
     at = {c.id: i for i, c in enumerate(x.columns)}
     big = next((i for i, c in enumerate(x.columns) if c.kind == "number"), None)
     if big is None:
-        return None
+        return False
     names = [i for i, c in enumerate(x.columns) if c.kind == "text" and c.id != UNIT][:2]
     rest = [i for i in range(len(x.columns)) if i not in (big, at.get(UNIT), *names)]
     for n, row in enumerate(x.rows[: min(x.most or CARDS, CARDS)]):
@@ -259,7 +261,7 @@ def _cards(out: Slide, x: Section) -> Slide | None:
     left = x.total - min(len(x.rows), x.most or CARDS, CARDS)
     if left > 0:
         out.words("Under it", (EDGE, 6.88, 9, 0.3), [_line([Run(f"{x.many(left)} more.", 12)])])
-    return out
+    return True
 
 
 def _in_words(c: Out, value: Any) -> str:
@@ -340,10 +342,6 @@ def _title(unit: str) -> str:
             '</c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>')  # fmt: skip
 
 
-def _fill(colour: str) -> str:
-    return f'<a:solidFill><a:srgbClr val="{_hex(colour)}"/></a:solidFill>'
-
-
 def _texts(where: str, values: Sequence[str], tag: str) -> str:
     points = "".join(f'<c:pt idx="{i}"><c:v>{escape(_clean(v))}</c:v></c:pt>' for i, v in enumerate(values))
     return (f'<c:{tag}><c:strRef><c:f>{where}</c:f><c:strCache><c:ptCount val="{len(values)}"/>{points}</c:strCache>'
@@ -362,12 +360,12 @@ def _numbers(i: int, values: Sequence[float | None]) -> str:
             "</c:val>")  # fmt: skip
 
 
-def _shows(place: str, code: str, font: str, *, share: bool = False) -> str:
+def _shows(place: str, code: str, font: str) -> str:
     where = f'<c:dLblPos val="{place}"/>' if place else ""
     return (f'<c:dLbls><c:numFmt formatCode={quoteattr(code)} sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/>'
             f"</a:ln></c:spPr>{font}{where}"
-            f'<c:showLegendKey val="0"/><c:showVal val="{int(not share)}"/><c:showCatName val="0"/>'
-            f'<c:showSerName val="0"/><c:showPercent val="{int(share)}"/><c:showBubbleSize val="0"/>'
+            '<c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/>'
+            '<c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>'
             "</c:dLbls>")  # fmt: skip
 
 
@@ -427,7 +425,7 @@ def _plot(kind: str, series: str, *, lying: bool, stacked: bool, figures: bool) 
 
 
 def _ring(name: str, labels: Sequence[str], values: Sequence[Any], looks: Sequence[str] | None) -> str:
-    tones = [LOOKS[x] for x in looks] if looks else [PARTS[i % len(PARTS)] for i in range(len(labels))]
+    tones = colours(looks or [""] * len(labels))
     points = "".join(f'<c:dPt><c:idx val="{i}"/><c:bubble3D val="0"/><c:spPr>{_fill(x)}</c:spPr></c:dPt>'
                      for i, x in enumerate(tones))  # fmt: skip
     return (

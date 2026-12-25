@@ -87,6 +87,19 @@ def test_a_material_and_a_supplier_begin_with_their_first_row_of_procurement(d):
     assert shown["open"]["do"] == "hold" and "on hold" in said
 
 
+@pytest.mark.parametrize("due, today, asks", [
+    (-61, 0, "is still coming, and when"), (-33, 0, "for a new day of"), (15, 0, "earlier"),
+    (15, 16, "has left, and when it arrives"),
+])  # fmt: skip
+def test_it_asks_what_the_message_asks(monkeypatch, due, today, asks):
+    use([order("MO/1", on(9), line(3, STEEL))], [stock(0, code=STEEL)],
+        [by(receipt(20, on(due), STEEL), NORRVIK, "P1", "IN/1")])  # fmt: skip
+    monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: on(today))
+    d = desk()
+    for of in (d.ledger.name("S", NORRVIK), d.ledger.name("O", "MO/1")):
+        assert asks in step(d, of)[0]
+
+
 def test_the_whole_plan_begins_as_this_morning_does(d):
     said, shown = step(d, "plan")
     first = start_of(answers(d.batch, MONTHS).values())

@@ -19,7 +19,7 @@ from enum import StrEnum
 
 from .allocate import cover, fault_of_turns, in_turn, share, turn
 from .model import SEVERITY, ZERO, Fault, Need, Off, Order, Plan, Pool, Status
-from .readiness import Line, family_of, faults_of, judge_line, judge_orders, linked
+from .readiness import Line, family_of, faults_of, judge_line, judge_orders, linked, usable_after
 from .rules import usable_on
 from .steps import Kind, Step, Wait, step, waits_of
 
@@ -270,6 +270,9 @@ def gather(of: Sheet, row: int) -> Gathered:
         if w.need and w.kind in ASKED_FOR and w.need.component.row not in doubted
     )
     was = {(pool.code, pool.uom): pool for pool in of.pools(list(dict.fromkeys(key for _, key in asked)))}
+    # All that is asked below is read here in one go: whoever has some of it, with their parts orders.
+    have = {n.order.row for pool in was.values() for n in pool.needs if n.from_stock > 0}
+    of.lines({m.row for row in have for m in family_of(of.orders[row], of.children)})
     now: dict[Key, Pool] = {}
     moves: list[Handed] = []
     for via, key in asked:
@@ -325,22 +328,36 @@ def come_on(of: Sheet, promised: Sequence[Promised]) -> list[Change]:
     for p in promised:
         by_material[p.material].append(p)
     before = [pool for pool in of.pools(list(by_material)) if not pool.fault]
-    after = [_copy(pool) for pool in before]
-    for pool in after:
-        new = -1  # a part of a line is a delivery of its own, with a row that no file has
-        for p in sorted(by_material[pool.code, pool.uom], key=lambda p: p.day):
-            left = p.qty
-            for r in [r for r in pool.receipts if r.row in p.receipts]:
-                part = min(left, r.left)
-                if part <= 0:
-                    continue
-                more = replace(r, row=new, qty=part, left=part, scheduled=p.day, usable=usable_on(p.day), overdue=False)
-                pool.receipts.append(more)
-                r.left, left, new = r.left - part, left - part, new - 1
-        in_turn(pool)
-        cover(pool)
+    after = [_on_other_days(pool, by_material[pool.code, pool.uom]) for pool in before]
     changes = _changes(of, before, after, []).values()
     return [c for c in changes if c.told or c.held_otherwise]
+
+
+def _on_other_days(of: Pool, promised: Iterable[Promised]) -> Pool:
+    pool, new = _copy(of), -1  # a part of a line is a delivery of its own, with a row that no file has
+    for p in sorted(promised, key=lambda p: p.day):
+        left = p.qty
+        for r in [r for r in pool.receipts if r.row in p.receipts]:
+            part = min(left, r.left)
+            if part <= 0:
+                continue
+            more = replace(r, row=new, qty=part, left=part, scheduled=p.day, usable=usable_on(p.day), overdue=False)
+            pool.receipts.append(more)
+            r.left, left, new = r.left - part, left - part, new - 1
+    in_turn(pool)
+    cover(pool)
+    return pool
+
+
+def makes_late(pool: Pool, late: Promised, above: Mapping[int, Collection[Order]]) -> list[Order]:
+    """Who has all of this material in time as it stands, and not when this comes on that day, in their turn. `above`:
+    by row an order and those that it makes a part for."""
+
+    def waits(p: Pool) -> dict[int, Order]:
+        return {o.row: o for n in p.needs for o in above[n.order.row] if usable_after(n, o.start)}
+
+    before, after = waits(pool), waits(_on_other_days(pool, [late]))
+    return sorted((o for row, o in after.items() if row not in before), key=turn)
 
 
 def free_without(of: Sheet, rows: Collection[int], excluded: Collection[Key], readable: Collection[int]) -> set[int]:
