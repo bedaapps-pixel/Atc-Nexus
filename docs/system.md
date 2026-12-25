@@ -140,6 +140,8 @@ flowchart LR
 ```mermaid
 flowchart TB
   pages["frontend/src: pages, panel, words"] -- "/api/…" --> web["web: signed in, may they, the plan still the same, errors, tries"]
+  views --> door["door: whose turn it is to sign in, which browsers are known"]
+  door -- "one password at a time" --> db
   web --> views["views: is the input right; upload, publish, go back, drop"]
   views --> excel["excel: the file"]
   views --> store["store: writes the results, reads what a page shows"]
@@ -492,8 +494,8 @@ What is the same everywhere stands in the code: four days and the 25th in `engin
 
 - No figure is given without a sign-in. Open without one: the empty pages, signing in and out, “who am I”, and the health answer. Changing the plan needs the right to publish.
 - The session is kept as a digest: a copy of the database signs nobody in. It lasts eight hours. Five wrong passwords for one name wait a quarter of an hour; after twenty from one address each name has one try there, and whoever has no wrong one of their own still gets in.
-- Ten tries for one name in ten minutes, from everywhere together, and the next one waits. **Nobody is locked out by others for it:** a browser in which this person has signed in before has its own five tries and its own turn. It is known by a mark that only the right password gives (`planning/door.py`), which holds half a year, for this person and this password, and signs nobody in. A browser that is new while somebody is guessing has to wait.
-- Passwords are looked at one after the other, whoever asks, and those of known browsers beside them in a turn of their own. More than a few that wait are told to try again in a moment. The application has two processors at most (`compose.yaml`), and one address has 100 requests a second after the first 500 (`compose.traefik.yaml`).
+- Ten tries for one name in ten minutes, from everywhere together, and the next one waits. **Nobody is locked out by others for it:** a browser in which this person has signed in before has its own five tries and its own turn. It is known by a mark that only the right password gives (`planning/door.py`), which holds half a year, for this person and this password, and signs nobody in. Up to ten people have one in the same browser. A browser that is new, or the first one after a new password, waits for as long as somebody goes on guessing: `account NAME --let-in` on the server opens the door for it (`release.md`).
+- Passwords are looked at one after the other, whoever asks, and those of known browsers beside them in a turn of their own. Who comes when the places to wait are taken, or has waited a quarter of a minute, is told to try again in a moment: on the machine where it was built about 25 known people can sign in in the same second. One person has two of these places in each of the two processes. The application has two processors at most (`compose.yaml`), and one address has 100 requests a second after the first 500 (`compose.traefik.yaml`).
 - A request says how large it is, and is refused before it is read when that is too much: 4 KB to sign in, 128 KB elsewhere, five files of 32 MB for an upload, and those only after it is known who sends them and that they may. `/tmp` holds 200 MB, one upload of the largest files, and nothing stays there. Forty requests that stop half way keep nobody waiting; more than that Traefik holds back (`compose.traefik.yaml`).
 - The containers of the application run without rights of their own, with a disk they cannot write; that of the database must write. Only the application is on the network of the proxy.
 - Files are read in memory, by what is in them; formulas and errors in cells are refused; text in the Excel file is written as text.

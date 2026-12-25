@@ -136,7 +136,7 @@ def may_try(name: str, where: str, *, own: bool) -> None:
         raise Stop(
             429,
             "wait",
-            "Too many tries for this name. Wait ten minutes, or sign in with a browser you have used here before.",
+            "Too many tries for this name. Try again later, or sign in now with a browser you have used here before.",
         )
 
 

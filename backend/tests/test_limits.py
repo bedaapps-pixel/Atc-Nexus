@@ -12,6 +12,7 @@ from datetime import timedelta
 import pytest
 from django.core.files import uploadedfile
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import CommandError, call_command
 from django.db import connection
 from django.test import Client
 from django.urls import get_resolver
@@ -237,8 +238,36 @@ def test_l012_tries_from_many_places_count_together(name):
     refused(at("10.0.1.1", name, PASSWORD), "wait", 429)
     assert SignInTry.objects.count() == 10  # what is refused is not counted, so the wait does not grow
     assert at("10.0.1.1", "omar").status_code == 401, "another name has nothing to do with it"
+    SignInTry.objects.update(at=timezone.now() - timedelta(minutes=9))
+    refused(at("10.0.1.1", name, PASSWORD), "wait", 429)
     SignInTry.objects.update(at=timezone.now() - timedelta(minutes=11))
     assert at("10.0.1.1", name, PASSWORD).status_code == (200 if name == "ann" else 401)
+
+
+def marks(c):
+    return [m for name, m in c.cookies.items() if name.startswith(door.COOKIE) and m.value]
+
+
+def test_l012_two_people_at_one_computer_are_both_known():
+    shared = signed_in_before()
+    person("omar")
+    assert at("10.0.9.9", "omar", PASSWORD, browser=shared).status_code == 200
+    post(shared, "/api/sign-out")
+    for i in range(10):
+        at(f"10.0.0.{i}", "ann")
+        at(f"10.0.1.{i}", "omar")
+    for name in ("ann", "omar"):
+        assert at("10.0.9.9", name, PASSWORD, browser=shared).status_code == 200
+
+
+def test_l012_the_marks_of_one_browser_do_not_grow_without_end():
+    shared = Client(headers={"host": "localhost"})
+    for i in range(12):
+        person(f"p{i}")
+        assert at("10.0.9.9", f"p{i}", PASSWORD, browser=shared).status_code == 200
+    assert len(marks(shared)) == door.PEOPLE
+    last = User.objects.get(username="p11")
+    assert door._cookie(last) in {m.key for m in marks(shared)}
 
 
 def test_l012_nobody_locks_a_person_out_of_their_own_browser():
@@ -263,9 +292,9 @@ def test_l012_a_browser_is_known_for_one_person_and_one_password():
         at(f"10.0.0.{i}", "omar")
         at(f"10.0.1.{i}", "ann")
     refused(at("10.0.9.9", "omar", PASSWORD, browser=own), "wait", 429)  # the browser of ann
-    mark = own.cookies["nexus_browser"].value
+    (cookie,) = marks(own)
     made_up = Client(headers={"host": "localhost"})
-    made_up.cookies["nexus_browser"] = "0" + mark[1:] if mark[0] != "0" else "1" + mark[1:]
+    made_up.cookies[cookie.key] = ("1" if cookie.value[0] == "0" else "0") + cookie.value[1:]
     refused(at("10.0.9.9", password=PASSWORD, browser=made_up), "wait", 429)
 
     ann = User.objects.get(username="ann")
@@ -283,14 +312,66 @@ def test_l012_who_changes_the_password_stays_known():
     assert at("10.0.9.9", password="Another-good-one", browser=c).status_code == 200
 
 
-def test_l012_the_mark_of_a_browser_signs_nobody_in_and_names_nobody():
+def test_l012_a_signed_in_person_can_change_the_password_whoever_tries_their_name():
+    c = person("ann")
+    for i in range(10):
+        at(f"10.0.0.{i}")
+    assert post(c, "/api/password", old=PASSWORD, new="Another-good-one").status_code == 200
+
+
+def test_l012_a_browser_is_known_for_half_a_year(monkeypatch):
+    own, now = signed_in_before(), time.time()
+    for i in range(10):
+        at(f"10.0.0.{i}")
+    monkeypatch.setattr("django.core.signing.time.time", lambda: now + 181 * 86400)
+    refused(at("10.0.9.9", password=PASSWORD, browser=own), "wait", 429)
+    monkeypatch.setattr("django.core.signing.time.time", lambda: now + 179 * 86400)
+    assert at("10.0.9.9", password=PASSWORD, browser=own).status_code == 200
+
+
+def test_l012_the_server_can_let_a_new_browser_in():
+    person("ann")
+    for i in range(10):
+        at(f"10.0.0.{i}")
+        at(f"10.0.0.{i}", "omar")
+    refused(at("10.0.9.9", password=PASSWORD), "wait", 429)
+    call_command("account", "ANN", "--let-in", stdout=io.StringIO())
+    assert at("10.0.9.9", password=PASSWORD).status_code == 200
+    assert SignInTry.objects.filter(name="omar").count() == 10
+    with pytest.raises(CommandError):
+        call_command("account", "nobody", "--let-in")
+
+
+def test_l012_who_gets_a_new_password_can_use_it_at_once(monkeypatch):
+    person("ann")
+    for i in range(10):
+        at(f"10.0.0.{i}")
+    monkeypatch.setattr("sys.stdin", io.StringIO("A-First-Word-2030\n"))
+    call_command("account", "ann", stdout=io.StringIO())
+    assert at("10.0.9.9", password="A-First-Word-2030").status_code == 200
+
+
+def test_l012_an_unusual_letter_does_not_tell_who_has_an_account():
+    person("sam")
+    said = {}
+    for name in ("sam", "sue"):
+        for _ in range(5):
+            at("10.0.0.1", name.replace("s", "ſ"))
+        said[name] = at("10.0.0.1", name).json()["code"]
+    assert said["sam"] == said["sue"]
+
+
+def test_l012_the_mark_of_a_browser_signs_nobody_in_and_names_nobody(settings):
     own = signed_in_before()
-    mark = own.cookies["nexus_browser"]
-    assert mark["httponly"] and mark["samesite"] == "Strict" and mark["path"] == "/api/"
+    (mark,) = marks(own)
+    assert mark["httponly"] and not mark["secure"] and mark["samesite"] == "Strict" and mark["path"] == "/api/"
     assert "ann" not in mark.value and own.get("/api/me").json()["user"] is None
+    settings.SESSION_COOKIE_SECURE = True  # as on the server
+    at("10.0.0.1", password=PASSWORD, browser=own)
+    assert marks(own)[0]["secure"]
     wrong = Client(headers={"host": "localhost"})
     at("10.0.0.1", browser=wrong)
-    assert "nexus_browser" not in wrong.cookies
+    assert not marks(wrong)
 
 
 # ------------------------------------------------------------ one password at a time
@@ -334,18 +415,55 @@ def test_l012_strangers_wait_for_each_other_and_not_the_known(monkeypatch):
     assert SignInTry.objects.count() == 8  # who was sent away has not tried
 
 
-@pytest.mark.django_db(transaction=True)
-def test_l012_who_waits_too_long_is_told(monkeypatch):
-    person("ann")
-    monkeypatch.setattr(door, "WAIT_AT_MOST", 1)
-    other = connection.copy()
-    try:
+@pytest.fixture
+def held():
+    """Somebody else has the turn, and does not end."""
+    others = []
+
+    def hold(own):
+        other = connection.copy()
+        others.append(other)
         with other.cursor() as c:
-            c.execute("select pg_advisory_lock(%s)", [door._turn[False]])
-        refused(at("10.0.0.1", password=PASSWORD), "busy", 503)
-    finally:
+            c.execute("select pg_advisory_lock(%s)", [door._turn[own]])
+
+    yield hold
+    for other in others:
         other.close()
-    assert not SignInTry.objects.exists() and at("10.0.0.1", password=PASSWORD).status_code == 200
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l012_who_waits_too_long_is_told(monkeypatch, held):
+    c = person("ann")
+    monkeypatch.setattr(door, "WAIT_AT_MOST", 1)
+    held(False)
+    for i in range(3):
+        refused(at(f"10.0.0.{i}", password=PASSWORD), "busy", 503)
+    assert not SignInTry.objects.exists() and door._waiting == {True: [], False: []}
+    SignInTry.objects.bulk_create(SignInTry(name="omar", address="10.0.0.9") for _ in range(5))
+    refused(at("10.0.0.9", "omar"), "wait", 429)  # who has to wait anyway takes nobody's turn
+    held(True)
+    refused(post(c, "/api/password", old=PASSWORD, new="Another-good-one"), "busy", 503)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l012_one_person_does_not_take_the_places_of_all(monkeypatch, held):
+    ann, omar = signed_in_before(), signed_in_before("omar")
+    monkeypatch.setattr(door, "WAIT_AT_MOST", 2)
+    held(True)
+
+    def alone(name, browser):
+        try:
+            t = time.monotonic()
+            refused(at("10.0.0.1", name, PASSWORD, browser=browser), "busy", 503)
+            return time.monotonic() - t > 1
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(20) as pool:
+        crowd = [pool.submit(alone, "ann", ann) for _ in range(18)]
+        time.sleep(0.5)
+        assert alone("omar", omar), "omar had a place to wait"
+        assert sum(c.result() for c in crowd) == door.ROOM_FOR_ONE
 
 
 @pytest.mark.django_db(transaction=True)

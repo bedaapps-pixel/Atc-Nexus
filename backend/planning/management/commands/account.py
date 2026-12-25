@@ -2,6 +2,7 @@
 
 echo 'temporary password' | python manage.py account NAME --full-name "Full Name" [--may-publish]
 python manage.py account NAME --close
+python manage.py account NAME --let-in      others keep trying this name: it can be used in a new browser, now
 echo 'pbkdf2_sha256$…' | python manage.py account NAME --hashed      the password as another Django kept it
 """
 
@@ -11,7 +12,7 @@ from django.contrib.auth.hashers import identify_hasher
 from django.contrib.auth.password_validation import validate_password
 from django.core.management.base import BaseCommand, CommandError
 
-from planning.models import User
+from planning.models import SignInTry, User
 
 
 class Command(BaseCommand):
@@ -24,12 +25,23 @@ class Command(BaseCommand):
         right.add_argument("--may-publish", action="store_true", default=None, help="May upload and publish a plan")
         right.add_argument("--may-not-publish", action="store_false", dest="may_publish", help="Only reads")
         parser.add_argument("--close", action="store_true", help="Ends the account. A new password opens it again")
+        parser.add_argument("--let-in", action="store_true", help="Forgets the wrong tries for this name")
 
         parser.add_argument(
             "--hashed", action="store_true", help="The input is what the Nexus before this one kept: nobody sees a word"
         )
 
-    def handle(self, *args, name: str, full_name: str, may_publish: bool | None, close: bool, hashed: bool, **options):
+    def handle(
+        self,
+        *args,
+        name: str,
+        full_name: str,
+        may_publish: bool | None,
+        close: bool,
+        hashed: bool,
+        let_in: bool,
+        **options,
+    ):
         user = User.objects.filter(username__iexact=name).first()
         if close:
             if not user:
@@ -37,6 +49,12 @@ class Command(BaseCommand):
             user.is_active = False
             user.save(update_fields=["is_active"])
             self.stdout.write(f"{name} is closed.")
+            return
+        if let_in:
+            if not user:
+                raise CommandError(f"There is no account {name}.")
+            SignInTry.objects.filter(name=user.username).delete()
+            self.stdout.write(f"The tries for {name} are forgotten: sign in now.")
             return
         user = user or User(username=name)
         if full_name:
@@ -55,6 +73,7 @@ class Command(BaseCommand):
             user.set_password(password)
         user.must_change, user.is_active = not hashed, True
         user.save()
+        SignInTry.objects.filter(name=user.username).delete()  # no browser is known with a new password
         does = "reads, uploads and publishes" if user.may_publish else "only reads"
         way = "with the password they have" if hashed else "with this password and is asked for a new one"
         self.stdout.write(f"{name} signs in {way}. This account {does}.")

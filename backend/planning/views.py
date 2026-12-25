@@ -62,11 +62,11 @@ def sign_in(request):
     name, password = str(data.get("name", "")).strip()[:150], str(data.get("password", ""))
     # “Ann” and “ann” are one person, for the door and for the count of wrong tries.
     person = User.objects.filter(username__iexact=name).first()
-    name = person.username if person else name.lower()
+    name = person.username if person else name.upper().lower()  # as the database compares: “ſ” is an “s”
     browser = door.known(request, person)
     where, own = browser or address(request), bool(browser)
     may_try(name, where, own=own)  # who has to wait anyway takes nobody's turn
-    with door.turn(own=own):
+    with door.turn(name, own=own):
         let_try(name, where, own=own)
         user = authenticate(request, username=name, password=password)
     if user is None:
@@ -75,7 +75,7 @@ def sign_in(request):
     login(request, user)
     note(user.username, "signed_in")
     response = JsonResponse(_me(request))
-    door.remember(response, user)
+    door.remember(request, response, user)
     return response
 
 
@@ -91,7 +91,7 @@ def password(request):
     old, new = str(data.get("old", "")), str(data.get("new", ""))
     where = address(request)
     may_try(user.username, where, own=True)
-    with door.turn(own=True):
+    with door.turn(user.username, own=True):
         let_try(user.username, where, own=True)
         right = user.check_password(old)
     if not right:
@@ -109,7 +109,7 @@ def password(request):
     update_session_auth_hash(request, user)
     note(user.username, "changed_password")
     response = JsonResponse(_me(request))
-    door.remember(response, user)
+    door.remember(request, response, user)
     return response
 
 

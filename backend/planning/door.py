@@ -10,21 +10,30 @@ import secrets
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
-from threading import BoundedSemaphore
+from threading import Lock
 
 from django.conf import settings
 from django.db import OperationalError, connection, transaction
 from django.http import HttpRequest, HttpResponse
+from django.utils.crypto import salted_hmac
 
 from .models import User
 from .web import Stop
 
-COOKIE = "nexus_browser"
+COOKIE = "nexus_browser_"  # and the person it is for: several may use one computer
+PEOPLE = 10  # marks in one browser. More, and the head of a request would grow too large to be taken
 KNOWN_FOR = timedelta(days=180)
-WAIT_AT_MOST = 8  # seconds, and then the person is told
+WAIT_AT_MOST = 15  # seconds, and then the person is told
 # How many may wait in each of the two processes, of 45 threads: the rest answers everybody else.
-_room = {True: BoundedSemaphore(8), False: BoundedSemaphore(8)}
+ROOM = {True: 16, False: 8}
+ROOM_FOR_ONE = 2  # of those who are known, so that one person cannot take the places of all
 _turn = {True: 7_043_001, False: 7_043_002}  # any two numbers that nothing else in this database locks
+_waiting: dict[bool, list[str]] = {True: [], False: []}
+_places = Lock()
+
+
+def _cookie(user: User) -> str:
+    return COOKIE + salted_hmac("nexus.browser.of", str(user.pk)).hexdigest()[:12]
 
 
 def _only_for(user: User) -> str:
@@ -34,14 +43,18 @@ def _only_for(user: User) -> str:
 
 def known(request: HttpRequest, user: User | None) -> str:
     """What the tries of this browser are counted under, if this person has signed in with it. Else nothing."""
-    mark = user and request.get_signed_cookie(COOKIE, None, salt=_only_for(user), max_age=KNOWN_FOR)
+    mark = user and request.get_signed_cookie(_cookie(user), None, salt=_only_for(user), max_age=KNOWN_FOR)
     return f"browser {mark}" if mark else ""
 
 
-def remember(response: HttpResponse, user: User) -> None:
+def remember(request: HttpRequest, response: HttpResponse, user: User) -> None:
     """Only after the right password. The mark signs nobody in, and says nothing about the person."""
+    own = _cookie(user)
+    others = [name for name in request.COOKIES if name.startswith(COOKIE) and name != own]
+    for name in others[: max(0, len(others) + 1 - PEOPLE)]:  # a browser sends the oldest first
+        response.delete_cookie(name, path="/api/", samesite="Strict")
     response.set_signed_cookie(
-        COOKIE,
+        own,
         secrets.token_hex(12),
         salt=_only_for(user),
         max_age=KNOWN_FOR,
@@ -53,13 +66,16 @@ def remember(response: HttpResponse, user: User) -> None:
 
 
 @contextmanager
-def turn(*, own: bool) -> Iterator[None]:
+def turn(name: str, *, own: bool) -> Iterator[None]:
     """One password at a time in all of Nexus, and one more for those who are known (`own`).
 
     What is written meanwhile is kept when this ends without a `Stop`: say that a password is wrong after it."""
     busy = Stop(503, "busy", "Many are signing in at this moment. Try again in a few seconds.")
-    if not _room[own].acquire(blocking=False):
-        raise busy
+    there = _waiting[own]
+    with _places:
+        if len(there) >= ROOM[own] or (own and there.count(name) >= ROOM_FOR_ONE):
+            raise busy
+        there.append(name)
     try:
         with transaction.atomic():
             try:
@@ -70,4 +86,5 @@ def turn(*, own: bool) -> Iterator[None]:
                 raise busy from None
             yield
     finally:
-        _room[own].release()
+        with _places:
+            there.remove(name)
