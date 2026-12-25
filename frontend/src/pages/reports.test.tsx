@@ -207,7 +207,7 @@ describe("Monthly shortages, Projection and the reports for purchasing", () => {
     await drawn(hold);
     expect([...pick("Month end").options].map((o) => o.text)).toEqual(["Lowest month end", "End of Dec 2026", "End of Jan 2027", "End of Feb 2027", "End of Mar 2027", "End of Apr 2027", "End of May 2027"]);
     await userEvent.selectOptions(pick("Month end"), "End of Jan 2027");
-    await waitFor(() => expect(asked.some((a) => a.path === "/api/reports/hold?revision=7&months=6&end=2027-01")).toBe(true));
+    await waitFor(() => expect(asked.some((a) => a.path === "/api/reports/hold?revision=7&months=6&end=2027-01&packed=1")).toBe(true));
     expect(router.where()).toBe("/reports/hold?end=2027-01");
     await waitFor(async () => expect((await lines(hold)).map((l) => l[heads().indexOf("Month end")])).toEqual(hold.rows.map(() => "Jan 2027")));
     await userEvent.click(screen.getByRole("button", { name: "Keep this view" }));
@@ -240,7 +240,7 @@ describe("the months", () => {
     await userEvent.selectOptions(pick("First month"), "From Aug 2027");
     // The plan has four months from there on.
     expect(router.where()).toBe("/reports/late?by=-&from=2027-08&months=4");
-    await waitFor(() => expect(asked.some((a) => a.path === "/api/reports/late?revision=7&from=2027-08&months=4")).toBe(true));
+    await waitFor(() => expect(asked.some((a) => a.path === "/api/reports/late?revision=7&from=2027-08&months=4&packed=1")).toBe(true));
     expect(asked.some((a) => a.path === "/api/reports?revision=7&from=2027-08&months=4")).toBe(true);
     expect(pick("Period").selectedOptions[0]!.text).toBe("Aug to Nov 2027");
     await drawn(late);
