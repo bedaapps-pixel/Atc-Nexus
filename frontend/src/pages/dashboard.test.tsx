@@ -104,7 +104,8 @@ describe("what stands on it", () => {
       return new Response(JSON.stringify({ revision: 7, choices: { supplier: [], group: [], state: [], month: [] }, cards: cards.map((c) => (c.of === "ready" ? { refused: "This card is not in this version of Nexus." } : { orders: null })) }));
     };
     await open();
-    expect((await card("Ready Now")).textContent).toContain("not in this version of Nexus");
+    const ready = await card("Ready Now");
+    await waitFor(() => expect(ready.textContent).toContain("not in this version of Nexus")); // the card is there before what it says
     expect(await card("Orders by product group")).toBeTruthy();
   });
   it("what is refused for the moment is asked again, by its button or with the next change", async () => {
@@ -116,7 +117,7 @@ describe("what stands on it", () => {
     };
     await open();
     const ready = await card("Ready Now");
-    expect(ready.textContent).toContain("Wait a moment.");
+    await waitFor(() => expect(ready.textContent).toContain("Wait a moment."));
     no = false;
     await press("Try again", ready);
     await waitFor(() => expect(ready.textContent).not.toContain("Wait a moment."));
