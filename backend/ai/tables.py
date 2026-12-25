@@ -46,6 +46,7 @@ _LINE = ("po", "transfer", "code", "uom")
 TELLS = {
     "readiness": ("ref",), "requirements": ("ref", "code", "uom"), "projection": ("code", "uom", "month"),
     "meeting": (*_LINE, "action"), "late": _LINE, "expedite": _LINE, "changed_orders": ("ref",),
+    "suppliers": ("supplier", "country"),
 }  # fmt: skip
 NOT_ALWAYS = {"carried", "older", "off"}  # columns of Shortage Analysis that only some periods have
 
@@ -118,12 +119,17 @@ def _of_report(r: Report) -> Table:
     rows = (lambda s: r.long(s, Ask()).all()) if r.long else r.rows
     fields = tuple(_field(r.id, c) for c in r.columns if _sent(r.id, c))
     if r.id == "readiness":
-        rows, fields = _by_month(r.rows), (*fields, MONTH)
+        rows, fields = _by_month(r.rows), (*fields, MONTH, ONE_ANSWER, NEW_DATE)
     return Table(r.id, r.one, r.page, r.noun, rows, fields)
 
 
 MONTH = Field("month", "Month of Start", "month", lambda x: x["startMonth"],
               "The month of the Start; those before the first month of the period stand together")  # fmt: skip
+
+ONE_ANSWER = Field("alone", "One answer frees it", "text", lambda x: "Yes" if x["alone"] else "No",
+                   "Yes: all that it waits for is one supplier's answer, or one purchase")  # fmt: skip
+NEW_DATE = Field("undated", "Waits for a new date", "text", lambda x: "Yes" if x["unconfirmed"] else "No",
+                 "Yes: a delivery that it needs is past its day and has no new one")  # fmt: skip
 
 
 def _by_month(rows: Callable[[Source], Iterable[Row]]) -> Callable[[Source], Iterable[Row]]:
@@ -197,4 +203,26 @@ def _changed_materials() -> Table:
     )  # fmt: skip
 
 
-TABLES = {t.id: t for t in (_materials(), *map(_of_report, REPORTS), _changed_orders(), _changed_materials())}
+def _suppliers() -> Table:
+    of = lambda name: lambda x: x[name]  # noqa: E731
+    return Table(
+        "suppliers", "One supplier with a delivery that is late, or that has to come earlier", "Procurement",
+        ("supplier", "suppliers"), lambda s: s.suppliers,
+        (
+            Field("supplier", "Supplier", "text", of("supplier"), hides="S"),
+            Field("country", "Country", "text", of("country")),
+            Field("late", "Late deliveries", "number", of("dates"), counts="deliveries"),
+            Field("days", "Days late", "number", of("oldest"), "Of the oldest of them", counts="days"),
+            Field("earlier", "To bring forward", "number", of("earlier"), "Deliveries that come after the start of "
+                  "their order", counts="deliveries"),
+            Field("orders", "Orders", "number", of("orders"), "Orders that wait for them. One can wait for several "
+                  "suppliers", counts="orders"),
+            Field("frees", "Held by it alone", "number", of("frees"), "Orders that nothing else holds: its answer is "
+                  "the last thing that they wait for", counts="orders"),
+            Field("first", "First start", "date", of("first")),
+        ),
+    )  # fmt: skip
+
+
+_OWN = (_materials(), *map(_of_report, REPORTS), _changed_orders(), _changed_materials(), _suppliers())
+TABLES = {t.id: t for t in _OWN}

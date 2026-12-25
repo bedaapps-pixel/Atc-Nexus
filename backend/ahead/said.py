@@ -1,0 +1,138 @@
+"""What a sentence itself says of days and quantities, without any AI. What the provider read of a supplier's words
+counts only where the sentence it names holds it: a day or a quantity that is not there stays open for a person."""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Iterator
+from datetime import date, timedelta
+from decimal import Decimal
+
+PIECES_MOST = 400
+PIECE_MOST = 600  # letters
+# Where the older e-mails begin, below what was written now. Our own request stands there, with its own days.
+_OLDER = re.compile(
+    r"^\s*(-{2,}\s*(original message|forwarded message)|_{10,}\s*$|on .{5,150} wrote:\s*$|في .{5,150} كتب.{0,80}:\s*$"
+    r"|from:\s.+\n\s*(sent|date|to):\s|من:\s.+\n\s*(تاريخ|إلى|تم))",
+    re.I | re.M,
+)
+_MONTHS = {
+    1: "january januar jan يناير كانون-الثاني",
+    2: "february februar feb فبراير شباط",
+    3: "march märz mar مارس آذار اذار",
+    4: "april apr أبريل ابريل نيسان",
+    5: "may mai مايو أيار ايار",
+    6: "june juni jun يونيو يونيه حزيران",
+    7: "july juli jul يوليو يوليه تموز",
+    8: "august aug أغسطس اغسطس آب",
+    9: "september sept sep سبتمبر أيلول ايلول",
+    10: "october oktober oct okt أكتوبر اكتوبر تشرين-الأول",
+    11: "november nov نوفمبر تشرين-الثاني",
+    12: "december dezember dec dez ديسمبر كانون-الأول",
+}  # fmt: skip
+MONTHS = {name.replace("-", " "): n for n, names in _MONTHS.items() for name in names.split()}
+_NAME = "|".join(sorted(map(re.escape, MONTHS), key=len, reverse=True))
+_ENDS = re.compile(rf"(?<=[.!?؟;؛])\s+(?=[^\W\d_])(?!(?:{_NAME})(?!\w))", re.I)  # “4. January” is one day
+_YEAR = r"(?:[,\s./-]{1,3}(20\d\d|\d\d(?!\d)))?"
+_NAMED = re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?[\s./-]{{0,3}}(?:of\s+)?({_NAME})(?!\w)\.?{_YEAR}", re.I)
+_NAMED_FIRST = re.compile(
+    rf"(?<!\w)({_NAME})\.?[\s-]{{1,3}}(\d{{1,2}})(?!\d)(?:st|nd|rd|th)?(?:[,\s]{{1,3}}(20\d\d))?", re.I
+)
+_ISO = re.compile(r"(?<!\d)(20\d\d)[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)")
+_FIGURES = re.compile(
+    r"(?<![\d.,/-])(\d{1,2})([./-])(\d{1,2})(?:\2(20\d\d|\d\d))?(?![\d/-]|[.,]\d)(?!\s*(?:mm|cm|m|km|kg|g|t|tons?|kv|kva|l|pcs?|x|%)\b)",
+    re.I,
+)
+_NUMBER = re.compile(r"(?<![\w.,])\d(?:[\d.,'’  ]*\d)?")
+
+
+def plain(said: str) -> str:
+    """Arabic digits as ours, and one kind of space. As long as before, so that a place in it stays the same place."""
+    return "".join(str(unicodedata.decimal(c, c)) for c in said)
+
+
+def newest(said: str) -> tuple[str, bool]:
+    """What was written now, and whether something older stood below it or between."""
+    said = said.replace("\r\n", "\n").replace("\r", "\n")
+    cut = _OLDER.search(said)
+    now = said[: cut.start()] if cut and said[: cut.start()].strip() else said
+    lines = [x for x in now.split("\n") if not x.lstrip().startswith(">")]
+    kept = "\n".join(lines).strip()
+    return (kept, len(kept) < len(said.strip())) if kept else (said.strip(), False)
+
+
+def pieces(said: str) -> list[str]:
+    """Its sentences, in their turn. A line of a table is one."""
+    out = []
+    for line in said.split("\n"):
+        if line := " ".join(line.split()):
+            out += [line] if "|" in line else _ENDS.split(line)
+    return [x[:PIECE_MOST] for x in out[:PIECES_MOST]]
+
+
+def days_in(said: str, today: date) -> dict[date, date | None]:
+    """Every day it names. Beside it the other day that the same figures can mean, such as 4/1. Without a year it is the
+    one that comes next: a supplier speaks of what is to come."""
+    said, out = plain(said), {}
+    for m in _ISO.finditer(said):
+        out |= dict.fromkeys(_day(int(m[1]), int(m[2]), int(m[3])))
+    rest = _ISO.sub(" ", said)
+    for m in _FIGURES.finditer(rest):
+        a, b, year = int(m[1]), int(m[3]), _year(m[4])
+        one, other = (next(iter(x), None) for x in (_next(year, b, a, today), _next(year, a, b, today)))
+        out |= {x: y if y != x else None for x, y in ((one, other), (other, one)) if x}
+    for day, month, year in _by_name(rest):  # in words it is plain, so this stands last
+        out |= dict.fromkeys(_next(year, month, day, today))
+    return out
+
+
+def _by_name(said: str) -> Iterator[tuple[int, int, int | None]]:
+    for m in _NAMED.finditer(said):
+        yield int(m[1]), MONTHS[m[2].lower()], _year(m[3])
+    for m in _NAMED_FIRST.finditer(_NAMED.sub(" ", said)):
+        yield int(m[2]), MONTHS[m[1].lower()], _year(m[3])
+
+
+def _year(said: str | None) -> int | None:
+    return None if not said else int(said) + (2000 if len(said) == 2 else 0)
+
+
+def _day(year: int, month: int, day: int) -> set[date]:
+    try:
+        return {date(year, month, day)}
+    except ValueError:
+        return set()
+
+
+def _next(year: int | None, month: int, day: int, today: date) -> set[date]:
+    if year:
+        return _day(year, month, day)
+    near = [x for y in (today.year, today.year + 1) for x in _day(y, month, day) if x >= today - timedelta(days=30)]
+    return {min(near)} if near else set()
+
+
+def numbers_in(said: str) -> set[Decimal]:
+    """Every quantity it can mean: “4,000” is four thousand, and in some countries four."""
+    said, out = plain(said), set()
+    for m in _NUMBER.finditer(said):
+        for part in {m[0], *re.split(r"[  ](?!\d{3}(?!\d))", m[0])}:
+            out |= _readings(re.sub(r"[  '’]", "", part))
+    return out
+
+
+def _readings(said: str) -> set[Decimal]:
+    said = said.strip(".,")
+    if not said:
+        return set()
+    marks = [c for c in said if c in ".,"]
+    if not marks:
+        return {Decimal(said)}
+    last = marks[-1]
+    out = set()
+    if marks.count(last) == 1:  # it can end the whole ones
+        whole, _, part = said.rpartition(last)
+        out.add(Decimal(re.sub(r"[.,]", "", whole) + "." + part))
+    if len(set(marks)) == 1 and re.fullmatch(rf"\d{{1,3}}(\{last}\d{{3}})+", said):
+        out.add(Decimal(re.sub(r"[.,]", "", said)))
+    return out

@@ -9,6 +9,7 @@ import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { useAnswer, useView } from "../hooks";
 import { Plot, type Drawn } from "../Plot";
+import { Morning, useMorning } from "../Morning";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
@@ -33,6 +34,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const all = !!view.get("all");
   const answer = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
   const { data, error, busy, old, again, waits } = answer;
+  const summary = useMorning(plan.revision, onStop);
 
   const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
@@ -50,6 +52,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     const few = data.suppliers.rows.length < 5 || !data.below.some(Boolean);
     return (
       <div className="nx-scroll nx-over" aria-busy={busy} data-old={old || undefined}>
+        <Morning of={summary} />
         <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof lengths(data).orders !== "number")}</p>
         <Cards of={data} />
         <Readiness of={data} whole={single} group={group} count={count} onGroup={(g) => view.set({ group: g || null })} />

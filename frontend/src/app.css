@@ -756,6 +756,207 @@ body {
     min-block-size: var(--hd-touch);
   }
 }
+/* ---- This morning ---- */
+/* One line above the first page. Its sentences stand below each other where they do not fit beside each other. */
+.nx-morning {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+  padding: 6px 6px 6px 14px;
+  background: var(--hd-brand-tint);
+  border-radius: var(--hd-radius-block);
+}
+.nx-morning > svg {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  color: var(--hd-brand);
+}
+.nx-morning ol {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 28px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-morning li > b {
+  margin-inline-end: 4px;
+}
+.nx-morning a {
+  color: var(--hd-text);
+  font-weight: 600;
+}
+@media (max-width: 1600px) {
+  .nx-morning ol {
+    justify-content: start;
+  }
+}
+.nx-morning[data-shut] {
+  padding-block: 0;
+  background: none;
+}
+.nx-morning[data-shut] > .hd-btn {
+  margin-inline-start: auto;
+}
+@media (max-width: 900px) {
+  .nx-morning:not([data-shut]) {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto auto;
+    padding: 6px 6px 12px 12px;
+  }
+  .nx-morning:not([data-shut])::before {
+    content: "This morning";
+    grid-area: 1 / 2;
+    font-weight: 650;
+  }
+  .nx-morning:not([data-shut]) > :last-child {
+    grid-area: 1 / 4;
+  }
+  .nx-morning ol {
+    grid-area: 2 / 1 / auto / -1;
+    display: grid;
+    gap: var(--hd-space-2);
+    padding-inline-end: 6px;
+  }
+  .nx-morning li > b {
+    display: block;
+  }
+}
+/* ---- The rescue plan of an order ---- */
+@media (min-width: 1201px) {
+  .hd-beside-open:has(.nx-rescue) {
+    grid-template-columns: minmax(0, 1fr) min(720px, 50vw);
+  }
+  .hd-side:has(.nx-rescue) {
+    inline-size: auto;
+    max-inline-size: none;
+  }
+}
+.nx-rescue {
+  display: grid;
+  gap: var(--hd-space-4);
+}
+.nx-rescue-ends {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: var(--hd-space-3);
+}
+.nx-rescue-ends > div {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: var(--hd-radius-block);
+  background: var(--hd-quiet);
+}
+.nx-rescue-ends > [data-good] {
+  background: var(--hd-success-tint);
+}
+.nx-rescue-ends strong {
+  font-size: 26px;
+  line-height: 1.25;
+}
+.nx-rescue-ends [data-good] strong {
+  color: var(--hd-success);
+}
+.nx-rescue-ends :is(span, small) {
+  font-size: 13px;
+}
+.nx-rescue ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-rescue ol > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding-block: 14px;
+}
+.nx-rescue ol > li + li {
+  border-block-start: 1px solid var(--hd-rule);
+}
+/* One step leads to the next. */
+.nx-rescue ol > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 19px;
+  inset-block: 58px -10px;
+  inline-size: 2px;
+  background: var(--hd-rule);
+}
+.nx-rescue li > i {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  background: var(--hd-quiet);
+}
+.nx-rescue li > i svg {
+  inline-size: 19px;
+  block-size: 19px;
+}
+.nx-rescue i[data-tone="warning"] {
+  background: var(--hd-warning-tint);
+  color: var(--hd-warning);
+}
+.nx-rescue i[data-tone="info"] {
+  background: var(--hd-info-tint);
+  color: var(--hd-info);
+}
+.nx-rescue i[data-tone="danger"] {
+  background: var(--hd-danger-tint);
+  color: var(--hd-danger);
+}
+.nx-rescue h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.nx-rescue h3 > span:first-child {
+  font-weight: 700;
+}
+.nx-rescue li p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.nx-rescue-both {
+  grid-column: 2 / -1;
+}
+.nx-rescue-tasks > li {
+  display: grid;
+  gap: var(--hd-space-2);
+}
+.nx-rescue-ends small {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--hd-space-2);
+}
+@media (max-width: 640px) {
+  .nx-rescue ol > li {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .nx-rescue-do {
+    grid-column: 2;
+  }
+  .nx-rescue-both {
+    grid-column: 1 / -1;
+  }
+  .nx-rescue-ends {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* ---- Overview ---- */
 /* White cards on the ground of the application, under a white bar. */
 .nx-over {
@@ -1938,6 +2139,129 @@ a.nx-over-bar:hover {
     opacity: 0.35;
   }
 }
+/* Speaking: the microphone before “Send”, and over the foot of the panel what is heard. */
+.nx-mic {
+  margin-inline-start: auto;
+}
+.hd-askbox-end > .nx-mic + .hd-btn.hd-end {
+  margin-inline-start: 4px;
+}
+.nx-mic .hd-btn {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 50%;
+  border-color: transparent;
+  background: var(--hd-brand-tint);
+  color: var(--hd-brand);
+}
+.nx-heard {
+  order: -1;
+  margin: 0;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-table);
+}
+.nx-listen {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--hd-space-5);
+  padding: 28px 24px max(26px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  --deep: color-mix(in oklab, var(--hd-brand) 54%, black);
+  --light: color-mix(in oklab, var(--hd-brand) 55%, white);
+  background: var(--deep);
+  color: white;
+}
+.nx-listen > * {
+  justify-self: center;
+}
+.nx-listen > p {
+  justify-self: stretch;
+  max-block-size: 40dvh;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.nx-listen > p span {
+  opacity: 0.65;
+}
+.nx-listen-bars {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 48px;
+}
+.nx-listen-bars i {
+  inline-size: 5px;
+  block-size: 100%;
+  border-radius: 3px;
+  background: var(--light);
+  transform: scaleY(0.12);
+}
+.nx-listen-bars[data-speaking] i {
+  animation: nx-heard 0.7s ease-in-out infinite alternate;
+}
+.nx-listen-bars i:nth-child(3n + 1) {
+  animation-delay: -0.45s;
+}
+.nx-listen-bars i:nth-child(4n + 2) {
+  animation-delay: -0.2s;
+  animation-duration: 0.9s;
+}
+.nx-listen-bars i:nth-child(5n + 3) {
+  animation-delay: -0.6s;
+  animation-duration: 0.55s;
+}
+@keyframes nx-heard {
+  to {
+    transform: scaleY(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-listen-bars[data-speaking] i {
+    animation: none;
+    transform: scaleY(0.5);
+  }
+}
+.nx-listen-does {
+  display: grid;
+  grid-template-columns: 56px 76px 56px;
+  align-items: center;
+  justify-items: center;
+  gap: 28px;
+}
+.nx-listen-does button {
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in oklab, white 14%, transparent);
+  color: white;
+  cursor: pointer;
+}
+.nx-listen-does .nx-listen-stop {
+  inline-size: 72px;
+  block-size: 72px;
+  background: white;
+  color: var(--deep);
+}
+.nx-listen-does button:focus-visible {
+  outline: 2px solid var(--light);
+  outline-offset: 3px;
+}
+.nx-listen-stop svg {
+  fill: currentColor;
+}
+.nx-aloud {
+  justify-self: start;
+}
 /* Its settings, over the whole width. */
 .nx-ai,
 .nx-ai-limits {
@@ -2005,6 +2329,460 @@ a.nx-over-bar:hover {
 .nx-when legend {
   margin-block-end: var(--hd-space-2);
   font-weight: 600;
+}
+/* ---- The reply of a supplier ---- */
+.nx-pane {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  background: var(--hd-surface);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-block);
+}
+.nx-pane > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--hd-space-3);
+  padding: 12px 20px 8px;
+}
+.nx-pane > header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.nx-pane > footer {
+  margin-block-start: auto;
+  padding: 12px 20px;
+  border-block-start: 1px solid var(--hd-rule);
+}
+.nx-pane > :is(p, .hd-section) {
+  margin: 0;
+  padding: 12px 20px;
+}
+.nx-reply {
+  display: grid;
+  gap: var(--hd-space-4);
+}
+.nx-reply-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2) var(--hd-space-3);
+}
+.nx-reply-head h1 {
+  margin: 0;
+  font-size: 18px;
+}
+.nx-reply-take,
+.nx-reply-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--hd-space-4);
+}
+.nx-reply-two {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
+}
+.nx-reply-take > footer {
+  grid-column: 1 / -1;
+}
+/* Both ways in end at the same height. */
+.nx-reply-take textarea {
+  min-block-size: min(62vh, 680px);
+}
+.nx-reply-take > div:not(.hd-field) {
+  padding-block-end: 26px;
+}
+.nx-reply-take > div > .hd-field {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100%;
+}
+.nx-reply-take .hd-drop {
+  align-content: center;
+  justify-content: center;
+  text-align: center;
+}
+.nx-reply :is(.nx-reply-take, .nx-reply-lines) > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-3);
+}
+.nx-reply footer > .hd-notice {
+  flex-basis: 100%;
+}
+.nx-reply-lines > footer > .hd-note {
+  flex: 1 1 260px;
+}
+.nx-reply-words > div {
+  padding: 2px 20px 12px;
+}
+.nx-reply-words p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.nx-reply mark {
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--hd-success-tint);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.nx-reply mark[data-hot] {
+  outline: 2px solid var(--hd-success);
+}
+.nx-reply :is(sup, .nx-from) {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  margin-inline-start: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hd-action);
+  color: var(--hd-on-action);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+.nx-reply .nx-from {
+  position: relative;
+  margin: 0 2px;
+  cursor: pointer;
+}
+/* A finger needs more room than the number shows. */
+.nx-reply .nx-from::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+.nx-reply-lines .hd-table :is(td, th) {
+  padding: 9px 8px;
+  overflow: visible;
+  vertical-align: top;
+}
+.nx-reply-lines .hd-table tr > :first-child {
+  padding-inline-start: 20px;
+}
+.nx-reply-lines .hd-table tr > :last-child {
+  padding-inline-end: 20px;
+}
+.nx-reply-lines td[data-id="qty"] {
+  inline-size: 170px;
+}
+.nx-reply-lines td[data-id="day"] {
+  inline-size: 270px;
+}
+.nx-reply-lines :is(th, td[data-id="po"], td[data-id="from"]) {
+  white-space: nowrap;
+}
+.nx-reply-lines td[data-id="day"] > b {
+  display: block;
+}
+.nx-reply-lines td[data-id="day"] > * + * {
+  margin-block-start: 6px;
+}
+.nx-reply-lines tr[data-none] td[data-id="material"] {
+  color: var(--hd-muted);
+}
+.nx-reply-which {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nx-promised {
+  display: grid;
+  gap: 6px;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-promised > li {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: 8px 12px;
+  border-radius: var(--hd-radius-control);
+  background: var(--hd-quiet);
+}
+.nx-promised q {
+  overflow-wrap: anywhere;
+}
+.nx-replies {
+  display: grid;
+  gap: var(--hd-space-2);
+  justify-items: start;
+}
+.nx-replies ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 1100px) {
+  .nx-reply-take,
+  .nx-reply-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  /* Each line is a card: the tick and the material, then the rest under each other. */
+  .nx-reply-lines thead {
+    display: none;
+  }
+  .nx-reply-lines tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 12px 16px;
+    border-block-start: 1px solid var(--hd-rule);
+  }
+  .nx-reply-lines .hd-table tr > td,
+  .nx-reply-lines .hd-table tr > td:is(:first-child, :last-child) {
+    block-size: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .nx-reply-lines td:is([data-id="keep"], [data-id="from"], [data-id="material"]) {
+    grid-row: 1;
+  }
+  .nx-reply-lines td[data-id="from"] {
+    grid-column: 3;
+  }
+  .nx-reply-lines td[data-id="po"] {
+    grid-column: 2;
+  }
+  .nx-reply-lines td:is([data-id="qty"], [data-id="day"], [data-id="due"]) {
+    grid-column: 2 / -1;
+    inline-size: auto;
+  }
+  .nx-reply-lines td[data-id="due"]::before {
+    content: "Was due ";
+    color: var(--hd-muted);
+  }
+}
+/* ---- Likely late ---- */
+/* The deliveries, and beside them how late each supplier usually is. Both are as high as the page. */
+.nx-likely {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 27%);
+  gap: var(--hd-space-4);
+  padding: 0 var(--hd-gutter) var(--hd-space-4);
+}
+.nx-likely > .nx-pane {
+  min-block-size: 0;
+  overflow: hidden;
+}
+.nx-likely > .nx-pane > :is(header, footer) {
+  padding-inline: var(--hd-space-4);
+}
+.nx-likely header p {
+  margin: 0;
+}
+.nx-likely .nx-list {
+  flex: 1;
+  min-block-size: 0;
+}
+.nx-likely .hd-table-wrap {
+  border: 0;
+  border-radius: 0;
+}
+.nx-time {
+  position: relative;
+  display: block;
+  block-size: 26px;
+}
+.nx-time i,
+.nx-time-axis i,
+.nx-dots i {
+  position: absolute;
+}
+.nx-time-month {
+  inset-block: -14px;
+  inline-size: 1px;
+  background: var(--hd-rule);
+}
+.nx-time-slip {
+  inset-block-start: 11px;
+  block-size: 4px;
+  background: color-mix(in oklab, var(--hd-warning-fill) 40%, transparent);
+}
+.nx-time-says,
+.nx-time-likely {
+  inline-size: 12px;
+  block-size: 12px;
+  inset-block-start: 7px;
+  translate: -6px 0;
+  border: 2px solid var(--hd-edge);
+  border-radius: 50%;
+  background: var(--hd-surface);
+}
+.nx-time-likely {
+  border-color: var(--hd-warning-fill);
+  background: var(--hd-warning-fill);
+}
+.nx-time-needs {
+  inline-size: 3px;
+  block-size: 20px;
+  inset-block-start: 3px;
+  translate: -1px 0;
+  border-radius: 2px;
+  background: var(--hd-text);
+}
+[dir="rtl"] :is(.nx-time-says, .nx-time-likely) {
+  translate: 6px 0;
+}
+.nx-time-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--hd-space-4);
+}
+.nx-time-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.nx-time-key i {
+  translate: none;
+}
+.nx-time-key .nx-time-needs {
+  block-size: 14px;
+}
+/* The names of the months stand in the place of the head's own word, which is still read out. */
+th:has(> .nx-time-axis) .hd-clip {
+  color: transparent;
+}
+.nx-time-axis {
+  position: absolute;
+  inset: 0 var(--hd-cell-x, 10px);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.nx-time-axis i {
+  font-style: normal;
+}
+.nx-risk {
+  min-inline-size: 32px;
+  min-block-size: 28px;
+  margin: -4px 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--hd-radius-control);
+  background: none;
+  color: var(--hd-danger);
+  font: inherit;
+  font-weight: 700;
+  text-align: end;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.nx-risk:hover {
+  background: var(--hd-quiet);
+}
+.nx-risks {
+  max-block-size: 320px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.nx-risks li {
+  padding-block: 4px;
+  white-space: nowrap;
+}
+.nx-habits > ul {
+  flex: 1;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.nx-habits li {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 76px;
+  gap: var(--hd-space-3);
+  align-items: center;
+  min-block-size: 58px;
+  padding: 6px var(--hd-space-4);
+  border-block-start: 1px solid var(--hd-rule);
+}
+.nx-habits li[data-few] {
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 96px;
+}
+.nx-habits li > :last-child {
+  text-align: end;
+  white-space: nowrap;
+}
+.nx-dots {
+  position: relative;
+  block-size: 34px;
+  margin-inline: 4px;
+}
+.nx-dots i {
+  inset-block-start: 50%;
+  inline-size: 7px;
+  block-size: 7px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--hd-success-fill);
+  opacity: 0.8;
+}
+[dir="rtl"] .nx-dots i {
+  translate: 50% -50%;
+}
+.nx-dots i[data-late] {
+  background: var(--hd-warning-fill);
+}
+.nx-dots .nx-dots-day {
+  inline-size: 1px;
+  block-size: 100%;
+  border-radius: 0;
+  background: var(--hd-edge);
+}
+.nx-dots .nx-dots-usual {
+  inline-size: 3px;
+  block-size: 26px;
+  border-radius: 2px;
+  background: var(--hd-text);
+  opacity: 1;
+}
+.nx-few {
+  block-size: 6px;
+  border-radius: 3px;
+  background: var(--hd-track);
+}
+.nx-few i {
+  display: block;
+  block-size: 100%;
+  border-radius: 3px;
+  background: var(--hd-edge);
+}
+@media (max-width: 1100px) {
+  .nx-likely {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .nx-likely > section {
+    flex: none;
+  }
+  .nx-likely > section:first-child {
+    max-block-size: 85dvh;
+  }
 }
 
 /* ---- Charts (Plot.tsx), on the card of Hadi. Grey is asked for, blue has a day, amber has none, and below zero is red. */

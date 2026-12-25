@@ -1,14 +1,16 @@
 /** What stands under the words of an answer: charts, files to take, what waits for a press, pages to open, messages to copy. */
-import { FileSpreadsheet, FileText, PanelsTopLeft } from "lucide-react";
+import { FileSpreadsheet, FileText, PanelsTopLeft, Presentation } from "lucide-react";
 import { Button, Link, Notice, Proposal, useHadi, type Format } from "hadi-ui";
+import type { ReactElement } from "react";
 import { useNavigate } from "react-router";
-import { to } from "./addresses";
+import { isOpen, to } from "./addresses";
 import { beneath, figure, isWords } from "./ai";
 import { takePaper, type Asked, type Did, type Drawn, type FileKind, type Shown } from "./api/ai";
 import type { Asking } from "./ask";
 import { openTable, useAct } from "./hooks";
 import { CopyText } from "./parts";
 import { Plot, type Look } from "./Plot";
+import { isOn } from "./switches";
 import { FILE, SHOWS } from "./words/ai";
 
 type Of<What extends Shown["what"]> = Extract<Shown, { what: What }>;
@@ -19,6 +21,7 @@ export function Beneath({ of, all, onPress }: { of: Asked; all: ReturnType<typeo
     if (x.what === "paper") return <PaperCard key={symbol} of={x} />;
     if (x.what === "page") return <PageCard key={symbol} of={x} />;
     if (x.what === "message") return <Letter key={symbol} of={x} />;
+    if (x.what === "step") return <FirstStep key={symbol} of={x} />;
     return <Asks key={symbol} of={x} did={of.did[symbol]} onPress={(yes) => onPress(of.key, symbol, yes)} />;
   });
 }
@@ -44,13 +47,15 @@ function Drawing({ of }: { of: Drawn }) {
   );
 }
 
+const ICON: Record<FileKind, ReactElement> = { excel: <FileSpreadsheet />, pdf: <FileText />, powerpoint: <Presentation /> };
+
 /** One button for each kind of file that was made. */
 export function TakeFiles({ paper, files, title }: { paper: string; files: FileKind[]; title: string }) {
   const { busy, fault, act } = useAct();
   return (
     <span className="nx-files">
       {files.map((kind) => (
-        <Button key={kind} icon={kind === "excel" ? <FileSpreadsheet /> : <FileText />} aria-label={SHOWS.take(title, FILE[kind])} busy={busy} onClick={() => void act(() => takePaper(paper, kind))}>{FILE[kind]}</Button>
+        <Button key={kind} icon={ICON[kind]} aria-label={SHOWS.take(title, FILE[kind])} busy={busy} onClick={() => void act(() => takePaper(paper, kind))}>{FILE[kind]}</Button>
       ))}
       {fault && <span role="alert" className="hd-error">{fault}</span>}
     </span>
@@ -91,6 +96,22 @@ const Letter = ({ of }: { of: Of<"message"> }) => (
     <div dir="auto"><CopyText text={of.text} label={SHOWS.copy} done={SHOWS.copied} /></div>
   </section>
 );
+
+/** Under the line “First step”: the way to it. The line itself says it, in the language of the question. */
+function FirstStep({ of }: { of: Of<"step"> }) {
+  const go = useNavigate();
+  const { open } = of;
+  const rescue = of.rescue && isOn("rescue") ? to.orders({ view: "all", open: of.rescue, part: "rescue" }) : "";
+  const ways = [
+    ...(open ? [{ says: SHOWS.step[open.kind === "material" ? open.do : open.kind], href: open.kind === "supplier" ? to.supplier(open.key) : open.kind === "order" ? to.order(open.key) : to.procurement({ open: open.key }) }] : []),
+    ...(rescue ? [{ says: SHOWS.step.rescue, href: rescue }] : []),
+  ].filter((w) => isOpen(w.href));
+  return ways.length > 0 && (
+    <span className="nx-files" role="group" aria-label={of.title}>
+      {ways.map((w, i) => <Button key={w.href} variant={i ? "plain" : "main"} onClick={() => void go(w.href)}>{w.says}</Button>)}
+    </span>
+  );
+}
 
 function Asks({ of, did, onPress }: { of: Of<"proposal">; did: Did | undefined; onPress: (yes: boolean) => Promise<void> }) {
   const { busy, fault, act } = useAct();

@@ -16,7 +16,8 @@ export class Assistant {
   private settings: AiSettings = structuredClone(real.settings);
   private refused = false;
   private mine: Mine = structuredClone(real.mine);
-  constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean) {
+  constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean, voice = false) {
+    this.settings.voice = voice;
     if (is === "off") this.settings = { ...this.settings, there: false, trouble: "none" };
     if (is === "off") this.mine = { there: false, regulars: [], papers: [] };
   }
@@ -34,6 +35,7 @@ export class Assistant {
     const regular = /^\/api\/ai\/regulars\/(\d+)$/.exec(path);
     if (regular) return this.changeRegular(Number(regular[1]), body);
     if (path === "/api/ai/settings") return "version" in body ? this.change(body as { version: number; month: number | null; day: number | null }) : [200, this.settings];
+    if (path === "/api/ai/voice") return (this.settings = { ...this.settings, voice: !!body.on }), [200, this.settings];
     const person = /^\/api\/ai\/people\/(\d+)$/.exec(path);
     if (person) {
       this.settings = { ...this.settings, people: this.settings.people.map((p) => (p.id === Number(person[1]) ? { ...p, on: !!body.on } : p)) };
@@ -44,7 +46,7 @@ export class Assistant {
 
   private opening(): Opening {
     const closed = this.is === "off" ? real.off : this.is === "day" ? real.day : real.opening;
-    return { why: closed.why, words: closed.words, talk: this.asks.length ? this.talk() : null };
+    return { why: closed.why, words: closed.words, voice: this.settings.voice, talk: this.asks.length ? this.talk() : null };
   }
   private talk = (): Talked => ({ key: real.waiting.key, asks: structuredClone(this.asks) });
   private ask({ key, question, talk }: { key: string; question: string; talk?: string }): Said {
