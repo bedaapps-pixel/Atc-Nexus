@@ -267,12 +267,15 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
   useLayoutEffect(() => {
     const box = card.current;
     if (!on || !box) return;
-    const place = () => {
-      const [of, row, own] = [on.el.getBoundingClientRect(), on.row.getBoundingClientRect(), box.getBoundingClientRect()];
-      // Moved out of its list, or taken away by it.
+    /** Whether the keys left it in its list: not moved out of sight, nor taken away. */
+    const inSight = () => {
+      const of = on.el.getBoundingClientRect();
       const [x, y] = [of.left + Math.min(of.width, 40) / 2, of.top + of.height / 2];
       const frame = on.el.closest(".hd-table-scroll, .hd-scroll, #hd-main")?.getBoundingClientRect();
-      if (!on.el.isConnected || !frame || x < frame.left || x > frame.right || y < Math.max(0, frame.top) || y > Math.min(innerHeight, frame.bottom)) return false;
+      return on.el.isConnected && !!frame && x >= frame.left && x <= frame.right && y >= Math.max(0, frame.top) && y <= Math.min(innerHeight, frame.bottom);
+    };
+    const place = () => {
+      const [of, row, own] = [on.el.getBoundingClientRect(), on.row.getBoundingClientRect(), box.getBoundingClientRect()];
       const line = row.height > 120 ? of : row; // a high block is not a row
       const need = own.height + 2 * GAP;
       const side = innerHeight - line.bottom >= need ? "under" : line.top >= need ? "over" : "beside";
@@ -287,10 +290,14 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       Object.assign(box.style, { top: `${top}px`, left: `${left}px` });
       box.dataset.side = side;
       box.style.setProperty("--at", `${Math.min(own.width - 18, Math.max(18, middle - left))}px`);
-      return true;
     };
+    // Also of a row that is half cut off: a pointer is on it.
     place();
-    placed.current = place;
+    placed.current = () => {
+      const stays = inSight();
+      if (stays) place();
+      return stays;
+    };
     const watch = new ResizeObserver(place);
     watch.observe(box);
     // The browser's own hint of the same thing would come over the card: that of an element, and in a drawing its <title>.

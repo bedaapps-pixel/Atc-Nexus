@@ -105,6 +105,7 @@ def asked(c, before):
             for a in of_order for b in of_order if a != b for code, uom in ((CODE, UNIT), ("RM-02", "KG"))
         ],
         "api/buying": [("buying", {})],
+        "api/buying/call": [("buying/call", {"key": key}) for key in before["suppliers"]],
         "api/buying/supplier": [("buying/supplier", {"key": key}) for key in before["suppliers"]],
         "api/buying/material/<int:n>": [(f"buying/material/{n}", {}) for n in materials],
         "api/overview": [("overview", {})],

@@ -113,6 +113,58 @@ test("it goes with a press, with the wheel, and stays away while a list is open"
   await page.mouse.up();
 });
 
+test("it stands beside a row that is half out of its list too", async ({ page }) => {
+  await page.goto("/materials?view=all");
+  await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");
+  await away(page);
+  // A list moved so far that a few pixels of one row are left at its end. The rows take their height as they come in sight.
+  await expect(async () => {
+    const [x, y, left] = await page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>(".nx-list .hd-scroll")!;
+      const end = box.getBoundingClientRect().top + box.clientHeight;
+      const top = (r: Element) => r.getBoundingClientRect().top;
+      const next = [...box.querySelectorAll("tbody tr")].filter((r) => r.children.length > 6).find((r) => top(r) > end - 7);
+      if (!next) return [0, 0, 0];
+      box.scrollTop += top(next) - (end - 6);
+      return [next.children[6]!.getBoundingClientRect().left + 20, end - 3, end - top(next)];
+    });
+    expect(left).toBeCloseTo(6, 0);
+    await page.mouse.move(x!, y! - 100);
+    await page.mouse.move(x!, y!);
+    await expect(card(page)).toBeVisible({ timeout: 2_000 });
+    expect(await page.locator("tr:has([data-told])").evaluate((r) => r.closest(".hd-scroll")!.getBoundingClientRect().bottom - r.getBoundingClientRect().top)).toBeLessThan(20);
+  }).toPass({ timeout: 15_000 });
+  await beside(page);
+  const [own, row] = await page.evaluate(() => [".nx-tell", "tr:has([data-told])"].map((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+  expect(Math.abs(row!.top - own!.bottom), "it stands right over its row").toBeLessThan(16);
+});
+
+const plain = (words: string) => words.toLowerCase().replaceAll(",", "").replace(/\s+/g, " ");
+test("a figure is of its own column, also where columns are hidden and in another order", async ({ page }) => {
+  for (const [at, hide, first, row] of [["/procurement", "Usable from", "Orders", ".nx-groups tbody tr:not(.nx-group)"], ["/materials?view=all", "QC Hold", "Usable", ".nx-list tbody tr:nth-child(3)"]] as const) {
+    await page.goto(at);
+    await expect(page.locator(row).first()).toBeVisible();
+    await page.getByRole("button", { name: "Columns" }).click();
+    await page.getByRole("checkbox", { name: hide, exact: true }).click();
+    await page.getByRole("button", { name: `Move to the start: ${first}`, exact: true }).click();
+    await page.keyboard.press("Escape");
+    const heads = await page.locator("thead tr").last().locator("th").evaluateAll((all) => all.map((h) => (h.querySelector(".hd-th-sort, .hd-clip") ?? h).textContent!.trim()));
+    let seen = 0;
+    for (const n of [3, 5, 6]) {
+      const cell = page.locator(row).first().locator("> *").nth(n);
+      if (!(await cell.innerText()).trim() || (await cell.getAttribute("colspan"))) continue;
+      await cell.evaluate((c) => c.setAttribute("data-tried", ""));
+      await rest(page, "[data-tried]");
+      const of = await card(page).locator(".nx-tell-head").innerText();
+      expect(plain(of), `${at}: ${heads.join(" | ")}`).toContain(plain(heads[n]!));
+      await cell.evaluate((c) => c.removeAttribute("data-tried"));
+      await away(page);
+      seen++;
+    }
+    expect(seen, at).toBeGreaterThan(1);
+  }
+});
+
 test("what lies under it stays within reach: a press goes through, and Ctrl K takes its place", async ({ page }) => {
   await page.goto("/materials?view=all");
   await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");

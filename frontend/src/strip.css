@@ -55,8 +55,8 @@
 .nx-corner [aria-busy="true"] svg {
   animation: nx-waits 1.2s ease-in-out infinite alternate;
 }
-/* My account has no bar of its own that could leave the room free. */
-.hd-main:has(> .nx-corner:not(:empty)) .nx-scroll.nx-me {
+/* My account and the reply of a supplier have no bar of their own that could leave the room free. */
+.hd-main:has(> .nx-corner:not(:empty)) .nx-scroll:is(.nx-me, .nx-reply) {
   padding-block-start: 48px;
 }
 @media print {
