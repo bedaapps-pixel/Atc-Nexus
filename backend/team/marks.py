@@ -106,7 +106,7 @@ def _materials(batch: Batch, keys: Collection[str]) -> dict[str, Any]:
     has none of the stock file either."""
     if not keys:
         return {}
-    coming = Receipt.shown.filter(batch=batch, code__in={key.rpartition("|")[0] for key in keys})
+    coming = Receipt.shown.filter(batch=batch, code__in=changes.codes_of(keys))
     none = {"conditions": [], "onHand": None, "held": None}
     idle = {pair_of(x): x | none for x in coming.order_by("-n").values("code", "uom", "name")}
     idle |= {pair_of(x): x | {"conditions": []} for x in store.not_requested(batch.pk, "")}

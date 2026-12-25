@@ -33,7 +33,8 @@ def may_take_back(user: User, one: Remark) -> bool:
 
 
 def of(user: User, kind: str, key: str) -> dict[str, Any]:
-    """The oldest first, as people talk. `last`: what the row beside them says."""
+    """The oldest first, as people talk. `last`: what the row beside them says. `there`: whether the plan in use has
+    it, so that one more can be written."""
     rows = Remark.objects.filter(kind=kind, key__in=things.shown(kind, [key]), taken_at=None)
     rows = [*rows.select_related("by").order_by("pk")]
     pictures = photos(user__in={x.by_id for x in rows})
@@ -49,6 +50,7 @@ def of(user: User, kind: str, key: str) -> dict[str, Any]:
             for x in rows
         ],
         "last": things.told(rows[-1], len(rows)) if rows else None,
+        "there": bool(things.there(active().active, kind, [key])),
     }
 
 
@@ -57,7 +59,7 @@ def write(by: User, kind: str, key: str, words: str, press: uuid.UUID) -> None:
     with transaction.atomic():
         mine(by)
         since = timezone.now() - timedelta(hours=1)
-        if Remark.objects.filter(by=by, at__gt=since).count() >= HOUR_MOST:
+        if Remark.objects.filter(by=by, at__gt=since).exclude(press=press).count() >= HOUR_MOST:
             raise Stop(429, "too_many", f"{HOUR_MOST} notes in an hour are the most. Try again later.")
         if Remark.objects.filter(kind=kind, key=key, taken_at=None).exclude(press=press).count() >= THING_MOST:
             raise Stop(409, "too_many", f"{THING_MOST} notes stand here, and that is the most. Take some back first.")

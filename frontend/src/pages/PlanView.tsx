@@ -421,7 +421,7 @@ function Every({ ref, view, onStop, plan, answer, rows, many, marks, mark, onMar
           noun={ROWS}
           onOpen={(l) => onOpen(l.r)}
           empty={text || mark ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}
-          note={<>{LIST} <MarksFoot marks={marks} many={many} onMark={onMark} /></>}
+          note={<>{LIST} <MarksFoot marks={marks} many={many} onMark={(m) => { onMark(m); list.onState(unticked(list.state)); }} /></>}
         />
       </div>
     </>

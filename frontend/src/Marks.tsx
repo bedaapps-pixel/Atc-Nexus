@@ -1,7 +1,7 @@
 /** What stands beside an order or a material on every page (R071 to R073): the sign that it stands otherwise than in the plan before, the star, and the notes of the team. */
 import { ArrowDown, ArrowUp, MessageSquareText, Plus, Star } from "lucide-react";
 import { Button, Comments, Failed, IconButton, Notice, Section, Tooltip, useConfirm, useHadi, useMedia, useToast, type Column } from "hadi-ui";
-import { createContext, use, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { photoOf } from "./api/accounts";
 import { ApiError, forget } from "./api/call";
 import { follow, marks as ask, remark, remarks, takeBack, type Change, type LastNote, type MarkKind, type Marks as Said, type What } from "./api/marks";
@@ -107,11 +107,14 @@ export interface Marks {
   follows: (key: string) => boolean;
   noteOf: (key: string) => LastNote | undefined;
   onStar: (keys: string[], on: boolean) => void;
+  /** Pressed with a finger: the star needs more room, and so does the head, whose menu always shows. */
+  touch: boolean;
 }
 /** Of every order, or of every material in these months. Other periods than whole months from the first have no state of before. Null: they are not there. */
 export function useMarks(kind: MarkKind, months: Months = 0): Marks | null {
   const here = use(MarksHere);
   const toast = useToast();
+  const touch = useMedia("(hover: none)");
   const count = kind === "order" ? undefined : typeof months === "number" ? months : 0;
   const { data: last, error, busy, old, again } = useLoad(
     here ? `marks ${kind} ${here.revision} ${count}` : null,
@@ -134,13 +137,13 @@ export function useMarks(kind: MarkKind, months: Months = 0): Marks | null {
   return useMemo(() => {
     if (!there) return null;
     return {
-      kind, busy: busy && !data, fault: error && !busy ? error.message : "", said: data,
+      kind, touch, busy: busy && !data, fault: error && !busy ? error.message : "", said: data,
       changeOf: (key) => data?.changed[key],
       follows: (key) => mine.follows.has(key),
       noteOf: (key) => mine.notes[key],
       onStar: (keys, on) => void star(kind, keys, on).catch((e: ApiError) => { toast(e.message); stop.current?.(e); }),
     };
-  }, [there, kind, busy, error, data, mine, toast]);
+  }, [there, kind, touch, busy, error, data, mine, toast]);
 }
 
 // ------------------------------------------------------------------ the filter
@@ -244,7 +247,7 @@ export function marksColumn<T>(marks: Marks | null, keyOf: (r: T) => string, nam
     return [change && SIGN[change.what] && MARKS.sign[change.what], marks.follows(key) && STAR.says(true), note && NOTES.open(note.count)].filter(Boolean).join(", ");
   };
   return [{
-    id: "marks", header: MARKS.title, value: (r) => says(keyOf(r)), width: 84, sortable: false, filterable: false,
+    id: "marks", header: MARKS.title, value: (r) => says(keyOf(r)), width: marks.touch ? 104 : 84, sortable: false, filterable: false,
     cell: (r) => {
       const key = keyOf(r);
       const note = marks.noteOf(key);
@@ -307,12 +310,23 @@ export function Changed({ marks, of }: { marks: Marks | null; of: string }) {
     </p>
   );
 }
-/** What the team wrote about it, for everybody to read. `data-part="notes"` is where a link to them begins. `closed`: the plan does not have it any more, so nothing is added. */
-export function Remarks({ about, closed }: { about: About; closed?: boolean }) {
+/** What the team wrote about it, for everybody to read. `data-part="notes"` is where a link to them begins. */
+export function Remarks({ about, onThere }: { about: About; onThere?: (there: boolean) => void }) {
   const here = use(MarksHere);
-  return here && <Written key={`${about.kind} ${about.key}`} about={about} here={here} closed={closed} />;
+  return here && <Written key={`${about.kind} ${about.key}`} about={about} here={here} onThere={onThere} />;
 }
-function Written({ about, closed, here: { mayWrite, onStop } }: { about: About; closed?: boolean; here: Here }) {
+/** Of what the list beside it does not have: it left the plan, starts later, or is only on its way. Only what the plan has can be followed and written about; a star that is on can always be taken off. */
+export function Besides({ marks, about, children }: { marks: Marks | null; about: About; children: (there: boolean) => ReactNode }) {
+  const [there, setThere] = useState(false);
+  return (
+    <>
+      {children(there)}
+      {(there || marks?.follows(about.key)) && <Follow marks={marks} about={about} />}
+      <Remarks about={about} onThere={setThere} />
+    </>
+  );
+}
+function Written({ about, onThere, here: { mayWrite, onStop } }: { about: About; onThere?: (there: boolean) => void; here: Here }) {
   const found = useLoad(`remarks ${about.kind} ${about.key}`, () => remarks(about), onStop);
   const { fault, setFault, act } = useAct(onStop);
   const [confirm, dialog] = useConfirm();
@@ -321,8 +335,10 @@ function Written({ about, closed, here: { mayWrite, onStop } }: { about: About; 
   const { kind, key } = about;
   const notes = found.data?.notes;
   const last = found.data?.last;
+  const there = found.data?.there;
   // The list beside it says how many there are, also of those that somebody else wrote meanwhile.
   useEffect(() => { if (last !== undefined) noted(kind, key, last); }, [last, kind, key]);
+  useEffect(() => { if (there !== undefined) onThere?.(there); }, [there, onThere]);
   const add = async (words: string) => {
     setFault("");
     try {
@@ -338,7 +354,7 @@ function Written({ about, closed, here: { mayWrite, onStop } }: { about: About; 
   const back = async (id: number) => {
     if (await confirm({ title: NOTES.back.title, body: NOTES.back.body, confirm: NOTES.back.confirm, danger: true })) void act(() => takeBack(id), again);
   };
-  if (closed && !notes?.length) return null;
+  if (there === false && !notes?.length) return null;
   return (
     <Section title={notes?.length ? NOTES.open(notes.length) : NOTES.title} level={3}>
       <div className="nx-gap nx-near" data-part="notes">
@@ -349,7 +365,7 @@ function Written({ about, closed, here: { mayWrite, onStop } }: { about: About; 
             label={NOTES.title}
             placeholder={NOTES.add}
             comments={notes.map((n) => ({ id: String(n.id), who: n.by.fullName, picture: photoOf(n.by), when: n.at, text: n.words, onDelete: mayWrite && n.mayTakeBack ? () => void back(n.id) : undefined }))}
-            onAdd={mayWrite && !closed ? add : undefined}
+            onAdd={mayWrite && there ? add : undefined}
           />
         )}
         {fault && <Notice tone="danger">{fault}</Notice>}

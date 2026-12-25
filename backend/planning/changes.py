@@ -130,14 +130,25 @@ def _materials(was: int, was_written: int, now: int, now_written: int, months: i
 
 def material_stands(batch: int, months: int, keys: Collection[str] | None = None) -> dict[str, Stand]:
     """`idle`: it is in stock or on its way, and no open order asks for it."""
-    codes = None if keys is None else {key.rpartition("|")[0] for key in keys}
-    out = {}
+    codes = None if keys is None else codes_of(keys)
+    out = dict.fromkeys(not_asked(batch, codes), Stand("idle"))
+    out |= {material_key(m): Stand(material_state(of)) for m, of in store.conditions(batch, months, codes)}
+    return out if keys is None else {key: out[key] for key in keys if key in out}
+
+
+def not_asked(batch: int, codes: Collection[str] | None = None) -> set[str]:
+    """What the files have of materials, by name: where an open order asks for one too, that says more."""
+    out: set[str] = set()
     for table in (Receipt, Idle):
         rows = table.shown.filter(batch=batch)
         rows = rows if codes is None else rows.filter(code__in=codes)
-        out |= {f"{code}|{uom}": Stand("idle") for code, uom in rows.values_list("code", "uom").distinct()}
-    out |= {material_key(m): Stand(material_state(of)) for m, of in store.conditions(batch, months, codes)}
-    return out if keys is None else {key: out[key] for key in keys if key in out}
+        out |= {f"{code}|{uom}" for code, uom in rows.values_list("code", "uom").distinct()}
+    return out
+
+
+def codes_of(keys: Collection[str]) -> set[str]:
+    """Every code that such a name may begin with: a unit may have a line in it too."""
+    return {key[:i] for key in keys for i, letter in enumerate(key) if letter == "|"}
 
 
 def _of_material(was: Stand, now: Stand) -> str:

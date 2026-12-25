@@ -11,6 +11,9 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from ai import changes as assistant
+from ai.query import Source
+from ai.tables import _sheet
 from engine.model import Status
 from planning import changes, store
 from planning.models import Batch, Event, Excluded, Order, Site, User
@@ -145,11 +148,16 @@ def test_r071_a_material_that_orders_begin_or_cease_to_ask_for_says_the_same_eve
     publish(s, some_plan(orders=with_it, stock=idle))
     assert said() == ("worse", "idle", "short", 0)
     short = [x["n"] for x in done(s.get("/api/shortages"))["rows"]]
+    plan = Site.objects.get().active
+    (row,) = (x for x in assistant.materials(Source(plan, 6, 0), _sheet) if x["code"] == "RM-03")
+    assert (row["what"], row["before"], row["now"]) == ("Worse", "No open order asks for it", "Runs short")
     for path in ("materials", "shortages"):
         _, rows = sheet(s, path, rows=short)
         assert {x["Material Code"]: x["State Before"] for x in rows}["RM-03"] == "No open order asks for it"
     publish(s, some_plan(orders=with_it[:1], stock=idle))
     assert said() == ("better", "short", "idle", 1)  # it has left the list of what orders ask for
+    (row,) = (x for x in assistant.materials(Source(Site.objects.get().active, 6, 0), _sheet) if x["code"] == "RM-03")
+    assert (row["what"], row["now"]) == ("Better", "No open order asks for it")
 
 
 def test_r071_a_new_code_that_nobody_asks_for_is_not_counted_as_gone():
@@ -463,8 +471,10 @@ def test_r073_nobody_fills_what_everybody_reads(monkeypatch):
     s = chief()
     publish(s, some_plan())
     monkeypatch.setattr(remarks, "HOUR_MOST", 1)
-    done(write(s))
+    press = str(uuid.uuid4())
+    done(write(s, press=press))
     refused(write(s), 429, "too_many")
+    done(write(s, press=press))  # the same press again: its note stands
     Remark.objects.update(at=timezone.now() - timedelta(hours=2))
     done(write(s))
 
@@ -512,6 +522,34 @@ def test_r042_a_unit_with_a_line_in_it_hides_no_less():
     done(star(s, "|".join(key), kind="material"))
     exclude(s, key, worker=False)
     assert marks(s, "material")["follows"] == []
+
+
+def test_r071_r072_a_unit_with_a_line_in_it_is_followed_like_any_other():
+    s = chief()
+    with_it = [stock_row("RM-01", 9), stock_row("RM-02", 3), stock_row("RM-05", 2, uom="B|KG")]
+    publish(s, some_plan(stock=with_it))
+    done(star(s, "RM-05|B|KG", kind="material"))
+    publish(s, some_plan(stock=with_it[:2]))
+    (of,) = done(s.get("/api/following"))["materials"]
+    assert of["change"]["what"] == "gone" and of["change"]["before"]["state"] == "idle"
+    assert len(told(s)["rows"][0]["of"]["followed"]) == 1
+
+
+def test_r042_a_delivery_in_another_unit_goes_with_its_code():
+    """As in the calculation, once the plan is judged without it."""
+    s = chief()
+    publish(s, some_plan(receipts=[receipt_row("IN/7", day(3), 4, code="RM-02", uom="PCS")]))
+    done(star(s, "RM-02|PCS", kind="material"))
+    exclude(s, ("RM-02", "KG"))
+    assert marks(s, "material")["follows"] == [] and done(s.get("/api/following"))["materials"] == []
+    refused(star(s, "RM-02|PCS", kind="material"), 404, "gone")
+
+
+def test_r073_says_whether_one_more_can_be_written():
+    s = chief()
+    publish(s, some_plan())
+    has = lambda key: done(s.get("/api/remarks", {"kind": "order", "key": key}))["there"]  # noqa: E731
+    assert has(TWO) is True and has("P/MO/00990") is False
 
 
 def test_r042_an_excluded_material_has_no_mark_no_star_and_no_note():

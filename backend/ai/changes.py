@@ -21,7 +21,8 @@ _WHAT = {
 }  # fmt: skip
 MORE, LESS = "More missing", "Less missing"  # in the same state
 # Of a material, by what is said of it first.
-_TURN = ("To check", "Runs short", "Waits for a delivery", "Enough")
+IDLE = "No open order asks for it"
+_TURN = {"To check": 0, "Runs short": 1, "Waits for a delivery": 2, "Enough": 3, IDLE: 3}
 
 
 def orders_of(batch: Batch) -> dict[str, Order]:
@@ -48,25 +49,34 @@ def materials(source: Source, sheet: Callable[[Source], Any]) -> Iterator[Mappin
     """`sheet`: the rows of Material Explorer of one plan. Each plan is read for as many months from its own first."""
     earlier = Source(before(source.batch), source.months, source.skip)
     old, new = ({(x["code"], x["uom"]): x for x in sheet(s)} for s in (earlier, source))
+    no_order = [changes.not_asked(s.batch.pk) for s in (earlier, source)]
     for key in sorted({*old, *new}):
         was, now = old.get(key), new.get(key)
         if was and now and (was["state"], was["shortage"]) == (now["state"], now["shortage"]):
             continue
         of = now or was
+        states = [
+            x["state"] if x else IDLE if "|".join(key) in none else ""
+            for x, none in zip((was, now), no_order, strict=True)
+        ]
         a, b = was and was["shortage"], now and now["shortage"]
         known = was and now and a is not UNKNOWN and b is not UNKNOWN and a is not None and b is not None
         yield {
             "code": key[0], "uom": key[1], "name": of["name"], "category": of["category"],
-            "what": _of_material(was, now, b - a if known else None),
-            "before": was["state"] if was else "", "now": now["state"] if now else "",
+            "what": _of_material(*states, b - a if known else None),
+            "before": states[0], "now": states[1],
             "short_before": a, "short": b, "more": b - a if known else UNKNOWN if was and now else None,
         }  # fmt: skip
 
 
-def _of_material(was: Mapping[str, Any] | None, now: Mapping[str, Any] | None, more: Any) -> str:
-    if was is None or now is None:
-        return NEW if was is None else GONE
-    a, b = (_TURN.index(s) if (s := x["state"].split(", ")[0]) in _TURN else -1 for x in (was, now))
+def _of_material(was: str, now: str, more: Any) -> str:
+    """By their states. Empty: that plan does not have it. One that orders begin or cease to ask for is better or worse
+    by what it lacks, as on the pages; where that is nothing, it has come to the list or left it."""
+    if not was or not now:
+        return NEW if not was else GONE
+    a, b = (_TURN.get(state.split(", ")[0], -1) for state in (was, now))
     if a != b and min(a, b) >= 0:
         return BETTER if b > a else WORSE
+    if IDLE in (was, now):
+        return NEW if was == IDLE else GONE
     return (MORE if more > 0 else LESS) if more else OTHER

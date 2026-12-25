@@ -266,11 +266,21 @@ describe("the page of what I follow", () => {
   });
   it("what left the plan keeps its notes to read, and its star comes off in the panel too", async () => {
     serve();
-    instead["/api/remarks"] = [() => Response.json({ notes: [{ id: 9, by: { id: 2, fullName: "Omar Planner", photo: null }, at: "2026-12-20T09:20:00Z", words: "It was cancelled.", mayTakeBack: false }], last: { count: 1, words: "It was cancelled.", by: "Omar Planner", at: "2026-12-20T09:20:00Z" } })];
+    instead["/api/remarks"] = [() => Response.json({ notes: [{ id: 9, by: { id: 2, fullName: "Omar Planner", photo: null }, at: "2026-12-20T09:20:00Z", words: "It was cancelled.", mayTakeBack: false }], last: { count: 1, words: "It was cancelled.", by: "Omar Planner", at: "2026-12-20T09:20:00Z" }, there: false })];
     open("/orders?view=all&open=P/MO/00990");
     expect(await screen.findByText("It was cancelled.")).toBeTruthy();
     await userEvent.click(await screen.findByRole("button", { name: "Following P/MO/00990" }));
-    expect(await screen.findByRole("button", { name: "Follow P/MO/00990" })).toBeTruthy();
+    // The server would refuse both, so neither is offered.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Follow(ing)? P\/MO\/00990$/ })).toBeNull());
+    expect(screen.queryByRole("textbox", { name: NOTES.add })).toBeNull();
+  });
+  it("a material that is only on its way has its star and its notes, though no list here has it", async () => {
+    serve();
+    instead["/api/remarks"] = [() => Response.json({ notes: [], last: null, there: true })];
+    open("/materials?view=all&open=RM-09|KG");
+    expect(await screen.findByText("No open order asks for RM-09, and it is only on its way.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Follow RM-09" })).toBeTruthy();
+    expect(await screen.findByRole("textbox", { name: NOTES.add })).toBeTruthy();
   });
   it("a star that is taken off leaves its row until the page is opened again, so that it can be put back", async () => {
     serve();

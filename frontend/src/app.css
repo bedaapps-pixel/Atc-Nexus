@@ -3377,6 +3377,9 @@ tr[data-ring] > * {
 :is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-sign, .nx-noted) {
   vertical-align: middle;
 }
+.nx-two > small > :is(.nx-star, .nx-sign, .nx-noted) {
+  margin-inline-start: 4px;
+}
 :is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-sign, .nx-noted) svg {
   inline-size: 14px;
   block-size: 14px;
@@ -3434,6 +3437,9 @@ tr[data-ring] > * {
     pointer-events: none;
   }
   /* What is gone from the plan has no panel with more to say, so on Following it is pressed itself. */
+  .nx-cards .nx-marks {
+    grid-template-columns: 16px 44px auto;
+  }
   .nx-cards .nx-marks .nx-star {
     min-inline-size: 44px;
     min-block-size: 44px;

@@ -8,7 +8,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { SidePanel, withSteps } from "../Panel";
 import { useKept } from "../KeptViews";
-import { Changed, Follow, MarkFilter, MarksFoot, MarksSmall, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
+import { Besides, Changed, Follow, MarkFilter, MarksFoot, MarksSmall, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Code, CopyButton, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
 import { inAddress } from "../range";
 import { useOffer } from "../ring/offers";
@@ -194,7 +194,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               }
               note={
                 <>
-                  {tab.means} {PRESS} <MarksFoot marks={marks} many={(by) => leaves({ category, todo, marked: by }).length} onMark={(m) => set({ view: "all", mark: m })} />
+                  {tab.means} {PRESS} <MarksFoot marks={marks} many={(by) => leaves({ category, todo, marked: by }).length} onMark={(m) => { set({ view: "all", mark: m }); table.onState(unticked(table.state)); }} />
                   {later && ` ${CARRIED_MEANS(format.month(range.every[range.skip - 1]))}`}
                   {!whole && ` ${JUDGED}`}
                   {!whole && !later && ` “${NO_DATE}”: ${NO_DATE_MEANS}`}
@@ -216,9 +216,9 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             <MaterialPanel key={`${data.revision} ${open}`} marks={marks} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} onPart={(p) => set({ open, part: p })} />
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
-              <p>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
-              {marks?.follows(open) && <Follow marks={marks} about={{ kind: "material", key: open, label: open.split("|")[0]! }} />}
-              <Remarks about={{ kind: "material", key: open, label: open.split("|")[0]! }} closed />
+              <Besides marks={marks} about={{ kind: "material", key: open, label: open.split("|")[0]! }}>
+                {(there) => <p>{there ? `No open order asks for ${open.split("|")[0]}, and it is only on its way.` : <>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</>}</p>}
+              </Besides>
             </SidePanel>
           )
         ) : null),

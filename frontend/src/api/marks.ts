@@ -67,6 +67,8 @@ export interface Remarks {
   notes: Remark[];
   /** What the row beside them says. */
   last: LastNote | null;
+  /** Whether the plan in use has it. What is gone keeps its notes to read, and gets no more. */
+  there: boolean;
 }
 
 /** Other people write notes, so after a minute it is asked for again. `months`: of materials; 0 for other periods. */

@@ -141,7 +141,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
               <>
                 {SHORTAGE}
                 {unasked > 0 && <> No open order asks for {format.count(unasked, MATERIALS)} with a late delivery: <To href={to.procurement({ view: "material", action: "late", months })} or="Procurement">Procurement</To> has {unasked === 1 ? "it" : "them"}.</>}
-                {" "}<MarksFoot marks={marks} many={(by) => leaves({ marked: by }).length} onMark={(m) => set({ mark: m })} />
+                {" "}<MarksFoot marks={marks} many={(by) => leaves({ marked: by }).length} onMark={(m) => { set({ mark: m }); list.onState(unticked(list.state)); }} />
               </>
             }
             empty={

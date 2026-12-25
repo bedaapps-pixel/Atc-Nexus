@@ -56,7 +56,8 @@ def shown(kind: str, keys: Iterable[str]) -> list[str]:
     if kind == ORDER:
         return [*keys]
     excluded = left_out.now()
-    return [key for key in keys if not excluded.has(kind, key)]
+    # What is on its way in another unit goes with its code, as a delivery does.
+    return [k for k in keys if not excluded.has(kind, k) and k.rpartition("|")[0] not in excluded.codes]
 
 
 def needs(batch: Batch, kind: str, keys: Collection[str]) -> None:

@@ -10,14 +10,14 @@ import { useAnswer, useList, useView } from "../hooks";
 import { SidePanel, withSteps } from "../Panel";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
-import { Follow, MarkFilter, MarksFoot, MarksLine, awaiting, awaits, Remarks, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
+import { Besides, MarkFilter, MarksFoot, MarksLine, awaiting, awaits, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Two, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
 import { among, either, joined, partsOf } from "../several";
 import { isOn } from "../switches";
-import { shown } from "../table";
+import { shown, unticked } from "../table";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { TAKEN } from "../words/data";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
@@ -263,7 +263,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                 <Empty title={tab.none} />
               )
             }
-            note={<>{[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")} <MarksFoot marks={marks} many={(by) => but("mark").filter((r) => by(r.ref)).length} onMark={(m) => view.set({ view: null, mark: m })} /></>}
+            note={<>{[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")} <MarksFoot marks={marks} many={(by) => but("mark").filter((r) => by(r.ref)).length} onMark={(m) => { view.set({ view: null, mark: m }); list.onState(unticked(list.state)); }} /></>}
           />
         }
         panel={withSteps(
@@ -272,9 +272,9 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
               <OrderPanel key={opened.ref} marks={marks} n={opened.n} turn={written} part={view.part} onPart={(part) => view.show(opened.ref, part)} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
             ) : !beyond.busy && known && (
               <SidePanel title={view.open} onClose={view.close} panelKey={view.open}>
-                {beyond.error ? <p>{beyond.error.message}</p> : <p>It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use.</p>}
-                <Follow marks={marks} about={{ kind: "order", key: view.open, label: view.open }} />
-                <Remarks about={{ kind: "order", key: view.open, label: view.open }} />
+                <Besides marks={marks} about={{ kind: "order", key: view.open, label: view.open }}>
+                  {() => <p>{beyond.error ? beyond.error.message : "It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use."}</p>}
+                </Besides>
               </SidePanel>
             )
           ),
