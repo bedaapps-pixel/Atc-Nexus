@@ -34,6 +34,7 @@ let data: ((d: Data) => Partial<Data>) | undefined;
 const serve = (...scenes: Scene[]) => {
   const answer = pretend(...scenes);
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/start") return new Response("Not found", { status: 404 }); // the plans are changed below
     const said = await answer(url, init);
     if (url === "/api/data" && data) {
       const d = (await said.json()) as Data;

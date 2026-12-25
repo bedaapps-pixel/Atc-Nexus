@@ -300,6 +300,7 @@ describe("the plan keeps its number when it is judged again (D018)", () => {
     const answer = fetch;
     let now: { written: number; judgedWith?: number } = { written: 1, judgedWith: before };
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url === "/api/start") return new Response("Not found", { status: 404 }); // the plans are changed below
       const r = await answer(url, init);
       return url === "/api/data" || url.startsWith("/api/revision") ? Response.json({ ...(await r.json()), ...now }) : r;
     });
@@ -318,6 +319,6 @@ describe("the plan keeps its number when it is judged again (D018)", () => {
     await screen.findByRole("table", { name: /MO Readiness/ });
     expect(asked.filter((a) => a.url.includes("revision=")).map((a) => a.written)).toEqual(expect.arrayContaining(["1"]));
     expect(asked.filter((a) => a.url.includes("revision=") && a.written !== "1")).toEqual([]);
-    expect(asked.find((a) => a.url === "/api/data")!.written).toBeUndefined();
+    expect(asked.find((a) => a.url === "/api/start")!.written).toBeUndefined();
   });
 });

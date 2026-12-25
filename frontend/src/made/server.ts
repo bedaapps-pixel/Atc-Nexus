@@ -130,7 +130,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       return [200, { kept: Object.keys(body.own as Own).length }];
     }
     if (path === "/api/me") return [200, who()];
-    if (path === "/api/start") return [200, { me: who(), data: signedIn ? data() : null, views: signedIn ? shelf.all() : null }];
+    if (path === "/api/start") return [200, { me: who(), data: signedIn ? (twice?.answer("/api/data", ask, body, seen) ?? [200, data()])[1] : null, views: signedIn ? shelf.all() : null }];
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, who()];
     if (path.startsWith("/api/ai")) {
       if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
