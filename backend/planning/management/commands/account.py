@@ -138,6 +138,8 @@ class Command(BaseCommand):
             had = [] if new else sorted(Grant.objects.filter(user=user).values_list("right", flat=True))
             if gets:
                 Grant.objects.get_or_create(user=user, right="publish")
+            elif super_admin:  # has them all; a row would count again after the role is lowered
+                Grant.objects.filter(user=user).delete()
             elif may_publish is False:
                 Grant.objects.filter(user=user, right="publish").delete()
             has = sorted(Grant.objects.filter(user=user).values_list("right", flat=True))

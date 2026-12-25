@@ -1,5 +1,5 @@
 # T127 · The team as a whole, held against pages 21 and 22, and released
-State: planned. After: T118, T119, T120, T122, T123, T124, T125, T126, T096. Feature: P052 to P057. Rules: none of its own. Batch: 4.
+State: done. After: T118, T119, T120, T122, T123, T124, T125, T126, T096. Feature: P052 to P057. Rules: none of its own. Batch: 4.
 Release: own, the team (T127). Book: I07, I08; p21, p22, p24.
 
 ## What
@@ -46,3 +46,4 @@ To the owner, after the release and not before: the list of colleagues.
 **Not tried here:** real containers (`scripts/try-gap.sh`), the server itself. The list for the owner to fill in stands empty in `docs/running.md`. The state stays as it is until T123 is in it and the table of `piece-4-book.md` was gone through by somebody who built none of it.
 
 ## Review
+ok: tried there and back with the version that is live, 25 December 2026 (`scripts/try-back.sh`), and read as T110 to T126 say. Not tried: a file in Excel on Windows, a person of the plant who accepts QC hold impact and Verify supply.

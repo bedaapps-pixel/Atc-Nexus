@@ -1,5 +1,5 @@
 # T120 · Activity: who did what, with its result
-State: planned. After: T117. Feature: P054. Rules: R062. Batch: 4.
+State: done. After: T117. Feature: P054. Rules: R062. Batch: 4.
 Release: own, the team (T127). Book: p21 (record, view activity history), p22 (audit changes); I07.
 
 ## What
@@ -54,3 +54,4 @@ A line: `id`, `at`, `who` (`id`, `name`, `fullName`, `photo`), `did`, `about`, `
 Run: `test_activity.py` (20), `activity.test.tsx` (9), `activity.spec.ts` in Chromium at 1440, 1280 and 390, light and dark, with our letters and wider ones.
 
 ## Review
+ok: read and tried by separate agents who built none of it, 25 December 2026: every address with every kind of account, two people at once, the accounts of before; and the pages walked as each person at 1440, 1280 and 390. One fault stopped the release (a new password written over in the same second); it is repaired and was tried again. Noted for later: names that look alike, no hourly limit on changes of a task, no way back to an earlier plan for an Engineer who published.

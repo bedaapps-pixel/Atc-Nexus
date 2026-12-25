@@ -135,6 +135,7 @@ test("a kept report", async ({ page }) => {
   await expect(tab(/^For the Sunday call$/)).toHaveAttribute("aria-selected", "true");
   await tab(/^All rows/).click();
   await expect(page).toHaveURL(/\/reports\/late$/);
+  await expect(tab(/^All rows/)).toHaveAttribute("aria-selected", "true"); // the address changes a moment before the page is drawn
   const described = page.getByRole("columnheader", { name: /Description/ });
   await expect(described).toHaveCount(0); // it was hidden before the view was kept, so that is the person's own set-up
   await page.getByRole("button", { name: "Columns" }).click();

@@ -1,5 +1,5 @@
 # T114 · The Reports page: eight, one opened, views kept
-State: planned. After: T110, T088, T090. Feature: P051, P047. Rules: R047, R048. Batch: 4.
+State: done. After: T110, T088, T090. Feature: P051, P047. Rules: R047, R048. Batch: 4.
 Release: own, the eight reports (T115). Book: p3, p18 (visual contract), p19; I10.
 
 ## What
@@ -49,3 +49,4 @@ Looked at: every report at 1440, 1423, 1280 and 390 wide, light and dark, on a m
 Run: `frontend/src/pages/reports.test.tsx`, `frontend/src/kept.test.tsx`; in the browser `eight reports`, `a kept report`, one by keyboard, the letters of Windows; `test_kept.py`, `test_t114_…`. Not run: a phone in the hand, and a kept view on two real computers (two sessions are tried in `test_kept.py`).
 
 ## Review
+ok: read and tried by a separate agent who built none of it, 25 December 2026: every figure worked out again on 110 random plans and one of the plant's size, no difference. What it found (a tab of the version before, a cut year) is repaired. Not opened in Excel on Windows.

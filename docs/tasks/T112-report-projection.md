@@ -1,5 +1,5 @@
 # T112 · Projection: a material, a month, a row
-State: planned. After: T110. Feature: P051. Rules: R051. Batch: 4.
+State: done. After: T110. Feature: P051. Rules: R051. Batch: 4.
 Release: own, the eight reports (T115). Book: C5, C19, C20, C24; p11, p19, p20.
 
 ## What
@@ -41,3 +41,4 @@ Chosen:
 Run: `backend/tests/test_report_projection.py`: every figure against Material Explorer on made-up plans for 1, 3, 6 and 12 months and for later ones, and once at the size of the plant; the examples of p15, p16 and p41. At that size the answer for twelve months is about 6 MB before it is packed and comes in under a second. Not run: desktop Excel.
 
 ## Review
+ok: read and tried by a separate agent who built none of it, 25 December 2026: every figure worked out again on 110 random plans and one of the plant's size, no difference. What it found (a tab of the version before, a cut year) is repaired. Not opened in Excel on Windows.

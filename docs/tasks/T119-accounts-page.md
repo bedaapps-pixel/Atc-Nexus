@@ -1,5 +1,5 @@
 # T119 · Settings: Accounts, who may do what, and my account
-State: planned. After: T118, T084. Feature: P052, P057. Rules: R053 to R057. Batch: 4.
+State: done. After: T118, T084. Feature: P052, P057. Rules: R053 to R057. Batch: 4.
 Release: own, the team (T127). Book: p18 (visual contract), p21, p22 (Settings boundaries).
 
 ## What
@@ -52,3 +52,4 @@ Run: `accounts.test.tsx` (24), `accounts.spec.ts` (9) at 1440, 1280 and 390, lig
 Looked at besides: a comment that is pressed twice leaves one line since T121 (`key` on `/say`), and the filter of the activity finds the lines without a kind since T120. Both have tests. `release.md` says how an account made by the old version during the release gets the Excel files.
 
 ## Review
+ok: read and tried by separate agents who built none of it, 25 December 2026: every address with every kind of account, two people at once, the accounts of before; and the pages walked as each person at 1440, 1280 and 390. One fault stopped the release (a new password written over in the same second); it is repaired and was tried again. Noted for later: names that look alike, no hourly limit on changes of a task, no way back to an earlier plan for an Engineer who published.

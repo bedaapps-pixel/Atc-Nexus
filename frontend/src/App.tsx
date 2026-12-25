@@ -15,8 +15,14 @@ import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { useAsk } from "./ask";
 import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
+import { leaveFull } from "./full";
 import { look } from "./look";
+<<<<<<< HEAD
 import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+=======
+import { Curtain, Mark, Opens } from "./Mark";
+import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+>>>>>>> origin/main
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -31,8 +37,11 @@ import { ACCOUNT, PAGE } from "./words/menu";
 import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
+<<<<<<< HEAD
 const AskPanel = lazy(() => import("./AskPanel").then((m) => ({ default: m.AskPanel })));
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
+=======
+>>>>>>> origin/main
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
@@ -97,12 +106,12 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
     return fault ? (
       <div className="nx-scroll"><Failed title="Nexus did not open" onRetry={() => void act(me, setUser)}>{fault}</Failed></div>
     ) : (
-      <Loading label="Nexus opens" />
+      <Opens />
     );
   if (user === null)
     return (
       <SignInPage
-        brand={<Mark />}
+        brand={<Mark size={64} />}
         title="Nexus"
         sub="What runs short, when, and what to do"
         busy={busy}
@@ -110,8 +119,8 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
         onSignIn={(name, password) => void act(() => signIn(name, password), setUser)}
       />
     );
-  if (user.mustChange) return <PasswordForm first brand={<Mark />} onDone={setUser} />;
-  return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} />;
+  if (user.mustChange) return <PasswordForm first brand={<Mark size={64} />} onDone={setUser} />;
+  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 
 interface PageEntry {
@@ -163,6 +172,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const pages = PAGES.filter((p) => isOpen(p.href));
   useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
   useBack();
+  useLayoutEffect(() => leaveFull, [pathname]);
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
@@ -285,8 +295,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   ];
   return (
     <AppShell
-      brand={<span className="hd-row"><Mark /> <strong>Nexus</strong></span>}
-      mark={<Mark />}
+      brand={<span className="hd-row"><Mark size={36} /> <strong>Nexus</strong></span>}
+      mark={<Mark size={36} />}
       title={title}
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
