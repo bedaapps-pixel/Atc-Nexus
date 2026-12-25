@@ -115,11 +115,16 @@
   background: var(--hd-success-fill);
 }
 .nx-story-ways {
-  gap: var(--hd-space-2);
+  grid-template-columns: minmax(40px, auto) minmax(0, 1fr) 18px;
+  gap: var(--hd-space-2) var(--hd-space-3);
 }
+.nx-story-ways li,
 .nx-story-ways a {
   display: grid;
-  grid-template-columns: minmax(40px, auto) minmax(0, 1fr) 18px;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.nx-story-ways a {
   align-items: center;
   gap: var(--hd-space-3);
   padding: var(--hd-space-2) var(--hd-space-3);
@@ -157,4 +162,65 @@
   .nx-story-bar i {
     forced-color-adjust: none;
   }
+}
+/* Bars beside each other along the time, with the line of zero where it falls. */
+.nx-story-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-story-columns[data-few] {
+  gap: 10px;
+}
+.nx-story-columns li {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  min-inline-size: 0;
+}
+.nx-story-columns li > span {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 56px;
+  block-size: 96px;
+}
+.nx-story-columns i {
+  position: absolute;
+  inset-inline: 0;
+  min-block-size: 2px;
+  border-radius: 3px;
+  background: var(--part);
+}
+.nx-story-columns :is(b, small) {
+  font-size: var(--hd-fs-note);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nx-story-columns small {
+  color: var(--hd-muted);
+}
+.nx-story-columns [data-off] {
+  visibility: hidden;
+}
+/* Where they are many, the words are wider than their bar and lie over the empty ones beside it. */
+.nx-story-columns:not([data-few]) :is(b, small) {
+  display: flex;
+  justify-content: center;
+  inline-size: 0;
+}
+.nx-story-columns:not([data-few]) li:first-child {
+  justify-items: start;
+}
+.nx-story-columns:not([data-few]) li:last-child {
+  justify-items: end;
+}
+.nx-story-columns:not([data-few]) li:first-child > :is(b, small) {
+  justify-content: flex-start;
+}
+.nx-story-columns:not([data-few]) li:last-child > :is(b, small) {
+  justify-content: flex-end;
 }

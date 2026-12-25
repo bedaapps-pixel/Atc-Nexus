@@ -1,20 +1,39 @@
-/** Which pages have a story, in the order of one tale: from the files that come in to the report that goes out. */
+/** Which pages have a story, in the order of one tale: from the files that come in to the reports that go out. */
 import { createContext } from "react";
 import { isOpen, to } from "./addresses";
+import type { Batch, Data } from "./api/data";
+import type { User } from "./api/session";
+import type { Months } from "./range";
 import { PAGE } from "./words/menu";
 
-export const CHAPTERS = [
-  { href: to.data(), page: PAGE.data },
-  { href: to.overview(), page: PAGE.overview },
-  { href: to.orders(), page: PAGE.orders },
-  { href: to.shortages(), page: PAGE.shortages },
-  { href: to.materials(), page: PAGE.materials },
-  { href: to.plan(), page: PAGE.plan },
-  { href: to.procurement(), page: PAGE.procurement },
-  { href: to.tasks(), page: PAGE.tasks },
-  { href: to.reports(), page: PAGE.reports },
-].map((c) => ({ ...c, href: c.href.split("?")[0]! }));
-export const chapters = () => CHAPTERS.filter((c) => isOpen(c.href));
+interface Chapter {
+  path: string;
+  page: string;
+  /** With the months of the page before, where that one had others than usual. */
+  href: (months?: Months) => string;
+}
+const CHAPTERS: Chapter[] = [
+  { path: "/data", page: PAGE.data, href: () => to.data() },
+  { path: "/overview", page: PAGE.overview, href: (months) => to.overview({ months }) },
+  { path: "/orders", page: PAGE.orders, href: (months) => to.orders({ months }) },
+  { path: "/shortages", page: PAGE.shortages, href: (months) => to.shortages({ months }) },
+  { path: "/materials", page: PAGE.materials, href: (months) => to.materials({ months }) },
+  { path: "/plan", page: PAGE.plan, href: (months) => to.plan(undefined, months) },
+  { path: "/procurement", page: PAGE.procurement, href: (months) => to.procurement({ months }) },
+  { path: "/tasks", page: PAGE.tasks, href: () => to.tasks() },
+  { path: "/reports", page: PAGE.reports, href: () => to.reports() },
+];
+export const chapters = () => CHAPTERS.filter((c) => isOpen(c.path));
+
+/** The page whose story opens by itself when it comes, because the one before was read to its end. */
+const goesOn = { at: "" };
+export const goOnAt = (path: string) => { goesOn.at = path; };
+export const isNext = (path: string) => goesOn.at === path;
 
 /** The plan that the pages show, for the sign on them. None: there is no plan, and no story. */
-export const Told = createContext<{ revision: number; months: number } | null>(null);
+export interface ToldOf {
+  plan: Data;
+  active: Batch;
+  user: User;
+}
+export const Told = createContext<ToldOf | null>(null);

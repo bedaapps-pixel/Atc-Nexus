@@ -1,5 +1,6 @@
 /** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
 import type { Action, Origin } from "./api/buying";
+import type { ActionKind } from "./api/materials";
 import type { AboutKey, TaskView } from "./api/tasks";
 import type { Kind, State } from "./api/orders";
 import { asked, type Months } from "./range";
@@ -42,7 +43,7 @@ export interface ProcurementAt {
   part?: string;
 }
 export interface ShortagesAt {
-  months?: number;
+  months?: Months;
   q?: string;
   category?: string;
   group?: string;
@@ -70,7 +71,7 @@ const address = (page: string, of: object) => {
 };
 
 export const to = {
-  overview: (of: { months?: number; group?: string } = {}) => address("/overview", of),
+  overview: (of: { months?: Months; group?: string } = {}) => address("/overview", of),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),
@@ -81,8 +82,10 @@ export const to = {
   /** What runs short in these months: the view that Material Explorer opens with. */
   runShort: (months?: Months) => address("/materials", { months }),
   /** The whole list of Material Explorer, or only what fits `q`. */
-  materials: (of: { q?: string; months?: Months } = {}) => address("/materials", { view: "all", ...of }),
-  /** What is in stock and no open order asks for, found by its code and opened. */
+  materials: (of: { q?: string; months?: Months; /** What is to be done about them. */ do?: ActionKind } = {}) => address("/materials", { view: "all", ...of }),
+  /** All that is in stock and no open order asks for. */
+  unasked: () => address("/materials", { view: "idle" }),
+  /** One of these, found by its code and opened. */
   idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
   /** The orders that wait for a material, whatever is asked about it. */
   waiting: (of: Of, months?: Months) => address("/orders", { months, held: `${OF_MATERIAL}${of.code}|${of.uom}` }),

@@ -248,7 +248,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const [toured, setToured] = useState(false);
   const { revision, defaultMonths, upload, today, written, judging, judgedWith } = plan.data ?? {};
   const active = plan.data?.published.find((b) => b.inUse);
-  const story = useMemo(() => (active && revision !== undefined && defaultMonths ? { revision, months: defaultMonths } : null), [active, revision, defaultMonths]);
+  const story = useMemo(() => (plan.data && active ? { plan: plan.data, active, user } : null), [plan.data, active, user]);
   const tour = !!active && (touring || (!!own && !toured && own.read(NAMES.tour) !== THIS_TOUR && pathname === to.overview()));
   // It goes from page to page, and is on until it is ended.
   if (tour && !touring) setTouring(true);
