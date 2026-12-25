@@ -56,7 +56,7 @@ describe("what changed", () => {
     open("/orders?view=all");
     for (const what of ["better", "worse", "new"] as const) {
       const [ref, change] = Object.entries(marks.changed).find(([, c]) => c.what === what)!;
-      await waitFor(async () => expect((await row(ref)).querySelector(".nx-sign")?.textContent).toContain(`${MARKS.sign[what]}. ${changeSaid("order", change, format)}`));
+      await waitFor(async () => expect((await row(ref)).querySelector(".nx-became")?.textContent).toContain(`${MARKS.sign[what]}. ${changeSaid("order", change, format)}`));
     }
   });
   it("another day is no sign in a row: the panel says it", async () => {
@@ -66,7 +66,7 @@ describe("what changed", () => {
     const panel = await screen.findByRole("complementary");
     await waitFor(() => expect(panel.textContent).toContain(changeSaid("order", change, format)));
     expect(panel.textContent).toContain(MARKS.since("13 Dec 2026"));
-    expect((await row(ref)).querySelector(".nx-sign")).toBeNull();
+    expect((await row(ref)).querySelector(".nx-became")).toBeNull();
   });
   it("the foot counts them, and a press shows those alone, whatever view was open", async () => {
     const marks = await said<Marks>(serve(), "/api/marks?kind=order&revision=7");
@@ -90,7 +90,7 @@ describe("what changed", () => {
     open("/materials?view=all&by=week&months=3");
     await waitFor(() => expect(asked.some((a) => a.url.startsWith("/api/marks") && a.url.endsWith("months=0"))).toBe(true));
     await screen.findAllByRole("button", { name: /^Follow /, hidden: true });
-    expect(document.querySelector(".nx-sign")).toBeNull();
+    expect(document.querySelector(".nx-became")).toBeNull();
     expect(screen.queryByText(/got worse/)).toBeNull();
   });
   it("says that the plan before is still worked out, and nothing where there is none", async () => {
@@ -110,15 +110,15 @@ describe("what changed", () => {
     const part = await screen.findByRole("button", { name: /got (worse|better)$/ }).catch(async () => (await screen.findAllByRole("button", { name: /got (worse|better)$/ }))[0]!);
     const many = Number(part.textContent!.split(" ")[0]);
     await userEvent.click(part);
-    await waitFor(() => expect(document.querySelectorAll(".nx-list tbody .nx-sign").length).toBe(many));
+    await waitFor(() => expect(document.querySelectorAll(".nx-list tbody .nx-became").length).toBe(many));
   });
   it("the marks of other months do not stand on these rows", async () => {
     serve();
     instead["/api/marks?kind=material&revision=7&months=12"] = [() => new Promise(() => undefined)];
     const router = open("/materials?view=all");
-    await waitFor(() => expect(document.querySelector(".nx-list tbody .nx-sign")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".nx-list tbody .nx-became")).toBeTruthy());
     await router.navigate("/materials?view=all&months=12");
-    await waitFor(() => expect(document.querySelector(".nx-list tbody .nx-sign")).toBeNull());
+    await waitFor(() => expect(document.querySelector(".nx-list tbody .nx-became")).toBeNull());
   });
   it("a filter that nothing can answer takes no row away", async () => {
     serve();

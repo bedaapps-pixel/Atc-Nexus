@@ -30,7 +30,7 @@ for (const { name, of } of SCREENS)
           await expect(page.locator("main .hd-loading")).toHaveCount(0, { timeout: 20_000 });
           if (at.includes("open=")) await expect(panel(page).getByRole("heading", { name: /note/i }).first()).toBeVisible();
           else if (at.includes("nobefore")) await expect(page.getByText("You follow no order")).toBeVisible();
-          else await expect(page.locator(".nx-list :is(.nx-star, .nx-sign, .nx-noted)").first()).toBeAttached();
+          else await expect(page.locator(".nx-list :is(.nx-star, .nx-became, .nx-noted)").first()).toBeAttached();
           await readable(page);
           for (const letters of ["Windows", "wide"]) {
             if (letters === "wide") await wider(page);
@@ -64,7 +64,7 @@ test("the count at the foot and the filter agree", async ({ page }) => {
   const said = Number((await foot.getByRole("button", { name: /got worse$/ }).innerText()).split(" ")[0]);
   await foot.getByRole("button", { name: /got worse$/ }).click();
   await expect(page).toHaveURL(/mark=worse/);
-  await expect(page.locator(".nx-list tbody .nx-sign")).toHaveCount(said);
+  await expect(page.locator(".nx-list tbody .nx-became")).toHaveCount(said);
   await page.getByRole("button", { name: /^Filters/ }).click();
   await choose(page.getByRole("combobox", { name: "Marks" }), "I follow");
   await expect(page).toHaveURL(/mark=followed/);
@@ -74,7 +74,7 @@ test("the count at the foot and the filter agree", async ({ page }) => {
 
 test("the arrow says beside the mouse how it stood", async ({ page }) => {
   await open(page, "/orders?view=all&mark=better");
-  await page.locator(".nx-list tbody .nx-sign").first().hover();
+  await page.locator(".nx-list tbody .nx-became").first().hover();
   await expect(page.getByRole("tooltip").filter({ visible: true }).first()).toContainText(/^(Got better)?.*Was “/);
 });
 

@@ -4253,7 +4253,7 @@ tr[data-ring] > * {
 .nx-marks > :has(.nx-noted) {
   grid-column: 3;
 }
-.nx-sign {
+.nx-became {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -4261,19 +4261,19 @@ tr[data-ring] > * {
   font-size: var(--hd-fs-note);
   font-weight: 700;
 }
-.nx-sign svg,
+.nx-became svg,
 .nx-noted svg {
   flex: none;
   inline-size: 16px;
   block-size: 16px;
 }
-.nx-sign svg {
+.nx-became svg {
   stroke-width: 2.6;
 }
-.nx-sign[data-what="better"] {
+.nx-became[data-what="better"] {
   color: var(--hd-success);
 }
-.nx-sign[data-what="worse"] {
+.nx-became[data-what="worse"] {
   color: var(--hd-danger);
 }
 .nx-noted {
@@ -4323,13 +4323,13 @@ tr[data-ring] > * {
   align-items: center;
   gap: 6px;
 }
-:is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-sign, .nx-noted) {
+:is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-became, .nx-noted) {
   vertical-align: middle;
 }
-.nx-two > small > :is(.nx-star, .nx-sign, .nx-noted) {
+.nx-two > small > :is(.nx-star, .nx-became, .nx-noted) {
   margin-inline-start: 4px;
 }
-:is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-sign, .nx-noted) svg {
+:is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-became, .nx-noted) svg {
   inline-size: 14px;
   block-size: 14px;
 }
@@ -4360,7 +4360,7 @@ tr[data-ring] > * {
   display: flex;
   gap: var(--hd-space-2);
 }
-.nx-changed .nx-sign {
+.nx-changed .nx-became {
   align-self: start;
   block-size: 1.5em;
 }

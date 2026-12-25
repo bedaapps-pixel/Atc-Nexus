@@ -216,7 +216,7 @@ export function ChangeSign({ kind, change }: { kind: MarkKind; change?: Change }
   const words = changeSaid(kind, change, format);
   return (
     <Tooltip words={words}>
-      <span className="nx-sign" data-what={change.what}>{sign}<span className="hd-sr">{MARKS.sign[change.what]}. {words}</span></span>
+      <span className="nx-became" data-what={change.what}>{sign}<span className="hd-sr">{MARKS.sign[change.what]}. {words}</span></span>
     </Tooltip>
   );
 }
@@ -286,7 +286,7 @@ export function MarksLine({ marks, of }: { marks: Marks | null; of: string }) {
   if (!marks || (!sign && !note && !marks.follows(of))) return null;
   return (
     <span className="nx-marks-line">
-      {sign && <span className="nx-sign" data-what={change.what}>{change.before ? <>{sign} {MARKS.was(stateSaid(marks.kind, change.before.state))}</> : MARKS.choice.new}</span>}
+      {sign && <span className="nx-became" data-what={change.what}>{change.before ? <>{sign} {MARKS.was(stateSaid(marks.kind, change.before.state))}</> : MARKS.choice.new}</span>}
       {marks.follows(of) && <span className="nx-star" data-on><Star aria-hidden /> {STAR.says(true)}</span>}
       {note && <span className="nx-noted"><MessageSquareText aria-hidden /> {NOTES.open(note.count)}</span>}
     </span>
@@ -317,7 +317,7 @@ export function Changed({ marks, of }: { marks: Marks | null; of: string }) {
   if (!change || !than) return null;
   return (
     <p className="nx-changed" data-what={change.what}>
-      {change.what in SIGN && change.what !== "new" && <span className="nx-sign" data-what={change.what}>{SIGN[change.what]}</span>}
+      {change.what in SIGN && change.what !== "new" && <span className="nx-became" data-what={change.what}>{SIGN[change.what]}</span>}
       <span>{changeSaid(marks.kind, change, format)} <span className="hd-note">{MARKS.since(format.date(than.cutoff))}.</span></span>
     </p>
   );
