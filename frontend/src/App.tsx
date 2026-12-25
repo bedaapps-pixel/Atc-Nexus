@@ -11,6 +11,7 @@ import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
 import { readPlans, whoIsThere } from "./api/start";
 import type { Glance } from "./api/tasks";
+import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
 import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, useWhileSeen, Wider, Written, type Begins } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
@@ -152,7 +153,7 @@ function Door({ theme, onTheme, own, size, onSize, onPerson }: DoorProps) {
   const { busy, fault, act } = useAct();
   const ask = useEffectEvent(() => void act(() => whoIsThere((plans) => void ahead(location.href, plans)), setUser));
   useEffect(() => ask(), []);
-  useEffect(() => { if (user === null) dropStays(); }, [user]);
+  useEffect(() => { if (user === null) { dropStays(); forgetViews(); } }, [user]);
 
   if (user === undefined)
     return fault ? (
