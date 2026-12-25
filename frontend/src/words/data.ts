@@ -90,11 +90,11 @@ export const PANEL = {
   undo: "Undo",
   foot: "New files ask again: a deduction belongs to one upload.",
   /** Of `before`. */
-  before: "In the plan before, this was taken off:",
-  beforeCounts: "In the new files it counts in full again until somebody confirms it.",
+  before: "This was taken off before:",
+  beforeCounts: "It counts in full again until somebody confirms it.",
   putBefore: "Put these quantities in",
   /** In place of the button. */
-  beforeLess: "So much of it cannot be taken off any more.",
+  beforeLess: "It cannot be put in here as it was. Say below how much is still written twice.",
   readers: "Whoever may publish a plan decides about it.",
 };
 export const LOOK = {

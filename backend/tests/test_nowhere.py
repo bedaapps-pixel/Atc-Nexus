@@ -236,6 +236,9 @@ def test_r042_a_delivery_in_a_unit_that_nobody_asks_for_goes_with_its_code(c):
     assert seen()
     exclude(c, (CODE, UNIT))
     assert not seen() and given() == 404
+    publish(c, files())  # it has arrived, so the plan does not know it any more
+    assert not seen() and get(c, "revision", team=1)["tasks"]["mine"] == 0
+    publish(c, files(receipts=lots))
     back(c, (CODE, UNIT))
     assert seen() and given() == 200
 
