@@ -37,7 +37,6 @@ const colours = (page: Page) =>
     return seen.size;
   });
 
-test.use({ menu: "open" });
 
 for (const [name, screen] of [["on a desk", {}], ["on a phone", PHONE]] as const)
   test.describe(name, () => {

@@ -67,7 +67,7 @@ Drawn twice on 24 December 2026, before any code, with made-up rows (239 orders,
 
 The menu: Overview, Material Explorer, Material Plan, MO Readiness, Shortage Analysis, Procurement, Reports (piece 3), Data. The app opens on Overview. A page that is not released is not in the menu.
 
-Each entry has a sign of its own (`Models.tsx`): the transformer, a reel of copper wire, months that go down until a delivery comes, the core with its coils, crates with one missing, a crate on the hook, the rating plate, a job card, the four files, the tap changer. They are drawn from the same boxes and drums in one light, stand still, and their colours say no state. The open page is a tab that runs into the page. Data and Settings stand at the foot. Narrow, each entry is one word on one line (`SHORT`), as high as the next, and its title is the whole name. The menu holds eleven entries at 1280×720 without being moved.
+Each entry has a sign of its own (`Models.tsx`): the transformer, a reel of copper wire, months that go down until a delivery comes, the core with its coils, crates with one missing, a crate on the hook, the rating plate, a job card, the four files, the tap changer. They are drawn from the same boxes and drums in one light, stand still, and their colours say no state. The open page is a tab that runs into the page. Data and Settings stand at the foot. At a desk the menu is always narrow and nothing makes it wide (the owner, 25 December 2026): each entry is one word on one line (`SHORT`), as high as the next, and its title is the whole name. On a phone it opens as a drawer with the whole names. The menu holds eleven entries at 1280×720 without being moved.
 
 ## The work and the decisions
 
@@ -145,7 +145,7 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - Whatever is chosen from a list is chosen in `Chooser` (`frontend/src/Chooser.tsx`), never in the list of the device. A filter that is on is green, with a button that takes it off; from nine choices on it has a search box; beside a choice stands how many rows it leaves, with all else that is chosen above the table; on a phone it is a sheet from below. The button is as wide as its widest choice, up to its limit, so nothing beside it moves.
 - The filters take two lines at most from 1280 on, with everything chosen too. Views and Columns stay side by side. `e2e/places.spec.ts` holds all of this over every page.
 - A list that filters by product group or SEC item without changing its quantities says so in a line over the table.
-- Columns keep the width that their longest figure needs. With the menu open at 1440 Procurement, MO Readiness and Shortage Analysis show every column, and Material Explorer two fixed columns and three whole months, up to −9,999,999. What is further right comes by moving the list; no figure is cut in the middle.
+- Columns keep the width that their longest figure needs. At 1440 Procurement, MO Readiness and Shortage Analysis show every column, and Material Explorer two fixed columns and three whole months, up to −9,999,999. What is further right comes by moving the list; no figure is cut in the middle.
 
 ## Pictures
 

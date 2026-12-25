@@ -5,7 +5,6 @@
 import { expect, type Page } from "@playwright/test";
 import { inside, PHONE, readable, SCREENS, test } from "./made";
 
-test.use({ menu: "open" });
 
 const panel = (page: Page) => page.getByRole("complementary");
 const still = async (page: Page) => {

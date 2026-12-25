@@ -187,7 +187,7 @@ test.describe("at a desk", () => {
     }
   });
 
-  test("the ring of the page: other pages, months, dark, the side menu, search, and what was opened last", async ({ page }) => {
+  test("the ring of the page: other pages, months, dark, search, and what was opened last", async ({ page }) => {
     await opened(page, "/orders?open=P/MO/00001");
     await page.goto("/shortages");
     await opened(page, "/shortages");
@@ -209,10 +209,8 @@ test.describe("at a desk", () => {
     await expect(page.locator("[data-theme=dark]").first()).toBeVisible();
     await open();
     await pressPiece(page, /^Show/);
-    await pressPiece(page, /^Side menu/);
-    await expect(page.getByRole("button", { name: "Make the menu narrow" })).toBeVisible();
-    await open();
-    await pressPiece(page, /^Show/);
+    await expect(piece(page, /^Full screen/)).toBeVisible();
+    await expect(ring(page).getByRole("menuitem", { name: /side menu/i })).toHaveCount(0); // it stays narrow (menu.spec.ts)
     await pressPiece(page, /^Full screen/);
     await expect(page.locator("html[data-full]")).toHaveCount(1);
     await wheel(page, await middle(row(page, 3)));

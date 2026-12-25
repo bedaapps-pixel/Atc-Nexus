@@ -53,7 +53,6 @@ interface Props {
 const CALLS = 5;
 /** Of the page, or of the panel that is open on it: for a button, which has nothing under it. */
 const PANEL = "#hd-main aside.hd-panel";
-const MENU = ".hd-side :is([aria-label='Make the menu wide'], [aria-label='Make the menu narrow'])";
 
 export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSearch, onAsk, onTask, onStop }: Props) {
   const { revision, defaultMonths } = plan;
@@ -142,7 +141,6 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
       onAsk: onAsk && (() => onAsk(null, address)),
       months: period && { other, show: () => period.show(other === defaultMonths ? null : String(other)) },
       full: offered("full"),
-      onMenu: small ? undefined : () => document.querySelector<HTMLElement>(MENU)?.click(),
       mayExport: may(user, "export"),
       onExcel: offered("excel"),
       last: last && last !== address ? { name: nameOf(opened(last)!), href: last } : null,
