@@ -740,6 +740,77 @@ body {
     min-block-size: var(--hd-touch);
   }
 }
+/* ---- This morning ---- */
+/* One line above the first page. Its sentences stand below each other where they do not fit beside each other. */
+.nx-morning {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+  padding: 6px 6px 6px 14px;
+  background: var(--hd-brand-tint);
+  border-radius: var(--hd-radius-block);
+}
+.nx-morning > svg {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  color: var(--hd-brand);
+}
+.nx-morning ol {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 28px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-morning li > b {
+  margin-inline-end: 4px;
+}
+.nx-morning a {
+  color: var(--hd-text);
+  font-weight: 600;
+}
+@media (max-width: 1600px) {
+  .nx-morning ol {
+    justify-content: start;
+  }
+}
+.nx-morning[data-shut] {
+  padding-block: 0;
+  background: none;
+}
+.nx-morning[data-shut] > .hd-btn {
+  margin-inline-start: auto;
+}
+@media (max-width: 900px) {
+  .nx-morning:not([data-shut]) {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto auto;
+    padding: 6px 6px 12px 12px;
+  }
+  .nx-morning:not([data-shut])::before {
+    content: "This morning";
+    grid-area: 1 / 2;
+    font-weight: 650;
+  }
+  .nx-morning:not([data-shut]) > :last-child {
+    grid-area: 1 / 4;
+  }
+  .nx-morning ol {
+    grid-area: 2 / 1 / auto / -1;
+    display: grid;
+    gap: var(--hd-space-2);
+    padding-inline-end: 6px;
+  }
+  .nx-morning li > b {
+    display: block;
+  }
+}
 /* ---- Overview ---- */
 /* White cards on the ground of the application, under a white bar. */
 .nx-over {

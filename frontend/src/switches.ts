@@ -30,6 +30,8 @@ const RELEASED = {
   team: true,
   /** Ask AI. Without a key on the server it says that it is not there. */
   assistant: true,
+  /** “This morning”, above the first page. */
+  morning: true,
 };
 export type Switch = keyof typeof RELEASED;
 
