@@ -32,6 +32,8 @@ const RELEASED = {
   assistant: true,
   /** “This morning”, above the first page. */
   morning: true,
+  /** “Rescue plan”, in the panel of an order. */
+  rescue: true,
 };
 export type Switch = keyof typeof RELEASED;
 
