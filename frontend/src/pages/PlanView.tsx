@@ -9,6 +9,7 @@ import { useKept } from "../KeptViews";
 import { Bar, Code, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
+import { useOffer } from "../ring/offers";
 import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked } from "../table";
@@ -39,7 +40,9 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
   const text = get("q");
   const answer = useAnswer(`${plan.revision} ${months}`, () => materials(plan.revision, months), onStop);
   const { data, error, busy, again } = answer;
-  const period = <Period months={months} plan={plan} onChange={(m) => set(inAddress(m))} />;
+  const reach = (m: string | null) => set(inAddress(m));
+  useOffer("months", { at: months, show: reach });
+  const period = <Period months={months} plan={plan} onChange={reach} />;
   const filters = open ? undefined : (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
@@ -319,6 +322,7 @@ interface Line {
   i: number;
   month: string;
 }
+const leads = (l: Line) => to.plan(l.r);
 /** What a figure alone would hide: the two totals differ, or some line in the files cannot be read. */
 const inDoubt = (r: MaterialRow) => (r.actions.some((a) => a.kind === "check") ? DOUBT : "");
 /** What the list shows, for Export: the state of its table is its own. */
@@ -387,6 +391,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onO
           columns={columns}
           rows={lines}
           rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
+          leads={leads}
           noun={ROWS}
           onOpen={(l) => onOpen(l.r)}
           empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}

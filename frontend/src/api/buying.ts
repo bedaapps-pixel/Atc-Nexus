@@ -1,5 +1,5 @@
 /** What the page Procurement and its panels ask for (T055, T057). */
-import { download, forget, get, once, query, read, send } from "./call";
+import { download, forget, get, once, query, read, readBefore, send } from "./call";
 import { asked, type Months } from "../range";
 import type { Written } from "./orders";
 
@@ -194,7 +194,10 @@ export interface BuyDetail {
 }
 
 /** Others copy messages too, so it is asked for again after two minutes. */
-export const buying = (revision: number, months: Months) => once<Buying>(`/api/buying?${query({ revision, ...asked(months) })}`, revision, 120_000);
+const listOf = (revision: number, months: Months) => `/api/buying?${query({ revision, ...asked(months) })}`;
+export const buying = (revision: number, months: Months) => once<Buying>(listOf(revision, months), revision, 120_000);
+/** Only what this window has read already: it is long, and a press on a name does not wait for it. */
+export const buyingRead = async (revision: number, months: Months): Promise<Buying | null> => (await readBefore<Buying>(listOf(revision, months))) ?? null;
 export const supplier = (key: string, revision: number, months: Months) => get<SupplierDetail>(`/api/buying/supplier?${query({ key, revision, ...asked(months) })}`);
 export const toBuy = (n: number, revision: number, months: Months) => get<BuyDetail>(`/api/buying/material/${n}?${query({ revision, ...asked(months) })}`);
 

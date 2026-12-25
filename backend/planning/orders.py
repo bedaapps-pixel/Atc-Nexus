@@ -32,7 +32,7 @@ def orders(request):
     site = with_steps(request.GET.get("revision"))
     months, skip = range_of(request.GET, site.active.cutoff)
     material = request.GET.get("material", "").strip()
-    rows = order_rows(site.active, months, material, skip)
+    rows = order_rows(site.active, months, material, skip, request.GET.get("ref", "").strip())
     count = Counter(r["status"] for r in rows)
     return {
         "revision": site.revision,
@@ -47,9 +47,11 @@ def orders(request):
 # ------------------------------------------------------------------ the rows
 
 
-def order_rows(batch: Batch, months: int, material: str = "", skip: int = 0) -> list[dict[str, Any]]:
-    """The earliest start first, then by number (R004); an order without a start stands last."""
+def order_rows(batch: Batch, months: int, material: str = "", skip: int = 0, ref: str = "") -> list[dict[str, Any]]:
+    """The earliest start first, then by number (R004); an order without a start stands last. `ref`: this one alone."""
     found = steps.in_period(batch, months, skip)
+    if ref:
+        found = found.filter(ref=ref)
     if material:
         found = found.filter(n__in=asking(batch, material))
     found = sorted(found, key=lambda o: (o.start or date.max, rank(o.ref) or (0, 0), o.ref))

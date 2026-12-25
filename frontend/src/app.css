@@ -1674,6 +1674,17 @@ a.nx-over-bar:hover {
   justify-content: center;
   gap: 4px;
 }
+/* The button of the ring comes a moment after the page: its place is kept, so nothing beside it moves. */
+.nx-foot-ring {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+}
+/* A narrow menu has room for two of the three. */
+.hd-side[data-narrow] .nx-foot-ring {
+  flex-basis: 100%;
+}
 .nx-notices {
   display: grid;
   gap: 14px;
@@ -1837,6 +1848,301 @@ a.nx-over-bar:hover {
 }
 @media print {
   .nx-guide-list {
+    display: none;
+  }
+}
+/* ---------- The action ring (src/ring) ---------- */
+.nx-ring-over {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--hd-z-menu) + 5);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.nx-ring {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  animation: nx-ring-in 0.13s var(--hd-ease);
+}
+@keyframes nx-ring-in {
+  from {
+    opacity: 0;
+    scale: 0.86;
+  }
+}
+.nx-ring > svg {
+  position: absolute;
+  inset-block-start: -180px;
+  inset-inline-start: -180px;
+}
+/* Under the pieces, and not of them: their colours change under the hand, and a shadow is slow to draw. */
+.nx-ring::before {
+  content: "";
+  position: absolute;
+  inset: -171px;
+  border-radius: 50%;
+  /* hadi-ok: a shadow, for which the library lends no token */
+  box-shadow: 0 10px 26px rgb(8 20 14 / 0.24), 0 1px 3px rgb(8 20 14 / 0.18);
+}
+.nx-ring-ground {
+  fill: var(--hd-surface);
+  stroke: var(--hd-edge);
+}
+.nx-ring-middle {
+  fill: var(--hd-surface);
+  stroke: var(--hd-border);
+}
+.nx-ring > svg path {
+  fill: var(--hd-quiet);
+  transition: fill 0.09s;
+}
+.nx-ring > svg path[data-on] {
+  fill: var(--hd-action);
+}
+.nx-ring > svg path[data-off] {
+  fill: transparent;
+  stroke: var(--hd-border);
+}
+.nx-ring > svg path[data-off][data-on] {
+  stroke: var(--hd-edge);
+  stroke-width: 1.5;
+}
+.nx-ring > [role="menu"] {
+  outline: 0; /* hadi-ok: the piece that is on has its colour */
+}
+.nx-ring [role="menuitem"] {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  inline-size: 84px;
+  padding: 0;
+  border: 0;
+  outline: 0; /* hadi-ok: the piece under it that is on has its colour */
+  background: none;
+  color: var(--hd-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.nx-ring [role="menuitem"] > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nx-ring [role="menuitem"] svg {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+}
+.nx-ring b::after {
+  content: attr(data-n);
+}
+.nx-ring b {
+  color: var(--hd-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.nx-ring [data-on]:not([aria-disabled]),
+.nx-ring [data-on]:not([aria-disabled]) b {
+  color: var(--hd-on-action);
+}
+.nx-ring [role="menuitem"][aria-disabled] {
+  color: var(--hd-muted);
+}
+.nx-ring [aria-disabled] svg {
+  opacity: 0.55;
+}
+.nx-ring-about {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  inline-size: 96px;
+  color: var(--hd-text);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+.nx-ring-about small {
+  color: var(--hd-muted);
+  font-size: 12px;
+}
+.nx-ring-about strong {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.nx-ring-says {
+  position: absolute;
+  translate: -50% 0;
+  inline-size: max-content;
+  max-inline-size: min(300px, calc(100vw - 16px));
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--hd-radius-control);
+  background: var(--hd-text);
+  color: var(--hd-surface);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-ring {
+    animation: none;
+  }
+  .nx-ring > svg path {
+    transition: none;
+  }
+}
+/* A long press asks for the ring, and does not begin to mark the words of a row. */
+@media (pointer: coarse) {
+  .nx-list :is(tr, li) {
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+/* What the ring is about, as long as it is open. */
+[data-ring]:not(tr) {
+  outline: 2px solid var(--hd-action);
+  outline-offset: -2px;
+}
+tr[data-ring] > * {
+  box-shadow: inset 0 2px var(--hd-action), inset 0 -2px var(--hd-action);
+}
+.nx-ring-list {
+  position: fixed;
+  max-block-size: calc(100dvh - 16px);
+  touch-action: pan-y;
+}
+.nx-ring-list > p {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
+/* On a phone its button lies on the page, under the thumb. */
+.nx-ring-button {
+  position: fixed;
+  z-index: calc(var(--hd-z-sticky) + 5);
+  inset-block-end: 112px;
+  inset-inline-end: 14px;
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border: 1px solid var(--hd-edge);
+  border-radius: 50%;
+  background: var(--hd-surface);
+  color: var(--hd-action);
+  /* hadi-ok: a shadow, for which the library lends no token */
+  box-shadow: 0 6px 18px rgb(8 20 14 / 0.2);
+}
+.nx-ring-button svg {
+  inline-size: 26px;
+  block-size: 26px;
+}
+.nx-ring-button:focus-visible {
+  outline: 2px solid var(--hd-action);
+  outline-offset: 2px;
+}
+/* While a macro runs, or is made. */
+.nx-macro {
+  position: fixed;
+  z-index: calc(var(--hd-z-panel) + 5);
+  inset-block-end: 56px;
+  inset-inline: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  inline-size: max-content;
+  max-inline-size: min(900px, calc(100vw - 16px));
+  margin-inline: auto;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--hd-edge);
+  border-radius: var(--hd-radius-block);
+  background: var(--hd-surface);
+  color: var(--hd-text);
+  /* hadi-ok: a shadow, for which the library lends no token */
+  box-shadow: 0 10px 28px rgb(8 20 14 / 0.2);
+  font-size: 14px;
+}
+/* The last rows can be moved out from under it. */
+:root:has(.nx-macro) :is(.nx-list .hd-scroll, .nx-scroll, .hd-panel-body) {
+  padding-block-end: 80px;
+}
+.nx-macro-steps {
+  display: flex;
+  gap: 4px;
+}
+.nx-macro-steps > i {
+  inline-size: 18px;
+  block-size: 4px;
+  border-radius: var(--hd-radius-badge);
+  background: var(--hd-track);
+}
+.nx-macro-steps > i[data-done] {
+  background: var(--hd-action);
+}
+.nx-macro-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nx-macro input {
+  inline-size: 190px;
+}
+.nx-macro-fault {
+  flex-basis: 100%;
+  color: var(--hd-danger);
+}
+@media (max-width: 640px) {
+  .nx-macro {
+    inset-block-end: 100px;
+    inline-size: calc(100vw - 16px);
+    padding-inline: 12px;
+  }
+  :root:has(.nx-macro) :is(.nx-list .hd-scroll, .nx-scroll, .hd-panel-body) {
+    padding-block-end: 160px;
+  }
+}
+.nx-ring-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 14px;
+}
+.nx-ring-own {
+  display: grid;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-ring-own > li {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+@media print {
+  .nx-ring-over,
+  .nx-ring-button,
+  .nx-macro {
     display: none;
   }
 }

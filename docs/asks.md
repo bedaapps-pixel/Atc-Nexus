@@ -36,3 +36,8 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A030 | A table can fill the whole screen, and go back to its size | 2026-12-25 | this change, `full.tsx` |
 | A031 | What a page holds fills its whole width, on every page, from now on; pictures shown before it goes out | 2026-12-25 | the next change |
 | A032 | From the reading of A029 and A030, harmless: a mark on a phone that a filter is on while the list fills the window; “Normal size” at the end of its line also when it takes one of its own; Tab in the order of the bar | 2026-12-25 | the next change |
+| A050 | A ring of actions at the pointer: pages, options, functions and macros, with suggestions first; then the whole of it, and each person's own kept at their account | 2026-12-25 | P058 |
+| A051 | Reader of the ring: a page with a very long search cannot be a step of a macro, and only the saving says so, without naming the step | 2026-12-25 | later: harmless, P058 |
+| A052 | Reader of the ring: two macros of one person may have the same name | 2026-12-25 | later: harmless, P058 |
+| A053 | Reader of the ring: a macro does not keep the order of the rows, the columns, nor what is ticked in the heads of a table; the bar says so of the last | 2026-12-25 | later: harmless, P058 |
+| A054 | Second reading of the saved ring: when the answer to “Keep it” is lost and the name or the steps are changed before the next press, or another window adds a macro meanwhile, the macro stands there twice; both are seen, and one can be deleted under Choose my ring | 2026-12-25 | later: harmless, P058 |
