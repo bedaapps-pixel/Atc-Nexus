@@ -15,10 +15,12 @@ import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, partsOf } from "../several";
 import { shown, ticked, ticksIn, unticked } from "../table";
+import { Ticks } from "../Ticks";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
 import { MaterialPanel, partOf } from "./MaterialPanel";
+import { TICKS } from "../words/ticks";
 import { TasksAbout } from "./TasksAbout";
 import { MissedOn, Periods, begins, keyIn, named, viewOf } from "./periods";
 
@@ -100,6 +102,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
     const seen = shown(rows, columns, list.state).rows;
     excel.write(seen.length, MATERIALS, () => materialsExcel(plan.revision, months, seen.map((r) => r.n), [words, ...ticked(columns, list.state, format.monthShort)].join(", "), cut ?? {}));
   };
+  /** The ticked ones, in the order of the list. */
+  const inOrder = (of: Row[]) => { const on = new Set(of); return shown(rows, columns, list.state).rows.filter((r) => on.has(r)); };
 
   useOffer("months", idle ? undefined : { at: range.reach, show: (m) => set(inAddress(m)) });
   const filters = (
@@ -180,6 +184,19 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               rows={rows}
               rowKey={keyOf}
               leads={to.material}
+              bulk={phone ? undefined : (of, clear) => (
+                <Ticks
+                  many={format.count(of.length, MATERIALS)}
+                  sums={[
+                    { label: "On Hand", parts: of.map((r) => ({ qty: r.onHand, uom: r.uom })) },
+                    { ...DO.buy, parts: of.flatMap((r) => r.actions.filter((a) => a.kind === "buy").map((a) => ({ qty: a.qty, uom: r.uom }))) },
+                  ]}
+                  onExcel={() => excel.write(of.length, MATERIALS, () => materialsExcel(plan.revision, months, inOrder(of).map((r) => r.n), TICKS.only(format.count(of.length, MATERIALS), "Material Explorer"), cut ?? {}))}
+                  busy={excel.busy}
+                  lines={inOrder(of).map((r) => [`${r.code} ${r.name}`, `on hand ${quantity(r.onHand)} ${r.uom}`, ...r.actions.map((a) => DO[a.kind].label), r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", "))}
+                  clear={clear}
+                />
+              )}
               empty={
                 !text && !category && !todo ? (
                   <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>

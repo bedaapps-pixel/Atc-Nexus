@@ -13,9 +13,11 @@ import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, joined, known, partsOf } from "../several";
 import { shown, ticked, ticksIn, unticked } from "../table";
+import { Ticks } from "../Ticks";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
+import { TICKS } from "../words/ticks";
 
 /** How much is missing of each material in all, and how much by which action (p18). A filter chooses rows; no quantity follows it. */
 export function ShortageView({ plan, active, user, onStop }: PageProps) {
@@ -61,6 +63,8 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
     excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), shows || "All materials that need something"));
   };
 
+  /** The ticked ones, in the order of the list. */
+  const inOrder = (of: ShortageRow[]) => { const on = new Set(of); return shown(rows, columns, list.state).rows.filter((r) => on.has(r)); };
   const absent = !data ? [] : [
     ...partsOf(category).map((c) => !all.some((r) => r.category === c) && `the category “${c}”`),
     ...partsOf(group).map((g) => !data.asks.some((a) => (a.group || NONE) === g) && `the product group “${named(g, GROUP.none)}”`),
@@ -132,6 +136,20 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             leads={to.short}
             noun={MATERIALS}
             onOpen={(r) => void go(to.short(r, months))}
+            bulk={phone ? undefined : (of, clear) => (
+              <Ticks
+                many={format.count(of.length, MATERIALS)}
+                sums={[
+                  { label: "Demand", parts: of.map((r) => ({ qty: r.demand, uom: r.uom })) },
+                  { label: "Shortage", parts: of.map((r) => ({ qty: r.shortage, uom: r.uom })) },
+                  { ...TO_DO.purchase, parts: of.flatMap((r) => r.actions.filter((a) => a.kind === "purchase").map((a) => ({ qty: a.qty, uom: r.uom }))) },
+                ]}
+                onExcel={() => excel.write(of.length, MATERIALS, () => shortagesExcel(plan.revision, months, inOrder(of).map((r) => r.n), TICKS.only(format.count(of.length, MATERIALS), "Shortage Analysis")))}
+                busy={excel.busy}
+                lines={inOrder(of).map((r) => [`${r.code} ${r.name}`, r.shortage !== null && `shortage ${quantity(r.shortage)} ${r.uom}`, ...inTurn(r.actions).map((a) => TO_DO[a.kind].label), r.first && `first affected start ${format.date(r.first)}`].filter(Boolean).join(", "))}
+                clear={clear}
+              />
+            )}
             note={
               <>
                 {SHORTAGE}

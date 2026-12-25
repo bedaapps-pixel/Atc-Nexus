@@ -28,8 +28,9 @@ const open = (at: string) => {
   return router;
 };
 const rowOf = async (code: string) => (await screen.findByRole("button", { name: code })).closest("tr")!;
-const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((c) => c.textContent);
-const heads = () => screen.getAllByRole("columnheader").map((h) => h.textContent.replaceAll("\u00a0", " "));
+/** Without the tick that stands before them. */
+const cells = (row: HTMLElement) => [...row.querySelectorAll("th:not(.hd-lead), td:not(.hd-lead)")].map((c) => c.textContent);
+const heads = () => screen.getAllByRole("columnheader").slice(1).map((h) => h.textContent.replaceAll("\u00a0", " "));
 const box = (name: string) => screen.getByRole<HTMLButtonElement>("combobox", { name });
 const options = (name: string) => choicesOf(box(name));
 const section = async (name: RegExp) => (await within(await screen.findByRole("complementary")).findByRole("heading", { name })).closest("section")!;
@@ -87,7 +88,7 @@ describe("the list", () => {
     const row = cells(await rowOf("RM-01"));
     expect(heads().slice(0, 11)).toEqual(["Code", "Description", "On Hand", "QC Hold", "Usable", "1–7 Dec 2026", "8–14 Dec 2026", "15–21 Dec 2026", "22–31 Dec 2026", "No date yet, Dec", "1–7 Jan 2027"]);
     expect(heads()).toHaveLength(5 + 13);
-    expect(screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("data-pin")).map((h) => h.textContent)).toEqual(["Code", "Description"]);
+    expect(screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("data-pin") && h.textContent).map((h) => h.textContent)).toEqual(["Code", "Description"]);
     expect(row.slice(4, 11)).toEqual(["10", "−100", "−62.5", "−82.5", "−82.5", "−42.5, 40 of it on late deliveries without a new date40", "−24.5"]);
     expect(screen.getByText(/“No date yet”: Overdue Incoming — Delivery Date Unconfirmed\. Late deliveries count here, once/)).toBeTruthy();
     expect(screen.getByText(/The views and the actions go by the end of each month\./)).toBeTruthy();

@@ -48,11 +48,12 @@ const open = (at = "/shortages") => {
 /** The first page of a run is still being fetched, so it has its time. */
 const table = () => screen.findByRole("table", { name: "Shortage Analysis" }, { timeout: 5000 });
 const drawn = async () => within(await table()).getAllByRole("row").slice(1);
-const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((c) => c.textContent);
+/** Without the tick that stands before them. */
+const cells = (row: HTMLElement) => [...row.querySelectorAll("th:not(.hd-lead), td:not(.hd-lead)")].map((c) => c.textContent);
 const codes = async () => (await drawn()).map((r) => cells(r)[0]);
 /** The row of a code, by the heads of its columns. */
 const row = async (code: string) => {
-  const heads = within(await table()).getAllByRole("columnheader").map((h) => h.textContent);
+  const heads = within(await table()).getAllByRole("columnheader").slice(1).map((h) => h.textContent);
   const found = (await drawn()).map(cells).find((c) => c[0] === code)!;
   return Object.fromEntries(heads.map((h, i) => [h, found[i]]));
 };

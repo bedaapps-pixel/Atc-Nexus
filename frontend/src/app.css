@@ -760,6 +760,38 @@ body {
   align-items: center;
   gap: var(--hd-space-2);
 }
+.nx-pair:has(> .hd-box) {
+  grid-template-columns: 26px calc(122px * var(--nx-wider, 1)) minmax(0, 1fr);
+}
+.nx-pair > .hd-box,
+.nx-head > .hd-box {
+  margin: 0;
+}
+.hd-root .nx-groups tbody tr[data-ticked] > :is(th, td) {
+  background: var(--hd-brand-tint);
+}
+/* Over ticked rows (Ticks.tsx): each sum under its name, and each unit by itself. */
+.nx-sums {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 2px var(--hd-space-5);
+  margin: 0;
+}
+.nx-sums > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--hd-space-3);
+}
+.nx-sums dt {
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
+.nx-sums dd {
+  margin: 0;
+  white-space: nowrap;
+}
 .nx-groups .nx-pair > * {
   min-inline-size: 0;
 }

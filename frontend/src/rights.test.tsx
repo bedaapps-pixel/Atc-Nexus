@@ -59,7 +59,6 @@ describe("what a page offers", () => {
     expect(file()).toBeNull();
   });
   it.each([
-    ["reasons", "/orders?view=ready", "checkbox", {}],
     ["leave_out", "/settings", "button", { name: "Exclude materials" }],
     ["leave_out", "/materials?view=all&open=GL-0100|PC", "link", { name: "Exclude this material" }],
     ["publish", "/data", "group", { name: "New files" }],
@@ -77,6 +76,28 @@ describe("what a page offers", () => {
     await screen.findAllByRole("table");
     if (at.includes("open=")) await within(await screen.findByRole("complementary")).findByRole("heading", { name: /Orders that need it/ });
     expect(screen.queryByRole(role, button)).toBeNull();
+  });
+  it.each([
+    ["reasons", /^Say why/],
+    ["export", /^Export these/],
+    ["tasks", /^One task/],
+  ] as const)("only %s opens its button over ticked orders, and everybody sees their sum", async (right, name) => {
+    const tick = async () => {
+      open("/orders?view=late"); // few rows: all of them are drawn
+      // The table stands there before its rows do.
+      await waitFor(() => expect(document.querySelector("tbody .hd-box")).toBeTruthy());
+      await userEvent.click(document.querySelector("tbody .hd-box")!);
+      expect(within(screen.getByRole("region", { name: "1 chosen" })).getByText("Quantity")).toBeTruthy();
+    };
+    serve();
+    rights = ["read", right];
+    await tick();
+    expect(screen.getByRole("button", { name })).toBeTruthy();
+    cleanup();
+    forget();
+    rights = ALL.filter((r) => r !== right);
+    await tick();
+    expect(screen.queryByRole("button", { name })).toBeNull();
   });
   it("only deduct decides on a pair, and the others read it", async () => {
     serve("confirm");

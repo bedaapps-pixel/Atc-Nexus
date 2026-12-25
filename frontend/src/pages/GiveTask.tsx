@@ -59,16 +59,18 @@ export interface GiveProps {
   about?: AboutKey & { label: string };
   /** What stands in the first box to begin with. */
   title?: string;
+  /** What is said more about it to begin with: it is seen at once then. */
+  words?: string;
   onGiven: (task: TaskDetail) => void;
   onClose: () => void;
   onStop: (e: ApiError) => void;
 }
 /** Giving a task (T122): what, who, and by when if somebody likes. More words wait behind a fold. */
-export function GiveTask({ about, title: first = "", onGiven, onClose, onStop }: GiveProps) {
+export function GiveTask({ about, title: first = "", words: more = "", onGiven, onClose, onStop }: GiveProps) {
   const toast = useToast();
   const press = usePress();
   const { busy, fault, act } = useAct(onStop);
-  const [form, setForm] = useState<TaskForm>({ title: first, words: "", due: null });
+  const [form, setForm] = useState<TaskForm>({ title: first, words: more, due: null });
   const [who, setWho] = useState("");
   const [told, setTold] = useState(false);
   const save = () => {
@@ -85,16 +87,16 @@ export function GiveTask({ about, title: first = "", onGiven, onClose, onStop }:
     );
   };
   return (
-    <Form title={TASKS.give} save={FORM.give} dirty={form.title !== first || !!form.words || !!who} busy={busy} fault={fault} onSave={save} onClose={onClose}>
+    <Form title={TASKS.give} save={FORM.give} dirty={form.title !== first || form.words !== more || !!who} busy={busy} fault={fault} onSave={save} onClose={onClose}>
       {about && <p>{FORM.about(`${KIND[about.kind].toLowerCase()} ${about.label}`)}</p>}
       <Field label={FORM.title} error={told && !form.title.trim() ? FORM.noTitle : undefined}>
         <TextInput value={form.title} maxLength={LETTERS.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       </Field>
       <Who label={FORM.who} value={who} error={told && !who ? FORM.noWho : undefined} onChange={setWho} onStop={onStop} />
       <Field label={FORM.due} optional><DateInput label={FORM.due} value={form.due} onChange={(due) => setForm({ ...form, due })} /></Field>
-      <Fold title={FORM.words}>
+      <Fold title={FORM.words} open={!!more}>
         <Field label={FORM.words} hideLabel>
-          <Textarea rows={3} value={form.words} maxLength={LETTERS.words} onChange={(e) => setForm({ ...form, words: e.target.value })} />
+          <Textarea rows={more ? 6 : 3} value={form.words} maxLength={LETTERS.words} onChange={(e) => setForm({ ...form, words: e.target.value })} />
         </Field>
       </Fold>
       <p className="hd-note">{FORM.means}</p>

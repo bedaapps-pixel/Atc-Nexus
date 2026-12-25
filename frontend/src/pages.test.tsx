@@ -343,12 +343,12 @@ describe("T030: the table shows what the person came for", () => {
     expect(screen.queryByRole("columnheader", { name: /What to do/ })).toBeNull();
     expect(screen.queryByText("RM-2")).toBeNull();
   });
-  it("T072: has both columns that stand still and three whole months in sight on 1440, beside the menu and a scroll bar", async () => {
+  it("T072: has the ticks, both columns that stand still and three whole months in sight on 1440, beside the menu and a scroll bar", async () => {
     open("/materials");
     await screen.findByText("RM-1");
     const widths = [...document.querySelectorAll("col")].map((c) => parseFloat(c.style.width || c.style.inlineSize));
-    expect(widths).toHaveLength(4 + 6 * 3);
-    expect(widths.slice(0, 4 + 3 * 3).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1440 - 88 - 17); // the menu is narrow on a computer (the owner, 25 December 2026)
+    expect(widths).toHaveLength(1 + 4 + 6 * 3);
+    expect(widths.slice(0, 1 + 4 + 3 * 3).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1440 - 88 - 17); // the menu is narrow on a computer (the owner, 25 December 2026)
   });
   it("puts the month it runs short beside the code on a phone", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));
