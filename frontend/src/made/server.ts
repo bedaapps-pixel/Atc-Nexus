@@ -43,6 +43,7 @@ export const SCENES = {
   confirm: "The same after new files: a deduction of before asks to be confirmed",
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
+  mine: "My upload is worked out and waits for me to publish it",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -96,7 +97,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   };
   /** All that the server says of an upload to whoever did not make it. */
   const theirs: Batch = { id: 4, state: "ready", cutoff: CUTOFF, uploadedBy: "Omar Planner", uploadedAt: `${TODAY}T07:00:00Z`, publishedBy: null, publishedAt: null, until: `${TODAY}T08:00:00Z`, inUse: false, problems: [], summary: {} as Batch["summary"], mine: false };
-  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
+  const mine: Batch = {
+    ...batch, id: 5, state: "ready", cutoff: TODAY, uploadedAt: `${TODAY}T07:00:00Z`, publishedBy: null, publishedAt: null, until: `${TODAY}T08:00:00Z`, inUse: false,
+    summary: { ...batch.summary, conditions: { short: 11, risk: 3, wait: 3, check: 2, enough: 6 }, against: { conditions: batch.summary.conditions, newlyShort: 3, noLongerShort: 1 } as Batch["summary"]["against"] },
+    files: ["orders", "stock", "hold", "receipts", "reference"].map((role, i) => ({ role, name: `${role}.xlsx`, rows: i === 4 ? null : 120 * (i + 1), kept: i === 4 })),
+  };
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") ? mine : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {

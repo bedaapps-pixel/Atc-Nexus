@@ -7,6 +7,18 @@
 
 The pages of piece 2 stand below. All are made of Hadi's parts (`hadi-ui`, vendored). What stands between the parts is `frontend/src/app.css`, and the look (colours, corners, type) is `frontend/src/look.ts`.
 
+## The width of a page
+
+What a page holds reaches from its one edge to the other, on every page: the owner's rule of 25 December 2026. No block has a width of its own, and nothing stands at one side with empty room beside it.
+
+- One list or table: it takes the whole width by itself.
+- Several short blocks: `.nx-pairs` puts as many side by side as have 620px, and those of the last row share it. The order of reading stays, from the start of a row to its end.
+- A form on a page (`.nx-form-page`): two boxes in a row. In a panel or a question it keeps one.
+- Two cards side by side end at the same height, and the shorter one is filled with more of its own rows, not with nothing.
+- Below 1,100px each of these is one column again.
+
+`e2e/fills.spec.ts` opens every page at 1440, 1920 and 2560 and fails when something ends before the far edge. A new page is added to its list.
+
 ## Material Explorer
 
 The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2”.

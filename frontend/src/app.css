@@ -8,6 +8,18 @@ body {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--hd-space-6);
 }
+/* What a page holds reaches from its one edge to the other: no block has a width of its own (the owner, 25 December 2026; e2e/fills.spec.ts looks at every page).
+   Where one block would leave half of a wide screen empty, as many stand side by side as have room, and those of the last row share it. */
+.nx-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--hd-space-5) var(--hd-space-6);
+}
+.nx-pairs > * {
+  flex: 1 1 620px;
+  min-inline-size: 0;
+}
 .nx-one {
   display: block;
   overflow: hidden;
@@ -301,7 +313,6 @@ body {
 .nx-form {
   display: grid;
   gap: var(--hd-space-4);
-  max-inline-size: 560px;
   justify-items: start;
 }
 .nx-form > * {
@@ -338,10 +349,6 @@ body {
 /* What runs short stays red when its sum is looked at. */
 [data-tone="danger"] > .hd-open:hover {
   color: inherit;
-}
-/* A few figures side by side, close enough to be compared. */
-.nx-close {
-  max-inline-size: 560px;
 }
 /* Three columns that nobody hides, moves or filters. Under a thumb the button for it cut their heads. */
 .nx-close .hd-th-menu {
@@ -1244,11 +1251,14 @@ a.nx-over-bar:hover {
   gap: var(--hd-space-5);
   padding: var(--hd-space-4) var(--hd-space-5);
 }
-.nx-rules > * {
-  max-inline-size: 1040px;
-}
 .nx-rules .hd-facts {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+/* Alone in its row, the words stand in columns of their own. */
+.nx-means {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));
+  column-gap: var(--hd-space-6);
 }
 .nx-means > div {
   display: grid;
@@ -1376,6 +1386,16 @@ a.nx-over-bar:hover {
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+}
+/* A form that stands on a page, and not in a panel or a question: its boxes are two in a row. */
+@media (min-width: 1100px) {
+  .nx-form-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--hd-space-4) var(--hd-space-6);
+  }
+  .nx-form-page > :is(.hd-notice, button) {
+    grid-column: 1 / -1;
+  }
 }
 /* The list of the reports: what stands over it, and the views of each one beside each other. */
 .nx-says {
@@ -1630,15 +1650,6 @@ a.nx-over-bar:hover {
   display: grid;
   gap: var(--hd-space-5);
 }
-.nx-rights > p {
-  max-inline-size: 800px;
-}
-.nx-rights > :not(p) {
-  max-inline-size: 860px;
-}
-.nx-me > * {
-  max-inline-size: 720px;
-}
 .nx-photo {
   display: flex;
   flex-wrap: wrap;
@@ -1675,7 +1686,6 @@ a.nx-over-bar:hover {
   display: grid;
   gap: 14px;
   justify-items: start;
-  max-inline-size: 820px;
 }
 .nx-notices > * {
   inline-size: 100%;
@@ -1725,6 +1735,22 @@ a.nx-over-bar:hover {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 14px;
+}
+
+/* On a wide page one line holds what happened, what was said of it, and when. */
+@media (min-width: 1100px) {
+  .nx-notices li > * {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) max-content;
+    align-items: baseline;
+    column-gap: var(--hd-space-5);
+  }
+  .nx-notice-head {
+    display: contents;
+  }
+  .nx-notice-head > time {
+    grid-column: 3;
+    grid-row: 1;
+  }
 }
 
 /* ---------- Tasks where the question arises (T123): under a delivery ---------- */
@@ -1796,12 +1822,6 @@ a.nx-over-bar:hover {
   padding: var(--hd-space-4) var(--hd-space-5);
   line-height: 1.6;
 }
-.nx-guide-text > * {
-  max-inline-size: 720px;
-}
-.nx-guide-text section section {
-  margin-block-start: var(--hd-space-4);
-}
 .nx-guide-text h3 {
   margin: 0;
   scroll-margin-block-start: var(--hd-space-3);
@@ -1814,6 +1834,9 @@ a.nx-over-bar:hover {
   list-style: decimal;
 }
 .nx-tones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  column-gap: var(--hd-space-6);
   margin-block: var(--hd-space-3);
 }
 .nx-tones > div {
