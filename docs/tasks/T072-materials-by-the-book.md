@@ -60,7 +60,7 @@ The server side, 24 December 2026, by the newer agreement that puts Material Exp
 The page, 24 December 2026.
 
 - Columns, widths and views as above. Each head names its figure and its month in two lines, in place of the row of months over them in drawing 07: so the month is known also when the list has moved, in “Columns” and to who hears it. Short from, Affected orders, Unit and Usable wait in “Columns”.
-- `useWholeColumns` (`whole.ts`) knows any number of columns that stand still. Beside a panel on a narrow screen two would leave no room for the figures: then the description moves with them.
+- `useWholeColumns` (`whole.ts`, since 25 December 2026 `useEdge` in `edge.ts`) knows any number of columns that stand still. Beside a panel on a narrow screen two would leave no room for the figures: then the description moves with them.
 - The list says besides `dated` (the part of the incoming that has a day) and `disputed`: “Verify Supply” is said only where two totals differ (p14), and “Data Issue”, as in the Excel file, where something cannot be read. The filter has the five names of page 14.
 - A press on a figure writes `part=demand:2026-12-01` into the address, and the panel begins with its sum and with the orders or deliveries in it.
 - “Not requested” reads `/api/materials/idle`. The server writes no Excel file of it, so Export is not there.

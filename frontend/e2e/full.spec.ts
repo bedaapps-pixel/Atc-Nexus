@@ -36,10 +36,15 @@ test("nothing at the edge of a list changes while it is moved, and it stays wher
   await page.waitForTimeout(500); // what pulled it back did so once it had come to rest
   expect(await box(page).evaluate((b) => b.scrollLeft)).toBe(to);
   expect(await page.evaluate(() => document.body.dataset.seen)).toBe("1");
-  await expect(page.locator(".nx-list")).toHaveAttribute("data-moved", "");
+  // The fade is painted, as high as the list, at the far edge and beside the columns that stay.
+  const fades = await page.locator(".nx-list").evaluate((e) => ["::before", "::after"].map((of) => { const c = getComputedStyle(e, of); return [c.backgroundImage.startsWith("linear-gradient"), c.inlineSize, c.blockSize, c.pointerEvents]; }));
+  const high = await box(page).evaluate((b) => `${b.clientHeight}px`);
+  expect(fades).toEqual([[true, "40px", high, "none"], [true, "40px", high, "none"]]);
   // At its far end nothing is behind the edge any more, and nothing stands there.
   await box(page).evaluate((b) => (b.scrollLeft = 99_999));
   await expect(page.locator(".nx-list")).not.toHaveAttribute("data-more");
+  await box(page).evaluate((b) => (b.scrollLeft = 0));
+  await expect(page.locator(".nx-list")).not.toHaveAttribute("data-moved");
 });
 
 for (const screen of SCREENS)
@@ -121,6 +126,26 @@ test("Escape empties the search and closes a menu before it leaves the window, a
   await expect(page.getByRole("navigation").first()).toBeVisible();
   await page.goBack();
   await expect(full(page)).toBeVisible();
+});
+
+test("fills the window also while it is read anew or cannot be read, and is on paper as before", async ({ page }) => {
+  await page.goto("/materials?view=all");
+  await expect(page.locator(".nx-list tbody th").first()).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  const drawn = () => page.evaluate(() => [...document.querySelectorAll(".nx-paper, .nx-list, .nx-list table")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }));
+  const before = await drawn();
+  await page.emulateMedia({ media: null });
+  await full(page).click();
+  await page.emulateMedia({ media: "print" });
+  expect(await drawn()).toEqual(before);
+  await page.emulateMedia({ media: null });
+  await page.evaluate(() => (window.fetch = () => Promise.reject(new TypeError("no network"))));
+  await page.getByRole("combobox", { name: "Cut the months" }).selectOption({ label: "By week" });
+  await expect(page.getByText("The materials could not be read")).toBeVisible();
+  await expect(back(page)).toBeVisible();
+  expect(await free(page)).toEqual(FILLS);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("navigation").first()).toBeVisible();
 });
 
 test.describe("on a phone", () => {

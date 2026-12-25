@@ -392,6 +392,7 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   // Few rows, moved down first: their heads stay in sight, and the list is moved the same.
   await page.setViewportSize({ width: 1280, height: 620 });
   await expect.poll(() => table.evaluate((t) => t.scrollHeight - t.parentElement!.clientHeight)).toBeGreaterThan(100);
+  await table.locator("tbody tr").first().hover();
   await page.mouse.wheel(0, 200);
   await page.waitForTimeout(250);
   await moves(page, "few rows, moved down");
