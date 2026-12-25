@@ -799,7 +799,7 @@ def test_what_a_person_named_after_an_excluded_material_does_not_name_it(c, two,
     notices.from_nexus(
         user, "alert", timezone.now(), title="RM-02 is short", names=["RM-02", "RM-01"], new=2, all=2, **told
     )
-    notices.from_nexus(user, "alert", timezone.now(), title="Short", names=["RM-02"], new=1, all=1, **told)
+    notices.from_nexus(user, "alert", timezone.now(), title="Short", names=["RM-02"], new=1, all=3, **told)
     # Of seven it names three, so something is left of it.
     notices.from_nexus(user, "alert", timezone.now(), title="Many", names=["RM-02"], new=7, all=7, **told)
     assert c.get("/api/notices").json()["unread"] == 3

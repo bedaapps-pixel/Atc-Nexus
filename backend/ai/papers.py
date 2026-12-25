@@ -135,7 +135,7 @@ def content(desk: Desk, recipe: Mapping[str, Any]) -> Content:
     figures = [figure_of(desk, x) for x in recipe["figures"]]
     sections = [_section(desk, x) for x in recipe["parts"]]
     of = Unnamed().of  # the words of a set-up are older than the list of excluded materials can be (R042)
-    said = lambda text: of(KEY.sub(lambda m: figures[int(m[1]) - 1].said, text))  # noqa: E731
+    said = lambda text: KEY.sub(lambda m: figures[int(m[1]) - 1].said, of(text))  # noqa: E731
     return Content(
         title=of(recipe["title"]),
         cutoff=site.active.cutoff,
@@ -155,9 +155,10 @@ def content(desk: Desk, recipe: Mapping[str, Any]) -> Content:
 
 
 def _unnamed(x: Section, of: Callable[[Any], Any]) -> Section:
-    """Its rows are without them already."""
+    """Its rows are without them already, and so is what is drawn from them."""
+    chart = x.chart and x.chart | {"title": of(x.chart["title"])}
     columns = [replace(c, head=of(c.head)) for c in x.columns]
-    return replace(x, title=of(x.title), about=of(x.about), shown=of(x.shown), columns=columns, chart=of(x.chart))
+    return replace(x, title=of(x.title), about=of(x.about), shown=of(x.shown), columns=columns, chart=chart)
 
 
 # ------------------------------------------------------------------ the first page
