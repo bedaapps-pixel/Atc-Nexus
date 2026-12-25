@@ -5,7 +5,6 @@ import { expect, type Page } from "@playwright/test";
 import { BAR, inside, PHONE, readable, SCREENS, test } from "./made";
 import { choose } from "./choose";
 
-test.use({ menu: "open" });
 
 const box = (page: Page) => page.locator(".nx-list .hd-scroll");
 const rows = (page: Page) => page.locator(".nx-groups tbody tr:not(.nx-group)");
@@ -78,11 +77,10 @@ for (const { name, of } of SCREENS)
   });
 
 for (const [width, height] of [[1440, 900], [1280, 800], [1280 - BAR, 800]] as const)
-  test(`at ${width} with the menu open every column is in sight`, async ({ page }) => {
+  test(`at ${width} every column is in sight`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, "/procurement");
     await expect(page.getByRole("navigation").getByRole("link", { name: "Procurement" })).toBeVisible();
-    expect((await page.getByRole("navigation").first().boundingBox())!.width).toBeGreaterThan(150);
     const seen = await box(page).evaluate((e) => {
       const { left, right } = e.getBoundingClientRect();
       return [...e.querySelectorAll("thead th")].filter((h) => { const r = h.getBoundingClientRect(); return r.left >= left - 1 && r.right <= right + 1; }).map((h) => h.textContent);

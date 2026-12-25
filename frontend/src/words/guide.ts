@@ -254,7 +254,7 @@ export const EVERYONE: Topic[] = [
     id: "me",
     title: "Your account and your password",
     steps: [
-      step`While the menu is narrow it says each page in one word: ${w(SHORT.orders)} is ${at.orders}. The button at its foot makes it wide.`,
+      step`On a computer the menu says each page in one word: ${w(SHORT.orders)} is ${at.orders}. On a phone it says the whole names.`,
       step`The menu of your account stands at the foot of the menu, under your letters. Choose there between light and dark.`,
       step`Press ${w(ACCOUNT.password)} for a new password. At least ten letters or figures.`,
       step`Press ${w(TEAM.me)} for your name, your position, your department and your photo, and to see what you may do.`,

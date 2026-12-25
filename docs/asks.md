@@ -56,3 +56,4 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A052 | Reader of the ring: two macros of one person may have the same name | 2026-12-25 | later: harmless, P058 |
 | A053 | Reader of the ring: a macro does not keep the order of the rows, the columns, nor what is ticked in the heads of a table; the bar says so of the last | 2026-12-25 | later: harmless, P058 |
 | A054 | Second reading of the saved ring: when the answer to “Keep it” is lost and the name or the steps are changed before the next press, or another window adds a macro meanwhile, the macro stands there twice; both are seen, and one can be deleted under Choose my ring | 2026-12-25 | later: harmless, P058 |
+| A060 | The side menu stays narrow at a desk and does not open any more; on a phone it opens as before | 2026-12-25 | the next small release: `App.tsx`, `menu.css` |

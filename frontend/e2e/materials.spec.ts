@@ -4,7 +4,7 @@
  * needs no Nexus. nexus.spec.ts looks at the same page with files of the size of a plant.
  */
 import { expect, type Page } from "@playwright/test";
-import { BAR, cut, openMenu, readable, test, wider } from "./made";
+import { BAR, cut, readable, test, wider } from "./made";
 
 /** Every quantity of the list as wide as it can be: seven figures, below zero where that can be. */
 const largest = (page: Page) =>
@@ -25,13 +25,12 @@ const largest = (page: Page) =>
   });
 const heads = (page: Page) => page.getByRole("columnheader");
 for (const letters of ["ours", "the system's"] as const)
-  test(`two columns stand still and three whole months are in sight on 1440 beside the open menu, in letters of ${letters}`, async ({ page }) => {
+  test(`two columns stand still and three whole months are in sight on 1440 beside the menu, in letters of ${letters}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440 - BAR, height: 900 });
     await largest(page);
     await page.goto("/materials?view=all");
     await expect(heads(page).nth(20)).toBeAttached();
     if (letters !== "ours") await wider(page);
-    await openMenu(page);
     await expect(page.locator("tbody .nx-old").first()).toBeVisible();
     await expect.poll(() => cut(page)).toEqual([]);
     const third = (await heads(page).nth(4 + 3 * 3 - 1).boundingBox())!;
@@ -46,22 +45,19 @@ for (const letters of ["ours", "the system's"] as const)
     expect(last.x + last.width).toBeLessThanOrEqual(1440 - BAR + 0.5);
   });
 
-test("no figure is cut with 3, 6 and 12 months, at 1280 and 1440, menu open and closed, with a panel and without", async ({ page }) => {
+test("no figure is cut with 3, 6 and 12 months, at 1280 and 1440, with a panel and without", async ({ page }) => {
   await largest(page);
   await page.goto("/materials?view=all");
-  for (const menu of ["closed", "open"]) {
-    if (menu === "open") await openMenu(page);
-    for (const width of [1280, 1440])
-      for (const months of [3, 6, 12])
-        for (const open of ["", "&open=OM-0001|L"]) {
-          await page.setViewportSize({ width, height: 900 });
-          const go = `/materials?view=all&months=${months}${open}`;
-          // Without loading it anew: the menu stays as it is.
-          await page.evaluate((to) => { history.pushState(null, "", to); dispatchEvent(new PopStateEvent("popstate")); }, go);
-          await expect(heads(page)).toHaveCount(4 + 3 * months + (open ? await page.locator(".hd-panel th[scope=col]").count() : 0));
-          await expect.poll(() => cut(page), `${width}, ${months} months, menu ${menu}, ${open || "no panel"}`).toEqual([]);
-        }
-  }
+  for (const width of [1280, 1440])
+    for (const months of [3, 6, 12])
+      for (const open of ["", "&open=OM-0001|L"]) {
+        await page.setViewportSize({ width, height: 900 });
+        const go = `/materials?view=all&months=${months}${open}`;
+        // Without loading it anew: that takes seconds each time.
+        await page.evaluate((to) => { history.pushState(null, "", to); dispatchEvent(new PopStateEvent("popstate")); }, go);
+        await expect(heads(page)).toHaveCount(4 + 3 * months + (open ? await page.locator(".hd-panel th[scope=col]").count() : 0));
+        await expect.poll(() => cut(page), `${width}, ${months} months, ${open || "no panel"}`).toEqual([]);
+      }
 });
 
 for (const theme of ["light", "dark"] as const)

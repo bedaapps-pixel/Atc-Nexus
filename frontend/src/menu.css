@@ -54,13 +54,9 @@
 }
 .hd-root .hd-shell > .hd-side {
   gap: 0;
-  inline-size: 236px;
-  padding: 10px 0 8px 10px;
+  padding-block: 10px 8px;
   border: 0;
   box-shadow: inset -1px 0 var(--hd-border);
-}
-.hd-side > :is(.hd-side-top, .hd-side-foot) {
-  margin-inline-end: 10px;
 }
 .hd-side > .hd-side-top {
   min-block-size: 52px;
@@ -90,7 +86,10 @@
   color: var(--hd-text);
 }
 
-/* ---- Narrow: the sign over one word ---- */
+/* ---- At a desk it is always narrow: the sign over one word, and no button that makes it wide (App.tsx) ---- */
+.hd-side > .hd-side-foot > .hd-btn {
+  display: none;
+}
 .hd-root .hd-shell > .hd-side[data-narrow] {
   inline-size: 88px;
   padding-inline: 6px 0;
@@ -98,7 +97,6 @@
 .hd-side[data-narrow] > :is(.hd-side-top, .hd-side-foot) {
   justify-content: center;
   inline-size: 100%;
-  margin-inline-end: 0;
 }
 .hd-side[data-narrow] .hd-side-list a:has(> .nx-model) {
   gap: 1px;
@@ -154,9 +152,6 @@
   .hd-side-list a > .nx-model {
     inline-size: 26px;
     block-size: 26px;
-  }
-  .hd-side:not([data-narrow]) .hd-side-list a:has(> .nx-model) {
-    min-block-size: 40px;
   }
   .hd-side[data-narrow] .hd-side-list a:has(> .nx-model) {
     gap: 0;

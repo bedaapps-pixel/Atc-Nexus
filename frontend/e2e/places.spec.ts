@@ -3,7 +3,7 @@
  * so many rows under them. On the answers of src/made, with all that the line of the plan can say beside it.
  */
 import { expect, type Page } from "@playwright/test";
-import { cut, inside, openMenu, PHONE, test, wider } from "./made";
+import { cut, inside, PHONE, test, wider } from "./made";
 
 const PAGES = ["/overview", "/overview?from=2027-01&months=11", "/materials", "/plan", "/plan?open=RM-0001|KG", "/orders", "/orders?view=ready", "/shortages", "/procurement", "/reports/hold", "/reports/requirements", "/data/twice", "/settings"];
 const FULL = "/orders?view=all&start=soon&group=-&odoo=confirmed&alone=1&unconfirmed=1&from=2027-01&months=11&material=RM-0001-WITH-A-LONG-CODE&held=late";
@@ -44,36 +44,36 @@ const settled = async (page: Page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 
-/** Each page is opened once and then drawn in all widths: `null` is the phone, which has one. */
-for (const menu of ["open", "closed", null] as const)
-  test.describe(menu ? `at a desk, the menu ${menu}` : "on a phone", () => {
-    test.use(menu ? { menu } : PHONE);
+/** Each page is opened once and then drawn in all widths: a phone has one. */
+for (const desk of [true, false])
+  test.describe(desk ? "at a desk" : "on a phone", () => {
+    test.use(desk ? {} : PHONE);
     for (const line of ["short", "full"] as const)
       test(`Export stands at one place on every page, and the filters on two lines at most; the line of the plan is ${line}`, async ({ page }) => {
         test.slow();
         if (line === "full") await says(page, "/api/data", EVERYTHING);
         const seen: Record<string, unknown> = {};
-        for (const at of [...PAGES, ...(menu ? [FULL] : [])]) {
+        for (const at of [...PAGES, ...(desk ? [FULL] : [])]) {
           await page.goto(at);
           await settled(page);
           if (line === "full") await expect(page.locator(".nx-plan")).toContainText("34 taken off");
-          for (const width of menu ? [1280, 1440, 1920] : [390]) {
-            if (menu) await page.setViewportSize({ width, height: 900 });
+          for (const width of desk ? [1280, 1440, 1920] : [390]) {
+            if (desk) await page.setViewportSize({ width, height: 900 });
             const { lines, ...where } = await places(page);
             seen[`${width} ${at}`] = where;
-            if (menu) expect({ at, width, lines: Math.min(lines, 2) }).toEqual({ at, width, lines });
+            if (desk) expect({ at, width, lines: Math.min(lines, 2) }).toEqual({ at, width, lines });
             await inside(page);
           }
         }
-        const one = { end: 16, top: menu ? 8 : 62, over: [] };
+        const one = { end: 16, top: desk ? 8 : 62, over: [] };
         expect(seen).toEqual(Object.fromEntries(Object.keys(seen).map((at) => [at, one])));
         await wider(page);
         expect(await places(page)).toMatchObject(one);
       });
   });
 
-test.describe("the views of MO Readiness at 1280, the menu open", () => {
-  test.use({ viewport: { width: 1280, height: 720 }, menu: "open" });
+test.describe("the views of MO Readiness at 1280", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
   test("the one that is on is in sight, also when a link led to the last", async ({ page }) => {
     await page.goto("/orders?view=none");
     await settled(page);
@@ -96,22 +96,20 @@ test.describe("the views of MO Readiness at 1280, the menu open", () => {
 const LIKE_A_PLANT = "said.rows.forEach((r, i) => { if (i % 2) r.code = `${r.code}-LONG-2.5MM`; if (i % 5 === 0) r.uom = 'Drum-of-metres of 500'; r.older = 40; });";
 /** In letters as wide as nobody has them long codes take a third line, and fewer rows fit. */
 for (const [width, height, least, wide] of [[1280, 720, 7, 7], [1890, 930, 13, 11]] as const)
-  for (const menu of ["open", "closed"] as const)
-    test(`Material Explorer shows ${least} rows or more at ${width}x${height}, the menu ${menu}`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
-      await says(page, "/api/materials", LIKE_A_PLANT);
-      await page.goto("/materials?view=all");
-      await settled(page);
-      if (menu === "open") await openMenu(page);
-      const rows = () =>
-        page.locator(".nx-list .hd-scroll").evaluate((box) => {
-          const [from, to] = [box.querySelector("thead")!.getBoundingClientRect().bottom, box.getBoundingClientRect().top + box.clientHeight];
-          return [...box.querySelectorAll("tbody tr:not([aria-hidden])")].map((r) => r.getBoundingClientRect()).filter((r) => r.top >= from - 1 && r.bottom <= to + 1).length;
-        });
-      await expect.poll(() => cut(page)).toEqual([]);
-      expect(await rows()).toBeGreaterThanOrEqual(least);
-      // A mouse finds each button of a row.
-      expect(await page.locator(".nx-list tbody .hd-btn").evaluateAll((all) => all.filter((b) => b.getBoundingClientRect().height < 24 || b.getBoundingClientRect().width < 24).length)).toBe(0);
-      await wider(page);
-      expect(await rows()).toBeGreaterThanOrEqual(wide);
-    });
+  test(`Material Explorer shows ${least} rows or more at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await says(page, "/api/materials", LIKE_A_PLANT);
+    await page.goto("/materials?view=all");
+    await settled(page);
+    const rows = () =>
+      page.locator(".nx-list .hd-scroll").evaluate((box) => {
+        const [from, to] = [box.querySelector("thead")!.getBoundingClientRect().bottom, box.getBoundingClientRect().top + box.clientHeight];
+        return [...box.querySelectorAll("tbody tr:not([aria-hidden])")].map((r) => r.getBoundingClientRect()).filter((r) => r.top >= from - 1 && r.bottom <= to + 1).length;
+      });
+    await expect.poll(() => cut(page)).toEqual([]);
+    expect(await rows()).toBeGreaterThanOrEqual(least);
+    // A mouse finds each button of a row.
+    expect(await page.locator(".nx-list tbody .hd-btn").evaluateAll((all) => all.filter((b) => b.getBoundingClientRect().height < 24 || b.getBoundingClientRect().width < 24).length)).toBe(0);
+    await wider(page);
+    expect(await rows()).toBeGreaterThanOrEqual(wide);
+  });
