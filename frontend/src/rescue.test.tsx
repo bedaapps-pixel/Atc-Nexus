@@ -59,7 +59,7 @@ it("says each step in turn, why, and whom it touches", async () => {
   const said = steps();
   expect(said[0]).toMatch(/^1\. Move 1 PC of BM-0170 from order P\/MO\/26243.*waits for RB-0025 in any case and stays Data Issue\. It then lacks 1 PC, to be bought\./);
   expect(said[1]).toMatch(/^2\. Call Norrvik Steel, for 551\.6 KG of CS-0023.*P02988 is 33 days late.*13 other orders wait for the same delivery, so it helps them too/);
-  expect(said[2]).toMatch(/^3\. Buy 7 PC of BM-0360, here by 8 Jan 2027.*Nobody has ordered it/);
+  expect(said[2]).toMatch(/^3\. Buy 7 PC of BM-0360, here by 8 Jan 2027.*Not enough of it is ordered/);
   expect(panel().getByText(RESCUE.note)).toBeTruthy();
 });
 

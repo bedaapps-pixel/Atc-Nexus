@@ -10,7 +10,7 @@
     },
     {
      "name": "The six figures on top",
-     "means": "How many orders can start now, how many lack something that nobody has ordered, and how many materials have to be bought, asked about, brought forward or may be released. An order that waits for a delivery is in none of them: MO Readiness has every state. Beneath the first stands how it changed since the plan before. Press one: it opens the orders or materials it counts."
+     "means": "How many orders can start now, how many need more than stock and open deliveries cover, and how many materials have to be bought, asked about, brought forward or may be released. An order that waits for a delivery is in none of them: MO Readiness has every state. Beneath the first stands how it changed since the plan before. Press one: it opens the orders or materials it counts."
     },
     {
      "name": "Who frees them",
@@ -2096,7 +2096,7 @@
   {
    "name": "To buy",
    "is": "action in the ring",
-   "means": "Procurement, only what nobody has ordered."
+   "means": "Procurement, only what stock and open deliveries do not cover."
   },
   {
    "name": "Readiness",

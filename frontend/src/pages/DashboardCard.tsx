@@ -170,5 +170,5 @@ function Flowing({ of: { flow, found }, board, months, sliced }: { of: NonNullab
     if (href && isOpen(href)) void go(href);
     else toast(CARD.noWay);
   };
-  return <FlowChart flow={flow} freed={[]} open={null} onOpen={open} words={(n) => named(n, single, board.cutoff, format.month)} title={CARD.flow} />;
+  return <FlowChart flow={flow} freed={[]} open={null} onOpen={open} words={(n) => named(n, single, board.cutoff, format.month)} title={CARD.flow} least={640} />;
 }

@@ -183,7 +183,7 @@ def test_a_day_without_an_answer_says_nothing_untrue(c):
     titles = ["Which materials hold the most orders", "Whom to call first", "What to order first"]
     for n, title in enumerate(titles, 3):
         assert of.slide(n)[0] == title and of.slide(n)[1].startswith("There are none in these files")
-    assert "Nobody has ordered it" not in of.text and "frees" not in of.text
+    assert "Not enough is ordered" not in of.text and "frees" not in of.text
     assert "Decide in this meeting" not in of.text
 
 
@@ -280,7 +280,7 @@ def test_a_set_up_comes_back_with_its_slides(c):
     meeting(d)
     said = does(d, "my_reports", report="f1")
     assert "says: “[[k5]] of [[k2]] open orders cannot start now”" in said and "cards: true" in said
-    assert "Nobody has ordered it" in said
+    assert "Not enough is ordered" in said
 
 
 def test_a_report_that_was_kept_before_there_were_slides_is_still_made(c):

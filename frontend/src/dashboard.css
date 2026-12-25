@@ -56,7 +56,8 @@
   display: grid;
   gap: 14px;
 }
-.nx-rows:not([data-small]) > .nx-row {
+.nx-rows:not([data-small]) > .nx-row,
+.nx-rows[data-small] .nx-cell {
   block-size: var(--high);
 }
 .nx-cell {
@@ -389,6 +390,10 @@
 .nx-card-body > .nx-flow > header {
   padding-block: 0;
 }
+.nx-card-body > .nx-flow > header:not(:has(.hd-end)) {
+  min-block-size: 0;
+  border: 0;
+}
 .nx-card-body > .nx-flow > header h2 {
   position: absolute;
   inline-size: 1px;
@@ -398,6 +403,11 @@
 }
 .nx-card-body .nx-flow-room {
   min-block-size: 0;
+  overflow: hidden auto;
+}
+/* Beside the figures of a small card the names keep a width that can be read. */
+.nx-card-body .nx-flow .hd-table :is(tbody th, thead th:first-child) {
+  min-inline-size: 136px;
 }
 
 /* Arranging. */
@@ -847,7 +857,8 @@
     break-inside: avoid;
   }
   /* A sheet has no height to share: a row is as high as what stands in it. */
-  .nx-rows:not([data-small]) > .nx-row {
+  .nx-rows:not([data-small]) > .nx-row,
+  .nx-rows[data-small] .nx-cell {
     block-size: auto;
   }
   .nx-cell {

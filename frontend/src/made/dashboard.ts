@@ -67,6 +67,7 @@ export class Boards {
         { high: 136, cards: [{ id: "o1", of: "late_lines", kind: "figure", title: "", span: 6 }, { id: "o2", of: "short", kind: "figure", title: "", span: 6 }] },
         { high: 320, cards: [{ id: "o3", of: "late", kind: "lying", title: "", span: 7 }, { id: "o4", of: "todo", kind: "bars", title: "", span: 5 }] },
         { high: 340, cards: [{ id: "o5", of: "buy", kind: "list", title: "", span: 12 }] },
+        { high: 620, cards: [{ id: "o6", of: "flow", kind: "flow", title: "", span: 12 }] },
       ],
     },
   ];

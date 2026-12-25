@@ -106,7 +106,7 @@ export function DashboardRows({ rows, arrange, small, titleOf, card, onChange }:
           style={small ? undefined : ({ gridTemplateColumns: r.cards.map((c) => `minmax(0, ${c.span}fr)`).join(" "), "--high": `${r.high}px` } as CSSProperties)}
         >
           {r.cards.map((c, at) => (
-            <div key={c.id} className="nx-cell" data-place={`${row} ${at}`} style={small ? { blockSize: c.kind === "figure" ? 128 : Math.max(330, Math.min(r.high, 440)) } : undefined}>
+            <div key={c.id} className="nx-cell" data-place={`${row} ${at}`} style={small ? ({ "--high": `${c.kind === "figure" ? 128 : Math.max(330, Math.min(r.high, c.kind === "flow" ? KINDS.flow : 440))}px` } as CSSProperties) : undefined}>
               {card(c, row, { pulled: pull?.id === c.id, line: spot?.row === row && spot.at === at ? (spot.after ? "after" : "before") : undefined, onGrab: (e) => grab(c.id, e) })}
               {arrange && !small && at < r.cards.length - 1 && <span className="nx-pull-x" title={MINE.share} onPointerDown={share(row, at)} />}
             </div>

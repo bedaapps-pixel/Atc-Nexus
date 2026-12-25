@@ -297,7 +297,7 @@ The drawing leaves out: choosing the month end in QC hold impact (R052), the pho
 | Covered by Incoming | What is not in stock arrives in time |
 | Ready Now | All its material is in usable stock, also that of the parts made for it. It says nothing about machines, people or a part that is not finished |
 | No material lines | It asks for no raw material and no consumable; the reason stands beside it |
-| Purchase required | No open delivery covers it |
+| Purchase required | Stock and open deliveries do not cover it |
 | Expedite delivery | A delivery has a day, and an order needs it earlier |
 | Late delivery | Its day has passed and there is no new one |
 | QC hold review | Held stock might cover what is missing |

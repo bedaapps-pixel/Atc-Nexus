@@ -183,14 +183,21 @@ interface ChartProps {
   open: string | null;
   onOpen: (id: NodeId) => void;
   title: string;
+  /** What it needs at least for its names to stand beside each other: with less room it is a table. */
+  least?: number;
 }
-export function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
+export function FlowChart({ flow, freed, words, open, onOpen, title, least = 0 }: ChartProps) {
   const id = useId();
   const { format, t } = useHadi();
-  const [table, setTable] = useState(false);
+  const whole = useRef<HTMLElement>(null);
+  const tight = useRoom(whole, { w: 1100, h: 560 }).w < least;
+  const [pressedTable, setTable] = useState(false);
+  const table = pressedTable || tight;
   const [over, setOver] = useState<NodeId | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const { w, h } = useRoom(box, { w: 1100, h: 560 }, table || !flow.ribbons.length);
+  const room = useRoom(box, { w: 1100, h: 560 }, table || !flow.ribbons.length);
+  // Never lower than its names one under the other: a low card is scrolled, or the last ones would be cut off.
+  const [w, h] = [room.w, Math.max(room.h, HEAD + 4 + Math.max(...flow.columns.map((c) => c.length)) * (ROOM + GAP))];
   const { nodes, ribbons } = useMemo(() => place(flow, w, h), [flow, w, h]);
   const free = useMemo(() => among(freed), [freed]);
   const at = nodes.find((n) => n.id === (over ?? open));
@@ -203,10 +210,10 @@ export function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProp
     e.currentTarget.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   };
   return (
-    <section className="nx-over-box nx-flow" aria-labelledby={id}>
+    <section className="nx-over-box nx-flow" aria-labelledby={id} ref={whole}>
       <header>
         <h2 id={id}>{title}</h2>
-        <span className="hd-end"><Button variant="quiet" onClick={() => setTable(!table)}>{table ? t.showChart : t.showTable}</Button></span>
+        {!tight && <span className="hd-end"><Button variant="quiet" onClick={() => setTable(!table)}>{table ? t.showChart : t.showTable}</Button></span>}
       </header>
       {!nodes.length ? (
         <Empty title={WHAT_IF.empty} />

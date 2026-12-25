@@ -310,10 +310,10 @@ def _order(desk: Desk, ref: str) -> str:
         raise Refused("This order is not in the plan.")
     detail = {k: v for k, v in detail.items() if k in ("order", "todo", "lines", "noStart", "parts", "partOf")}
     meaning = (
-        "The panel of one order. todo: what holds it and what to ask for, the most severe first (buy: nobody ordered "
-        "it; confirm: a late delivery without a new day; advance: a delivery that comes too late; check: data to be "
-        "put right in Odoo); by: the last day it may arrive. lines: its materials, with what covers each: stock, "
-        "overdue deliveries, dated deliveries, and what is missing. What is 0 or no is left out."
+        "The panel of one order. todo: what holds it and what to ask for, the most severe first (buy: stock and open "
+        "deliveries do not cover it; confirm: a late delivery without a new day; advance: a delivery that comes too "
+        "late; check: data to be put right in Odoo); by: the last day it may arrive. lines: its materials, with what "
+        "covers each: stock, overdue deliveries, dated deliveries, and what is missing. What is 0 or no is left out."
     )
     desk.looks_at = desk.ledger.name("O", ref)
     return f"{meaning}\n" + "\n".join(_said(desk, detail, "", ref))

@@ -17,7 +17,7 @@ export const aiAnswers = {
       "answer": {
         "next": ["What if it starts a week later?", "Which other orders wait for BL-0010?", "Write to Norrvik Steel"],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
-        "text": "[[O1]] cannot start: one material is late and another is not ordered.\n\n= Late by | [[a7]] | [[M1]], no new day\n= To buy | [[a14]] | of [[M2]]\n\nWhy:\n- [[M2]] ([[M2.name]]): [[a14]] are missing, and nobody has ordered them.\n- [[M1]] comes from [[S1]]. The delivery of [[a6]] is late, and its new day is not known.\n\n**First step: ask [[S1]] for a new day of [[M1]].**\n\n[[n1]]",
+        "text": "[[O1]] cannot start: one material is late and another is not ordered.\n\n= Late by | [[a7]] | [[M1]], no new day\n= To buy | [[a14]] | of [[M2]]\n\nWhy:\n- [[M2]] ([[M2.name]]): [[a14]] are missing, and not enough of it is ordered.\n- [[M1]] comes from [[S1]]. The delivery of [[a6]] is late, and its new day is not known.\n\n**First step: ask [[S1]] for a new day of [[M1]].**\n\n[[n1]]",
         "about": [{"page": "MO Readiness", "shown": "P/MO/26013", "start": "", "table": "order", "months": 6}],
         "places": {
           "M1": {"uom": "PC", "kind": "material", "name": "Name of BL-0010", "label": "BL-0010"},
@@ -106,7 +106,7 @@ export const aiAnswers = {
       "answer": {
         "next": [],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
-        "text": "[[G1]] shows every open order: whether it can start, on which day, and who has to answer.\n\n- The tabs are the states. **Ready Now** can start; **Uncovered Shortage** lacks something that nobody has ordered.\n- **What holds it** names the first thing an order waits for.\n- The name of an order opens its panel. Its **What to do** says how much, until when, and whom to ask.\n\nStep by step: [[G2]].",
+        "text": "[[G1]] shows every open order: whether it can start, on which day, and who has to answer.\n\n- The tabs are the states. **Ready Now** can start; **Uncovered Shortage** needs more than stock and open deliveries cover.\n- **What holds it** names the first thing an order waits for.\n- The name of an order opens its panel. Its **What to do** says how much, until when, and whom to ask.\n\nStep by step: [[G2]].",
         "about": [],
         "places": {"G1": {"href": "/orders", "kind": "page", "label": "MO Readiness"}, "G2": {"href": "/guide#order", "kind": "page", "label": "See why an order cannot start"}},
       },

@@ -26,9 +26,9 @@ export const READY: Record<string, { kind: Kind; title: string; about: string; p
   critical: { kind: "table", title: CRITICAL.label, about: "The ten that hold the most orders" },
   flow: { kind: "flow", title: "Who frees the orders", about: "From their Start to whoever has to answer" },
   waits: { kind: "list", title: "What the orders wait for", about: "A line for each thing, with its supplier and its day" },
-  buy: { kind: "list", title: "Materials to buy", about: "On no open delivery, the earliest day first" },
+  buy: { kind: "list", title: "Materials to buy", about: "More than stock and open deliveries cover, the earliest day first" },
   ready: { kind: "figure", title: STATE.ready.label, about: "Stock covers what they ask for", part: "ready" },
-  short: { kind: "figure", title: STATE.short.label, about: "Something in them is not ordered", part: "short" },
+  short: { kind: "figure", title: STATE.short.label, about: "They need more than stock and open deliveries cover", part: "short" },
   late_lines: { kind: "figure", title: "Late delivery lines", about: "Past their day, without a new one", part: "late" },
 };
 export const TODO_SHORT = { purchase: "To buy", late: "Late", expedite: "To expedite", hold: "On hold" } as const satisfies Partial<Record<keyof typeof ACTIONS, string>>;

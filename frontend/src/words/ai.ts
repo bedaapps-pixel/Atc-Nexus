@@ -27,7 +27,7 @@ export const FIRST: Record<string, string[]> = {
   orders: ["Which orders can start now?", "Why do the late orders wait?", "Which one answer frees the most orders?", "What changed since the last files?", "Open what starts in the next 30 days and take it as Excel.", PAGE_ASKS],
   materials: ["What runs short first?", "What is on quality hold and needed?", "Which materials have data to be put right?", "Send me what is short as Excel every day at seven.", PAGE_ASKS],
   plan: ["Which materials go below zero next month?", "What arrives this month?", PAGE_ASKS],
-  shortages: ["Which shortages stop the most orders?", "What has nobody ordered yet?", "Tell me when something new runs short.", "Make me an Excel and a PDF of what is short.", PAGE_ASKS],
+  shortages: ["Which shortages stop the most orders?", "What do we still have to order?", "Tell me when something new runs short.", "Make me an Excel and a PDF of what is short.", PAGE_ASKS],
   procurement: ["Whom do I call first?", "Which deliveries are late, and by how much?", "Draw the late lines of each supplier.", PAGE_ASKS],
   order: ["Why does this order wait?", "What has to arrive first, and by when?", "What if it starts a week later?"],
   material: ["Why is this short?", "Which orders wait for it?", "When does it run out?"],

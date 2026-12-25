@@ -46,6 +46,34 @@ for (const { name, of } of SCREENS)
       });
   });
 
+test.describe("on a narrow page", () => {
+  test.use({ viewport: { width: 740, height: 900 } });
+  test("on paper no card lies over the next, and each keeps what it says", async ({ page }) => {
+    for (const at of [AT, "/overview?view=mine&made=&of=2"]) {
+      await page.goto(at);
+      await there(page);
+      await page.emulateMedia({ media: "print" });
+      await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+      await whole(page);
+      const cut = await page.locator(".nx-card svg").evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().bottom > e.closest(".nx-cell")!.getBoundingClientRect().bottom + 1).length);
+      expect(cut, "drawings that go on under their card").toBe(0);
+      await page.emulateMedia({ media: "screen" });
+    }
+  });
+  test("the way from the start to the answer is a table where its names have no room beside each other", async ({ page }) => {
+    const flow = page.locator('[data-card="o6"]');
+    for (const [width, drawn] of [[390, false], [1440, true]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/overview?view=mine&made=&of=2");
+      await there(page);
+      await flow.scrollIntoViewIfNeeded();
+      await expect(flow.locator("table")).toHaveCount(drawn ? 0 : 1);
+      await expect(flow.locator(".nx-flow-room")).toHaveCount(drawn ? 1 : 0);
+      await expect(flow.getByRole("button", { name: "Show as a table" })).toHaveCount(drawn ? 1 : 0);
+    }
+  });
+});
+
 test.describe("with a pointer", () => {
   test.use({ viewport: { width: 1920, height: 945 } });
   test.beforeEach(async ({ page }) => {

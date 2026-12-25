@@ -51,7 +51,7 @@ WAITS = """[[O1]] cannot start: one material is late and another is not ordered.
 = To buy | [[a14]] | of [[M2]]
 
 Why:
-- [[M2]] ([[M2.name]]): [[a14]] are missing, and nobody has ordered them.
+- [[M2]] ([[M2.name]]): [[a14]] are missing, and not enough of it is ordered.
 - [[M1]] comes from [[S1]]. The delivery of [[a6]] is late, and its new day is not known.
 
 **First step: ask [[S1]] for a new day of [[M1]].**
@@ -90,7 +90,7 @@ Title: [[M1]] over six months"""
 
 PAGE = """[[G1]] shows every open order: whether it can start, on which day, and who has to answer.
 
-- The tabs are the states. **Ready Now** can start; **Uncovered Shortage** lacks something that nobody has ordered.
+- The tabs are the states. **Ready Now** can start; **Uncovered Shortage** needs more than stock and open deliveries cover.
 - **What holds it** names the first thing an order waits for.
 - The name of an order opens its panel. Its **What to do** says how much, until when, and whom to ask.
 

@@ -34,7 +34,7 @@ def _taken_off(x: Row) -> Decimal | None:
 BUY = Report(
     id="buy",
     name="Purchase review",
-    one="One material in one unit that nobody has ordered",
+    one="One material in one unit that nobody has ordered enough of",
     page="Procurement, Purchase required",
     whom="Purchasing, to place the orders",
     noun=("material", "materials"),
@@ -65,7 +65,7 @@ BUY = Report(
         ("Buy", "What no stock and no open delivery covers."),
         ("Arrive by", f"The last day that is in time for the first Start. Where it has passed: “{SOON}”."),
         ("On quality hold", "Stock on hold never counts as supply until it is released."),
-        ("Supplier", "Nobody has ordered it, so it has none yet."),
+        ("Supplier", "What is still to be ordered has none yet."),
         ("Orders", "One order can miss several materials, so they are never added."),
     ),
 )  # fmt: skip
