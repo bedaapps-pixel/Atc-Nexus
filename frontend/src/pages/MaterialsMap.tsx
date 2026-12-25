@@ -77,7 +77,7 @@ export function MaterialsMap({ revision, by: whole, months, periods: all, near: 
       )),
     };
   }, [figures, levels, columns, many, format]);
-  const under = useCallback((i: number) => <span className="nx-dates-short" title={`${MAP.short}: ${short[i]}`}><i style={{ blockSize: `${Math.round((short[i]! / most) * 20)}px` }} /><b>{short[i]}</b></span>, [short, most]);
+  const under = useCallback((i: number) => <span className="nx-dates-short" data-long={most > 999 || undefined} title={`${MAP.short}: ${short[i]}`}><i style={{ blockSize: `${Math.round((short[i]! / most) * 20)}px` }} /><b>{short[i]}</b></span>, [short, most]);
   const nameOf = useCallback((i: number) => `${columns[i]!.name}, ${MAP.short}: ${short[i]}`, [columns, short]);
   const [sides, heads] = useMemo(() => [{ names: phone ? 116 : 236 }, { names: phone ? "Material" : "Code, description" }] as const, [phone]);
   return (

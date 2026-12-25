@@ -434,6 +434,10 @@
   color: var(--hd-text);
   line-height: 1.25;
 }
+/* Four digits over the narrowest week. */
+.nx-dates-short[data-long] > b {
+  font-size: calc(var(--hd-fs-note) - 1px);
+}
 .nx-tip-figure {
   display: flex;
   justify-content: space-between;
