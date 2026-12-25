@@ -14,12 +14,13 @@ from engine.model import Reference
 from engine.workbooks import Upload, read_batch
 from planning import bulk
 from planning.lists_excel import NO_GROUP, NO_SEC, ORIGIN, STATE, UNITS, WHY
-from planning.models import BATCH_TABLES, Event
+from planning.models import BATCH_TABLES, Event, Receipt, Site
 from planning.reports import REPORTS, SAME
 from planning.store import lines
-from tests.make import CUTOFF, day, line, order, receipt, stock
+from tests.make import CUTOFF, WIRE, day, line, order, receipt, stock
 from tests.test_buying import NOV, clock, keep, use  # noqa: F401
 from tests.test_left_out import BOLT, bolts, exclude
+from tests.test_pairs import approve, two
 from tests.test_server import person, post, publish
 from tests.test_steps import by, made_up
 from tools.sample import plant, write
@@ -77,15 +78,17 @@ def held_against_its_page(c, months):
     for x, p in zip(report, page, strict=True):
         m = listed[f"{p['code']}|{p['uom']}"]
         assert x == {
-            "category": m["category"] or "No category", "code": p["code"], "name": p["name"], "qty": p["qty"],
+            "category": m["category"], "code": p["code"], "name": p["name"], "qty": p["qty"],
             "uom": p["uom"], "target": p["target"] or SOON, "first": p["first"], "orders": p["orders"],
             "held": m["held"], "supplier": "Unassigned", "_": x["_"],
         }  # fmt: skip
         assert x["_"]["asks"] == who.get(p["n"], []) and x["_"]["opens"] == f"{p['code']}|{p['uom']}"
+        assert x["_"].get("under") == ({"qty": p["off"]} if "off" in p else None)
         seen["buy"] += 1
         seen["soon"] += x["target"] == SOON
         seen["held not known"] += x["held"] is None
 
+    in_file = dict(Receipt.objects.filter(batch=Site.objects.get().active).values_list("n", "category"))
     page = [x for x in bought["actions"] if x["action"] == "late"]
     report = rows_of(c, "late", months)
     assert [x["_"]["key"] for x in report] == [x["key"] for x in page]
@@ -95,7 +98,7 @@ def held_against_its_page(c, months):
             "supplier": p["supplier"], "origin": ORIGIN[p["origin"]], "country": p["country"] or "Country not named",
             "po": p["po"] or None, "transfer": p["transfer"] or None, "row": p["row"], "code": p["code"],
             "name": p["name"], "open": p["open"], "qty": p["qty"], "uom": p["uom"], "due": p["due"], "days": p["days"],
-            "category": (m and m["category"]) or "No category", "_": x["_"],
+            "category": m["category"] if m else in_file[p["row"]] or "Not known", "_": x["_"],
         }  # fmt: skip
         assert x["_"]["opens"] == p["supplierKey"] and x["_"]["asks"] == who.get(p["n"], [])
         seen["late"] += 1
@@ -114,6 +117,8 @@ def held_against_its_page(c, months):
             "leftOut": o["leftOut"], "row": o["n"], "_": x["_"],
         }  # fmt: skip
         assert x["_"]["opens"] == o["ref"]
+        said = "Written twice with " + ", ".join(o["twiceWith"]) if o["why"] == "written_twice" else WHY.get(o["why"])
+        assert x["_"].get("under") == ({"state": said} if none else None) and (said or not none)
         seen[o["status"]] += 1
     counts = {x["id"]: x["rows"] for x in get(c, "reports", months=months)["reports"]}
     assert counts["buy"] == bought["counts"]["purchase"]["rows"] and counts["late"] == bought["counts"]["late"]["rows"]
@@ -188,7 +193,7 @@ def test_t089_p18_every_late_delivery_is_there_also_one_that_no_order_asks_for(c
     late = {x["code"]: x for x in rows_of(c, "late")}
     assert set(late) == {"LATE", "NOBODY"}
     assert (late["LATE"]["open"], late["LATE"]["qty"], late["NOBODY"]["qty"]) == (9, 6, 0)
-    assert late["NOBODY"]["category"] == "No category" and late["NOBODY"]["_"]["asks"] == []
+    assert late["NOBODY"]["category"] == WIRE and late["NOBODY"]["_"]["asks"] == []  # as its own file has it
     assert (late["LATE"]["po"], late["LATE"]["transfer"], late["NOBODY"]["po"]) == ("PO-1", "IN/1", None)
 
 
@@ -202,6 +207,34 @@ def test_t089_c42_those_of_an_excluded_material_are_not_there_and_the_notes_say_
     assert rows_of(c, "readiness")[0]["leftOut"] == 1
     said = dict(file(c, "late")[2])
     assert said["Excluded materials"].startswith("1. ") and "excluded material are not here" in said["Scope"]
+
+
+def test_t089_r043_r046_an_order_without_material_lines_says_why_and_what_was_taken_off_is_marked(c):
+    """As MO Readiness and Procurement do, on the page and in the file, and only where there is something to say."""
+    publish(c, two())
+    heads = [*file(c, "readiness")[0], *file(c, "buy")[0]]
+    assert "Why No Material Lines" not in heads and "Taken Off, Written Twice" not in heads
+    approve(c, 6)
+    assert [x["_"].get("under") for x in rows_of(c, "readiness") if x["state"] == "No material lines"] == [
+        {"state": "Written twice with P/MO/00001"}
+    ]
+    heads, rows, notes = file(c, "readiness", columns=["ref", "state", "product"])
+    assert heads == ("Order", "State", "Why No Material Lines", "Product")
+    assert {x[0]: x[2] for x in rows} == {
+        "P/MO/00001": None, "P/PCON/00002": "Written twice with P/MO/00001", "P/MO/00003": None
+    }  # fmt: skip
+    assert "Column “Why No Material Lines”" in dict(notes)
+    # The order 3 still lacks 4 KG, and these are 6 less than the files say.
+    (buy,) = [x for x in rows_of(c, "buy") if x["code"] == "RM-01"]
+    assert (buy["qty"], buy["_"]["under"]) == (4, {"qty": 6})
+    said = {x["id"]: x.get("under") for x in get(c, "reports/buy", months=6)["columns"]}
+    assert said["qty"]["says"] == "{} taken off" and [k for k, v in said.items() if v] == ["qty"]
+    heads, rows, notes = file(c, "buy", columns=["code", "qty", "uom"])
+    assert heads == ("Material", "Buy", "Taken Off, Written Twice", "Unit") and ("RM-01", 4, 6, "KG") in rows
+    assert "Column “Taken Off, Written Twice”" in dict(notes)
+    exclude(c, ("RM-01", "KG"))
+    under = {x["ref"]: x["_"].get("under") for x in rows_of(c, "readiness")}
+    assert under["P/MO/00003"] == {"state": "All its materials are excluded"}
 
 
 def test_t089_i05_a_filter_takes_rows_away_and_changes_no_figure(c):
@@ -275,7 +308,10 @@ def test_t089_the_groups_follow_each_other_as_page_12_does_and_none_comes_last(c
     words = list(STATE.values())
     assert groups["state"] == sorted(groups["state"], key=words.index) and len(groups["state"]) >= 2
     turn = {x["id"]: x["turn"] for x in get(c, "reports/late", months=6)["groups"]}
-    assert turn["category"][-1] == "No category"
+    assert turn["category"] == [WIRE]
+    Receipt.objects.filter(code="NOBODY").update(category="")  # a file without it, or a plan of before
+    turn = {x["id"]: x["turn"] for x in get(c, "reports/late", months=6)["groups"]}
+    assert turn["category"] == [WIRE, "Not known"]
     assert turn["supplier"] == list(dict.fromkeys(x["supplier"] for x in rows_of(c, "late")))
 
 

@@ -23,7 +23,7 @@ from engine.pairs import NotFit, Row, Why, check, side_by_side
 from engine.steps import step, waits
 from planning import deductions, jobs, steps, store
 from planning.models import Batch, Deduction, Event, Material, Need, Order, Pair, Site, User
-from tests.make import CUTOFF, fixture, order, order_row, receipt_row, stock, stock_row
+from tests.make import CUTOFF, fixture, line, order, order_row, receipt_row, stock, stock_row
 from tests.test_answers import written
 from tests.test_buying import keep
 from tests.test_left_out import exclude, get, judge
@@ -72,6 +72,33 @@ def test_t085_side_by_side_by_code_and_unit_and_never_more_than_either_row_has()
     there = [Off(1, 11, Decimal(4)), Off(3, 20, Decimal(1))]
     assert [(c.keep.n, c.reduce.n, c.most) for c in side_by_side(a, b, there)] == [(1, 11, 1), (2, 11, 2), (3, 12, 0)]
     assert [(c.keep.n, c.reduce.n, c.most) for c in side_by_side(b, a, there)] == [(11, 1, 0), (12, 3, 0)]  # a chain
+
+
+def test_t086_what_was_taken_off_before_is_laid_on_what_can_be_taken_off_now():
+    row = lambda n, code, qty: Row(n, code, "KG", Decimal(str(qty)))  # noqa: E731
+    one, other = [row(1, "A", 5), row(2, "B", 4)], [row(11, "A", 5), row(12, "A", 5), row(13, "B", 4)]
+    rows_ = {r.n: r for r in (*one, *other)}
+    off = lambda *of: [Off(k, r, Decimal(str(q))) for k, r, q in of]  # noqa: E731
+    now = side_by_side(one, other)
+    assert pairs.once_more(off((1, 11, 3), (2, 13, 4)), now, rows_) == off((1, 11, 3), (2, 13, 4))
+    # Another pair held the first line then, and has not been confirmed: this one was taken off the second line.
+    assert pairs.once_more(off((1, 12, 3), (2, 13, 4)), now, rows_) == off((1, 11, 3), (2, 13, 4))
+    there = off((9, 11, 4), (9, 12, 1))
+    assert pairs.once_more(off((1, 12, 5)), side_by_side(one, other, there), rows_) == off((1, 11, 1), (1, 12, 4))
+    assert pairs.once_more(off((1, 12, 5)), side_by_side(one, other, [*there, *off((9, 12, 1))]), rows_) is None
+
+
+def test_t086_what_still_counts_in_both():
+    row = lambda n, code, qty: Row(n, code, "KG", Decimal(str(qty)))  # noqa: E731
+    one, other = [row(1, "A", 10), row(2, "B", 5), row(3, "C", 1)], [row(11, "A", 6), row(12, "B", 7), row(13, "D", 1)]
+    still = lambda *of: [  # noqa: E731
+        (r.code, q) for r, q in pairs.still_in_both(one, other, [Off(k, r, Decimal(q)) for k, r, q in of])
+    ]
+    assert still() == [("A", 6), ("B", 5)]
+    assert still((1, 11, 6)) == [("B", 5)] and still((1, 11, 4)) == [("A", 2), ("B", 5)]
+    assert still((1, 11, 6), (2, 12, 5)) == [] == still((11, 1, 6), (12, 2, 5))
+    # What an order keeps for a third one is one need with that one, and not with this.
+    assert still((1, 99, 7), (2, 12, 5)) == [("A", 3)]
 
 
 def test_t085_what_is_offered_always_fits_and_is_all_there_is():
@@ -157,6 +184,31 @@ def test_t086_a13_a14_10_and_6_with_4_proven_and_with_all_6():
     assert [r.reasons for r in of_page_42([6]).orders] == [[], ["written_twice"]]
     with pytest.raises(NotFit):
         of_page_42([7])
+
+
+@pytest.mark.parametrize(
+    ("lines", "off", "left_out", "reasons"),
+    [
+        ([(6, "RM-01")], [6], {"RM-01"}, ["written_twice"]),  # nothing is left that could be excluded
+        ([(6, "RM-01")], [4], {"RM-01"}, []),  # it still asks for 2, and that they are excluded is why (R043)
+        ([(6, "RM-01"), (3, "RM-02")], [6], {"RM-02"}, ["twice_left_out"]),  # each of the two is why
+        ([(6, "RM-01"), (3, "RM-02")], [6, 3], {"RM-02"}, ["written_twice"]),
+        ([(6, "RM-01"), (3, "RM-02")], [4, 3], {"RM-01"}, ["twice_left_out"]),
+        ([(6, "RM-01"), (3, "RM-02")], [6], {"RM-01", "RM-02"}, []),
+        ([(6, "RM-01")], [], {"RM-01"}, []),
+    ],
+)
+def test_t086_r043_why_an_order_has_no_material_lines_is_true_of_all_it_asks_for(lines, off, left_out, reasons):
+    keeps = order(MO, CUTOFF + timedelta(2), *(line(20, code) for _, code in lines))
+    asks = order(PCON, CUTOFF + timedelta(4), *(line(q, code) for q, code in lines))
+    stocks = [stock(9, incoming=0, code=code) for _, code in lines]
+    inputs = Inputs(CUTOFF, [keeps, asks], stocks, [], excluded=frozenset((code, "KG") for code in left_out))
+    rows_ = zip(keeps.components, asks.components, off, strict=False)
+    inputs.deductions = tuple(Off(a.row, b.row, Decimal(q)) for a, b, q in rows_)
+    r = plan(inputs).orders[1]
+    assert (r.status, r.reasons) == (Status.NONE, reasons)
+    left = {c.code for c in asks.components if c.qty > c.off and c.code in left_out}
+    assert r.left_out == len(left)
 
 
 def with_offs(seed, make):
@@ -430,6 +482,24 @@ def test_t086_all_taken_off_is_no_material_lines_written_twice_with_the_other(c)
 
 
 @django
+def test_t086_r043_what_is_taken_off_and_what_is_excluded_are_each_named_for_what_they_do(c):
+    """10 and 6: with 4 taken off the reservation still asks for 2, and nobody waits for them because they are excluded."""
+    publish(c, two())
+    approve(c, 4)
+    why = lambda: next(  # noqa: E731
+        (x["status"], x["why"], x["leftOut"], x["twiceWith"]) for x in get(c, "orders")["rows"] if x["ref"] == PCON
+    )
+    assert why()[1] != "written_twice"
+    exclude(c, ("RM-01", "KG"))
+    assert why() == ("none", "left_out", 1, [MO])
+    # Of two materials one is taken off whole and the other excluded: each is said.
+    publish(c, fixture(**written_twice()))
+    ask(c, "approve", pair=next(x for x in listed(c) if x["soLine"] == "S-A"), off=[{"keep": 3, "reduce": 5, "qty": 5}])
+    judge()
+    assert why() == ("none", "twice_left_out", 1, [MO])
+
+
+@django
 def test_t086_a_part_that_is_written_twice_is_said_of_the_order_above_it(c):
     part = dict(so="S-9", kind="Semi-FG / Frame", product="[FR-1] Frame")
     files = two(orders=[
@@ -475,7 +545,7 @@ def test_t086_the_panel_and_every_excel_file_say_it_and_only_then(c):
     for path in (x for x in after if x.endswith(".xlsx")):
         cells, notes = after[path]
         about = [text for name, text in notes if name == "Taken Off, Written Twice"]
-        assert len(about) == 1 and about[0].startswith(f"{noted}Proof: {PROOF} Approved by Pat, "), path
+        assert len(about) == 1 and about[0].startswith(f"{noted}Proof: {PROOF}. Approved by Pat, "), path
     head, *cells = after["materials.xlsx"][0]
     assert [row[-1] for row in cells] == [4, None] and head[-1] == "Taken Off, Written Twice"
     head, *cells = after["orders.xlsx"][0]
@@ -547,13 +617,153 @@ def test_t086_new_files_start_without_and_ask_to_confirm_again(c):
         assert (x["decision"], x["again"], x["look"], x["lines"]) == ("look", True, True, 0)
         detail = get(c, "pairs/{}/{}".format(*x["pair"]))
         couple, was = detail["reduces"]["reservation"][0], detail["before"]
-        assert was["off"] == [{"keep": couple["keep"], "reduce": couple["reduce"], "qty": 4}]
+        put = {"side": "reservation", "off": [{"keep": couple["keep"], "reduce": couple["reduce"], "qty": 4}]}
+        told_ = {"code": "RM-01", "uom": "KG", "name": "Test wire", "qty": 4, "order": PCON, "keep": MO}
+        assert (was["off"], was["put"]) == ([told_], put)
         assert (was["proof"], was["by"]) == (PROOF, "Pat")
-    approve(c, off=was["off"], proof="Confirmed once more")
+    approve(c, off=put["off"], proof="Confirmed once more")
     assert [t.qty for t in deductions.told(batch)] == [4] and not listed(c)[0]["again"]
     same[3] = order_row(PCON, date(2026, 12, 7), 5)
     publish(c, two(orders=same))
     assert [(x["decision"], x["again"], x["version"]) for x in listed(c)] == [("look", False, 0)]
+
+
+M6, M7, P8 = "P/MO/00106", "P/MO/00107", "P/PCON/00108"
+
+
+def one_reservation_for_two(held=0):
+    """The order 106 and the reservation 108 ask for a material on two lines each, the order 107 on one. `held`: so
+    that they are other files."""
+    return two(orders=[
+        order_row(M6, date(2026, 12, 3), 5), order_row(None, None, 5),
+        order_row(M7, date(2026, 12, 4), 5),
+        order_row(P8, date(2026, 12, 9), 5), order_row(None, None, 5),
+    ], hold=[stock_row("RM-01", held)])  # fmt: skip
+
+
+@django
+def test_t086_what_was_taken_off_before_is_always_shown_whatever_can_be_taken_off_now(c):
+    """106 is taken off first, on the first line of the reservation, so 107 gets the second. In the next plan neither
+    is confirmed, and 107 is offered the first line."""
+    publish(c, one_reservation_for_two())
+    of = lambda ref: next(x for x in listed(c) if x["order"] == ref)  # noqa: E731
+    for_ = lambda ref, who=c: get(who, "pairs/{}/{}".format(*of(ref)["pair"]))  # noqa: E731
+    approve(c, 5, 2, pair=of(M6))
+    couple = for_(M7)["reduces"]["reservation"][0]
+    assert couple["most"] == 3
+    approve(c, pair=of(M7), off=[{"keep": couple["keep"], "reduce": couple["reduce"], "qty": 3}])
+    batch = publish(c, one_reservation_for_two(1))
+    now = for_(M7)
+    line_ = now["reduces"]["reservation"][0]
+    assert of(M7)["again"] and line_["reduce"] != couple["reduce"] and line_["most"] == 5
+    was = now["before"]
+    assert [(x["code"], x["qty"], x["uom"], x["order"], x["keep"]) for x in was["off"]] == [("RM-01", 3, "KG", P8, M7)]
+    assert (was["proof"], was["by"], now) == (PROOF, "Pat", for_(M7, person("reader", publish=False)))
+    # What it puts in is the same quantity, where it can be taken off now.
+    put = {"side": "reservation", "off": [{"keep": line_["keep"], "reduce": line_["reduce"], "qty": 3}]}
+    assert was["put"] == put
+    approve(c, pair=of(M7), off=put["off"])
+    assert [(t.keep, t.qty) for t in deductions.told(batch)] == [(M7, 3)]
+    assert for_(M7)["before"] is None and [x["qty"] for x in for_(M6)["before"]["off"]] == [5, 2]
+    # Once 106 has the rest of the reservation, so much cannot be taken off for 107 any more: it is shown all the same.
+    publish(c, one_reservation_for_two(2))
+    ask(c, "approve", 5, 4, pair=of(M6))
+    judge()
+    late = for_(M7)["before"]
+    assert [x["qty"] for x in late["off"]] == [3] and late["put"] is None
+
+
+@django
+def test_t086_what_was_taken_off_before_stays_in_sight_until_it_is_in_the_figures(c, monkeypatch):
+    publish(c, two())
+    approve(c, 4)
+    publish(c, two(hold=[stock_row("RM-01", 2)]))
+    seen = lambda: (listed(c)[0]["again"], get(c, "pairs/{}/{}".format(*listed(c)[0]["pair"]))["before"])  # noqa: E731
+    was = seen()
+    assert was[0] and was[1]["off"][0]["qty"] == 4
+    ask(c, "both")  # two real needs, and then somebody looks at it again
+    assert seen() == (False, None)
+    ask(c, "undo")
+    assert seen() == was
+    monkeypatch.setattr(jobs, "read_batch", lambda *a, **k: 1 / 0)
+    approve(c, 4)
+    assert listed(c)[0]["work"] == "fail" and seen() == was  # it was taken back
+    monkeypatch.undo()
+    monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: CUTOFF)
+    ask(c, "both")
+    publish(c, two(hold=[stock_row("RM-01", 1)]))
+    assert listed(c)[0]["decision"] == "both" and seen() == (False, None)  # what was decided last goes over
+
+
+@django
+def test_t086_with_a_part_of_it_taken_off_what_still_counts_twice_is_named(c):
+    publish(c, fixture(**written_twice()))
+    pair = lambda: next(x for x in listed(c) if x["soLine"] == "S-A")  # noqa: E731
+    still = lambda: [  # noqa: E731
+        (x["code"], x["qty"], x["uom"]) for x in get(c, "pairs/{}/{}".format(*pair()["pair"]))["still"]
+    ]
+    assert still() == []  # nothing is decided, and all of it counts in both
+    approve(c, 6, pair=pair())
+    assert still() == [("RM-02", 5, "KG")]
+    ask(c, "undo", pair=pair())
+    judge()
+    approve(c, 4, 5, pair=pair())
+    assert still() == [("RM-01", 2, "KG")]
+    ask(c, "undo", pair=pair())
+    judge()
+    approve(c, 6, 5, pair=pair())
+    assert still() == []
+
+
+@django
+def test_t085_an_order_that_makes_another_quantity_is_not_the_same_one(c):
+    """Its lines ask for as much as before, and it makes 2 where it made 1: nothing of before is taken over."""
+    of = {"both": lambda: ask(c, "both"), "off": lambda: approve(c, 4)}
+    for i, (what, decide) in enumerate(of.items()):
+        for place in (0, 2):  # the order, and the reservation
+            Pair.objects.all().delete()
+            publish(c, two(hold=[stock_row("RM-01", i + 1)]))
+            decide()
+            files = [
+                order_row(MO, date(2026, 12, 3), 10), order_row(None, None, 5, code="RM-02"),
+                order_row(PCON, date(2026, 12, 5), 6),
+            ]  # fmt: skip
+            files[place]["Quantity To Produce"] = 2
+            publish(c, two(orders=files))
+            assert [(x["decision"], x["again"], x["version"]) for x in listed(c)] == [("look", False, 0)], (what, place)
+
+
+@django
+def test_t086_a_line_that_was_wholly_taken_off_is_not_counted_as_one_that_starts_later(c):
+    orders = [
+        order_row(MO, date(2026, 12, 3), 10), order_row(PCON, date(2027, 9, 5), 6),
+        order_row("P/MO/00003", date(2027, 9, 9), 4, so="S-C"),
+    ]  # fmt: skip
+    publish(c, two(orders=orders))
+    n = lambda: next(x["n"] for x in get(c, "materials")["rows"] if x["code"] == "RM-01")  # noqa: E731
+    assert get(c, f"materials/{n()}")["laterNeeds"] == 2
+    approve(c, 6)
+    assert get(c, f"materials/{n()}")["laterNeeds"] == 1
+    later = {"months": 1, "from": "2027-10"}
+    assert get(c, f"materials/{n()}", **later)["earlierNeeds"] == 2  # the order, and the third one
+    ask(c, "undo")
+    judge()
+    assert get(c, f"materials/{n()}", **later)["earlierNeeds"] == 3
+
+
+@django
+@pytest.mark.parametrize(
+    ("proof", "said_"),
+    [
+        ("Mail of 3 Dec", "Mail of 3 Dec."), ("Ann said so.", "Ann said so."), ("Is it one? Yes!", "Is it one? Yes!"),
+        ("“Both are one.”", "“Both are one.”"), ("(read by Sam)", "(read by Sam)."),
+    ],
+)  # fmt: skip
+def test_t086_the_proof_ends_before_who_approved_it_begins(c, proof, said_):
+    publish(c, two())
+    approve(c, 4, proof=proof)
+    notes = dict(sheets(c, "orders", view="readiness", months=6)[1])
+    assert f"Proof: {said_} Approved by Pat, " in notes["Taken Off, Written Twice"]
 
 
 @django
@@ -598,6 +808,8 @@ def test_t087_i08_who_only_reads_sees_it_all_and_the_server_refuses_the_rest(c):
         ({"proof": " "}, 400, "proof"),
         ({"proof": None}, 400, "proof"),
         ({"proof": "x" * 301}, 400, "proof"),
+        ({"proof": "\u200b"}, 400, "proof"),  # signs with nothing to see
+        ({"proof": "\ufeff\u2060 \u00ad\u3164."}, 400, "proof"),
         ({"off": []}, 400, "off"),
         ({"off": "all"}, 400, "bad_request"),
         ({"off": [{"keep": 2, "reduce": 4}]}, 400, "bad_request"),
@@ -782,6 +994,24 @@ def test_t086_a_plan_whose_files_say_something_else_today_takes_nothing_off(c):
 
 
 @django
+@pytest.mark.parametrize("figure", ["from_stock", "uncovered"])
+def test_t086_only_the_materials_of_the_deduction_get_other_figures(c, figure):
+    """What the files ask for is the same, and of another material they give out other quantities today: the plan would
+    change where nobody took anything off."""
+    batch = publish(c, two())
+    other, own = Need.objects.get(batch=batch, n=3), Need.objects.get(batch=batch, n=5)
+    assert other.material_n != own.material_n  # RM-02, and a line of RM-01 that has nothing to do with the pair
+    for need in (own, other):
+        Need.objects.filter(pk=need.pk).update(**{figure: getattr(need, figure) + 1})
+    before = in_rows(batch)
+    approve(c, 4)
+    assert in_rows(batch) == before and listed(c)[0]["work"] == "fail" and not Deduction.objects.exists()
+    Need.objects.filter(pk=other.pk).update(**{figure: getattr(other, figure)})
+    approve(c, 4)  # RM-01 is worked out anew, whatever stood there
+    assert listed(c)[0]["work"] == "" and in_rows(batch) == worked_at_once(batch)
+
+
+@django
 def test_t086_a_plan_that_cannot_be_judged_says_so_at_once(c):
     batch = publish(c, two())
     exclude(c, ("RM-02", "KG"), worker=False)
@@ -790,7 +1020,10 @@ def test_t086_a_plan_that_cannot_be_judged_says_so_at_once(c):
     judge()
     Batch.objects.filter(pk=batch.pk).update(judged=steps.CANNOT)
     for what in ("look", "approve"):
-        assert ask(c, what, 4, status=409)["code"] == "never"
+        said_ = ask(c, what, 4, status=409)
+        assert said_["code"] == "never"
+        # Its files may be good, and the program was stopped three times: nothing is said of why.
+        assert said_["message"].startswith("Nexus could not judge this plan again, so it stands as it was")
 
 
 @django

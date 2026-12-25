@@ -33,6 +33,7 @@ LIST_MOST = settings.DATA_UPLOAD_MAX_MEMORY_SIZE  # where a row is named by more
 UNREADABLE = "The request could not be read."
 TOO_LARGE = "This is larger than Nexus takes: five files of 32 MB at most."
 TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again."
+OTHER_PLAN = "The plan in use changed after this page was opened, so nothing was done. Look at the new one first."
 WRITTEN = "Nexus-Written"  # the header with which a page says which writing of the plan it shows (`Batch.written`)
 
 
@@ -179,11 +180,7 @@ def note(who: str, what: str, target: str = "", **detail: Any) -> None:
 def same_plan(site: Site, revision: Any) -> None:
     """A page that was opened on another plan is told so, and nothing is mixed (p5)."""
     if whole(revision, "revision", 0, 10**9) != site.revision:
-        raise Stop(
-            409,
-            "stale",
-            "The plan in use changed after this page was opened, so nothing was done. Look at the new one first.",
-        )
+        raise Stop(409, "stale", OTHER_PLAN)
 
 
 def active(revision: Any = None) -> Site:

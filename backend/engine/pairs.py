@@ -92,6 +92,38 @@ def _fill(keeps: Sequence[tuple[Row, Decimal]], gives: Sequence[tuple[Row, Decim
     return out
 
 
+def once_more(before: Iterable[Off], couples: Sequence[Couple], rows: Mapping[int, Row]) -> list[Off] | None:
+    """What was taken off in the plan before, laid on what can be taken off now: on the same two lines where they still
+    stand beside each other, else on the others of its material. None: so much of it cannot be taken off any more, this
+    way round. `rows`: those of the two orders, which are the same in both plans."""
+    before = list(before)
+    beside = {(c.keep.n, c.reduce.n): c.most for c in couples}
+    if all(x.qty <= beside.get((x.keep, x.reduce), ZERO) for x in before):
+        return before
+    left: dict[tuple[str, str], Decimal] = defaultdict(lambda: ZERO)
+    for x in before:
+        left[rows[x.reduce][1:3]] += x.qty
+    out = []
+    for c in couples:
+        if (q := min(left[c.reduce[1:3]], c.most)) > 0:
+            out.append(Off(c.keep.n, c.reduce.n, q))
+            left[c.reduce[1:3]] -= q
+    return None if any(left.values()) else out
+
+
+def still_in_both(one: Iterable[Row], other: Iterable[Row], there: Collection[Off] = ()) -> list[tuple[Row, Decimal]]:
+    """Of each material that both orders still ask for, how much counts twice: the smaller of what the two have, less
+    what was taken off and what is known to be one need with it. With a row of the first, in the order of the file."""
+    given, held = _sums(there)
+    left, right = _by_material(one), _by_material(other)
+    out = []
+    for key in (k for k in left if k in right):
+        q = min(sum(r.qty - given.get(r.n, ZERO) - held.get(r.n, ZERO) for r in of[key]) for of in (left, right))
+        if q > 0:
+            out.append((left[key][0], q))
+    return out
+
+
 def _by_material(rows: Iterable[Row]) -> dict[tuple[str, str], list[Row]]:
     out: dict[tuple[str, str], list[Row]] = defaultdict(list)
     for r in rows:

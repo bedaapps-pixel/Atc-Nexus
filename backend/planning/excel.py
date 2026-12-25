@@ -181,7 +181,7 @@ def _taken_off(batch: Batch) -> list[tuple[str, str]]:
         (
             TWICE,
             f"{x.code}: {plain(x.qty)} {x.uom} taken off {x.order}, needed once and written in {x.keep} too. "
-            f"Proof: {x.proof} Approved by {x.by}, {timezone.localtime(x.at):%d %b %Y %H:%M}.",
+            f"Proof: {_ended(x.proof)} Approved by {x.by}, {timezone.localtime(x.at):%d %b %Y %H:%M}.",
         )
         for x in deductions.told(batch)
     ]
@@ -189,6 +189,12 @@ def _taken_off(batch: Batch) -> list[tuple[str, str]]:
         told.append((TWICE, "A deduction was approved or undone, and the plan is being worked out again: these figures "
                      "are the ones of before."))  # fmt: skip
     return told
+
+
+def _ended(text: str) -> str:
+    """A sentence of somebody, with a full stop where it has no end of its own; a bracket or a quotation mark may
+    follow that end."""
+    return text if text.rstrip("\"')]»”’").endswith((".", "!", "?", "…", "؟", "۔", "。", "！", "？")) else f"{text}."
 
 
 def exceptions(x: Line, late: bool) -> str:

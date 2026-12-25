@@ -71,6 +71,7 @@ export const WHY: Record<Why | Cause, { says: string; means: string }> = {
   zero: { says: "Asks for 0 of its material", means: "Its raw material and consumables stand in the file with a quantity of 0." },
   left_out: { says: "All its materials are excluded", means: "Every material it asks for is excluded, so it waits for none." },
   written_twice: { says: "Written twice with another order", means: "All it asks for is written in another order too, and was taken off here. The other one asks for it." },
+  twice_left_out: { says: "Written twice, and the rest excluded", means: "Some of what it asks for is written in another order too, and was taken off here. All the rest is excluded, so it waits for none." },
   uncovered: { says: "Not covered", means: "No day can be given before everything is ordered." },
   date_unconfirmed: { says: UNCONFIRMED, means: "No day can be given before the supplier names one." },
 };

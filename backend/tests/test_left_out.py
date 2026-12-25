@@ -7,6 +7,7 @@ import io
 import os
 import random
 import threading
+import time
 from collections import Counter
 from dataclasses import astuple, replace
 from datetime import UTC, date, datetime, timedelta
@@ -16,7 +17,7 @@ from types import SimpleNamespace
 
 import openpyxl
 import pytest
-from django.db import connection
+from django.db import connection, transaction
 
 from engine.allocate import plan
 from engine.model import Status
@@ -846,6 +847,48 @@ def test_t084_two_people_in_the_same_moment():
     for t in hands:
         t.join(20)
     assert sorted(answered) == [200, 409] and Excluded.objects.count() == 1 == Site.objects.get().exclusions
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("path", ["", "/back"])
+def test_t084_the_list_is_changed_while_another_plan_is_published(path):
+    """It waits for the publication, and finds the plan that is in use then. What was ticked is of the one before."""
+    Site.objects.get_or_create(pk=1)
+    c = person()
+    publish(c, bolts())
+    exclude(c, BOLT)
+    send(c, bolts(hold=[stock_row("RM-01", 3)]))
+    second, answered = work(), []
+    key = BOLT if path else CORE
+
+    def change_it():
+        with connection.cursor() as cursor:
+            cursor.execute("select pg_backend_pid()")
+            mine.append(cursor.fetchone()[0])
+        ready.set()
+        r = post(c, f"/api/excluded{path}", codes=[{"code": key[0], "uom": key[1]}], why="x", version=1)
+        answered.append((r.status_code, r.json()))
+        connection.close()
+
+    mine, ready, other = [], threading.Event(), threading.Thread(target=change_it)
+    with transaction.atomic():
+        r = post(c, f"/api/uploads/{second.pk}/publish", revision=1)  # held open until the other one waits for it
+        assert r.status_code == 200, r.json()
+        other.start()
+        assert ready.wait(20)
+        with connection.cursor() as cursor:
+            for _ in range(400):
+                cursor.execute("select cardinality(pg_blocking_pids(%s))", mine)
+                if cursor.fetchone()[0]:
+                    break
+                time.sleep(0.01)
+            else:
+                pytest.fail("the other one did not wait")
+    other.join(20)
+    ((status, said_),) = answered
+    assert (status, said_["code"]) == (409, "stale") and "plan in use changed" in said_["message"]
+    assert [x.code for x in Excluded.objects.all()] == [BOLT[0]] and Site.objects.get().exclusions == 1
+    change(c, path, [key], **({} if path else {"why": "x"}))  # and tried again it goes well
 
 
 @django

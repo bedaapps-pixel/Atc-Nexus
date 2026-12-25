@@ -88,6 +88,7 @@ def save(batch: Batch, plan: Plan, stock: Iterable[Stock], excluded: frozenset[t
                 r.qty,
                 r.left,
                 r.excluded,
+                r.category,
             )
             for r in plan.receipts
         ),
@@ -681,7 +682,7 @@ def material_detail(batch: Batch, n: int, months: int, today: date, view: View |
                 | ({"off": number(x.off)} if x.off else {})
                 for x in shown.values()
             ],
-            "laterNeeds": len(needs) - len(inside),
+            "laterNeeds": sum(1 for x in needs if x.n not in inside and x.qty > 0),
             "receipts": [
                 _receipt(r, serves[r.n], batch.cutoff, today)
                 | {"later": known(later[r.n])}
@@ -689,7 +690,11 @@ def material_detail(batch: Batch, n: int, months: int, today: date, view: View |
                 for r in receipts
             ],
         }
-        | ({"by": view.by, "earlierNeeds": len(inside) - len(shown)} if view else {})
+        | (
+            {"by": view.by, "earlierNeeds": sum(1 for n, x in inside.items() if n not in shown and x.qty > 0)}
+            if view
+            else {}
+        )
         | ({"twice": [deductions.shown(t) for x in shown.values() for t in twice.get(x.n, ())]} if twice else {})
     )
 

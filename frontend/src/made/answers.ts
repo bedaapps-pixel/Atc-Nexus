@@ -2667,7 +2667,15 @@ export const answers = {
       "columns": [
         {"id": "code", "head": "Material", "kind": "text", "width": 124, "means": "", "hidden": false},
         {"id": "name", "head": "Description", "kind": "text", "width": 230, "means": "", "hidden": false},
-        {"id": "qty", "head": "Buy", "kind": "number", "width": 104, "means": "What no stock and no open delivery covers", "hidden": false},
+        {
+          "id": "qty",
+          "head": "Buy",
+          "kind": "number",
+          "width": 104,
+          "means": "What no stock and no open delivery covers",
+          "hidden": false,
+          "under": {"says": "{} taken off", "means": "It stands in an order and in a reservation, and somebody showed that it is one need. It counts once, and is not to be bought twice."},
+        },
         {"id": "uom", "head": "Unit", "kind": "text", "width": 64, "means": "", "hidden": false},
         {"id": "target", "head": "Arrive by", "kind": "date", "width": 124, "means": "The last day that is in time for the first Start", "hidden": false},
         {"id": "first", "head": "First start", "kind": "date", "width": 104, "means": "The first Start that is affected", "hidden": false},
@@ -2729,14 +2737,14 @@ export const answers = {
       "groups": [
         {"id": "supplier", "label": "By supplier", "turn": ["Juniper Pallets", "Dune Wire Works", "Norrvik Steel", "Hexley Gauges", "Supplier not named"]},
         {"id": "origin", "label": "By local or import", "turn": ["Local", "Import", "Unknown"]},
-        {"id": "category", "label": "By category", "turn": ["Raw Material / Wire", "No category"]},
+        {"id": "category", "label": "By category", "turn": ["Raw Material / Wire"]},
       ],
       "asks": [{"group": "", "sec": ""}, {"group": "TX", "sec": ""}, {"group": "TX", "sec": "TEST-01"}, {"group": "TX", "sec": "TEST-02"}],
       "rows": [
         {
           "key": "late:15",
           "opens": "supplier:Juniper Pallets",
-          "cells": ["Juniper Pallets", "Unknown", "Country not named", "PO-06", "IN/10", 15, "IDLE", "Test wire", 3, 0, "KG", "2026-11-01", 30, "No category"],
+          "cells": ["Juniper Pallets", "Unknown", "Country not named", "PO-06", "IN/10", 15, "IDLE", "Test wire", 3, 0, "KG", "2026-11-01", 30, "Raw Material / Wire"],
           "asks": [],
         },
         {
@@ -2788,7 +2796,7 @@ export const answers = {
       "opens": "order",
       "columns": [
         {"id": "ref", "head": "Order", "kind": "text", "width": 124, "means": "", "hidden": false},
-        {"id": "state", "head": "State", "kind": "text", "width": 144, "means": "", "hidden": false},
+        {"id": "state", "head": "State", "kind": "text", "width": 144, "means": "", "hidden": false, "under": {"says": "{}", "means": "Why nothing has to be there for the order."}},
         {"id": "product", "head": "Product", "kind": "text", "width": 180, "means": "", "hidden": false},
         {"id": "soLine", "head": "Sales line", "kind": "text", "width": 92, "means": "", "hidden": false},
         {"id": "sec", "head": "SEC item", "kind": "text", "width": 90, "means": "", "hidden": false},
@@ -2910,12 +2918,14 @@ export const answers = {
           "opens": "P/MO/00007",
           "cells": ["P/MO/00007", "No material lines", "[FG-X] Test assembly", "S-7", "TEST-01", "TX", "2026-12-20", "", "", 0, "", 0, 10],
           "asks": [],
+          "under": {"state": "No raw material and no consumable"},
         },
         {
           "key": 11,
           "opens": "P/MO/00008",
           "cells": ["P/MO/00008", "No material lines", "[FG-X] Test assembly", "S-8", "TEST-01", "TX", "2026-12-20", "", "", 0, "", 0, 11],
           "asks": [],
+          "under": {"state": "Asks for 0 of its material"},
         },
         {
           "key": 13,

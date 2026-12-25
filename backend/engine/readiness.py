@@ -158,8 +158,7 @@ def _order(
     # R021: a part of which nobody knows what it needs, or when
     empty = [why for why in ("no_components", "no_start") if why in beneath]
     if not asked and not lost and not empty:
-        twice = any(c.off > 0 for m in family for c in m.components)  # R046: all it asks for stands in another order
-        return OrderResult(o, Status.NONE, needs, reasons=["written_twice"] if twice else [], left_out=left_out)
+        return OrderResult(o, Status.NONE, needs, reasons=_written_twice(family), left_out=left_out)
     status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)
     reasons = sorted({n.reason for n in asked if n.status not in (Status.READY, Status.COVERED)})
     if any(n.overdue for n in asked) and "date_unconfirmed" not in reasons:
@@ -182,6 +181,18 @@ def _order(
         past_from_stock = o.start < cutoff and not any(n.dated for n in asked)
         r.late_days = None if past_from_stock else max(0, (r.ready - o.start).days)
     return r
+
+
+def _written_twice(family: list[Order]) -> list[str]:
+    """Of an order for which nothing has to be there: what taking off has to do with it (R046). `written_twice`: all it
+    asks for was taken off. `twice_left_out`: some of its materials were, and what is left is excluded. Nothing where
+    every one of them is excluded: that alone is why, whatever was taken off besides (R043)."""
+    asks = [c for m in family for c in m.components if c.excluded or c.off > 0]
+    if not any(c.off > 0 for c in asks):
+        return []
+    if all(c.off == c.qty for c in asks):
+        return ["written_twice"]
+    return [] if all(c.excluded for c in asks) else ["twice_left_out"]
 
 
 def _identify(inputs: Inputs, results: list[OrderResult]) -> None:

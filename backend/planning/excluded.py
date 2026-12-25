@@ -23,7 +23,7 @@ from .orders import UNREAD, cause
 from .search import typed, wanted
 from .steps import in_period
 from .store import Line, lines
-from .web import LIST_MOST, UNREADABLE, Stop, active, body, call, note, readable, whole, with_steps
+from .web import LIST_MOST, OTHER_PLAN, UNREADABLE, Stop, active, body, call, note, readable, whole, with_steps
 
 type Key = tuple[str, str]  # a whole code with its unit
 
@@ -196,10 +196,17 @@ def count_again(user: User, codes: Collection[Key], version: int) -> None:
 
 
 def _for_change(version: int) -> Site:
-    """Held until the change is written: nobody else changes the list, and no plan is written by the one before."""
-    site = Site.objects.select_for_update(of=("self",)).select_related("active").get(pk=1)
+    """Held until the change is written: nobody else changes the list, and no plan is written by the one before.
+
+    The plan is read after the lock is there. Asked for together with it, PostgreSQL gives the new row of `Site` beside
+    the plans of before the wait, and so none at all where one was published meanwhile. What a person chose is of the
+    plan before then, so they are told and nothing is done."""
+    before = Site.objects.values_list("active_id", flat=True).get(pk=1)
+    site = Site.objects.select_for_update().get(pk=1)
     if site.exclusions != version:
         raise _other(site)
+    if site.active_id != before:
+        raise Stop(409, "stale", OTHER_PLAN)
     return site
 
 

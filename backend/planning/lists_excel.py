@@ -61,6 +61,7 @@ WHY = {
     "zero": "Asks for 0 of its material",
     "left_out": "All its materials are excluded",
     "written_twice": "Written twice with another order",
+    "twice_left_out": "Written twice, and the rest excluded",
     "uncovered": "Not covered",
     "date_unconfirmed": UNCONFIRMED,
 }

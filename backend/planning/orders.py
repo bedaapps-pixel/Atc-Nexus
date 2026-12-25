@@ -110,8 +110,8 @@ def _why(o: Order, held: Sequence[Mapping[str, Any]], zero: Collection[int]) -> 
     """Why there is no day on which it can start: what holds it first, a fault in the files by its name. Empty where
     there is a day."""
     if o.status == Status.NONE:
-        if "written_twice" in o.reasons:
-            return "written_twice"
+        if twice := next((x for x in ("written_twice", "twice_left_out") if x in o.reasons), ""):
+            return twice
         return "left_out" if o.left_out else "zero" if o.n in zero else "no_material"
     if o.status not in (Status.DATA, Status.SHORT):
         return ""

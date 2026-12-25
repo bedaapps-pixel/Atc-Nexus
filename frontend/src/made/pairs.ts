@@ -125,6 +125,7 @@ export const pairAnswers = {
           ],
         },
         "off": [],
+        "still": [],
         "before": null,
       },
       {
@@ -149,6 +150,7 @@ export const pairAnswers = {
           "order": [{"code": "RM-03", "uom": "KG", "name": "Test wire", "keep": 8, "reduce": 7, "keeps": 3, "has": 3, "most": 3}],
         },
         "off": [],
+        "still": [],
         "before": null,
       },
       {
@@ -170,6 +172,7 @@ export const pairAnswers = {
         "starts": {"order": "2026-12-23", "reservation": "2026-12-24"},
         "reduces": {"reservation": [], "order": []},
         "off": [],
+        "still": [],
         "before": null,
       },
     ],
@@ -1035,6 +1038,7 @@ export const pairAnswers = {
             ],
           },
           "off": [],
+          "still": [],
           "before": null,
         },
       },
@@ -1159,6 +1163,7 @@ export const pairAnswers = {
           {"qty": 6, "order": "P/PCON/00002", "keep": "P/MO/00001", "proof": "Both are written on the sales order, read by Sam", "by": "Pat", "at": "2026-12-03T07:05:00Z", "code": "RM-01", "uom": "KG", "name": "Test wire"},
           {"qty": 5, "order": "P/PCON/00002", "keep": "P/MO/00001", "proof": "Both are written on the sales order, read by Sam", "by": "Pat", "at": "2026-12-03T07:05:00Z", "code": "RM-02", "uom": "KG", "name": "Test wire"},
         ],
+        "still": [],
         "before": null,
       },
       {
@@ -1183,6 +1188,7 @@ export const pairAnswers = {
           "order": [{"code": "RM-03", "uom": "KG", "name": "Test wire", "keep": 8, "reduce": 7, "keeps": 3, "has": 3, "most": 3}],
         },
         "off": [],
+        "still": [],
         "before": null,
       },
       {
@@ -1204,6 +1210,7 @@ export const pairAnswers = {
         "starts": {"order": "2026-12-23", "reservation": "2026-12-24"},
         "reduces": {"reservation": [], "order": []},
         "off": [],
+        "still": [],
         "before": null,
       },
     ],
@@ -1327,6 +1334,7 @@ export const pairAnswers = {
           {"qty": 6, "order": "P/PCON/00002", "keep": "P/MO/00001", "proof": "Both are written on the sales order, read by Sam", "by": "Pat", "at": "2026-12-03T07:05:00Z", "code": "RM-01", "uom": "KG", "name": "Test wire"},
           {"qty": 5, "order": "P/PCON/00002", "keep": "P/MO/00001", "proof": "Both are written on the sales order, read by Sam", "by": "Pat", "at": "2026-12-03T07:05:00Z", "code": "RM-02", "uom": "KG", "name": "Test wire"},
         ],
+        "still": [],
         "before": null,
       },
       {
@@ -1351,6 +1359,7 @@ export const pairAnswers = {
           "order": [{"code": "RM-03", "uom": "KG", "name": "Test wire", "keep": 8, "reduce": 7, "keeps": 3, "has": 3, "most": 3}],
         },
         "off": [],
+        "still": [],
         "before": null,
       },
       {
@@ -1372,6 +1381,7 @@ export const pairAnswers = {
         "starts": {"order": "2026-12-23", "reservation": "2026-12-24"},
         "reduces": {"reservation": [], "order": []},
         "off": [],
+        "still": [],
         "before": null,
       },
     ],
@@ -2248,11 +2258,16 @@ export const pairAnswers = {
           ],
         },
         "off": [],
+        "still": [],
         "before": {
-          "at": "2026-12-03T07:05:00+00:00",
-          "by": "Pat",
-          "off": [{"qty": 6, "keep": 2, "reduce": 4}, {"qty": 5, "keep": 3, "reduce": 5}],
+          "off": [
+            {"code": "RM-01", "uom": "KG", "name": "Test wire", "qty": 6, "order": "P/PCON/00002", "keep": "P/MO/00001"},
+            {"code": "RM-02", "uom": "KG", "name": "Test wire", "qty": 5, "order": "P/PCON/00002", "keep": "P/MO/00001"},
+          ],
+          "put": {"side": "reservation", "off": [{"keep": 2, "reduce": 4, "qty": 6}, {"keep": 3, "reduce": 5, "qty": 5}]},
           "proof": "Both are written on the sales order, read by Sam",
+          "by": "Pat",
+          "at": "2026-12-03T07:05:00+00:00",
         },
       },
       {
@@ -2277,6 +2292,7 @@ export const pairAnswers = {
           "order": [{"code": "RM-03", "uom": "KG", "name": "Test wire", "keep": 8, "reduce": 7, "keeps": 3, "has": 3, "most": 3}],
         },
         "off": [],
+        "still": [],
         "before": null,
       },
       {
@@ -2298,6 +2314,7 @@ export const pairAnswers = {
         "starts": {"order": "2026-12-23", "reservation": "2026-12-24"},
         "reduces": {"reservation": [], "order": []},
         "off": [],
+        "still": [],
         "before": null,
       },
     ],

@@ -123,7 +123,7 @@ def with_whom(batch: Batch) -> dict[int, list[str]]:
 def settle(batch: Batch) -> None:
     """The figures hold every change by now. The caller holds `Site` and writes the figures in the same transaction."""
     Deduction.objects.filter(batch=batch).exclude(pair__decision=OFF).delete()
-    Pair.objects.filter(batch=batch, work=DUE).update(work="")
+    Pair.objects.filter(batch=batch, work=DUE).update(work="", again=None)  # what was decided here takes its place
 
 
 def take_back(batch_id: int) -> list[Pair]:
@@ -215,11 +215,11 @@ def carry_on(before: Batch | None, after: Batch) -> None:
         rows = _same_rows(x, y, old, new)
         if rows is None:
             continue
-        again = p.again
+        again = p.again if p.decision == LOOK else None
         if p.decision == OFF:
             first = off[p.pk][0]
             again = {
-                "off": [{"keep": d.keep_n, "reduce": d.reduce_n, "qty": float(d.qty)} for d in off[p.pk]],
+                "off": [{"keep": d.keep_n, "reduce": d.reduce_n, "qty": str(d.qty)} for d in off[p.pk]],
                 "proof": first.proof,
                 "by": first.by.shown,
                 "at": first.at.isoformat(),

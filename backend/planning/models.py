@@ -344,6 +344,7 @@ class Receipt(Row):
     qty = quantity(null=True)
     left = quantity()
     excluded = models.BooleanField(default=False, db_default=False)  # its material is: nobody is asked about it
+    category = models.TextField(blank=True, default="", db_default="")  # as its file says it; empty: nobody knows it
 
     class Meta:
         indexes = [models.Index(fields=["batch", "material_n"])]  # noqa: RUF012

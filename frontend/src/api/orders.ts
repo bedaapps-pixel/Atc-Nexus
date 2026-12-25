@@ -47,7 +47,7 @@ export type Reason = "waits" | "started" | "postponed" | "not_needed" | "other" 
 /** What is wrong in the files, about an order or about a material. */
 export type Fault = "no_start" | "no_components" | "line_unread" | "incoming_differs" | "no_stock" | "unit" | "stock_value" | "same_rank" | "no_rank";
 /** Why an order has no day, or asks for nothing. */
-export type Why = Fault | "uncovered" | "date_unconfirmed" | "no_material" | "zero" | "left_out" | "written_twice";
+export type Why = Fault | "uncovered" | "date_unconfirmed" | "no_material" | "zero" | "left_out" | "written_twice" | "twice_left_out";
 /** What is to be put right. In place of `line_unread` it is what the component lacks first; `start`: a part starts after its order. */
 export type Cause = Exclude<Fault, "line_unread"> | "start" | "no_category" | "no_code" | "no_quantity" | "no_unit";
 

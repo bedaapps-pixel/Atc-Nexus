@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from decimal import Decimal
 from functools import cached_property
 from typing import Any, Literal
 
@@ -16,9 +17,9 @@ from engine.model import Status
 from engine.rules import months_from
 
 from .buying import Do, actions, calls
-from .excel import UNCONFIRMED, UNKNOWN, Column, chosen, known, words_of
+from .excel import TWICE, UNCONFIRMED, UNKNOWN, Column, chosen, known, words_of
 from .lists_excel import NO_GROUP, NO_SEC, ORIGIN, SOON, STATE, UNITS, UNKNOWN_IS, WHY, asked, target_of, written
-from .models import Batch
+from .models import Batch, Receipt
 from .orders import order_rows
 from .steps import answers
 from .store import Line, lines, number, shortages
@@ -44,7 +45,9 @@ class Source:
         found = answers(self.batch, self.months)
         rows = actions(self.batch, self.months, found, calls(self.batch, found))
         of = {x.n: x for x in lines(self.batch.pk, self.months)}
-        return [x | {"line": of.get(x["n"])} for x in rows]
+        lots = Receipt.objects.filter(batch=self.batch, n__in={x["row"] for x in rows if x["row"]})
+        says = dict(lots.values_list("n", "category"))
+        return [x | {"line": of.get(x["n"]), "says": says.get(x["row"], "")} for x in rows]
 
     def under(self, action: Do) -> list[dict[str, Any]]:
         return [x for x in self._actions if x["action"] == action]
@@ -55,6 +58,19 @@ class Source:
         there is, and by the `n` of a material its places in that list."""
         said = shortages(self.batch.pk, self.months)
         return said["asks"], {x["n"]: x["asks"] for x in said["rows"]}
+
+
+@dataclass(frozen=True, slots=True)
+class Under:
+    """What a cell says besides, in small letters under it: on the page it needs no width of its own. In the file it is
+    a column beside that one, with what it `means` in the notes. Both only where a row has it. `of`: None where there
+    is nothing to say. `says`: the words around it on the page."""
+
+    head: str
+    of: Callable[[Row], str | Decimal | None]
+    means: str
+    says: str = "{}"
+    sheet: int = 13
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +86,7 @@ class Col:
     sheet: int = 13  # in the file
     means: str = ""
     hidden: bool = False  # until somebody chooses it: the others then stand side by side on a screen of 1440
+    under: Under | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +128,7 @@ class Report:
 
 # ------------------------------------------------------------------ the columns that several have
 
-NO_CATEGORY, NO_COUNTRY = "No category", "Country not named"
+NO_CATEGORY, NO_COUNTRY = "Not known", "Country not named"
 
 
 def _of(name: str) -> Callable[[Row], Any]:
@@ -119,14 +136,28 @@ def _of(name: str) -> Callable[[Row], Any]:
 
 
 def _category(x: Row) -> str:
-    """The files say it of what an open order asks for. A late delivery can be of something else."""
+    """As every page has it of what an open order asks for. Of a delivery that no order asks for, as its own file."""
     line: Line | None = x["line"]
-    return (line and line.category) or NO_CATEGORY
+    return (line and line.category) or x["says"] or NO_CATEGORY
 
 
 def _last(none: str) -> Callable[[str], Any]:
     """By the alphabet, and those without one after the others."""
     return lambda said: (said == none, said.casefold())
+
+
+def _taken_off(x: Row) -> Decimal | None:
+    """As Procurement marks it: these orders would need so much more by the files (R046)."""
+    return x["line"].off or None
+
+
+def _no_lines(x: Row) -> str | None:
+    """Why an order has no material lines, as MO Readiness says it. What holds any other has columns of its own."""
+    if x["status"] != Status.NONE:
+        return None
+    if x["why"] == "written_twice" and x.get("twiceWith"):
+        return f"Written twice with {', '.join(x['twiceWith'])}"
+    return WHY[x["why"]]
 
 
 CATEGORY = Col("category", "Category", _category, width=160, sheet=26)
@@ -158,7 +189,9 @@ BUY = Report(
     columns=(
         CODE,
         NAME,
-        Col("qty", "Buy", _of("qty"), "number", 104, means="What no stock and no open delivery covers"),
+        Col("qty", "Buy", _of("qty"), "number", 104, means="What no stock and no open delivery covers",
+            under=Under(TWICE, _taken_off, "It stands in an order and in a reservation, and somebody showed that it is "
+                        "one need. It counts once, and is not to be bought twice.", "{} taken off")),
         UNIT,
         Col("target", "Arrive by", target_of, "date", 124, 18, "The last day that is in time for the first Start"),
         Col("first", "First start", _of("first"), "date", 104, means="The first Start that is affected"),
@@ -256,7 +289,8 @@ READINESS = Report(
     target=_of("ref"),
     columns=(
         Col("ref", "Order", _of("ref"), width=124, sheet=18),
-        Col("state", "State", lambda x: STATE[x["status"]], width=144, sheet=22),
+        Col("state", "State", lambda x: STATE[x["status"]], width=144, sheet=22,
+            under=Under("Why No Material Lines", _no_lines, "Why nothing has to be there for the order.", sheet=32)),
         Col("product", "Product", _of("product"), width=180, sheet=44),
         Col("soLine", "Sales line", _of("soLine"), width=92, sheet=16),
         Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=90, sheet=18),
@@ -338,6 +372,7 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
         "opens": r.opens,
         "columns": [
             {"id": c.id, "head": c.head, "kind": c.kind, "width": c.width, "means": c.means, "hidden": c.hidden}
+            | ({"under": {"says": c.under.says, "means": c.under.means}} if c.under else {})
             for c in r.columns
         ],
         "filters": [{"id": f.id, "label": f.label, "all": f.all, "asks": f.asks} for f in r.filters],
@@ -350,9 +385,15 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
                 "cells": [_cell(c.of(x)) for c in r.columns],
                 "asks": asks.get(x["n"], []) if asks else [],
             }
+            | ({"under": under} if (under := _under(r, x)) else {})
             for x in rows
         ],
     }
+
+
+def _under(r: Report, x: Row) -> dict[str, str | float | None]:
+    """By the column, what stands in small letters under it."""
+    return {c.id: _cell(value) for c in r.columns if c.under and (value := c.under.of(x)) is not None}
 
 
 def _named(name: str) -> Report:
@@ -402,6 +443,11 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
         told = [("Grouped by", f"{by.head}. The rows of a group stand together; how many each has:"), *count, *told]
     else:
         told = [("Grouped by", "Nothing"), *told]
-    cells = [(Column(c.head, c.sheet), c.of) for c in shown]
+    cells = []
+    for c in shown:
+        cells.append((Column(c.head, c.sheet), c.of))
+        if c.under and any(c.under.of(x) is not None for x in rows):
+            cells.append((Column(c.under.head, c.under.sheet), c.under.of))
+            told.append((f"Column “{c.under.head}”", c.under.means))
     said = words_of(data) or "All rows"
     return written(request, site, months, r.name, f"report-{r.id}", said, cells, rows, told)
