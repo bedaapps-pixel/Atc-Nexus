@@ -44,7 +44,7 @@ def three():
     return out
 
 
-def test_t140_every_plan_beside_the_others_and_the_one_in_use_last(c):
+def test_t142_every_plan_beside_the_others_and_the_one_in_use_last(c):
     three()
     said = asked(c, "shortages/plans", months=1)
     assert {r["code"]: r["shortage"] for r in said["rows"]} == {
@@ -60,7 +60,7 @@ def test_t140_every_plan_beside_the_others_and_the_one_in_use_last(c):
     assert asked(c, "shortages/plans", months=5)["rows"][0]["shortage"] == [108, 106, 102]
 
 
-def test_t140_one_material_in_each_of_them(c):
+def test_t142_one_material_in_each_of_them(c):
     three()
     said = asked(c, "shortages/plans/material", months=1, code="RM-04", uom="KG")
     assert said["plans"] == [{"opening": 0, "demand": 1, "incoming": 0, "shortage": 1, "orders": 1}] * 2 + [None]
@@ -70,7 +70,7 @@ def test_t140_one_material_in_each_of_them(c):
         assert (r.status_code, r.json()["code"]) == (404, "unknown")
 
 
-def test_t140_a_plan_that_was_taken_back_is_none_of_them(c):
+def test_t142_a_plan_that_was_taken_back_is_none_of_them(c):
     first, middle, last = three()
     Site.objects.update(active=middle)
     assert [p["cutoff"][-2:] for p in asked(c, "shortages/plans")["plans"]] == ["16", "17"]
@@ -82,7 +82,7 @@ def test_t140_a_plan_that_was_taken_back_is_none_of_them(c):
     assert [p["cutoff"] for p in asked(c, "shortages/plans")["plans"]] == [p["cutoff"] for p in board]
 
 
-def test_t140_an_excluded_material_is_in_none_and_the_orders_wait_for_the_judgement(c):
+def test_t142_an_excluded_material_is_in_none_and_the_orders_wait_for_the_judgement(c):
     three()
     Excluded.objects.create(code="RM-01", uom="KG", why="x", by=User.objects.first(), version=1)
     Site.objects.update(exclusions=1)
@@ -94,7 +94,7 @@ def test_t140_an_excluded_material_is_in_none_and_the_orders_wait_for_the_judgem
     assert asked(c, "shortages/plans", months=1)["plans"][0]["orders"]["all"] == 4
 
 
-def test_t140_a_material_with_a_fault_is_not_known_and_not_zero(c):
+def test_t142_a_material_with_a_fault_is_not_known_and_not_zero(c):
     use([order("MO/1", day(20), 8), order("MO/2", day(20, 4, 2027), line(5, "RM-02"))], [])
     said = asked(c, "shortages/plans", months=1)
     # Nobody asks for RM-02 in these months: that is no open question.
@@ -105,7 +105,7 @@ def test_t140_a_material_with_a_fault_is_not_known_and_not_zero(c):
     assert one["shortage"] is None and one["opening"] is None and one["demand"] == 8
 
 
-def test_t140_the_same_as_shortage_analysis_on_many_made_up_plans():
+def test_t142_the_same_as_shortage_analysis_on_many_made_up_plans():
     """The database adds up here, and `store.lines` there."""
     person()
     kinds = set()
@@ -131,7 +131,7 @@ def test_t140_the_same_as_shortage_analysis_on_many_made_up_plans():
     assert kinds == {"not known", "short", "enough", "blind", "unasked"}
 
 
-def test_t140_the_file_has_a_column_for_each_plan_and_the_rows_of_the_screen(c):
+def test_t142_the_file_has_a_column_for_each_plan_and_the_rows_of_the_screen(c):
     three()
     keys = [["RM-03", "KG"], ["RM-01", "KG"]]
     f = File(c, "shortages/plans", months=1, rows=keys, shown="New")
@@ -147,7 +147,7 @@ def test_t140_the_file_has_a_column_for_each_plan_and_the_rows_of_the_screen(c):
         assert r.status_code == 400, rows
 
 
-def test_t140_two_plans_of_one_day_are_told_apart(c):
+def test_t142_two_plans_of_one_day_are_told_apart(c):
     for i in range(2):
         before = Site.objects.get().active_id
         publish(use([order("MO/1", day(20), 8)], [stock(i)], cutoff=day(16)), i, before)
@@ -155,13 +155,13 @@ def test_t140_two_plans_of_one_day_are_told_apart(c):
     assert all(h.startswith("Shortage, 16 Dec 2026, published ") for h in f.heads[4:6])
 
 
-def test_t140_not_known_is_a_word_in_the_file(c):
+def test_t142_not_known_is_a_word_in_the_file(c):
     use([order("MO/1", day(20), 8)], [])
     f = File(c, "shortages/plans", rows=[["RM-01", "KG"]])
     assert list(f.rows[0].values())[4] == "unknown"
 
 
-def test_t140_without_a_shortage_and_with_the_plan_of_before(c):
+def test_t142_without_a_shortage_and_with_the_plan_of_before(c):
     use([order("MO/1", day(20), 8)], [stock(8)], [receipt(1, day(18))])
     said = asked(c, "shortages/plans")
     assert said["rows"] == [] and len(said["plans"]) == 1
@@ -170,14 +170,14 @@ def test_t140_without_a_shortage_and_with_the_plan_of_before(c):
     assert c.get("/api/shortages/plans", {"months": 13}).status_code == 400
 
 
-def test_t140_the_database_is_asked_once_for_all_materials(c):
+def test_t142_the_database_is_asked_once_for_all_materials(c):
     three()
     with CaptureQueriesContext(connection) as few:
         asked(c, "shortages/plans", months=1)
     assert sum("jsonb_array_elements" in q["sql"] for q in few.captured_queries) == 1
 
 
-def test_t140_who_may_take_no_files_reads_all_the_same(c):
+def test_t142_who_may_take_no_files_reads_all_the_same(c):
     three()
     reader = person("reader", publish=False)
     reader_id = User.objects.get(username="reader").pk

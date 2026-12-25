@@ -9,14 +9,15 @@ import { materialPlans, plansExcel, plansOf, type Plans, type PlansRow } from ".
 import { Chooser } from "../Chooser";
 import { dims, useAnswer, useList, useLoad, useView } from "../hooks";
 import { Bar, List, monthsOf, Named, Period, To, Top, useExcel, Views, type PageProps } from "../parts";
-import { lasts, MOVES, moveOf, stepsOf, type Move, type Step } from "../plans";
+import { lasts, MOVES, moveOf, stepsOf, thanBefore, type Move, type Step } from "../plans";
+import { clock } from "../moment";
 import { Plot } from "../Plot";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
 import { MATERIALS, NO_FILTERS } from "../words";
 import { EMPTY, HEADS, LASTS, MOVE, NOTE, PANEL, STRIP, TABS } from "../words/plans";
-import { PlanSteps, StepsKey } from "./PlanSteps";
+import { PlanSteps, StepsKey, Than } from "./PlanSteps";
 import { ShortagesOf } from "./ShortagesOf";
 
 /** Long enough to read the figure of one plan before the next one comes. */
@@ -159,8 +160,7 @@ function Strip({ data: { plans }, steps, at: there, onAt, small }: StripProps) {
     setPlays(!plays);
   };
   const now = plans[at]!;
-  const before = plans[at - 1];
-  const more = before ? now.short - before.short : 0;
+  const than = thanBefore(plans, at);
   const [first, end] = [plans[0]!.short, plans[last]!.short];
   const n = format.number;
   return (
@@ -168,7 +168,7 @@ function Strip({ data: { plans }, steps, at: there, onAt, small }: StripProps) {
       <div className="nx-strip-says">
         <p className="hd-note">{STRIP.of(format.date(now.cutoff))}{at === last && `, ${STRIP.inUse}`}</p>
         <h2 id={id} aria-live={plays ? "off" : "polite"}><strong>{n(now.short)}</strong> {STRIP.short(now.short === 1)}</h2>
-        <p data-tone={more > 0 ? "danger" : more < 0 ? "success" : undefined}>{!before ? STRIP.oldest : more ? STRIP.than(n(Math.abs(more)), more > 0, format.date(before.cutoff)) : STRIP.same(format.date(before.cutoff))}</p>
+        <Than of={than} />
         <p className="hd-note">{[now.orders && STRIP.orders(n(now.orders.short), n(now.orders.all)), now.unknown > 0 && STRIP.unknown(n(now.unknown), now.unknown === 1)].filter(Boolean).map((x) => `${x}.`).join(" ")}</p>
       </div>
       <div className="nx-strip-plans">
@@ -238,7 +238,7 @@ function OverPlans({ of, data, months, at, onAt, onStop, onClose }: PanelProps) 
   const loaded = useLoad(`${data.revision} ${months} ${keyOf(of)}`, () => materialPlans(data.revision, months, of), onStop);
   const { data: found, error, busy, again } = loaded;
   // A day that two plans have is told apart, since each name of the chart is there once.
-  const days = data.plans.map((p, i) => (data.plans.findIndex((x) => x.cutoff === p.cutoff) === i ? format.dateShort(p.cutoff) : `${format.dateShort(p.cutoff)} ${format.time(p.publishedAt)}`));
+  const days = data.plans.map((p, i) => (data.plans.findIndex((x) => x.cutoff === p.cutoff) === i ? format.dateShort(p.cutoff) : `${format.dateShort(p.cutoff)}, ${clock.format(new Date(p.publishedAt))}`));
   return (
     <SidePanel title={of.code} sub={of.name} onClose={onClose} panelKey={keyOf(of)}>
       <Plot title={PANEL.chart} labels={days} unit={of.uom} series={[{ name: HEADS.shortage, values: of.shortage, as: "bar", look: "less" }]} sees={at} onOpen={onAt} />

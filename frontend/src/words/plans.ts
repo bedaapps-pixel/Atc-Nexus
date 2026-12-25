@@ -18,8 +18,10 @@ export const STRIP = {
   short: (one: boolean) => (one ? "material is short" : "materials are short"),
   of: (day: string) => `Files of ${day}`,
   inUse: "the plan in use",
-  than: (n: string, more: boolean, day: string) => `${n} ${more ? "more" : "fewer"} than on ${day}`,
-  same: (day: string) => `as many as on ${day}`,
+  than: (n: string, more: boolean, when: string) => `${n} ${more ? "more" : "fewer"} than ${when}`,
+  same: (when: string) => `as many as ${when}`,
+  /** Of two plans with files of one day the day alone would not say which. */
+  before: (day: string, twice: boolean) => (twice ? "in the plan before" : `on ${day}`),
   oldest: "the oldest plan that is kept",
   /** From the first plan to the one in use. */
   trend: { better: (from: string, to: string, n: number) => `Better: from ${from} to ${to} over ${n} plans`, worse: (from: string, to: string, n: number) => `Worse: from ${from} to ${to} over ${n} plans`, same: (from: string, n: number) => `No better and no worse: ${from} over ${n} plans` },

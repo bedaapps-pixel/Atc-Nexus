@@ -2,7 +2,7 @@ import { useHadi } from "hadi-ui";
 import { useRef } from "react";
 import type { KeptPlan } from "../api/plans";
 import { useRoom } from "../hooks";
-import type { Step } from "../plans";
+import type { Step, thanBefore } from "../plans";
 import { STRIP } from "../words/plans";
 
 interface Props {
@@ -71,3 +71,11 @@ export const StepsKey = () => (
     <li data-part="ready"><i aria-hidden />{STRIP.key.solved}</li>
   </ul>
 );
+/** Against the plan before, in words. */
+export function Than({ of }: { of: ReturnType<typeof thanBefore> }) {
+  const { format } = useHadi();
+  if (!of) return <p>{STRIP.oldest}</p>;
+  const { more, day, twice } = of;
+  const when = STRIP.before(format.date(day), twice);
+  return <p data-tone={more > 0 ? "danger" : more < 0 ? "success" : undefined}>{more ? STRIP.than(format.number(Math.abs(more)), more > 0, when) : STRIP.same(when)}</p>;
+}

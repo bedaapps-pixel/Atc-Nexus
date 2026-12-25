@@ -11,7 +11,7 @@ import { useLoad, useRoom, useView } from "../hooks";
 import { look } from "../look";
 import { Mark } from "../Mark";
 import { monthsOf, type PageProps } from "../parts";
-import { moveOf, stepsOf } from "../plans";
+import { moveOf, stepsOf, thanBefore } from "../plans";
 import { ticksOf } from "../Plot";
 import { fillScreen, keepHere, keptHere } from "../screen";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
@@ -22,7 +22,7 @@ import { BAND, OF_MATERIALS, OF_SHORT, PART, WEEKS, WHOLE_PLANT } from "../words
 import { MOVE, STRIP } from "../words/plans";
 import { PAGES, SAYS, SCREEN, type PageId } from "../words/screen";
 import { named } from "./periods";
-import { PlanSteps, StepsKey } from "./PlanSteps";
+import { PlanSteps, StepsKey, Than } from "./PlanSteps";
 
 const EVERY = [10, 20, 30, 60];
 /** What the person chose for this screen. It stays in this browser, so a television begins as it was left. */
@@ -466,17 +466,21 @@ function Groups({ of }: { of: Overview }) {
     const parts: Record<Part, number> = { ready: at("ready"), covered: at("covered"), late: at("late"), confirm: waits, short: at("short"), fix: at("data") - waits, none: at("none") };
     return { name, all: mine.reduce((n, x) => n + x.orders, 0), parts };
   });
+  const bars = useRef<HTMLSpanElement>(null);
+  const { w } = useRoom(bars, { w: 990, h: 64 }, groups.length);
   if (!groups.length) return <None>{SAYS.noOrders}</None>;
   const here = groups.toSorted((a, b) => b.all - a.all).slice(0, ROWS);
   const most = here[0]!.all;
   const there = PARTS.filter((p) => here.some((g) => g.parts[p]));
+  /** A figure of 28 points, where its part of the bar has the room for it. */
+  const fits = (n: number) => (n / most) * w > format.number(n).length * 17 + 12;
   return (
     <div className="nx-wall-groups">
       <ul>
-        {here.map(({ name, all, parts }) => (
+        {here.map(({ name, all, parts }, i) => (
           <li key={name}>
             <h2>{name || GROUP.none}</h2>
-            <span className="nx-stack" style={{ inlineSize: `${(100 * all) / most}%` }} role="img" aria-label={there.map((p) => `${PART[p].label}: ${format.number(parts[p])}`).join(", ")}>{there.map((p) => parts[p] > 0 && <i key={p} data-part={p} style={{ flexGrow: parts[p] }}>{parts[p] / most > 0.035 && format.number(parts[p])}</i>)}</span>
+            <span ref={i ? undefined : bars} className="nx-stack" style={{ inlineSize: `${(100 * all) / most}%` }} role="img" aria-label={there.map((p) => `${PART[p].label}: ${format.number(parts[p])}`).join(", ")}>{there.map((p) => parts[p] > 0 && <i key={p} data-part={p} style={{ flexGrow: parts[p] }}>{fits(parts[p]) && format.number(parts[p])}</i>)}</span>
             <p><b>{format.number(parts.ready)}</b> of {format.number(all)} ready</p>
           </li>
         ))}
@@ -493,14 +497,13 @@ function Over({ of }: { of: Plans }) {
   const last = plans.length - 1;
   const steps = useMemo(() => stepsOf(of), [of]);
   const fresh = rows.filter((r) => moveOf(r, last) === "new").sort((a, b) => (b.orders[last] ?? 0) - (a.orders[last] ?? 0));
-  const [now, before, first] = [plans[last]!.short, plans[last - 1]?.short ?? 0, plans[0]!.short];
-  const than = now - before;
+  const [now, first] = [plans[last]!.short, plans[0]!.short];
   const n = format.number;
   return (
     <div className="nx-wall-over">
       <section>
         <p className="nx-wall-hero"><strong>{n(now)}</strong> <span>{STRIP.short(now === 1)}</span></p>
-        <p data-tone={than > 0 ? "danger" : than < 0 ? "success" : undefined}>{than ? STRIP.than(n(Math.abs(than)), than > 0, format.date(plans[last - 1]!.cutoff)) : STRIP.same(format.date(plans[last - 1]!.cutoff))}</p>
+        <Than of={thanBefore(plans, last)} />
         <h2 data-part="short"><i aria-hidden />{SAYS.fresh}: {n(fresh.length)}</h2>
         {fresh.length ? <ul>{fresh.slice(0, 4).map((r) => <li key={`${r.code}|${r.uom}`}><b>{r.code}</b><small>{r.name}</small></li>)}</ul> : <p>{SAYS.noFresh}</p>}
         <h2 data-part="ready"><i aria-hidden />{MOVE.solved.label}: {n(steps[last]!.solved)}</h2>

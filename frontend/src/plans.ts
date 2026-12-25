@@ -2,7 +2,7 @@
  * How the shortages moved from one plan to the next (T142, R085). The quantities are those of Shortage Analysis in each
  * plan; here two of them are only held against each other, by code and unit.
  */
-import type { Plans, PlansRow } from "./api/plans";
+import type { KeptPlan, Plans, PlansRow } from "./api/plans";
 
 /** `open`: something is missing, and the plan before did not know how much. `unknown`: this one does not. */
 export type Move = "new" | "worse" | "same" | "better" | "solved" | "open" | "unknown";
@@ -38,4 +38,9 @@ export function stepsOf({ plans, rows }: Pick<Plans, "plans" | "rows">): Step[] 
     const [fresh, solved] = [many("new"), many("solved")];
     return { still: rows.reduce((n, r) => n + Number(!!r.shortage[at]), 0) - fresh, fresh, solved };
   });
+}
+/** How many more materials are short in plan `at` than in the one before, and whether both have files of the same day. Null for the first. */
+export function thanBefore(plans: KeptPlan[], at: number): { more: number; day: string; twice: boolean } | null {
+  const [before, now] = [plans[at - 1], plans[at]!];
+  return before ? { more: now.short - before.short, day: before.cutoff, twice: before.cutoff === now.cutoff } : null;
 }

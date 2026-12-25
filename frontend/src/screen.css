@@ -106,7 +106,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
-  line-height: 0.98;
+  line-height: 1.14; /* room for the comma of a thousand, over the words that come under it */
 }
 .nx-wall [data-tone]:is(p) {
   font-size: 32px;
@@ -183,13 +183,15 @@
 }
 .nx-wall-stand > ul {
   display: grid;
+  grid-template-columns: minmax(250px, auto) minmax(0, 1fr);
   grid-auto-rows: minmax(0, 1fr);
+  column-gap: 40px;
 }
 .nx-wall-stand li {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 40px;
   border-block-start: 2px solid var(--hd-rule);
 }
 .nx-wall-stand li:first-child {
@@ -344,13 +346,15 @@
 }
 .nx-wall-groups > ul:first-child {
   display: grid;
+  grid-template-columns: 420px minmax(0, 1fr) auto;
   grid-auto-rows: minmax(0, 1fr);
+  column-gap: 32px;
 }
 .nx-wall-groups > ul:first-child > li {
   display: grid;
-  grid-template-columns: 420px minmax(0, 1fr) 260px;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 32px;
 }
 .nx-wall-groups h2 {
   display: block;
@@ -387,6 +391,7 @@
 }
 .nx-wall-over > section:first-child {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 14px;
   min-inline-size: 0;
@@ -396,11 +401,12 @@
 }
 .nx-wall-over > section:first-child > ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 .nx-wall-over .nx-wall-hero strong {
   flex: 1 1 100%;
-  font-size: 170px;
+  font-size: 146px;
 }
 .nx-wall-over li b {
   font-size: 30px;
@@ -556,8 +562,10 @@
 .nx-wall[data-narrow] .nx-wall-draw {
   min-block-size: 420px;
 }
+.nx-wall[data-narrow] .nx-wall-stand > ul {
+  grid-template-columns: minmax(130px, auto) minmax(0, 1fr);
+}
 .nx-wall[data-narrow] .nx-wall-stand li {
-  grid-template-columns: 130px minmax(0, 1fr);
   padding-block: 14px;
 }
 .nx-wall[data-narrow] .nx-wall-stand li > strong {
@@ -566,10 +574,16 @@
 .nx-wall[data-narrow] .nx-wall-page > footer button {
   font-size: 0;
 }
+.nx-wall[data-narrow] .nx-wall-groups > ul:first-child {
+  grid-template-columns: minmax(0, 1fr);
+}
 .nx-wall[data-narrow] .nx-wall-groups > ul:first-child > li {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   padding-block: 14px;
+}
+.nx-wall[data-narrow] .nx-wall-groups h2 {
+  white-space: normal;
 }
 .nx-wall[data-narrow] .nx-wall-groups .nx-stack {
   grid-area: 2 / 1 / auto / span 2;

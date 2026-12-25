@@ -24,7 +24,7 @@ for (const { name, of } of SCREENS)
     for (const colorScheme of ["light", "dark"] as const)
       test(`stands whole and can be read, ${colorScheme}`, async ({ page }) => {
         await page.emulateMedia({ colorScheme });
-        for (const at of ["", "&moved=solved", "&plan=2026-12-07T06:05:00Z&moved=better", "&plan=2026-11-19T06:05:00Z", "&open=CW-0315%7CKG", "&q=no+such+thing", "&made=alone", "&made=empty"]) {
+        for (const at of ["", "&moved=solved", "&plan=2026-12-07T06:05:00Z&moved=better", "&plan=2026-11-19T06:05:00Z", "&open=CW-0315%7CKG", "&q=no+such+thing", "&made=long", "&made=alone", "&made=empty"]) {
           await page.goto(`/shortages?view=plans${at}`);
           await there(page);
           if (at.includes("open")) await expect(page.locator("[role=complementary] table, aside table").first()).toBeVisible();

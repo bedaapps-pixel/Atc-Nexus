@@ -18,20 +18,25 @@ const whole = (page: Page, scrolls: boolean) =>
   page.evaluate((scrolls) => {
     const out: string[] = [];
     const wall = document.querySelector(".nx-wall-page")!.getBoundingClientRect();
+    const foot = document.querySelector(".nx-wall-page > footer")!.getBoundingClientRect().top;
     const body = [...document.querySelectorAll<HTMLElement>(".nx-wall-body *")].filter((e) => !e.closest(".hd-sr"));
     for (const e of body) {
       const at = e.getBoundingClientRect();
       if (!at.width) continue;
-      if (at.right > wall.right + 1 || at.left < wall.left - 1 || (!scrolls && at.bottom > wall.bottom + 1)) out.push(`${e.tagName} ${e.textContent!.slice(0, 30)} stands outside`);
+      if (at.right > wall.right + 1 || at.left < wall.left - 1 || (!scrolls && at.bottom > foot + 1)) out.push(`${e.tagName} ${e.textContent!.slice(0, 30)} stands outside`);
       const css = getComputedStyle(e);
       if (!e.closest("svg") && css.display !== "inline" && css.textOverflow !== "ellipsis" && e.scrollWidth > e.clientWidth + 2) out.push(`${e.tagName} ${e.textContent!.slice(0, 30)} is cut`);
     }
-    const leaves = body.flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.nodeValue!.trim()).map((n) => { const r = document.createRange(); r.selectNodeContents(n); return { says: n.nodeValue!, at: r.getBoundingClientRect() }; }));
+    const leaves = body.flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.nodeValue!.trim()).map((n) => { const r = document.createRange(); r.selectNodeContents(n); return { says: n.nodeValue!, at: r.getBoundingClientRect(), of: e }; }));
     leaves.forEach((a, i) => leaves.slice(i + 1).forEach((b) => {
       // A letter fills some two thirds of the height of its line, so only that is held against each other.
       const [air, under] = [0.17 * a.at.height, 0.17 * b.at.height];
       if (Math.min(a.at.right, b.at.right) - Math.max(a.at.left, b.at.left) > 2 && Math.min(a.at.bottom - air, b.at.bottom - under) - Math.max(a.at.top + air, b.at.top + under) > 1) out.push(`“${a.says.slice(0, 30)}” over “${b.says.slice(0, 30)}”`);
     }));
+    for (const drawn of document.querySelectorAll(".nx-wall-draw, .nx-stack")) {
+      const box = drawn.getBoundingClientRect();
+      for (const { says, at, of } of leaves) if (!drawn.contains(of) && Math.min(at.right, box.right, of.closest("small, b, h2")?.getBoundingClientRect().right ?? Infinity) - Math.max(at.left, box.left) > 2 && Math.min(at.bottom, box.bottom) - Math.max(at.top, box.top) > 0.4 * at.height) out.push(`“${says.slice(0, 30)}” over a drawing`);
+    }
     return [...new Set(out)];
   }, scrolls);
 
@@ -45,8 +50,8 @@ for (const { name, of } of WALLS)
   test.describe(name, () => {
     test.use(of);
     for (const theme of ["dark", "light"])
-      for (const at of ["/screen?made=", "/screen?made=&months=12", "/screen?made=&group=Power+transformers"])
-        test(`every page stands whole, ${theme}, ${at.split("made=")[1] || "as it begins"}`, async ({ page }) => {
+      for (const at of ["/screen?made=", "/screen?made=&months=12", "/screen?made=&group=Power+transformers", "/screen?made=long"])
+        test(`every page stands whole, ${theme}, ${at.split("made=")[1]!.replace("&", "") || "as it begins"}`, async ({ page }) => {
           await begin(page, { theme }, at);
           for (const [i, page_] of NAMES.entries()) {
             if (i) await page.keyboard.press("ArrowRight");
