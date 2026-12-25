@@ -2,7 +2,7 @@
 import { ApiError, read, send } from "./call";
 import type { Condition } from "./materials";
 
-export type Conditions = Record<Exclude<Condition, "excluded">, number>;
+export type Conditions = Record<Condition, number>;
 export interface Summary {
   orders: number;
   materials: number;
@@ -75,8 +75,6 @@ export interface Finding {
   ref: string;
   code: string;
   detail: string;
-  /** It is about an excluded material: it stands there, and nobody has to do anything. */
-  excluded: boolean;
 }
 
 /** A browser does not send a file that was saved again after it was chosen, and says no more than that it failed. */

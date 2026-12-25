@@ -4,7 +4,6 @@ becomes of the plans after a change is the work of the worker (`jobs.fill_steps`
 from __future__ import annotations
 
 import re
-from collections import defaultdict
 from collections.abc import Collection, Mapping
 from typing import Any
 
@@ -12,18 +11,19 @@ from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 
-from engine.hands import free_without
+from engine.hands import without
 from engine.rules import DEFAULT_MONTHS
 
 from . import jobs
 from .excel import Column, about, handed, known, workbook
-from .hands import sheet
-from .models import Batch, Excluded, Finding, Idle, Material, Order, Site, User, Wait
-from .orders import UNREAD, cause
+from .hands import named, sheet
+from .models import Batch, Excluded, Finding, Idle, Material, Need, Order, Part, Site, User, Wait
+from .orders import UNREAD, above, cause
 from .search import typed, wanted
-from .steps import in_period
-from .store import Line, lines
+from .steps import judging
+from .store import Line, every_line
 from .web import (
+    JUDGED_SINCE,
     LIST_MOST,
     OTHER_PLAN,
     UNREADABLE,
@@ -34,7 +34,9 @@ from .web import (
     note,
     one_address,
     readable,
+    same_plan,
     speaks_of,
+    stop_waiting,
     whole,
     with_steps,
 )
@@ -52,7 +54,7 @@ _BEGINS = re.compile(r"[^\W_]*[\W_]+|[^\W\d_]+")  # up to the first sign that is
 
 def the_list(site: Site) -> dict[str, Any]:
     """Who excluded what, when and why, and what the plan in use says of each. `orders`: how many it would hold in the
-    first months, empty when that is not known; `n`: its place among the materials that orders ask for."""
+    first months, empty when that is not known."""
     asked, idle = _known(site.active)
     rows = []
     for x in Excluded.objects.select_related("by").order_by("-at", "code", "uom"):
@@ -68,8 +70,7 @@ def the_list(site: Site) -> dict[str, Any]:
                 "by": x.by.shown,
                 "at": x.at,
                 "there": there,
-                "n": line and line.n,
-                "orders": line.would_hold if line else 0,
+                "orders": line.waiting if line else 0,
             }
         )
     return {
@@ -86,7 +87,7 @@ def _known(plan: Batch | None) -> tuple[dict[Key, Line], dict[Key, str]]:
     if plan is None:
         return {}, {}
     idle = Idle.objects.filter(batch=plan).order_by("n").values_list("code", "uom", "name")
-    return {(x.code, x.uom): x for x in lines(plan.pk, DEFAULT_MONTHS)}, {(c, u): name for c, u, name in idle if c}
+    return {(x.code, x.uom): x for x in every_line(plan.pk, DEFAULT_MONTHS)}, {(c, u): name for c, u, name in idle if c}
 
 
 def _names(asked: Mapping[Key, Line]) -> dict[Key, str]:
@@ -124,7 +125,7 @@ def found(plan: Batch, there: Collection[Key], text: str, category: str) -> dict
     asked, idle = _known(plan)
     begins, fits = typed(text), wanted(text)
     rows = [
-        {"code": x.code, "uom": x.uom, "name": x.name, "category": x.category, "orders": x.would_hold}
+        {"code": x.code, "uom": x.uom, "name": x.name, "category": x.category, "orders": x.waiting}
         for x in asked.values()
         if (not category or x.category == category) and fits(x.code, x.name, x.category)
     ]
@@ -144,46 +145,72 @@ def found(plan: Batch, there: Collection[Key], text: str, category: str) -> dict
 # ------------------------------------------------------------------ before it is saved
 
 
-def freed(plan: Batch, chosen: Collection[Key]) -> dict[str, int]:
-    """Of the orders of the first months: how many wait for one of these materials now, and how many of them nothing
-    would hold any more without them. By the same waits as every page (`waits_of`), from the kept rows."""
+def judged(revision: Any) -> Site:
+    """The plan in use, once it is worked out with the list as it is now: only then can be said what a change does."""
+    site = with_steps(revision)
+    if (stands := judging(site.active, site.exclusions)) != "ready" or site.active.due:
+        stop_waiting("never" if stands == "never" else "pending")
+    return site
+
+
+def freed(plan: Batch, chosen: Collection[Key]) -> dict[str, Any]:
+    """What becomes of the orders of the plan without these materials, whenever they start. `held`: how many wait for
+    one of them now. `freed`: how many of those nothing would hold any more. `moved`: every order that would stand in
+    another state, in their turn, with its state now and then; also one that only counts on a delivery of them today.
+    From the kept rows, by the calculation itself (`engine.hands.without`)."""
     codes = {code for code, _ in chosen}
     asked = Material.objects.filter(batch=plan, code__in=codes).values_list("n", "code", "uom")
     materials = {n for n, *key in asked if tuple(key) in chosen}
-    # An unread line is found by its code alone. When that counts in another unit too, it may be of the other one, and
-    # its order is not promised.
-    readable_then = _readable_then(plan, codes - {code for n, code, _ in asked if n not in materials})
-    inside = set(in_period(plan, DEFAULT_MONTHS).exclude(held=0).values_list("n", flat=True))
-    waiting, held = set(), set()
-    waits = Wait.objects.filter(batch=plan).values_list("order_n", "via_n", "key", "material_n")
-    for order, via, key, material in waits:
-        why = cause(key)
-        if material in materials or (why == "line_unread" and via in readable_then):
-            waiting.add(order)
-        elif why != "start":  # a part that starts too late holds its order only while its materials are not certain
-            held.add(order)
-    waiting &= inside
-    free = free_without(sheet(plan), waiting - held, chosen, readable_then)
-    return {"held": len(waiting), "freed": len(free)}
+    readable_then = _readable_then(plan, chosen, codes - {code for n, code, _ in asked if n not in materials})
+    ask = set(Need.objects.filter(batch=plan, material_n__in=materials).values_list("order_n", flat=True))
+    ask = above(ask | readable_then, Part.objects.filter(batch=plan).values_list("parent_n", "child_n"))
+    rows = Order.objects.filter(batch=plan, n__in=ask).values_list("n", "sec", "status")
+    now = {n: (sec, status) for n, sec, status in rows}
+    waits = Wait.objects.filter(batch=plan, order_n__in=now).values_list("order_n", "via_n", "key", "material_n")
+    waiting = {
+        order
+        for order, via, key, material in waits
+        if material in materials or (cause(key) == "line_unread" and via in readable_then)
+    }
+    then = without(sheet(plan), now, chosen, readable_then)
+    secs = {n: sec for n, (sec, _) in now.items()}
+    return {
+        "held": len(waiting),
+        "freed": sum(1 for order, stand in then if order.row in waiting and not stand.waits),
+        "moved": [
+            named(order, secs) | {"start": order.start, "before": before, "after": stand.status}
+            for order, stand in then
+            if stand.status != (before := now[order.row][1])
+        ],
+    }
 
 
-def _readable_then(plan: Batch, codes: Collection[str]) -> set[int]:
-    """The orders of which every line that cannot be read has one of these codes."""
-    lost: dict[str, set[str]] = defaultdict(set)
-    for ref, code in Finding.objects.filter(batch=plan, kind__in=UNREAD, excluded=False).values_list("ref", "code"):
-        lost[ref].add(code)
-    refs = [ref for ref, some in lost.items() if some <= set(codes)]
+def _readable_then(plan: Batch, chosen: Collection[Key], alone: Collection[str]) -> set[int]:
+    """The orders of which every line that cannot be read is of one of these. `alone`: the codes that count in no other
+    unit. They tell it of a plan whose lines were written without their unit, by the version before."""
+    lost: dict[str, bool] = {}
+    for ref, *key in Finding.shown.filter(batch=plan, kind__in=UNREAD).values_list("ref", "code", "uom"):
+        goes = key[0] in alone if key[1] is None else tuple(key) in chosen
+        lost[ref] = lost.get(ref, True) and goes
+    refs = [ref for ref, all_go in lost.items() if all_go]
     return set(Order.objects.filter(batch=plan, ref__in=refs).values_list("n", flat=True))
 
 
 # ------------------------------------------------------------------ changing it
 
 
-def exclude(user: User, codes: Collection[Key], why: str, version: int) -> None:
+def exclude(user: User, codes: Collection[Key], why: str, version: int, revision: Any, written: Any) -> None:
+    """`revision` and `written`: the plan whose orders were named before the press, as it stood then. Nobody is asked
+    to stand for what becomes of another one."""
     with transaction.atomic():
         site = _for_change(version)
         if site.active is None:
             raise Stop(404, "no_plan", "No plan has been published yet.")
+        same_plan(site, revision)
+        if whole(written, "written", 0, 10**9) != site.active.written:
+            raise Stop(409, "stale", JUDGED_SINCE)
+        if site.active.due:  # something written twice is taken off or given back: other orders change with it
+            stop_waiting("pending")
         asked, idle = _known(site.active)
         if gone := [key for key in codes if key not in asked and key not in idle]:
             raise Stop(404, "gone", f"{_said(gone)} not in the plan in use, so nothing was changed.")
@@ -297,7 +324,7 @@ def find(request: HttpRequest) -> dict[str, Any]:
 @call("POST", right="leave_out", reads=True, most=LIST_MOST)
 def look(request: HttpRequest) -> dict[str, Any]:
     codes = _codes(body(request).get("codes"))
-    return freed(with_steps(None).active, set(codes)) | {"months": DEFAULT_MONTHS}
+    return freed(judged(None).active, set(codes))
 
 
 @call("POST", right="leave_out", most=LIST_MOST, act="excluded")
@@ -307,7 +334,7 @@ def add(request: HttpRequest) -> dict[str, Any]:
     speaks_of(request, _target(codes))
     if not isinstance(why, str) or not (why := " ".join(why.split())) or len(why) > WHY_MOST:
         raise Stop(400, "why", f"Say why, in {WHY_MOST} letters at most.")
-    exclude(request.user, codes, why, _version(data))
+    exclude(request.user, codes, why, _version(data), data.get("revision"), data.get("written"))
     return the_list(_site())
 
 

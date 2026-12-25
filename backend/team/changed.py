@@ -7,7 +7,7 @@ It is asked for all tasks at once, since the plan in use is locked meanwhile. Wi
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Collection
 from datetime import datetime
 
@@ -18,13 +18,12 @@ from planning.steps import LATE
 from planning.store import lines
 from planning.web import DEFAULT_MONTHS
 
-from . import notices
+from . import left_out, notices
 from .models import Task, Turn
 
 About = Task.About
 States = dict[str, str]  # by the key of the thing (`says.py`); one that is not in it is not in that plan
 GONE = "gone"
-NAMED_MOST = 3  # things that a notice names; of the others it says how many
 
 
 def _orders(batch: Batch, keys: Collection[str]) -> States:
@@ -37,7 +36,7 @@ def _materials(batch: Batch, keys: Collection[str]) -> States:
     wanted = {*keys}
     out = {
         key: "idle"
-        for c, u in Idle.objects.filter(batch=batch).values_list("code", "uom")
+        for c, u in Idle.shown.filter(batch=batch).values_list("code", "uom")
         if (key := f"{c}|{u}") in wanted
     }
     for x in lines(batch.pk, DEFAULT_MONTHS):
@@ -49,7 +48,7 @@ def _materials(batch: Batch, keys: Collection[str]) -> States:
 
 def _suppliers(batch: Batch, keys: Collection[str]) -> States:
     """Whether something of it is late."""
-    rows, names = Receipt.objects.filter(batch=batch), defaultdict(set)
+    rows, names = Receipt.shown.filter(batch=batch), defaultdict(set)
     for key in keys:
         kind, _, name = key.partition(":")
         names[kind].add(name)
@@ -59,7 +58,7 @@ def _suppliers(batch: Batch, keys: Collection[str]) -> States:
             continue
         of = rows.filter(**{f"{column}__in": names[kind]})
         out |= {f"{kind}:{name}": "on_time" for name in of.values_list(column, flat=True).distinct()}
-        late = of.filter(LATE, excluded=False)
+        late = of.filter(LATE)
         out |= {f"{kind}:{name}": "late" for name in late.values_list(column, flat=True).distinct()}
     return out
 
@@ -70,7 +69,7 @@ def _deliveries(batch: Batch, keys: Collection[str]) -> States:
     for key in keys:
         ref, code, uom = key.rsplit("|", 2)
         which |= Q(ref=ref, code=code, uom=uom)
-    rows = Receipt.objects.filter(which, batch=batch).order_by("-scheduled", "-n")
+    rows = Receipt.shown.filter(which, batch=batch).order_by("-scheduled", "-n")
     return {f"{r.ref}|{r.code}|{r.uom}": "late" if r.overdue else f"day {r.scheduled}" for r in rows}
 
 
@@ -82,7 +81,7 @@ STATES: dict[str, Callable[[Batch, Collection[str]], States]] = {
 def tell(by: User, did: str, before: Batch | None, after: Batch, at: datetime) -> None:
     """`did`: `published` or `used_again`. A report is the same in every plan, so nobody hears of one."""
     turns = Turn.objects.filter(until=None, task__about_kind__in=STATES).exclude(person=by)
-    rows = [*turns.select_related("task", "person").order_by("since", "pk")]
+    rows = [*left_out.shown(turns).select_related("task", "person").order_by("since", "pk")]
     if before is None or not rows:
         return
     asked: dict[str, set[str]] = defaultdict(set)
@@ -97,13 +96,14 @@ def tell(by: User, did: str, before: Batch | None, after: Batch, at: datetime) -
         if (turn.task.about_kind, turn.task.about) in now:
             theirs[turn.person_id].append(turn)
     for some in theirs.values():
-        things = {(t.task.about_kind, t.task.about): t.task.then.get("label") or t.task.about for t in some}
+        labels = {(t.task.about_kind, t.task.about): t.task.then.get("label") or t.task.about for t in some}
+        of_each = Counter((t.task.about_kind, t.task.about) for t in some)
         notices.tell(
             [some[0].person], by, notices.PLAN, at, some[0].task if len(some) == 1 else None,
-            did=did, cutoff=after.cutoff.isoformat(), tasks=len(some),
+            did=did, cutoff=after.cutoff.isoformat(),
             things=[
-                {"kind": kind, "label": label, "now": now[kind, key].split()[0]}
-                for (kind, key), label in [*things.items()][:NAMED_MOST]
+                {"kind": key[0], "key": key[1], "label": label, "now": now[key].split()[0], "tasks": of_each[key]}
+                for key, label in labels.items()
             ],
-            more=max(0, len(things) - NAMED_MOST),
+            tasks=len(some), more=0,  # for the version before, which counts nothing itself
         )  # fmt: skip

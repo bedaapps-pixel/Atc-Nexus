@@ -1,11 +1,12 @@
-import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
+import { Badge, Button, Facts, Failed, Loading, Notice, Section, Status, useHadi, type Format } from "hadi-ui";
 import { LifeBuoy } from "lucide-react";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
 import { bring, useAnswer, useOpened } from "../hooks";
-import { Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
+import { SidePanel } from "../Panel";
+import { Code, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";
 import { isOn } from "../switches";
@@ -67,7 +68,7 @@ function Panel({ n, turn, part, onPart, months, plan, active, user, onStop, onCl
             {canStart(o, format.date, (days) => format.count(days, DAYS))}
           </p>
         </div>
-        {o.leftOut > 0 && <LeftOut data={data} months={months} />}
+        {o.leftOut > 0 && <LeftOut n={o.leftOut} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} onRescue={() => onPart("rescue")} />
@@ -93,17 +94,8 @@ function Panel({ n, turn, part, onPart, months, plan, active, user, onStop, onCl
   );
 }
 
-/** Those of its materials that hold nothing, since they are excluded (R042, R043). */
-function LeftOut({ data: { order: o, lines }, months }: { data: OrderDetail; months: Months }) {
-  const those = [...new Map(lines.filter((l) => l.excluded && l.code).map((l) => [`${l.code}|${l.uom}`, l])).values()];
-  return (
-    <p>
-      {EXCLUDED.materials(o.leftOut)}{those.length > 0 && ": "}
-      {those.slice(0, 5).map((l, i) => <Fragment key={`${l.code}|${l.uom}`}>{i > 0 && "; "}<To href={to.material(l, months)} or={l.code}>{l.code}</To>{!!l.missing && `, ${quantity(l.missing)} ${l.uom} missing`}</Fragment>)}
-      {those.length > 5 && ` and ${those.length - 5} more`}. {EXCLUDED.hold(o.leftOut)}
-    </p>
-  );
-}
+/** How many of its materials are excluded from Nexus: on no page is it said which (R043). */
+const LeftOut = ({ n }: { n: number }) => <p>{EXCLUDED.materials(n)}. {EXCLUDED.notHere(n)} <To href={to.settings()}>{EXCLUDED.open}</To></p>;
 
 /** Why it did not start: what stands there, and the button for whoever may write it. */
 function Reason({ data: { order: o, note }, may, onReason }: { data: OrderDetail; may: boolean; onReason: PanelProps["onReason"] }) {
@@ -218,8 +210,8 @@ const FIGURES: { head: string; of: (l: OrderLine) => number | null }[] = [
   { head: "Dated", of: (l) => l.dated },
   { head: "Missing", of: (l) => l.missing },
 ];
-/** In the colours of the states of page 12 that they lead to. Missing raises no alert where the material is excluded (R042). */
-const FROM = (l: OrderLine) => [["good", l.stock], ["unsure", l.overdue], ["ahead", l.dated], [l.excluded ? "need" : "less", l.missing]] as const;
+/** In the colours of the states of page 12 that they lead to. */
+const FROM = (l: OrderLine) => [["good", l.stock], ["unsure", l.overdue], ["ahead", l.dated], ["less", l.missing]] as const;
 const SAID = [["good", "In stock"], ["unsure", "Late"], ["ahead", "Dated"], ["less", "Missing"]] as const;
 /** The figures under it as one bar. Where one is not known there is none. */
 const From = ({ l }: { l: OrderLine }) =>
@@ -247,11 +239,10 @@ function Materials({ data, months, format }: Shown) {
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
           <thead><tr>{FIGURES.map((f) => <th key={f.head} scope="col" data-kind="number">{f.head}</th>)}</tr></thead>
           {lines.map((l, i) => (
-            <tbody key={i} data-excluded={l.excluded || undefined}>
+            <tbody key={i}>
               <tr>
                 <th scope="rowgroup" colSpan={FIGURES.length}>
                   {l.code ? <To href={to.material(l, months)}>{l.code}</To> : "No code"} <span className="nx-name">{l.name}{l.uom && `, ${l.uom}`}</span>
-                  {l.excluded && <small><Excluded /></small>}
                   {l.off && <small>{l.off.map((t) => `${quantity(t.qty)} ${l.uom} taken off, written twice in ${t.with}`).join(", ")}</small>}
                   <small>
                     {[

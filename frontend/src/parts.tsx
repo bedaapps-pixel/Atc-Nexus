@@ -1,21 +1,21 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
-import { Copy } from "lucide-react";
+import { Copy, FunnelX } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { use, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
-import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
-import { copy, larger, TakesFiles, useAct, useSpot, useWider, Wider, type Answered, type ListState } from "./hooks";
+import { copy, larger, TakesFiles, useAct, useSpot, useWider, Wider, type Answered, type ListState, type Begins } from "./hooks";
 import { Chooser } from "./Chooser";
 import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { useOffer } from "./ring/offers";
-import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
+import { useFollow } from "./steps";
+import { CLEAR, COPIED, DAYS, EXCLUDED, NO_FILTERS, NO_SEC, NOT_COPIED, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
 import { EXPORT } from "./words/menu";
@@ -46,6 +46,8 @@ export interface TopProps {
   filters?: ReactNode;
   /** How many of them are on: the button says it. */
   on?: number;
+  /** The same as in the `Bar` of the table. On a small screen it stands beside the button of the filters. */
+  clear?: ClearProps;
   /** The page has no table whose bar holds the filters, so they stand here on a desk too. */
   noTable?: boolean;
   plan: Data;
@@ -96,14 +98,14 @@ export function Paper({ title, plan, active, shows, ticks = [], months, part }: 
   return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} moves="still" /></p>;
 }
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
-export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, ticks, months, excel, part, fault, notice }: TopProps) {
+export function Top({ title, views, filters, on, clear, noTable, plan, active, mayPublish, shows, ticks, months, excel, part, fault, notice }: TopProps) {
   const small = useSmall();
   return (
     <>
       <Paper {...{ title, plan, active, shows, ticks, months, part }} />
       <PageBar
         label={`${title}: views and filters`}
-        views={<>{views}<FullBeside /></>}
+        views={<>{views}{small && clear && <Clear {...clear} />}<FullBeside /></>}
         filters={small || noTable ? filters : undefined}
         on={on}
         actions={
@@ -119,8 +121,15 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
   );
 }
 
-/** The filters in the bar of the table: `toolbar={<Bar>{filters}</Bar>}`. On a small screen they are in `Top`. */
-export const Bar = ({ children }: { children: ReactNode }) => (useSmall() ? null : children);
+/** The filters in the bar of the table: `toolbar={<Bar clear={clear}>{filters}</Bar>}`. On a small screen they are in `Top`. */
+export const Bar = ({ children, clear }: { children: ReactNode; clear?: ClearProps }) => (useSmall() ? null : <>{children}{clear && <Clear {...clear} />}</>);
+export interface ClearProps {
+  /** How many choices hide rows: the filters and the search, and neither the view nor the period. */
+  on: number;
+  onClear: () => void;
+}
+/** A page is found as it was left, so nobody may take what is left of a list for all of it: this says how many filters are on, and takes them off with one press. */
+export const Clear = ({ on, onClear }: ClearProps) => on > 0 && <Button variant="quiet" className="nx-clear" icon={<FunnelX />} title={NO_FILTERS} aria-label={`${CLEAR(on)}: ${NO_FILTERS.toLowerCase()}`} onClick={onClear}>{CLEAR(on)}</Button>;
 
 /** Which plan a page shows: “Files of 16 Dec 2026 · plan 12”. Files that are too old turn it amber, with their days and the way to newer ones (P011). */
 export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Batch; mayPublish: boolean }) {
@@ -142,7 +151,7 @@ function LeftOut({ plan: { excluded, judging } }: { plan: Data }) {
   const { format } = useHadi();
   return (
     <>
-      {excluded > 0 && <>{" "}<span className="nx-bit">· <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={CONDITION.excluded.means}>{EXCLUDED.many(format.number(excluded))}</span></To></span></>}
+      {excluded > 0 && <>{" "}<span className="nx-bit">· <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={EXCLUDED.means}>{EXCLUDED.many(format.number(excluded))}</span></To></span></>}
       {(judging === "pending" || judging === "never") && <> · <span title={EXCLUDED[judging].means}>{EXCLUDED[judging].says}</span></>}
     </>
   );
@@ -160,19 +169,6 @@ function TakenOnce({ plan: { takenOff = 0, judging } }: { plan: Data }) {
 }
 /** In a list, beside a material whose need is less than its orders ask for: something of it was written twice. */
 export const Taken = ({ off }: { off?: number }) => (off ? <span className="nx-taken" title={TAKEN.all(off)}>{TAKEN.short(off)}</span> : null);
-
-/** Beside a material wherever one stands. What would be red or amber in its row is not, since it raises no alert (app.css). `whole`: all of the panel or page is about it. */
-export const Excluded = ({ whole }: { whole?: boolean }) => <span className="nx-excluded" data-whole={whole} title={CONDITION.excluded.means}>{CONDITION.excluded.label}</span>;
-/** All there is to say of an excluded material, and the way to the list. */
-export function ExcludedStory({ code, of }: { code: string; /** Left out: only that it is. */ of?: ExcludedBy }) {
-  const { format } = useHadi();
-  return (
-    <Notice tone="neutral">
-      <Excluded whole />{of?.at ? ` since ${format.date(of.at)} by ${of.by}: ${of.why}` : ""}. {of && !of.at ? EXCLUDED.takenBack : CONDITION.excluded.means}
-      {of && ` ${EXCLUDED.wouldHold(of.orders, format.count(of.orders ?? 0, ORDERS))}`} <To href={to.settings(code)}>{EXCLUDED.open}</To>
-    </Notice>
-  );
-}
 
 /** The views of a page with their numbers. `null`: not known yet. Its room is kept, so that nothing moves when it comes. */
 export function Views({ tabs, ref, ...rest }: { ref?: Ref<HTMLDivElement>; label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) {
@@ -204,13 +200,13 @@ const EDGE = 18;
 export function Ways({ tabs, ...rest }: { label: string; value: string; tabs: { value: string; label: string; href: string; count?: number | null }[] }) {
   const go = useNavigate();
   const { state } = useLocation();
-  const pushed = useNavigationType() === "PUSH"; // Back puts the focus where it was pressed (`useBack`)
+  const pressed = useNavigationType() !== "POP"; // Back puts the focus where it was pressed (`useBack`)
   const box = useRef<HTMLDivElement>(null);
-  const came = pushed && !!(state as { tab?: boolean } | null)?.tab;
+  const came = pressed && !!(state as { tab?: boolean } | null)?.tab;
   useEffect(() => {
     if (came && document.activeElement === document.body) box.current?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus();
   }, [came]);
-  return <Views ref={box} {...rest} onChange={(next) => void go(tabs.find((t) => t.value === next)!.href, { state: { tab: true } })} tabs={tabs.map(({ value, label, count }) => ({ value, label, count }))} />;
+  return <Views ref={box} {...rest} onChange={(next) => void go(tabs.find((t) => t.value === next)!.href, { state: { tab: true, begins: true } satisfies Begins & { tab: true } })} tabs={tabs.map(({ value, label, count }) => ({ value, label, count }))} />;
 }
 
 export const MONTHS = [3, 6, 9, 12];
@@ -300,6 +296,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
   useSpot(box, list.spot);
+  useFollow(box, table.openKey);
   const { data, error, busy, old, again, waits } = answer;
   const full = useFullList(!waits);
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
@@ -429,8 +426,8 @@ export function CopyText({ text, label, done, onCopied }: { text: string; /** �
 }
 
 /** A code in a row, with what has to be known beside it also where the other columns are out of sight. */
-export const Named = ({ code, under, excluded, off }: { code: string; under?: string; excluded?: boolean; /** What was taken off its need. */ off?: number }) =>
-  under || excluded || off ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{under && excluded && ", "}{excluded && <Excluded />}{!!off && (under || excluded) && ", "}<Taken off={off} /></small></span> : <strong>{code}</strong>;
+export const Named = ({ code, under, off }: { code: string; under?: string; /** What was taken off its need. */ off?: number }) =>
+  under || off ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{!!off && under && ", "}<Taken off={off} /></small></span> : <strong>{code}</strong>;
 
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>

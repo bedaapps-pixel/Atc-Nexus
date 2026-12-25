@@ -80,9 +80,9 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   /** The plant as it is judged with the list. */
   const judge = (notes?: Plant["notes"]) => {
     const out = leftOut.codes();
-    const plant = new Plant({ ...size, excluded: new Set(out.keys()) });
+    const plant = new Plant({ ...size, excluded: out });
     for (const [about, note] of notes ?? []) plant.notes.set(about, note);
-    return { plant, stock: new Stockroom(plant, out), hands: new Hands(plant), excluded: [...out.keys()].filter((code) => MATERIALS.some((m) => m.code === code)).length };
+    return { plant, stock: new Stockroom(plant), hands: new Hands(plant), excluded: [...out].filter((code) => MATERIALS.some((m) => m.code === code)).length };
   };
   const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"), is("voice"));
   let { plant, stock, hands, excluded } = judge();
@@ -122,7 +122,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     files: ["orders", "stock", "hold", "receipts", "reference"].map((role, i) => ({ role, name: `${role}.xlsx`, rows: i === 4 ? null : 120 * (i + 1), kept: i === 4 })),
   };
   const oddFiles = new OddFiles();
-  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") || is("files") ? { ...mine, mine: true } : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") || is("files") ? { ...mine, mine: true } : null, published: is("noplan") ? [] : [{ ...batch, summary: { ...batch.summary, materials: MATERIALS.length - excluded } }], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
@@ -170,7 +170,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (is("reads")) return leftOut.refuse("not_allowed");
       if (path === "/api/excluded/find") return leftOut.find(ask.get("text") ?? "", ask.get("category") ?? "");
       const codes = body.codes as Key[];
-      if (path === "/api/excluded/look") return leftOut.look(codes);
+      if (path === "/api/excluded/look") return due === null ? leftOut.look(codes) : refuse("steps_pending");
       if (is("another") && !refused) {
         refused = true;
         leftOut.byAnother({ code: "GN-0080", uom: "M", why: "Always in the store", by: "Omar Planner", at: `${TODAY}T09:00:00Z` });

@@ -14,14 +14,14 @@ from django.utils import timezone
 
 from .kept import mine
 from .models import Ring, User
-from .web import Stop, body, call, one_address, readable, whole
+from .web import CHOSEN_MOST, Stop, body, call, one_address, readable, whole
 
 PLACES = 7  # those that can be chosen: the eighth always holds the macros
 MACROS_MOST = 3  # of one's own: with the ready ones they fill one ring
 STEPS_MOST = 6
 LABEL_MOST = 24  # letters: it stands on a piece of the ring
 SAID_MOST = 120  # what a step is called
-HREF_MOST = 1000
+HREF_MOST = CHOSEN_MOST  # as long as a page with several choices in its filters can be
 _ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
 # A page of Nexus and what was chosen there: never another site, and nothing that a browser would run.
 _HREF = re.compile(r"/[a-z][a-z0-9/-]*(\?[^\s#\\]*)?")

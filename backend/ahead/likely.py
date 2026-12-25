@@ -65,7 +65,7 @@ def deliveries(batch: Batch, known_of: Mapping[str, Habit]) -> list[dict[str, An
     """Each line that is not late by the files and that an order takes from. Those that put the most orders at risk
     first, then the likely day."""
     lots = list(
-        Receipt.objects.filter(batch=batch, counted=True, overdue=False, excluded=False, scheduled__isnull=False)
+        Receipt.shown.filter(batch=batch, counted=True, overdue=False, scheduled__isnull=False)
         .exclude(code="")
         .order_by("scheduled", "n")
     )

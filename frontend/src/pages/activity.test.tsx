@@ -8,6 +8,7 @@ import { App } from "../App";
 import { pretend, type Scene } from "../made/server";
 import { teamAnswers } from "../made/team";
 import { ACTIVITY } from "../words/activity";
+import { joined } from "../several";
 import { choicesOf, choose } from "../test-choose";
 
 let asked: { url: string; body?: Record<string, unknown> }[] = [];
@@ -118,4 +119,9 @@ it("the kinds and the people of the choices are those that the server names", as
   const choices = (name: string) => choicesOf(screen.getByRole("combobox", { name }));
   expect(await choices(ACTIVITY.columns.did)).toEqual([ACTIVITY.everything, ...teamAnswers.activity.kinds.map((k) => k.words)]);
   expect(await choices(ACTIVITY.columns.who)).toEqual([ACTIVITY.everybody, ...teamAnswers.activity.people.map((p) => p.fullName)]);
+  // Several at once: the server is asked for both, and the file names both.
+  const [one, other] = teamAnswers.activity.people;
+  await choose(screen.getByRole("combobox", { name: ACTIVITY.columns.who }), one!.fullName, other!.fullName);
+  await userEvent.click(screen.getByRole("button", { name: "Export" }));
+  await waitFor(() => expect(asked.find((a) => a.url === "/api/activity.xlsx")?.body).toMatchObject({ who: joined([one!.name, other!.name]), shown: `${one!.fullName} or ${other!.fullName}` }));
 });

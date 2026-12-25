@@ -37,16 +37,12 @@ for (const { name, of } of SCREENS)
       });
   });
 
-test("the menu keeps its width and its height with the bell in it, narrow and wide", async ({ page }) => {
+test("the bell stands under the account in the menu", async ({ page }) => {
   await page.goto("/reports");
   await still(page);
   await expect(page.locator(".nx-foot").getByRole("button", { name: "Actions" })).toBeVisible();
-  for (const press of ["Make the menu wide", "Make the menu narrow"]) {
-    const [bell, account] = await Promise.all([page.getByRole("button", { name: "Notifications: 2" }).boundingBox(), page.getByRole("button", { name: /^Account of/ }).boundingBox()]);
-    if (press === "Make the menu wide") expect(account!.y + account!.height).toBeLessThanOrEqual(bell!.y); // narrow: one under the other
-    else expect(account!.x + account!.width).toBeLessThanOrEqual(bell!.x);
-    await page.getByRole("button", { name: press }).click();
-  }
+  const [bell, account] = await Promise.all([page.getByRole("button", { name: "Notifications: 2" }).boundingBox(), page.getByRole("button", { name: /^Account of/ }).boundingBox()]);
+  expect(account!.y + account!.height).toBeLessThanOrEqual(bell!.y);
 });
 
 test("by keyboard: from the bell to the task, and the notice is read there and in the list", async ({ page }) => {

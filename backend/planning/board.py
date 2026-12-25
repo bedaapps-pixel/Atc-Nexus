@@ -190,7 +190,7 @@ def weeks(request):
         "revision": site.revision,
         "weeks": _said(every),
         "deliveries": [came[i] for i in range(len(every))],
-        "late": Receipt.objects.filter(LATE, batch=batch, excluded=False).count(),
+        "late": Receipt.shown.filter(LATE, batch=batch).count(),
         "below": [len(below[w]) if w in below else None for w in every],
         # Not below zero at the end of the week before. None: nothing is known of one.
         "fresh": [None if (new := _fresh(below, w)) is None else len(new) for w in every],
@@ -231,7 +231,7 @@ def week(request):
 def _dated(batch: Batch, every: Sequence[Week]) -> list[Receipt]:
     """The deliveries that can be used in one of these weeks, which follow each other. A line of 0 brings nothing."""
     first = every[0].first or date.min
-    counted = Receipt.objects.filter(batch=batch, counted=True, excluded=False, overdue=False)
+    counted = Receipt.shown.filter(batch=batch, counted=True, overdue=False)
     return list(counted.filter(usable__gte=first, usable__lte=every[-1].last).exclude(qty=0))
 
 

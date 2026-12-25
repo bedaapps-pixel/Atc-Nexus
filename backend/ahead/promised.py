@@ -36,7 +36,7 @@ class Open(NamedTuple):
 
 def open_of(batch: Batch, key: str) -> dict[str, Open]:
     """What this supplier still owes in the plan, by its name in the answers, the earliest first."""
-    there = Receipt.objects.filter(batch=batch, counted=True, qty__gt=0).order_by("scheduled", "n")
+    there = Receipt.shown.filter(batch=batch, counted=True, qty__gt=0).order_by("scheduled", "n")
     of, _, name = key.partition(":")
     if of == "supplier":
         there = there.filter(supplier=name)

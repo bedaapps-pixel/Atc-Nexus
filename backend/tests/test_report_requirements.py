@@ -16,11 +16,12 @@ from django.db import connection
 from engine.model import Reference
 from planning.excel import UNCONFIRMED, UNKNOWN, Column, Sheet, long_workbook, workbook
 from planning.lists_excel import STATE, UNITS, WHY
-from planning.models import Event, Finding, Need, Order, Receipt, Site
+from planning.models import Event, Finding, Material, Need, Order, Receipt, Site
 from planning.reports import LONG_FILE, PART, SAME
 from planning.reports.frame import Ask, Source
 from planning.reports.requirements import REQUIREMENTS, Lines, _signs
 from planning.search import wanted
+from planning.web import BETWEEN
 from tests.make import day, line, order, receipt, stock
 from tests.test_buying import NOV, clock, keep, use  # noqa: F401
 from tests.test_left_out import BOLT, bolts, exclude
@@ -89,6 +90,7 @@ def held_against_its_pages(c, asked) -> Counter:
         of_order[x["ref"]][x["_"]["key"]] = x
     for o in orders:
         panel = {x["row"]: x for x in get(c, f"orders/{o['n']}")["lines"] if not x["via"]}
+        seen["excluded"] += bool(o["leftOut"])
         assert panel.keys() == of_order[o["ref"]].keys(), o["ref"]
         for row, theirs in panel.items():
             x = of_order[o["ref"]][row]
@@ -99,7 +101,6 @@ def held_against_its_pages(c, asked) -> Counter:
             if theirs["check"]:
                 assert x.get("state_"), theirs  # the words why
                 seen["to check"] += 1
-            seen["excluded"] += theirs["excluded"]
             seen["taken off"] += bool(x.get("qty_"))
             seen["not known"] += x["stock"] is None
             assert (x["stock"] is None) == all(x[k] is None for k in (*FIGURES, "gap"))
@@ -132,7 +133,9 @@ def test_t111_r050_the_shares_add_up_to_the_need_to_the_last_decimal_and_no_deli
         given: dict[int, Decimal] = defaultdict(Decimal)
         found = list(lines.all())
         dated = set(Order.objects.filter(batch=batch).exclude(start=None).values_list("n", flat=True))
-        assert len(found) == lines.count == Need.objects.filter(batch=batch, order_n__in=dated).count()
+        needs = Need.objects.filter(batch=batch, order_n__in=dated)
+        left_out = Material.objects.filter(batch=batch, excluded=True).values("n")
+        assert len(found) == lines.count == needs.exclude(material_n__in=left_out).count()
         for x in found:
             of = x["line"]
             if x["unknown"]:
@@ -228,11 +231,11 @@ def test_t111_a_line_that_cannot_be_read_is_a_line_all_the_same(c):
     assert [x["Needs"] for x in file(c, {"months": 6})[0]] == [4, "unknown", "unknown"]
 
 
-def test_t111_an_excluded_material_stands_there_with_its_figures_and_the_word(c):
+def test_t111_r042_no_line_of_an_excluded_material_is_there_and_every_other_one_stays(c):
     publish(c, bolts())
+    before = [x["_"] for x in every(c, months=6) if x["code"] != BOLT[0]]
     exclude(c, BOLT)
-    rows = [x for x in every(c, months=6) if x["code"] == BOLT[0]]
-    assert rows and {x["state_"] for x in rows} == {"Excluded"} and all(x["stock"] is not None for x in rows)
+    assert before and [x["_"] for x in every(c, months=6)] == before
 
 
 def test_t111_a_late_delivery_is_said_in_the_words_of_c24(c):
@@ -249,7 +252,7 @@ def as_a_page(rows, columns, q="", sort="", by="", **chosen):
     kinds = {x["id"]: x["kind"] for x in columns}
     fits = wanted(q)
     texts = [k for k, kind in kinds.items() if kind == "text"]
-    left = [x for x in rows if all(x[k] == v for k, v in chosen.items())]
+    left = [x for x in rows if all(x[k] in v.split(BETWEEN) for k, v in chosen.items())]
     left = [x for x in left if fits(*(str(x[k]) for k in texts), x.get("state_", ""))]
     for key in reversed([k for k in sort.split(",") if k]):
         name, desc = key.removeprefix("-"), key.startswith("-")
@@ -288,7 +291,9 @@ def test_t111_the_server_searches_filters_sorts_and_counts_as_a_page_does(c):
             )
             for name in ("state", "category", "group", "sec"):
                 if choices[name] and r.random() < 0.2:
-                    ask[name] = r.choice(choices[name])
+                    some = r.sample(choices[name], min(r.choice([1, 1, 2, 3]), len(choices[name])))
+                    ask[name] = BETWEEN.join(some)
+                    seen["several"] += len(some) > 1
             got = every(c, **asked, **ask)
             assert [x["_"]["key"] for x in got] == [x["_"]["key"] for x in as_a_page(all_, columns, **ask)], (seed, ask)
             seen["some"] += 0 < len(got) < len(all_)
@@ -309,13 +314,15 @@ def test_t111_the_sec_items_are_those_of_the_product_group_that_is_chosen(c):
     Order.objects.filter(ref="MO/9").update(group="DRY")
     choices = get(c, AT, months=6, group="DRY")["long"]["choices"]
     assert choices["sec"] == ["SEC-B"] and set(choices["group"]) == {"DRY", "TX"}
+    both = get(c, AT, months=6, group=BETWEEN.join(["DRY", "TX"]))["long"]["choices"]
+    assert both == get(c, AT, months=6)["long"]["choices"] and len(both["sec"]) == 2
 
 
 def test_t111_what_cannot_be_asked_is_refused_and_an_older_plan_is_told_to_read_again(c):
     small()
     now = get(c, "revision")["revision"]
     for bad in ({"sort": "nothing"}, {"sort": "qty,-qty"}, {"sort": "deliveries"}, {"by": "ref"}, {"page": 0},
-                {"page": "x"}, {"q": "x" * 201}):  # fmt: skip
+                {"page": "x"}, {"q": "x" * 201}, {"group": "x" * 4001}):  # fmt: skip
         assert c.get(f"/api/{AT}", {"months": 6} | bad).status_code == 400, bad
         if "page" not in bad:
             asked = {"revision": now, "months": 6, "columns": ["ref"], "ask": bad}

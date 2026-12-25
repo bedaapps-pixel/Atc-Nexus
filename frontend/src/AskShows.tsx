@@ -130,5 +130,6 @@ function Asks({ of, did, onPress }: { of: Of<"proposal">; did: Did | undefined; 
 const Made = ({ did }: { did: Did }) => {
   if (did.task) return <Link className="hd-link" href={to.tasks({ open: did.task })}>{SHOWS.task}</Link>;
   if (did.regular) return <Link className="hd-link" href={to.mine()}>{SHOWS.regular}</Link>;
+  if (did.list) return <Link className="hd-link" href={to.settings()}>{SHOWS.list}</Link>;
   return SHOWS.view(did.view ?? "");
 };

@@ -18,7 +18,7 @@ from ai.management.commands.assist import Assistant
 from ai.models import Setting, Spent
 from engine.hands import Promised, come_on
 from planning.hands import sheet
-from planning.models import Batch, Event, Order, Receipt
+from planning.models import Batch, Event, Excluded, Order, Receipt, User
 from tests.make import CUTOFF, line, order, receipt, stock
 from tests.test_buying import use
 from tests.test_server import person, post
@@ -199,6 +199,25 @@ def test_a_name_that_only_the_plan_before_had_stays_here_too(c, here):
     of = Reads()
     read(c, of, f"P-OLD-77 has left. P02988 comes on {said(10)}.")
     assert "OLD-77" not in of.sent[0]
+
+
+def test_an_excluded_code_that_no_file_has_stays_here_too(c, here):
+    """In the words, and in the description of another material."""
+    Excluded.objects.create(code="QUIRK-77", uom="KG", why="", by=User.objects.first(), version=1)
+    Receipt.objects.filter(code="CS-23").update(name="Plate for QUIRK-77")
+    Batch.objects.update(written=7)  # the names are read anew
+    of = Reads()
+    read(c, of, f"quirk-77 is gone. P02988 comes on {said(10)}.")
+    assert "quirk-77" not in of.sent[0].lower() and "Plate for M" in of.sent[0]
+
+
+def test_the_name_of_a_file_names_no_excluded_material(c, here):
+    x = send(c)
+    Reply.objects.update(source="QUIRK-77.pdf", left_out=["Re QUIRK-77.jpg", "QUIRK-77-B.jpg"])
+    Excluded.objects.create(code="QUIRK-77", uom="KG", why="", by=User.objects.first(), version=1)
+    told = c.get(f"/api/replies/{x['key']}").json()
+    assert told["source"] == "an excluded material.pdf"
+    assert told["leftOut"] == ["Re an excluded material.jpg", "QUIRK-77-B.jpg"]
 
 
 def test_the_ai_reads_whole_quantities_and_the_day_of_today(c, here):

@@ -30,7 +30,7 @@ import { TITLE as RULES } from "../words/rules";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { VOICE } from "../words/voice";
-import { ROLE } from "../words";
+import { CLEAR, ROLE } from "../words";
 import { SIZE } from "../words/size";
 import { TOUR } from "../words/tour";
 
@@ -86,8 +86,8 @@ const ORDERS = new Plant().list(6, 7).rows;
 const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, inUse: false, ...more });
 /** Where each word is, and what has to be done to get there. */
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
-  { it: "the narrow menu", go: () => open("/overview"), press: [SHORT.orders] },
-  { it: "the menu", go: async () => { open("/overview"); await press("Make the menu wide"); }, press: Object.values(PAGE) },
+  { it: "the menu", go: () => open("/overview"), press: [SHORT.orders] },
+  { it: "the menu of a phone", go: async () => { vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} })); open("/overview"); await press("Menu"); }, press: Object.values(PAGE) },
   { it: "Ask AI at the foot of the menu", go: () => open("/overview"), press: [ASK.open] },
   {
     it: "an answer with a report",
@@ -169,6 +169,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "the ring of an order", go: async () => { open(to.order(ORDERS[0]!.ref)); await screen.findByRole("complementary"); await press(like(RING.title)); }, press: [ON_ORDER.open.label] },
   { it: "its macros", go: async () => { open("/overview"); await macros(); }, press: [MACROS.morning.label, MACROS.add.label, CHOOSE.title] },
   { it: "a macro that is made", go: async () => { open("/overview"); await macros(); await inRing(MACROS.add.label); }, press: [MACROS.addPage] },
+  { it: "filters that are on", go: async () => { open("/orders?start=late&q=MO"); await screen.findByRole("searchbox"); }, press: [CLEAR(2)] },
   { it: "kept views", go: async () => { open("/orders"); await press(like(KEPT.button(""))); await userEvent.type(await screen.findByRole("textbox", { name: KEPT.name }), "Mine"); await press(KEPT.keep); }, stands: [KEPT.views], press: [KEPT.keep, KEPT.openWith] },
   { it: "a report", go: () => open("/reports/late"), press: [EXPORT] },
   { it: "Data", go: () => { data = (d) => ({ published: [...d.published, batch(d.published[0]!, {})] }); open("/data"); }, stands: [UPLOAD.files, UPLOAD.day, UPLOAD.others], press: [UPLOAD.check, UPLOAD.use] },

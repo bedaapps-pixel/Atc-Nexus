@@ -1,11 +1,12 @@
-import { Failed, Fold, Loading, Notice, Section, SidePanel, Status, useHadi, type Column } from "hadi-ui";
+import { Failed, Fold, Loading, Notice, Section, Status, useHadi, type Column } from "hadi-ui";
 import { useState } from "react";
 import { markCopied, supplier, type Call, type Delivery, type Waiting } from "../api/buying";
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
 import { promises, type PromisedDay } from "../api/reply";
 import { useAct, useAnswer, useLoad, useOpened } from "../hooks";
-import { Code, CopyText, Excluded, SmallTable, To, ToOrder, type PageProps } from "../parts";
+import { SidePanel } from "../Panel";
+import { Code, CopyText, SmallTable, To, ToOrder, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS, ORDERS } from "../words";
@@ -91,12 +92,12 @@ function Line({ d, months, onFollow, promises, ...about }: More & { d: Delivery 
   const { format } = useHadi();
   const part = partOf(d);
   return (
-    <li data-excluded={d.excluded || undefined}>
+    <li>
       <span className="hd-row">
         <b><Code>{d.po || d.transfer}</Code></b>
         <span className="hd-end"><b>{quantity(d.open)} {d.uom}</b> open</span>
       </span>
-      <span><button type="button" className="hd-link" onClick={() => onFollow(`${d.material}|${d.uom}`)}>{d.material}</button> {d.name}{d.excluded && <>, <Excluded /></>}</span>
+      <span><button type="button" className="hd-link" onClick={() => onFollow(`${d.material}|${d.uom}`)}>{d.material}</button> {d.name}</span>
       {d.days !== null ? (
         <Status tone="warning">Was due {format.date(d.due)}, {format.count(d.days, DAYS)} overdue</Status>
       ) : (

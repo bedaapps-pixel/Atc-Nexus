@@ -2,6 +2,8 @@
 import { get, query, read, send } from "./call";
 
 export interface FoundLine {
+  /** Its place among all that was read: some can be left out here, because their material is excluded by now. */
+  n: number;
   /** `PO|material|unit`. */
   delivery: string;
   po: string;
@@ -43,7 +45,7 @@ export interface Reply {
   found: FoundLine[];
   kept: { by: string; at: string } | null;
 }
-/** A line as the person has it now: `n` is its place in `found`. */
+/** A line as the person has it now: `n` is that of `found`. */
 export interface Row {
   n: number;
   qty: number;

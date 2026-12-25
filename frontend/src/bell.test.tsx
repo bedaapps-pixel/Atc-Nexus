@@ -9,6 +9,7 @@ import { forget } from "./api/call";
 import type { Notice } from "./api/notices";
 import { pretend, type Scene } from "./made/server";
 import { NOTICES, saysOfNotice } from "./words/notices";
+import { saysOf } from "./words/tasks";
 
 let asked: { url: string; body?: unknown }[] = [];
 /** Said in place of the made-up answer, by the start of its address. */
@@ -136,4 +137,8 @@ it("every kind says who, what and where to, and of a plan what changed", () => {
     href: "/tasks",
   });
   expect(of("plan", { did: "published", cutoff: "2026-12-01", tasks: 1, things: [{ kind: "delivery", label: "IN/1, RM-1", now: "day" }], more: 0 }).body).toBe("One of your tasks speaks of something that changed: IN/1, RM-1 has another day.");
+  // What an older version wrote of a material that was excluded then; and nothing is left when all of it is excluded now.
+  expect(of("plan", { did: "published", cutoff: "2026-12-01", tasks: 1, things: [{ kind: "material", label: "RM-1", now: "excluded" }], more: 0 }).body).toContain("RM-1 is now “Excluded”.");
+  expect(of("plan", { did: "published", cutoff: "2026-12-01", tasks: 0, things: [], more: 0 }).body).toBe("");
+  expect(saysOf("material", { there: true, label: "RM-1", facts: { conditions: ["excluded"] } } as never, format)).toBe("Excluded");
 });

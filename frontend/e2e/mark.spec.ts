@@ -5,15 +5,12 @@ import { test } from "./made";
 const moving = (page: Page, at = ".hd-side .nx-mark") =>
   page.locator(at).evaluate((mark) => [...new Set(mark.getAnimations({ subtree: true }).map((a) => (a as CSSAnimation).animationName))]);
 
-test.use({ menu: "open" });
-test("the mark in the menu lives all the time, open and folded, and stronger under the pointer", async ({ page }) => {
+test("the mark in the menu lives all the time, and stronger under the pointer", async ({ page }) => {
   await page.goto("/overview");
   expect(await moving(page)).toEqual(["nx-part"]);
   await page.locator(".hd-side-top").hover();
   await expect.poll(() => moving(page)).toEqual(["nx-apart"]);
-  await page.getByRole("button", { name: "Make the menu narrow" }).click();
   await page.mouse.move(700, 500);
-  await expect(page.locator(".hd-side[data-narrow] .nx-mark")).toBeVisible();
   await expect.poll(() => moving(page)).toEqual(["nx-part"]);
 });
 test("what stands over the opening goes by itself and is never in the way", async ({ page }) => {
@@ -26,7 +23,7 @@ test("what stands over the opening goes by itself and is never in the way", asyn
   await page.goto("/overview");
   const curtain = page.locator(".nx-curtain");
   await expect(curtain).toBeVisible();
-  await page.getByRole("link", { name: "Material Explorer" }).click();
+  await page.getByRole("link", { name: "Explorer" }).click();
   await expect(page).toHaveURL(/\/materials/);
   await expect(curtain).toBeVisible();
   await page.evaluate(() => { document.adoptedStyleSheets = []; });

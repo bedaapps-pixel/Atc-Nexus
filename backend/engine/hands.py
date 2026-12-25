@@ -3,9 +3,9 @@
 `let_go`: which orders could start if this one gave its stock back. `move`: what happens to both orders and to every
 other when one gives a quantity to the other. `take_off`: the same look at a deduction before it is approved (R046).
 `gather`: all that others could hand to one order without losing by it (the owner, 25 December 2026). `come_on`: who
-could start when if a supplier kept what they promise. All work on copies of the materials they touch: the plan stays
-as it is, and nobody else is told. What an order may take, its state and its step come from `allocate`, `readiness` and
-`steps`.
+could start when if a supplier kept what they promise. `without`: at materials before they are excluded (R042). All work
+on copies of the materials they touch: the plan stays as it is, and nobody else is told. What an order may take, its
+state and its step come from `allocate`, `readiness` and `steps`.
 """
 
 from __future__ import annotations
@@ -361,16 +361,19 @@ def makes_late(pool: Pool, late: Promised, above: Mapping[int, Collection[Order]
     return sorted((o for row, o in after.items() if row not in before), key=turn)
 
 
-def free_without(of: Sheet, rows: Collection[int], excluded: Collection[Key], readable: Collection[int]) -> set[int]:
-    """Which of these orders nothing holds any more when these materials are excluded as well (R042). `readable`: the
+def without(
+    of: Sheet, rows: Collection[int], excluded: Collection[Key], readable: Collection[int]
+) -> list[tuple[Order, Stand]]:
+    """How each of these orders stands when these materials are excluded as well (R042), in their turn. `readable`: the
     orders of which every line that cannot be read is of one of them."""
     families = _families(of, rows)
-    lines = {row: [x for x in own if (x[0].code, x[0].uom) not in excluded] for row, own in of.lines(families).items()}
+    lines = of.lines(families)
+    then = {row: [x for x in own if (x[0].code, x[0].uom) not in excluded] for row, own in lines.items()}
     faults = {
         row: tuple(why for why in own if why != "line_unread" or row not in readable) for row, own in of.faults.items()
     }
-    waits = waits_of(rows, families, of.children, lines, faults)
-    return {row for row in rows if not waits[row]}
+    stands = _stands(replace(of, faults=faults), rows, families, then)
+    return [(of.orders[row], stands[row]) for row in sorted(rows, key=lambda row: turn(of.orders[row]))]
 
 
 def _own(lines: Iterable[Line], material: Key) -> list[Need] | None:

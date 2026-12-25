@@ -18,6 +18,8 @@ export const REPORTS = {
 
   /** One of them. */
   choose: "Report",
+  /** What the choices of a filter are, from what stands there while it is off: “All categories”. */
+  several: (label: string, all: string) => (all.startsWith("All ") ? all.slice(4) : `of “${label}”`),
   ofIt: (name: string) => `Views of ${name}`,
   failed: "The report could not be read",
   search: "Search the report",
