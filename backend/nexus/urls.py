@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 
 from ahead import likely, morning, odd, replies, rescue
+from ai import talks
 from ai import views as ai
 from planning import (
     board,
@@ -127,7 +128,12 @@ urlpatterns = [
     path("api/ai/papers/<uuid:key>.xlsx", ai.paper_excel),
     path("api/ai/papers/<uuid:key>.pdf", ai.paper_pdf),
     path("api/ai/papers/<uuid:key>.pptx", ai.paper_powerpoint),
+    path("api/ai/talks", talks.listed),
     path("api/ai/talks/<uuid:key>", ai.talk),
+    path("api/ai/talks/<uuid:key>/change", talks.change),
+    path("api/ai/answers/<uuid:key>/people", talks.colleagues),
+    path("api/ai/answers/<uuid:key>/share", talks.share),
+    path("api/ai/answers/<uuid:key>", talks.shared),
     path("api/ai/settings", ai.either),
     path("api/ai/voice", ai.set_voice),
     path("api/ai/people/<int:pk>", ai.switch),

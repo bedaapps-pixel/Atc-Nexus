@@ -51,14 +51,31 @@ class Setting(models.Model):
 
 
 class Talk(models.Model):
-    """The questions of one person that belong together. Nobody else sees them."""
+    """The questions of one person that belong together. Nobody else sees them, apart from an answer that was shared
+    (`Share`). They go after 30 days, and one that is pinned stays until it is let go."""
+
+    class TitleBy(models.TextChoices):
+        QUESTION = "question"  # the beginning of its first question, until there is a better one
+        ANSWER = "answer"  # the assistant named it
+        PERSON = "person"  # and this one nobody else changes
 
     key = models.UUIDField(unique=True, default=uuid.uuid4)
     user = account()
     at = models.DateTimeField(default=timezone.now)
+    last_at = models.DateTimeField(default=timezone.now)  # of its last question
+    title = models.CharField(max_length=120, blank=True, default="")
+    title_by = models.CharField(max_length=8, choices=TitleBy, default=TitleBy.QUESTION)
+    says = models.CharField(max_length=200, blank=True, default="")  # the first line of its last answer
+    pinned_at = models.DateTimeField(null=True)
+    let_go_at = models.DateTimeField(null=True)  # no longer pinned: the 30 days begin here
+    about = models.JSONField(default=list)  # the orders, materials and suppliers it speaks of, as the pages name them
+    words = models.TextField(blank=True, default="")  # what it is found by: its questions, and the names in its answers
     revision = models.PositiveIntegerField(default=0)  # of the plan that `said` and `ledger` speak of
     said = models.JSONField(default=list)  # what went to the provider and came back, as it was: with symbols, no names
     ledger = models.JSONField(default=dict)  # which figure and which name each symbol stands for (`ledger.py`)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "-last_at"], name="talks_of_one")]  # noqa: RUF012
 
 
 class Ask(models.Model):
@@ -92,6 +109,17 @@ class Ask(models.Model):
         indexes = [  # noqa: RUF012
             models.Index(fields=["at"], condition=models.Q(state__in=("waiting", "working")), name="ask_open")
         ]
+
+
+class Share(models.Model):
+    """An answer that somebody showed to a colleague. It goes with the answer."""
+
+    ask = models.ForeignKey(Ask, on_delete=models.CASCADE, related_name="shares")
+    to = account()
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["ask", "to"], name="shared_once")]  # noqa: RUF012
 
 
 class Paper(models.Model):
