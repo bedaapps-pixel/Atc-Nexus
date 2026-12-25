@@ -104,7 +104,8 @@ describe("every link is of the range", () => {
     await screen.findByText(/^January 2027 to February 2027/);
     const page = document.querySelector(".nx-over")!;
     await screen.findByRole("region", { name: /for one answer/ });
-    const links = [...page.querySelectorAll<HTMLAnchorElement>("a[href]")];
+    // The summary of the morning speaks of the usual months, whatever stands below it.
+    const links = [...page.querySelectorAll<HTMLAnchorElement>("a[href]")].filter((a) => !a.closest(".nx-morning"));
     expect(links.length).toBeGreaterThan(15);
     expect(links.filter((a) => !a.href.includes("from=2027-01&months=2"))).toEqual([]);
     let seen = 0;

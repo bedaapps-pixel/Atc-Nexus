@@ -179,7 +179,8 @@ def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
     return said
 
 
-_PAGES = {"changed_orders": "orders", "changed_materials": "materials", "materials": "materials"}
+_PAGES = {"changed_orders": "orders", "changed_materials": "materials", "materials": "materials",
+          "suppliers": "procurement"}  # fmt: skip
 
 
 def _page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:

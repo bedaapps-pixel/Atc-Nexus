@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "planning",
     "team",
     "ai",
+    "ahead",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

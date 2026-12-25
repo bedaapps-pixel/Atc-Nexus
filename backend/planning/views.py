@@ -11,7 +11,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, connection, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.http import FileResponse, HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
@@ -31,6 +31,7 @@ from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
 from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
 from .periods import view_of
 from .web import (
+    POLICY,
     Stop,
     active,
     address,
@@ -385,7 +386,7 @@ def _other_classification(site: Site) -> date | None:
     return None
 
 
-def _only_theirs(user: User, upload: Batch) -> None:
+def only_theirs(user: User, upload: Batch) -> None:
     if not _is_of(user, upload):
         who = upload.uploaded_by.shown
         raise Stop(
@@ -410,7 +411,7 @@ def publish(request, pk: int):
         site = _locked(request)
         batch = Batch.objects.select_for_update().filter(pk=pk).first()
         if batch and batch.state in (Batch.State.WAITING, Batch.State.WORKING):
-            _only_theirs(request.user, batch)
+            only_theirs(request.user, batch)
             raise Stop(409, "compare", COMPARE)
         if (
             batch is None
@@ -424,7 +425,7 @@ def publish(request, pk: int):
                 "This upload no longer waits: it was published or dropped, another one took its place, "
                 "or its hour has passed. Look at what stands here now.",
             )
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         if site.active and batch.cutoff < site.active.cutoff:
             raise Stop(409, "cutoff", _too_old(batch, site.active))
         # The list of excluded materials may have been changed while the version before was at work.
@@ -469,7 +470,7 @@ def withdraw(request, pk: int):
         batch = Batch.objects.select_for_update().filter(pk=pk).first()
         if batch is None or batch.state not in (*Batch.DROPPABLE, Batch.State.WAITING):
             raise Stop(409, "gone", "This upload cannot be dropped now.")
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         batch.delete()
     note(request.user.username, "withdrew", str(pk), ref=pk, cutoff=str(batch.cutoff))
     return {}
@@ -485,7 +486,7 @@ def findings(request):
         ).first()
         if batch is None:
             raise Stop(404, "gone", "This upload no longer waits.")
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         of = batch.pk
     else:
         of = active(request.GET.get("revision")).active_id
@@ -600,4 +601,16 @@ def page(request):
         return HttpResponse("The pages are not built.", status=503, content_type="text/plain")
     response = FileResponse(index.open("rb"), content_type="text/html; charset=utf-8")
     response["Cache-Control"] = "no-cache"
+    if _listens():
+        response["Permissions-Policy"] = POLICY.replace("microphone=()", "microphone=(self)")
     return response
+
+
+def _listens() -> bool:
+    """Whether a page may ask for the microphone. A page comes also while the database does not answer."""
+    from ai.models import Setting
+
+    try:
+        return Setting.listens()
+    except DatabaseError:
+        return False

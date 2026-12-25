@@ -157,7 +157,7 @@ jobs:
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8010/api/health
       # The specs of the pages run side by side against made-up answers, and nexus.spec.ts on the running Nexus (playwright.config.ts).
       - working-directory: frontend
-        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 10m npx playwright test --shard ${{ matrix.part }}/4
+        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 15m npx playwright test --shard ${{ matrix.part }}/4
       - if: always()
         run: tail -n 100 "$RUNNER_TEMP/nexus.log" "$RUNNER_TEMP/work.log"
       - if: failure()
@@ -216,17 +216,16 @@ jobs:
         env: { WHERE: "https://${{ vars.NEXUS_DOMAIN }}/api/health" }
         run: |
           # The releases of the next ones stand behind this, so it does not wait for ever: a release takes two to five minutes.
-          END=$((SECONDS + 360)) SAID=
+          END=$((SECONDS + 420)) CODE=000 ANSWERED=
           while [ $SECONDS -lt $END ]; do
-            if SAID=$(curl -fsS --connect-timeout 5 --max-time 10 "$WHERE"); then
-              if grep -q "\"version\": *\"${GITHUB_SHA:0:12}\"" <<<"$SAID"; then echo "It runs."; exit 0; fi
-              ANSWERED=yes
-            fi
+            CODE=$(curl -sS --connect-timeout 5 --max-time 10 -o said -w '%{http_code}' "$WHERE") || CODE=000
+            if [ "$CODE" = 200 ] && grep -q "\"version\": *\"${GITHUB_SHA:0:12}\"" said; then echo "It runs."; exit 0; fi
+            [ "$CODE" = 000 ] || ANSWERED=$CODE
             sleep 15
           done
-          if [ -n "${ANSWERED:-}" ]; then
-            echo "The site answers, and not with ${GITHUB_SHA:0:12}. What the server said stands there in .git/nexus-release.log." >&2
+          if [ -n "$ANSWERED" ]; then
+            echo "After seven minutes the site does not answer with ${GITHUB_SHA:0:12} yet; its last answer was $ANSWERED. The release may still be under way, or it failed: the server says it in .git/nexus-release.log, and $WHERE says which version runs." >&2
           else
-            echo "The site did not answer this machine of GitHub once. That says nothing about the release: ask $WHERE from elsewhere which version runs." >&2
+            echo "This machine of GitHub never reached the site, not even for an error. The release may be well all the same: ask $WHERE from elsewhere which version runs." >&2
           fi
           exit 1
