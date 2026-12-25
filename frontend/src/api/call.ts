@@ -60,8 +60,8 @@ export async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
   return read(await call(url, { signal }));
 }
 
-export async function send(url: string, body: FormData | object): Promise<Response> {
-  const form = body instanceof FormData;
+export async function send(url: string, body: FormData | Blob | object): Promise<Response> {
+  const form = body instanceof FormData || body instanceof Blob; // the browser says of these what they are
   return call(url, {
     method: "POST",
     headers: { "X-CSRFToken": csrf, ...(form ? {} : { "Content-Type": "application/json" }) },

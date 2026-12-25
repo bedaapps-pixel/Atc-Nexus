@@ -36,6 +36,7 @@ export interface Accounts {
 }
 export type AccountForm = Pick<Account, "fullName" | "role" | "given" | "position" | "department" | "email">;
 export type Profile = Omit<Account, "state" | "lastSignIn" | "openTasks" | "last">;
+export type ProfileForm = Omit<AccountForm, "role" | "given">;
 /** Whoever can sign in. */
 export interface Someone {
   id: number;
@@ -61,5 +62,10 @@ export const openAccount = ({ id, version }: Account) => post<{ account: Account
 /** After a refusal with `changed`: the account as it is now. */
 export const accountThere = (e: ApiError): Account | undefined => (e.body as { account?: Account }).account;
 export const profile = () => get<Profile>("/api/me/profile");
+export const saveProfile = (of: ProfileForm, version: number) => post<Profile>("/api/me/profile", { ...of, version });
+/** After a refusal with `changed`: one's own account as it is now. */
+export const profileThere = (e: ApiError): Profile | undefined => (e.body as { profile?: Profile }).profile;
+/** The picture itself, from `square` in photo.ts. `null` takes the one there is away. */
+export const savePhoto = (picture: Blob | null) => post<{ photo: number | null }>("/api/me/photo", picture ?? new Blob([]));
 export const people = async () => (await get<{ people: Someone[] }>("/api/people")).people;
 export const photoOf = ({ id, photo }: { id: number | null; photo: number | null }) => (id === null || photo === null ? null : `/api/people/${id}/photo?${query({ of: photo })}`);

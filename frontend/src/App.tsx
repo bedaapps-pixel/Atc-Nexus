@@ -13,7 +13,7 @@ import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Writt
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
-import { ActivityView, BuyingView, DataView, FaultsView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RulesView, SettingsView, ShortageView } from "./pages";
+import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
@@ -21,6 +21,7 @@ import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
+import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
@@ -115,6 +116,8 @@ interface PageEntry {
     /** What stands there before the first plan: for whoever uploads, and for whoever only reads. */
     may: string;
     reads: string;
+    /** Around it, once the team is there: the way to what needs no plan. */
+    begins?: ComponentType<{ user: User; children: ReactNode }>;
   };
 }
 /** Every page, in the order of the menu (p18). One that is not released yet (switches.ts) is left out, and the others keep their order. */
@@ -127,11 +130,13 @@ const PAGES: PageEntry[] = [
   { href: "/procurement", label: "Procurement", icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
   { href: "/reports", label: "Reports", icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
   { href: "/data", label: "Data", icon: <Database /> },
-  { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
+  { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
 
 /** With the view that the person chose for it. The other pages have none. */
 const opens = (page: string, first: string, drawn: ReactNode) => (page in KEPT ? <OpensWith page={page} first={first}>{drawn}</OpensWith> : drawn);
+/** Before the first plan. */
+const begins = (Around: ComponentType<{ user: User; children: ReactNode }> | undefined, user: User, drawn: ReactNode) => (Around && isOpen(to.accounts()) ? <Around user={user}>{drawn}</Around> : drawn);
 /** The same of a report, each of which has views of its own. */
 const OneReport = (props: PageProps) => <OpensWith page={REPORT_PAGE(useParams().id!)} first={props.active.cutoff}><ReportView {...props} /></OpensWith>;
 
@@ -155,8 +160,9 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const [password, setPassword] = useState(false);
   const [draft, setDraft] = useState<Draft>({ files: [] });
 
+  const askWho = () => void me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
   const whoIsIt = (e: ApiError) => {
-    if (["sign_in", "new_password", "not_allowed"].includes(e.code)) me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
+    if (["sign_in", "new_password", "not_allowed"].includes(e.code)) askWho();
   };
   const plan = useLoad("data", () => get<Data>("/api/data"), whoIsIt);
   const { again } = plan;
@@ -229,7 +235,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   }, [upload, user, pathname, toast]);
 
   const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
-  const title = items.find((i) => i.current)?.label ?? "Nexus";
+  const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : "Nexus");
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
   }, [title]);
@@ -262,6 +268,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             "line",
             { label: "Search", icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
+            ...(isOpen(to.me()) ? [{ label: ME.title, icon: <CircleUserRound />, onSelect: () => void go(to.me()) }] : []),
             { label: "Change my password", icon: <KeyRound />, onSelect: () => setPassword(true) },
             { label: "Sign out", icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
           ]}
@@ -292,7 +299,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                     ) : active ? (
                       opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)
                     ) : (
-                      <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />
+                      begins(view.begins, user, <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />)
                     )
                   }
                 />
@@ -300,6 +307,9 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
+              {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}
+              {may(user, "accounts") && isOpen(to.rights()) && <Route path={to.rights()} element={<RightsView user={user} onStop={stop} />} />}
+              {isOpen(to.me()) && <Route path={to.me()} element={<MyAccount user={user} onStop={stop} onUser={onUser} onSelf={askWho} />} />}
               {may(user, "activity") && isOpen(to.activity()) && <Route path={to.activity()} element={<ActivityView user={user} onStop={stop} />} />}
               {may(user, "activity") && isOpen(to.faults()) && <Route path={to.faults()} element={<FaultsView user={user} onStop={stop} />} />}
               {/* Not released yet: its address leads to Material Explorer. */}

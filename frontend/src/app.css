@@ -1527,3 +1527,71 @@ a.nx-over-bar:hover {
   inline-size: 236px;
   max-inline-size: 100%;
 }
+
+/* ---------- Accounts, Who may do what, My account (T119) ---------- */
+.nx-ticks {
+  display: grid;
+  gap: var(--hd-space-3);
+}
+/* What the person gets and loses stays in sight, whichever tick of the long list was pressed. */
+.nx-save[data-on] {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--hd-space-5));
+  z-index: 1;
+  display: grid;
+  gap: var(--hd-space-3);
+  padding-block: var(--hd-space-3) var(--hd-space-4);
+  border-block-start: 1px solid var(--hd-border);
+  background: var(--hd-surface);
+}
+.nx-save:not([data-on]) {
+  margin-block-start: calc(-1 * var(--hd-space-4));
+}
+/* And what the keyboard comes to is moved above it. */
+.hd-panel-body:has(.nx-save[data-on]) {
+  scroll-padding-block-end: 210px;
+}
+.nx-temporary:focus,
+.nx-told:focus {
+  outline: 0;
+}
+.nx-temporary .nx-words {
+  font: 600 var(--hd-fs-lead, 18px) / 1.6 ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+}
+.nx-rights,
+.nx-me {
+  display: grid;
+  gap: var(--hd-space-5);
+}
+.nx-rights > p {
+  max-inline-size: 800px;
+}
+.nx-rights > :not(p) {
+  max-inline-size: 860px;
+}
+.nx-me > * {
+  max-inline-size: 720px;
+}
+.nx-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-4);
+}
+.nx-photo .hd-avatar {
+  inline-size: 88px;
+  block-size: 88px;
+  font-size: 28px;
+}
+.nx-photo > .nx-gap {
+  flex: 1 1 240px;
+  gap: var(--hd-space-2);
+}
+.nx-may {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--hd-space-2) var(--hd-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

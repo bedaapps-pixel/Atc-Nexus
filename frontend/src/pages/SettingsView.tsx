@@ -1,11 +1,11 @@
-import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, SearchInput, Section, Select, SidePanel, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
+import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, Select, SidePanel, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key } from "../api/excluded";
 import { keyOf } from "../api/materials";
-import { may } from "../api/session";
+import { may, type User } from "../api/session";
 import { useAct, useAnswer, useList, useView } from "../hooks";
 import { Bar, List, To, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
@@ -121,6 +121,11 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
       />
     </>
   );
+}
+
+/** Before the first plan there is nothing to exclude, and the other views are reached from here all the same: the accounts are made first (T119). */
+export function SettingsBegin({ user, children }: { user: User; /** What the frame says while there is no plan. */ children: ReactNode }) {
+  return <DataPage title="Settings" strip={<PageBar label="Settings: views" views={<SettingsTabs value="excluded" user={user} />} />} table={children} />;
 }
 
 /** Nothing of it can be filtered from its head, so that Export writes what the page shows. */

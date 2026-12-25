@@ -1,5 +1,5 @@
 /** The team in place of the server: it begins with what the real one said (team.ts), and remembers what is done to it. */
-import type { Account, AccountForm } from "../api/accounts";
+import type { Account, AccountForm, Profile, ProfileForm } from "../api/accounts";
 import type { Activity } from "../api/activity";
 import type { Faults } from "../api/faults";
 import type { AboutKey, Named, TaskDetail, TaskForm, TaskLine, TaskRow, TaskView } from "../api/tasks";
@@ -39,7 +39,8 @@ export class Team {
     const seen = /^\/api\/faults\/(\d+)\/seen$/.exec(path);
     if (seen) return this.look(Number(seen[1]));
     if (path === "/api/people") return [200, { people: this.accounts.filter((a) => a.state !== "closed").map(({ id, fullName, position, photo }) => ({ id, fullName, position, photo })) }];
-    if (path === "/api/me/profile") return [200, real.profile];
+    if (path === "/api/me/profile") return sent ? this.saysOfMe(body as unknown as ProfileForm & { version: number }) : [200, this.mine()];
+    if (path === "/api/me/photo") return [200, { photo: null }];
     if (path === "/api/accounts") return sent ? this.make(body as unknown as AccountForm & { name: string }) : [200, { ...real.accounts, accounts: this.counted() }];
     if (path.startsWith("/api/tasks")) return this.ofTasks(path, ask, body, sent);
     const one = /^\/api\/accounts\/(\d+)(?:\/(password|close|open))?$/.exec(path);
@@ -143,6 +144,18 @@ export class Team {
   }
 
   private counted = () => this.accounts.map((a) => ({ ...a, openTasks: this.tasks.filter((t) => !t.done && t.person.id === a.id).length }));
+  /** What a person is told of themselves. */
+  private mine(): Profile {
+    const me = this.accounts.find((a) => a.id === this.is.me)!;
+    return Object.fromEntries(Object.keys(real.profile).map((k) => [k, me[k as keyof Account]])) as unknown as Profile;
+  }
+  private saysOfMe({ version, ...said }: ProfileForm & { version: number }): Said {
+    const now = this.mine();
+    if (this.is.another || version !== now.version) return [409, { ...real.refusals.changed.body, account: undefined, profile: { ...now, position: "Planning engineer", version: now.version + 1 } }];
+    if (said.email && !said.email.includes("@")) return [real.refusals.email.status, real.refusals.email.body];
+    this.accounts = this.accounts.map((a) => (a.id === now.id ? { ...a, ...said, version: version + 1 } : a));
+    return [200, this.mine()];
+  }
   private make({ name, fullName, role, given, position, department, email }: AccountForm & { name: string }): Said {
     if (this.accounts.some((a) => a.name === name)) return [real.refusals.taken.status, real.refusals.taken.body];
     const account: Account = { ...real.made.account, id: this.accounts.length + 1, name, fullName, role, given, position, department, email };
@@ -154,14 +167,14 @@ export class Team {
     const now = this.accounts.find((a) => a.id === id);
     if (!now) return [404, { code: "gone", message: "There is no such account." }];
     const version = now.version + 1;
-    if (this.is.another || body.version !== now.version) return [409, { ...real.refusals.changed.body, account: { ...now, version } }];
+    if (this.is.another || body.version !== now.version) return [409, { ...real.refusals.changed.body, account: { ...this.counted().find((a) => a.id === id)!, ...(this.is.another && { version, department: "Stores" }) } }];
     const open = this.tasks.filter((t) => !t.done && t.person.id === id);
     if (what === "close" && open.length) {
-      if (body.handTo === undefined || body.handTo === id) return [409, { ...real.tasks.refusals.handTo.body, message: `${now.fullName} has open tasks: ${open.length}. Choose who takes them, then close the account.`, account: now }];
+      if (body.handTo === undefined || body.handTo === id) return [409, { ...real.tasks.refusals.handTo.body, message: `${now.fullName} has open tasks: ${open.length}. Choose who takes them, then close the account.`, account: { ...now, openTasks: open.length } }];
       for (const t of open) this.act(t, "hand", { version: t.version, who: body.handTo });
     }
     if (now.last && (what === "close" || (!what && body.role !== now.role))) return [real.refusals.last.status, real.refusals.last.body];
-    const next: Account = { ...now, ...(!what && (body as Partial<Account>)), version, state: what === "close" ? "closed" : what ? "waits" : now.state };
+    const next: Account = { ...now, ...(!what && (body as Partial<Account>)), version, last: now.last, state: what === "close" ? "closed" : what === "password" || (what === "open" && !now.lastSignIn) ? "waits" : what === "open" ? "open" : now.state };
     this.accounts = this.accounts.map((a) => (a.id === id ? next : a));
     return [200, what === "password" ? { account: next, password: real.password.password } : { account: next }];
   }
