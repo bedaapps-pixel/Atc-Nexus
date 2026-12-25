@@ -43,7 +43,7 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A037 | The eight reports in the look of A035 | 2026-12-25 | later: a change of its own |
 | A038 | A page of one's own on the dashboard, built by words and arranged | 2026-12-25 | later: after the dashboard |
 | A039 | Seen while building A033, harmless: in Settings the views after “Errors” step aside when its number arrives | 2026-12-25 | later |
-| A040 | The answer leads to the right action: the first step, whom to ask and until when | 2026-12-25 | this change, a rule in `prompt.py`; a button for it later |
+| A040 | The answer leads to the right action: the first step, whom to ask and until when | 2026-12-25 | `ahead/first.py` chooses it, with its button under the answer; the rule in `prompt.py` |
 | A041 | From going through A033 for doubled code, harmless: `.env` is written by `release.sh` and by `ai-key.sh`, each with lines of its own; `post` stands in three files of `frontend/src/api` | 2026-12-25 | later |
 | A042 | From the three readings of A033, harmless: the colour of Uncovered Shortage in a chart of the panel is that of another series; two counts of orders of different periods stand on one page without a word on it; labels of an Excel chart have one decimal and an axis of small counts has steps of 0.2; the words of an alert say its condition twice; a report whose hour comes while a new plan is worked out waits for its next hour; a figure that the assistant writes in words is not caught | 2026-12-25 | later |
 | A050 | A ring of actions at the pointer: pages, options, functions and macros, with suggestions first; then the whole of it, and each person's own kept at their account | 2026-12-25 | P058 |

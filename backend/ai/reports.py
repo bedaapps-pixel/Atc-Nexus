@@ -29,8 +29,10 @@ from .tools import CHARTS, Desk, a_list, a_text, a_tool, an_object, chart_of, in
 NAME_MOST, LINE_MOST, WORDS_MOST = 90, 240, 1500
 PARTS_MOST, FIGURES_MOST, SHOWN_MOST, FRONT_MOST, COLUMNS_MOST = 10, 12, 8, 4, 20
 FILE_CHARTS = (*CHARTS, "lying", "lying_stacked", "area", "ring")
+POINTS_MOST = 3  # beside a chart, on a slide
 RING_MOST = 6  # parts of a ring that can still be told apart
 MADE_SHOWN = 10
+_CALLED = {papers.EXCEL: "Excel", papers.PDF: "PDF", papers.SLIDES: "PowerPoint"}
 WHENS = ("only_when_asked", "after_every_plan", "on_days")
 _DIGITS = re.compile(r"\d+")
 
@@ -112,7 +114,7 @@ def recipe_of(desk: Desk, given: Mapping[str, Any]) -> dict[str, Any]:
         "words": _sentence(desk, given["words"], "The words", WORDS_MOST, n),
         "figures": [_figure(desk, x) for x in figures],
         "decide": set_of(desk, given["decide"]).kept() if given["decide"] else None,
-        "parts": [_part(desk, x) for x in parts],
+        "parts": [_part(desk, x, n) for x in parts],
     }
     return _with_names(desk, out)
 
@@ -120,6 +122,8 @@ def recipe_of(desk: Desk, given: Mapping[str, Any]) -> dict[str, Any]:
 def _with_names(desk: Desk, recipe: Mapping[str, Any]) -> dict[str, Any]:
     """The names in its words are kept beside them. A later plan may not have them any more, and they would go out."""
     words = [*_named_by_person(recipe), *(recipe[k] for k in ("headline", "below", "words"))]
+    for x in recipe["parts"]:
+        words += [x["says"], *(y for p in x["points"] for y in (p["head"], p["words"]))]
     asked = [x["query"] for x in (*recipe["figures"], *recipe["parts"])] + [recipe["decide"] or {}]
     words += [v for q in asked for _, _, values in q.get("where", ()) for v in values]
     return {**recipe, "names": in_words(words, desk.names)}
@@ -140,7 +144,7 @@ def _figure(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
     return of
 
 
-def _part(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
+def _part(desk: Desk, x: Mapping[str, Any], figures: int) -> dict[str, Any]:
     query, chart = set_of(desk, x["set"]), None
     title = _name(desk, x["title"], "The title of a part")
     if not title:
@@ -166,6 +170,27 @@ def _part(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
         "under": x["under"],
         "rows": max(0, min(papers.ROWS_MOST, x["rows"])),
         "chart": chart,
+        **_on_slide(desk, x, bool(chart), figures),
+    }
+
+
+def _on_slide(desk: Desk, x: Mapping[str, Any], drawn: bool, figures: int) -> dict[str, Any]:
+    if len(x["points"]) > POINTS_MOST:
+        raise Refused(f"Beside a chart stand {POINTS_MOST} points at most.")
+    if x["points"] and not drawn:
+        raise Refused("Points stand beside a chart, and this part has none.")
+    if x["cards"] and drawn:
+        raise Refused("A part is a chart or cards, not both.")
+    return {
+        "says": _sentence(desk, x["says"], "The title of a slide", NAME_MOST, figures).rstrip("."),
+        "points": [
+            {
+                "head": _sentence(desk, p["head"], "The head of a point", 40, figures),
+                "words": _sentence(desk, p["words"], "The words of a point", 120, figures),
+            }
+            for p in x["points"]
+        ],
+        "cards": x["cards"],
     }
 
 
@@ -189,6 +214,7 @@ def _there(desk: Desk) -> dict[str, tuple[str, Mapping[str, Any]]]:
     for x in Paper.objects.filter(user=desk.user).order_by("-pk").only("title", "recipe", "at")[:MADE_SHOWN]:
         out.setdefault(x.title, (f"made on {timezone.localtime(x.at):%Y-%m-%d}", x.recipe))
     out.setdefault(BRIEF["title"], ("Nexus' own: the plan as a whole, for management", BRIEF))
+    out.setdefault(MEETING["title"], ("Nexus' own: slides for a meeting on the plan", MEETING))
     for _, recipe in out.values():
         desk.learns(recipe.get("names", ()))
     return {title: (what, papers.of_now(recipe, desk.batch.cutoff)) for title, (what, recipe) in out.items()}
@@ -242,6 +268,8 @@ def _told(desk: Desk, recipe: Mapping[str, Any]) -> str:
         | {"columns": [{"column": c, "head": desk.known(h)} for c, h in x["columns"]]}
         | {"chart": (x["chart"] or {"kind": "none"})["kind"]}
         | {k: (x["chart"] or {}).get(k, [] if k == "values" else "") for k in ("labels", "values", "split")}
+        | {"says": desk.known(x.get("says", "")), "cards": x.get("cards", False)}
+        | {"points": [{k: desk.known(v) for k, v in p.items()} for p in x.get("points", ())]}
         for x in recipe["parts"]
     ]
     return "\n".join(["Its sets:", *lines, "Its set-up, as make_report takes it:", _written(said)])
@@ -318,7 +346,7 @@ def propose_report(desk: Desk, given: Mapping[str, Any]) -> str:
         raise Refused(str(e)) from None
     hour = f"{at:%H:%M}" if at else ""
     same = Regular.objects.filter(user=desk.user, kind=Regular.Kind.REPORT, title=recipe["title"]).exists()
-    says = [("Files", " and ".join({"excel": "Excel", "pdf": "PDF"}[x] for x in recipe["files"])),
+    says = [("Files", " and ".join(_CALLED[x] for x in recipe["files"])),
             ("In it", ", ".join(x["title"] for x in recipe["parts"])), ("When", when_in_words(days, hour, asked)),
             ("Arrives", "" if asked else "In your notices in Nexus"),
             ("Replaces", "The report you keep under this name" if same else "")]  # fmt: skip
@@ -349,7 +377,7 @@ _COUNT = (("count", ""),)
 BRIEF: dict[str, Any] = {
     "title": "Shortages and orders at risk",
     "dated": False,
-    "files": [*papers.FILES],
+    "files": [papers.EXCEL, papers.PDF],
     "paper": papers.AS_FITS,
     "headline": "[[k1]] of [[k2]] open orders cannot start on their day as things stand",
     "below": "[[k3]] wait for material that nobody has ordered, [[k4]] for deliveries that are late or come after the "
@@ -393,9 +421,67 @@ BRIEF: dict[str, Any] = {
 }  # fmt: skip
 
 
+_BUY = _q("materials", ("purchase", "above", ("0",)), sort="orders",
+          show=("purchase", "uom", "code", "name", "orders", "first"))  # fmt: skip
+_HOLDS = _q("materials", ("orders", "above", ("0",)), sort="orders", limit=8,
+            show=("name", "orders", "code", "uom"))  # fmt: skip
+_CALL = _q("suppliers", ("late", "above", ("0",)), sort="frees",
+           show=("supplier", "country", "late", "days", "orders", "frees"))  # fmt: skip
+
+# Slides for a meeting on the plan (25 December 2026): each says one thing in its title and shows it below, and the last
+# one is filled in there.
+MEETING: dict[str, Any] = {
+    "title": "Planning meeting",
+    "dated": True,
+    "files": [papers.SLIDES],
+    "paper": papers.AS_FITS,
+    "headline": "[[k1]] of [[k2]] open orders can start now, and [[k3]] more with one answer each",
+    "below": "",
+    "words": "",
+    "figures": [
+        {"query": query, "column": column, "label": label, "show": bool(label)}
+        for query, column, label in (
+            (_q("readiness", ("state", "is", ("Ready Now",))), "", ""),
+            (_q("readiness"), "", ""),
+            (_q("readiness", ("alone", "is", ("Yes",))), "", ""),
+            (_q("readiness", ("state", "is", ("Ready Now",))), "", "orders can start, stock covers them"),
+            (_q("readiness", ("state", "is_not", ("Ready Now",))), "", "orders cannot start now"),
+            (_q("buy"), "", "materials have to be bought"),
+            (_q("late"), "", "deliveries are past their day"),
+            (_CALL, "supplier", ""),
+            (_CALL, "frees", ""),
+            (_q("readiness", ("state", "is", (_NONE,))), "", ""),
+            (_q("readiness", ("undated", "is", ("Yes",))), "", ""),
+            (_HOLDS, "name", ""),
+            (_HOLDS, "orders", ""),
+        )
+    ],
+    "decide": BRIEF["decide"],
+    "parts": [
+        _shown("When the orders are to start", "",
+               _q("readiness", by=("month", "state"), measures=_COUNT, sort="month", down=False), "", table=False,
+               chart={"kind": "lying_stacked", "labels": "month", "values": ["count"], "split": "state"},
+               says="[[k5]] of [[k2]] open orders cannot start now",
+               points=[{"head": "Nobody has ordered it", "words": "[[k10]] of them wait for something to be bought."},
+                       {"head": "The delivery is late", "words": "[[k11]] of them wait for its new date."},
+                       {"head": "One answer is enough", "words": "[[k3]] of them wait for one thing only."}]),
+        _shown("Which materials hold the most orders",
+               "An order can wait for several materials, so the bars do not add up.", _HOLDS, "", table=False,
+               chart={"kind": "lying", "labels": "name", "values": ["orders"], "split": ""},
+               says="[[k12]] holds up [[k13]]"),
+        _shown("Whom to call first", "Freed by one answer: the order waits for nothing and nobody else.", _CALL,
+               "supplier, country, late=Late deliveries, days=Days late, orders=Orders that wait, "
+               "frees=Freed by one answer", says="One answer from [[k8]] frees [[k9]]"),
+        _shown("What to order first", "", _BUY, "purchase=To buy, uom=Unit, code=Material, name, orders=Orders, "
+               "first=First start", cards=True, says="Materials to order: [[k6]]"),
+    ],
+}  # fmt: skip
+
+
 # ------------------------------------------------------------------ how they are offered
 
-_FILES = a_list("excel, pdf or both. Both when the person does not say",
+_FILES = a_list("excel, pdf, powerpoint. Excel and PDF when the person does not say; powerpoint for a meeting, slides "
+                "or a presentation",
                 {"type": "string", "enum": [*papers.FILES]})  # fmt: skip
 _SET = "A set, such as d1. Its where, sort, limit and months are those of the report"
 _REPORT = "The symbol of a file that was made (f1), or of a report of my_reports (R1)"
@@ -443,7 +529,13 @@ TOOLS = [
                labels=a_text("Of a chart: the column along the axis. Else empty"),
                values=a_list("Of a chart: one to four columns of numbers in one unit. Else empty"),
                split=a_text("Of a chart: a column whose words become its series, such as state. The set is then "
-                            "grouped by labels and split. Else empty")))),
+                            "grouped by labels and split. Else empty"),
+               says=a_text("PowerPoint only: the title of its slide, a short sentence that says what it shows, figures "
+                           "as [[k1]]. Else empty"),
+               points=a_list("PowerPoint only: up to three beside the chart, or empty", an_object(
+                   head=a_text("A few words"), words=a_text("One short sentence, figures as [[k1]]"))),
+               cards={"type": "boolean", "description": "PowerPoint only: the first rows as six cards, its first "
+                                                        "number large. For what has to be bought"}))),
     a_tool("make_again", "Makes a report that is there once more with the figures of today, unchanged.",
            report=a_text(_REPORT), files=a_list("Empty: as it was", {"type": "string", "enum": [*papers.FILES]})),
     a_tool("propose_report", "Lays before the person to keep a report under a name: to ask for it again, or so that "
