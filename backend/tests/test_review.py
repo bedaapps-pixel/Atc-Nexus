@@ -87,6 +87,101 @@ def test_t045_whose_upload_it_is_can_be_seen_and_only_by_who_may_publish():
     assert seen["upload"] is None and len(seen["published"]) == 1
 
 
+def named(name):
+    c = person(name)
+    User.objects.filter(username=name).update(first_name=name.capitalize())
+    return c
+
+
+def test_p5_a_preview_belongs_to_who_uploaded_it():
+    """Another publisher neither publishes nor drops it, and hears no more than whose it is and until when it waits."""
+    ann, omar = named("ann"), named("omar")
+    publish(ann)
+    send(ann, more(9))
+    batch = work()
+    for what in ("publish", "withdraw"):
+        r = post(omar, f"/api/uploads/{batch.pk}/{what}", revision=1)
+        assert (r.status_code, r.json()["code"]) == (403, "not_yours") and "only Ann can publish" in r.json()["message"]
+    assert omar.get(f"/api/findings?upload={batch.pk}&kind=x").status_code == 403
+    assert ann.get(f"/api/findings?upload={batch.pk}&kind=x").status_code == 200
+    his, hers = omar.get("/api/data").json()["upload"], ann.get("/api/data").json()["upload"]
+    assert (his["mine"], his["uploadedBy"], his["until"], his["summary"]) == (False, "Ann", hers["until"], {})
+    assert not {"files", "tooOld"} & set(his) and hers["mine"] and hers["summary"]["orders"] and hers["files"]
+    # Nothing of it was touched, and whose it is can publish it.
+    assert Site.objects.get().revision == 1
+    assert post(ann, f"/api/uploads/{batch.pk}/publish", revision=1).json() == {"revision": 2}
+
+
+def test_p5_a_preview_of_somebody_who_is_away_blocks_nobody():
+    """New files take its place, when the page showed whose it takes. After an hour it goes by itself, as before."""
+    ann, omar = named("ann"), named("omar")
+    publish(ann)
+    send(ann, more(9))
+    hers = work()
+    assert send(omar, more(11), instead=hers.pk).status_code == 200
+    his = work()
+    assert his.uploaded_by.username == "omar" and not Batch.objects.filter(pk=hers.pk).exists()
+    assert post(ann, f"/api/uploads/{hers.pk}/publish", revision=1).json()["code"] == "gone"
+    assert post(omar, f"/api/uploads/{his.pk}/publish", revision=1).json() == {"revision": 2}
+
+
+def test_p5_files_never_take_the_place_of_a_preview_that_the_page_did_not_show():
+    ann, omar = named("ann"), named("omar")
+    publish(ann)
+    seen = omar.get("/api/data").json()["upload"]
+    assert seen is None
+    send(ann, more(9))
+    hers = work()
+    r = send(omar, more(11), instead="")
+    assert (r.status_code, r.json()["code"]) == (409, "theirs") and "Ann uploaded files of" in r.json()["message"]
+    assert Batch.objects.filter(pk=hers.pk, state="ready").exists()
+    # Own files take the place of own ones, whatever the window showed.
+    assert send(ann, more(12), instead="").status_code == 200
+
+
+def test_p5_files_that_were_refused_are_told_to_who_sent_them_and_to_nobody_else():
+    ann, omar = named("ann"), named("omar")
+    publish(ann)
+    send(ann, fixture(orders=[order_row("P/MO/1", date(2026, 12, 3), "many")]))
+    batch = jobs.next_batch()
+    assert omar.get("/api/data").json()["upload"]["state"] == "working"  # that somebody's are worked out they hear
+    jobs.work_out(batch)
+    assert ann.get("/api/data").json()["upload"]["problems"] and omar.get("/api/data").json()["upload"] is None
+    assert post(omar, f"/api/uploads/{batch.pk}/withdraw").json()["code"] == "not_yours"
+    assert send(omar, more(11), instead="").status_code == 200
+
+
+@pytest.mark.django_db(transaction=True)
+def test_p5_one_publishes_while_the_other_sends_files_in_the_same_moment():
+    """One after the other, whichever is first: the plan is hers, or her preview is gone and she is told."""
+    Site.objects.get_or_create(pk=1)
+    ann, omar = named("ann"), named("omar")
+    publish(ann)
+    send(ann, more(9))
+    hers = work()
+    start, said = threading.Barrier(2), {}
+
+    def press(name, what):
+        start.wait()
+        said[name] = what().json()
+        connection.close()
+
+    pressed = [
+        threading.Thread(target=press, args=("ann", lambda: post(ann, f"/api/uploads/{hers.pk}/publish", revision=1))),
+        threading.Thread(target=press, args=("omar", lambda: send(omar, more(11), instead=hers.pk))),
+    ]
+    for t in pressed:
+        t.start()
+    for t in pressed:
+        t.join()
+    assert "id" in said["omar"]
+    if "revision" in said["ann"]:
+        assert Site.objects.get().active_id == hers.pk
+    else:
+        assert said["ann"]["code"] == "gone" and Site.objects.get().revision == 1
+    assert Batch.objects.get(pk=said["omar"]["id"]).uploaded_by.username == "omar"
+
+
 def test_t045_a_name_is_one_name_in_large_and_small_letters():
     person("ann")
     from django.test import Client
@@ -99,7 +194,7 @@ def test_t045_a_name_is_one_name_in_large_and_small_letters():
 @pytest.mark.django_db(transaction=True)
 def test_t048_two_at_the_very_same_moment():
     """K033: not one after the other, but in two connections at once."""
-    Site.objects.get_or_create(pk=1)  # another test like this one has emptied the tables
+    Site.objects.get_or_create(pk=1)  # a test of this kind that ran before empties the tables
     a, b = person("a"), person("b")
     first = publish(a)
     publish(a, more(9))

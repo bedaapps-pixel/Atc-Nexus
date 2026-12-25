@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
+from typing import NamedTuple
 
 ZERO = Decimal(0)
 
@@ -44,6 +45,7 @@ class Finding:
     ref: str = ""
     code: str = ""
     detail: str = ""
+    excluded: bool = False  # it is about an excluded material: it stands there, and nobody has to do anything (R042)
 
 
 @dataclass(slots=True)
@@ -55,6 +57,9 @@ class Component:
     uom: str
     qty: Decimal | None
     bom: str = ""  # the code in the BoM columns: compared, never used
+    # Worked out by the calculation: what of `qty` was proven to be written twice (R046). `qty` stays that of the file.
+    off: Decimal = ZERO
+    excluded: bool = False  # worked out by the calculation: its material raises no alert (R042)
 
 
 @dataclass(slots=True)
@@ -111,6 +116,7 @@ class Receipt:
     counted: bool = False
     why_not: str = ""
     left: Decimal = ZERO
+    excluded: bool = False  # of an excluded material: it is given out as before, and nobody is asked about it (R042)
 
 
 @dataclass(slots=True)
@@ -118,6 +124,15 @@ class Reference:
     code: str
     sec: str
     group: str
+
+
+class Off(NamedTuple):
+    """What a person took off with proof: so much of the row `reduce` is the need that the row `keep` has too (R046).
+    Both are named by their row in the workbook."""
+
+    keep: int
+    reduce: int
+    qty: Decimal
 
 
 @dataclass(slots=True)
@@ -128,6 +143,8 @@ class Inputs:
     receipts: list[Receipt]
     references: list[Reference] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    excluded: frozenset[tuple[str, str]] = frozenset()  # the excluded materials, each a whole code with its unit (R044)
+    deductions: tuple[Off, ...] = ()  # approved for these files and no others (R046)
 
 
 @dataclass(slots=True)
@@ -145,7 +162,9 @@ class Need:
 
     @property
     def qty(self) -> Decimal:
-        return self.component.qty or ZERO
+        """What is asked for: the quantity of the file, less what was taken off it."""
+        c = self.component
+        return (c.qty or ZERO) - c.off if c.off else c.qty or ZERO
 
     @property
     def start(self) -> date:
@@ -186,6 +205,7 @@ class Pool:
     needs: list[Need] = field(default_factory=list)
     receipts: list[Receipt] = field(default_factory=list)
     unread: int = 0  # lines of this code whose quantity, unit or Start is missing
+    excluded: bool = False  # given out like every other one; only who judges an order or a purchase passes it by (R042)
 
     @property
     def _own(self) -> Stock | None:
@@ -216,10 +236,6 @@ class Pool:
     def received(self) -> Decimal:
         return sum((r.qty or ZERO for r in self.receipts), ZERO)
 
-    @property
-    def gap_to_control(self) -> Decimal | None:
-        return None if self.control is None else self.received - self.control
-
 
 @dataclass(slots=True)
 class OrderResult:
@@ -232,6 +248,7 @@ class OrderResult:
     sec: str = ""
     sec_from: str = "unassigned"  # direct, sales_line, ambiguous, unassigned
     group: str = ""
+    left_out: int = 0  # how many different materials of the order and its parts are excluded (R043)
 
 
 @dataclass(slots=True)

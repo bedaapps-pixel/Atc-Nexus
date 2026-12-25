@@ -25,14 +25,14 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R017 | Nothing is given out of a material that is not in the stock file, has no quantity or no unit there, is asked for in another unit (nothing is converted), or has an order whose number cannot be read or two orders with the same day and number: it is a data issue, for all its orders | Stock 50 and two orders of 5 with one number and one day: both get nothing, both say why | agreed, longer document, sections 11, 14 and 17 |
 | R018 | An order that waits for the parts of another order takes the state of that one, when it is more severe | A panel whose frame has a short material: the panel is short | agreed, longer document, section 18 |
 | R019 | The states of a material: runs short; or, if it does not, waits for an overdue delivery; or waits for a delivery with a day; or enough. “To check” stands beside the first ones when figures do not agree, and alone when nothing is known. “Review hold” names what the held stock would cover (p14) | Short of 30 with 40 held: a hold of 30 to review | agreed, 17 December 2026 |
-| R020 | An order has one step, the first of these that is true: to check, to buy, date unconfirmed, arrives late, on its way, ready; and “no material” when nothing it asks for counts (p12). It stands beside the state of page 12, which is kept (**differs from the book**, see below) | One material not covered and one on an overdue delivery: “to buy”, and both are named | agreed, 24 December 2026, with the plan of piece 2 |
+| R020 | Who has to answer next is worked out inside (to check, to buy, date unconfirmed, arrives late, on its way, ready, no material: the first that is true) and is shown nowhere as a state; the states are those of page 12, in its order (C39, C45) | One material not covered and one that hangs wholly on an overdue delivery: the page says Data Issue, and names the shortage beside it (A46) | agreed, 24 December 2026, as the book has it |
 | R021 | An order whose parts order has no components or no start is a data issue too (C11, p13) | A panel whose frame order is empty: to check, and not ready | as the book has it; told to the owner with the plan |
 | R022 | An order is late when its last material can be used only after its own Start, also when it is a material of its parts order (p12: the latest day of all included components) | Start 5 December, the frame starts on the 10th and its last material can be used on the 9th: 4 days late, and the two starts do not fit. Nothing is to be brought forward: for the frame it is in time. If the frame is late for its own Start and the panel is not, the panel arrives late with 0 days (R018). An order whose Start has passed and that stock covers today is ready, not late | as the book has it; told to the owner with the plan |
 | R023 | An order is held by its own components and by those of the orders that make its parts; it counts under the supplier of each (p13) | The steel of the frame is late: the panel waits for the supplier of the steel | agreed, 23 December 2026 (question 4) |
 | R024 | One answer frees an order when nothing else holds it: one supplier or one material to buy | Two late deliveries of one supplier: one call. Of two suppliers: no single call. After a fault is put right nobody knows yet what the order waits for, so a fault is never said to free one. Deliveries that can be used on one day are given out by their row in the file: which supplier an order hangs on can follow from that, never its step | agreed, 24 December 2026, with the plan of piece 2 |
 | R025 | Letting go is a view (C35: advice, both sides shown, nothing changed): the order and its parts orders stand last in the queue for the stock they hold, everything else by R004, and the orders that become ready are named | 10 held by a blocked order, a later one needs 10: it could start | agreed, 24 December 2026, with the plan of piece 2 |
 | R026 | A move is a view: a quantity from the stock share of one order to another, both and all others worked out again (C35, A43). Nothing is stored and Odoo is not told | Copper 100 moves to the later order: that one is ready, the first lacks 100 copper and still 50 steel | agreed, 24 December 2026, with the plan of piece 2 |
-| R027 | Every late delivery is asked about and counted. Those that orders wait for stand first, and the page says how many they are (p14, p18). Also while the material has a fault; the last sentence of R013 speaks of the page Materials | 9 late, 6 of them waited for: 9 to ask about, the 6 first | agreed, 24 December 2026: as the book has it |
+| R027 | Every late delivery is asked about and counted. Those that orders wait for stand first, and the page says how many they are (p14, p18). Also while the material has a fault; the last sentence of R013 speaks of the page Materials. Late is only what is still open: a line of 0 whose day has passed is not asked about, not counted and in no message, and stays in sight at its material; a quantity that nobody knows is not 0 | 9 late, 6 of them waited for: 9 to ask about, the 6 first | agreed, 24 December 2026: as the book has it |
 | R028 | An order whose Start is more than 30 days before the day of the files is asked about: still needed? Its share of the material stays as it is | Files of 20 December, Start 19 November: asked. 20 November: not | agreed, 24 December 2026, with the plan of piece 2 |
 | R029 | A delivery more than 60 days late is asked about: is it still coming? The calculation counts it as before | 61 days: asked. 60: not | agreed, 23 December 2026 (question 6) |
 | R030 | The day something has to arrive that is still to be bought is found as in R012 | Start 5 January: 4 January. Start 1 January: 31 December, usable on the 1st. Start 28 December: 24 December, since what comes from the 25th on is usable on 1 January | agreed, 24 December 2026, with the plan of piece 2 |
@@ -40,6 +40,10 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R032 | A reason stays with the number of its order over later uploads. Whoever may publish writes it; the other sees who wrote what and when (p21, p22) | “Waits for a machine”, written on Monday, stands there after Thursday's upload | agreed, 24 December 2026, with the plan of piece 2 |
 | R033 | While the figures of a material differ, an order that R008 touches, or that is late or not covered with this material, is to check, and neither the order nor Buying nor Today says buy or bring forward. A late delivery is still asked about. What nothing covers stays in sight (C43, A46, p14). An order that is late only by R022, because its parts order starts later, counts as late here too: no day is promised to it on such figures | Delivery 10, stock report 8; A needs 10, B 5: both to check, and not “buy 5”. Delivery 10 in time, report 12: on its way | agreed, 24 December 2026, with the plan of piece 2 |
 | R034 | A quantity or a unit that is missing in one of the files stops the upload (p8). A missing Start holds its own order only (C1), and a row without a code is left out whole (C27, C28, I04) | A component line without a quantity: refused, with file, row, material and order | agreed, 24 December 2026, as the book has it |
+| R035 | Critical materials stand by the number of orders they affect, each order once, most first; among equals the earliest need first, then the code (p17) | A affects 9 orders, B 12, C 9 with an earlier need than A: B, C, A | agreed, 24 December 2026, as the book has it |
+| R036 | Late suppliers stand by the number of their late receipt lines, most first; among equals the oldest line first, then the name (p17) | 5 lines, the oldest 10 days; 3 lines, the oldest 90 days: the one with 5 first | agreed, 24 December 2026, as the book has it |
+
+In R033 “to check” says who has to act next, inside (R020), and not what state the order has: one with a line that nothing covers stays Uncovered Shortage, and only the advice to buy and to expedite is withheld (p14).
 
 ### The rules of piece 3
 
@@ -56,20 +60,28 @@ The numbers in brackets are of the specification of 17 December 2026: C and A it
 | R048 | A report has no figure of its own: each is read where its page reads it (C5) | To buy 46 PC on Buying and in the report | agreed, 17 December 2026 |
 | R049 | The fixed rules can be read and not changed (p21, p22) | The 25th comes from the calculation | agreed, 17 December 2026 |
 
-Piece 3 leaves the specification in one thing decided before: three reports instead of eight; what the other five hold stands on the pages Materials, Orders and Buying with their Excel files (the owner, 23 December).
+Piece 3 begins with three of the eight reports of page 19. On 24 December 2026, 18:52 in Riyadh, the owner took back that it ends there: the others come after piece 3 (T104). Until then what they hold stands on the pages Material Explorer, Material Plan, Shortage Analysis, MO Readiness and Procurement, with their Excel files. A further report is one entry in `REPORTS` of `backend/planning/reports.py`, with figures that a page already has (R048).
 
 ### Where piece 2 leaves the specification
 
-On 24 December the owner said to go as the book says, in six open points and in general; what the owner had decided before stays. For this piece: the words of C24, “Overdue Incoming — Delivery Date Unconfirmed”, wherever an order or a delivery hangs on it; the readiness chart by product group; the green Excel button in one place; the sheets “Data” and “Report Notes”; an older day refused without exception (T073); every late delivery asked about (R027). The view and the step are called “Date unconfirmed” for short. What is marked twice between MO and PCON is piece 3.
+On 24 December 2026, at 19:56 in Riyadh, the owner said to follow the book in everything, and to take back what he had changed. So the four differences of the plan of that morning are gone: the step in place of the state, “to buy” before a data issue, suppliers by how many orders their answer frees, and Buying with three tabs. What each page does now:
 
-| Page of the specification | It says | Piece 2 | Decided |
-|---|---|---|---|
-| p12, p17, C39, C45, A52 | An order that is covered only by an overdue delivery is a data issue | It is, and stays so in `status`. On the pages it stands under a step of its own, “Date unconfirmed” | The owner chose it on 23 December, after seeing the difference; that is what the yes is asked for |
-| p12, A46 | A data issue stands before a shortage | A fault in the files still does. A missing date of a supplier does not: “to buy” comes first | The same |
-| p17 | Overdue suppliers by number of lines; critical materials by number of orders, then by day | By how many orders the answer lets start | Asked for on 22 December: whom to call first |
-| p17 | The program opens on an overview | It opens on Today. Its counts are there or one press away, and the readiness chart is a view of Today, as the book has it | The seven pages of 23 December; the chart: the owner, 24 December |
-| p17 | A range of one's own beside 3 and 6 months | 3, 6, 9 and 12 months from the month of the files | A range of one's own comes with half-months and weeks, piece 3 |
-| p18 | Procurement by supplier and by material, with a filter by action | By supplier under Call suppliers and by material under Buy and Ask quality; a late delivery by material on the Materials page. “Verify supply” stands under To check | Two pages for one question would show one figure twice |
+| Page of the specification | It says | Piece 2 |
+|---|---|---|
+| p12, p17, C39, C45, A52 | An order that is covered only by an overdue delivery is a data issue | So it is, and so the pages show it. Inside Data Issue a count and a filter say how many wait for that, in the words of C24: “Overdue Incoming — Delivery Date Unconfirmed” |
+| p12, A46 | A data issue stands before a shortage | So it does. The known shortage stays in sight in the panel of the order and in Procurement |
+| p17 | Overdue suppliers by number of lines; critical materials by number of orders, then by day | The same (R035, R036). How many orders an answer would free may be read in Procurement; it puts no list in order |
+| p17 | The program opens on an overview | It opens on Overview |
+| p17 | A range of one's own beside one, three and six months | The same: beside them the person chooses the first and the last month, out of the twelve of the plan (T106). MO Readiness, Procurement and Material Explorer take the range from a link; Material Plan always begins with the month of the files, and says so |
+| p18 | Procurement by supplier and by material, with a filter by action | The same two views, with the five actions of p14 |
+| p18 | The SEC item is what an order is known by | It stands first and the number small under it wherever orders are listed, on MO Readiness and in every panel, and first in Ctrl K; an order without one says so. The list “Written twice?” keeps the two numbers in columns of their own: they are what it compares |
+| p20 | Three columns for each month in the file | The same; what the book does not have, “Missing on a Day”, stands after everything else, one column for each month |
+| p25 | Every result leads back to its source row | The row in the orders file stands at every need and every order, as the row in the transfers file at every delivery, on the page and in the file |
+| p17, p18 | Material Plan and Shortage Analysis are pages of their own | The same (T101, T102) |
+
+What the book does not have and does not forbid stays: reasons for a ready order (R032), the message to copy, Ctrl K, the questions after 30 and 60 days (R028, R029), letting go and a move as a view (R025, R026). Also from the morning of that day: the green Excel button in one place, the sheets “Data” and “Report Notes”, an older day refused without exception (T073), every late delivery asked about (R027). What is marked twice between MO and PCON is piece 3.
+
+The rules R024, R033 and R048 speak of “step”, “Buying” and “Today”. Their wording is the one that was agreed; read Procurement for Buying and Overview for Today, and R024's last words as said of what is worked out inside.
 
 Decided by the owner: the difference in both directions, six months and up to twelve (19 December); lines that miss something are marked (23 December).
 
@@ -84,22 +96,22 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D003 | No Redis, no Celery. The queue is the table of uploads, and one worker takes from it | An upload is worked out in under ten seconds. Two programs less that can fail | Redis and Celery, as on 19 December | Agreed, in the plan |
 | D004 | The plan in use never changes: once it is published nothing in it is changed, and `Site` points to one of them | Going back is moving the pointer. Two people never read a half of each | Changing the rows in place | Agreed: page 5 |
 | D005 | Quantities are exact decimals from the file to the answer of the server: `Decimal` and `numeric(40,20)` | 0.1 + 0.2 is 0.3, and nothing is rounded before it is shown (R015). Only the last figure, worked out and ready, goes to the page or into the Excel file as a floating number | Floating numbers | Page 17 |
-| D006 | React 19 with `hadi-ui` 0.17.5, served by the same program | The library of the owner's other applications. One address, one sign-in, one image | A second server for the pages | Agreed |
+| D006 | React 19 with `hadi-ui` 0.17.6, served by the same program | The library of the owner's other applications. One address, one sign-in, one image | A second server for the pages | Agreed |
 | D007 | The session stands in the database as a digest, eight hours; passwords as Django keeps them | A copy of the database signs nobody in | Tokens in the browser: cannot be ended from here | Page 21 |
 | D008 | The files stay in the database, beside what was worked out from them | One backup holds all of it, and an old plan can be worked out again | A folder: a second thing to back up and to lose | Assumed; ten plans of about 5 MB |
 | D009 | The server fetches a new version; nobody reaches into it | No key exists that opens the server | A key for the release from outside, as the plan said | Built so on 23 December; the owner is told |
 | D010 | English pages | The specification is in English | Arabic beside it: later | Agreed, in the plan |
-| D011 | The step stands in a column of its own beside the state of page 12 | The comparison with the old results stays possible, and the version before this one works with the same tables | Changing the state itself: nothing could be compared any more | Agreed with the plan of piece 2 |
+| D011 | Who has to answer next (R020) stands in a column of its own, `step`, beside the state of page 12. No page, filter, count or Excel column is made of it | The comparison with the old results stays possible, and the version before this one works with the same tables. Whom to ask can be counted without a page showing it | Taking the column out again: a change of the tables that gives nobody anything | Agreed with the plan of piece 2; shown nowhere since 24 December, 19:56 |
 | D012 | What holds an order is written with the plan, as rows (`Wait`) | Three pages, the search and later the reports count the same rows, and open without working anything out | Working it out for each page: slow, and three answers | Agreed with the plan of piece 2 |
 | D013 | What if material changed hands is worked out when it is asked, from the materials it touches | For every pair of orders it would be millions of answers, and few are read | Working it out at the upload | Agreed with the plan of piece 2 |
 | D014 | Plans published before get their steps from the files kept with them, by the worker, after the release | Nobody uploads again, and D004 holds: no figure of theirs changes but the state that R021, R022 and R033 put right | Leaving them without steps; a step in the migration, during which nobody could work | Agreed with the plan of piece 2 |
 | D015 | Reasons and marks belong to no plan | They have to outlive the next upload. They hold no figure and change none | Writing them into the plan: gone with it | Agreed with the plan of piece 2 |
 | D016 | The pages go out one by one, each behind a switch until its release | Finished work is not kept waiting, and nobody sees half a page | One release at the end | The owner: as fast as possible, without faults |
 | D017 | Other periods are added up when they are asked for, from the stored needs and deliveries | Twelve months by week for every material would be 52 more figures each, and few are read | Storing them with the plan | Assumed, piece 3 |
-| D018 | When the list of excluded materials changes, the worker judges the kept plans again; the revision stays and `Site.exclusions` grows; each plan keeps the state it was judged with (`Batch.judged`) | No quantity changes, so nobody's preview is refused; and no page works the judgement out by itself | Judging on every request: slow, and each page could differ | Assumed, piece 3 |
-| D019 | A deduction marks the plan `due`; the worker works it out again from its own files, and the revision grows in the same transaction as the figures | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Assumed, piece 3 |
-| D020 | A deduction ends with its upload; the next one offers it to be confirmed again | The specification ties it to one upload, and the rows may have changed | Carrying it on by itself: a need could vanish unseen | Assumed, piece 3 |
-| D021 | D004 gets two exceptions: a deduction, and the judgement after a change of the excluded materials. Both are done by one function from the files, the deductions and the list, with `Site` locked while it writes, and what the server keeps in memory is keyed by `Batch.written`, which grows with every writing | A published plan otherwise never changes | A new plan for each change: ten kept plans would soon be ten versions of one day | Assumed, piece 3 |
+| D018 | When the list of excluded materials changes, the worker judges the kept plans again; the revision stays and `Site.exclusions` grows; each plan keeps the state it was judged with (`Batch.judged`) | No quantity changes, so nobody's preview is refused; and no page works the judgement out by itself | Judging on every request: slow, and each page could differ | Built, T083 |
+| D019 | A deduction marks the plan `due`; the worker works it out again from its own files, and the revision grows in the same transaction as the figures | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Built, T086 |
+| D020 | A deduction ends with its upload; the next one offers it to be confirmed again | The specification ties it to one upload, and the rows may have changed | Carrying it on by itself: a need could vanish unseen | Built, T086 |
+| D021 | D004 gets two exceptions: a deduction, and the judgement after a change of the excluded materials. Both are done by one function from the files, the deductions and the list, with `Site` locked while it writes, and what the server keeps in memory is keyed by `Batch.written`, which grows with every writing | A published plan otherwise never changes | A new plan for each change: ten kept plans would soon be ten versions of one day | Built, T083 and T086 |
 
 ## The parts
 
@@ -143,10 +155,64 @@ flowchart TB
   views --> door["door: whose turn it is to sign in, which browsers are known"]
   door -- "one password at a time" --> db
   web --> views["views: is the input right; upload, publish, go back, drop"]
-  views --> excel["excel: the file"]
+  web -- "are the steps there" --> steps
+  web --> notes["notes: why an order did not start, which message was copied"]
+  web --> orders["orders: the list of open orders, and who asks for a component"]
+  web --> order["order: one order, what to do and its components"]
+  views --> excel["excel: the sheets, notes and checks of every file; the file of a list of materials"]
+  web --> lists["lists_excel: the files of MO Readiness, the readiness chart, Procurement and Material Plan"]
+  lists --> excel
+  lists -- "the rows of the pages" --> orders
+  lists -- "the actions" --> buying
+  lists -- "the months" --> store
+  web --> excluded["excluded: the list of excluded materials, what is found for it, and what a change of it would free"]
+  excluded -- "what holds an order without it" --> calc
+  excluded -- "a change waits for the worker" --> jobs
+  excluded -- "the lines of a material" --> store
+  excluded --> steps
+  excluded --> excel
+  excluded --> db
+  web --> pairs["pairs: one need written twice: the list, the look before, the yes and the undo"]
+  pairs --> deductions["deductions: what was taken off, by whom and why; what goes over to the next plan"]
+  pairs -- "what fits, what would change" --> calc
+  pairs -- "a yes waits for the worker" --> steps
+  pairs --> excel
+  jobs -- "what is taken off" --> deductions
+  store -- "written twice with" --> deductions
+  deductions --> calc
+  deductions --> db
+  web --> kept["kept: the kept views of a person, page by page"]
+  kept -- "which reports there are" --> reports
+  kept --> db
+  web --> reports["reports: the reports, each one entry; no figure of their own"]
+  reports -- "the orders" --> orders
+  reports -- "the actions" --> buying
+  reports -- "the file" --> lists
+  web -- "half months, weeks, a later first month" --> periods["periods: the same ledger cut otherwise, for the page and the file of Material Explorer"]
+  periods --> calc
+  periods --> store
+  web --> rules["rules: the figures of How Nexus counts, from the calculation itself"]
+  rules --> calc
+  web --> hands["hands: if material changed hands: reads what is touched, writes nothing"]
+  hands --> calc
+  hands -- "the turn of what holds an order" --> orders
+  hands --> db
+  web --> finder["finder: what Ctrl K finds beside the materials"]
+  finder --> search["search: how every list compares a text"]
+  finder -- "what nobody asks for" --> store
+  finder --> db
+  orders --> search
+  store --> search
   views --> store["store: writes the results, reads what a page shows"]
   views -- "are the steps there" --> steps["steps: what each order waits for: writes it, counts it for every page"]
   store --> steps
+  web --> buying["buying: Procurement: every action in a row of its own, the suppliers, and the words that are sent"]
+  buying -- "counts" --> steps
+  buying -- "quantities" --> store
+  web --> overview["overview: the cards, how ready the orders are, the critical materials, the late suppliers"]
+  overview -- "actions, counts, suppliers" --> buying
+  overview -- "counts" --> steps
+  overview -- "the months of a material" --> store
   jobs -- "plans without steps" --> steps
   steps --> calc
   steps --> db
@@ -156,6 +222,15 @@ flowchart TB
   store --> calc
   views -- "reads the heads of the files" --> calc
   excel -- "words of the rules" --> calc
+  notes --> db
+  orders --> notes
+  orders -- "which orders are in the period" --> steps
+  orders --> calc
+  orders --> db
+  order -- "the head of an order" --> orders
+  order --> notes
+  order --> calc
+  order --> db
   store --> db[("tables: models")]
   views -- "upload, pointer to the plan in use" --> db
   jobs -- "states, clean-up" --> db
@@ -163,6 +238,7 @@ flowchart TB
   subgraph calc["backend/engine: knows neither the database nor the pages"]
     workbooks["workbooks: reads and refuses the files"]
     allocate["allocate: who gets what"]
+    twins["pairs: who may be written twice, and what may be taken off"]
     advice["advice: what to do"]
     months["months: month by month"]
     waits["steps: what an order waits for, whose answer frees it"]
@@ -173,21 +249,23 @@ flowchart TB
     allocate --> readiness
     waits --> readiness
     readiness --> model --> rules
+    twins --> model
     workbooks --> model
   end
 ```
 
 ```
 backend/engine/      the calculation: plain Python, tried on the worked examples
-backend/planning/    tables, the queue, the answers to the pages, the Excel file
+backend/planning/    tables, the queue, the answers to the pages, the Excel files
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_pairs (one need written twice), whole (all that is said of a plan, to hold two versions against each other), test_kept (kept views), test_reports (the reports against their pages), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
-frontend/src/        App (frame, door, search), pages/, words.ts, api.ts (everything that is asked of the server)
+frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
 scripts/             release, follow, backup, restore, lock; try-release, try-gap, try-backup, try-worker, try-limits and try-back prove them
-                     together and touches-release: how the checks run them, and when try-gap is needed
+                     together, which-checks and touches-release: how the checks run them, which ones a push needs,
+                     and when try-gap
 scripts/server/      install: what is done once on the server
 .github/workflows/   the checks; on the main branch they move `live` when all are green
 docs/                this
@@ -195,7 +273,7 @@ docs/                this
 
 ## The data
 
-One upload is a *batch*: its files, and what was found in them and worked out from them. The files are written when they arrive, the results later by the worker, all in one go; a preview that must be compared again gets new results in place of the old. After publishing no figure of it changes; only what each order waits for is filled in when it is not there, and the state of an order is put right by R021, R022 and R033 (D014). `Site` is one row that says which batch is in use; its *revision* grows with every change. The pages send the revision they were read at with each question about the plan; when it is another one by now, the answer is a refusal, and the page reads again.
+One upload is a *batch*: its files, and what was found in them and worked out from them. The files are written when they arrive, the results later by the worker, all in one go; a preview that must be compared again gets new results in place of the old. After publishing no figure of it changes; only what each order waits for is filled in when it is not there, the state of an order is put right by R021, R022 and R033 (D014), and a deduction or a change of the excluded materials is worked in (D021). `Site` is one row that says which batch is in use; its *revision* grows with every change. The pages send the revision they were read at with each question about the plan; when it is another one by now, the answer is a refusal, and the page reads again.
 
 ```mermaid
 erDiagram
@@ -298,6 +376,7 @@ erDiagram
     string why_not
     decimal qty
     decimal left
+    string category "as the receipts file says it; empty in plans before 25 December 2026"
   }
   TAKE {
     int batch_id PK
@@ -369,13 +448,19 @@ erDiagram
   }
 ```
 
-`Idle` keeps what is in stock and no open order asks for in that unit. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these three ties, so that the version before this one, which does not know the tables, can still delete a plan. The clean-up takes away what it leaves behind. New columns have their default in the database, so that it can still write a plan. `Note` belongs to no batch and is never deleted; there is one for each kind and order or supplier. Nothing writes one yet (T057).
+`Idle` keeps what is in stock and no open order asks for in that unit. `Part`, `Wait` and `Idle` go with their batch; the database does not hold these three ties, so that the version before this one, which does not know the tables, can still delete a plan. The clean-up takes away what it leaves behind. New columns have their default in the database, so that it can still write a plan. `Note` belongs to no batch and is never deleted; there is one for each kind and order or supplier. `planning/notes.py` writes them (T057): `choice` is `waits`, `started`, `postponed`, `not_needed`, `other` or `back`, and `back` means that the reason was taken back. `about` of a message is the key of who answers, as in `Wait`: `supplier:…`, or `po:…` and `transfer:…` where the file names no supplier.
 
-**From the waits to a page.** Every page counts with `answers(batch, months)` in `planning/steps.py`: for each key who waits, whom it frees, which deliveries are to be asked about and for which of them somebody waits. Each late delivery that counts is in it, also when nobody waits for it, when its material has a fault, or when no order asks for it (R027).
+**From the waits to a page.** The orders of a period are `in_period(batch, months)` in `planning/steps.py`, for every page: those that start before its end, and those without a start. Every page counts with `answers(batch, months)` beside it: for each key who waits (and who of them with a component of their own, not only of a part), whom it frees, which deliveries are to be asked about and for which of them somebody waits. Each late delivery that counts is in it, also when nobody waits for it, when its material has a fault, or when no order asks for it (R027).
 
 **A plan without steps.** `Batch.rules` is the version of the calculation. The worker looks for published plans whose version is older, or that have an order without a step, when no upload waits: the one in use first, one plan in one transaction, 6 to 7 seconds each at the size of the plant. `/api/revision` says `steps`: `ready`, `pending` or `never`; it is left out while there is no plan. The figures of the plan have to come out the same: material, order and shares are compared in the database, and if one differs no step is written. Such a plan, and one whose files cannot be read, gets −1 (`never`) and is not tried again. After a stop in the middle it is tried again, three times in all.
 
-**What piece 3 adds** (planned; only added):
+**Excluded materials.** `Excluded` is the list, `Site.exclusions` its version; it grows with every change, and a change names the version it read (409 `changed` with the list of now). The files are given out as before; `engine/readiness.py`, `steps.py` and `advice.py` then judge without the codes of the list. A new upload and every published plan go through one function, `jobs._written`: it reads the list, works the plan out from its files, and writes with `Site` locked; when the list changed in between it writes nothing and begins again. The one in use comes first, 7 to 9 seconds at the size of the plant; an upload that waits goes before the others. `store.save` writes a new plan, `store.judge` only what a judgement changes. A plan that cannot be judged again keeps what it says and gets −1 in `judged`.
+
+`/api/revision` says `judging` (`ready`, `pending`, `never`, and `due` after a deduction) and `written`. The revision stays, so a page sends beside it which writing it shows, in the header `Nexus-Written`; when that is another one by now the answer is 409 `stale`, and the page reads all of itself again. So no page and no file holds the old state beside the new one. A call without the header is not held to it. `/api/data` says beside them `judgedWith`, the state of the list the plan was judged with: a page tells of a new judgement only when that is another one.
+
+**One need written twice.** A pair is an open MO and an open PCON with one sales line and one product (`engine/pairs.py`); it is found when the page asks and stored only when somebody decides. It changes no figure. A person types what is written twice and how they know it, and sees what would change (`pairs.look`, from the materials that are touched, D013). The yes needs the right to publish. It locks `Site`, writes the `Deduction` and marks the plan `due`; no figure changes yet. The worker takes that plan next and works it out by `jobs._written`, which reads the deductions beside the list and compares both again before it writes. `Need.qty` is what counts and `Need.off` what was taken off: together they are the file. The revision grows in the same transaction when the plan is the one in use, 11 to 14 seconds after the yes at the size of the plant. Meanwhile `/api/revision` says `judging` `due`, the pages say it too, and every other decision is refused (409 `working`). An undo goes the same way; its rows go when the figures are written. If the plan cannot be worked out, the decision is taken back, the figures stay, and the pair says so (`Pair.work`). A published plan starts with every need in full: “two real needs” goes over to it, a deduction is offered to be confirmed again (`Pair.again`), and both only when the two orders say the same as before. What is offered stays until somebody decides, also through further uploads, and everybody sees it. An order of which a part was taken off and the rest is excluded is “No material lines” with both reasons.
+
+**What piece 3 adds** (built with T082, and `NEED.off`, `PAIR.work` and `PAIR.again` with T086; only added; `Material`, `Receipt`, `Finding` and `Idle` also got `excluded`, as it was when the plan was judged):
 
 ```mermaid
 erDiagram
@@ -388,7 +473,10 @@ erDiagram
     bool due "a deduction is not in the figures yet"
   }
   ORDER {
-    int left_out "how many of its materials are excluded"
+    int left_out "how many of its materials are excluded; empty: written by a version that knows no list"
+  }
+  NEED {
+    decimal off "taken off because it is written twice; qty is what is left"
   }
   EXCLUDED {
     int id PK
@@ -409,6 +497,8 @@ erDiagram
     string order_ref "the MO"
     string reservation_ref "the PCON"
     string decision "look, both, off"
+    string work "due: not in the figures yet; fail: taken back"
+    json again "what was taken off in the plan before, to be confirmed"
     int by_id FK
     datetime at
     int version
@@ -437,7 +527,7 @@ erDiagram
   }
 ```
 
-`Pair` and `Deduction` go with their plan and are not emptied when it is worked out again. `Excluded` and `KeptView` belong to no plan.
+`Pair` and `Deduction` go with their plan and are not emptied when it is worked out again. `Excluded` and `KeptView` belong to no plan. That a person has a name only once on a page, and that one view at most opens it, is held by a lock on the row of the person while a view is written (`planning/kept.py`). What a view may hold of a page's address stands in `PAGES` there and in `frontend/src/kept.ts`; a test holds the two together.
 
 Two more tables stand by themselves: `SignInTry` (name, address or known browser, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 
@@ -451,21 +541,22 @@ Why the ties are so:
 
 | What | Unique | May be empty | Deleted |
 |---|---|---|---|
-| Batch | One that is not published, at most (the database holds this) | Who published, when | Refused or failed after a day, a preview after an hour, published after the ten newest, never the one in use nor the one that was in use before it. Any that is not published: also when a person drops it, or anyone sends a new upload |
+| Batch | One that is not published, at most (the database holds this) | Who published, when | Refused or failed after a day, a preview after an hour, published after the ten newest, never the one in use nor the one that was in use before it. Any that is not published: also when a person drops it, or anyone sends a new upload. A preview is dropped and published only by who uploaded it (p5) |
 | Material | Code and unit in a batch | Quantities that the files do not say: empty and not 0 | With its batch |
 | Order, need, receipt | The row in its file | Start, quantity, day | With its batch |
 | Part, wait, idle | The row in its batch | What a wait is about, when it is no material or no delivery | With its batch; after a deletion by the version before, at the next clean-up |
 | Note | One for each kind and order or supplier | | Never |
+| Kept view | Its name, for a person and a page (by a lock) | | When the person deletes it |
 | Event | | | Never |
 
 ## The road of an upload, and what if it stops
 
 | Step | It stops here, or comes twice |
 |---|---|
-| 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. While one is worked out a second is refused by the database. A preview that still waits is thrown away for the new one, whoever sent it, and `Event` does not say so. Files of an earlier day than the plan in use are refused, whatever is in them, and the answer names the way back when the day in use is the wrong one (p5) |
+| 1. The person sends the files; the program writes them and the state `waiting`, in one go | Nothing was written. While one is worked out a second is refused by the database. A preview that still waits is thrown away for the new one, whoever sent it, so nobody who is away blocks the plant, and `Event` does not say so. When it is somebody else's, the page has said so first: if it came after the page was read, the new files are refused once and the person is told whose wait. Files of an earlier day than the plan in use are refused, whatever is in them, and the answer names the way back when the day in use is the wrong one (p5) |
 | 2. The worker takes it: `working` | The worker starts again and takes it up once more; after the second time it is `failed` |
-| 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written. The files are wrong: `refused`, with all reasons at once, also those of the other files when one cannot be opened. The fault is ours: `failed`. The plan in use stays in both |
-| 4. The person looks. An hour | It is dropped, and the page says so |
+| 3. It reads, works out and writes everything in one go: `ready` | Nothing of it was written. The files are wrong: `refused`, with all reasons at once, also those of the other files when one cannot be opened. The fault is ours: `failed`. The plan in use stays in both. After it is written the worker has PostgreSQL look at the new rows (`bulk.count`); stops it before that, the plan is ready all the same, and its pages are slow until PostgreSQL has looked by itself, a minute or so |
+| 4. The person who sent them looks (p5). The others hear whose files wait, of which day and until when, and nothing of what is in them. An hour | It is dropped, and the page says so |
 | 5. Publishing: `Site` is locked, the revision compared, the pointer moved | Pressed twice: the second is told that the plan changed, and nothing is done twice. Another plan came between: the first press is told so, and the preview is compared again by itself before anything can be published. If its day is earlier than that of the other plan, it is refused |
 | 6. Every open page that is in sight learns of the new revision within a minute, another when it is looked at again | A page that asks with the old one is told to read again |
 | Filling in the steps of an older plan, when nobody uploads | Nothing of it was written, and the plan is as before. It is tried again, three times in all; then the plan says that it has none. An upload that comes meanwhile waits for one plan at most. Two workers never take the same one, and nobody who publishes or goes back waits for it. A plan that is being filled in is not cleaned up until the next time |
@@ -475,9 +566,11 @@ Why the ties are so:
 | What goes wrong | What stops it here |
 |---|---|
 | Decimals drift | D005 |
-| Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file. Accounts made on the server do not stand there |
+| Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file, wrote a reason or copied a message (each with what stood there before). Accounts made on the server do not stand there |
 | The same files twice | The same files for the same day as the plan in use are known by their content and refused. With a later day they are a new plan, with an earlier one they are refused as all files are (p5). A wrong day is put right by using a kept plan again whose day is not after the right one, then sending the files with the right day, and the classification with them when that plan has another one: the page says so until the next plan is published. When that plan was made from the same files for the right day, using it again is all |
-| Two people publish | A lock, the revision, and one upload at a time |
+| Two people publish | A lock, the revision, one upload at a time, and a preview that only who uploaded it can publish or drop (p5): anybody else is refused by the server, not only by the page |
+| Two people decide about one pair | The version of the pair, the lock on `Site`, and one decision at a time: the second is shown what the first one did, and nothing is taken off twice |
+| One person changes a kept view in two windows | The version: the second is told, and sees the views as they are now |
 | Two people write a reason to one order (piece 2) | Each writes against the version they read; the second is shown the first one's |
 | A bad file takes the place of the plan | It never becomes `ready` |
 | Another system is slow or calls twice | Not needed: Nexus speaks to no other system |
@@ -496,7 +589,7 @@ What is the same everywhere stands in the code: four days and the 25th in `engin
 - The session is kept as a digest: a copy of the database signs nobody in. It lasts eight hours. Five wrong passwords for one name wait a quarter of an hour; after twenty from one address each name has one try there, and whoever has no wrong one of their own still gets in.
 - Ten tries for one name in ten minutes, from everywhere together, and the next one waits. **Nobody is locked out by others for it:** a browser in which this person has signed in before has its own five tries and its own turn. It is known by a mark that only the right password gives (`planning/door.py`), which holds half a year, for this person and this password, and signs nobody in. Up to ten people have one in the same browser. A browser that is new, or the first one after a new password, waits for as long as somebody goes on guessing: `account NAME --let-in` on the server opens the door for it (`release.md`).
 - Passwords are looked at one after the other, whoever asks, and those of known browsers beside them in a turn of their own. Who comes when the places to wait are taken, or has waited a quarter of a minute, is told to try again in a moment: on the machine where it was built about 25 known people can sign in in the same second, and 16 with browsers that are new. One person has two of these places in each of the two processes. The application has two processors at most (`compose.yaml`), and one address has 100 requests a second after the first 500 (`compose.traefik.yaml`).
-- A request says how large it is, and is refused before it is read when that is too much: 4 KB to sign in, 128 KB elsewhere, five files of 32 MB for an upload, and those only after it is known who sends them and that they may. `/tmp` holds 200 MB, one upload of the largest files, and nothing stays there. Forty requests that stop half way keep nobody waiting; more than that Traefik holds back (`compose.traefik.yaml`).
+- A request says how large it is, and is refused before it is read when that is too much: 4 KB to sign in, 512 KB for the rows of an Excel file of orders, actions or months, 128 KB elsewhere, five files of 32 MB for an upload, and those only after it is known who sends them and that they may. `/tmp` holds 200 MB, one upload of the largest files, and nothing stays there. Forty requests that stop half way keep nobody waiting; more than that Traefik holds back (`compose.traefik.yaml`).
 - The containers of the application run without rights of their own, with a disk they cannot write; that of the database must write. Only the application is on the network of the proxy.
 - Files are read in memory, by what is in them; formulas and errors in cells are refused; text in the Excel file is written as text.
 - Backups are encrypted. Without the key nobody opens one, the owner included.

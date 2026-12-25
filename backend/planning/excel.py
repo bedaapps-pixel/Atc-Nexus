@@ -1,19 +1,29 @@
-"""The materials as an Excel file: the columns of page 20 of the specification, in their order."""
+"""The materials as an Excel file: the columns of page 20 of the specification, in their order; and what the files of
+the other lists (`lists_excel`) have in common with it."""
 
 from __future__ import annotations
 
 import io
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Any
 
 import xlsxwriter
+from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 
-from engine.advice import Action, Condition
+from engine.advice import Condition
 from engine.model import ZERO
-from engine.rules import months_from
+from engine.months import Cut, Month, View
+from engine.rules import By, month_of, months_from, plain
 
-from .models import Site, User
-from .store import Line
+from . import deductions
+from .models import Batch, Material, Site, User
+from .steps import judging
+from .store import Line, late_since, to_do
+from .web import Stop, note
 
 # The words of the page (frontend/src/words.ts). A test holds the two together.
 CONDITIONS = {
@@ -22,117 +32,407 @@ CONDITIONS = {
     Condition.WAIT: "Waits for a delivery",
     Condition.CHECK: "To check",
     Condition.ENOUGH: "Enough",
+    Condition.EXCLUDED: "Excluded",
 }
+BY = {By.MONTH: "", By.HALF: ", by half month", By.WEEK: ", by week"}
 # A whole number stays whole. Excel would write "12." for it with one format for both.
 WHOLE, PART = "#,##0;[Red]-#,##0", "#,##0.00;[Red]-#,##0.00"
-UNKNOWN = "unknown"
+UNKNOWN = object()  # in a cell: “unknown”, which is neither 0 nor nothing
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+SHOWN_MOST = 300
+EXCEPTIONS = {"data": "Data Issue", "verify": "Verify Supply"}  # in the order of the pages, `FIRST` in words/actions.ts
+ON_A_DAY = "Missing on a Day"
+TWICE = "Taken Off, Written Twice"
+EXCLUDED_IS = "They raise no alert, hold no order and ask for no purchase. Their quantities stay as they are."
+UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed"  # C24
 
 
-def materials_book(rows: Sequence[Line], site: Site, months: int, shown: str, user: User) -> bytes:
+def none_of(x: Line, action: str) -> Decimal | None:
+    """The quantity of an action that is not to be done: 0, or not known. Of a material with a fault nothing is known;
+    while its two totals differ, not how much to buy or to bring forward (C43). Of an excluded one there is nothing to
+    do, whatever is known."""
+    if x.excluded:
+        return ZERO
+    withheld = x.advice.disputed and action in ("purchase", "expedite")
+    return None if x.fault or x.blind or withheld else ZERO
+
+
+# ------------------------------------------------------------------ what every file has
+
+
+def chosen[Key, Row](data: Mapping[str, Any], known: Mapping[Key, Row]) -> list[Row]:
+    """The rows on the screen, in the order they stand there. The page names each by its key; one of
+    several parts comes as a list."""
+    wanted = data.get("rows")
+    keys = [tuple(k) if type(k) is list else k for k in wanted] if isinstance(wanted, list) else [None]
+    plain = all(type(part) in (int, str) for k in keys for part in (k if type(k) is tuple else (k,)))
+    if not plain or len(set(keys)) != len(keys) or not all(k in known for k in keys):
+        raise Stop(400, "bad_request", "The list of rows could not be read.")
+    return [known[k] for k in keys]
+
+
+def words_of(data: Mapping[str, Any]) -> str:
+    """Which rows they are, as the page says it."""
+    shown = str(data.get("shown", ""))
+    return shown if len(shown) <= SHOWN_MOST else shown[: SHOWN_MOST - 1] + "…"
+
+
+def handed(request: HttpRequest, site: Site, report: str, target: str, rows: int, shown: str, file: bytes):
+    """The file, under the name of its page and the day of the files. That it was taken stays written down."""
+    note(request.user.username, "exported", target, revision=site.revision, rows=rows, shown=shown)
+    response = HttpResponse(file, content_type=XLSX)
+    response["Content-Disposition"] = f'attachment; filename="Nexus {report} {site.active.cutoff}.xlsx"'
+    return response
+
+
+@dataclass(slots=True)
+class Column:
+    head: str
+    width: int = 13
+    month: bool = False  # its days stand for whole months
+
+
+def workbook(
+    report: str,
+    site: Site,
+    columns: Sequence[Column],
+    rows: Sequence[Sequence[Any]],
+    notes: Iterable[tuple[str, str]],
+    stay: int = 2,
+) -> bytes:
+    """The two sheets of page 20. The first `stay` columns stand still when the sheet is moved.
+
+    A cell holds what it is: a text, a quantity, a day. None: it does not have this. `UNKNOWN`: it has, and nobody
+    knows it."""
     out = io.BytesIO()
     book = xlsxwriter.Workbook(out, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
     head = book.add_format({"bold": True, "text_wrap": True, "valign": "top", "bg_color": "#E4EFE8", "bottom": 1})
     text = book.add_format({"num_format": "@"})
     whole, part = (book.add_format({"num_format": f}) for f in (WHOLE, PART))
-    day = book.add_format({"num_format": "mmm yyyy", "align": "left"})
+    month, day = (book.add_format({"num_format": f, "align": "left"}) for f in ("mmm yyyy", "dd mmm yyyy"))
     grey = book.add_format({"font_color": "#8A6100", "align": "right"})
     bold = book.add_format({"bold": True})
 
-    sheet = book.add_worksheet("Materials")
-    batch = site.active
-    assert batch and batch.published_at
-    firsts = months_from(batch.cutoff, months)
-    columns = ["Material code", "Material description", "On hand", "QC hold qty"]
-    for i, first in enumerate(firsts):
-        month = f"{first:%b %Y}"
-        columns += [f"{month} demand{' + backlog' if i == 0 else ''}", f"{month} incoming", f"{month} balance"]
-    columns += [
-        "UoM", "Category", "Usable", "State", "Short from", "Orders waiting",
-        "To confirm", "To bring forward", "To buy", "Overdue, no new date", "Hold that would cover it",
-    ]  # fmt: skip
-    for c, name in enumerate(columns):
-        sheet.write_string(0, c, name, head)
-
-    def put(r: int, c: int, value) -> None:
-        if value is None:
-            sheet.write_string(r, c, UNKNOWN, grey)
-        else:
-            sheet.write_number(r, c, float(value), whole if value == int(value) else part)
-
-    for r, x in enumerate(rows, start=1):
-        sheet.write_string(r, 0, x.code, text)
-        sheet.write_string(r, 1, x.name, text)
-        put(r, 2, x.on_hand)
-        put(r, 3, x.held)
-        c = 4
-        for m in x.advice.months:
-            put(r, c, m.demand)
-            put(r, c + 1, m.incoming)
-            put(r, c + 2, m.closing)
-            c += 3
-        sheet.write_string(r, c, x.uom, text)
-        sheet.write_string(r, c + 1, x.category, text)
-        put(r, c + 2, x.opening)
-        sheet.write_string(r, c + 3, ", ".join(CONDITIONS[k] for k in x.advice.conditions))
-        if x.advice.short_from:
-            sheet.write_datetime(r, c + 4, x.advice.short_from, day)
-        put(r, c + 5, x.waiting)
-        done = dict(x.advice.actions)
-        for i, action in enumerate((Action.CONFIRM, Action.ADVANCE, Action.BUY)):
-            if q := done.get(action):
-                put(r, c + 6 + i, q)
-        if (credit := x.advice.months[0].credit) != 0:
-            put(r, c + 9, credit)
-        if Action.HOLD in done:
-            put(r, c + 10, done[Action.HOLD] or ZERO)
-
-    sheet.freeze_panes(1, 2)
-    sheet.set_row(0, 32)
-    sheet.set_column(0, 0, 24)
-    sheet.set_column(1, 1, 48)
-    sheet.set_column(2, len(columns) - 1, 13)
-    sheet.set_column(4 + 3 * len(firsts) + 1, 4 + 3 * len(firsts) + 1, 26)
-    sheet.set_column(4 + 3 * len(firsts) + 3, 4 + 3 * len(firsts) + 3, 28)
+    sheet = book.add_worksheet("Data")
+    for c, column in enumerate(columns):
+        sheet.write_string(0, c, column.head, head)
+        sheet.set_column(c, c, column.width)
+    for r, row in enumerate(rows, start=1):
+        for c, (column, value) in enumerate(zip(columns, row, strict=True)):
+            if value is None or value == "":
+                continue
+            if value is UNKNOWN:
+                sheet.write_string(r, c, "unknown", grey)
+            elif isinstance(value, str):
+                sheet.write_string(r, c, value, text)
+            elif isinstance(value, date):
+                sheet.write_datetime(r, c, value, month if column.month else day)
+            else:
+                sheet.write_number(r, c, float(value), whole if value == int(value) else part)
+    sheet.freeze_panes(1, stay)
+    sheet.set_row(0, 48)
     if rows:
         sheet.autofilter(0, 0, len(rows), len(columns) - 1)
 
-    notes = book.add_worksheet("Report notes")
-    for r, (name, value) in enumerate(
-        [
-            ("Report", "Materials"),
-            ("Snapshot date", f"{batch.cutoff:%d %b %Y}"),
-            ("Period", f"{firsts[0]:%b %Y} to {firsts[-1]:%b %Y}"),
-            ("Shown", shown or "All materials"),
-            ("Rows", str(len(rows))),
-            ("Plan revision", str(site.revision)),
-            # p23. Of a plan that could not be worked out again nobody knows which one it was.
-            ("Calculation", "Not known" if batch.rules < 0 else f"Version {batch.rules}"),
-            ("Published", f"{timezone.localtime(batch.published_at):%d %b %Y %H:%M}"),
-            ("Exported", f"{timezone.localtime():%d %b %Y %H:%M} by {user.shown}"),
-            ("", ""),
-            ("Scope", "Raw materials and consumables of the open orders. Every quantity is in the unit of its row."),
-            ("On hand", "As in Odoo, with the held quantity in it. It can be below zero."),
-            ("Usable", "On hand less the quality hold, and never below zero."),
-            ("Demand + backlog", "The first month also holds the open orders whose Start is before it, once."),
-            (
-                "Incoming",
-                "Deliveries usable in the month. The first month also holds overdue deliveries once: "
-                "they are expected and have no confirmed date. “Overdue, no new date” shows how much of it they are.",
-            ),
-            (
-                "To confirm",
-                "What the orders of these months take from overdue deliveries. Ask for a new date of each of them.",
-            ),
-            ("Hold that would cover it", "What of the quality hold would cover the lowest balance, if it is released."),
-            ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that month."),
-            ("Unknown", "The figures of this material cannot be worked out until its data is put right."),
-            ("Adding up", "Balances are carried from month to month, so they are never added together."),
-        ]
-    ):
-        notes.write_string(r, 0, name, bold)
-        notes.write_string(r, 1, value)
-    notes.set_column(0, 0, 22)
-    notes.set_column(1, 1, 110)
-    book.set_properties({"title": "Nexus materials", "comments": f"Revision {site.revision}"})
+    said = book.add_worksheet("Report Notes")
+    for r, (name, value) in enumerate(notes):
+        said.write_string(r, 0, name, bold)
+        said.write_string(r, 1, value)
+    said.set_column(0, 0, 22)
+    said.set_column(1, 1, 110)
+    book.set_properties({"title": f"Nexus {report}", "comments": f"Revision {site.revision}"})
     book.close()
     return out.getvalue()
+
+
+def about(
+    report: str, site: Site, months: int, shown: str, rows: int, user: User, view: View | None = None
+) -> list[tuple[str, str]]:
+    """Of which day, which plan and which rows a file is: what stands first in its notes."""
+    batch = site.active
+    assert batch and batch.published_at
+    firsts = months_from(view.first if view else batch.cutoff, months)
+    excluded = Material.objects.filter(batch=batch, excluded=True).count()
+    list_of = {
+        "ready": "",
+        "pending": " The list was changed after that, and the plan is being judged again.",
+        "never": " The list was changed after that, and this plan could not be judged again.",
+    }[judging(batch, site.exclusions)]
+    return [
+        ("Report", report),
+        ("Snapshot date", f"{batch.cutoff:%d %b %Y}"),
+        ("Period", f"{firsts[0]:%b %Y} to {firsts[-1]:%b %Y}{BY[view.by] if view else ''}"),
+        ("Shown", shown),
+        ("Rows", str(rows)),
+        ("Plan revision", str(site.revision)),
+        # p23. Of a plan that could not be worked out again nobody knows which one it was.
+        ("Calculation", "Not known" if batch.rules < 0 else f"Version {batch.rules}"),
+        *([("Excluded materials", f"{excluded}. {EXCLUDED_IS}{list_of}")] if excluded or list_of else []),
+        *_taken_off(batch),
+        ("Published", f"{timezone.localtime(batch.published_at):%d %b %Y %H:%M}"),
+        ("Exported", f"{timezone.localtime():%d %b %Y %H:%M} by {user.shown}"),
+        ("", ""),
+    ]
+
+
+def _taken_off(batch: Batch) -> list[tuple[str, str]]:
+    """What these figures are without, each with its proof (R046), and whether they are to change."""
+    told = [
+        (
+            TWICE,
+            f"{x.code}: {plain(x.qty)} {x.uom} taken off {x.order}, needed once and written in {x.keep} too. "
+            f"Proof: {_ended(x.proof)} Approved by {x.by}, {timezone.localtime(x.at):%d %b %Y %H:%M}.",
+        )
+        for x in deductions.told(batch)
+    ]
+    if batch.due:
+        told.append((TWICE, "A deduction was approved or undone, and the plan is being worked out again: these figures "
+                     "are the ones of before."))  # fmt: skip
+    return told
+
+
+def _ended(text: str) -> str:
+    """A sentence of somebody, with a full stop where it has no end of its own; a bracket or a quotation mark may
+    follow that end."""
+    return text if text.rstrip("\"')]»”’").endswith((".", "!", "?", "…", "؟", "۔", "。", "！", "？")) else f"{text}."
+
+
+def exceptions(x: Line, late: bool) -> str:
+    """What is not certain about its figures; and that it is excluded, so that nobody asks why nothing is advised."""
+    if x.excluded:
+        return CONDITIONS[Condition.EXCLUDED]
+    return ", ".join(name for of, name in EXCEPTIONS.items() if of in to_do(x, late))
+
+
+def known(value: Any) -> Any:
+    return UNKNOWN if value is None else value
+
+
+def flows(m: Month) -> tuple[Decimal | None, ...]:
+    return m.demand, m.incoming, m.closing
+
+
+# ------------------------------------------------------------------ Material Explorer and Shortage Analysis
+
+
+MONTH_NOTES = [
+    ("Usable Opening", "On hand less the quality hold, and never below zero. The first month starts with it."),
+    (
+        "Demand + Backlog",
+        "The first month also holds the open orders whose Start is before it, once. "
+        "“Overdue Demand” shows how much of it they are.",
+    ),
+    (
+        "Incoming",
+        "Deliveries usable in the month. The first month also holds the overdue ones, once: they are expected, "
+        f"and nobody knows the day. “{UNCONFIRMED}” shows how much of it they are, with the day the oldest was "
+        "due.",
+    ),
+    ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that month."),
+]
+
+
+def _period_notes(view: View, later: bool) -> list[tuple[str, str]]:
+    usable = "On hand less the quality hold on the day of the files, and never below zero."
+    late = f"“{UNCONFIRMED}” shows how much of the balance they are, with the day the oldest was due."
+    if later:
+        told = [
+            ("Usable Opening", usable),
+            (
+                "Carried In",
+                "The balance at the end of the month before the first one here. The first period starts with it. Below "
+                "zero is what was missing by then: it is in the balances that follow, and is not to be added again.",
+            ),
+            (
+                "Incoming",
+                "Deliveries usable in the period. The overdue ones are in “Carried In”, and nobody knows the day. "
+                + late,
+            ),
+        ]
+    else:
+        told = [
+            ("Usable Opening", f"{usable} The first period starts with it."),
+            (
+                "Demand + Backlog",
+                "The first period also holds the open orders whose Start is before the month of the files, once. "
+                "“Overdue Demand” shows how much of it they are.",
+            ),
+            ("Incoming", "Deliveries usable in the period."),
+            (
+                "No Date Yet",
+                "The overdue deliveries, once, after the last period of the month of the files: they are expected, and "
+                f"nobody knows the day. The balances before are without them, those after with them. {late}",
+            ),
+        ]
+    if view.by != By.MONTH:
+        cut = "1 to 15 and 16 to the end" if view.by == By.HALF else "1 to 7, 8 to 14, 15 to 21 and 22 to the end"
+        told.append(
+            (
+                "Periods",
+                f"{cut} of each month. The last balance of a month is the same as by month. The state, the shortage "
+                "and what is to be done are judged at the end of each month.",
+            )
+        )
+    return [
+        *told,
+        ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that period."),
+        (
+            ON_A_DAY,
+            "In the last columns, one for each period: the most that is missing on a day of it on which an order "
+            "starts, whatever the balance is at its end. Empty: nothing is.",
+        ),
+    ]
+
+
+def named(m: Month, by: By) -> str:
+    """A period, as the heads of its columns begin."""
+    if m.last is None:
+        return "No Date Yet"
+    return f"{m.first:%b %Y}" if by == By.MONTH else f"{m.first.day}–{m.last.day} {m.first:%b %Y}"
+
+
+def _of_periods(view: View, cutoff: date) -> list[Column]:
+    """Three for each period, as page 20 has them; the one without a day has no demand."""
+    out = []
+    for m in Cut(cutoff, view).shown:
+        name = named(m, view.by)
+        if m.last is None:
+            out += [Column(f"{name} Incoming"), Column(f"{name} Balance")]
+        else:
+            demand = f"{name} Demand{' + Backlog' if m.first == month_of(cutoff) else ''}"
+            out += [Column(demand), Column(f"{name} Incoming"), Column(f"{name} Balance")]
+    return out
+
+
+def _in_cells(series: Iterable[Month]) -> Iterator[Any]:
+    for m in series:
+        yield from map(known, (m.incoming, m.closing) if m.last is None else flows(m))
+
+
+def _on_a_day(series: Iterable[Month]) -> list[Any]:
+    """After everything else, so that each period keeps its three (p20)."""
+    return [-m.missed.qty if m.missed else None if m.closing is not None else UNKNOWN for m in series if m.last]
+
+
+def materials_book(
+    rows: Sequence[Line],
+    site: Site,
+    months: int,
+    shown: str,
+    user: User,
+    report: str,
+    view: View | None = None,
+    cut: Mapping[int, Sequence[Month]] | None = None,
+) -> bytes:
+    """`view` with `cut`, the periods of each material by its `n`: other ones than the months from that of the files."""
+    batch = site.active
+    assert batch
+    firsts = months_from(view.first if view else batch.cutoff, months)
+    later = bool(view and view.skips(batch.cutoff))
+    twice = any(x.off for x in rows)
+    columns = [
+        Column("Material Code", 24),
+        Column("Material Description", 48),
+        Column("On Hand"),
+        Column("QC Hold Qty"),
+    ]
+    if view:
+        columns += _of_periods(view, batch.cutoff)
+    else:
+        for i, first in enumerate(firsts):
+            month = f"{first:%b %Y}"
+            demand = f"{month} Demand{' + Backlog' if i == 0 else ''}"
+            columns += [Column(demand), Column(f"{month} Incoming"), Column(f"{month} Balance")]
+    columns += [
+        Column("UoM"),
+        Column("Category", 26),
+        *([Column("Carried In")] if later else []),
+        *map(Column, ("Usable Opening", "Demand of the Period", "Incoming of the Period", "Shortage of the Period")),
+        Column("Closing Balance"),
+        Column("State", 28),
+        Column("Short From", month=True),
+        *map(Column, ("Orders Affected", "First Affected Start")),
+        *([] if later else [Column(f"Overdue Demand in {firsts[0]:%b %Y}")]),
+        *map(Column, ("Purchase Required", "Expedite Delivery", "Late Delivery")),
+        Column(UNCONFIRMED, 26),
+        *map(Column, ("Oldest Was Due", "Days Overdue", "QC Hold Review")),
+        Column("Exceptions", 26),
+        *([Column(TWICE)] if twice else []),
+        *(Column(f"{named(m, view.by)} {ON_A_DAY}") for m in (Cut(batch.cutoff, view).shown if view else ()) if m.last),
+    ]
+    since = late_since(batch.pk)
+
+    def cells(x: Line) -> list[Any]:
+        done = to_do(x, x.n in since)
+        qty = {of: known(done.get(of, none_of(x, of))) for of in ("purchase", "expedite", "late", "hold")}
+        credit = x.unconfirmed
+        return [
+            x.code,
+            x.name,
+            known(x.on_hand),
+            known(x.held),
+            *(_in_cells(cut[x.n]) if cut else (known(q) for m in x.advice.months for q in flows(m))),
+            x.uom,
+            x.category,
+            *([known(cut[x.n][0].before)] if later else []),
+            known(x.opening),
+            # Not rounded, as everywhere. The closing balance is the last month's: balances are carried, never added.
+            *(known(x.total(of)) for of in ("demand", "incoming", "gap")),
+            known(x.advice.months[-1].closing),
+            ", ".join(CONDITIONS[k] for k in x.advice.conditions),
+            x.advice.short_from,
+            known(x.waiting),
+            x.first,
+            *([] if later else [known(x.older)]),
+            *(qty[of] for of in ("purchase", "expedite", "late")),
+            known(credit),
+            since[x.n] if credit else None,
+            (batch.cutoff - since[x.n]).days if credit else None,
+            qty["hold"],
+            exceptions(x, x.n in since),
+            *([x.off or None] if twice else []),
+            *(_on_a_day(cut[x.n]) if cut else ()),
+        ]
+
+    notes = [
+        *about(report, site, months, shown or "All materials", len(rows), user, view),
+        ("Scope", "Raw materials and consumables of the open orders. Every quantity is in the unit of its row."),
+        ("Quantities", "Plant-wide. A filter chooses which rows are here and never changes a quantity."),
+        ("On Hand", "As in Odoo, with the held quantity in it. It can be below zero."),
+        *(_period_notes(view, later) if view else MONTH_NOTES),
+        (
+            "Shortage of the Period",
+            "What the orders of each month miss at its end, added up over the months. Each need counts in its own "
+            "month, so nothing is counted twice, as it would be if the balances were added.",
+        ),
+        ("Closing Balance", "The balance at the end of the last month of the period."),
+        (
+            "Orders Affected",
+            "The orders of these months that miss the material, get it after their Start or have no certain day for "
+            "it, and those that cannot be judged before its data is put right. Each order counts once.",
+        ),
+        ("Purchase Required", "What no open delivery covers."),
+        ("Expedite Delivery", "What comes on a known day, and after the Start of its order."),
+        (
+            "Late Delivery",
+            "What the orders of these months take from overdue deliveries. Ask for a new date of each of them.",
+        ),
+        ("QC Hold Review", "What of the quality hold would cover the lowest balance, if it is released."),
+        (
+            "Verify Supply",
+            "The deliveries and the stock report differ, so no purchase and no earlier day is advised.",
+        ),
+        ("Unknown", "The figures of this material cannot be worked out until its data is put right."),
+        ("Adding up", "Balances are carried from month to month, so they are never added together."),
+        *(
+            [
+                (
+                    f"Column “{TWICE}”",
+                    "What the orders of the period would need more by the files. It is in no figure here.",
+                )
+            ]
+            if twice
+            else []
+        ),
+    ]
+    return workbook(report, site, columns, list(map(cells, rows)), notes)

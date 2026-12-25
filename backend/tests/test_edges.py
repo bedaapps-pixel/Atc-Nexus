@@ -196,7 +196,7 @@ def test_r015_the_excel_file_shows_two_decimals_and_a_whole_number_without_them(
     )
     row, _ = one(c, files, months=1)
     r = post(c, "/api/materials.xlsx", revision=1, months=1, rows=[row["n"]], shown="")
-    cells = openpyxl.load_workbook(io.BytesIO(r.content))["Materials"][2]
+    cells = openpyxl.load_workbook(io.BytesIO(r.content))["Data"][2]
     on_hand, demand, balance = cells[2], cells[4], cells[6]
     assert (on_hand.value, on_hand.number_format) == (3, "#,##0;[Red]-#,##0")
     assert (demand.value, demand.number_format) == (2.048, "#,##0.00;[Red]-#,##0.00")

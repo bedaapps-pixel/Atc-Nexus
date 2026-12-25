@@ -86,7 +86,7 @@ SILENCED_SYSTEM_CHECKS = ["security.W003", "security.W005", "security.W008", "se
 # Five workbooks of at most 32 MB. Larger parts go to a temporary file, not to memory.
 FILES_MAX = 5
 DATA_UPLOAD_MAX_NUMBER_FILES = 20  # one more than five gets a sentence, a flood gets nothing
-DATA_UPLOAD_MAX_MEMORY_SIZE = 128 * 1024  # of everything else: enough for an Excel file of 20,000 materials
+DATA_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024  # of everything else. Most calls take less (`web.BODY_MOST`)
 
 LANGUAGE_CODE = "en"
 TIME_ZONE = "Asia/Riyadh"

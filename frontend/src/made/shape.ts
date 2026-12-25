@@ -1,0 +1,106 @@
+/** What answers.ts and materials.ts have to hold: one of each answer, and every name that stands in them. */
+import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
+import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
+import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
+import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
+import type { Data } from "../api/data";
+import type { Overview } from "../api/overview";
+import type { PairDetail, PairLook, Pairs } from "../api/pairs";
+import type { Report, Reports } from "../api/reports";
+import type { Rules } from "../api/rules";
+
+/** Each name of a type once. One that the server never says is missing there, so `tsc` finds it. */
+type Every<Name extends string> = Record<Name, true>;
+
+export interface Refused {
+  status: number;
+  /** `notes` with `changed`. */
+  body: { code: string; message: string; notes?: There[] };
+}
+export interface Answers {
+  orders: Orders;
+  /** The panel of each order. */
+  order: OrderDetail[];
+  buying: Buying;
+  /** By the key of the supplier. */
+  supplier: Record<string, SupplierDetail>;
+  /** By `code|unit`. */
+  toBuy: Record<string, BuyDetail>;
+  overview: Overview;
+  rules: Rules;
+  reports: Reports;
+  /** By its id. */
+  report: Record<string, Report>;
+  /** What each reason answers when it is written. */
+  reasons: Record<Reason, Written[]>;
+  copied: Written[];
+  refusals: Record<
+    "changed" | "changedMark" | "goneReason" | "goneMark" | "goneOrder" | "goneSupplier" | "goneToBuy" | "not_allowed" | "stale" | "steps_never" | "steps_pending",
+    Refused
+  >;
+  seen: {
+    state: Every<State>;
+    /** `left_out` is in excluded.ts, `written_twice` in pairs.ts; with both at once there is `twice_left_out`. */
+    why: Every<Exclude<Why, "left_out" | "written_twice" | "twice_left_out">>;
+    secFrom: Every<OrderRow["secFrom"]>;
+    kind: Every<Kind>;
+    cause: Every<Cause>;
+    file: Every<Check["file"]>;
+    origin: Every<Origin>;
+    delivery: Every<Delivery["kind"]>;
+  };
+}
+/** Of excluded.ts: a plan with bolts that are excluded. */
+export interface ExcludedAnswers {
+  empty: ExcludedList;
+  list: ExcludedList;
+  find: FoundToExclude;
+  look: Look;
+  orders: Orders;
+  /** The panel of an order that asks for one. */
+  order: OrderDetail;
+  detail: MaterialDetail;
+  supplier: SupplierDetail;
+  refusals: Record<"changed" | "gone" | "not_allowed" | "text" | "why", { status: number; body: { code: string; message: string; list?: ExcludedList } }>;
+}
+/** Of pairs.ts: a plan with orders that are written twice. */
+export interface PairAnswers {
+  /** Nothing is decided yet. */
+  open: EveryPage;
+  /** Before 6 KG and 5 KG of the first pair are approved. */
+  look: PairLook;
+  refusals: Record<"had" | "proof" | "not_allowed" | "changed" | "working", { status: number; body: { code: string; message: string; row?: number; pair?: PairDetail } }>;
+  /** They are approved, and two others are two real needs. The plan is not worked out again yet. */
+  due: PairPages;
+  /** It is. */
+  off: EveryPage;
+  /** New files with the same two orders. */
+  again: PairPages;
+}
+export interface PairPages {
+  data: Data;
+  pairs: Pairs;
+  /** The panel of each. */
+  pair: PairDetail[];
+}
+export interface EveryPage extends PairPages {
+  materials: Materials;
+  material: MaterialDetail[];
+  shortages: Shortages;
+  orders: Orders;
+  order: OrderDetail[];
+  overview: Overview;
+  buying: Buying;
+  supplier: Record<string, SupplierDetail>;
+  toBuy: Record<string, BuyDetail>;
+}
+/** Of materials.ts. */
+export interface MaterialAnswers {
+  list: Materials;
+  /** The panel of each material of the list. */
+  detail: MaterialDetail[];
+  idle: IdleMaterials;
+  shortages: Shortages;
+  /** Three months by week, and from January on by half month and by month, with the panels of some of them. */
+  cut: Record<By, { list: MaterialPeriods; detail: MaterialDetail[] }>;
+}

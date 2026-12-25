@@ -1,5 +1,5 @@
 # T094 · Release 3 of piece 3: written twice
-State: planned. After: T087. Feature: P044, P045, P046. Rules: none of its own. Batch: 3.
+State: done. After: T087. Feature: P044, P045, P046. Rules: none of its own. Batch: 3.
 Release: 3. Book: The lines of the tasks it holds.
 
 ## What
@@ -27,5 +27,7 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+With all of pieces 2 and 3 in one release, as T068 says. No need is taken off by the release. How many pairs the plant's own files hold was told to the owner outside the repository.
 
 ## Review
+ok: the whole was read and tried by a separate agent who built none of it, 25 December 2026 (afee7eb, 2e2eca0, and what came after). There and back with the version of `main` was tried with `scripts/try-back.sh`, and on the plant's own files on a temporary machine that was wiped afterwards.

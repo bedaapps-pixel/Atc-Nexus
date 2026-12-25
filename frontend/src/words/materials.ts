@@ -1,0 +1,35 @@
+/** The words of Material Explorer and of the panel of a material. */
+import type { ActionKind, MaterialDetail, ToDo } from "../api/materials";
+import { ACTIONS } from "./actions";
+
+/** What the calculation asks for, under the names of page 14: they are those of Procurement and of the Excel file. */
+const NAMED = { buy: "purchase", advance: "expedite", confirm: "late", hold: "hold", check: "verify" } as const;
+export const DO: Record<ActionKind, (typeof ACTIONS)["purchase"]> = {
+  buy: ACTIONS[NAMED.buy],
+  advance: ACTIONS[NAMED.advance],
+  confirm: ACTIONS[NAMED.confirm],
+  hold: ACTIONS[NAMED.hold],
+  check: ACTIONS[NAMED.check],
+};
+/** `check` stands for two totals that differ, for something in the files that cannot be read, or for both. */
+export const namesOf = (kind: ActionKind, m: Pick<MaterialDetail, "disputed" | "fault" | "unread">): ToDo[] =>
+  kind !== "check" ? [NAMED[kind]] : [...(m.fault || m.unread || !m.disputed ? (["data"] as const) : []), ...(m.disputed ? (["verify"] as const) : [])];
+
+/** Why an order is to check, in a cell. The deliveries say it in full: `UNCONFIRMED` in words/orders.ts. */
+export const REASON: Record<string, string> = {
+  date_unconfirmed: "Delivery date unconfirmed",
+  incoming_differs: "Files differ",
+};
+
+/** In stock, and no open order asks for it (p17). */
+export const IDLE = {
+  label: "Not requested",
+  means: "In stock, and no open order asks for it. In no total and in no other view.",
+  none: "Everything in stock is asked for",
+};
+/** Of a delivery whose day has passed: it is not late, since nothing of it is still to come (C24, p14). */
+export const NOTHING_OPEN = "Nothing of it is open";
+/** At the foot of the list. */
+export const PRESS = "Press a figure to see what makes it.";
+export const LATE = "of it on late deliveries without a new date";
+export const OLDER = (month: string) => `part of the demand from before ${month}`;

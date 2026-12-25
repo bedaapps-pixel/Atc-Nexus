@@ -1,5 +1,5 @@
 # T086 · One need written twice: taken off with proof
-State: planned. After: T084, T085. Feature: P045, P046. Rules: R046. Batch: 3.
+State: done. After: T084, T085. Feature: P045, P046. Rules: R046. Batch: 3.
 Release: 3. Book: C6, C7, A13, A14; p13, p23, p42.
 
 ## What
@@ -35,5 +35,22 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 Who may approve: the specification does not say. Whoever may publish, which today is the owner alone; no new right (24 December). Before its release the number of possible pairs in the plant's files is counted in the trial and told.
 
 ## Built
+On 24 and 25 December 2026. How it runs: `docs/system.md`, “One need written twice”.
+- `Need.qty` is what counts, `Need.off` what was taken off; together they are the file. `allocate.py` takes it off before stock is given out. Every sum of a page was one of `qty` before, so none of them has a second calculation.
+- `0004_written_twice.py` only adds: `Need.off`, `Pair.work` (`due`, `fail`), `Pair.again` (what was decided in the plan before). Each may be missing where a version before writes.
+- `jobs._written` reads the deductions beside the list, compares both again with `Site` locked, clears `due` and raises the revision when the plan is the one in use. `store.write_again` writes every figure of a published plan that is `due`; for any other `store.add_steps` still refuses a figure that changed.
+- The yes changes no figure and no revision: until the worker is through, the pages say “being worked out again”, and look, yes, both and undo answer 409 `working`. An undo keeps its rows until the figures are written, so a plan that cannot be worked out goes back to what its figures say.
+- The yes has to name the version of the pair and the revision, and gives the quantities that were looked at. All 409 bring the pair as it is now.
+- A figure of the page is the nearest number a browser has. The limit is known on the server to its last digit, and all of it is taken when the page sends all of it. Sentences about a limit give all its digits.
+- Beyond the paper: a preview that waits is compared again when the plan in use got new figures; a part that is written twice is said of the order above it too.
+
+Known, and left so: when the version before runs again and the list of excluded materials is changed meanwhile, it cannot judge a plan with a deduction and marks it; the new version then says “judged with an earlier list” of it until the list changes once more. No figure is wrong.
+- After the first check, 25 December: an order is “written twice” only when everything of it was taken off. When the rest is excluded the reason is `twice_left_out`, when all of it is excluded that alone.
+- “N more lines start after” leaves out lines that were wholly taken off. Which materials still count in both orders comes with the pair (`still`).
+- A proof needs a letter or a number that can be seen. In Report Notes a full stop ends it.
+- Who writes to an excluded material while another plan is published is told that the plan changed (409 `stale`), no longer that there is none.
+
+Run: `test_pairs.py` (79). The calculation with deductions against a slow and simple one of its own, that asks the files for less, on 2,200 random plans; 60 random plans written again in the database, held against those written at once and against what the look before said; needed and taken off together are the files over the sample of the plant; two people, a worker in the middle, a changed list, another plan and back, each as its own test. A made-up plant in a running Nexus: look 0.2 s, yes 0.1 s, new figures after 11 to 14 s; after an undo every row of Material Explorer was as before. `scripts/try-back.sh` with an approved deduction, against 7fe8ed6 and 14ad9c2, with a stand-in for docker: green. How many pairs the plant's files hold is not counted yet.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. It may be released; what was found (a proof that could not be read, a cause named wrongly) is repaired in 5c87e1d, and read again at afee7eb.

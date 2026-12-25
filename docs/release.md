@@ -4,16 +4,16 @@ The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس
 
 ## How a version comes to the server
 
-1. A merge into `main` starts the checks (`.github/workflows/ci.yml`).
-2. When all have passed, the branch `live` moves to that commit.
+1. A merge into `main` starts the checks (`.github/workflows/ci.yml`). Mostly the code on `main` is then to the last byte the one whose checks have all just passed on its branch. The release goes by those results and plays nothing twice (`scripts/which-checks.py`, which also says what counts and what never does). In any doubt every check is played on `main`.
+2. When all have passed, there or on the branch, the branch `live` moves to that commit.
 3. The server looks at `live` every minute (`scripts/follow.sh`). A new one is built, the data is backed up, the version is started, and both the application and the worker have to say that they are well (`scripts/release.sh`).
    Nobody is left without an answer meanwhile: the new application starts beside the old one, and only when it is well the old one is taken out, half a minute later. For that time both answer, the old one on the new tables too. **So a column or a table that a version stops using is taken out one release later, and a new column that must be filled has its value in the database (`db_default`).** Each browser stays with the one that gave it its page (the cookie `nexus_at`, which holds nothing about the person). What it had begun it brings to an end, up to 55 seconds of it. The old way, in the place of the old one and with a few seconds without an answer, is taken by itself when the settings of the application or the database in the `compose` files changed with the version, when the old one is not well itself, and to put data back. The release that brought this in, on 24 December 2026, was still made by the script before it: it had its few seconds once more.
 4. When it is not well, the old one goes on answering, as it did all the time. (Where the settings changed, see 3, it was already taken away, and nobody answers until it is back: about half a minute for a version that ends at once, some minutes for one that hangs.) When the tables had changed, the version before it comes back by itself with the data of a moment before, and for that Nexus stops for a moment. What somebody published while the bad one was tried, a few minutes, is then not in Nexus any more, but in the backup that `restore.sh` makes first; the journal of `nexus-follow` names it. A release that was cut off, by a restart of the server for example, begins with a backup of its own as long as one of the two answers, so what was entered since stays; the tables may then stay as the bad version made them, and the version before it works on them, as in 3. The bad one is not tried again; a newer one is.
 5. The check `live` on GitHub is green only when the site answers with the new version.
 
-**So since 24 December 2026, about 12:08 UTC:** the new Nexus (`bf087cd`) answers at the address and the server follows `live`, so every merge into `main` comes to the site by itself, papers too. The first one that did (`e6ca59e`, 14:01 UTC) was followed on the server to its end: it answered 4 min 40 s after the merge. For 4 seconds of it nobody answered, and for 7 the old Nexus did; since then the application is no longer replaced but relieved, see 3. The old Nexus still runs beside it, without the address. The variable `NEXUS_DOMAIN` is set in the repository since the same day, so the check `live` asks the site.
+**So since 24 December 2026, about 12:08 UTC:** the new Nexus (`bf087cd`) answers at the address and the server follows `live`, so every merge into `main` comes to the site by itself, papers too. The first one that did (`e6ca59e`, 14:01 UTC) was followed on the server to its end: it answered 4 min 40 s after the merge. For 4 seconds of it nobody answered, and for 7 the old Nexus did; since then the application is no longer replaced but relieved, see 3. The old Nexus was taken off the server on 25 December 2026. The variable `NEXUS_DOMAIN` is set in the repository since the same day, so the check `live` asks the site.
 
-**A merge into `main` is the release.** The owner decided on 24 December 2026 that a finished piece is published without waiting for him, under the conditions in `hadi.md`; the owner may look at the live site when they like. Every check comes before the merge. After it only the release itself is followed: it ended, the site answers with the new version, and there is one to go back to. This is a rule and not a lock: GitHub does not offer protected branches for a private repository on the present plan, so whoever may write to the repository could also move `live`. Who may: the owner, and the sessions he gave the repository to.
+**A merge into `main` is the release.** The owner decided on 24 December 2026 that a finished piece is published without waiting for him, under the conditions in `hadi.md`; the owner may look at the live site when they like. Every check comes before the merge. After it only the release itself is followed: it ended, the site answers with the new version, and there is one to go back to. Since 25 December 2026 the repository is public and GitHub holds a rule for `main`: only a pull request comes in, squashed into one commit, and only when `hadi-gate`, `calculation-and-server`, `pages`, `whole`, `release` and `gap` are green. For `live` it holds only that nobody takes it away or writes it over, so whoever may write to the repository can still move it forward. Who may: the owner, and the sessions the owner gave the repository to.
 
 A release may be cut off anywhere, by a restart or a full disk. A note stands in `.git/nexus-begun` until it is done, and the next minute goes on from there; after the third try the version before comes back.
 
@@ -25,53 +25,55 @@ Nothing reaches into the server: it asks, with a key that can only read this one
 
 From the day `.github/hadi-gate.mjs` (Hadi 0.16.0) is on `main`, every change to the code belongs to a piece of work in `docs/line/`, and the check `hadi-gate` says on its pull request what is still missing: a station that is open, a task that was not reviewed, code that changed after its review, or a yes of the owner for one of the five things that wait for it. Papers alone (`docs/`, `.md`) pass without a piece, except an agreed rule in `system.md` that changed. How each step is told: `gates.md` of Hadi's skill, and the first lines of the file itself.
 
-- **Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way.** It judges once more, looks at every other check on that very version, and only then merges. It cannot know whether the change was opened and tried in a temporary copy, nor whether the release ended well: whoever merges sees to both. It looks only at the checks that ran: `ci.yml` runs on `main` and on branches named `claude/…`, so work stands on such a branch, and `calculation-and-server`, `pages`, `whole` and `release` have to be there and green. `gap`, the releases with real containers, is there and green when the change can touch the server or a release, and skipped otherwise: `scripts/touches-release.sh origin/main` says which, and names the files. It begins only when `pages` has ended, so look for it. On `main` the change is held against `live`, not against the commit before it, so a trial that failed there or never ran is asked for again by the next change; and `live` moves only when `gap` is green or was rightly skipped.
-- **It is no lock.** GitHub offers none here, as said above. The merge button and a direct push to `main` still work, and `live` still moves when the checks of `ci.yml` pass, since it does not ask `hadi-gate`. The run on `main` then turns red and says what went past, after the fact.
+- **Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way.** It judges once more, looks at every other check on that very version, and only then merges. It cannot know whether the change was opened and tried in a temporary copy, nor whether the release ended well: whoever merges sees to both. It looks only at the checks that ran, so look at the list too: see “Which checks run”.
+- **What holds it:** GitHub's rule for `main`, as said above. A direct push to `main` is refused, and so is the merge button while one of the six is not green. The three parts of `every-page` and `starts` do not stand in that rule: the merge tool looks at them, the button does not. `live` asks for `every-page` too, so with it red nothing is released.
 - The owner's yes counts from the GitHub name in `.github/hadi-gate.json`, `muhamedbeda10-sudo`, written by hand on the pull request. For a cost or a changed calculation his yes in the conversation is enough, noted with `agree` in his own words.
-- **To go back a version** a plain revert is refused, because it also takes away the log of the piece it undoes. On a new branch named `claude/…`: `git revert --no-commit COMMIT`, then `git checkout origin/main -- docs/line`, and the same for `docs/checks` and `docs/asks.md` where they exist. Then `node .github/hadi-gate.mjs new "…" --way short --fault L…` with the number of the piece that is undone, `start 6`, commit, and stations 6 to 8 as for any short change. When the site is down and there is no time for it, the revert goes to `main` as before: `live` takes it, only the run of `hadi-gate` is red.
+- **To go back a version** a plain revert is refused, because it also takes away the log of the piece it undoes. On a new branch named `claude/…`: `git revert --no-commit COMMIT`, then `git checkout origin/main -- docs/line`, and the same for `docs/checks` and `docs/asks.md` where they exist. Then `node .github/hadi-gate.mjs new "…" --way short --fault L…` with the number of the piece that is undone, `start 6`, commit, and stations 6 to 8 as for any short change. **When the site is down** the same way holds, since the rule for `main` lets nothing else in: ten minutes of checks, or five when the change cannot touch the server, and the gates. Shorter only through the owner, who alone can switch the rule off (Settings, Rules, Rulesets, `main`): then the revert is pushed to `main`, every check is played there, and the rule is switched on again at once. Neither has been played.
 - **What it does not see:** data deleted or permissions changed in a Django migration, since it reads only `.sql` files for that. Whoever writes such a migration says it with `decide delete` or `decide permission`.
 - To take the gates out again: a short piece that removes `.github/hadi-gate.mjs`, `.github/hadi-gate.json` and `.github/workflows/hadi-gate.yml`, with `decide permission "hadi-gate taken out"` and the owner's yes by hand.
 - The merge that brings the gates in is an ordinary one, squashed into one commit: `merge` works from the next pull request on.
 
+## Which checks run
+
+`scripts/which-checks.py` says it at the start of every push, in the job `which`, with its reasons.
+
+| Push | What runs |
+|---|---|
+| To `claude/…`, while the work goes on | `calculation-and-server` and `pages`, each only when something changed that it reads since the last push of the branch whose checks were green. Papers alone: neither |
+| To `claude/…`, and the message of its last commit says `[ready]` | Every check: those two, `whole`, `every-page` in three parts, `release`, and `gap`, whose trial is played when the change can touch the server or a release (`scripts/touches-release.sh`). `starts` beside them, see below |
+| To `main` | Nothing again, when this very code passed every check within the last day and since `live` moved; otherwise every check |
+
+- **Before a merge the last commit of the branch says `[ready]`.** Until then `whole`, `every-page`, `release` and `gap` are left out, and GitHub shows them by a line like `${{ … }}whole` in the place of their names. That is meant so: GitHub takes a check that was left out under its own name for passed, and the rule for `main` asks for `whole`, `release` and `gap`, so nothing can be merged before they were played. Another commit after it, a paper too, has to say `[ready]` again.
+- `gap` that ends after some seconds was not needed: its step “Releases with real containers” was left out. On `main` the change is held against `live`, not against the commit before it, so a trial that never ran is asked for again.
+- On `main` the checks may have been left out, because the branch proves them. So a rule that asks for them on `live` or `main` after the merge would stop every release.
+- **`[skip ci]` in a commit of the branch can stop the release without a word.** GitHub squashes the branch into one commit and, as the repository is set on 25 December 2026, puts the messages of all its commits into it. With `[skip ci]` among them nothing starts on `main`: no check, no release, nothing red. The job `starts` is red then. The owner sets it right once, in Settings, General, Pull Requests, “Allow squash merging”: “Pull request title”. The title itself must not say it either; nothing looks at that. Nobody needs `[skip ci]` any more: a push in the middle of the work plays little.
+- When the job `which` itself fails, every check is played.
+- A run counts for the release only when it began with a push to this repository. The repository is public, and what a stranger starts, from a copy or with a pull request, never counts.
+- Bring the branch up to `main` before `[ready]`. When `main` has moved on, the code after the merge is another one, and every check is played on `main` before the release.
+
 ## Installing it, once
 
-On the server, as root, in a folder of its own. The Nexus before this one in `/opt/atc-nexus` is only read: nothing in it is pulled, stopped, changed or removed.
+This was done on 24 December 2026, beside the Nexus before this one, on the server, as root, in a folder of its own (`$NEXUS`; `$OLD` was the one before, `$KEY` is the file of the key). **Steps 3 to 6 cannot be done again:** that Nexus was taken off the server on 25 December 2026, and those commands now only say so. What they made that a new server needs too: `.env` from `.env.example`, with the domain and two secrets of its own, and the key of the backups, `openssl rand -base64 32` in `/etc/nexus/backup.key`, readable by root alone; then `scripts/release.sh`. For a lost server the key is the old one, or no backup opens. An installation on an empty server, with a backup brought back into it, has not been played.
 
-1. `ssh-keygen -t ed25519 -N '' -f /root/.ssh/nexus_read -C 'nexus: reads its repository'`. The **public** part goes to the repository, Settings, Deploy keys, without write access. The private part never leaves the server.
-2. `GIT_SSH_COMMAND='ssh -i /root/.ssh/nexus_read -o IdentitiesOnly=yes' git clone -b live git@github.com:bedaapps-pixel/Atc-Nexus.git /opt/nexus`, then `git -C /opt/nexus config core.sshCommand 'ssh -i /root/.ssh/nexus_read -o IdentitiesOnly=yes'`. The branch `live` is there after the first merge into `main` has passed its checks.
+1. `ssh-keygen -t ed25519 -N '' -f $KEY -C 'nexus: reads its repository'`. The **public** part goes to the repository, Settings, Deploy keys, without write access. The private part never leaves the server.
+2. `GIT_SSH_COMMAND='ssh -i $KEY -o IdentitiesOnly=yes' git clone -b live git@github.com:bedaapps-pixel/Atc-Nexus.git $NEXUS`, then `git -C $NEXUS config core.sshCommand 'ssh -i $KEY -o IdentitiesOnly=yes'`. The branch `live` is there after the first merge into `main` has passed its checks.
 3. A backup of the old one, with its own `scripts/backup.sh`.
-4. In `/opt/nexus`: `scripts/server/first-day.sh beside`. Makes the settings and the backup key, starts the first version where only the server reaches it (`127.0.0.1:8010`), and takes over the owner's account with the password it has. Nobody sees it.
+4. In `$NEXUS`: `scripts/server/first-day.sh beside`. Makes the settings and the backup key, starts the first version where only the server reaches it (`127.0.0.1:8010`), and takes over the owner's account with the password it has. Nobody sees it.
 5. `scripts/server/first-day.sh plan`. The files of the plan that the old one uses, uploaded and published by an account of its own, `setup`, which is closed again. Prints the figures.
 6. `scripts/server/first-day.sh switch`. The new one takes the address, gives it back once, and takes it again. At each step the site itself is asked who answers. When something does not, the old one stays.
 7. `scripts/server/first-day.sh look`. Signs in at the address, opens the materials and their Excel, and prints the figures again.
 8. `scripts/server/install.sh`: the two clocks, for new versions and for the backup of the night. `--take-away` removes them.
 9. In the repository, the variable `NEXUS_DOMAIN`, so that the check `live` asks the site. Without it that check is green when the version was sent.
 
-Steps 4 to 7 were played once on another machine, on 24 December: the old Nexus as it stands on `main` before the merge, with the plant's files of 16 December, behind a Traefik 3.6. The old one came back, and the new one after it. The figures:
+Steps 4 to 7 were played once on another machine, on 24 December: the old Nexus as it stands on `main` before the merge, with the plant's files, behind a Traefik 3.6. The old one came back, and the new one after it. Figures and marks of each table stand with the owner's papers, outside this repository.
 
-| | Rows | Mark |
-|---|---|---|
-| Materials on the page, six months | 1669, of them short 396 | `ba317585c163c9ee64639f47d5c01b7a` |
-| material | 1669 | `b8228fda99edb63c85dca637a6a9dd34` |
-| order | 9231 | `ebbee50168d2f6d0d64d445f25d34243` |
-| need | 112841 | `182f2528feb1d76ce7324f19333a3b32` |
-| receipt | 1486 | `3ad1c595c2093f816fb7bb4cb456a39f` |
-| take | 25055 | `a51661681a63a4a05ab7aa90c4247253` |
-| finding | 1647 | `14668ef11f928a028ed9916959acab14` |
-
-The same marks on the server mean the same figures, to the last one. Its Excel of the short materials had no other cell than the one the owner was given on 23 December. With other files in the old one the marks are others, and that is no fault.
+The same marks on the server mean the same figures, to the last one. Its Excel of the short materials had no other cell than the one the owner was given on 23 December.
 
 Look at before: that Traefik's network is called `coolify` and its resolver `letsencrypt`; that Traefik does not trust `X-Forwarded-For` from anywhere, because the count of wrong passwords goes by that address; that there is room on the disk for two images; how long Traefik lets a request take to arrive (`respondingTimeouts.readTimeout` of its entry point, 60 seconds when nothing is said): five files of 31 MB need 21 Mbit/s for that.
 
-## Beside the old Nexus, and in its place
+## The Nexus before this one
 
-While the old one runs, the new one answers first (its rule has the higher priority). `scripts/server/first-day.sh back` gives the address to the old one, and `switch` brings the new one again; the data of both stays. To take the new one away altogether: `scripts/server/install.sh --take-away`, then `docker compose down`.
-
-The old one is switched off when the owner says so, not by a release:
-
-1. Its last backup, and the key that opens it, are copied off the server and opened there once.
-2. `docker compose stop` in its folder. A few days like this; `docker compose start` brings it back.
-3. Removing it, with its data, needs his own yes, typed in the conversation of the Nexus project.
+It is gone from the server since 25 December 2026, with the owner's yes. `scripts/server/first-day.sh back` would have taken this one off the address and waited for one that is no longer there, so it refuses and changes nothing. What went wrong with a version is put right by going back a version: “Every day”.
 
 ## The backups stand on the same server
 
@@ -95,8 +97,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | A backup now | `scripts/backup.sh`, prints where it is |
 | Bring one back | `scripts/restore.sh FILE --yes`. What is there now is backed up first |
 | Plans without steps after a release | Nothing to do: the worker fills them in, the plan in use first; ten plans of the plant's size took about a minute on the machine where it was built. One that it cannot do stands in `docker compose logs worker` with the reason, and its pages say so until the next upload |
-| Go back a version | Revert the commit on `main`. It comes like any other version. How it passes the gates: “The gates before a merge”. The new tables stay, and the version before runs on them |
-| The old one is wanted back at once | `scripts/server/install.sh --take-away; scripts/server/first-day.sh back` |
+| Go back a version | A pull request that reverts the commit on `main`. It comes like any other version. How it passes the gates, and what to do when the site is down: “The gates before a merge”. The new tables stay, and the version before runs on them |
 | An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close` |
 | “Too many tries for this name”, in a new browser, and it does not end | Somebody goes on guessing at that name. A browser that the person has signed in with before comes in all the same. For a new one: `docker compose exec app python manage.py account NAME --let-in`, and sign in at once: ten more tries by the others close it again, and then the same once more |
 

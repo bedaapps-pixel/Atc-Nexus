@@ -11,13 +11,9 @@ import pytest
 from engine.allocate import plan
 from engine.model import Inputs, Status
 from engine.steps import Kind, Step, alone, step, still_coming, still_needed, waits
-from tests.make import CUTOFF, line, need, order, pool, receipt, result, run, stock
+from tests.make import CUTOFF, day, line, need, order, pool, receipt, result, run, stock
 
 NOV = date(2026, 11, 20)
-
-
-def day(n, month=12, year=2026):
-    return date(year, month, n)
 
 
 def held(p, ref="MO/1"):

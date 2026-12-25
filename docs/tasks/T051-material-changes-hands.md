@@ -61,7 +61,7 @@ Run: 38 tests in `test_hands.py`. One takes 500 made-up plans: every order lets 
 
 Time, on a made-up plan of 9,000 orders, 1,700 materials and 99,114 lines, in memory: `let_go` 19 ms in the middle of 400 orders, the longest 204 ms; `move` 4 ms and 21 ms; `givers` 5 ms and 78 ms. A bolt that every order asks for: below 130 ms. Read from the tables with a simple reader: 0.4 s in the middle of 60 orders, 1.6 to 1.9 s for the largest order of all (104 materials), about four fifths of it reading. T065 has to read with care to stay under its 2 seconds. Measured with Python's own clean-up of memory held off: in a process that holds a whole plan of this size, that clean-up can add up to 1.8 s now and then; the server holds none.
 
-On the plant's files of 16 December (trial copy, wiped afterwards), R025: of 6,001 orders that wait and hold stock, 378 would let at least one other order start by letting go, one of them 26; 101 different orders could start this way.
+On the plant's files (trial copy, wiped afterwards) R025 was counted, and told to the owner.
 
 ## Review
 ok: two readers who did not build it, 24 December 2026. The first, on 80,000 made-up plans, found the calculation right and the parts orders of the receiver wrongly among the givers. Repaired. The second, on 32,621 plans with a calculation of their own: 532,597 questions about givers and 40,744 moves, no difference; 12 faults put in, 11 noticed, the twelfth now has its test (T073).

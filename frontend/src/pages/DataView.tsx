@@ -1,10 +1,17 @@
-import { Badge, Button, DataAge, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, PageBar, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
-import { canBeRead, get, publish, upload, publishAgain, withdraw, type ApiError, type Batch, type Data, type Finding, type User } from "../api";
-import { useAct, useLoad } from "../hooks";
+import { get, type ApiError } from "../api/call";
+import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Data, type Finding } from "../api/data";
+import { pairs } from "../api/pairs";
+import type { User } from "../api/session";
+import { useAct, useAnswer, useLoad } from "../hooks";
+import { Excluded, PlanLine } from "../parts";
+import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
+import { START_WITHOUT, THEIRS } from "../words/data";
+import { DataTabs } from "./DataTabs";
 
 interface Props {
   plan: Data;
@@ -27,7 +34,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   const toast = useToast();
   const { format } = useHadi();
   const active = plan.published.find((b) => b.inUse);
-  const ready = user.mayPublish && plan.upload?.state === "ready" ? plan.upload : null;
+  const ready = user.mayPublish && plan.upload?.state === "ready" && plan.upload.mine !== false ? plan.upload : null;
   const cutoff = draft.cutoff ?? null;
   // What is open closes when the upload in sight goes or another takes its place, whoever did it.
   const [filesOf, setFilesOf] = useState(ready?.id);
@@ -55,24 +62,34 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     }
   }
 
-  // Whoever works from the keyboard stood on a button that is gone once it did its work. They go on from the part it stood in.
+  // What the keyboard stood on can go: a button once it did its work, or all of an upload that somebody else dropped.
+  // Whoever worked there goes on from the part it stood in.
   const newFiles = useRef<HTMLDivElement>(null);
   const others = useRef<HTMLDivElement>(null);
-  const asked = useRef<{ from?: Data; part: RefObject<HTMLDivElement | null> } | null>(null);
+  const stood = useRef<{ on: Element; part: RefObject<HTMLDivElement | null> } | null>(null);
   useEffect(() => {
-    if (!asked.current || busy) return;
-    const { from, part } = asked.current;
-    if (!fault && document.activeElement === document.body) part.current?.focus({ preventScroll: true });
-    else if (!fault && (!from || from === plan)) {
-      // The button is still there: it goes with the next reading of the plan, if at all.
-      asked.current.from = plan;
-      return;
-    }
-    asked.current = null; // once only: later the place is theirs
-  }, [plan, busy, fault]);
+    const comes = ({ target }: FocusEvent) => {
+      if (!(target instanceof Element) || target.closest("[role=dialog], [role=alertdialog]")) return; // a question goes back to what asked it
+      stood.current = { on: target, part: others.current?.contains(target) ? others : newFiles };
+    };
+    /** They left it by themselves: the place is theirs. A browser says the same of what is just being taken away, so it is asked a moment later. */
+    const goes = ({ target, relatedTarget }: FocusEvent) =>
+      queueMicrotask(() => {
+        if (!relatedTarget && document.hasFocus() && target === stood.current?.on && stood.current.on.isConnected && !stood.current.on.matches(":disabled")) stood.current = null;
+      });
+    document.addEventListener("focusin", comes);
+    document.addEventListener("focusout", goes);
+    return () => {
+      document.removeEventListener("focusin", comes);
+      document.removeEventListener("focusout", goes);
+    };
+  }, []);
+  useEffect(() => {
+    if (!stood.current || stood.current.on.isConnected || document.activeElement !== document.body) return;
+    stood.current.part.current?.focus({ preventScroll: true });
+  });
 
-  const act = (what: () => Promise<unknown>, said?: string, stays = false, part = newFiles) => {
-    asked.current = { part };
+  const act = (what: () => Promise<unknown>, said?: string, stays = false) => {
     setToldOf(null);
     setOfState(!stays);
     void run(what, () => said && toast(said)).finally(onChange);
@@ -81,7 +98,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     const good = await Promise.all(draft.files.map(canBeRead));
     // Out of the list as well, so that choosing it once more does not make it stand there twice.
     if (good.includes(false)) onDraft({ ...draft, files: draft.files.filter((_, i) => good[i]) });
-    if (cutoff) await upload(draft.files, cutoff);
+    if (cutoff) await upload(draft.files, cutoff, plan.upload?.id);
   };
   // It stands here and not beside its button, so that the question stays when the upload goes on to its next state.
   const drop = async (b: Batch) => {
@@ -98,6 +115,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     <Page fill>
       <h1 className="hd-sr">Data</h1>
       {dialog}
+      {active && isOn("twice") && <Tabs plan={plan} onStop={onStop} />}
       <Beside panel={kind && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
           {fault && <div ref={told} tabIndex={-1}><Notice tone="danger">{fault}</Notice></div>}
@@ -121,17 +139,23 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
           ) : (
             active && <Checks key={active.id} title="What was found in the files" found={active.summary.findings} open={kind} onOpen={setKind} />
           )}
-          <Others part={others} plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`, false, others)} />
+          <Others part={others} plan={plan} mayPublish={user.mayPublish} busy={busy} onUse={(b) => act(() => publishAgain(b.id, plan.revision).then(onMine), `The plan of ${format.date(b.cutoff)} is in use.`)} />
         </div>
       </Beside>
     </Page>
   );
 }
 
+/** The other view of Data, with how many needs somebody has to look at. */
+function Tabs({ plan, onStop }: Pick<Props, "plan" | "onStop">) {
+  const answer = useAnswer(`${plan.revision} ${plan.judging}`, () => pairs(plan.revision), onStop);
+  return <PageBar label="Data: views" views={<DataTabs value="files" pairs={answer} />} />;
+}
+
 function InUse({ b, plan }: { b: Batch; plan: Data }) {
   const { format } = useHadi();
   return (
-    <Section title="The plan in use" end={<DataAge date={b.cutoff} today={plan.today} staleAfter={plan.staleAfter} />}>
+    <Section title="The plan in use" end={<PlanLine plan={plan} active={b} mayPublish={false} />}>
       <Facts
         items={[
           { label: "Files taken from Odoo", value: format.date(b.cutoff) },
@@ -152,22 +176,25 @@ interface NewProps extends DraftProps {
   onDrop: (b: Batch) => void;
 }
 function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }: NewProps) {
+  const { format } = useHadi();
   const b = plan.upload;
+  const theirs = b?.mine === false;
   if (b && WORKING.includes(b.state))
     return (
       <Section title="New files">
         {plan.working ? (
-          <Job title="Nexus works the files out" state="running" words="Most files take less than a minute. You can go on working." />
+          <Job title={theirs ? THEIRS.works(b.uploadedBy) : "Nexus works the files out"} state="running" words="Most files take less than a minute. You can go on working." />
         ) : (
-          <Notice tone="warning" action={b.state === "waiting" && <Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>The files wait. The part of Nexus that works them out does not answer: tell whoever looks after the server.</Notice>
+          <Notice tone="warning" action={b.state === "waiting" && !theirs && <Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>The files wait. The part of Nexus that works them out does not answer: tell whoever looks after the server.</Notice>
         )}
       </Section>
     );
-  if (b?.state === "ready") return <Preview b={b} left={plan.otherClassification} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
+  if (b?.state === "ready" && !theirs) return <Preview b={b} left={plan.otherClassification} takenOff={plan.takenOff} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
   return (
     <Section title="New files" note={plan.published.length ? "The plan in use stays as it is until you publish the new one." : undefined}>
       <div className="nx-gap">
-      {b && (
+      {b && theirs && <Notice>{THEIRS.waits(b.uploadedBy, format.date(b.cutoff), format.time(b.uploadedAt))} {THEIRS.until(format.time(b.until))}</Notice>}
+      {b && !theirs && (
         <Notice tone="danger" action={<Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>
           {b.state === "refused" ? "The last files were not taken. Put this right in them, then upload them again:" : "The last files could not be worked out."}
           <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -236,7 +263,7 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
   );
 }
 
-function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b: Batch; left?: string | null; inUse?: Batch; today: string; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
+function Preview({ b, left, takenOff, inUse, today, months, busy, onPublish, onDrop }: { b: Batch; left?: string | null; /** Of the plan in use. */ takenOff?: number; inUse?: Batch; today: string; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
   const { format } = useHadi();
   const { conditions, against } = b.summary;
   const plain = { filterable: false, sortable: false };
@@ -246,9 +273,9 @@ function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b
   type Group = (typeof GROUPS)[number];
   const count = (of: typeof conditions) => (g: Group) => g.of.reduce((n, c) => n + of[c], 0);
   const columns: Column<Group>[] = [
-    { id: "state", header: `In ${months} months`, value: (g) => g.label, width: 150, ...plain },
-    ...(against ? [{ id: "old", header: "In use now", kind: "number" as const, value: count(against.conditions), width: 104, ...plain }] : []),
-    { id: "new", header: "New plan", kind: "number", value: count(conditions), cell: (g) => <b>{format.number(count(conditions)(g))}</b>, width: 104, ...plain },
+    { id: "state", header: `In ${months} months`, value: (g) => g.label, width: 138, ...plain },
+    ...(against ? [{ id: "old", header: "In use now", kind: "number" as const, value: count(against.conditions), width: 94, ...plain }] : []),
+    { id: "new", header: "New plan", kind: "number", value: count(conditions), cell: (g) => <b>{format.number(count(conditions)(g))}</b>, width: 94, ...plain },
   ];
   return (
     <Section
@@ -276,6 +303,8 @@ function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b
           Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
         </p>
       )}
+      {!!b.summary.excluded && <p>{format.count(b.summary.excluded, MATERIALS)} excluded, and in none of these lines.</p>}
+      {!!takenOff && <p>{START_WITHOUT(takenOff)}</p>}
       <Facts
         items={Object.entries(ROLE).map(([role, label]) => {
           const f = b.files?.find((f) => f.role === role);
@@ -301,9 +330,9 @@ function Checks({ title, found, before, open, onOpen }: ChecksProps) {
     .sort((a, b) => Number(b.matters) - Number(a.matters) || b.count - a.count);
   type Check = (typeof rows)[number];
   const columns: Column<Check>[] = [
-    { id: "label", header: "What was found", value: (r) => r.label, cell: (r) => <strong>{r.label}</strong>, width: 270, pinned: true, filterable: false },
-    { id: "count", header: "Lines", kind: "number", value: (r) => r.count, width: 80, filterable: false },
-    ...(before ? [{ id: "before", header: "In use now", kind: "number" as const, value: (r: Check) => before[r.kind] ?? 0, width: 110, filterable: false }] : []),
+    { id: "label", header: "What was found", value: (r) => r.label, cell: (r) => <strong>{r.label}</strong>, width: 250, pinned: true, filterable: false },
+    { id: "count", header: "Lines", kind: "number", value: (r) => r.count, width: 100, filterable: false },
+    ...(before ? [{ id: "before", header: "In use now", kind: "number" as const, value: (r: Check) => before[r.kind] ?? 0, width: 124, filterable: false }] : []),
     { id: "matters", header: "Matters", value: (r) => (r.matters ? "Yes" : "No"), cell: (r) => (r.matters ? <Badge tone="unknown">Yes</Badge> : "No"), width: 100 },
     { id: "means", header: "What Nexus does with it", value: (r) => r.means, width: 420, filterable: false },
   ];
@@ -326,7 +355,7 @@ function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onS
       id: "of",
       header: whose,
       value: (f) => [f.ref, f.code].filter(Boolean).join(", "),
-      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}</span>,
+      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}{f.excluded && <span className="hd-note"><Excluded /></span>}</span>,
       width: 141,
       filterable: false,
     },
@@ -360,7 +389,7 @@ function Others({ part, plan, mayPublish, busy, onUse }: { part: RefObject<HTMLD
   const rows = plan.published.filter((b) => !b.inUse);
   if (!rows.length && !plan.published.length) {
     if (!mayPublish) return <Notice>There is no plan yet. It shows here when one is published.</Notice>;
-    return plan.upload ? null : <Notice>There is no plan yet. When you publish the first one, <Link to="/materials">Materials</Link> shows what runs short.</Notice>;
+    return plan.upload ? null : <Notice>There is no plan yet. When you publish the first one, <Link to="/materials">Material Explorer</Link> shows what runs short.</Notice>;
   }
   if (!rows.length) return null;
   const ask = async (b: Batch) => {
@@ -375,10 +404,10 @@ function Others({ part, plan, mayPublish, busy, onUse }: { part: RefObject<HTMLD
     { id: "cutoff", header: "Files of", kind: "date", value: (b) => b.cutoff, width: 130, filterable: false },
     { id: "published", header: "Published", value: (b) => b.publishedAt, cell: (b) => format.time(b.publishedAt), width: 190, filterable: false },
     { id: "by", header: "By", value: (b) => b.publishedBy, width: 140, filterable: false },
-    { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 100, filterable: false },
-    { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 122, filterable: false },
+    { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 114, filterable: false },
+    { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 136, filterable: false },
     ...(mayPublish
-      ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button disabled={busy} onClick={() => void ask(b)}>Use this plan</Button>, width: 130, filterable: false, sortable: false }]
+      ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button disabled={busy} onClick={() => void ask(b)}>Use this plan</Button>, width: 150, filterable: false, sortable: false }]
       : []),
   ];
   return (

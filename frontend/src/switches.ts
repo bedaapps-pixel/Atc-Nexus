@@ -1,0 +1,35 @@
+/**
+ * What is not released yet. A page that is off is not in the menu and its address leads to Material Explorer; a part that is
+ * off is not on its page, and a link to either is not shown (D016). A release turns `false` into `true` here, and nothing else.
+ *
+ * `VITE_ON=orders,procurement` (or `all`) stands in place of what is released, when the pages are built or served for a trial,
+ * and `vi.stubEnv("VITE_ON", "orders")` in a test: only these are on. The build of a release has no `VITE_ON`.
+ */
+const RELEASED = {
+  overview: true,
+  /** Material Plan. */
+  plan: true,
+  /** MO Readiness. */
+  orders: true,
+  /** Shortage Analysis. */
+  shortages: true,
+  procurement: true,
+  /** The Excel files of the new lists. */
+  excel: true,
+  /** “If material changed hands”, in the panel of an order. */
+  hands: true,
+  /** Ctrl and K finds orders, suppliers and materials that nobody asks for. */
+  find: true,
+  /** Settings: the list of excluded materials, and how Nexus counts. */
+  settings: true,
+  /** “Written twice?” on Data: a need that stands in an order and in a reservation. */
+  twice: true,
+  /** Reports (T090). */
+  reports: true,
+};
+export type Switch = keyof typeof RELEASED;
+
+export function isOn(what: Switch): boolean {
+  const tried: string | undefined = import.meta.env.VITE_ON;
+  return tried === undefined ? RELEASED[what] : tried === "all" || tried.split(",").includes(what);
+}

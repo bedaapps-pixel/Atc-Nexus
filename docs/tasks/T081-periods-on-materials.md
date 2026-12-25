@@ -1,5 +1,5 @@
 # T081 · Materials by half month and week, and a range of one's own
-State: planned. After: T080, T059, T072. Feature: P040, P041. Rules: R040, R041. Batch: 3.
+State: done. After: T080, T059, T072. Feature: P040, P041. Rules: R040, R041. Batch: 3.
 Release: 1. Book: C20, C46, A44, I05, I09; p11, p17, p20.
 
 ## What
@@ -32,5 +32,18 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+24 December 2026.
+
+- Three choices in the bar of Material Explorer: By month, By half month, By week; From; how many months. They stand in the address as `by`, `from=2027-01` and `months`; what a plan opens with is left out. No more months are offered than the plan has from there, and an address that asks for more is told where the plan ends.
+- Weeks and half months are offered over all twelve months, not up to 3 and 6: the answer comes in about a second. So the page cuts nothing.
+- By week and half month a period has one column, its balance, as in the drawings; demand and incoming are in the panel, the Excel file and the answer. Usable stands before the first one, or Carried in when the range begins later. By month from a later month on, the three columns of a month stay.
+- “No date yet” stands after the last period of the month of the files, with the late quantity under its balance and its help at the foot of the list. A range that begins later has it in what is carried in.
+- A figure that is pressed writes `part=balance:2026-12-08`, or `balance:late`. Links to other pages, which know whole months only, ask for as many as reach the same orders.
+- The Excel file has the periods of the page, “Carried In”, and “Missing on a Day” for each. Since 25 December 2026 each period has the three columns of p20 and no fourth: “Missing on a Day” stands for all of them after everything else.
+- `made/materials.ts` has real answers by week, and by half month and month from January; `cutOf` in `made/server.ts` gives them to every page test.
+- Not here: Material Plan stays by month, as page 18 has it. The range of one's own on Overview (p17) came with T106.
+
+Ran, on a plan of the plant's size: by week over twelve months the answer takes 0.6 to 1.0 s, 1.5 to 1.9 s the first time after a start; in the browser the page is open in about 2 s, as by month; the Excel file takes about 4 s. The browser spec `periods.spec.ts` looks at 1440, 1280 and 390, light and dark, with twelve months of weeks, seven figures below zero and wide letters.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. The first found nothing that stops it; small things are repaired in 1e3e800. The second read the joined program (afee7eb).

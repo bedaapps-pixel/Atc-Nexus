@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models.functions import Greatest, Least
 from django.utils import timezone
 
 
@@ -54,6 +55,13 @@ class Batch(models.Model):
     # −1: the files kept with it cannot be worked out again.
     rules = models.SmallIntegerField(default=0, db_default=0)
     begun = models.PositiveSmallIntegerField(default=0, db_default=0)  # how often that was begun and not finished
+    # Grows each time its rows are written, since the rows of a published plan can change in place (D021): the key of
+    # what the server keeps in memory, and what a page says it was read at.
+    written = models.PositiveIntegerField(default=0, db_default=0)
+    # The state of the list of excluded materials (`Site.exclusions`) its rows were judged with. −1: it cannot be
+    # judged again from its files.
+    judged = models.IntegerField(default=0, db_default=0)
+    due = models.BooleanField(default=False, db_default=False)  # a deduction is not in its figures yet (D019)
     problems = models.JSONField(default=list)
     summary = models.JSONField(default=dict)
 
@@ -80,6 +88,7 @@ class Site(models.Model):
     active = models.ForeignKey(Batch, on_delete=models.PROTECT, null=True, related_name="+")
     revision = models.PositiveIntegerField(default=0)
     worker_seen = models.DateTimeField(null=True)
+    exclusions = models.PositiveIntegerField(default=0, db_default=0)  # grows with every change of `Excluded`
 
     @property
     def worker_alive(self) -> bool:
@@ -114,8 +123,109 @@ class Note(models.Model):
         constraints = [models.UniqueConstraint(fields=["kind", "about"], name="one_note")]  # noqa: RUF012
 
 
+class Excluded(models.Model):
+    """A material that raises no alert, holds no order and asks for no purchase (R042). One list for all, of whole codes
+    that somebody ticked (R044). It belongs to no plan. Who took one back, and when, stands in `Event`."""
+
+    code = models.TextField()
+    uom = models.TextField()
+    why = models.TextField()
+    by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    at = models.DateTimeField(default=timezone.now)
+    version = models.PositiveIntegerField()  # the state of the list (`Site.exclusions`) that it came with
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["code", "uom"], name="one_exclusion")]  # noqa: RUF012
+
+
 def quantity(**more) -> models.DecimalField:
     return models.DecimalField(max_digits=40, decimal_places=20, **more)
+
+
+def plan_of() -> models.ForeignKey:
+    """The plan of a row that was added after the first release. The database does not hold the tie: the version before
+    knows nothing of these rows, and must still be able to delete a plan. What it leaves behind is swept away
+    (`jobs.clean_up`)."""
+    return models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="+", db_constraint=False)
+
+
+class Pair(models.Model):
+    """An open MO and an open PCON that may be one need (R045), and what was decided about them. It goes with its plan,
+    and stays when the rows of that plan are written again."""
+
+    class Decision(models.TextChoices):
+        LOOK = "look"  # nobody has decided yet
+        BOTH = "both"  # two real needs
+        OFF = "off"  # one need: something is taken off
+
+    class Work(models.TextChoices):
+        """Where the last change of its deductions stands: they are in the figures, or not in them yet."""
+
+        DUE = "due"  # the worker has to put them in, or to take them out again (`Batch.due`)
+        FAILED = "fail"  # the plan could not be worked out with that change, so it was taken back
+
+    batch = plan_of()
+    so_line = models.TextField()
+    product = models.TextField()
+    order_ref = models.TextField()  # the MO
+    reservation_ref = models.TextField()  # the PCON
+    decision = models.CharField(max_length=4, choices=Decision, default=Decision.LOOK)
+    by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", null=True)
+    at = models.DateTimeField(null=True)
+    version = models.PositiveIntegerField(default=1)
+    work = models.CharField(max_length=4, choices=Work, blank=True, default="", db_default="")
+    # What was taken off in the plan before, where both rows are the same in this one. It counts here only when somebody
+    # confirms it again (D020).
+    again = models.JSONField(null=True)
+
+    class Meta:
+        constraints = [  # noqa: RUF012
+            models.UniqueConstraint(
+                fields=["batch", "so_line", "product", "order_ref", "reservation_ref"], name="one_pair"
+            )
+        ]
+
+
+class Deduction(models.Model):
+    """What of a row was proven to be needed once and not twice (R046). The rows are named by their `n` in the plan."""
+
+    batch = plan_of()
+    pair = models.ForeignKey(Pair, on_delete=models.CASCADE, related_name="deductions")
+    keep_n = models.PositiveIntegerField()
+    reduce_n = models.PositiveIntegerField()
+    qty = quantity()
+    proof = models.TextField()
+    by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [  # noqa: RUF012
+            models.CheckConstraint(condition=models.Q(qty__gt=0), name="deduction_above_0"),
+            models.CheckConstraint(condition=~models.Q(keep_n=models.F("reduce_n")), name="deduction_of_two_rows"),
+            models.UniqueConstraint(
+                "batch", Least("keep_n", "reduce_n"), Greatest("keep_n", "reduce_n"), name="one_deduction"
+            ),
+        ]
+
+
+class KeptView(models.Model):
+    """How somebody set a page up, under a name (R047). It holds no row and no plan, and it is theirs alone."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    page = models.CharField(max_length=20)
+    name = models.TextField()
+    state = models.JSONField()  # held against the columns of the page when it is read
+    opens = models.BooleanField(default=False)  # the one the page opens with
+    version = models.PositiveIntegerField(default=1)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [  # noqa: RUF012
+            models.UniqueConstraint(fields=["user", "page"], condition=models.Q(opens=True), name="one_view_opens")
+        ]
+
+
+KEPT_WITH_PLAN = (Deduction, Pair)  # in the order in which they are deleted: not in `BATCH_TABLES`, which are emptied
 
 
 class Row(models.Model):
@@ -128,8 +238,7 @@ class Row(models.Model):
 
 
 class Loose(Row):
-    """Added after the first release. The database does not hold the tie to the batch: the version before knows nothing
-    of these rows, and must still be able to delete a plan. What it leaves behind is swept away (`jobs.clean_up`)."""
+    """Added after the first release, and tied to its plan as `plan_of` says."""
 
     batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="+", db_index=False, db_constraint=False)
     n = models.PositiveIntegerField()
@@ -153,6 +262,7 @@ class Material(Row):
     control = quantity(null=True)
     received = quantity()
     months = models.JSONField()
+    excluded = models.BooleanField(default=False, db_default=False)  # when the plan was judged (`Batch.judged`)
 
 
 class Order(Row):
@@ -179,10 +289,16 @@ class Order(Row):
     step = models.CharField(max_length=8, default="", db_default="")  # empty: not worked out yet
     alone = models.TextField(default="", db_default="")  # the one answer that frees it (R024); empty: there is none
     held = models.PositiveIntegerField(default=0, db_default=0)  # how many different answers it waits for
+    # How many of its materials, and of those of its parts, are excluded (R043). Empty: written by the version before,
+    # which knows no exclusions (`steps.behind`).
+    left_out = models.PositiveIntegerField(null=True)
 
     class Meta:
         # Looked at every second by the worker, and by each open page every minute: no row of a finished plan is in it.
-        indexes = [models.Index(fields=["batch"], condition=models.Q(step=""), name="order_without_step")]  # noqa: RUF012
+        indexes = [  # noqa: RUF012
+            models.Index(fields=["batch"], condition=models.Q(step=""), name="order_without_step"),
+            models.Index(fields=["batch"], condition=models.Q(left_out=None), name="order_not_judged"),
+        ]
 
 
 class Need(Row):
@@ -200,6 +316,8 @@ class Need(Row):
     status = models.CharField(max_length=8)
     reason = models.CharField(max_length=20)
     last_usable = models.DateField(null=True)
+    # What was taken off it, written twice (R046): `qty` is what is asked for, and with this what the file says.
+    off = quantity(default=0, db_default=0)
 
     class Meta:
         indexes = [models.Index(fields=["batch", "material_n", "place"])]  # noqa: RUF012
@@ -225,6 +343,8 @@ class Receipt(Row):
     uom = models.TextField()
     qty = quantity(null=True)
     left = quantity()
+    excluded = models.BooleanField(default=False, db_default=False)  # its material is: nobody is asked about it
+    category = models.TextField(blank=True, default="", db_default="")  # as its file says it; empty: nobody knows it
 
     class Meta:
         indexes = [models.Index(fields=["batch", "material_n"])]  # noqa: RUF012
@@ -249,6 +369,7 @@ class Finding(Row):
     ref = models.TextField()
     code = models.TextField()
     detail = models.TextField()
+    excluded = models.BooleanField(default=False, db_default=False)  # it is about an excluded material
 
     class Meta:
         indexes = [models.Index(fields=["batch", "kind"])]  # noqa: RUF012
@@ -283,6 +404,7 @@ class Idle(Loose):
     name = models.TextField()
     on_hand = quantity(null=True)
     held = quantity(null=True)
+    excluded = models.BooleanField(default=False, db_default=False)
 
 
 STEP_TABLES = (Part, Wait, Idle)

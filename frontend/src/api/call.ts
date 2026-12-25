@@ -1,0 +1,103 @@
+/** How the server is asked, for every page. What a page asks for stands in the file with its name beside this one. */
+
+/** An answer that is not the one that was asked for. `code` decides what the page does, `message` is for the person. */
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    /** All that the answer said, such as the note that stands there now. */
+    readonly body: object = {},
+  ) {
+    super(message);
+  }
+}
+
+let csrf = "";
+/** Every change is sent with it. The answers about who is signed in bring a new one. */
+export const token = (next: string) => void (csrf = next);
+
+/** The header of the server's `web.WRITTEN`. */
+const WRITTEN = "Nexus-Written";
+let written: number | null = null;
+/**
+ * Which writing of the plan in use the pages show: a plan is written again when it is judged again, and keeps its number.
+ * What is asked of the plan is sent with it, so that no page puts figures of two writings side by side: the server then
+ * answers `stale`, as it does for another plan.
+ */
+export const showing = (now: number) => {
+  if (now !== written) forget();
+  written = now;
+};
+const ofThePlan = (url: string) => written !== null && (url.includes("revision=") || url.endsWith(".xlsx") || url.startsWith("/api/pairs"));
+
+const NO_ANSWER = "Nexus does not answer. Check the connection, then try again.";
+/** What the web server before Nexus says in words of its own: too much was sent (413), or in too long an address (414, 431). */
+const TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again.";
+const TOO_LARGE = "These files are larger than Nexus takes: five files of 32 MB at most.";
+const TOO_OFTEN = "Too many requests came from your network at once. Wait a minute, then try again.";
+
+async function call(url: string, init: RequestInit = {}): Promise<Response> {
+  let r: Response;
+  try {
+    const headers = ofThePlan(url) ? { ...init.headers, [WRITTEN]: String(written) } : init.headers;
+    r = await fetch(url, { credentials: "same-origin", ...init, headers });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError("offline", NO_ANSWER);
+  }
+  if (r.ok) return r;
+  const body: { code?: string; message?: string } = await r.json().catch(() => ({}));
+  // The proxy in front says this without words of its own (compose.traefik.yaml).
+  if (r.status === 429 && !r.headers.get("Content-Type")?.startsWith("application/json")) throw new ApiError("busy", TOO_OFTEN);
+  if (!body.code && [413, 414, 431].includes(r.status)) throw new ApiError("too_large", init.body instanceof FormData ? TOO_LARGE : TOO_LONG);
+  throw new ApiError(body.code ?? "offline", body.message ?? NO_ANSWER, body);
+}
+
+/** Something between here and Nexus can answer in its place, with a page of its own. */
+export const read = <T>(r: Response): Promise<T> => r.json().catch(() => Promise.reject(new ApiError("offline", NO_ANSWER)));
+
+export async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
+  return read(await call(url, { signal }));
+}
+
+export async function send(url: string, body: FormData | object): Promise<Response> {
+  const form = body instanceof FormData;
+  return call(url, {
+    method: "POST",
+    headers: { "X-CSRFToken": csrf, ...(form ? {} : { "Content-Type": "application/json" }) },
+    body: form ? body : JSON.stringify(body),
+  });
+}
+
+/** Asks for a file and hands it to the person under the name the server gave it. */
+export async function download(url: string, body: object, otherwise: string): Promise<void> {
+  const r = await send(url, body);
+  const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? otherwise;
+  const href = URL.createObjectURL(await r.blob());
+  const a = Object.assign(document.createElement("a"), { href, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+}
+
+/** `a=1&b=2`, without what is not said. */
+export const query = (of: Record<string, string | number | undefined>) =>
+  new URLSearchParams(Object.entries(of).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]]))).toString();
+
+let kept = new Map<string, { of: number; at: number; answer: Promise<unknown> }>();
+/**
+ * An answer about one plan, fetched once: whoever comes back finds it at once. A new plan takes the place of the old.
+ * `fresh`: after how many milliseconds it is asked for again, where other people write into it.
+ */
+export function once<T>(url: string, revision: number, fresh = Infinity): Promise<T> {
+  const found = kept.get(url);
+  if (found && Date.now() - found.at < fresh) return found.answer as Promise<T>;
+  const answer = get<T>(url);
+  kept = new Map([...kept].filter(([, k]) => k.of === revision));
+  kept.set(url, { of: revision, at: Date.now(), answer });
+  answer.catch(() => kept.get(url)?.answer === answer && kept.delete(url));
+  return answer;
+}
+/** Nothing of the plan stays in this window after a sign-out. With the start of an address: only those are asked for again. */
+export const forget = (start = "") => {
+  for (const url of [...kept.keys()]) if (url.startsWith(start)) kept.delete(url);
+};

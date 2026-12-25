@@ -1,0 +1,98 @@
+/** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
+import type { Action, Origin } from "./api/buying";
+import type { Kind, State } from "./api/orders";
+import { asked, type Months } from "./range";
+import { isOn, type Switch } from "./switches";
+import type { START } from "./words/orders";
+
+export interface OrdersAt {
+  /** `all` when it is left out, else a name of `VIEWS` in words/orders: a state of page 12. */
+  view?: State | "all";
+  months?: Months;
+  q?: string;
+  start?: keyof typeof START;
+  /** The `key` of an answer: only those it holds. With `kind` only where that is what it holds them by, such as `confirm`: the orders beside a supplier on Overview. `holds` in api/orders asks both. */
+  held?: string;
+  kind?: Kind;
+  /** Only those that one answer frees. */
+  alone?: boolean;
+  /** Inside Data Issue: only those that wait for a confirmed date. */
+  unconfirmed?: boolean;
+  /** `-`: the orders without a product group. */
+  group?: string;
+  /** A component, asked of the server. */
+  material?: string;
+  /** The `ref` of the order whose panel is open, and the part of it to begin at: a kind of `TODO`. */
+  open?: string;
+  part?: string;
+}
+export interface ProcurementAt {
+  /** `supplier` when it is left out. */
+  view?: "supplier" | "material";
+  months?: Months;
+  q?: string;
+  action?: Action;
+  origin?: Origin;
+  /** The key of a supplier: only the rows of that one. */
+  supplier?: string;
+  /** The key of a supplier, or `code|unit`. */
+  open?: string;
+  part?: string;
+}
+export interface ShortagesAt {
+  months?: number;
+  q?: string;
+  category?: string;
+  group?: string;
+  sec?: string;
+  action?: Action;
+}
+type Of = { code: string; uom: string };
+/** Before `code|unit`: a `held` that is a material, and no key of an answer. */
+export const OF_MATERIAL = "material:";
+
+const address = (page: string, of: object) => {
+  const said = Object.entries(of).flatMap(([k, v]): [string, string][] => (v === undefined || v === "" || v === false ? [] : k === "months" ? Object.entries(asked(v as Months)).map(([name, part]) => [name, String(part)]) : [[k, v === true ? "1" : String(v)]]));
+  return said.length ? `${page}?${new URLSearchParams(said)}` : page;
+};
+
+export const to = {
+  overview: (of: { months?: number; group?: string } = {}) => address("/overview", of),
+  orders: (of: OrdersAt = {}) => address("/orders", of),
+  /** One order, in the list of all of them. */
+  order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),
+  procurement: (of: ProcurementAt = {}) => address("/procurement", of),
+  supplier: (key: string, months?: Months) => address("/procurement", { months, open: key }),
+  material: (of: Of, months?: Months) => address("/materials", { view: "all", months, open: `${of.code}|${of.uom}` }),
+  /** The whole list of Material Explorer, or only what fits `q`. */
+  materials: (of: { q?: string; months?: Months } = {}) => address("/materials", { view: "all", ...of }),
+  /** What is in stock and no open order asks for, found by its code and opened. */
+  idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
+  /** The orders that wait for a material, whatever is asked about it. */
+  waiting: (of: Of, months?: Months) => address("/orders", { months, held: `${OF_MATERIAL}${of.code}|${of.uom}` }),
+  /** Material Plan: one material, or the list of all of them. */
+  plan: (of?: Of, months?: Months) => address("/plan", { months, open: of && `${of.code}|${of.uom}` }),
+  /** Why a material is short, from a list that names it: Material Plan (T101), and the panel of Material Explorer until that page is released. */
+  short: (of: Of, months?: Months) => (isOn("plan") ? to.plan(of, months) : to.material(of, months)),
+  shortages: (of: ShortagesAt = {}) => address("/shortages", of),
+  /** One report; without a name the first of them. */
+  reports: (of: { report?: string; months?: number } = {}) => address("/reports", of),
+  data: () => "/data",
+  /** What may be one need, written in an order and in a reservation. */
+  twice: () => "/data/twice",
+  /** The list of excluded materials, or only those of it that fit `q`. */
+  settings: (q?: string) => address("/settings", { q }),
+  /** The form that excludes materials, with this one ticked in it. */
+  exclude: (of: Of) => address("/settings", { open: "add", of: `${of.code}|${of.uom}` }),
+  rules: () => "/settings/rules",
+};
+
+/** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice" };
+/** Addresses of before. They lead to the page of today with all that was chosen in them. */
+export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
+/** Whether the page of an address is released. A link to one that is not is not shown. */
+export function isOpen(href: string): boolean {
+  const what = BEHIND[href.split("?")[0]!];
+  return !what || isOn(what);
+}

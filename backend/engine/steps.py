@@ -14,7 +14,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from .model import Need, Order, OrderResult, Plan, Pool, Receipt, Status
-from .readiness import Line, differs, disagree, family_of, faults_of, linked, usable_after
+from .readiness import Line, counting, differs, disagree, family_of, faults_of, linked, usable_after
 from .rules import OLD_START, STILL_COMING
 
 
@@ -81,6 +81,7 @@ def waits_of(
     faults: Mapping[int, tuple[str, ...]],
 ) -> dict[int, list[Wait]]:
     """The same for some orders. `families` has to hold every member of a family too."""
+    lines = {m.row: counting(lines.get(m.row, ())) for family in families.values() for m in family}
     family_lines = {row: [x for m in family for x in lines.get(m.row, ())] for row, family in families.items()}
     own = {}
     for row, (o, *_) in families.items():
@@ -177,6 +178,12 @@ def still_needed(start: date | None, cutoff: date) -> bool:
     return start is not None and (cutoff - start).days > OLD_START
 
 
+def is_late(r: Receipt) -> bool:
+    """Its day has passed, and something of it is still open (C24, p14). Of a line of 0 nothing is, and nobody is asked
+    about it. A quantity that nobody knows is not 0."""
+    return r.overdue and r.qty != 0
+
+
 def still_coming(r: Receipt, cutoff: date) -> bool:
     """R029: a delivery more than 60 days late. True is the question, not the answer."""
-    return bool(r.overdue and r.scheduled and (cutoff - r.scheduled).days > STILL_COMING)
+    return bool(is_late(r) and r.scheduled and (cutoff - r.scheduled).days > STILL_COMING)

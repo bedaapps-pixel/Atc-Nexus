@@ -1,5 +1,5 @@
 # T083 · Excluded materials in the judgement
-State: planned. After: T082, T051, T055, T056, T081. Feature: P042, P043. Rules: R042, R043, R044. Batch: 3.
+State: done. After: T082, T051, T055, T056, T081. Feature: P042, P043. Rules: R042, R043, R044. Batch: 3.
 Release: 2. Book: C40, C41, C42, A47, A48, A49, I06; p12, p13.
 
 ## What
@@ -33,5 +33,16 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+On 24 December 2026. How it runs: `docs/system.md`, “Excluded materials”.
+- **The word on the pages is “Excluded”**, also in the files (“1 material excluded”), as the book says it, where the papers and the drawing have “left out”. So T093 can speak with one word.
+- `readiness.counting()` is the one place that knows which lines judge; `allocate.py` only marks what is excluded and gives stock and deliveries out as before. An order without a Start, or with a line that nobody can read, stays Data Issue.
+- `jobs._written` is the one road of an upload and of a published plan. `store.judge` changes only what the list can change; no quantity is written again.
+- A preview that waits is compared again with the new list, so “newly short” speaks of the list of now on both sides.
+- The pages ask with the header `Nexus-Written`. When the plan was judged again meanwhile the answer is 409 `stale`, all of the page is read again, and it says so. The line with the day of the files says “being judged again” until then, and so does a file that is taken in between.
+- An excluded material that is short stands in Material Explorer under All, in Material Plan and in Shortage Analysis for whoever looks for it; what would be red or amber about it has the quiet tone.
+- With an empty list no answer and no file has a word or a figure more; only `/api/revision` says `written` and `judging`.
+
+Run: `test_left_out.py` (35 with those of T084). The judgement against a slow and simple one of its own on 2,000 random plans, and against the plan without the material on 1,300. With an empty list 150 random plans and a made-up plant gave the same as the version before in 7,950 answers, 1,484 of them Excel files. At that size the list answers in under 0.1 s and the plan is judged again in 7 to 9 s; 73 changes in 25 s ended in the state of the last.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. Nothing found that stops it: with an empty list every answer is the one of before. Later one state was told wrongly beside an excluded material; repaired in 4c3f91c and read again at 2e2eca0.

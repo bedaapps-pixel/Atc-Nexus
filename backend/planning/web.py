@@ -5,27 +5,38 @@ from __future__ import annotations
 import functools
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
 from django.core.exceptions import SuspiciousOperation
+from django.db import connection, transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.http.multipartparser import MultiPartParserError
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 
+from engine.rules import DEFAULT_MONTHS, MAX_MONTHS
+
 from .models import Event, SignInTry, Site
+from .steps import standing
 
 log = logging.getLogger("nexus.web")
 
 SIGN_IN_WINDOW = timedelta(minutes=15)
 TRIES_FOR_NAME = 5  # from one address
 TRIES_FOR_ADDRESS = 20  # then each name has one
+BODY_MOST = 128 * 1024  # enough for the rows of an Excel file of 20,000 materials
+LIST_MOST = settings.DATA_UPLOAD_MAX_MEMORY_SIZE  # where a row is named by more than a number
 ACCOUNT_WINDOW = timedelta(minutes=10)
 TRIES_FOR_ACCOUNT = 10  # from everywhere together, but for browsers this person has signed in with (`door.known`)
 UNREADABLE = "The request could not be read."
+TOO_LARGE = "This is larger than Nexus takes: five files of 32 MB at most."
+TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again."
+OTHER_PLAN = "The plan in use changed after this page was opened, so nothing was done. Look at the new one first."
+WRITTEN = "Nexus-Written"  # the header with which a page says which writing of the plan it shows (`Batch.written`)
 
 
 class Stop(Exception):
@@ -47,9 +58,11 @@ def call(
     open_to_all: bool = False,
     new_password: bool = False,
     publish: bool = False,
-    most: int = settings.DATA_UPLOAD_MAX_MEMORY_SIZE,
+    reads: bool = False,
+    most: int = BODY_MOST,
 ):
-    """Every address of the API goes through here. What is not said to be open asks for a sign-in.
+    """Every address of the API goes through here. What is not said to be open asks for a sign-in. `reads`: the answer
+    is read from a plan although it is asked for with a POST, as a file is.
 
     Who asks and how much they send comes first. Then the form token is looked for, and that reads the whole request.
     """
@@ -57,7 +70,8 @@ def call(
     def wrap(view: Callable[..., Any]):
         @csrf_protect
         def do(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-            answer = view(request, *args, **kwargs)
+            with _one_moment(request) if reads or method == "GET" else nullcontext():
+                answer = view(request, *args, **kwargs)
             return answer if isinstance(answer, HttpResponse) else JsonResponse(answer, safe=False)
 
         @functools.wraps(view)
@@ -74,7 +88,7 @@ def call(
                     if publish and not user.may_publish:
                         raise Stop(403, "not_allowed", "Your account cannot change the plan.")
                 if int(request.META.get("CONTENT_LENGTH") or 0) > most:
-                    raise Stop(413, "too_large", "This is larger than Nexus takes: five files of 32 MB at most.")
+                    raise Stop(413, "too_large", TOO_LARGE if most > LIST_MOST else TOO_LONG)
                 if not all(map(readable, request.GET.values())):
                     raise Stop(400, "bad_request", UNREADABLE)
                 response = do(request, *args, **kwargs)
@@ -96,6 +110,27 @@ def call(
     return wrap
 
 
+@contextmanager
+def _one_moment(request: HttpRequest) -> Iterator[None]:
+    """Everything an answer reads is from one moment: the rows of a published plan can be written again while it is
+    read (D021). And a page that shows them as they were before is told so, so that it mixes nothing."""
+    outermost = not connection.in_atomic_block
+    with transaction.atomic():
+        if outermost:
+            with connection.cursor() as c:
+                c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        if WRITTEN in request.headers:
+            same_writing(request, Site.objects.values_list("active__written", flat=True).get(pk=1))
+        yield
+
+
+def same_writing(request: HttpRequest, written: int | None) -> None:
+    """The page shows the plan as it is `written` now, or it does not say what it shows."""
+    seen = request.headers.get(WRITTEN)
+    if seen is not None and written is not None and whole(seen, WRITTEN, 0, 10**9) != written:
+        raise Stop(409, "stale", "The plan was judged again since this page was read. Look at it as it is now.")
+
+
 def body(request: HttpRequest) -> dict[str, Any]:
     try:
         data = json.loads(request.body or b"{}")
@@ -114,6 +149,11 @@ def whole(value: Any, name: str, least: int, most: int) -> int:
     if not least <= n <= most:
         raise Stop(400, "bad_request", f"“{name}” is a whole number from {least} to {most}.")
     return n
+
+
+def months_of(request: HttpRequest) -> int:
+    """The period a page asks for."""
+    return whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
 
 
 def address(request: HttpRequest) -> str:
@@ -159,11 +199,7 @@ def note(who: str, what: str, target: str = "", **detail: Any) -> None:
 def same_plan(site: Site, revision: Any) -> None:
     """A page that was opened on another plan is told so, and nothing is mixed (p5)."""
     if whole(revision, "revision", 0, 10**9) != site.revision:
-        raise Stop(
-            409,
-            "stale",
-            "The plan in use changed after this page was opened, so nothing was done. Look at the new one first.",
-        )
+        raise Stop(409, "stale", OTHER_PLAN)
 
 
 def active(revision: Any = None) -> Site:
@@ -173,6 +209,21 @@ def active(revision: Any = None) -> Site:
         same_plan(site, revision)
     if site.active is None:
         raise Stop(404, "no_plan", "No plan has been published yet.")
+    return site
+
+
+def with_steps(revision: Any) -> Site:
+    """The plan in use, when it is known what its orders wait for. Else the page is told why there is nothing yet."""
+    site = active(revision)
+    stands = standing(site.active)
+    if stands == "pending":
+        raise Stop(409, "steps_pending", "Nexus is working out what each order waits for. It takes a minute or two.")
+    if stands == "never":
+        raise Stop(
+            409,
+            "steps_never",
+            "What the orders of this plan wait for could not be worked out from its files. Upload new files.",
+        )
     return site
 
 

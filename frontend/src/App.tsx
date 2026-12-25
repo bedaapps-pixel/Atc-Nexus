@@ -1,15 +1,24 @@
-import { Boxes, CircleUserRound, Database, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
+import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, useEffect, useEffectEvent, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import { ApiError, get, keyOf, materials, me, signIn, signOut, type Data, type User } from "./api";
-import { useAct, useLoad, useWhileSeen } from "./hooks";
+import { isOpen, MOVED, to } from "./addresses";
+import { ApiError, get, showing } from "./api/call";
+import type { Data } from "./api/data";
+import { me, signIn, signOut, type User } from "./api/session";
+import { forgetViews } from "./api/views";
+import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
+import { PAGES as KEPT } from "./kept";
+import { OpensWith } from "./KeptViews";
 import { look } from "./look";
-import { nearest } from "./search";
-import { DataView, type Draft } from "./pages/DataView";
-import { MaterialsView } from "./pages/MaterialsView";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, RulesView, SettingsView, ShortageView } from "./pages";
+import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
+import { NoPlan, type PageProps } from "./parts";
+import { monthsIn } from "./range";
+import { search as searchFor } from "./search";
+import { TOLD } from "./words/data";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
@@ -27,6 +36,25 @@ export function App() {
   );
 }
 
+/** What a fault of a page leaves as it was, and what it does not: files that were only chosen are in this window alone. */
+const SAFE = "The plan and every file that was sent are safe. Files that were chosen on Data and not sent yet have to be chosen once more.";
+
+/** A page that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
+class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
+  state: { fault: unknown } = { fault: null };
+  static getDerivedStateFromError = (fault: unknown) => ({ fault });
+  render() {
+    const { fault } = this.state;
+    if (!fault) return this.props.children;
+    if (!(fault instanceof NotLoaded)) throw fault;
+    return (
+      <div className="nx-scroll">
+        <Failed title="This page did not open" onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. {SAFE}</Failed>
+      </div>
+    );
+  }
+}
+
 /** A fault in a page says so, in place of an empty screen. */
 class Fence extends Component<{ children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
@@ -35,7 +63,7 @@ class Fence extends Component<{ children: ReactNode }, { broken: boolean }> {
     if (!this.state.broken) return this.props.children;
     return (
       <StopPage kind="failed" actions={<Button variant="main" onClick={() => location.assign("/")}>Open Nexus again</Button>}>
-        Your plan and your files are safe.
+        {SAFE}
       </StopPage>
     );
   }
@@ -71,10 +99,33 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
   return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} />;
 }
 
-const PAGES = [
-  { href: "/materials", label: "Materials", icon: <Boxes /> },
+interface PageEntry {
+  href: string;
+  label: string;
+  icon: ReactNode;
+  /** Left out: Data, which the frame draws itself, since it holds the files that were chosen there. */
+  view?: {
+    Page: ComponentType<PageProps>;
+    /** What stands there before the first plan: for whoever uploads, and for whoever only reads. */
+    may: string;
+    reads: string;
+  };
+}
+/** Every page, in the order of the menu (p18). One that is not released yet (switches.ts) is left out, and the others keep their order. */
+const PAGES: PageEntry[] = [
+  { href: "/overview", label: "Overview", icon: <LayoutDashboard />, view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
+  { href: "/materials", label: "Material Explorer", icon: <Boxes />, view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
+  { href: "/plan", label: "Material Plan", icon: <ChartColumn />, view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
+  { href: "/orders", label: "MO Readiness", icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
+  { href: "/shortages", label: "Shortage Analysis", icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
+  { href: "/procurement", label: "Procurement", icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
+  { href: "/reports", label: "Reports", icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
   { href: "/data", label: "Data", icon: <Database /> },
+  { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
+
+/** With the view that the person chose for it. The other pages have none, and Reports looks for that of each report itself. */
+const opens = (page: string, first: string, drawn: ReactNode) => (page in KEPT ? <OpensWith page={page} first={first}>{drawn}</OpensWith> : drawn);
 
 interface FrameProps {
   user: User;
@@ -87,6 +138,9 @@ interface FrameProps {
 function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
+  const pages = PAGES.filter((p) => isOpen(p.href));
+  useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
+  useBack();
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
@@ -100,16 +154,17 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { again } = plan;
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
-  const { revision, defaultMonths, upload, today } = plan.data ?? {};
+  const { revision, defaultMonths, upload, today, written, judging, judgedWith } = plan.data ?? {};
+  const active = plan.data?.published.find((b) => b.inUse);
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
   const silent = useRef(false);
   useWhileSeen(() => {
-    get<{ revision: number; today: string }>("/api/revision").then(
+    get<{ revision: number; today: string; written?: number; judging?: Data["judging"] }>("/api/revision").then(
       (r) => {
         if (silent.current) toast("Nexus answers again.");
         silent.current = false;
-        if (revision !== undefined && (r.revision !== revision || r.today !== today)) again();
+        if (revision !== undefined && (r.revision !== revision || r.today !== today || (r.written !== undefined && (r.written !== written || r.judging !== judging)))) again();
       },
       (e: unknown) => {
         if (!(e instanceof ApiError)) return;
@@ -123,15 +178,34 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   }, 60_000);
   // Whichever page found it first, the person hears that the plan is another one, unless they changed it here.
   const shown = useRef(revision);
+  // The same plan, written anew and with a new number, was worked out again: something written twice was taken off or given back (D019).
+  const worksOn = useRef({ plan: active?.id, written, due: false });
   useEffect(() => {
-    if (shown.current !== undefined && revision !== undefined && revision > shown.current) toast("Somebody changed the plan in use. You see the new one.");
+    const was = worksOn.current;
+    const same = was.plan !== undefined && was.plan === active?.id;
+    const newer = shown.current !== undefined && revision !== undefined && revision > shown.current;
+    if (newer) toast(same && written !== was.written ? TOLD.again : "Somebody changed the plan in use. You see the new one.");
+    else if (same && was.due && judging !== "due" && revision === shown.current) toast(TOLD.stayed);
     if (revision !== undefined && revision > (shown.current ?? -1)) shown.current = revision;
-  }, [revision, toast]);
+    worksOn.current = { plan: active?.id, written, due: judging === "due" };
+  }, [revision, active?.id, written, judging, toast]);
+
+  // The plan keeps its number when it is judged again, such as after a change of the list of excluded materials (D018).
+  // What is asked with is set before the pages ask: their effects come after this one.
+  useLayoutEffect(() => { if (written !== undefined) showing(written); }, [written]);
+  // While two versions of Nexus run side by side it can be written again with the list it had: then there is nothing to tell.
+  const judged = useRef({ revision, written, with: judgedWith });
+  useEffect(() => {
+    const was = judged.current;
+    const now = { revision, written: written ?? was.written, with: judgedWith ?? was.with };
+    if (was.revision === revision && was.with !== undefined && was.written !== now.written && was.with !== now.with) toast("The plan is judged again. You see it as it is now.");
+    judged.current = now;
+  }, [revision, written, judgedWith, toast]);
 
   // An upload is followed from here, so that whoever went on to another page hears of its end.
   // A reading that is still on its way is let in: asking again would throw it away, and with a slow server for ever.
   const working = upload?.state === "waiting" || upload?.state === "working";
-  useWhileSeen(() => { if (!plan.busy) again(); }, working ? 1500 : upload?.state === "ready" ? 30_000 : null);
+  useWhileSeen(() => { if (!plan.busy) again(); }, working || judging === "pending" || judging === "due" ? 1500 : upload?.state === "ready" ? 30_000 : null);
   const before = useRef(upload);
   const worked = useRef(upload?.state === "ready" ? upload.id : null);
   useEffect(() => {
@@ -141,12 +215,12 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (upload?.state === "ready") worked.current = upload.id;
     if (!old || !user.mayPublish) return;
     if (upload && upload.id !== old.id && upload.uploadedBy !== user.fullName) toast(`${upload.uploadedBy} uploaded other files. They took the place of the ones before.`);
-    if (upload?.state === "ready" && old.state !== "ready" && !again && !pathname.startsWith("/data")) toast("The new files are worked out. See them on the page Data, then publish.");
-    if (upload?.state === "refused" && old.state !== "refused" && !pathname.startsWith("/data")) toast("The new files were not taken. The page Data says why.");
-    if (!upload && old.state === "ready" && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
+    if (upload?.state === "ready" && upload.mine !== false && old.state !== "ready" && !again && pathname !== to.data()) toast("The new files are worked out. See them on the page Data, then publish.");
+    if (upload?.state === "refused" && old.state !== "refused" && pathname !== to.data()) toast("The new files were not taken. The page Data says why.");
+    if (!upload && old.state === "ready" && old.mine !== false && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
-  const items = PAGES.map((p) => ({ ...p, current: pathname.startsWith(p.href), count: p.href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
+  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
@@ -154,17 +228,10 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
 
   const find = async (text: string): Promise<Command[]> => {
     if (!revision || !defaultMonths) return [];
-    const { rows } = await materials(revision, defaultMonths).catch((e: ApiError) => ({ rows: e.message }));
-    if (typeof rows === "string") return [{ id: "fault", label: `The materials could not be searched. ${rows}`, group: "Materials", run: () => undefined }];
-    const found = nearest(text, rows).slice(0, 20);
-    const months = pathname.startsWith("/materials") && new URLSearchParams(search).get("months");
-    return found.map((r) => ({
-      id: `m${r.n}`,
-      // One code in two units is two materials.
-      label: `${r.code}  ${r.name}${found.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}`,
-      group: "Materials",
-      run: () => void go(`/materials?view=all${months ? `&months=${months}` : ""}&open=${encodeURIComponent(keyOf(r))}`),
-    }));
+    const at = new URLSearchParams(search);
+    const months = at.has("months") || at.has("from") ? monthsIn((name) => at.get(name) ?? "", defaultMonths) : undefined;
+    const found = await searchFor(text, revision, defaultMonths, months);
+    return found.map(({ href, ...hit }) => ({ ...hit, run: () => { if (href) void go(href); } }));
   };
 
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
@@ -196,17 +263,41 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       <CommandPalette
         open={searching}
         onOpen={setSearching}
-        commands={PAGES.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href) }))}
+        commands={pages.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href) }))}
         find={find}
       />
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (
-        <Routes>
-          <Route path="/" element={<Navigate to="/materials" replace />} />
-          <Route path="/materials" element={<MaterialsView plan={plan.data} mayPublish={user.mayPublish} onStop={stop} />} />
-          <Route path="/data" element={<DataView plan={plan.data} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />} />
-          <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
-        </Routes>
+        <Written value={plan.data.written}>
+        <Arrives key={pathname}>
+          <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
+            <Routes>
+              <Route path="/" element={<Navigate to={active && isOpen("/overview") ? "/overview" : "/materials"} replace />} />
+              {pages.map(({ href, label, view }) => (
+                <Route
+                  key={href}
+                  path={href}
+                  element={
+                    !view ? (
+                      <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
+                    ) : active ? (
+                      opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)
+                    ) : (
+                      <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />
+                    )
+                  }
+                />
+              ))}
+              {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
+              {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView onStop={stop} />} />}
+              {/* Not released yet: its address leads to Material Explorer. */}
+              {PAGES.filter((p) => !pages.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}
+              {Object.entries(MOVED).map(([from, now]) => <Route key={from} path={from} element={<Navigate to={{ pathname: now, search }} replace />} />)}
+              <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
+            </Routes>
+          </Suspense>
+        </Arrives>
+        </Written>
       ) : plan.error && !plan.busy ? (
         <div className="nx-scroll"><Failed title="The plan could not be read" onRetry={again}>{plan.error.message}</Failed></div>
       ) : (

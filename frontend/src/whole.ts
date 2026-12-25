@@ -31,15 +31,24 @@ export function useWholeColumns(within: RefObject<HTMLElement | null>): void {
     const table = box?.querySelector("table");
     if (!list || !box || !table) return;
     const say = (name: string, size: number) => list.style.setProperty(name, `${size}px`);
+    const heads = () => [...table.querySelectorAll<HTMLElement>("thead tr:last-child > *")];
     /** The starts of the columns that move, and the end of the last one, from the start of the table. */
     const edges = () => {
-      const heads = [...table.querySelectorAll<HTMLElement>("thead tr:last-child > *")];
-      const stays = table.querySelector<HTMLElement>("tbody [data-pin]");
-      const pinned = stays && getComputedStyle(stays).position === "sticky" ? 1 : 0;
+      const all = heads();
+      const row = table.querySelector("tbody tr:has([data-pin])");
+      const pinned = list.hasAttribute("data-one") ? 1 : [...(row?.children ?? [])].filter((c) => c.hasAttribute("data-pin") && getComputedStyle(c).position === "sticky").length;
       const from = table.getBoundingClientRect();
-      return heads.length > pinned ? [...heads.slice(pinned).map((h) => h.getBoundingClientRect().left - from.left), from.width] : [0, 0];
+      return all.length > pinned ? [...all.slice(pinned).map((h) => h.getBoundingClientRect().left - from.left), from.width] : [0, 0];
+    };
+    /** Beside an open panel two columns that stay could leave no room for the figures: then only the first one stays. */
+    const enough = () => {
+      const wide = (h: HTMLElement) => h.getBoundingClientRect().width;
+      const [pins, move] = [heads().filter((h) => h.hasAttribute("data-pin")), heads().filter((h) => !h.hasAttribute("data-pin"))];
+      const left = box.clientWidth - pins.reduce((sum, h) => sum + wide(h), 0);
+      list.toggleAttribute("data-one", pins.length > 1 && left < 2 * Math.max(0, ...move.map(wide)));
     };
     const settle = () => {
+      enough();
       const at = edges();
       const { cover, tail } = spare(at, box.clientWidth - at[0]!, box.scrollLeft);
       const seen = box.getBoundingClientRect();

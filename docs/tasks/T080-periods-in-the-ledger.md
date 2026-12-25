@@ -1,5 +1,5 @@
 # T080 · Half months, weeks and a later first month in the ledger
-State: planned. After: none. Feature: P040, P041. Rules: R040, R041. Batch: 3.
+State: done. After: none. Feature: P040, P041. Rules: R040, R041. Batch: 3.
 Release: 1. Book: C5, C20, C24, C37, A26, A27, A44, I09; p11, p17, p20.
 
 ## What
@@ -31,5 +31,15 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+24 December 2026.
+
+- `engine/months.py`: `ledger(pool, cutoff, count, first=None, by=By.MONTH)`. The number of months kept its place, so that every call and test that is there stays as it is. `Cut(cutoff, View(first, count, by))` says in which period a day counts; `add_up` is the one place that adds up, for a new plan and for a stored one. `By` and `days_of` stand in `engine/rules.py`.
+- A period without a day has `last` None. `missed` is the lowest balance below zero at the end of a day on which something starts, whatever the period ends with (A26). A late delivery helps no day before its own period.
+- `unconfirmed` is carried along in every period. `advise` reads that of the last one, `excel.py` and “if it comes” that of the `Line`. `last`, `unconfirmed` and `missed` are never stored (`store.UNSTORED`), so a plan is stored as before.
+- `planning/periods.py` adds up a stored plan in other periods: `view_of` reads the address, `series` gives all materials from two sums by day in the database, `of_one` gives one material with its needs and deliveries. `store.lines_of(batch, view)` judges, `store.cut(batch, view)` gives each material with its periods.
+- What runs short, waits and is to be done is judged by whole months in every cut, so a filter finds the same materials by month and by week.
+
+Ran: 600 made-up plans against a slow count of day after day, 400 against the ledger of the version before, 60 stored ones (list, panel and ledger say the same). A plan of the size of a plant, stored by the version before and one stored by this one: 1,045 answers and parts of Excel files of 1, 3, 6, 9 and 12 months are the same in both versions.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. The first found nothing that stops it. The second, on the joined program (afee7eb), worked the periods out again on their own plans without a difference.
