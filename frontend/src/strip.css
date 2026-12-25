@@ -98,6 +98,11 @@
   color: inherit;
 }
 
+/* On a phone the sign of the story stands at the end of that line. */
+.hd-root .hd-pagebar > .hd-pagebar-actions > .nx-story-sign {
+  flex: none;
+}
+
 /* ---- What the bell opens: the tasks of the person, and under them what happened ---- */
 .hd-notes.nx-bell {
   inline-size: min(400px, calc(100vw - 16px));

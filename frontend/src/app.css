@@ -3407,7 +3407,7 @@ th:has(> .nx-time-axis) .hd-clip {
     flex: none;
   }
   .nx-likely > section:first-child {
-    max-block-size: 85dvh;
+    max-block-size: max(320px, calc(100dvh - 220px)); /* so that its foot stands in sight */
   }
 }
 

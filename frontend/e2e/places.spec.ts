@@ -5,7 +5,7 @@
 import { expect, type Page } from "@playwright/test";
 import { cut, inside, PHONE, test, wider } from "./made";
 
-const PAGES = ["/overview", "/overview?from=2027-01&months=11", "/materials", "/plan", "/plan?open=OM-0001|L", "/orders", "/orders?view=ready", "/shortages", "/procurement", "/reports/hold", "/reports/requirements", "/data/twice", "/settings"];
+const PAGES = ["/overview", "/overview?from=2027-01&months=11", "/materials", "/plan", "/plan?open=OM-0001|L", "/orders", "/orders?view=ready", "/shortages", "/procurement", "/procurement?view=likely", "/reports/hold", "/reports/requirements", "/data/twice", "/settings"];
 const FULL = "/orders?view=all&start=soon&group=-&odoo=confirmed&alone=1&unconfirmed=1&from=2027-01&months=11&material=RM-0001-WITH-A-LONG-CODE&held=late";
 /** Puts something else in the place of an answer. */
 const says = (page: Page, of: string, change: string) =>
@@ -53,6 +53,7 @@ const places = (page: Page) =>
       top: Math.round(at.top),
       over: over.map((o) => o.textContent),
       excel: count ? (Math.abs(e.top + e.height / 2 - count.top - count.height / 2) < 4 && e.left - count.right >= 0 && e.left - count.right < 24 ? "beside the number" : `${Math.round(e.left - count.right)} from the number`) : excel.closest(".nx-first, .nx-which") ? "at the end of the first line" : "elsewhere",
+      sign: document.querySelector(".hd-pagebar .nx-story-sign")?.getBoundingClientRect().width ?? 44,
       whole: e.left >= 0 && e.right <= innerWidth && e.top >= 0 && e.bottom <= innerHeight,
       lines: lines.length,
     };
@@ -84,7 +85,7 @@ for (const desk of [true, false])
             await inside(page);
           }
         }
-        const one = (at: string) => ({ ...(desk ? { end: 20, top: 8 } : { end: 56, top: 4 }), over: [], whole: true, excel: /\/overview|\/plan\?open/.test(at) ? "at the end of the first line" : "beside the number" });
+        const one = (at: string) => ({ sign: 44, ...(desk ? { end: 20, top: 8 } : { end: 56, top: 4 }), over: [], whole: true, excel: /\/overview|\/plan\?open/.test(at) ? "at the end of the first line" : "beside the number" });
         expect(seen).toEqual(Object.fromEntries(Object.keys(seen).map((at) => [at, one(at)])));
         await wider(page);
         // In letters as wide as nobody has them the foot of a phone takes one line more.
