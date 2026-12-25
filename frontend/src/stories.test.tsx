@@ -1,13 +1,20 @@
 /** The stories of the pages (StoryCard.tsx): each is told to its end, with the figures of its page, and leads to where it is decided. How they look: e2e/story.spec.ts. */
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createFormat, HadiProvider } from "hadi-ui";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forget } from "./api/call";
+import type { Following, What } from "./api/marks";
+import type { OrderRow } from "./api/orders";
 import { App } from "./App";
+import { PAGES } from "./kept";
 import { pretend, type Scene } from "./made/server";
 import { STORIES } from "./stories";
+import { ofFollowing } from "./stories/following";
+import type { Of, Tale } from "./stories/kit";
 import { chapters } from "./story-of";
+import { FOLLOWING_STORY } from "./words/stories";
 import { BEATS, DECIDE, STORY } from "./words/story";
 
 const serve = (...scenes: Scene[]) => vi.stubGlobal("fetch", vi.fn(pretend(...scenes)));
@@ -166,5 +173,46 @@ describe("the stories", () => {
     open("/guide");
     await screen.findByRole("heading", { name: /guide/i }, { timeout: 5000 });
     expect(screen.queryByRole("button", { name: STORY.open })).toBeNull();
+  });
+
+  it("knows every filter of its page: what is kept in a view, but for the periods, the tab and the shape of the list", () => {
+    for (const [page, names] of Object.entries(PAGES)) {
+      const { filters = [] } = STORIES[`/${page}`]!;
+      const known = typeof filters === "function" ? filters(() => "") : filters;
+      expect([page, names.filter((n) => !["view", "show", "by", "from", "months"].includes(n) && !known.includes(n))]).toEqual([page, []]);
+    }
+  });
+});
+
+describe("the story of Following", () => {
+  const [ready, short, late] = (["ready", "short", "late"] as const).map((status) => ({ ref: `P/${status}`, status, sec: "", unconfirmed: false }) as OrderRow);
+  const became = (row: OrderRow | null, what: What | null, key = row?.ref ?? "P/gone") => ({ key, row, change: what && { what, before: { state: "short", start: null, ready: null }, now: row && { state: row.status, start: null, ready: null } } }) as Following["orders"][number];
+  const material = (state: "short" | "enough") => ({ key: "RM-1|KG", row: { code: "RM-1", uom: "KG", name: "Copper", conditions: [state] }, change: null }) as unknown as Following["materials"][number];
+  const tale = (orders: Following["orders"], materials: Following["materials"] = [], than: Following["than"] = { cutoff: "2026-12-13" }, why: Following["why"] = null) =>
+    ofFollowing.tell({ revision: 7, orders, materials, than, why } satisfies Following, { format: createFormat("en-GB", "latn") } as Of);
+  const ways = (t: Tale) => { cleanup(); render(<HadiProvider locale="en-GB"><MemoryRouter>{t.decide.drawn}</MemoryRouter></HadiProvider>); return screen.queryAllByRole("link").map((a) => a.querySelector("strong")!.textContent); };
+
+  it("says go on only with an order that is ready, and what holds only of one that is held", () => {
+    expect(ways(tale([became(late!, "better")]))).toEqual([]);
+    expect(ways(tale([became(ready!, "better")]))).toEqual(["Go on with P/ready"]);
+    expect(ways(tale([became({ ...late!, status: "covered" }, "worse")]))).toEqual([]);
+    expect(ways(tale([became(short!, "worse")]))).toEqual(["See what holds P/short"]);
+  });
+  it("speaks of what is followed: orders, materials alone, what has left the plan, and nothing", () => {
+    const { means } = FOLLOWING_STORY;
+    expect(tale([became(short!, null), became(ready!, null)]).means.title).toBe("1 of your 2 orders cannot start as planned");
+    expect(tale([], [material("short")]).means.title).toBe("1 of your 1 material needs something");
+    expect(tale([], [material("enough")]).means.title).toBe(means.none);
+    expect(tale([became(null, "gone")]).means.title).toBe(means.gone);
+    expect(tale([]).means.title).toBe(means.empty);
+  });
+  it("says what it is held against, or why it is not", () => {
+    const { now } = FOLLOWING_STORY;
+    const said = (...of: Parameters<typeof tale>) => { const { title, text } = tale(...of).now; return [title, text]; };
+    expect(said([became(short!, "worse")])).toEqual(["1 of them is not as before, and 1 got worse", "Held against the files of 13 Dec 2026."]);
+    expect(said([became(short!, null)], [], null, "none")).toEqual([now.none, now.noneText]);
+    expect(said([became(short!, null)], [], null, "pending")).toEqual([now.none, now.pending]);
+    expect(said([became(short!, null)], [], null, "never")).toEqual([now.none, now.never]);
+    expect(said([])).toEqual([now.empty, now.emptyText]);
   });
 });

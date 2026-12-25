@@ -36,8 +36,20 @@ export const ofFollowing = story<Following>({
     const gone = all.filter((x) => !x.row).length;
     const first = <Row,>(rows: Followed<Row>[], what: What): (Followed<Row> & { change: Change }) | undefined => rows.find((x): x is Followed<Row> & { change: Change } => !!x.row && x.change?.what === what);
     const nameOf = (x: Followed<OrderRow>) => x.row?.sec || x.key;
-    const [worse, better, runs] = [first(orders, "worse"), first(orders, "better"), materials.find((x) => x.row && BAD.has(materialState(x.row)))];
-    const short = first(materials, "worse") ?? runs;
+    // Better or worse is said of the state alone. What to do about it goes by how the order stands now.
+    const worse = first(orders.filter(({ row }) => row && HELD.has(partIn(row))), "worse");
+    const better = first(orders.filter(({ row }) => row?.status === "ready"), "better");
+    const runs = materials.filter(({ row }) => row && BAD.has(materialState(row)));
+    const short = first(runs, "worse") ?? runs[0];
+    const there = materials.filter(({ row }) => row).length;
+    const meant = held ? { title: means.title(format.number(held), format.count(open.length, ORDERS)), text: means.text }
+      : runs.length ? { title: means.materials(format.number(runs.length), runs.length, format.count(there, MATERIALS)), text: means.materialsText }
+      : open.length || there ? { title: means.none, text: means.noneText }
+      : all.length ? { title: means.gone, text: means.goneText }
+      : { title: means.empty, text: means.emptyText };
+    const against = !all.length ? { title: now.empty, text: now.emptyText }
+      : !than ? { title: now.none, text: why === "pending" ? now.pending : why === "never" ? now.never : now.noneText }
+      : { title: other ? now.title(format.number(other), other, format.number(became("worse")), became("worse")) : now.same, text: now.text(format.date(than.cutoff)) };
     return {
       asks: {
         lit: [".nx-views"],
@@ -47,14 +59,12 @@ export const ofFollowing = story<Following>({
       },
       now: {
         lit: [".nx-list"],
-        title: !than || !all.length ? now.none : other ? now.title(format.number(other), other, format.number(became("worse")), became("worse")) : now.same,
-        text: than ? now.text(format.date(than.cutoff)) : why === "pending" ? now.pending : now.noneText,
+        ...against,
         drawn: !!than && all.length > 0 && <Strip parts={[...TURNS.map(({ what, part }) => ({ id: what, part, n: became(what), label: MARKS.sign[what] })), { id: "same", part: "none" as const, n: all.length - other, label: now.as }]} />,
       },
       means: {
-        title: held ? means.title(format.number(held), format.count(open.length, ORDERS)) : means.none,
-        text: held ? means.text : means.noneText,
-        drawn: open.length > 0 && <Strip parts={PARTS.map((part) => ({ id: part, part, n: parts.filter((p) => p === part).length, label: PART[part].label }))} />,
+        ...meant,
+        drawn: open.length > 0 && (held || !runs.length) && <Strip parts={PARTS.map((part) => ({ id: part, part, n: parts.filter((p) => p === part).length, label: PART[part].label }))} />,
       },
       decide: decided(SAYS.next, [
         !all.length && { id: "begin", part: "ready", n: 1, figure: "★", ...decide.begin, href: to.orders() },

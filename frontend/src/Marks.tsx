@@ -34,6 +34,8 @@ let turn = 0;
 let starred = 0;
 /** The stars go to the server one after the other, so the last press is the last word there too. */
 let sending: Promise<unknown> = Promise.resolve();
+/** Goes up with every sign-out: what the one before pressed is not sent under the name of the next, and changes nothing here. */
+let person = 0;
 const watching = new Set<() => void>();
 const watch = (told: () => void) => (watching.add(told), () => void watching.delete(told));
 function put(kind: MarkKind, change: Partial<Own>): void {
@@ -54,21 +56,24 @@ function arrived(kind: MarkKind, at: number, said: Said): void {
 /** Nothing of a person stays after a sign-out. */
 export function forgetMarks(): void {
   starred = ++turn;
+  person++;
+  sending = Promise.resolve();
   heard = [];
   own = { order: NOTHING, material: NOTHING };
 }
 
 async function star(kind: MarkKind, keys: string[], on: boolean): Promise<void> {
-  const before = own[kind].follows;
+  const [who, before] = [person, own[kind].follows];
   const now = new Set(before);
   for (const key of keys) if (on) now.add(key); else now.delete(key);
   const mine = (starred = ++turn);
   forget("/api/marks");
   put(kind, { follows: now });
-  const sent = sending.then(() => follow(kind, keys, on));
+  const sent = sending.then(() => (who === person ? follow(kind, keys, on) : { follows: [] }));
   sending = sent.catch(() => undefined);
   try {
     const { follows } = await sent;
+    if (who !== person) return;
     forget("/api/marks");
     // An answer that was asked for before this one was written may come after it, and may have come already.
     if (mine !== starred) return;
@@ -76,6 +81,7 @@ async function star(kind: MarkKind, keys: string[], on: boolean): Promise<void> 
     const there = own[kind].follows;
     if (follows.length !== there.size || !follows.every((key) => there.has(key))) put(kind, { follows: new Set(follows) });
   } catch (e) {
+    if (who !== person) return;
     // Only what this press changed goes back: others may have come since.
     const back = new Set(own[kind].follows);
     for (const key of keys) if (before.has(key)) back.add(key); else back.delete(key);

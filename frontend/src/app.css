@@ -553,11 +553,11 @@ body {
   .hd-toolbar:has(> .nx-marked):has(> .nx-shapes) > .nx-pick:not([data-on]) {
     max-inline-size: calc(138px * var(--nx-wider, 1));
   }
-  /* While filters are on, what takes them off has its words, and Views and Columns their signs alone. */
+  /* While filters are on, what takes them off has its words, and Views and Columns their signs alone. The name of a view that is on stays. */
   html:not([data-full]) .hd-toolbar:has(> .nx-marked):has(> .nx-clear) {
     --beside: 72px;
   }
-  .hd-toolbar:has(> .nx-marked):has(> .nx-clear) > :is(.nx-kept, .hd-end) > .hd-btn {
+  .hd-toolbar:has(> .nx-marked):has(> .nx-clear) > :is(.nx-kept, .hd-end) > .hd-btn:not([data-on]) {
     padding-inline: 6px;
     gap: 0;
     font-size: 0;

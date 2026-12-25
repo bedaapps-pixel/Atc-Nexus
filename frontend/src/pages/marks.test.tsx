@@ -1,5 +1,5 @@
 /** What changed since the plan before, the stars with their page, and the notes of the team (R071 to R073), on every page that has them. What the server answers: backend/tests/test_marks.py. */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFormat } from "hadi-ui";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -200,6 +200,32 @@ describe("the star", () => {
     await userEvent.click(await screen.findByRole("button", { name: STAR.stop }));
     for (const ref of refs) expect(on(await star(ref))).toBe(false);
     await waitFor(() => expect(sent("/api/follow").map((b) => [[...(b.keys as string[])].sort(), b.on])).toEqual([[refs.toSorted(), true], [refs.toSorted(), false]]));
+  });
+  it.each(["/materials?view=all", "/shortages"])("of the ticked materials goes by code and unit, on %s", async (at) => {
+    const { follows } = await said<Marks>(serve(), "/api/marks?kind=material&revision=7&months=6");
+    open(at);
+    const free = (await waitFor(() => {
+      const found = screen.getAllByRole("button", { name: /^Follow ./, hidden: true }).filter((b) => !on(b));
+      expect(found.length).toBeGreaterThan(1);
+      return found;
+    })).slice(0, 2).map((b) => b.getAttribute("aria-label")!.slice("Follow ".length));
+    for (const code of free) await userEvent.click(within(await row(code)).getByRole("checkbox"));
+    await userEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    for (const code of free) expect(on(await star(code))).toBe(true);
+    await waitFor(() => expect(sent("/api/follow")).toEqual([{ kind: "material", keys: expect.arrayContaining(free.map((code) => expect.stringMatching(new RegExp(`^${code}\\|\\w+$`)))), on: true }]));
+    expect(follows).not.toContain((sent("/api/follow")[0]!.keys as string[])[0]);
+  });
+  it("that still waits when its person signs out is not sent for the next one, and a refusal changes nothing there", async () => {
+    const { follows } = await said<Marks>(serve(), "/api/marks?kind=order&revision=7");
+    let refuse!: (r: Response) => void;
+    instead["/api/follow"] = [() => new Promise((r) => (refuse = r))];
+    open("/orders?view=all");
+    for (const ref of follows.slice(0, 2)) await userEvent.click(await star(ref));
+    await waitFor(() => expect(sent("/api/follow")).toHaveLength(1));
+    cleanup();
+    refuse(refusal("Not now.")());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sent("/api/follow")).toHaveLength(1);
   });
   it("whoever only reads has stars of their own", async () => {
     serve("reads");
