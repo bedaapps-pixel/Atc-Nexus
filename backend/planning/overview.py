@@ -17,6 +17,7 @@ from engine.months import counted_in
 
 from .buying import Do, actions, calls, counts
 from .models import Batch, Order
+from .once import once
 from .periods import firsts_of, range_of
 from .steps import answers, in_period
 from .store import by_affected, late_since, lines, number, to_do
@@ -27,6 +28,7 @@ SHOWN = 10  # rows of a list of this page; `count` says how many there are
 
 
 @call("GET", right="read")
+@once("notes", "names")
 def overview(request):
     """`critical=all`: every critical material, in place of the first ten (p17: a figure opens its records). `from`: a
     range of one's own, and then every figure is of its months, also where it is a single one."""

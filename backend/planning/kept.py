@@ -43,9 +43,22 @@ PAGES: dict[str, tuple[str, ...]] = {
 # ------------------------------------------------------------------ reading
 
 
+def _by_name(view: Mapping[str, Any]) -> tuple[str, int]:
+    return fold(view["name"]), view["id"]
+
+
 def views_of(user: User, page: str) -> list[dict[str, Any]]:
     rows = KeptView.objects.filter(user=user, page=page).values("id", "name", "state", "opens", "version", "at")
-    return sorted(rows, key=lambda x: (fold(x["name"]), x["id"]))
+    return sorted(rows, key=_by_name)
+
+
+def of_every_page(user: User) -> dict[str, list[dict[str, Any]]]:
+    """By page, also those that have none: a page that opens knows then that it opens as it is."""
+    out: dict[str, list[dict[str, Any]]] = {page: [] for page in PAGES}
+    rows = KeptView.objects.filter(user=user, page__in=out)
+    for x in rows.values("page", "id", "name", "state", "opens", "version", "at"):
+        out[x.pop("page")].append(x)
+    return {page: sorted(views, key=_by_name) for page, views in out.items()}
 
 
 # ------------------------------------------------------------------ writing

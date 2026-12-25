@@ -20,6 +20,7 @@ from engine.rules import STILL_COMING, ask_for
 from engine.steps import is_late, material_key, still_coming, supplier_key
 
 from .models import Batch, Material, Need, Note, Order, Receipt, Take, Wait
+from .once import once
 from .periods import range_of
 from .steps import AFFECTED, Answer, answers, in_period
 from .store import Line, by_affected, lines, number
@@ -368,6 +369,7 @@ def counts(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
 
 
 @call("GET", right="read")
+@once("notes", "names", "twice")
 def buying(request):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)

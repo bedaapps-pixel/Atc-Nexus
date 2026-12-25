@@ -16,6 +16,7 @@ from engine.steps import Kind, still_needed
 
 from . import deductions, notes, steps
 from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
+from .once import once
 from .periods import firsts_of, range_of
 from .search import LEAST, typed, wanted
 from .store import number
@@ -28,6 +29,7 @@ UNREAD = ("no_category", "no_code", "no_quantity", "no_unit")
 
 
 @call("GET", right="read")
+@once("notes", "names", "twice")
 def orders(request):
     site = with_steps(request.GET.get("revision"))
     months, skip = range_of(request.GET, site.active.cutoff)

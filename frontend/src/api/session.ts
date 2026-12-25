@@ -24,7 +24,8 @@ export interface Me {
 let who: number | undefined;
 /** Who is signed in here, by number. */
 export const person = () => who;
-const keep = (me: Me) => {
+/** What an answer says of who is there, for everything that is asked after it. */
+export const keep = (me: Me) => {
   who = me.user?.id;
   if (!me.user) forget();
   token(me.csrf);

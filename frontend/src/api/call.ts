@@ -45,7 +45,7 @@ async function call(url: string, init: RequestInit = {}): Promise<Response> {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new ApiError("offline", NO_ANSWER);
   }
-  if (r.ok) return r;
+  if (r.ok || r.status === 304) return r; // 304: only to `once`, which says what it has already
   const body: { code?: string; message?: string } = await r.json().catch(() => ({}));
   // The proxy in front says this without words of its own (compose.traefik.yaml).
   if (r.status === 429 && !r.headers.get("Content-Type")?.startsWith("application/json")) throw new ApiError("busy", TOO_OFTEN);
@@ -90,7 +90,20 @@ export async function download(url: string, body: object | null, otherwise: stri
 export const query = (of: Record<string, string | number | undefined>) =>
   new URLSearchParams(Object.entries(of).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]]))).toString();
 
-let kept = new Map<string, { of: number; at: number; answer: Promise<unknown> }>();
+/** `mark`: what the server calls this very answer. */
+interface Read {
+  of: number;
+  at: number;
+  answer: Promise<unknown>;
+  mark?: string | null;
+}
+let kept = new Map<string, Read>();
+/** The same answer as `before` is not sent again: the server only says that it still holds. */
+async function fetched(url: string, now: Read, before?: Read): Promise<unknown> {
+  const r = await call(url, before?.mark ? { headers: { "If-None-Match": before.mark } } : {});
+  now.mark = r.headers.get("ETag");
+  return r.status === 304 ? before!.answer : read(r);
+}
 /**
  * An answer about one plan, fetched once: whoever comes back finds it at once. A new plan takes the place of the old.
  * `fresh`: after how many milliseconds it is asked for again, where other people write into it.
@@ -98,9 +111,10 @@ let kept = new Map<string, { of: number; at: number; answer: Promise<unknown> }>
 export function once<T>(url: string, revision: number, fresh = Infinity): Promise<T> {
   const found = kept.get(url);
   if (found && Date.now() - found.at < fresh) return found.answer as Promise<T>;
-  const answer = get<T>(url);
+  const now: Read = { of: revision, at: Date.now(), answer: Promise.resolve() };
+  const answer = (now.answer = fetched(url, now, found)) as Promise<T>;
   kept = new Map([...kept].filter(([, k]) => k.of === revision));
-  kept.set(url, { of: revision, at: Date.now(), answer });
+  kept.set(url, now);
   answer.catch(() => kept.get(url)?.answer === answer && kept.delete(url));
   return answer;
 }

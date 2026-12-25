@@ -25,10 +25,11 @@ from team.acts import UNKNOWN
 from team.rights import rights_of
 from team.turns import glance
 
-from . import deductions, door, jobs, steps, store
+from . import deductions, door, jobs, kept, steps, store
 from .excel import chosen, handed, materials_book, words_of
 from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
 from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
+from .once import once
 from .periods import view_of
 from .web import (
     Stop,
@@ -199,6 +200,21 @@ def _judged(site: Site, plan: Batch) -> dict[str, Any]:
 
 @call("GET", right="read")
 def data(request):
+    return _data(request)
+
+
+@call("GET", open_to_all=True)
+def start(request):
+    """All that a page has to know before it asks for its figures, in one answer: who is there (`me`), the plans
+    (`data`) and the kept views of every page (`views`). It is asked for before the program is there. Whoever could not
+    ask for a part of it by itself does not find it here either."""
+    out = {"me": _me(request), "data": None, "views": None}
+    if request.user.is_authenticated and not request.user.must_change and "read" in out["me"]["rights"]:
+        out |= {"data": _data(request), "views": kept.of_every_page(request.user)}
+    return out
+
+
+def _data(request: HttpRequest) -> dict[str, Any]:
     site = Site.objects.select_related("active").get(pk=1)
     batches = Batch.objects.select_related("published_by", "uploaded_by")
     # Whoever only reads hears of a plan when it is published.
@@ -500,6 +516,7 @@ def findings(request):
 
 
 @call("GET", right="read")
+@once()
 def materials(request):
     site = active(request.GET.get("revision"))
     months, view = months_of(request), view_of(request.GET, site.active.cutoff)
@@ -534,6 +551,7 @@ def idle_materials(request):
 
 
 @call("GET", right="read")
+@once()
 def shortages(request):
     site = active(request.GET.get("revision"))
     months = months_of(request)
