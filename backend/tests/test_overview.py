@@ -319,7 +319,7 @@ def test_t056_an_order_after_the_period_neither_waits_nor_is_touched(c):
 # ------------------------------------------------------------ who asks, and of which plan
 
 
-def test_a030_a_range_of_ones_own_by_month_opens_the_same_rows_p17(c):
+def test_a036_a_range_of_ones_own_by_month_opens_the_same_rows_p17(c):
     """An order from before the range is in none of its months, and one without a Start neither."""
     for seed in range(1200, 1230):
         keep(made_up(random.Random(seed)))

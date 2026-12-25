@@ -176,6 +176,7 @@ Planned on 24 December 2026; the owner said yes to the plan and its four points 
 | [T125](T125-errors-that-happened.md) | Errors that happened | T116 | own, the team (T127) | p21 (no credentials in logs); the longer document (page of errors) | done |
 | [T126](T126-guides.md) | Guides, for whoever uses it and whoever runs it | T119, T122, T124 | own, the team (T127) | p24 (setup, backup, restore, rollback); the longer document (guides) | done |
 | [T127](T127-release-the-team.md) | The team as a whole, held against pages 21 and 22, and released | T118, T119, T120, T122, T123, T124, T125, T126, T096 | own, the team (T127) | I07, I08; p21, p22, p24 | done |
+| [T128](T128-a-page-is-filled.md) | What a page holds fills its width | T126 | own, the next one | A031 | done |
 
 ## What can be built side by side
 

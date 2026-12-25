@@ -13,7 +13,7 @@ import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked } from "../table";
-import { useWholeColumns } from "../whole";
+import { useEdge } from "../edge";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
@@ -183,10 +183,10 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
   );
 }
 
-/** A table inside the page: it shows no figure cut by its edge, and on a phone each row is a card. */
+/** A table inside the page: it fades at its edge where there is more, and on a phone each row is a card. */
 function Table<T>(props: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[] }) {
   const box = useRef<HTMLDivElement>(null);
-  useWholeColumns(box);
+  useEdge(box);
   return (
     <div ref={box} className="nx-list nx-plain">
       <DataTable {...props} columns={props.columns.map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" zoom={false} />

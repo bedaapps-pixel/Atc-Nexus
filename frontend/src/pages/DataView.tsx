@@ -241,24 +241,28 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
     onDraft({ files: kept, cutoff: files.length && !kept.some((f) => files.includes(f)) ? null : day });
   };
   return (
-    <form className="nx-form" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
-      <FileUpload
-        label={UPLOAD.files}
-        files={files}
-        onChange={choose}
-        multiple
-        accept=".xlsx"
-        maxBytes={32 * 1024 * 1024}
-        hint={`Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. ${first ? "Add the classification as the fifth, this first time." : "Add the classification only when it changed."}`}
-      />
-      <Field label={UPLOAD.day} hint="It decides what is late.">
-        <DateInput label={UPLOAD.day} value={day} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
-      </Field>
-      {twice.length > 0 && <p className="hd-note">{`${[...new Set(twice)].join(", ")} was there already: the last one counts. Two different files need two names.`}</p>}
-      {files.length > MOST && <Notice tone="warning">{`Five files at most. Take ${files.length - MOST} out.`}</Notice>}
-      {files.length > 0 && missing > 0 && <p className="hd-note">{missing === 1 ? "One more file is needed." : `${missing} more files are needed.`}</p>}
-      {files.length > 0 && missing <= 0 && !day && <p className="hd-note">Choose the day too.</p>}
-      <Button variant="main" type="submit" busy={busy} disabled={missing > 0 || files.length > MOST || !day}>{UPLOAD.check}</Button>
+    <form className="nx-form nx-form-page" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
+      <div className="nx-gap">
+        <FileUpload
+          label={UPLOAD.files}
+          files={files}
+          onChange={choose}
+          multiple
+          accept=".xlsx"
+          maxBytes={32 * 1024 * 1024}
+          hint={`Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. ${first ? "Add the classification as the fifth, this first time." : "Add the classification only when it changed."}`}
+        />
+        {twice.length > 0 && <p className="hd-note">{`${[...new Set(twice)].join(", ")} was there already: the last one counts. Two different files need two names.`}</p>}
+        {files.length > MOST && <Notice tone="warning">{`Five files at most. Take ${files.length - MOST} out.`}</Notice>}
+      </div>
+      <div className="nx-form">
+        <Field label={UPLOAD.day} hint="It decides what is late.">
+          <DateInput label={UPLOAD.day} value={day} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
+        </Field>
+        {files.length > 0 && missing > 0 && <p className="hd-note">{missing === 1 ? "One more file is needed." : `${missing} more files are needed.`}</p>}
+        {files.length > 0 && missing <= 0 && !day && <p className="hd-note">Choose the day too.</p>}
+        <Button variant="main" type="submit" busy={busy} disabled={missing > 0 || files.length > MOST || !day}>{UPLOAD.check}</Button>
+      </div>
     </form>
   );
 }
@@ -295,22 +299,26 @@ function Preview({ b, left, takenOff, inUse, today, months, busy, onPublish, onD
       </Figures>
       {b.tooOld && <Notice tone="warning">{b.tooOld}</Notice>}
       {left && !b.tooOld && !b.files?.some((f) => f.role === "reference" && !f.kept) && <OtherClassification day={left} sent />}
-      <div className="nx-close">
-        <DataTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} zoom={false} />
+      <div className="nx-pairs">
+        <div className="nx-close">
+          <DataTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} zoom={false} />
+        </div>
+        <div className="nx-gap">
+          {against && (
+            <p>
+              Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
+            </p>
+          )}
+          {!!b.summary.excluded && <p>{format.count(b.summary.excluded, MATERIALS)} excluded, and in none of these lines.</p>}
+          {!!takenOff && <p>{START_WITHOUT(takenOff)}</p>}
+          <Facts
+            items={Object.entries(ROLE).map(([role, label]) => {
+              const f = b.files?.find((f) => f.role === role);
+              return { label, value: !f ? "Not sent" : f.kept ? "Kept from the plan in use" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}` };
+            })}
+          />
+        </div>
       </div>
-      {against && (
-        <p>
-          Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
-        </p>
-      )}
-      {!!b.summary.excluded && <p>{format.count(b.summary.excluded, MATERIALS)} excluded, and in none of these lines.</p>}
-      {!!takenOff && <p>{START_WITHOUT(takenOff)}</p>}
-      <Facts
-        items={Object.entries(ROLE).map(([role, label]) => {
-          const f = b.files?.find((f) => f.role === role);
-          return { label, value: !f ? "Not sent" : f.kept ? "Kept from the plan in use" : `${format.count(f.rows ?? 0, { one: "row", other: "rows" })}, ${f.name}` };
-        })}
-      />
       </div>
     </Section>
   );
