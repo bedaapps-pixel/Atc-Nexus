@@ -21,7 +21,7 @@ export const leaveFull = () => put({ on: false });
 
 /** What Escape closes first: a panel, a question, a menu. */
 const OPEN = ".hd-panel, .hd-dialog, .hd-drawer, .hd-float";
-/** On a phone the bar of the list would take a row of it, so there the button stands beside Export. */
+/** On a phone the bar of the list would take a row of it, so there the button stands beside Filters. */
 const useBeside = () => useMedia("(max-width: 640px)");
 
 /** Set by a press: where the way back is another button than the way in, it takes the focus of the one that is gone. */

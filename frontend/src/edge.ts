@@ -11,7 +11,10 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
     const list = within.current;
     const box = list?.querySelector<HTMLElement>(".hd-scroll");
     const table = box?.querySelector("table");
-    if (!list || !box || !table) return;
+    if (!list || !box || !table) {
+      for (const mark of ["data-more", "data-moved"]) list?.removeAttribute(mark); // nothing is drawn that could be cut
+      return;
+    }
     const say = (name: string, size: number) => list.style.setProperty(name, `${size}px`);
     const more = () => {
       list.toggleAttribute("data-moved", box.scrollLeft > 1);

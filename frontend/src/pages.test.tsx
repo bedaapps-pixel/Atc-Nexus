@@ -807,7 +807,7 @@ describe("Review 1", () => {
     answers["/api/sign-out"] = [200, { csrf: "t", user: null }];
     open("/materials");
     await screen.findByText("Choose your own password");
-    expect(screen.getByAltText("Nexus")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Nexus" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
   });

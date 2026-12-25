@@ -45,6 +45,11 @@ test("nothing at the edge of a list changes while it is moved, and it stays wher
   await expect(page.locator(".nx-list")).not.toHaveAttribute("data-more");
   await box(page).evaluate((b) => (b.scrollLeft = 0));
   await expect(page.locator(".nx-list")).not.toHaveAttribute("data-moved");
+  // Nor over what stands there when no row fits.
+  await expect(page.locator(".nx-list")).toHaveAttribute("data-more", "");
+  await page.getByRole("searchbox").fill("nothing-is-called-this");
+  await expect(page.getByText("No material fits")).toBeVisible();
+  await expect(page.locator(".nx-list")).not.toHaveAttribute("data-more");
 });
 
 for (const screen of SCREENS)

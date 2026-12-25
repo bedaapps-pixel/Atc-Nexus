@@ -13,6 +13,7 @@ import { PAGES as KEPT } from "./kept";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
+import { Mark, Opens } from "./Mark";
 import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, RulesView, SettingsView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
@@ -22,7 +23,6 @@ import { search as searchFor } from "./search";
 import { TOLD } from "./words/data";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
-const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
@@ -83,12 +83,12 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
     return fault ? (
       <div className="nx-scroll"><Failed title="Nexus did not open" onRetry={() => void act(me, setUser)}>{fault}</Failed></div>
     ) : (
-      <Loading label="Nexus opens" />
+      <Opens />
     );
   if (user === null)
     return (
       <SignInPage
-        brand={<Mark />}
+        brand={<Mark size={64} moves="draws" />}
         title="Nexus"
         sub="What runs short, when, and what to do"
         busy={busy}
@@ -96,7 +96,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
         onSignIn={(name, password) => void act(() => signIn(name, password), setUser)}
       />
     );
-  if (user.mustChange) return <PasswordForm first brand={<Mark />} onDone={setUser} />;
+  if (user.mustChange) return <PasswordForm first brand={<Mark size={64} />} onDone={setUser} />;
   return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} />;
 }
 
@@ -224,6 +224,13 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
 
   const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
+  // Once, when Nexus opens: not again with every folding of the menu.
+  const [fresh, setFresh] = useState(true);
+  useEffect(() => {
+    const drawn = setTimeout(() => setFresh(false), 1200);
+    return () => clearTimeout(drawn);
+  }, []);
+  const mark = <Mark moves={fresh ? "draws" : undefined} />;
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
   }, [title]);
@@ -243,8 +250,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   ];
   return (
     <AppShell
-      brand={<span className="hd-row"><Mark /> <strong>Nexus</strong></span>}
-      mark={<Mark />}
+      brand={<span className="hd-row">{mark} <strong>Nexus</strong></span>}
+      mark={mark}
       title={title}
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
