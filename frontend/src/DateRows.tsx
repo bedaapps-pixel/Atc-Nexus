@@ -1,29 +1,22 @@
 /** Rows over dates: the names stay on the left, the dates on top, and only the rows in sight are drawn. The timeline and the map stand in it. */
 import { Failed, Loading, Segmented } from "hadi-ui";
-import { memo, use, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent, type UIEvent } from "react";
+import { memo, use, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Axis, Cell } from "./dates";
 import { useFullList } from "./full";
-import { usePaper, useRoom, useStep, Wider, type Answered } from "./hooks";
+import { usePaper, useRoom, useStaysPressed, useStep, Wider, type Answered } from "./hooks";
 import { useTurns, Where, type Nearer } from "./nearer";
 import { Excel, Waits, type ExcelProps } from "./parts";
 import { useStepped } from "./steps";
 import { SHAPES, SHOW_AS, type Shape } from "./words/dates";
 import "./dates.css";
 
-/** Set by a press: the bar over the list is drawn anew with the other shape, and the focus stays on what was pressed. */
-let pressed = false;
 /** The choice between the list of a page and its picture. */
 export function Shapes({ value, other, onChange }: { value: Shape; other: Exclude<Shape, "list">; onChange: (shape: Shape) => void }) {
-  const box = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!pressed) return;
-    pressed = false;
-    box.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-  }, [value]);
+  const { box, pressed } = useStaysPressed(value);
   const choose = (next: string) => {
     if (next === value) return;
-    pressed = true;
+    pressed();
     onChange(next as Shape);
   };
   return (

@@ -85,6 +85,14 @@ describe("the timeline", () => {
     await screen.findByRole("table", { name: /MO Readiness/ });
     expect(router.state.location.search).not.toContain("show");
   });
+  it("writes the orders on the strips to Excel, in their order", async () => {
+    open("/orders?view=short&show=timeline");
+    const said = names(await grid());
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    const sent = () => JSON.parse(String(vi.mocked(fetch).mock.calls.find(([u]) => u === "/api/orders.xlsx")?.[1]?.body)) as { rows: number[] };
+    await waitFor(() => expect(sent().rows).toHaveLength(said.length));
+    sent().rows.forEach((n, i) => expect(said[i]).toContain(REAL.find((r) => r.n === n)!.ref));
+  });
   it("opens the order that is pressed", async () => {
     const router = open("/orders?view=all&show=timeline");
     await userEvent.click(within(await grid()).getAllByRole("rowheader")[2]!.querySelector("button")!);
@@ -159,6 +167,13 @@ describe("the map", () => {
     await screen.findByText(TICKED);
     await userEvent.click(screen.getByRole("button", { name: NO_FILTERS }));
     expect(names(await grid()).length).toBeGreaterThan(0);
+  });
+  it("writes the materials of the map to Excel, in their order", async () => {
+    open("/materials?view=all&show=map");
+    const said = names(await grid());
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    const sent = () => JSON.parse(String(vi.mocked(fetch).mock.calls.find(([u]) => u === "/api/materials.xlsx")?.[1]?.body)) as { rows: number[] };
+    await waitFor(() => expect(sent().rows).toHaveLength(said.length));
   });
   it("counts over each month the materials that stand red in it", async () => {
     open("/materials?view=all&show=map&by=month");

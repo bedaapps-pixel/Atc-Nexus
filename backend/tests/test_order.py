@@ -396,11 +396,11 @@ def test_a38_c30_p13_the_copper_of_a_part_stands_under_the_order_above_and_names
     assert [of(line, "code", "via") for line in part["lines"]] == [("CU", "")]
     n = {o: d["order"]["n"] for o, d in (("P/MO/1", top), ("P/MO/2", part))}
     assert (
-        top["parts"] == [{"n": n["P/MO/2"], "ref": "P/MO/2", "sec": "TEST-01", "status": "short"}]
+        top["parts"] == [{"n": n["P/MO/2"], "ref": "P/MO/2", "sec": "TEST-01", "status": "short", "unconfirmed": False}]
         and top["partOf"] is None
     )
     assert (
-        part["partOf"] == {"n": n["P/MO/1"], "ref": "P/MO/1", "sec": "TEST-01", "status": "short"}
+        part["partOf"] == {"n": n["P/MO/1"], "ref": "P/MO/1", "sec": "TEST-01", "status": "short", "unconfirmed": False}
         and part["parts"] == []
     )
     # By the Start of the part: that is when the copper is needed.
@@ -756,6 +756,22 @@ def test_t131_a_delivery_is_late_when_it_comes_after_the_start_of_any_order_abov
     for ref in ("P/MO/1", "P/MO/2"):
         d = c.get(f"/api/orders/{Order.objects.get(ref=ref).n}/map").json()
         assert [(g["usable"], g["late"]) for g in d["gives"]] == [("2026-12-11", True)]
+
+
+def test_t131_a_part_waits_for_a_day_or_for_the_files_as_the_list_says_it(today):
+    """The part waits for an overdue delivery through its own part alone: nothing of it is to be put right."""
+    today(day(8))
+    c = person()
+    files = panel()
+    files["receipts"] = [receipt_row("IN/1", date(2026, 11, 20), 50, code="STEEL")]
+    publish(c, fixture(**files))
+    said = {r["ref"]: r["unconfirmed"] for r in c.get("/api/orders?revision=1&months=12").json()["rows"]}
+    parts = {}
+    for n in Order.objects.values_list("n", flat=True):
+        d = c.get(f"/api/orders/{n}/map").json()
+        parts |= {p["ref"]: p["unconfirmed"] for p in (*d["parts"], d["partOf"]) if p}
+    assert parts and parts == {ref: said[ref] for ref in parts}
+    assert any(parts.values())
 
 
 def test_t131_the_map_says_which_order_each_part_is_made_for():

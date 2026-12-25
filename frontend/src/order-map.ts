@@ -2,7 +2,7 @@
  * The drawing of one order: who gives what, for which material, for which order. Nothing is judged here: what holds the
  * order and what each delivery gives is as the server says it, and is only joined and put into places.
  */
-import type { Give, OrderDetail, OrderLine, OrderMap, State, Todo } from "./api/orders";
+import type { Give, OrderDetail, OrderLine, OrderMap, Todo } from "./api/orders";
 import { OF_MATERIAL } from "./addresses";
 import { keyOf } from "./api/materials";
 import { partIn, type Part } from "./board";
@@ -72,6 +72,8 @@ export interface Drawing {
 export function partOfLine(l: Pick<OrderLine, "check" | "holds" | "status">): Part {
   // Figures that differ can stand at a line that is in time, and at one that is short: nothing is to be bought until they agree (C43).
   if (l.holds && l.check && (l.status !== "short" || l.check.cause === "incoming_differs")) return "fix";
+  // The material has a fault, and nothing of it is asked for here: a need of 0, or all of it taken off as a duplicate.
+  if (l.status === "data" && !l.holds) return "none";
   return l.status === "data" ? "confirm" : l.status;
 }
 /** What is worse stands first and gives the colour, as at the state of an order. */
@@ -168,12 +170,8 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   for (const t of todo) if (t.check?.ref && t.check.ref !== o.ref) stuck.add(t.check.ref);
   // What holds a part holds what it is made for.
   for (const ref of [...stuck]) for (let at = up.get(ref), n = 0; at && at !== o.ref && n < up.size; at = up.get(at), n++) stuck.add(at);
-  const partOfOrder = (ref: string, status: State): Part => {
-    if (status !== "data") return status;
-    return noStart.includes(ref) || lines.some((l) => l.via === ref && l.check) || !lines.some((l) => l.via === ref && l.holds) ? "fix" : "confirm";
-  };
   const orders: Made[] = [
-    ...parts.map((p): Made => ({ id: orderId(p.ref), ref: p.ref, sec: p.sec, part: partOfOrder(p.ref, p.status), depth: depthOf(p.ref), holds: stuck.has(p.ref), noStart: noStart.includes(p.ref) })),
+    ...parts.map((p): Made => ({ id: orderId(p.ref), ref: p.ref, sec: p.sec, part: partIn(p), depth: depthOf(p.ref), holds: stuck.has(p.ref), noStart: noStart.includes(p.ref) })),
     { id: root, ref: o.ref, sec: o.sec, part: partIn(o), depth: 0, holds: todo.length > 0, noStart: noStart.includes(o.ref) },
   ];
   const there = new Set(orders.map((x) => x.ref));

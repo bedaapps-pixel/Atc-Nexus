@@ -63,6 +63,15 @@ def test_t140_one_that_stock_covers_has_an_empty_strip_and_a_delivery_nobody_nee
     assert strips(c) == {"MO/1": []}
 
 
+def test_t140_a_delivery_that_serves_two_lines_stands_there_once_with_all_of_it(c):
+    use(
+        [order("MO/1", day(20), line(2, "RM-03"), line(3, "RM-03"))],
+        [stock(0, code="RM-03")],
+        [receipt(9, day(14), "RM-03")],
+    )
+    assert short(strips(c)["MO/1"]) == [("comes", "RM-03", "2026-12-15", 5)]
+
+
 def test_t140_r023_what_a_part_waits_for_stands_on_the_order_too(c):
     use(family(day(20), day(10), 5), [stock(0)], [receipt(5, day(14))])
     assert short(strips(c)["MO/1"]) == short(strips(c)["MO/2"]) == [("advance", "RM-01", "2026-12-15", 5)]

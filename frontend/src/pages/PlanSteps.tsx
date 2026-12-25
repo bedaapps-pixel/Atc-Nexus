@@ -39,7 +39,7 @@ export function PlanSteps({ plans, steps, at, onAt, height, letters = 12 }: Prop
   const half = letters * 1.8;
   const within = (i: number) => Math.min(Math.max(mid(i), half), width - half);
   return (
-    <div className="nx-steps" style={{ "--step": `${step}px`, "--n": n } as React.CSSProperties}>
+    <div className="nx-plan-steps" style={{ "--step": `${step}px`, "--n": n } as React.CSSProperties}>
       <div ref={box}>
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} fontSize={letters} role={onAt ? undefined : "img"} aria-hidden={onAt ? true : undefined} aria-label={onAt ? undefined : plans.map((_, i) => says(i)).join(". ")}>
           <rect className="nx-now" x={step * at + 2} width={step - 4} y={0} height={height} rx={8} />
@@ -69,7 +69,7 @@ export function PlanSteps({ plans, steps, at, onAt, height, letters = 12 }: Prop
 }
 /** What the colours of the bars say. */
 export const StepsKey = () => (
-  <ul className="nx-key nx-steps-key">
+  <ul className="nx-key nx-plan-steps-key">
     <li data-part="short"><i aria-hidden />{STRIP.key.fresh}</li>
     <li data-part="short" data-old><i aria-hidden />{STRIP.key.still}</li>
     <li data-part="ready"><i aria-hidden />{STRIP.key.solved}</li>

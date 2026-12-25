@@ -1,6 +1,6 @@
 import { Segmented } from "hadi-ui";
 import { Chooser } from "../Chooser";
-import { useView } from "../hooks";
+import { useStaysPressed, useView } from "../hooks";
 import { partsOf } from "../several";
 import { isOn } from "../switches";
 import { NONE } from "../words";
@@ -9,15 +9,22 @@ import { VIEW } from "../words/plans";
 /** The two views of Shortage Analysis. What is searched for, the category and the period go along; the rest belongs to one of them. */
 export function ShortagesOf() {
   const { get, set } = useView();
+  const value = get("view") === "plans" ? "plans" : "now";
+  const { box, pressed } = useStaysPressed(value);
   if (!isOn("plans")) return null;
   const only = { open: null };
   return (
-    <Segmented
-      label={VIEW.label}
-      value={get("view") === "plans" ? "plans" : "now"}
-      onChange={(v) => set(v === "plans" ? { ...only, view: v, group: null, sec: null, action: null } : { ...only, view: null, moved: null, plan: null })}
-      options={[{ value: "now", label: VIEW.now }, { value: "plans", label: VIEW.plans }]}
-    />
+    <span ref={box} className="nx-of-plans">
+      <Segmented
+        label={VIEW.label}
+        value={value}
+        onChange={(v) => {
+          if (v !== value) pressed();
+          set(v === "plans" ? { ...only, view: v, group: null, sec: null, action: null } : { ...only, view: null, moved: null, plan: null });
+        }}
+        options={[{ value: "now", label: VIEW.now }, { value: "plans", label: VIEW.plans }]}
+      />
+    </span>
   );
 }
 
