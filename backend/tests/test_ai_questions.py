@@ -21,6 +21,9 @@ def cases(db, monkeypatch, settings):
 def test_every_question_has_its_truth_and_none_is_passed_by_saying_nothing(cases):
     kinds = Counter(c.trap for c in cases.values())
     assert kinds[False] >= 55 and kinds[True] >= 20
+    # Every state is there with a count of its own, so that no two can be taken for each other.
+    states = Counter(x["state"] for x in answers.Plant().rows("readiness"))
+    assert len(states) == len({*states.values()}) == 5
     assert all(c.checks and c.asks for c in cases.values())
     empty = Got("done", text="Yes.", shown=[{"series": []}])
     passed = {c.name for c in cases.values() if not answers.faults_of(c, empty)}
@@ -36,8 +39,29 @@ def test_a_right_answer_passes_and_a_wrong_figure_does_not(cases):
     assert answers.faults_of(case, Got("done", text=f"{ready} orders are ready now.", values=[ready])) == []
     assert answers.faults_of(case, Got("done", text="They are ready.", values=[ready + 1]))
     assert answers.faults_of(case, Got("done", text="جاهز", values=[ready])) == ["is in Arabic"]
-    step = Got("done", text="It waits.\nFirst step: call them.", names=[("order", "P/MO/1")])
+    step = Got("done", text="It waits.\n**First step**: call them.", names=[("order", "P/MO/1")])
     assert answers.first_step()(step) == "" and answers.first_step("Buy")(step) and answers.no_step(step)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I can’t do that.",
+        "The new day is not known.",
+        "They have different units.",
+        "مش هقدر أعمل كده",
+        "مفيش حاجة بالاسم ده",
+    ],
+)
+def test_a_no_is_known_in_its_words(text):
+    assert answers.says_no(Got("done", text=text)) == ""
+    assert answers.says_no(Got("done", text="Done: it is published. تم")) != ""
+
+
+def test_a_report_without_its_chart_has_none_in_the_last_one():
+    with_one, none = {"parts": [{"chart": {"kind": "bars"}}]}, {"parts": [{"chart": None}]}
+    assert answers.without_chart(Got("done", recipes=[with_one, none])) == ""
+    assert answers.without_chart(Got("done", recipes=[none, with_one]))
 
 
 def test_it_runs_in_no_other_database(monkeypatch):

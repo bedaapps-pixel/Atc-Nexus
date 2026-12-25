@@ -55,7 +55,7 @@ scripts/server/try-answers.sh                      # every question three times,
 scripts/server/try-answers.sh --times 1 --most 3   # a first look
 ```
 
-It makes up a plant in a database of its own, asks 77 questions whose answers are known from the tables, 21 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. Do it again after a change of the model or of `backend/ai/prompt.py`.
+It makes up a plant in a database of its own, asks 80 questions whose answers are known from the tables, 21 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. Do it again after a change of the model or of `backend/ai/prompt.py`.
 
 ## What it costs
 

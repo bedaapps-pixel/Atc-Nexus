@@ -11,11 +11,15 @@ cd "$(dirname "$0")/../.."
 say() { echo "$*" >&2; }
 [ -n "$(sed -n 's/^NEXUS_AI_KEY=//p' .env 2>/dev/null)" ] || { say "The assistant has no key yet: scripts/server/ai-key.sh"; exit 1; }
 
+# One at a time: a second one would take the database away from the first.
+exec 8>.git/nexus-answers.lock
+flock -n 8 || { say "The questions are being asked already."; exit 1; }
+
 # The name stands here and in answers.py, which refuses every other one.
 OWN=nexus_answers
-sql() { docker compose exec -T db psql -qU nexus -d postgres -v ON_ERROR_STOP=1 -c "$1"; }
-trap 'sql "DROP DATABASE IF EXISTS $OWN WITH (FORCE)" >/dev/null || say "The database $OWN is still there."' EXIT
-sql "DROP DATABASE IF EXISTS $OWN WITH (FORCE)" >/dev/null 2>&1
+sql() { docker compose exec -T -e PGOPTIONS=--client-min-messages=warning db psql -qU nexus -d postgres -v ON_ERROR_STOP=1 -c "$1"; }
+sql "DROP DATABASE IF EXISTS $OWN WITH (FORCE)" # of one that was cut off
+trap 'sql "DROP DATABASE IF EXISTS $OWN WITH (FORCE)" || say "The database $OWN is still there."' EXIT
 sql "CREATE DATABASE $OWN"
 
 export COMPOSE_PROFILES=assistant
