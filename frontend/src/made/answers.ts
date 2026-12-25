@@ -2689,8 +2689,8 @@ export const answers = {
     "states": ["data", "short", "late", "covered", "ready", "none"],
     "groups": ["TX", ""],
     "answers": [
-      {"key": "buy:BUY|KG", "kinds": ["buy"], "supplier": "", "material": {"code": "BUY", "uom": "KG", "name": "Test wire"}},
-      {"key": "buy:HELD|KG", "kinds": ["buy"], "supplier": "", "material": {"code": "HELD", "uom": "KG", "name": "Test wire"}},
+      {"key": "buy:BUY|KG", "kinds": ["buy"], "supplier": "", "material": {"code": "BUY", "uom": "KG", "name": "Test wire", "here": true}},
+      {"key": "buy:HELD|KG", "kinds": ["buy"], "supplier": "", "material": {"code": "HELD", "uom": "KG", "name": "Test wire", "here": true}},
       {"key": "po:PO-05", "kinds": ["confirm"], "supplier": "", "material": null},
       {"key": "supplier:Dune Wire Works", "kinds": ["confirm"], "supplier": "Dune Wire Works", "material": null},
       {"key": "supplier:Hexley Gauges", "kinds": ["advance", "confirm"], "supplier": "Hexley Gauges", "material": null},

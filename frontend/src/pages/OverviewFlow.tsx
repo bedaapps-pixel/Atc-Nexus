@@ -185,7 +185,7 @@ function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
   const [table, setTable] = useState(false);
   const [over, setOver] = useState<NodeId | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const { w, h } = useRoom(box, { w: 1100, h: 560 }, table);
+  const { w, h } = useRoom(box, { w: 1100, h: 560 }, table || !flow.ribbons.length);
   const { nodes, ribbons } = useMemo(() => place(flow, w, h), [flow, w, h]);
   const free = useMemo(() => among(freed), [freed]);
   const at = nodes.find((n) => n.id === (over ?? open));
@@ -337,8 +337,8 @@ function Answers({ found, more, ticked, freed, months, onTick, onSee }: AnswersP
                     <span className="nx-gain" aria-hidden><b>{on ? WHAT_IF.ticked : `+${format.number(gain)}`}</b><small>{WHAT_IF.of(format.number(a.holds))}</small></span>
                     <span className="hd-sr">{WHAT_IF.says(format.number(on ? a.frees : gain), format.number(a.holds))}</span>
                   </label>
-                  <Tooltip words={material ? WHAT_IF.toBuy : WHAT_IF.open}>
-                    <To href={material ? to.procurement({ view: "material", action: "purchase", months, q: material.code }) : to.supplier(key, months)}>{material ? WHAT_IF.buy : WHAT_IF.write}<span className="hd-sr"> {material ? material.code : name}</span></To>
+                  <Tooltip words={!material ? WHAT_IF.open : material.here ? WHAT_IF.toBuy : WHAT_IF.material}>
+                    <To href={!material ? to.supplier(key, months) : material.here ? to.procurement({ view: "material", action: "purchase", months, q: material.code }) : to.material(material, months)}>{!material ? WHAT_IF.write : material.here ? WHAT_IF.buy : WHAT_IF.look}<span className="hd-sr"> {material ? material.code : name}</span></To>
                   </Tooltip>
                 </li>
               );

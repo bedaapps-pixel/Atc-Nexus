@@ -90,6 +90,8 @@ export const WHAT_IF = {
   open: "Open the message to send",
   buy: "Buy",
   toBuy: "Open what to buy",
+  look: "See",
+  material: "Open the material: a part that starts in other months lacks it",
   every: (n: string) => `Show all ${n}`,
   few: "Show the first nine",
   means: "Green: orders that nothing else holds. The day they can start follows from the date that is given.",

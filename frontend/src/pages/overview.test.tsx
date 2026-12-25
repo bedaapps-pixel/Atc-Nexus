@@ -15,13 +15,14 @@ import { Stockroom } from "../made/stock";
 import { UNCONFIRMED } from "../words/orders";
 
 const asked: { url: string; body?: string }[] = [];
-/** `instead`: other answers for some addresses, by how they begin. */
+/** `instead`: other answers for some addresses, by how they begin. None: it fails. */
 const serve = (scenes: Scene[] = [], instead: Record<string, unknown> = {}) => {
   const answer = pretend(...scenes);
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
     asked.push({ url, body: init?.body as string | undefined });
     const at = Object.keys(instead).find((k) => url.startsWith(k));
-    return at ? Promise.resolve(new Response(JSON.stringify(instead[at]))) : answer(url, init);
+    if (!at) return answer(url, init);
+    return Promise.resolve(instead[at] === null ? new Response(JSON.stringify({ code: "fault", message: "It did not work." }), { status: 500 }) : new Response(JSON.stringify(instead[at])));
   }));
 };
 beforeEach(() => {
@@ -180,7 +181,8 @@ describe("who frees them", () => {
     const { calls } = plant.buying(3);
     for (const link of all.getAllByRole("link")) {
       const at = new URL(link.getAttribute("href")!, "http://nexus").searchParams;
-      if (at.get("open")) expect(calls.map((c) => c.key)).toContain(at.get("open"));
+      if (link.getAttribute("href")!.startsWith("/procurement") && at.get("open")) expect(calls.map((c) => c.key)).toContain(at.get("open"));
+      else if (link.getAttribute("href")!.startsWith("/materials")) expect(plant.buying(3).actions.some((r) => r.action === "purchase" && `${r.code}|${r.uom}` === at.get("open"))).toBe(false);
       else expect([at.get("action"), plant.buying(3).actions.some((r) => r.action === "purchase" && r.code === at.get("q"))]).toEqual(["purchase", true]);
     }
   });
@@ -257,6 +259,20 @@ describe("week by week", () => {
     expect(lines).toHaveLength(weeks.weeks.length);
     expect(lines.map((r) => r.querySelectorAll("td")[4]!.textContent)).toEqual(weeks.below.map((n) => (n === null ? "—" : String(n))));
   });
+  it("says of older orders only those that no day of these months helps", async () => {
+    const b = boardOf(plant, 6, 0, 7);
+    const old = b.orders.n.flatMap((_, i) => (b.orders.week[i] === 0 && b.states[b.orders.state[i]!] !== "none" ? [i] : []));
+    const orders = { ...b.orders, ready: b.orders.ready.map((r, i) => (i === old[0] ? -1 : old.includes(i) ? 3 : r)) };
+    serve([], { "/api/overview/board?": { ...b, orders } });
+    open("/overview?view=weeks");
+    expect(await screen.findByText(/^1 of the others was due before 15 Dec 2026\./)).toBeTruthy();
+  });
+  it("never shows the orders of one week under the name of another", async () => {
+    serve([], { "/api/overview/orders?": null });
+    open("/overview?view=weeks");
+    await screen.findByRole("slider", { name: "Week" });
+    await waitFor(async () => expect(within(await panel()).getByText("The orders could not be read")).toBeTruthy());
+  });
   it("asks for the weeks only when they are looked at", async () => {
     open("/overview");
     await flow();
@@ -306,6 +322,17 @@ describe("what the page says", () => {
     expect(within(bars[0]!).getByRole("link", { name: new RegExp(UNCONFIRMED) }).getAttribute("href")).toBe("/orders?months=6&group=Power+transformers&view=data&unconfirmed=1");
     await answersBox();
     expect(screen.queryByRole("region", { name: /for one answer/ })).toBeNull();
+  });
+  it("draws no orders of other months when those of the new ones cannot be read", async () => {
+    open("/overview");
+    await flow();
+    serve([], { "/api/overview/board?": null });
+    await userEvent.click(screen.getByRole("radio", { name: "3 months" }));
+    expect(await screen.findByText("The orders could not be read")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /for one answer/ })).toBeNull();
+    serve();
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+    await flow();
   });
   it("a product group changes what counts orders, and no material or supplier", async () => {
     const router = open("/overview");

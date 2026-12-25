@@ -170,7 +170,7 @@ describe("the made-up server speaks as the real one", () => {
 
 it("the made-up board says of the rows of a real plan what the server says of them", () => {
   const { plans, ...real } = answers.board;
-  const { plans: made, ...rest } = boardFrom(answers.orders.rows, real.cutoff, 6, 0, real.revision);
+  const { plans: made, ...rest } = boardFrom(answers.orders.rows, answers.buying.actions, real.cutoff, 6, 0, real.revision);
   expect(rest).toEqual(real);
   expect(made.at(-1)).toEqual(plans.at(-1));
 });

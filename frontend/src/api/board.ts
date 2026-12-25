@@ -11,8 +11,8 @@ export interface Who {
   kinds: Exclude<Kind, "check" | "start">[];
   /** Empty: the file names none, or something has to be bought. */
   supplier: string;
-  /** What has to be bought. */
-  material: { code: string; uom: string; name: string } | null;
+  /** What has to be bought. `here`: Procurement has a row of it in these months. It has none where only a part that starts in others lacks it. */
+  material: { code: string; uom: string; name: string; here: boolean } | null;
 }
 /** A week as page 11 cuts the months. `first` is none for the first one: all that is from before the others. */
 export interface Week {

@@ -24,14 +24,14 @@ export function ByWeek({ board, group, months, view, pressed, onStop }: ViewProp
   const { format, t } = useHadi();
   const id = useId();
   const { revision, weeks, cutoff } = board;
-  const { data: come, error, busy, again } = useLoad(`${revision} ${months}`, () => readWeeks(revision, months), onStop);
+  const { data: come, error, busy, old: older, again } = useLoad(`${revision} ${months}`, () => readWeeks(revision, months), onStop);
   const rows = useMemo(() => chosen(board, group), [board, group]);
   const lanes = useMemo(() => lanesOf(board, rows), [board, rows]);
   const [table, setTable] = useState(false);
   const said = weeks.findIndex((w) => keyOf(w) === view.get("week"));
   const at = said < 0 ? Math.max(0, weeks.findIndex((w) => w.first !== null && cutoff <= w.last)) : said;
   const last = weeks.length - 1;
-  const [due, able, before] = [lanes.due[last]!, lanes.able[last]!, weeks[0]!.first ? 0 : lanes.due[0]! - lanes.able[0]!];
+  const [due, able, before] = [lanes.due[last]!, lanes.able[last]!, weeks[0]!.first ? 0 : count(rows, (i) => board.orders.week[i] === 0 && board.orders.ready[i]! < 0 && partOf(board, i) !== "none")];
   const left = count(rows, (i) => board.orders.week[i]! >= 0 && partOf(board, i) === "none");
   const starts = lanes.starts[at]!;
   const behind: Behind | null = pressed ?? (view.open === "starts" && starts.length ? { title: ONE_WEEK.start(nameWeek(weeks[at]!, format)), rows: starts } : null);
@@ -44,8 +44,10 @@ export function ByWeek({ board, group, months, view, pressed, onStop }: ViewProp
           <span className="hd-end"><Button variant="quiet" onClick={() => setTable(!table)}>{table ? t.showChart : t.showTable}</Button></span>
           <span className="hd-note">{[before > 0 && WEEKS.before(format.number(before), before === 1, format.date(addDays(weeks[0]!.last, 1))), left > 0 && WEEKS.left(format.count(left, ORDERS), left === 1)].filter(Boolean).join(" ")}</span>
         </header>
-        {!come || come.weeks.length !== weeks.length ? (
-          error && !busy ? <Failed title="The weeks could not be read" onRetry={again}>{error.message}</Failed> : <div className="nx-hz" style={{ minBlockSize: LEAST }}><Loading rows={12} /></div>
+        {error && !busy ? (
+          <Failed title="The weeks could not be read" onRetry={again}>{error.message}</Failed>
+        ) : !come || older || come.weeks.length !== weeks.length ? (
+          <div className="nx-hz" style={{ minBlockSize: LEAST }}><Loading rows={12} /></div>
         ) : table ? (
           <Table weeks={weeks} lanes={lanes} come={come} label={WEEKS.week} />
         ) : (
@@ -277,9 +279,9 @@ function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, o
         <h2 id={id}>{nameWeek(weeks[at]!, format)}</h2>
         <span className="hd-end"><Button variant="quiet" disabled={at === 0} onClick={() => onAt(at - 1)}>{WEEKS.earlier}</Button><Button variant="quiet" disabled={at === weeks.length - 1} onClick={() => onAt(at + 1)}>{WEEKS.later}</Button></span>
       </header>
-      <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy} data-old={old || then !== now || undefined}>
+      <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy} data-old={old || names.old || then !== now || undefined}>
         <Block title={ONE_WEEK.held} n={held.length} none={starts.length ? ONE_WEEK.allHave(starts.length) : ONE_WEEK.noneStart}>
-          {names.data ? <ul>{names.data.map((r) => <OrderLine key={r.n} of={r} months={months} />)}</ul> : names.error ? <Failed title="The orders could not be read" onRetry={names.again}>{names.error.message}</Failed> : <Loading rows={3} />}
+          {names.error && !names.busy ? <Failed title="The orders could not be read" onRetry={names.again}>{names.error.message}</Failed> : names.data ? <ul>{names.data.map((r) => <OrderLine key={r.n} of={r} months={months} />)}</ul> : <Loading rows={3} />}
         </Block>
         {starts.length > 0 && <Button variant="quiet" onClick={onAll}>{ONE_WEEK.see(starts.length)}</Button>}
         <Block title={ONE_WEEK.who} n={asked.length} none={held.some((i) => board.orders.fault[i] || !setOf(board, i).length) ? ONE_WEEK.files : ONE_WEEK.nobody}>

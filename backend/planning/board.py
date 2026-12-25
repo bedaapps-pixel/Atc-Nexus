@@ -14,7 +14,7 @@ from typing import Any
 from django.db.models import Count
 
 from engine import allocate
-from engine.advice import Condition
+from engine.advice import Action, Condition
 from engine.model import Status
 from engine.months import View
 from engine.rules import By, days_of
@@ -78,7 +78,7 @@ def board(request):
     batch = site.active
     found = in_period(batch, months, skip).values_list("start", "ref", "n", "ready", "status", "group", named=True)
     found = sorted(found, key=allocate.turn)  # as MO Readiness
-    held, faults, dates, answers = _waits(batch, {o.n for o in found})
+    held, faults, dates, answers = _waits(batch, {o.n for o in found}, months, skip)
     at = {key: i for i, key in enumerate(answers)}
     groups = sorted({o.group for o in found}, key=lambda g: (not g, g))
     states = list(Status)
@@ -114,7 +114,9 @@ def board(request):
     }
 
 
-def _waits(batch: Batch, orders: Collection[int]) -> tuple[dict[int, set[str]], set[int], set[int], dict[str, Any]]:
+def _waits(
+    batch: Batch, orders: Collection[int], months: int, skip: int
+) -> tuple[dict[int, set[str]], set[int], set[int], dict[str, Any]]:
     """By order whom it waits for; the orders with a fault, which is no answer of anybody (R024); those that wait for a
     new date; and who can answer, by key."""
     held: dict[int, set[str]] = defaultdict(set)
@@ -132,7 +134,12 @@ def _waits(batch: Batch, orders: Collection[int]) -> tuple[dict[int, set[str]], 
         if kind == Kind.CONFIRM:
             dates.add(n)
     named = Material.objects.filter(batch=batch, n__in={n for _, n in who.values() if n is not None})
-    materials = {m.pop("n"): m for m in named.values("n", "code", "uom", "name")}
+    # Whom a part holds waits for it also when the part starts in no month of these: then Procurement has no row of it.
+    here = {x.n for x in lines(batch.pk, months, skip) if Action.BUY in dict(x.advice.actions)}
+    materials = {
+        n: {"code": code, "uom": uom, "name": name, "here": n in here}
+        for n, code, uom, name in named.values_list("n", "code", "uom", "name")
+    }
     answers = {
         key: {"key": key, "kinds": sorted(kinds[key]), "supplier": supplier, "material": materials.get(n)}
         for key, (supplier, n) in sorted(who.items())

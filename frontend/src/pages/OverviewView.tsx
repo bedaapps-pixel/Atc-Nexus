@@ -55,7 +55,9 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     if (error && error.code !== "stale" && !busy) return <div className="nx-scroll"><Failed title="The overview could not be read" onRetry={again}>{error.message}</Failed></div>;
     if (!data) return <div className="nx-scroll"><Loading rows={12} /></div>;
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));
-    const board = drawn.data;
+    // Of other months than the figures, and nothing better comes: then it is said, and not drawn.
+    const failed = drawn.error && !drawn.busy ? drawn.error : null;
+    const board = failed ? null : drawn.data;
     const pressed = view.open?.startsWith(OF_GROUP) ? view.open.slice(OF_GROUP.length) : null;
     const reach = lengths(data).orders;
     const theirs = board && pressed ? ordersOf(board, pressed) : [];
@@ -69,7 +71,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     const given = board && count > 0 && { board, group, months: reach, view, pressed: behind, onStop };
     return (
       // Without an order nothing in it takes the keyboard, so the page itself does: it is longer than a phone.
-      <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={old || undefined}>
+      <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={old || drawn.old || undefined}>
         <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
         {given && !weeks ? (
           <ByAnswer {...given}>{band}</ByAnswer>
@@ -80,7 +82,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
               <ByWeek {...given} />
             ) : (
               <section className="nx-over-box nx-over-wait">
-                {board ? <Empty title={group ? CHART.emptyGroup : CHART.empty} /> : drawn.error && !drawn.busy ? <Failed title="The orders could not be read" onRetry={drawn.again}>{drawn.error.message}</Failed> : <Loading rows={10} />}
+                {board ? <Empty title={group ? CHART.emptyGroup : CHART.empty} /> : failed ? <Failed title="The orders could not be read" onRetry={drawn.again}>{failed.message}</Failed> : <Loading rows={10} />}
               </section>
             )}
           </>

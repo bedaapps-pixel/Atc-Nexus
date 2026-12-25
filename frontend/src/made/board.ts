@@ -1,5 +1,6 @@
 /** What the two views of Overview get of the made-up plant (T129). Each figure is counted out of what its other pages say. */
 import { addDays } from "hadi-ui";
+import type { ActionRow } from "../api/buying";
 import type { Board, OneWeek, Week, Weeks, Who } from "../api/board";
 import type { OrderRow, State } from "../api/orders";
 import type { Months } from "../range";
@@ -23,16 +24,16 @@ function weeksOf(months: Months, skip: number, cutoff = CUTOFF): Week[] {
 }
 const weekIn = (weeks: Week[], day: string | null) => (day ? weeks.findIndex((w) => day <= w.last) : -1);
 
-export const boardOf = (plant: Plant, months: Months, skip: number, revision: number) => boardFrom(plant.list(months, revision).rows, CUTOFF, months, skip, revision);
-/** Out of the rows of MO Readiness alone: so it is held to what the server says of the same rows (answers.test.ts). */
-export function boardFrom(rows: OrderRow[], cutoff: string, months: Months, skip: number, revision: number): Board {
+export const boardOf = (plant: Plant, months: Months, skip: number, revision: number) => boardFrom(plant.list(months, revision).rows, plant.buying(months).actions, CUTOFF, months, skip, revision);
+/** Out of the rows of MO Readiness and Procurement alone: so it is held to what the server says of the same rows (answers.test.ts). */
+export function boardFrom(rows: OrderRow[], actions: ActionRow[], cutoff: string, months: Months, skip: number, revision: number): Board {
   const weeks = weeksOf(months, skip, cutoff);
   const answers = new Map<string, Who>();
   for (const h of rows.flatMap((r) => r.held)) {
     if (h.kind === "check" || h.kind === "start") continue;
     const there = answers.get(h.key);
     if (there) there.kinds = [...new Set([...there.kinds, h.kind])].sort();
-    else answers.set(h.key, { key: h.key, kinds: [h.kind], supplier: h.supplier, material: h.kind === "buy" ? { code: h.material, uom: h.uom, name: h.name } : null });
+    else answers.set(h.key, { key: h.key, kinds: [h.kind], supplier: h.supplier, material: h.kind === "buy" ? { code: h.material, uom: h.uom, name: h.name, here: actions.some((a) => a.action === "purchase" && a.code === h.material && a.uom === h.uom) } : null });
   }
   const keys = [...answers.keys()].sort();
   const groups = [...new Set(rows.map((r) => r.group))].sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b));

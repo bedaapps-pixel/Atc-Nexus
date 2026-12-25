@@ -156,9 +156,11 @@ test("on paper everything stands under each other, and nothing is cut", async ({
   for (const at of ["/overview?made=&open=state:short", "/overview?made=&view=weeks"]) {
     await page.goto(at);
     await there(page);
+    await page.setViewportSize({ width: 780, height: 1100 }); // as narrow as a sheet
     await page.emulateMedia({ media: "print" });
     const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".nx-over-box, .nx-over-rows")].filter((e) => e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflow !== "visible").map((e) => e.className));
     expect(cut).toEqual([]);
     await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 1440, height: 900 });
   }
 });

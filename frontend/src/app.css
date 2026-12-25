@@ -1537,6 +1537,10 @@ a.nx-over-bar:hover {
     max-block-size: none;
     min-block-size: 0;
   }
+  .nx-over-side[data-scrolls] > .nx-over-rows {
+    max-block-size: none;
+    overflow: visible;
+  }
   :is(.nx-flow-room, .nx-hz) {
     min-block-size: 0 !important;
     overflow: visible;

@@ -14,7 +14,7 @@ from django.utils import timezone
 from planning import board, store
 from planning.models import Batch, Order, Receipt, Site
 from tests.make import day, line, order, receipt, stock
-from tests.test_buying import NOV, c, clock, keep, use  # noqa: F401
+from tests.test_buying import NOV, c, clock, family, keep, use  # noqa: F401
 from tests.test_overview import asked
 from tests.test_server import fresh, person  # noqa: F401
 from tests.test_steps import by, made_up
@@ -88,7 +88,7 @@ def test_t129_an_order_stands_in_the_week_of_its_start_and_in_the_one_by_which_i
             "key": "buy:RM-03|KG",
             "kinds": ["buy"],
             "supplier": "",
-            "material": {"code": "RM-03", "uom": "KG", "name": "Name of RM-03"},
+            "material": {"code": "RM-03", "uom": "KG", "name": "Name of RM-03", "here": True},
         },
         {"key": "supplier:Test Vendor", "kinds": ["advance"], "supplier": "Test Vendor", "material": None},
     ]
@@ -162,6 +162,17 @@ def test_t129_what_comes_and_what_runs_out_is_what_material_explorer_says_by_wee
         assert said["late"] == sum(x["lines"] for x in asked(c, months=6)["suppliers"]["rows"]), seed
         seen["late"] += said["late"]
     assert min(seen[k] for k in ("below", "fresh", "comes", "late")) >= 25, seen
+
+
+def test_t129_what_a_part_of_other_months_lacks_is_bought_in_no_list_of_these(c):
+    """R023: the order waits for it, and Procurement has a row of it in the months in which the part starts."""
+    use(family(day(3, 2, 2027), day(28, 1, 2027), 5), [stock(0)], cutoff=day(16))
+    for first, here in (("2027-01", True), ("2027-02", False)):
+        what = {"months": 2, "from": first}
+        said, _ = of(c, **what)
+        (a,) = said["answers"]
+        rows = [r for r in asked(c, "buying", **what)["actions"] if r["action"] == "purchase"]
+        assert (a["material"]["code"], a["material"]["here"], bool(rows)) == ("RM-01", here, here)
 
 
 def test_t129_the_names_are_the_rows_of_mo_readiness(c):
