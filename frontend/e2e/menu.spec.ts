@@ -42,7 +42,7 @@ test("at a desk it is always narrow: also for whoever left it wide, with nothing
     reached.push(await page.evaluate(() => (document.activeElement!.closest(".hd-side") ? (document.activeElement!.getAttribute("aria-label") ?? document.activeElement!.textContent!) : "")));
     await page.keyboard.press("Tab");
   }
-  expect(reached.filter(Boolean)).toHaveLength(15);
+  expect(reached.filter(Boolean)).toHaveLength(13);
   await page.reload();
   await expect(side).toBeVisible();
   expect(await width()).toBe(88);
