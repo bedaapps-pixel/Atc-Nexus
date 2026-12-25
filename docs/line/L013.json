@@ -229,6 +229,49 @@
       "task": "T106",
       "mark": "25b79a76caf9",
       "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T09:46:07.634Z",
+      "do": "task",
+      "task": "T106",
+      "mark": "478efd33efd1",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release."
+    },
+    {
+      "at": "2026-12-25T09:46:07.984Z",
+      "do": "task",
+      "task": "T096",
+      "mark": "478efd33efd1",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release."
+    },
+    {
+      "at": "2026-12-25T09:46:23.436Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Every task of the piece is built and told; with piece 2 in one release, as the owner agreed."
+    },
+    {
+      "at": "2026-12-25T09:46:23.595Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-25T09:46:23.644Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Joined and tried together: 1,123 tests of the server, 763 of the pages, the browser tests, and there and back with the version of main."
+    },
+    {
+      "at": "2026-12-25T09:46:26.297Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-25T09:46:26.347Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A separate agent who built none of it opened every proof, walked the rows by hand and read the last repair, 25 December 2026: it may be released.",
+      "mark": "478efd33efd1"
     }
   ]
 }
