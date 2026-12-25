@@ -60,6 +60,7 @@ class Choice:
     means: str
     at: str = ""
     ends: tuple[str, ...] = ()  # what else in the address no longer fits then: the control of the page takes it off too
+    usual: str = ""  # the choice that the address leaves out
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +69,6 @@ class Page:
     label: str
     choices: tuple[Choice, ...] = ()
     sorts: Mapping[str, tuple[str, str]] = field(default_factory=dict)  # a column by its id: its head, and its kind
-    usual: str = ""  # the view that its address leaves out
     months: bool = False
     later: bool = True  # they may begin after the month of the files
     files: bool = False  # it has a list that can be taken as Excel
@@ -191,6 +191,13 @@ GROUP = Choice("group", "Product group", _among(_of_orders("group"), NO_GROUP), 
 SEC = Choice("sec", "SEC item", _sec, "a symbol, or none")
 
 
+def _shape(other: str, label: str) -> Choice:
+    """The rows as a list, or as a drawing over the dates."""
+    return Choice(
+        "show_as", "Show as", _words(list="List", **{other: label}), f"list or {other}", at="show", usual="list"
+    )
+
+
 def _report(r: Report) -> Page:
     """Its filters and its columns are its own."""
     return Page(
@@ -239,12 +246,12 @@ def _in_report(r: Report, f: Filter) -> Callable[[Desk, str], Told]:
 PAGES: dict[str, Page] = {
     "overview": Page("/overview", "Overview", (
         Choice("view", "View", _words(answers="Who frees them", weeks="Week by week", mine="My dashboard"),
-               "answers, weeks or mine"), GROUP,
-    ), months=True, files=True, usual="answers"),
+               "answers, weeks or mine", usual="answers"), GROUP,
+    ), months=True, files=True),
     "materials": Page("/materials", "Material Explorer", (
         Choice("view", "View", _words(short="Runs short", wait="Waits for a delivery", check="To check", all="All",
                                       idle="Not requested"), "short, wait, check, all or idle"),
-        SEARCH, CATEGORY,
+        SEARCH, CATEGORY, _shape("map", "Map"),
         Choice("action", "Action", _words(**{k: ACTIONS[v] for k, v in ON_MATERIALS.items()}),
                "; ".join(f"{k} for {ACTIONS[v]}" for k, v in ON_MATERIALS.items()), at="do"),
     ), _heads(
@@ -255,7 +262,7 @@ PAGES: dict[str, Page] = {
     "plan": Page("/plan", "Material Plan", (SEARCH,), months=True, later=False, files=True),
     "orders": Page("/orders", "MO Readiness", (
         Choice("view", "View", _words(all="All", **STATE), "all, data, short, late, covered, ready or none"),
-        SEARCH,
+        SEARCH, _shape("timeline", "Timeline"),
         Choice("start", "Start", _start, "come, recent, old, soon (within 30 days, or has come), later, none, or a "
                "month as 2027-01"),
         Choice("held_by", "What holds it", _held_by, "the symbol of a supplier, purchase order, transfer or material",
@@ -271,6 +278,8 @@ PAGES: dict[str, Page] = {
         number={"qty": "Quantity", "late": "Days late"},
     ), months=True, files=True),
     "shortages": Page("/shortages", "Shortage Analysis", (
+        Choice("view", "View", _words(now="This plan", plans="Earlier plans"), "now or plans",
+               ends=("group", "sec", "action", "moved", "plan"), usual="now"),
         SEARCH, CATEGORY, replace(GROUP, ends=("sec",)), SEC,
         Choice("action", "Action", _words(**ACTIONS, data="Data Issue"), f"{', '.join(ACTIONS)} or data"),
     ), _heads(
@@ -281,20 +290,20 @@ PAGES: dict[str, Page] = {
     ), months=True, later=False, files=True),
     "procurement": Page("/procurement", "Procurement", (
         Choice("view", "View", _words(supplier="By Supplier", material="By Material", likely="Likely late"),
-               "supplier, material or likely"),
+               "supplier, material or likely", usual="supplier"),
         SEARCH,
         Choice("action", "Action", _words(**ACTIONS), ", ".join(ACTIONS)),
         Choice("supplier", "Supplier", lambda desk, said: _supplier(desk, said), "a symbol"),
         Choice("origin", "Purchase type", _words(**ORIGIN), "local, import or unknown"),
         Choice("country", "Country", _among(_countries), "a country"),
         Choice("material", "Material", _pair_of, "a symbol"),
-    ), months=True, files=True, usual="supplier"),
+    ), months=True, files=True),
     "reports": Page("/reports", "Reports"),
     "tasks": Page("/tasks", "Tasks", (
         Choice("view", "View", _words(mine="My tasks", team="Team tasks", done="Completed"), "mine, team or done",
-               ends=("who",)),
+               ends=("who",), usual="mine"),
         SEARCH,
-    ), right="tasks", usual="mine"),
+    ), right="tasks"),
     "settings": Page("/settings", "Settings, Excluded materials", (SEARCH,), _heads(
         text={"code": "Code", "name": "Description", "why": "Why"},
         date={"since": "Since"},
@@ -305,7 +314,9 @@ PAGES: dict[str, Page] = {
     "guide": Page("/guide", "Guide"),
     **{f"report-{r.id}": _report(r) for r in REPORTS},
 }  # fmt: skip
-# Two views that are lists of their own: they can only be searched.
+# Views that are lists of their own, with the few filters that they have. Two of them know nothing of the months.
+NARROW = {("materials", "idle"): ("search",), ("procurement", "likely"): ("search",),
+          ("shortages", "plans"): ("search", "category")}  # fmt: skip
 BARE = {("materials", "idle"), ("procurement", "likely")}
 # How the order of a column is told, by its kind.
 TURNS = {"date": ("earliest first", "latest first"), "month": ("earliest first", "latest first"),
@@ -393,6 +404,11 @@ class _Walk:
 
     def bare(self) -> bool:
         return (self.page, self.at.get("view")) in BARE
+
+    @property
+    def narrow(self) -> tuple[str, ...]:
+        """The filters of a view that has only these. Empty: it has those of its page."""
+        return NARROW.get((self.page, self.at.get("view", "")), ())
 
     def chosen(self, name: str, value: str) -> None:
         """Another choice of a list closes the panel beside it, as on the page."""
@@ -487,13 +503,14 @@ class _Walk:
         if choice is None:
             there = f"It has: {', '.join(page.by_id)}." if page.by_id else "It has no filters."
             raise Refused(f"{page.label} cannot filter by “{name}”. {there} Tell the person so.")
-        if self.bare() and name not in ("view", "search"):
-            raise Refused(f"This view of {page.label} can only be searched. Open another view, or tell the person so.")
+        if self.narrow and name not in ("view", *self.narrow):
+            raise Refused(f"This view of {page.label} has only: {', '.join(self.narrow)}. Open another "
+                          "view, or tell the person so.")  # fmt: skip
         if name == "group" and self.at.get("view") == "mine":
             raise Refused("My dashboard has slicers of its own: change_dashboard puts one on it, and the person "
                           "chooses in it.")  # fmt: skip
         value, words = choice.of(self.desk, said) if said else ("", "")
-        if name == "view" and value == page.usual:
+        if value == choice.usual:
             value = ""
         any_sec = self.stays and "sec" in choice.ends and "sec" not in self.at
         for x in choice.ends:
@@ -502,13 +519,18 @@ class _Walk:
             elif x not in page.by_id:  # what was chosen by a step of its own stays
                 self.at.pop(x, None)
         self.chosen(choice.at or choice.id, value)
+        if name == "view" and self.narrow:  # what the steps before chose, and this view does not have
+            for gone in (x for x in page.choices if x.id not in ("view", *self.narrow)):
+                self.at.pop(gone.at or gone.id, None)
         label = f"{choice.label}: {words}" if words else choice.label
         label += ", any SEC item" if any_sec else ""
         self.put("filter", label if said else f"Without the filter {choice.label}", control=choice.label, chosen=words)
 
     def sort(self, x: Mapping[str, Any]) -> None:
         page, column = self.here(), _one(x)
-        if column not in page.sorts or self.bare():
+        if column in page.sorts and self.at.get("show"):
+            raise Refused("A drawing has no heads to sort by. Sort the list first, then show it so: its order stays.")
+        if column not in page.sorts or self.narrow:
             there = f"It sorts by: {', '.join(page.sorts)}." if page.sorts else "Nexus keeps its order, on purpose."
             raise Refused(f"{page.label} cannot be sorted by “{column}”. {there}")
         if x["to"] not in ("up", "down"):

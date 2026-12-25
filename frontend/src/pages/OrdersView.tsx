@@ -2,26 +2,33 @@ import { Button, Checkbox, Empty, Popover, SearchInput, Status, addDays, useHadi
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { OF_MATERIAL, to } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
+import { DateFrame, Shapes } from "../DateRows";
 import { useAnswer, useList, useView } from "../hooks";
 import { SidePanel, withSteps } from "../Panel";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Views, useExcel, type PageProps } from "../parts";
-import { inList } from "../quantity";
+import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
 import { among, either, joined, partsOf } from "../several";
 import { isOn } from "../switches";
 import { shown } from "../table";
+import { Ticks, useOneTask } from "../Ticks";
 import { ORDER_STATE, ofOrderCell } from "../tells/orders";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
+import { COMPARE_WORDS } from "../words/compare";
 import { TAKEN } from "../words/data";
+import { TIMELINE } from "../words/dates";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
+import { TICKS } from "../words/ticks";
 import { OrderPanel } from "./OrderPanel";
+import { OrdersTimeline, TimelineLegend } from "./OrdersTimeline";
 import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
 
 /** What can be chosen for “what holds it” besides the keys of the server: a material whatever is asked about it, and a fault wherever it stands. */
@@ -155,6 +162,11 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   );
   const show = (m: string | null) => view.set(inAddress(m));
   useOffer("months", { at: months, show });
+  const timeline = view.get("show") === "timeline";
+  // `columns` are others each time and always say the same of a row.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const drawn = useMemo(() => (timeline ? shown(rows, columns, list.state).rows : []), [timeline, rows, list.state]);
+  const shapes = <Shapes value={timeline ? "timeline" : "list"} other="timeline" onChange={(s) => view.set({ show: s === "list" ? null : s, near: null })} />;
   const filters = (
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
@@ -181,6 +193,23 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const now = known ? shown(rows, columns, list.state).rows : [];
     excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), shows));
   };
+  /** The ticked ones, in the order of the list. One that a filter in a head hides stays ticked: the bar counts it and says that it is not in sight. */
+  const inOrder = (of: OrderRow[]) => { const on = new Set(of.map((r) => r.ref)); return shown(rows, columns, { ...list.state, filters: {} }).rows.filter((r) => on.has(r.ref)); };
+  const onGive = useOneTask(ORDERS);
+  const over = (of: OrderRow[], clear: () => void) => {
+    const these = inOrder(of);
+    return (
+      <Ticks
+        sums={[{ label: "Quantity", parts: these }]}
+        onExcel={() => excel.write(these.length, ORDERS, () => ordersExcel(revision, months, tab.id, these.map((r) => r.n), TICKS.only(format.count(these.length, ORDERS), "MO Readiness")))}
+        busy={excel.busy}
+        onTask={these[0] && onGive && (() => onGive(these[0]!.ref, these.map((r) => [r.ref, r.product, r.qty !== null && `${quantity(r.qty)} ${r.uom}`, r.start && `start ${format.date(r.start)}`, STATE[r.status].label].filter(Boolean).join(", ")), clear))}
+      >
+        {these.length === 2 && <Link className="hd-btn" to={to.compare("order", these[0]!.ref, these[1]!.ref, months)}>{COMPARE_WORDS.two}</Link>}
+        {may(user, "reasons") && <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button>}
+      </Ticks>
+    );
+  };
   const reread = () => {
     setWritten((n) => n + 1);
     answer.again();
@@ -191,6 +220,15 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     setAsking(null);
     reread();
   };
+  const instead = outside(months, plan, active, answer, view.set);
+  const nothing = chosen ? (
+    <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
+  ) : (
+    <Empty title={tab.none} />
+  );
+  const note = [tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ");
+  // Before the server has looked for a component nobody can say that nothing is found.
+  const answered = { ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) };
   return (
     <>
       <DataPage
@@ -212,6 +250,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                   onChange={(v) => view.set({ view: v === "all" ? null : v, open: null, part: null })}
                   tabs={VIEWS.map((v) => ({ value: v.id, label: v.label, count: known ? found.filter((r) => v.id === "all" || r.status === v.id).length : null }))}
                 />
+                {small && shapes}
                 {small && waits}
                 {phone && kept.button}
               </>
@@ -229,19 +268,25 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           />
         }
         table={
-          <List
+          timeline ? (
+            <DateFrame
+              answer={answered} failed="The orders could not be read" instead={instead} empty={rows.length ? null : nothing} mayPublish={user.mayPublish}
+              toolbar={phone ? undefined : <><Bar clear={clear}>{shapes}{filters}</Bar>{kept.button}</>} excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
+            >
+              {data && <OrdersTimeline key={tab.id} {...{ revision, cutoff, onStop }} months={data.months} near={{ said: view.get("near"), say: (near) => view.set({ near }) }} rows={drawn} openKey={view.open} onOpen={view.show} />}
+            </DateFrame>
+          ) : <List
             key={tab.id}
             list={list}
             excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
-            // Before the server has looked for a component nobody can say that nothing is found.
-            answer={{ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }}
+            answer={answered}
             failed="The orders could not be read"
-            instead={outside(months, plan, active, answer, view.set)}
+            instead={instead}
             mayPublish={user.mayPublish}
             label={`MO Readiness: ${tab.label}`}
             // One column has no order to choose and nothing to hide.
             plain={phone}
-            toolbar={phone ? undefined : <><Bar clear={clear}>{filters}</Bar>{kept.button}</>}
+            toolbar={phone ? undefined : <><Bar clear={clear}>{shapes}{filters}</Bar>{kept.button}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => r.ref}
@@ -251,15 +296,9 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
-            bulk={may(user, "reasons") && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button> : undefined}
-            empty={
-              chosen ? (
-                <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
-              ) : (
-                <Empty title={tab.none} />
-              )
-            }
-            note={[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}
+            bulk={phone ? undefined : over}
+            empty={nothing}
+            note={note}
           />
         }
         panel={withSteps(

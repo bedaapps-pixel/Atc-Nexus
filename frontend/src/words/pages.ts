@@ -9,14 +9,17 @@ import { CLEAR, EXCLUDED, FULL, HANGS, TABS } from "../words";
 import { ACTIVITY } from "./activity";
 import { AI_SETTINGS, LENGTH, MINE, SHARE, TALKS } from "./ai";
 import { AI } from "./ask";
+import { COMPARE_WORDS } from "./compare";
 import { COLUMNS, COPY, STILL, STILL_MEANS, UNASSIGNED, VIEWS as BUYING } from "./buying";
 import { KIND, MINE as BOARD, SHARE as SHOW, SLICE, SLICER, THEIRS } from "./dashboard";
+import { MAP as SQUARES, SHAPES, TIMELINE } from "./dates";
 import { DECIDED, FILES, PAIRS, PANEL as PAIR, TAKEN, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
 import { GUIDE } from "./guide";
 import { HANDS } from "./hands";
 import { KEPT } from "./kept";
 import { HABITS, LIKELY } from "./likely";
+import { MAP } from "./map";
 import { IDLE, PRESS } from "./materials";
 import { ACCOUNT, EXPORT, PAGE } from "./menu";
 import { MORNING } from "./morning";
@@ -25,20 +28,23 @@ import { ODD } from "./odd";
 import { ALONE, ASK_WHY, UNCONFIRMED_SHORT, VIEWS as ORDERS, WAITS_FOR_DATE, WHAT_TO_DO } from "./orders";
 import { CRITICAL, FLOW, GROUPS_OF, OVERDUE, WAYS, WEEKS, WHAT_IF } from "./overview";
 import { SIDE } from "./panel";
-import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "./periods";
+import { BY, CARRIED, NEAR, NO_DATE, NO_DATE_MEANS } from "./periods";
 import { DELIVERY, MONTH, SUM, TURN, VIEWS as PLAN } from "./plan";
+import { MOVE, STRIP, VIEW as PLANS } from "./plans";
 import { REPLY } from "./reply";
 import { REPORTS } from "./reports";
 import { RESCUE } from "./rescue";
 import { CHOOSE, MACROS, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
 import { RUN } from "./run";
+import { PAGES as TURNING, SCREEN } from "./screen";
 import { BACK, LIST } from "./settings";
 import { SHORTAGE } from "./shortages";
 import { SIZE } from "./size";
 import { STORY } from "./story";
 import { FORM, PANEL as TASK, TASK_VIEWS, TASKS } from "./tasks";
 import { ACCOUNTS, CLOSE, ME, PASSWORD, TABLE } from "./team";
+import { TICKS } from "./ticks";
 import { TOUR } from "./tour";
 import { VOICE, VOICE_SETTINGS } from "./voice";
 
@@ -57,6 +63,17 @@ export interface About {
   parts: Part[];
 }
 const part = (name: string, means: string, right?: Right): Part => ({ name, means, ...(right && { right }) });
+/** Says of two of a kind what the page is; what stands on it is the same for each. */
+const beside = (kind: keyof typeof COMPARE_WORDS.kinds, has: string): About => ({
+  name: `${COMPARE_WORDS.title}: ${COMPARE_WORDS.kinds[kind]}`,
+  is: `Two ${COMPARE_WORDS.kinds[kind].toLowerCase()} on one page: each fact in the middle with its figure on either side, and under them ${has}. It is opened with “${COMPARE_WORDS.see}” in the panel of one of them.`,
+  parts: [
+    part(COMPARE_WORDS.first[kind], "The one on the left. Another can be chosen here."),
+    part(COMPARE_WORDS.second[kind], "The one on the right. Beneath the choices stand some that are worth a look beside the first, with the reason."),
+    part(COMPARE_WORDS.swap, "The left one goes to the right, and the right one to the left."),
+    part(COMPARE_WORDS.better, "Stands at the figure that is the better one of the two, where one can say so."),
+  ],
+});
 const named = ({ label, means }: { label: string; means: string }) => part(label, means);
 
 export const PAGES: Record<Route, About> = {
@@ -79,7 +96,18 @@ export const PAGES: Record<Route, About> = {
       part(BOARD.undo, `On ${WAYS.mine}: takes the last change back, also one that ${AI.name} made. Several can be taken back, one after the other, until the page is left.`),
       part(`More, at a card`, `On ${WAYS.mine}: draws it another way (${[KIND.bars, KIND.lying, KIND.line, KIND.ring, KIND.table].join(", ").toLowerCase()}, as far as its figures allow), moves it, or takes it off.`),
       part(SLICE.label, `On ${WAYS.mine}: choices over all cards at once (${Object.values(SLICER).map((x) => x.label).join(", ")}). “${SLICE.add}” puts one there while the cards are arranged. ${SLICE.missedMeans} The card then says so beside its title.`),
+      part(SCREEN.button, "Shows these figures in large letters, page after page, for a television or a meeting. It is not there on a phone, for months of your own, or while your own dashboard is open."),
       part(`${SHOW.press} the dashboard`, `On ${WAYS.mine}: who else may look at it. ${SHOW.means} They find it under “${THEIRS.whose}”, and “${THEIRS.copy}” gives them one like it that they can change.`),
+    ],
+  },
+  "/screen": {
+    name: SCREEN.title,
+    is: `The figures of the first page in large letters, with nothing around them, for a television or a meeting. Its pages turn by themselves, and the figures follow each plan that is published. It is opened with a button on ${PAGE.overview}, and Esc leads back. ${AI.name} cannot be asked on it.`,
+    parts: [
+      ...Object.values(TURNING).map((p) => part(p.label, `${p.means}.`)),
+      part(SCREEN.pause, "Holds the page that stands there; the space bar does the same. The buttons come when the mouse moves. The arrow keys turn the page."),
+      part(SCREEN.setUp, "Which pages turn, how many seconds each stands, and light or dark. It stays like that on this computer."),
+      part(SCREEN.whole, "Takes the frame of the browser away too."),
     ],
   },
   "/materials": {
@@ -91,12 +119,14 @@ export const PAGES: Record<Route, About> = {
       part("A figure of a month", `The balance at the end of that month. Red is below zero: that much is missing. ${PRESS}`),
       part(HANGS.short, `${HANGS.means}.`),
       ...Object.values(BY).map((b) => part(b.label, `Shows the balance at the end of each ${b.one}. The views and the actions still go by the end of each month.`)),
+      part(SHAPES.map, `Under “Show as”: the same materials as a drawing, each a row and each period a column. ${SQUARES.means} It opens by week.`),
       part(CARRIED, "Stands there when the months begin later than the files: the balance at the end of the month before them."),
       part(NO_DATE, NO_DATE_MEANS),
       part("The panel of a material", "What has to be done about it; its months with demand, incoming and balance, and a chart of them; its deliveries, also those that do not count, with the reason; and the orders that need it, in their turn."),
       part(EXCLUDED.exclude, "Leads to the form that leaves the material out, for everybody. It is then on no page, report, Excel file or search, and holds no order.", "leave_out"),
     ],
   },
+  "/materials/compare": beside("material", "the orders that need both"),
   "/plan": {
     name: PAGE.plan,
     is: "One material looked into, month by month, down to each order and each delivery. It always begins with the month of the files. For all materials at once it has the same columns in a list.",
@@ -122,6 +152,8 @@ export const PAGES: Record<Route, About> = {
       part("Can start", "The day on which all its material can be used. No day stands there while something is not ordered or has no date: the reason stands there in its place."),
       part(WHAT_TO_DO, "In the panel: each line is one thing that holds the order, with how much, until when, and who has to answer. The first line comes first."),
       part("Its materials", "In the panel, first only the materials that hold the order, and all of them at a press: how much it needs of each, and what of it comes from stock, from late deliveries, from deliveries with a day, and what is missing."),
+      part(SHAPES.timeline, `Under “Show as”: the same orders as strips over the dates, each with its ${TIMELINE.start} and the day that each delivery comes. ${TIMELINE.means} What has no day stands at the far edge, with what has to be done.`),
+      part(MAP.see, "In the panel: opens the drawing of the order, with what holds it lit."),
       part("Made for it, and It is a part of", "In the panel: the orders that make parts for this one, and the order that this one makes a part for. An order waits for its parts too."),
       part(RESCUE.open, `In the panel of an order that waits: how it can still start on its day, step by step: which material another order can hand over because it waits for something else in any case, whom to call, what to buy, and by when. ${RESCUE.note} The steps can be given to people as tasks.`),
       part(HANDS.title, `In the panel, under ${HANDS.open}: who could start if this order let go of its stock, and which orders have what it lacks. ${HANDS.advice}`),
@@ -129,6 +161,17 @@ export const PAGES: Record<Route, About> = {
       part(ASK_WHY.old, "The Start of this order is long past. Ask whether it is still needed, and close it in Odoo if it is not. Until then it keeps its share of the material. A press opens the form in which the reason is written down, for everybody to see.", "reasons"),
     ],
   },
+  "/orders/map": {
+    name: MAP.title,
+    is: "One order as a drawing, from left to right: who gives each material, the materials, the parts that are made for it, and the order. What holds it is lit, so one sees where it is stuck. It is opened from the panel of an order.",
+    parts: [
+      part("A line", "It moves where the material comes in time, and stands still and lit where it is stuck."),
+      part("A piece of the drawing", "Press it to see beside it what has to be done about it, and the way to the material or to the message for the supplier."),
+      part("… more are in stock", `Materials that are there stand together in one piece. Press it to see each of them; “${MAP.fold}” puts them back.`),
+      part("Show as a table", "The same as a table, for whoever would rather read it."),
+    ],
+  },
+  "/orders/compare": beside("order", "what holds each of them, and the materials that both ask for"),
   "/shortages": {
     name: PAGE.shortages,
     is: "What is missing of each material over the period that is chosen, for the planning meeting: only materials of which something is missing, late or to be checked. A row is one material. It says how much is short, by when, how many orders it affects and what to do.",
@@ -136,6 +179,8 @@ export const PAGES: Record<Route, About> = {
       part("Shortage", SHORTAGE),
       part("What to do, how much", "What has to be done so that no order waits for the material, and the quantity."),
       part("Affected orders", "How many orders miss this material or get it too late."),
+      part(PLANS.plans, `The second view: the shortages of the last ten plans, each a bar, so that one sees whether it gets better. The part above the line is what is short; what was solved hangs below it. The slider under the bars, or “${STRIP.play}”, goes from plan to plan, and the list below is that of the chosen one.`),
+      ...[MOVE.new, MOVE.worse, MOVE.same, MOVE.better, MOVE.solved].map((m) => part(`${m.label}, on ${PLANS.plans}`, `${m.means}.`)),
       part("Product group and SEC item", "These filters choose rows by the orders that ask for the material. The quantities stay those of the whole plant."),
     ],
   },
@@ -155,6 +200,7 @@ export const PAGES: Record<Route, About> = {
       part(STILL, `${STILL_MEANS}. Ask whether the delivery comes at all.`),
     ],
   },
+  "/procurement/compare": beside("supplier", "what the answer of each would free, and what to ask them"),
   "/procurement/reply": {
     name: `${PAGE.procurement}: ${REPLY.part}`,
     right: "assistant",
@@ -330,6 +376,8 @@ export const EVERYWHERE: About = {
     part("The head of a column", "Press it to sort by the column. Its menu filters it and hides it, in the lists that have one: not every list can be sorted or filtered at the head."),
     part("Columns", "Chooses which columns a list shows and in which order. The edge of a head makes its column wider or narrower. It is kept at your account."),
     part(KEPT.views, `${KEPT.means} ${KEPT.openWith}: the page then opens with that view.`),
+    part("Ticks before the rows", `On a computer, in ${PAGE.orders}, ${PAGE.shortages}, ${PAGE.materials} and ${PAGE.procurement}: tick some rows, and over the list stands what they add up to, each unit by itself. “${TICKS.excel}” writes only these into an Excel file, and “${TICKS.task}” gives one task about all of them. Two ticked orders can be compared.`),
+    part(NEAR.in, `On a chart with dates: turn the wheel of the mouse over a month, or press this button, and the month opens into half months, weeks and days, each worked out anew. “${NEAR.out}” leads back, and “${NEAR.before}” and “${NEAR.after}” go to the time beside it.`),
     part(EXPORT, "Under a list, beside the number of its rows. Writes the rows of the page, with the filters and the months, into an Excel file. On the first page it writes the open orders.", "export"),
     part(FULL.label(false), `${FULL.says(false)}. ${FULL.label(true)} brings the rest of the page back.`),
     part("The panel at the side", `What a press on a name opens beside the list. Its edge can be pulled, to make it wider or narrower. “${SIDE.previous}” and “${SIDE.next}” go through the list without closing it.`),

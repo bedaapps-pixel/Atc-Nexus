@@ -356,7 +356,7 @@ class Look:
         if first.how == "count" and found.query.where:
             out["of"] = every
         if in_plans and not self.start and not self.picked:
-            plans, _ = plans_ready(self.desk.site, self.months)
+            plans = plans_ready(self.desk.site.active, self.months)
             out["trend"] = [{"cutoff": p["cutoff"], "value": sum(p["ready"].values())} for p in plans]
         return {"figure": out}
 

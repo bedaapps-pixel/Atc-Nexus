@@ -25,13 +25,13 @@ from .web import Stop, whole
 _MONTH = re.compile(r"(\d{4})-(\d\d)")
 
 
-def view_of(asked: Mapping[str, Any], cutoff: date) -> View | None:
+def view_of(asked: Mapping[str, Any], cutoff: date, *, days: bool = False) -> View | None:
     """What a page or an Excel file asks for with `from` (2027-01), `months` and `by`. None: by month from the month of
-    the files on, as a plan is stored."""
+    the files on, as a plan is stored. `days`: by day too, which a list of all materials is not."""
     months = whole(asked.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
     by, start = asked.get("by") or By.MONTH, asked.get("from")
-    if by not in list(By):
-        raise Stop(400, "bad_request", "“by” is month, half or week.")
+    if by not in list(By) or (by == By.DAY and not days):
+        raise Stop(400, "bad_request", f"“by” is month, half{', week or day' if days else ' or week'}.")
     first = month_of(cutoff)
     if start:
         found = _MONTH.fullmatch(start) if isinstance(start, str) else None

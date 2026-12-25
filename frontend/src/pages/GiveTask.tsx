@@ -74,6 +74,8 @@ export interface GiveProps {
   about?: AboutKey & { label: string };
   /** What stands in the first box to begin with. */
   title?: string;
+  /** What is said more about it to begin with: it is seen at once then. */
+  words?: string;
   /** Filled in by Ask AI: only the press is left to the person. `who`: the number of an account. */
   filled?: TaskForm & { who: number };
   onGiven: (task: TaskDetail) => void;
@@ -81,11 +83,11 @@ export interface GiveProps {
   onStop: (e: ApiError) => void;
 }
 /** Giving a task (T122): what, who, and by when if somebody likes. More words wait behind a fold. */
-export function GiveTask({ about, title: named = "", filled, onGiven, onClose, onStop }: GiveProps) {
+export function GiveTask({ about, title: named = "", words: more = "", filled, onGiven, onClose, onStop }: GiveProps) {
   const toast = useToast();
   const press = usePress();
   const { busy, fault, act } = useAct(onStop);
-  const [form, setForm] = useState<TaskForm>({ title: filled?.title ?? named, words: filled?.words ?? "", due: filled?.due ?? null });
+  const [form, setForm] = useState<TaskForm>({ title: filled?.title ?? named, words: filled?.words ?? more, due: filled?.due ?? null });
   const [first] = useState(form);
   const [who, setWho] = useState(filled ? String(filled.who) : "");
   const [told, setTold] = useState(false);
@@ -112,7 +114,7 @@ export function GiveTask({ about, title: named = "", filled, onGiven, onClose, o
       <Field label={FORM.due} optional><DateInput label={FORM.due} value={form.due} onChange={(due) => setForm({ ...form, due })} /></Field>
       <Fold title={FORM.words} open={!!first.words}>
         <Field label={FORM.words} hideLabel>
-          <Textarea rows={3} value={form.words} maxLength={LETTERS.words} onChange={(e) => setForm({ ...form, words: e.target.value })} />
+          <Textarea rows={first.words ? 6 : 3} value={form.words} maxLength={LETTERS.words} onChange={(e) => setForm({ ...form, words: e.target.value })} />
         </Field>
       </Fold>
       <p className="hd-note">{FORM.means}</p>

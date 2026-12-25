@@ -386,7 +386,7 @@ def _of_materials(
             excluded=left_out,
         )
         until = next_month(series[-1].first)
-        blind = m.unread and not any(Decimal(x["demand"]) for x in m.months)
+        blind = _blind(m)
         if blind:
             unknown = [replace(x, demand=None, closing=None, gap=None) for x in series]
             advice = replace(advice, months=unknown, lowest=None)
@@ -623,6 +623,37 @@ def not_requested(batch_id: int, text: str) -> list[dict[str, Any]]:
 ASKED = Q(qty__gt=0) | Q(off__gt=0)  # a line of which all was taken off stays in sight, with 0
 
 
+def _blind(m: Material) -> bool:
+    """`Line.blind`, of the row that is stored: whatever months are looked at."""
+    return bool(m.unread) and not any(Decimal(x["demand"]) for x in m.months)
+
+
+def _need(x: Need, order: Order, m: Material) -> model.Need:
+    """The row that is kept, as the calculation reads it."""
+    return model.Need(order, model.Component(x.n, m.code, m.name, "", m.uom, x.qty), x.from_stock)
+
+
+def material_near(batch: Batch, n: int, view: View) -> list[dict[str, Any]] | None:
+    """The periods of `material_detail` alone, in any cut. A chart asks for them step by step, so the lists of all
+    materials are not worked out for each range."""
+    m = Material.shown.filter(batch=batch, n=n).first()
+    if m is None:
+        return None
+    until = next_month(months_from(view.first, view.count)[-1])
+    rows = {x.n: x for x in Need.objects.filter(ASKED, batch=batch, material_n=n).order_by("place")}
+    starts = Order.objects.filter(batch=batch, n__in={x.order_n for x in rows.values()}, start__lt=until)
+    orders = {o.n: o for o in starts.only("ref", "start", "sec", "product")}
+    needed = {x.n: _need(x, orders[x.order_n], m) for x in rows.values() if x.order_n in orders}
+    receipts = {r.n: r for r in Receipt.objects.filter(batch=batch, material_n=n)}
+    for t in Take.objects.filter(batch=batch, material_n=n).order_by("n"):
+        if need := needed.get(t.need_n):
+            r = receipts[t.receipt_n]
+            (need.overdue if r.overdue else need.dated).append((r, t.qty))
+    series, used = periods.of_one(m, batch.cutoff, view, list(needed.values()), receipts.values())
+    blind = _blind(m)
+    return _in_periods(not m.fault and not blind, _unknown(series) if blind else series, used)
+
+
 def material_detail(batch: Batch, n: int, months: int, today: date, view: View | None = None) -> dict[str, Any] | None:
     """`view`: other periods than the `months` from that of the files on."""
     line = next((x for x in (lines_of(batch, view) if view else lines(batch.pk, months)) if x.n == n), None)
@@ -647,13 +678,7 @@ def material_detail(batch: Batch, n: int, months: int, today: date, view: View |
     serves: dict[int, list[tuple[Order, Decimal]]] = defaultdict(list)
     later: dict[int, Decimal] = defaultdict(Decimal)
     earlier: dict[int, Decimal] = defaultdict(Decimal)
-    # The rows that are kept, as the calculation reads them.
-    needed = {
-        x.n: model.Need(
-            orders[x.order_n], model.Component(x.n, line.code, line.name, "", line.uom, x.qty), x.from_stock
-        )
-        for x in inside.values()
-    }
+    needed = {x.n: _need(x, orders[x.order_n], m) for x in inside.values()}
     for t in Take.objects.filter(batch=batch, material_n=n).order_by("n"):
         if x := inside.get(t.need_n):
             need, r = needed[x.n], by_n[t.receipt_n]
@@ -667,7 +692,7 @@ def material_detail(batch: Batch, n: int, months: int, today: date, view: View |
     in_months = _months(line)
     if view:
         series, used = periods.of_one(m, batch.cutoff, view, list(needed.values()), receipts)
-        in_months = _in_periods(line, _unknown(series) if line.blind else series, used)
+        in_months = _in_periods(line.from_stock is not None, _unknown(series) if line.blind else series, used)
     for r in Receipt.shown.filter(batch=batch, code=line.code).exclude(uom=line.uom):
         # Of this code in another unit: it does not count here, and is shown, or somebody buys what is ordered already.
         r.counted, r.why_not = False, r.why_not or "unit"
@@ -738,8 +763,8 @@ def _months(line: Line) -> list[dict[str, Any]]:
     return out
 
 
-def _in_periods(line: Line, series: Iterable[Month], used: Iterable[Decimal]) -> list[dict[str, Any]]:
-    given = line.from_stock is not None
+def _in_periods(given: bool, series: Iterable[Month], used: Iterable[Decimal]) -> list[dict[str, Any]]:
+    """`given`: something was given out for the material, so what its orders have is known."""
     return [
         _month(m, m.before, q if given else None) | {"last": m.last, "missed": _missed(m)}
         for m, q in zip(series, used, strict=True)

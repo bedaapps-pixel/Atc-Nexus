@@ -300,7 +300,7 @@ export function useKept({ page, names = PAGES[page]!, view, table, columns = NO_
   };
   const popover = (says: string, quiet: boolean) => (
     <span className="nx-kept">
-      <Popover label={KEPT.views} align="end" trigger={<Button variant={quiet ? "quiet" : undefined} icon={quiet ? <Bookmark /> : undefined} title={quiet ? on?.name : undefined} aria-label={quiet ? KEPT.button(on?.name ?? "") : undefined}><span className="nx-one">{says}</span></Button>}>
+      <Popover label={KEPT.views} align="end" trigger={<Button variant={quiet ? "quiet" : undefined} icon={quiet ? <Bookmark /> : undefined} title={quiet ? on?.name ?? KEPT.views : undefined} data-on={on ? "" : undefined} aria-label={quiet ? KEPT.button(on?.name ?? "") : undefined}><span className="nx-one">{says}</span></Button>}>
         {(close) => <Inside {...inside} onClose={close} />}
       </Popover>
     </span>

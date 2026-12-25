@@ -44,7 +44,8 @@ export const CHART = {
   late: "Late, no date",
   balance: "Balance",
   short: (period: string) => `Below zero at the end of ${period}`,
-  enough: (one: string) => `No ${one} ends below zero`,
+  enough: (one: string, within?: string) => `No ${one}${within ? ` of ${within}` : ""} ends below zero`,
+  unread: "This part of the plan could not be read.",
   hangs: "Part of the balance is there only if a late delivery without a confirmed date still comes.",
   press: (one: string) => `Press a ${one} to see what makes its balance.`,
 };

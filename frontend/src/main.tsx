@@ -5,6 +5,8 @@ import "./ask.css";
 import "./mark.css";
 import "./menu.css";
 import "./strip.css";
+import "./plans.css";
+import "./screen.css";
 import "./size.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

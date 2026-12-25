@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { cut, inside, PHONE, readable, test } from "./made";
 
-const PAGES = ["/overview", "/overview?view=weeks", "/overview?view=mine&made=board", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/procurement?view=material", "/procurement?view=likely", "/orders?view=all&open=P/MO/26013&part=rescue", "/procurement/reply?supplier=Norrvik+Steel", "/reports", "/reports/requirements", "/tasks", "/data", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/assistant", "/account", "/guide"];
+const PAGES = ["/overview", "/overview?view=weeks", "/overview?view=mine&made=board", "/materials", "/plan", "/orders", "/orders/map", "/orders/compare", "/materials/compare", "/procurement/compare", "/shortages", "/shortages?view=plans", "/procurement", "/procurement?view=material", "/procurement?view=likely", "/orders?view=all&open=P/MO/26013&part=rescue", "/procurement/reply?supplier=Norrvik+Steel", "/reports", "/reports/requirements", "/tasks", "/data", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/assistant", "/account", "/guide"];
 
 test("letters and rows on paper are as they always were, whatever size and spacing somebody has", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("hadi.size", JSON.parse(localStorage.getItem("try") ?? "null")));

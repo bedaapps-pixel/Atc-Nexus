@@ -79,12 +79,30 @@ def test_steps_follow_each_other_as_presses_on_the_page_do(two):
     assert there[3]["sort"] == {"id": "ready", "desc": True} and {x["page"] for x in there} == {"/orders"}
 
 
+def test_the_rows_over_dates_and_the_earlier_plans(two):
+    """The views of the third batch: a drawing keeps the order of its list, and the list again leaves nothing behind."""
+    d = desk()
+    knows(d)
+    there = runs(d, step("open", "orders"), step("sort", "start", "up"), step("filter", "show_as", "timeline"),
+                 step("filter", "show_as", "list"))  # fmt: skip
+    assert [x["at"] for x in there] == [{"view": "all"}, {"view": "all"}, {"view": "all", "show": "timeline"},
+                                        {"view": "all"}]  # fmt: skip
+    assert there[2]["label"] == "Show as: Timeline" and there[2]["control"] == "Show as"
+    assert runs(desk(), step("open", "materials"), step("filter", "show_as", "map"))[1]["at"]["show"] == "map"
+    plans = runs(desk(), step("open", "shortages"), step("filter", "sec", "none"), step("filter", "view", "plans"),
+                 step("months", "", "3"))  # fmt: skip
+    assert plans[2]["label"] == "View: Earlier plans"
+    assert plans[3]["at"] == {"view": "plans", "months": "3"} and plans[1]["at"].keys() == {"sec"}
+
+
 def test_every_filter_of_every_page_stands_where_its_address_has_it(two):
     """What a kept view may hold of a page is what its address takes: a filter with another name would do nothing."""
     d = desk()
     for name, page in steps.PAGES.items():
         if name in KEPT:
-            assert {x.at or x.id for x in page.choices} <= {*KEPT[name]}, name
+            # “Earlier plans” is a page of its own at the same address, and nobody keeps a view of it.
+            own = {"view"} if name == "shortages" else set()
+            assert {x.at or x.id for x in page.choices} - own <= {*KEPT[name]}, name
         assert not page.choices or page.by_id, name
     assert {*KEPT} <= {*steps.PAGES}
     there = (Path(__file__).parents[2] / "frontend/src/addresses.ts").read_text()
@@ -191,8 +209,14 @@ def test_what_a_page_does_not_have_is_refused_with_what_it_has(two):
     assert "keeps its order" in no(d, step("open", "procurement"), step("sort", "days", "down"))
     assert "It sorts by: ref" in no(d, step("open", "orders"), step("sort", "supplier", "up"))
     assert "up, the smallest" in no(d, step("open", "orders"), step("sort", "ref", "sideways"))
-    assert "can only be searched" in no(
+    assert "has only: search. Open another view" in no(
         d, step("open", "materials"), step("filter", "view", "idle"), step("filter", "action", "buy")
+    )
+    assert "has only: search, category" in no(
+        d, step("open", "shortages"), step("filter", "view", "plans"), step("filter", "action", "purchase")
+    )
+    assert "Sort the list first" in no(
+        d, step("open", "orders"), step("filter", "show_as", "timeline"), step("sort", "start", "up")
     )
     assert "no month" in no(d, step("open", "orders"), step("filter", "start", "2026-13"))
     assert "is no page, no set" in no(d, step("open", "moon"))

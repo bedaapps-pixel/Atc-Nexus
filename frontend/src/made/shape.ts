@@ -2,19 +2,21 @@
 import type { Account, Accounts, Profile, Someone, WithPassword } from "../api/accounts";
 import type { Activity } from "../api/activity";
 import type { AiSettings, Asked, Colleague, Did, Mine, Opening, SharedAnswer, SharedRow, Talked, Talks } from "../api/ai";
+import type { Arrivals } from "../api/arrivals";
 import type { Board, OneWeek, Weeks } from "../api/board";
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
 import type { Look as Looked, Mine as MyBoard, Theirs } from "../api/dashboard";
 import type { Faults } from "../api/faults";
-import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
-import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
+import type { By, IdleMaterials, MaterialDetail, MaterialNear, MaterialPeriods, Materials, Shortages } from "../api/materials";
+import type { Cause, Check, Kind, OrderDetail, OrderMap, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Data } from "../api/data";
 import type { Likely } from "../api/likely";
 import type { Morning } from "../api/morning";
 import type { Notices } from "../api/notices";
 import type { Odd } from "../api/odd";
 import type { Overview } from "../api/overview";
+import type { MaterialPlans, Plans } from "../api/plans";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
 import type { Effect, Promises, Reply } from "../api/reply";
 import type { Packed, Reports } from "../api/reports";
@@ -34,6 +36,10 @@ export interface Answers {
   orders: Orders;
   /** The panel of each order. */
   order: OrderDetail[];
+  /** What each waits for, by its day. */
+  arrivals: Arrivals;
+  /** What the drawing of each order has beside its panel. */
+  map: Pick<OrderMap, "gives" | "ties">[];
   buying: Buying;
   /** By the key of the supplier. */
   supplier: Record<string, SupplierDetail>;
@@ -44,6 +50,12 @@ export interface Answers {
   board: Board;
   weeks: Weeks;
   week: OneWeek[];
+  /** The shortages of the plans that are kept, and one material in each. */
+  earlierPlans: Plans;
+  overPlans: MaterialPlans;
+  /** January by day, and three of its days. */
+  days: Weeks;
+  day: OneWeek[];
   rules: Rules;
   reports: Reports;
   /** By its id. */
@@ -119,7 +131,9 @@ export interface MaterialAnswers {
   idle: IdleMaterials;
   shortages: Shortages;
   /** Three months by week, and from January on by half month and by month, with the panels of some of them. */
-  cut: Record<By, { list: MaterialPeriods; detail: MaterialDetail[] }>;
+  cut: Record<Exclude<By, "day">, { list: MaterialPeriods; detail: MaterialDetail[] }>;
+  /** The way of a chart into a month, by the name of each step in an address: `2027-02.1.day`. */
+  near: Record<string, MaterialNear>;
 }
 /** Tasks of which the days are set: one handed over and written on, one about each kind of thing, one about nothing and completed. */
 export interface TaskAnswers {

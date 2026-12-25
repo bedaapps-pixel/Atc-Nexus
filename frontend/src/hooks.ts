@@ -1,5 +1,6 @@
 import { emptyState, useStored, type Column, type TableState } from "hadi-ui";
 import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
@@ -7,6 +8,18 @@ import type { KeptState } from "./api/views";
 import { tableOf } from "./kept";
 import { fitting, tidy } from "./several";
 
+/** The bar over ticked rows goes away with the button that empties it, and the focus would be nowhere: it goes to the tick of the head, and the list stays where it is. */
+export function useAfterBar(box: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const list = box.current;
+    const press = (e: MouseEvent) => {
+      const bar = (e.target as Element).closest(".hd-bulk");
+      if (bar) setTimeout(() => { if (!bar.isConnected && document.activeElement === document.body) list?.querySelector<HTMLElement>("thead .hd-box")?.focus({ preventScroll: true }); });
+    };
+    list?.addEventListener("click", press);
+    return () => list?.removeEventListener("click", press);
+  });
+}
 /** Which writing of the plan the pages show (`Data.written`). When it is another one, all that they have read is read again. */
 export const Written = createContext(0);
 /** Whether whoever is signed in may take the Excel files (R053). Without it no page has the button. */
@@ -711,7 +724,10 @@ export function useStep<T>(name: string, begin: () => T): [T, (next: T) => void]
   const { key } = useLocation();
   const [now, setNow] = useState(() => ({ name, value: (left.get(key)?.[name] as T | undefined) ?? begin() }));
   if (now.name !== name) setNow({ name, value: begin() });
-  return [now.value, (value) => { setNow({ name, value }); left.set(key, Object.assign(left.get(key) ?? {}, { [name]: value })); }];
+  // An opened panel is a new step on the same page: what stands there is of that step too.
+  const { value } = now;
+  useEffect(() => write(left, key, Object.assign(left.get(key) ?? {}, { [name]: value })), [key, name, value]);
+  return [value, (next) => setNow({ name, value: next })];
 }
 /** What was opened in a panel, by its name there: Back finds it open. */
 export const useOpened = (name: string): [boolean, (open: boolean) => void] => useStep(name, () => false);
@@ -772,4 +788,32 @@ export function typeIn(box: HTMLTextAreaElement | null, words: string) {
 export function useFew<T>(rows: T[], most: number): { some: T[]; left: number; more: () => void } {
   const [every, setEvery] = useState(false);
   return { some: every ? rows : rows.slice(0, most), left: every ? 0 : Math.max(0, rows.length - most), more: () => setEvery(true) };
+}
+
+/** Whether it is being printed: what is drawn for paper alone is there before the sheet is laid out. */
+export function usePaper(): boolean {
+  const [paper, setPaper] = useState(false);
+  useEffect(() => {
+    const [on, off] = [() => flushSync(() => setPaper(true)), () => setPaper(false)];
+    addEventListener("beforeprint", on);
+    addEventListener("afterprint", off);
+    return () => {
+      removeEventListener("beforeprint", on);
+      removeEventListener("afterprint", off);
+    };
+  }, []);
+  return paper;
+}
+
+/** Set by a press that draws the page anew with the choice in it. */
+let chosen = false;
+/** For a choice between two views of a page: the bar that it stands in is drawn anew with the other one, and the focus stays on what was pressed. */
+export function useStaysPressed(value: string) {
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!chosen) return;
+    chosen = false;
+    box.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, [value]);
+  return { box, pressed: () => void (chosen = true) };
 }

@@ -250,7 +250,7 @@ test("shows what runs short, why, and what to do", async () => {
   await quiet(page);
   await picture(page, "5-materials");
   // Two columns that stay, what there is, and three whole months (T072).
-  const third = (await page.getByRole("columnheader").nth(4 + 3 * 3 - 1).boundingBox())!;
+  const third = (await page.locator("th[scope=col]:not(.hd-lead)").nth(4 + 3 * 3 - 1).boundingBox())!;
   expect(third.x + third.width).toBeLessThan(1441);
   await readable(page, "materials");
   await page.getByRole("table").getByText(/^[A-Z]+-/).first().click();
@@ -291,7 +291,7 @@ test("gives the same rows to Excel", async () => {
   const file = await saved;
   expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
   const inFile = execFileSync("python3", ["-c", "import sys, openpyxl; print('\\n'.join(r[0].value for r in openpyxl.load_workbook(open(sys.argv[1], 'rb'))['Data'].iter_rows(min_row=2)))", (await file.path())!], { encoding: "utf8" });
-  const onScreen = await page.getByRole("table", { name: "Material Explorer: Runs short" }).locator("tbody tr > :first-child").allInnerTexts();
+  const onScreen = await page.getByRole("table", { name: "Material Explorer: Runs short" }).locator("tbody tr > th").allInnerTexts();
   expect(inFile.trim().split("\n")).toEqual(onScreen.map((t) => t.trim()).filter(Boolean));
   expect(onScreen.length).toBeGreaterThan(3);
 });

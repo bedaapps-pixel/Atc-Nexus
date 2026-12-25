@@ -77,8 +77,54 @@
      "means": "On My dashboard: choices over all cards at once (Supplier, Product group, State, Month of Start). “Add a slicer” puts one there while the cards are arranged. What stands here knows nothing of this slicer, so it shows all of it. The card then says so beside its title."
     },
     {
+     "name": "Large screen",
+     "means": "Shows these figures in large letters, page after page, for a television or a meeting. It is not there on a phone, for months of your own, or while your own dashboard is open."
+    },
+    {
      "name": "Share the dashboard",
      "means": "On My dashboard: who else may look at it. They only look: nobody but you changes it. Each sees the figures with the rights that they have. They find it under “Whose dashboard”, and “Copy it to mine” gives them one like it that they can change."
+    }
+   ]
+  },
+  "/screen": {
+   "name": "Large screen",
+   "is": "The figures of the first page in large letters, with nothing around them, for a television or a meeting. Its pages turn by themselves, and the figures follow each plan that is published. It is opened with a button on Overview, and Esc leads back. Ask AI cannot be asked on it.",
+   "parts": [
+    {
+     "name": "Where we stand",
+     "means": "Ready orders, what is short, what is late."
+    },
+    {
+     "name": "Week by week",
+     "means": "What is due and what can start."
+    },
+    {
+     "name": "Critical materials",
+     "means": "What holds the most orders."
+    },
+    {
+     "name": "Overdue suppliers",
+     "means": "Names of suppliers, with their late lines."
+    },
+    {
+     "name": "Product groups",
+     "means": "Where the orders of each stand."
+    },
+    {
+     "name": "Shortages over the plans",
+     "means": "Whether it gets better."
+    },
+    {
+     "name": "Pause",
+     "means": "Holds the page that stands there; the space bar does the same. The buttons come when the mouse moves. The arrow keys turn the page."
+    },
+    {
+     "name": "Set up",
+     "means": "Which pages turn, how many seconds each stands, and light or dark. It stays like that on this computer."
+    },
+    {
+     "name": "Fill the screen",
+     "means": "Takes the frame of the browser away too."
     }
    ]
   },
@@ -127,6 +173,14 @@
      "means": "Shows the balance at the end of each week. The views and the actions still go by the end of each month."
     },
     {
+     "name": "By day",
+     "means": "Shows the balance at the end of each day. The views and the actions still go by the end of each month."
+    },
+    {
+     "name": "Map",
+     "means": "Under “Show as”: the same materials as a drawing, each a row and each period a column. Red: it runs short, and its balance is below zero at the end of the period. On top stands how many of these materials are short then. Press a square to see what makes it. It opens by week."
+    },
+    {
      "name": "Carried in",
      "means": "Stands there when the months begin later than the files: the balance at the end of the month before them."
     },
@@ -142,6 +196,28 @@
      "name": "Exclude this material",
      "means": "Leads to the form that leaves the material out, for everybody. It is then on no page, report, Excel file or search, and holds no order.",
      "right": "leave_out"
+    }
+   ]
+  },
+  "/materials/compare": {
+   "name": "Side by side: Materials",
+   "is": "Two materials on one page: each fact in the middle with its figure on either side, and under them the orders that need both. It is opened with “Compare it with another” in the panel of one of them.",
+   "parts": [
+    {
+     "name": "First material",
+     "means": "The one on the left. Another can be chosen here."
+    },
+    {
+     "name": "Second material",
+     "means": "The one on the right. Beneath the choices stand some that are worth a look beside the first, with the reason."
+    },
+    {
+     "name": "Change sides",
+     "means": "The left one goes to the right, and the right one to the left."
+    },
+    {
+     "name": "Better",
+     "means": "Stands at the figure that is the better one of the two, where one can say so."
     }
    ]
   },
@@ -240,6 +316,14 @@
      "means": "In the panel, first only the materials that hold the order, and all of them at a press: how much it needs of each, and what of it comes from stock, from late deliveries, from deliveries with a day, and what is missing."
     },
     {
+     "name": "Timeline",
+     "means": "Under “Show as”: the same orders as strips over the dates, each with its Start and the day that each delivery comes. Each strip is an order. Point at it to see what it waits for, press it to open the order. What has no day stands at the far edge, with what has to be done."
+    },
+    {
+     "name": "See it as a map",
+     "means": "In the panel: opens the drawing of the order, with what holds it lit."
+    },
+    {
      "name": "Made for it, and It is a part of",
      "means": "In the panel: the orders that make parts for this one, and the order that this one makes a part for. An order waits for its parts too."
     },
@@ -263,6 +347,50 @@
     }
    ]
   },
+  "/orders/map": {
+   "name": "Order map",
+   "is": "One order as a drawing, from left to right: who gives each material, the materials, the parts that are made for it, and the order. What holds it is lit, so one sees where it is stuck. It is opened from the panel of an order.",
+   "parts": [
+    {
+     "name": "A line",
+     "means": "It moves where the material comes in time, and stands still and lit where it is stuck."
+    },
+    {
+     "name": "A piece of the drawing",
+     "means": "Press it to see beside it what has to be done about it, and the way to the material or to the message for the supplier."
+    },
+    {
+     "name": "… more are in stock",
+     "means": "Materials that are there stand together in one piece. Press it to see each of them; “Put those in stock together” puts them back."
+    },
+    {
+     "name": "Show as a table",
+     "means": "The same as a table, for whoever would rather read it."
+    }
+   ]
+  },
+  "/orders/compare": {
+   "name": "Side by side: Orders",
+   "is": "Two orders on one page: each fact in the middle with its figure on either side, and under them what holds each of them, and the materials that both ask for. It is opened with “Compare it with another” in the panel of one of them.",
+   "parts": [
+    {
+     "name": "First order",
+     "means": "The one on the left. Another can be chosen here."
+    },
+    {
+     "name": "Second order",
+     "means": "The one on the right. Beneath the choices stand some that are worth a look beside the first, with the reason."
+    },
+    {
+     "name": "Change sides",
+     "means": "The left one goes to the right, and the right one to the left."
+    },
+    {
+     "name": "Better",
+     "means": "Stands at the figure that is the better one of the two, where one can say so."
+    }
+   ]
+  },
   "/shortages": {
    "name": "Shortage Analysis",
    "is": "What is missing of each material over the period that is chosen, for the planning meeting: only materials of which something is missing, late or to be checked. A row is one material. It says how much is short, by when, how many orders it affects and what to do.",
@@ -278,6 +406,30 @@
     {
      "name": "Affected orders",
      "means": "How many orders miss this material or get it too late."
+    },
+    {
+     "name": "Earlier plans",
+     "means": "The second view: the shortages of the last ten plans, each a bar, so that one sees whether it gets better. The part above the line is what is short; what was solved hangs below it. The slider under the bars, or “Play”, goes from plan to plan, and the list below is that of the chosen one."
+    },
+    {
+     "name": "New, on Earlier plans",
+     "means": "Not short in the plan before."
+    },
+    {
+     "name": "Worse, on Earlier plans",
+     "means": "More is missing than in the plan before."
+    },
+    {
+     "name": "Same, on Earlier plans",
+     "means": "As much is missing as in the plan before."
+    },
+    {
+     "name": "Better, on Earlier plans",
+     "means": "Less is missing than in the plan before."
+    },
+    {
+     "name": "Solved, on Earlier plans",
+     "means": "Short in the plan before, and not in this one."
     },
     {
      "name": "Product group and SEC item",
@@ -353,6 +505,28 @@
     {
      "name": "Still coming?",
      "means": "More than 60 days late, without a new date from the supplier. Ask whether the delivery comes at all."
+    }
+   ]
+  },
+  "/procurement/compare": {
+   "name": "Side by side: Suppliers",
+   "is": "Two suppliers on one page: each fact in the middle with its figure on either side, and under them what the answer of each would free, and what to ask them. It is opened with “Compare it with another” in the panel of one of them.",
+   "parts": [
+    {
+     "name": "First supplier",
+     "means": "The one on the left. Another can be chosen here."
+    },
+    {
+     "name": "Second supplier",
+     "means": "The one on the right. Beneath the choices stand some that are worth a look beside the first, with the reason."
+    },
+    {
+     "name": "Change sides",
+     "means": "The left one goes to the right, and the right one to the left."
+    },
+    {
+     "name": "Better",
+     "means": "Stands at the figure that is the better one of the two, where one can say so."
     }
    ]
   },
@@ -723,6 +897,14 @@
     {
      "name": "Views",
      "means": "A view keeps the columns, the order, the filters and the period, and opens on the newest plan. Only you see yours. Open with it: the page then opens with that view."
+    },
+    {
+     "name": "Ticks before the rows",
+     "means": "On a computer, in MO Readiness, Shortage Analysis, Material Explorer and Procurement: tick some rows, and over the list stands what they add up to, each unit by itself. “Export these” writes only these into an Excel file, and “One task for these” gives one task about all of them. Two ticked orders can be compared."
+    },
+    {
+     "name": "Into this time",
+     "means": "On a chart with dates: turn the wheel of the mouse over a month, or press this button, and the month opens into half months, weeks and days, each worked out anew. “Back out” leads back, and “The time before” and “The time after” go to the time beside it."
     },
     {
      "name": "Export",
@@ -2254,6 +2436,42 @@
    ]
   },
   {
+   "id": "better",
+   "title": "See whether the shortages get better",
+   "steps": [
+    {
+     "says": "Open “Shortage Analysis” and choose “Earlier plans”. Each bar is a plan: what was short before too, what came to it, and under the line what was solved."
+    },
+    {
+     "says": "Move the slider under the bars from plan to plan, or press “Play”. The list below is that of the chosen plan."
+    },
+    {
+     "says": "Choose “Solved” to see what is no longer short, or one of the others beside it."
+    },
+    {
+     "says": "Press the code of a material to see how much of it was missing in each plan. The last ten plans are kept."
+    }
+   ]
+  },
+  {
+   "id": "wall",
+   "title": "Show the figures on a large screen",
+   "steps": [
+    {
+     "says": "On the computer of the television open “Overview” and press “Large screen”. The pages turn by themselves."
+    },
+    {
+     "says": "Move the mouse and the buttons appear. Under “Set up” choose the pages, how long each stands and the colours. It stays like that on this computer."
+    },
+    {
+     "says": "The arrow keys turn the page, the space bar holds it and Escape ends it. The figures follow each plan that is published."
+    },
+    {
+     "says": "A sign-in lasts eight hours. Then sign in there again."
+    }
+   ]
+  },
+  {
    "id": "exclude",
    "title": "Leave a material out",
    "right": "leave_out",
@@ -2337,6 +2555,9 @@
     },
     {
      "says": "The other lists have “Export” too, such as “MO Readiness” and “Procurement”."
+    },
+    {
+     "says": "Only some rows? On a computer, tick them in the list and press “Export these”. Over the list stands what they add up to, each unit by itself."
     }
    ]
   },
@@ -2459,6 +2680,9 @@
    "steps": [
     {
      "says": "Open the order, the material or the supplier it is about, and press “Give a task”. In a line of a delivery and in an opened report it stands under “Tasks”. For anything else, press it on the page “Tasks”."
+    },
+    {
+     "says": "One task about several rows of a list? On a computer, tick them and press “One task for these”. Each row is written into it."
     },
     {
      "says": "Say in a few words what has to be done, and choose one person. A day is not needed."
