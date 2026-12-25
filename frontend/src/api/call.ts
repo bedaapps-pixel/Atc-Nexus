@@ -141,6 +141,12 @@ export function once<T>(url: string, revision: number, fresh = Infinity): Promis
   answer.then(() => Object.assign(now, { here: true, last: undefined }), () => kept.get(url)?.answer === answer && kept.delete(url));
   return answer;
 }
+/** The same, of plans that may still be judged again (`waits`): such an answer is not kept. The rest is known a minute later, and nothing would tell. */
+export const untilJudged = <T>(url: string, revision: number, waits: (said: T) => boolean): Promise<T> =>
+  once<T>(url, revision).then((said) => {
+    if (waits(said)) forget(url);
+    return said;
+  });
 /** What was read of it in this window, however long ago. Nothing is fetched, and what is still on its way is not waited for. */
 export const readBefore = <T>(url: string) => {
   const found = kept.get(url);

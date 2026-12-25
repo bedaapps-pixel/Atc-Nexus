@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from planning import board, once, store
 from planning.models import Batch, Order, Receipt, Site
+from planning.steps import CANNOT
 from planning.web import note
 from tests.make import day, line, order, receipt, stock
 from tests.test_buying import NOV, c, clock, family, keep, use  # noqa: F401
@@ -207,6 +208,24 @@ def test_t129_ready_now_in_the_plans_that_are_kept(c, clock):
         ("2026-12-18", 2),
     ]
     assert sum(said["plans"][-1]["ready"].values()) == asked(c, months=1)["orders"]["ready"]
+    # Materials are excluded: an older plan is held against it again when it is judged with the same list.
+    assert not said["pending"]
+    Site.objects.update(exclusions=1)
+    Batch.objects.filter(pk__in=[last.pk, middle.pk]).update(judged=1)
+    Order.objects.update(left_out=0)
+    said = asked(c, "overview/board", months=1)
+    assert ([p["cutoff"][-2:] for p in said["plans"]], said["pending"]) == (["17", "18"], True)
+    # One that cannot be judged any more never is, and nobody waits for it.
+    Batch.objects.filter(pk=first.pk).update(judged=CANNOT)
+    said = asked(c, "overview/board", months=1)
+    assert ([p["cutoff"][-2:] for p in said["plans"]], said["pending"]) == (["17", "18"], False)
+    # Nor is anything held against the plan in use when it is that one: the last plan here is always the one in use.
+    Batch.objects.filter(pk=last.pk).update(judged=CANNOT)
+    Batch.objects.filter(pk=first.pk).update(judged=0)
+    said = asked(c, "overview/board", months=1)
+    assert (said["plans"], said["pending"]) == ([], False)
+    Site.objects.update(exclusions=0)
+    Batch.objects.update(judged=0)
     # The one before it is taken into use again: what came after it is not shown as its past.
     line = lambda: [p["cutoff"][-2:] for p in asked(c, "overview/board", months=1)["plans"]]  # noqa: E731
     Site.objects.update(active=middle)
