@@ -2,35 +2,32 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./made";
 
-const moving = (page: Page) =>
-  page.evaluate(() => document.getAnimations().map((a) => (a as CSSAnimation).animationName).filter((name) => name?.startsWith("nx-")));
+const moving = (page: Page, at = ".hd-side .nx-mark") =>
+  page.locator(at).evaluate((mark) => [...new Set(mark.getAnimations({ subtree: true }).map((a) => (a as CSSAnimation).animationName))]);
 
 test.use({ menu: "open" });
-test("the mark is drawn once, stands still beside the figures, and answers the pointer once", async ({ page }) => {
+test("the mark in the menu lives all the time, open and folded, and stronger under the pointer", async ({ page }) => {
   await page.goto("/overview");
-  const mark = page.locator(".hd-side .nx-mark");
-  await expect(mark).toHaveAttribute("data-moves", "draws");
-  await expect(mark).not.toHaveAttribute("data-moves");
-  expect(await moving(page)).toEqual([]);
-  await mark.hover();
-  await expect.poll(() => moving(page), { intervals: [50] }).toEqual(["nx-run"]);
-  await expect.poll(() => moving(page)).toEqual([]);
+  expect(await moving(page)).toEqual(["nx-part"]);
+  await page.locator(".hd-side-top").hover();
+  await expect.poll(() => moving(page)).toEqual(["nx-apart"]);
   await page.getByRole("button", { name: "Make the menu narrow" }).click();
-  const folded = page.locator(".hd-side[data-narrow] .nx-mark");
-  await expect(folded).toBeVisible();
-  expect(await folded.getAttribute("data-moves")).toBeNull();
   await page.mouse.move(700, 500);
-  await expect.poll(() => moving(page)).toEqual([]);
+  await expect(page.locator(".hd-side[data-narrow] .nx-mark")).toBeVisible();
+  await expect.poll(() => moving(page)).toEqual(["nx-part"]);
+});
+test("what stands over the opening goes by itself and is never in the way", async ({ page }) => {
+  await page.goto("/overview");
+  await page.getByRole("link", { name: "Material Explorer" }).click({ timeout: 900 });
+  await expect(page.locator(".nx-curtain")).toBeHidden({ timeout: 3000 });
 });
 
 test.describe("where the computer asks for less movement", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
-  test("the mark never moves", async ({ page }) => {
+  test("the mark never moves and nothing stands over the page", async ({ page }) => {
     await page.goto("/overview");
-    const mark = page.locator(".hd-side .nx-mark");
-    await expect(mark).toHaveAttribute("data-moves", "draws");
+    await page.locator(".hd-side .nx-mark").hover();
     expect(await moving(page)).toEqual([]);
-    await mark.hover();
-    expect(await moving(page)).toEqual([]);
+    await expect(page.locator(".nx-curtain")).toBeHidden();
   });
 });
