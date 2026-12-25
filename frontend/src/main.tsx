@@ -2,6 +2,7 @@ import "hadi-ui/fonts.css";
 import "hadi-ui/styles.css";
 import "./app.css";
 import "./mark.css";
+import "./menu.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";

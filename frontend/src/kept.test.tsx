@@ -361,7 +361,7 @@ describe("the view a page opens with", () => {
     await press("Without a view");
     await waitFor(() => expect(router.where()).toBe("/orders"));
     await screen.findByRole("table");
-    await userEvent.click(screen.getByRole("link", { name: "Shortage Analysis" }));
+    await userEvent.click(screen.getByRole("link", { name: "Shortages" }));
     await screen.findByRole("table", { name: "Shortage Analysis" });
     await router.navigate(-1);
     await screen.findByRole("table", { name: /^MO Readiness/ });
@@ -370,7 +370,7 @@ describe("the view a page opens with", () => {
   it.each([["orders", "MO Readiness: All", "Quantity"], ["report-late", "Overdue incoming", ""]])("is found by Back with its name, its table and what was changed: %s", async (page, title, sorted) => {
     await opensWith(page, "Call", { months: "3" }, sorted ? { sort: [{ id: "qty", desc: true }], hidden: { product: true } } : { hidden: { name: true } });
     const router = open("/data");
-    if (page === "orders") await userEvent.click(await screen.findByRole("link", { name: "MO Readiness" }));
+    if (page === "orders") await userEvent.click(await screen.findByRole("link", { name: "Readiness" }));
     else {
       await userEvent.click(await screen.findByRole("link", { name: "Reports" }));
       await userEvent.click(await screen.findByRole("link", { name: "Overdue incoming" }));
@@ -380,7 +380,7 @@ describe("the view a page opens with", () => {
     await waitFor(async () => expect(await on()).toBe("Call"));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Period" }), "9");
     const before = [router.where(), heads()];
-    await userEvent.click(screen.getByRole("link", { name: "Shortage Analysis" }));
+    await userEvent.click(screen.getByRole("link", { name: "Shortages" }));
     await screen.findByRole("table", { name: "Shortage Analysis" });
     await router.navigate(-1);
     await screen.findByRole("table", { name: title });
@@ -448,7 +448,7 @@ describe("the view a page opens with", () => {
     await opensWith("orders", "Call", { months: "3" });
     const router = open("/orders?view=late");
     await screen.findByRole("table");
-    await userEvent.click(screen.getByRole("link", { name: "MO Readiness" }));
+    await userEvent.click(screen.getByRole("link", { name: "Readiness" }));
     await waitFor(() => expect(router.where()).toBe("/orders?months=3"));
     expect((await button()).textContent).toBe("Call");
   });

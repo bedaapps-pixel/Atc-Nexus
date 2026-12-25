@@ -1,4 +1,4 @@
-import { BookOpen, Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, ListTodo, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
+import { BookOpen, CircleUserRound, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
@@ -12,11 +12,12 @@ import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
-import { Account, Bell } from "./Bell";
+import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
 import { Curtain, Mark, Opens } from "./Mark";
+import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
 import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
@@ -27,7 +28,7 @@ import { search as searchFor } from "./search";
 import { isOn } from "./switches";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
-import { ACCOUNT, PAGE } from "./words/menu";
+import { ACCOUNT, PAGE, SHORT } from "./words/menu";
 import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
@@ -115,7 +116,11 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
 interface PageEntry {
   href: string;
   label: string;
+  /** Under its sign in the narrow menu: one word, so that every entry is as high as the next. */
+  short?: string;
   icon: ReactNode;
+  /** Those of one group stand together, and the last group at the foot of the menu. */
+  group: "plan" | "team" | "files";
   /** Left out: Data, which the frame draws itself, since it holds the files that were chosen there, and Tasks, which belong to no plan. */
   view?: {
     Page: ComponentType<PageProps>;
@@ -128,16 +133,16 @@ interface PageEntry {
 }
 /** Every page, in the order of the menu (p18). One that is not released yet (switches.ts) is left out, and the others keep their order. */
 const PAGES: PageEntry[] = [
-  { href: "/overview", label: PAGE.overview, icon: <LayoutDashboard />, view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
-  { href: "/materials", label: PAGE.materials, icon: <Boxes />, view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
-  { href: "/plan", label: PAGE.plan, icon: <ChartColumn />, view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
-  { href: "/orders", label: PAGE.orders, icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
-  { href: "/shortages", label: PAGE.shortages, icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
-  { href: "/procurement", label: PAGE.procurement, icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
-  { href: "/reports", label: PAGE.reports, icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
-  { href: "/tasks", label: PAGE.tasks, icon: <ListTodo /> },
-  { href: "/data", label: PAGE.data, icon: <Database /> },
-  { href: "/settings", label: PAGE.settings, icon: <Settings />, view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
+  { href: "/overview", label: PAGE.overview, icon: <Transformer />, group: "plan", view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
+  { href: "/materials", label: PAGE.materials, short: SHORT.materials, icon: <Reel />, group: "plan", view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
+  { href: "/plan", label: PAGE.plan, short: SHORT.plan, icon: <Months />, group: "plan", view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
+  { href: "/orders", label: PAGE.orders, short: SHORT.orders, icon: <Core />, group: "plan", view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
+  { href: "/shortages", label: PAGE.shortages, short: SHORT.shortages, icon: <Gap />, group: "plan", view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
+  { href: "/procurement", label: PAGE.procurement, icon: <Lift />, group: "plan", view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
+  { href: "/reports", label: PAGE.reports, icon: <Plate />, group: "team", view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
+  { href: "/tasks", label: PAGE.tasks, icon: <Card />, group: "team" },
+  { href: "/data", label: PAGE.data, icon: <Files />, group: "files" },
+  { href: "/settings", label: PAGE.settings, icon: <Dial />, group: "files", view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
 
 /** With the view that the person chose for it. The other pages have none. */
@@ -248,7 +253,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (!upload && old.state === "ready" && old.mine !== false && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
-  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
+  const items = pages.map(({ href, label, short, icon, group }) => ({ href, label, short, icon, group, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : "Nexus");
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
@@ -279,7 +284,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       notifications={small && bell}
       foot={
         <Account bell={!small && bell}><Menu
-          trigger={<IconButton label={`Account of ${user.fullName}`} icon={<CircleUserRound />} />}
+          trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             "line",

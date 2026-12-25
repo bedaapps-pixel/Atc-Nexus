@@ -39,7 +39,8 @@ const open = (...at: string[]) => {
   return router;
 };
 const part = (what: ReactNode) => render(<MemoryRouter><HadiProvider locale="en-GB"><ToastProvider>{what}</ToastProvider></HadiProvider></MemoryRouter>);
-const menu = async () => within((await screen.findAllByRole("navigation"))[0]!).getAllByRole("link").map((l) => l.textContent);
+/** Narrow, it says some pages in one word: their whole names are the titles. */
+const menu = async () => within((await screen.findAllByRole("navigation"))[0]!).getAllByRole("link").map((l) => l.title || l.textContent);
 const heads = () => screen.getAllByRole("columnheader").map((h) => h.textContent);
 /** The first cell of each row that is drawn. */
 const drawn = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("th, td")!.textContent);

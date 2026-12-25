@@ -25,6 +25,7 @@
 | 25 December, 10:32 UTC | The far edge of a list stands still while it is moved: no column is covered and the list is not pulled to one; a fade of one width says that there is more. Each list can fill the window and come back | The owner |
 | 25 December, 10:39 UTC | `hadi-gate` no longer holds a merge; its files stay. The five other checks of `main`, a trial in a browser and a second reader do | The owner |
 | 25 December, 10:54 UTC | What a page holds fills its whole width, on every page, from now on | The owner |
+| 25 December, 11:48 UTC | The menu: small models of what stands in the factory, in the angle of the mark, chosen from three pictures (the others: flat shapes in two colours, words alone). Copper comes beside green, in these signs alone | The owner |
 
 ## Piece 2
 

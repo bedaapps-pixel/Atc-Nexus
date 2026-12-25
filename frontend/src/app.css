@@ -1675,13 +1675,6 @@ a.nx-over-bar:hover {
 }
 
 /* ---------- Notices (T124): the bell beside the account, and the list ---------- */
-.nx-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
 .nx-notices {
   display: grid;
   gap: 14px;

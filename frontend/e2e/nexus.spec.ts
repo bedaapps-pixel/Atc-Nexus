@@ -227,7 +227,7 @@ test("refuses files of an earlier day, the same ones too, and says what can be d
 });
 
 test("shows what runs short, why, and what to do", async () => {
-  await page.getByRole("link", { name: "Material Explorer" }).first().click();
+  await page.getByRole("navigation").getByRole("link", { name: "Explorer" }).click();
   await expect(page.getByRole("table", { name: "Material Explorer: Runs short" })).toBeVisible();
   await quiet(page);
   await picture(page, "5-materials");
