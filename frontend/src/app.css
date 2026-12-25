@@ -580,6 +580,19 @@ body {
   .hd-toolbar:has(> .nx-marked):has(> .nx-shapes) > .nx-pick:not([data-on]) {
     max-inline-size: calc(138px * var(--nx-wider, 1));
   }
+  /* While filters are on, what takes them off has its words, and Views and Columns their signs alone. */
+  html:not([data-full]) .hd-toolbar:has(> .nx-marked):has(> .nx-clear) {
+    --beside: 72px;
+  }
+  .hd-toolbar:has(> .nx-marked):has(> .nx-clear) > :is(.nx-kept, .hd-end) > .hd-btn {
+    padding-inline: 6px;
+    gap: 0;
+    font-size: 0;
+  }
+  .hd-toolbar:has(> .nx-marked):has(> .nx-clear) > :is(.nx-kept, .hd-end) svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
   .hd-toolbar:has(> .nx-marked) > .nx-pick.nx-marked:not([data-on]) {
     max-inline-size: calc(106px * var(--nx-wider, 1));
   }
