@@ -1,5 +1,5 @@
 # T071 · Piece 2 as a whole, and its papers
-State: planned. After: T058, T065, T066, T070, T072, T073, T101, T102, T103. Feature: P034, P021, P022, P023, P024, P025, P026, P027, P028, P029, P030, P031, P032, P033, P035, P036, P037, P038, P039. Rules: none of its own. Batch: 2.
+State: done. After: T058, T065, T066, T070, T072, T073, T101, T102, T103. Feature: P034, P021, P022, P023, P024, P025, P026, P027, P028, P029, P030, P031, P032, P033, P035, P036, P037, P038, P039. Rules: none of its own. Batch: 2.
 Release: 4. Book: Every line named in T050 to T066, T072 and T101 to T103; p17, p18, p24, p40.
 
 ## What
@@ -24,7 +24,7 @@ The checklist of this piece in `docs/checks/` line by line; every rule and scena
 - The checklist of this piece in `docs/checks/`; the table of scenarios in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: read again with the joined program by a separate agent, 25 December 2026.
 
 ## Questions
 None.
@@ -38,3 +38,4 @@ Everything of piece 2 goes out with piece 3 in one release (T068). What the whol
 - **The project Hadi:** asked for a printed list with all its rows, which came with 0.17.6; rows under a heading for each group in `DataTable` came before. Nothing is open between the two.
 
 ## Review
+ok: opened and tried by a separate agent who built none of it, 25 December 2026, at 08289d9: every proof of the checklist opens and shows its line, and the rows of `docs/tests.md` that need no plant and no Excel on Windows were walked by hand. For later, none of it a wrong figure of the plan or a loss of data: the first print of twelve months of Material Explorer can end in empty sheets; Overview does not say whether to buy or to call first; for a material with a fault in its data, Written twice says before the approval that no figure changes, though its need does (what is kept and the way back are right).
