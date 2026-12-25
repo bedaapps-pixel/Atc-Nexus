@@ -48,7 +48,7 @@ export function Morning({ revision, onStop }: { revision: number; onStop: (e: Ap
     <section className="nx-morning" aria-label={MORNING.name} aria-busy={busy}>
       <Sunrise aria-hidden />
       <ol>{data ? <Sentences of={data} /> : <li aria-hidden>&nbsp;</li>}</ol>
-      {ask && <Button variant="quiet" onClick={ask}>{MORNING.more}</Button>}
+      {ask && <Button variant="quiet" onClick={() => ask()}>{MORNING.more}</Button>}
       <IconButton label={MORNING.fold} icon={<ChevronUp />} aria-expanded onClick={() => fold(String(revision))} />
     </section>
   );

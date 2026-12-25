@@ -383,7 +383,7 @@ def _other_classification(site: Site) -> date | None:
     return None
 
 
-def _only_theirs(user: User, upload: Batch) -> None:
+def only_theirs(user: User, upload: Batch) -> None:
     if not _is_of(user, upload):
         who = upload.uploaded_by.shown
         raise Stop(
@@ -408,7 +408,7 @@ def publish(request, pk: int):
         site = _locked(request)
         batch = Batch.objects.select_for_update().filter(pk=pk).first()
         if batch and batch.state in (Batch.State.WAITING, Batch.State.WORKING):
-            _only_theirs(request.user, batch)
+            only_theirs(request.user, batch)
             raise Stop(409, "compare", COMPARE)
         if (
             batch is None
@@ -422,7 +422,7 @@ def publish(request, pk: int):
                 "This upload no longer waits: it was published or dropped, another one took its place, "
                 "or its hour has passed. Look at what stands here now.",
             )
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         if site.active and batch.cutoff < site.active.cutoff:
             raise Stop(409, "cutoff", _too_old(batch, site.active))
         # The list of excluded materials may have been changed while the version before was at work.
@@ -467,7 +467,7 @@ def withdraw(request, pk: int):
         batch = Batch.objects.select_for_update().filter(pk=pk).first()
         if batch is None or batch.state not in (*Batch.DROPPABLE, Batch.State.WAITING):
             raise Stop(409, "gone", "This upload cannot be dropped now.")
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         batch.delete()
     note(request.user.username, "withdrew", str(pk), ref=pk, cutoff=str(batch.cutoff))
     return {}
@@ -483,7 +483,7 @@ def findings(request):
         ).first()
         if batch is None:
             raise Stop(404, "gone", "This upload no longer waits.")
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         of = batch.pk
     else:
         of = active(request.GET.get("revision")).active_id

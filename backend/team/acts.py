@@ -47,6 +47,7 @@ ACTS = {
     "uploaded": Act("plan", "Uploaded files"),
     "withdrew": Act("plan", "Dropped an upload"),
     "published": Act("plan", "Published a plan"),
+    "odd_right": Act("plan", "Said whether something odd in the files is right"),
     "used_again": Act("plan", "Went back to another plan"),
     "worked_again": Act("plan", "Worked out the steps of a plan"),
     "judged_again": Act("materials", "Judged a plan again"),

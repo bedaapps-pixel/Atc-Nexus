@@ -9,8 +9,8 @@ const EVERY = 1200;
 /** After these the box is closed, and says why. */
 const CLOSES: Closed[] = ["off", "month", "day", "no_plan"];
 
-/** Opens the panel from inside a page. Null: this person may not ask. */
-export const OpenAsk = createContext<(() => void) | null>(null);
+/** Opens the panel from inside a page, and asks the question that comes along. Null: this person may not ask. */
+export const OpenAsk = createContext<((question?: string) => void) | null>(null);
 
 /** A question that the server has not taken yet, or did not take. */
 export interface Sending {

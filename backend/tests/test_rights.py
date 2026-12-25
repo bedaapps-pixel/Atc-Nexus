@@ -41,6 +41,8 @@ ADDRESSES = {
     ("POST", "/api/uploads"): (PUBLISHES, "publish"),
     ("POST", "/api/uploads/7/publish"): (PUBLISHES, "publish"),
     ("POST", "/api/uploads/7/withdraw"): (PUBLISHES, "publish"),
+    ("GET", "/api/uploads/7/odd"): (PUBLISHES, "publish"),
+    ("POST", "/api/uploads/7/odd/right"): (PUBLISHES, "publish"),
     ("POST", "/api/plans/7/use"): (PUBLISHES, "restore"),
     ("GET", "/api/findings"): (SIGNED_IN, "read"),
     ("GET", "/api/materials"): (SIGNED_IN, "read"),
