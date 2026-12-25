@@ -1194,18 +1194,21 @@ a.nx-over-bar:hover {
   flex: 1 0 180px;
   max-inline-size: 260px;
 }
-/* ---------- Settings, and what is excluded on every page (T083, T084) ---------- */
-.nx-excluded {
-  font-weight: 600;
+/* ---------- Settings: the list of excluded materials (T084) ---------- */
+/* Before materials are excluded: the orders that change, then what else does. */
+.nx-moved :is(th, td) {
+  text-align: start;
+  vertical-align: middle;
 }
-/* It raises no alert (R042): what would be red or amber about it is said in the quiet tone. */
-:is(tr:has(.nx-excluded), [data-excluded], .hd-panel:has(.nx-excluded[data-whole]), .nx-page:has(.nx-excluded[data-whole])) [data-tone] {
-  --tone: var(--hd-soft);
-  --tint: var(--hd-quiet);
-  --fill: var(--hd-edge);
+.nx-moved tbody :is(th, td:nth-child(2)) {
+  white-space: nowrap;
 }
-:is(tr:has(.nx-excluded), [data-excluded], .hd-panel:has(.nx-excluded[data-whole]), .nx-page:has(.nx-excluded[data-whole])) :is(.nx-old, .nx-missed) {
-  color: var(--hd-soft);
+.nx-effect {
+  display: grid;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding-inline-start: 1.2em;
+  list-style: disc;
 }
 .nx-found {
   display: grid;

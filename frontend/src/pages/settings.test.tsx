@@ -1,13 +1,16 @@
-/** Settings: the list of excluded materials (T084), and what every page says of one (T083). */
+/** Settings: the list of excluded materials (T084), and that no other page names one (T083). */
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forget, showing } from "../api/call";
+import type { Look } from "../api/excluded";
 import { App } from "../App";
 import { pretend, type Scene } from "../made/server";
-import { CONDITION } from "../words";
-import { FORM, LIST } from "../words/settings";
+import { LeftOut } from "../made/settings";
+import { EXCLUDED, NO_SEC } from "../words";
+import { STATE } from "../words/orders";
+import { BACK, EFFECT, FORM, LIST } from "../words/settings";
 
 /** What was asked of the server, and with which body. */
 let asked: { url: string; body?: Record<string, unknown>; written?: string }[] = [];
@@ -31,6 +34,8 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
+/** What the made-up server says of leaving this one out. */
+const excludedLook = (code: string) => new LeftOut({}).look([{ code, uom: "PC" }])[1] as Look;
 const table = () => screen.findByRole("table", { name: LIST.title });
 const codes = async () => [...(await table()).querySelectorAll("tbody tr")].map((r) => r.querySelector("strong")?.textContent);
 const panel = () => screen.findByRole("complementary");
@@ -44,7 +49,7 @@ describe("the list", () => {
     open("/settings");
     expect(await codes()).toEqual(["FB-1660", "ZZ-0001"]);
     const [bolt, gone] = [...(await table()).querySelectorAll("tbody tr")].map((r) => r.textContent!);
-    expect(bolt).toMatch(/Bolt M16 x 60, galvanised, with washer.*Bought by the workshop itself.*21 Dec 2026Omar Planner\d+Count again$/);
+    expect(bolt).toMatch(/Bolt M16 x 60, galvanised, with washer.*Bought by the workshop itself.*21 Dec 2026Omar Planner\d+Bring back$/);
     // It is on the list, in no file of this plan, and says so.
     expect(gone).toContain(LIST.there.gone);
     expect(screen.getByRole("tab", { name: /Excluded materials/ }).textContent).toContain("2");
@@ -109,7 +114,8 @@ describe("excluding", () => {
     expect(within(await panel()).getAllByText(/orders? waits? for it now/).length).toBeGreaterThan(0);
     expect((screen.getByRole("button", { name: "Exclude 0 materials" }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(one!);
-    expect(await screen.findByText(/^In the first 6 months \d+ orders? waits? for it now\./)).toBeTruthy();
+    const effect = (await screen.findByRole("heading", { name: EFFECT.title })).closest("section")!;
+    expect(effect.textContent).toContain("BM-0170 leaves every page, report, Excel file and search.");
     // Without a reason nothing is sent, and the reason is asked for beside its box.
     await userEvent.click(screen.getByRole("button", { name: "Exclude 1 material" }));
     expect(screen.getByText(FORM.whyMissing)).toBeTruthy();
@@ -124,6 +130,19 @@ describe("excluding", () => {
     await waitFor(() => expect(line()).toBe("Files of 20 Dec 2026 · plan 7 · 1 excluded"), { timeout: 6000 });
     expect(await screen.findByText("The plan is judged again. You see it as it is now.")).toBeTruthy();
   }, 15_000);
+  it("names every order that changes before anything is saved, with its state now and then", async () => {
+    serve();
+    open("/settings");
+    await search("tc-0007");
+    await userEvent.click((await tick(/TC-0007/))!);
+    const said = excludedLook("TC-0007");
+    expect(said.moved.length).toBeGreaterThan(0);
+    const rows = async () => [...(await screen.findByRole("columnheader", { name: EFFECT.columns.then })).closest("table")!.querySelectorAll("tbody tr")];
+    const words = (await rows()).map((r) => [...r.children].map((c) => c.textContent));
+    expect(words).toEqual(said.moved.slice(0, 20).map((o) => [`${o.sec || NO_SEC}${o.ref}`, expect.any(String), STATE[o.before].label, STATE[o.after].label]));
+    expect(within(await panel()).getByText(new RegExp(`^${said.moved.length} orders? of the first 6 months (becomes? Ready Now|changes? (its|their) state)`))).toBeTruthy();
+    expect(posted("/api/excluded")).toEqual([]);
+  });
   it("keeps what was ticked while another code is searched, and shows it", async () => {
     serve();
     open("/settings");
@@ -171,15 +190,15 @@ describe("excluding", () => {
   });
 });
 
-describe("counting again", () => {
+describe("bringing back", () => {
   it("asks first, says whom it would hold, and takes it off the list", async () => {
     serve("excluded");
     open("/settings");
     await table();
-    await userEvent.click(screen.getByRole("button", { name: "Count again: FB-1660" }));
+    await userEvent.click(screen.getByRole("button", { name: `${BACK.button}: FB-1660` }));
     const dialog = await screen.findByRole("alertdialog").catch(() => screen.findByRole("dialog"));
-    expect(dialog.textContent).toMatch(/Count FB-1660 again\?.*\d+ orders? would wait for it\. It raises alerts, holds orders/);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Count again" }));
+    expect(dialog.textContent).toMatch(/Bring FB-1660 back\?.*\d+ orders? would wait for it\. It is on every page and report again/);
+    await userEvent.click(within(dialog).getByRole("button", { name: BACK.button }));
     await waitFor(async () => expect(await codes()).toEqual(["ZZ-0001"]));
     expect(posted("/api/excluded/back").map((a) => a.body)).toEqual([{ codes: [{ code: "FB-1660", uom: "PC" }], version: 2 }]);
   });
@@ -188,35 +207,25 @@ describe("counting again", () => {
     open("/settings");
     await table();
     for (const box of screen.getAllByRole("checkbox").slice(1)) await userEvent.click(box);
-    await userEvent.click(screen.getByRole("button", { name: "Count 2 materials again" }));
+    await userEvent.click(screen.getByRole("button", { name: "Bring 2 materials back" }));
     const dialog = await screen.findByRole("alertdialog").catch(() => screen.findByRole("dialog"));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Count again" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: BACK.button }));
     expect(await screen.findByText(LIST.none)).toBeTruthy();
   });
 });
 
-describe("every page says that a material is excluded (R042)", () => {
+describe("every page says how many are excluded, and none says which (R042)", () => {
   it.each(["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data", "/settings"])("%s, with the way to the list", async (at) => {
     serve("excluded");
     open(at);
     await waitFor(() => expect(line()).toBe("Files of 20 Dec 2026 · plan 7 · 1 excluded"));
     expect(within(document.querySelector<HTMLElement>(".nx-plan")!).getByRole("link", { name: "1 excluded" }).getAttribute("href")).toBe("/settings");
   });
-  it("in the row of the material, and nowhere under what needs a look", async () => {
+  it("is in no list, and its address opens nothing", async () => {
     serve("excluded");
     open("/materials?view=all&q=FB-1660");
-    expect(await screen.findByText(CONDITION.excluded.label)).toBeTruthy();
-    for (const view of ["Runs short", "Waits for a delivery", "To check"]) expect(screen.getByRole("tab", { name: new RegExp(view) }).textContent).toMatch(/0$/);
-  });
-  it("in its panel: since when, by whom, why, and whom it would hold", async () => {
-    serve("excluded");
-    open("/materials?view=all&open=FB-1660|PC");
-    expect((await within(await panel()).findByRole("note").catch(async () => (await within(await panel()).findByText(/Bought by the workshop itself/)))).textContent).toMatch(
-      /^Excluded since 21 Dec 2026 by Omar Planner: Bought by the workshop itself\. It raises no alert, holds no order and asks for no purchase\. Its quantities stay as they are\. If it counted, \d+ orders? would wait for it\./,
-    );
-    expect(within(await panel()).queryByRole("heading", { name: "What to do" })).toBeNull();
-    expect(within(await panel()).getByRole("heading", { name: /Orders that need it/ })).toBeTruthy();
-    expect(within(await panel()).getByRole("link", { name: "Open the list" }).getAttribute("href")).toBe("/settings?q=FB-1660");
+    expect(await screen.findByText("No material fits")).toBeTruthy();
+    expect(document.querySelector("main")!.textContent).not.toContain("Bought by the workshop itself");
   });
   it("offers to exclude a material that counts, to whoever may", async () => {
     serve("excluded");
@@ -229,24 +238,16 @@ describe("every page says that a material is excluded (R042)", () => {
     await within(await panel()).findByRole("heading", { name: /Orders that need it/ });
     expect(screen.queryByRole("link", { name: "Exclude this material" })).toBeNull();
   });
-  it("in the row and in the panel of an order that asks for it", async () => {
+  it("an order that asks for one says how many, in its row and in its panel, and never which", async () => {
     serve("excluded");
-    open("/orders?material=FB-1660");
-    const marks = await screen.findAllByText("1 material excluded");
-    expect(marks.length).toBeGreaterThan(0);
-    const row = marks[0]!.closest("tr")!;
+    open("/orders?view=all&q=P/MO/26007");
+    const row = (await screen.findAllByText("1 material excluded"))[0]!.closest("tr")!;
     await userEvent.click(within(row).getAllByRole("button")[0]!);
-    expect(await within(await panel()).findByText(/^1 material excluded: /)).toBeTruthy();
+    expect(await within(await panel()).findByText(/^1 material excluded\. It is not shown here, and holds nothing\./)).toBeTruthy();
+    expect(within(await panel()).getByRole("link", { name: EXCLUDED.open }).getAttribute("href")).toBe("/settings");
     const all = within(await panel()).queryByRole("button", { name: "Show all materials" });
     if (all) await userEvent.click(all);
-    const lines = (await panel()).querySelector("tbody[data-excluded]")!;
-    expect(lines.textContent).toMatch(/^FB-1660.*Excluded/);
-  });
-  it("in its Material Plan, with every figure", async () => {
-    serve("excluded");
-    open("/plan?open=FB-1660|PC");
-    expect(await screen.findByText(/Bought by the workshop itself/)).toBeTruthy();
-    expect(screen.getByRole("table", { name: "FB-1660 month by month" })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("FB-1660");
   });
 });
 

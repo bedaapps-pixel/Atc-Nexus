@@ -1,6 +1,6 @@
 /** The words of Settings: the list of excluded materials, and the form that adds to it (T084). */
 import type { ExcludedRow } from "../api/excluded";
-import { CONDITION, MATERIALS } from "../words";
+import { MATERIALS } from "../words";
 
 const them = (n: number, one: string, many: string) => (n === 1 ? one : many);
 /** A few codes by name, and how many more there are. */
@@ -10,9 +10,9 @@ export const LIST = {
   title: "Excluded materials",
   add: "Exclude materials",
   search: "Code, description, reason",
-  foot: "They raise no alert, hold no order and ask for no purchase. Their need, stock, deliveries and balances stay as they are.",
+  foot: "They are on no page, report, Excel file or search, for everybody. Only this list names them, and the activity.",
   none: "No material is excluded",
-  noneMeans: "Each material that open orders ask for raises alerts and holds orders.",
+  noneMeans: "Every material of the files is on the pages and in the reports.",
   noneFits: "No excluded material fits",
   notKnown: "Not known",
   columns: { code: "Material", name: "Description", why: "Why", since: "Since", orders: "Orders it would hold" },
@@ -23,12 +23,12 @@ export const LIST = {
   look: (n: number) => them(n, "Look at it", "Look at them"),
 };
 export const BACK = {
-  button: "Count again",
-  many: (n: string) => `Count ${n} again`,
-  title: (what: string) => `Count ${what} again?`,
+  button: "Bring back",
+  many: (n: string) => `Bring ${n} back`,
+  title: (what: string) => `Bring ${what} back?`,
   body: (n: number, orders: string | null) =>
-    `${orders ? `${orders} would wait for it. ` : ""}${them(n, "It raises", "They raise")} alerts, ${them(n, "holds", "hold")} orders and ${them(n, "asks", "ask")} for purchases again, for everybody.`,
-  done: (what: string, n: number) => `${what} ${them(n, "counts", "count")} again. Nexus judges the plan again.`,
+    `${orders ? `${orders} would wait for it. ` : ""}${them(n, "It is", "They are")} on every page and report again, for everybody, and ${them(n, "holds", "hold")} orders and ${them(n, "asks", "ask")} for purchases.`,
+  done: (what: string, n: number) => `${what} ${them(n, "is", "are")} back. Nexus judges the plan again.`,
 };
 export const FORM = {
   sub: "For everybody who uses Nexus",
@@ -45,16 +45,25 @@ export const FORM = {
   already: "Excluded already",
   waits: (orders: number | null, said: string) => (orders === null ? "Whom it holds is not known" : orders ? `${said} ${them(orders, "waits", "wait")} for it now` : "No order waits for it now"),
   why: "Why",
-  whyMissing: "Say why. It is shown to everybody beside the material.",
+  whyMissing: "Say why. It stands beside the material in this list.",
   only: "Only the materials ticked here are excluded. A new code that begins the same way is not, until you tick it.",
-  /** Before it is saved: `held` orders wait for one of them, and nothing else holds `freed` of these. */
-  look: (n: number, held: string | null, freed: number, months: number) =>
-    held === null
-      ? `No order of the first ${months} months waits for ${them(n, "it", "them")} now.`
-      : `In the first ${months} months ${held} for ${them(n, "it", "them")} now. ${freed ? `Nothing else holds ${freed} of them.` : "Each of them waits for something else too."}`,
   waitsFor: { pending: "Nexus still works out what each order waits for. How many would be free shows here in a moment.", never: "How many orders would be free cannot be said for this plan." },
   tooMany: (most: number) => `At most ${most} at once. Take some ticks off, and exclude the others after these.`,
   save: (n: string) => `Exclude ${n}`,
   done: (what: string, n: number) => `${what} ${them(n, "is", "are")} excluded. Nexus judges the plan again.`,
 };
-export const EXCLUDED_ROWS = { one: `${CONDITION.excluded.label.toLowerCase()} ${MATERIALS.one}`, other: `${CONDITION.excluded.label.toLowerCase()} ${MATERIALS.other}` };
+/** Before it is saved: what becomes of the orders, and of the materials. `what`: the code, or how many. */
+export const EFFECT = {
+  title: "What changes for everybody",
+  note: "Orders that wait through a part are counted too.",
+  none: (months: number) => `No order of the first ${months} months changes its state.`,
+  moved: (orders: string, moved: number, ready: number, months: number) => 
+    `${orders} of the first ${months} months ${ready === moved ? `${them(moved, "becomes", "become")} Ready Now` : `${them(moved, "changes its", "change their")} state${ready ? `, ${ready} of them to Ready Now` : ""}`}.`,
+  lack: (what: string, n: number, moved: number) => `Nexus no longer says that ${them(moved, "it waits", "they wait")} for ${what}, so make sure that the workshop has ${them(n, "it", "them")}.`,
+  columns: { order: "Order", start: "Start", now: "Today", then: "Then" },
+  every: (n: number) => `Show all ${n}`,
+  others: (orders: string, n: number) => `${orders} ${them(n, "waits", "wait")} for something else too, and ${them(n, "stays", "stay")} held by that.`,
+  gone: (what: string, n: number) => `${what} ${them(n, "leaves", "leave")} every page, report, Excel file and search.`,
+  back: (n: number) => `Nothing is deleted. “${BACK.button}” returns ${them(n, "it", "them")} with all there is.`,
+};
+export const EXCLUDED_ROWS = { one: `excluded ${MATERIALS.one}`, other: `excluded ${MATERIALS.other}` };

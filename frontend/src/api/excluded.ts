@@ -1,5 +1,6 @@
-/** The list of excluded materials (T084; R042 to R044): one for all, of whole codes. Only who may publish changes it. */
+/** The list of excluded materials (T084; R042 to R044): one for all, of whole codes. No other page names them. */
 import { ApiError, download, get, query, read, send } from "./call";
+import type { State } from "./orders";
 
 /** A whole code with its unit. */
 export interface Key {
@@ -15,7 +16,7 @@ export interface ExcludedRow extends Key {
   at: string;
   /** Whether open orders ask for it, it is only in stock, or the files of this plan do not have it. */
   there: "asked" | "idle" | "gone";
-  /** Its number in the plan, to open it. None: no open order asks for it. */
+  /** Its number in the plan. None: no open order asks for it. */
   n: number | null;
   /** How many orders it would hold in the first `months`. None: that is not known. */
   orders: number | null;
@@ -44,10 +45,21 @@ export interface FoundToExclude {
   total: number;
   rows: ToExclude[];
 }
-/** Before it is saved: how many orders wait for one of them now, and how many of these nothing else holds. */
+/** An order that would stand in another state. */
+export interface Moved {
+  n: number;
+  ref: string;
+  sec: string;
+  start: string | null;
+  before: State;
+  after: State;
+}
+/** Before it is saved: how many orders wait for one of them now, how many of these nothing else holds, and every order that changes. */
 export interface Look {
   held: number;
   freed: number;
+  /** In their turn. Also one that waits for none of them today, and only counts on a delivery of theirs. */
+  moved: Moved[];
   months: number;
 }
 /** In one go. */

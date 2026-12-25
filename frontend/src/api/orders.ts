@@ -177,8 +177,6 @@ export interface OrderLine {
   holds: boolean;
   /** What was taken off `need`, and the order that still asks for it. Left out: nothing was. */
   off?: { qty: number; with: string }[];
-  /** Its material is excluded: it stands here with its quantities and holds nothing. */
-  excluded: boolean;
   check: Check | null;
 }
 export interface Named {

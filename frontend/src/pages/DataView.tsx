@@ -7,7 +7,7 @@ import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Da
 import { pairs } from "../api/pairs";
 import { may, type User } from "../api/session";
 import { useAct, useAnswer, useLoad } from "../hooks";
-import { Excluded, PlanLine } from "../parts";
+import { PlanLine } from "../parts";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 import { START_WITHOUT, THEIRS, UPLOAD } from "../words/data";
@@ -355,7 +355,7 @@ function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onS
       id: "of",
       header: whose,
       value: (f) => [f.ref, f.code].filter(Boolean).join(", "),
-      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}{f.excluded && <span className="hd-note"><Excluded /></span>}</span>,
+      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}</span>,
       width: 141,
       filterable: false,
     },

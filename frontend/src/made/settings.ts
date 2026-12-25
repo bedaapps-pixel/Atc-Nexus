@@ -3,15 +3,14 @@
  * against excluded.ts, and what becomes of the orders is worked out by the plant itself.
  */
 import { fold } from "hadi-ui";
-import type { ExcludedList, ExcludedRow, FoundToExclude, Key, Look, ToExclude } from "../api/excluded";
-import type { ExcludedBy } from "../api/materials";
+import type { ExcludedList, ExcludedRow, FoundToExclude, Key, Look, Moved, ToExclude } from "../api/excluded";
 import { wordsOf } from "../search";
 import { excludedAnswers } from "./excluded";
 import { IDLE, Stockroom } from "./stock";
 import { Plant, TODAY, type Size } from "./plant";
 
 type Said = [status: number, body: unknown];
-type Kept = Key & Omit<ExcludedBy, "orders"> & { at: string };
+type Kept = Key & Pick<ExcludedRow, "why" | "by" | "at">;
 const MONTHS = 6;
 const said = (codes: Key[]) => `${codes.map((c) => c.code).join(", ")} ${codes.length === 1 ? "is" : "are"}`;
 const is = (a: Key) => (b: Key) => a.code === b.code && a.uom === b.uom;
@@ -29,9 +28,8 @@ export class LeftOut {
   }
 
   /** What the plant is made with, after each change. */
-  codes = (): Map<string, ExcludedBy> => new Map(this.rows.map((r) => [r.code, { why: r.why, by: r.by, at: r.at, orders: this.holds(r) }]));
+  codes = (): Set<string> => new Set(this.rows.map((r) => r.code));
   private asked = () => this.whole.list(MONTHS);
-  private holds = (key: Key) => { const m = this.asked().find(is(key)); return m ? m.waiting : 0; };
 
   list(): ExcludedList {
     const asked = this.asked();
@@ -58,11 +56,13 @@ export class LeftOut {
   }
 
   look(codes: Key[]): Said {
-    const out = new Set([...this.rows, ...codes].map((c) => c.code));
-    const before = new Plant({ ...this.size, excluded: new Set(this.rows.map((r) => r.code)) }).list(MONTHS, 1).rows;
-    const after = new Map(new Plant({ ...this.size, excluded: out }).list(MONTHS, 1).rows.map((r) => [r.n, r]));
+    const now = this.codes();
+    const rows = (excluded: Set<string>) => new Plant({ ...this.size, excluded }).list(MONTHS, 1).rows;
+    const before = rows(now);
+    const after = new Map(rows(new Set([...now, ...codes.map((c) => c.code)])).map((r) => [r.n, r]));
     const held = before.filter((r) => r.held.some((h) => codes.some((c) => c.code === h.material)));
-    return [200, { held: held.length, freed: held.filter((r) => !after.get(r.n)!.held.length).length, months: MONTHS } satisfies Look];
+    const moved = before.map(({ n, ref, sec, start, status }): Moved => ({ n, ref, sec, start, before: status, after: after.get(n)!.status })).filter((r) => r.before !== r.after);
+    return [200, { held: held.length, freed: held.filter((r) => !after.get(r.n)!.held.length).length, moved, months: MONTHS } satisfies Look];
   }
 
   /** Somebody else, in another window. */

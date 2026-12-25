@@ -1,17 +1,18 @@
-import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, Select, SidePanel, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
+import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, Select, SidePanel, Status, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { to } from "../addresses";
 import type { ApiError } from "../api/call";
-import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key } from "../api/excluded";
+import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key, type Look } from "../api/excluded";
 import { keyOf } from "../api/materials";
+import type { State } from "../api/orders";
 import { may, type User } from "../api/session";
 import { useAct, useAnswer, useList, useView } from "../hooks";
-import { Bar, List, To, Top, useExcel, type PageProps } from "../parts";
+import { Bar, List, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
-import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
+import { MATERIALS, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { SettingsTabs } from "./SettingsTabs";
-import { BACK, EXCLUDED_ROWS, FORM, LIST, named } from "../words/settings";
+import { STATE } from "../words/orders";
+import { BACK, EFFECT, EXCLUDED_ROWS, FORM, LIST, named } from "../words/settings";
 
 /** `open` in the address: the form that excludes materials. */
 const ADD = "add";
@@ -132,11 +133,10 @@ export function SettingsBegin({ user, children }: { user: User; /** What the fra
 function columnsOf(format: Format, phone: boolean, change?: { busy: boolean; onBack: (r: ExcludedRow) => void }): Column<ExcludedRow>[] {
   const own = { filterable: false };
   const { columns: say } = LIST;
-  const link = (r: ExcludedRow) => (r.there === "asked" ? to.material(r) : to.idle(r));
   return [
     {
       id: "code", header: say.code, value: (r) => r.code, width: 150, pinned: true, ...own,
-      cell: (r) => <span className="nx-two"><strong>{r.there === "gone" ? r.code : <To href={link(r)} or={r.code}>{r.code}</To>}</strong><small className="hd-note">{r.uom}</small></span>,
+      cell: (r) => <span className="nx-two"><strong>{r.code}</strong><small className="hd-note">{r.uom}</small></span>,
     },
     {
       id: "name", header: say.name, value: (r) => r.name, width: phone ? 200 : 300, ...own,
@@ -268,7 +268,7 @@ function ExcludePanel({ list: now, pick, onStop, onThere, onDone, onClose }: Pan
           <Field label={FORM.why} error={missing && !why.trim() ? missing : undefined}><TextInput ref={box} value={why} maxLength={WHY_MOST} onChange={(e) => setWhy(e.target.value)} autoComplete="off" /></Field>
           <Notice>{FORM.only}</Notice>
           {chosen.length > MOST && <Notice tone="warning">{FORM.tooMany(MOST)}</Notice>}
-          {some && <p role="status">{looked.waits ? FORM.waitsFor[looked.waits] : looked.data && !looked.old ? <Looked n={chosen.length} of={looked.data} /> : looked.busy ? "…" : ""}</p>}
+          {some && <div role="status">{looked.waits ? FORM.waitsFor[looked.waits] : looked.data && !looked.old ? <Effect codes={chosen} of={looked.data} /> : looked.busy ? "…" : ""}</div>}
           {fault && <Notice tone="danger">{fault}</Notice>}
           <Button variant="main" type="submit" busy={busy} disabled={!some}>{FORM.save(many)}</Button>
         </form>
@@ -276,7 +276,45 @@ function ExcludePanel({ list: now, pick, onStop, onThere, onDone, onClose }: Pan
     </SidePanel>
   );
 }
-function Looked({ n, of: { held, freed, months } }: { n: number; of: { held: number; freed: number; months: number } }) {
+
+/** So many stand there at first, of those that change. */
+const FIRST = 20;
+/** What becomes of the orders and of the materials when these are excluded. */
+function Effect({ codes, of: { held, freed, moved, months } }: { codes: Tick[]; of: Look }) {
   const { format } = useHadi();
-  return FORM.look(n, held ? `${format.count(held, ORDERS)} ${held === 1 ? "waits" : "wait"}` : null, freed, months);
+  const [every, setEvery] = useState(false);
+  const n = codes.length;
+  const what = n === 1 ? codes[0]!.code : format.count(n, MATERIALS);
+  const state = (is: State) => <Status tone={STATE[is].tone}>{STATE[is].label}</Status>;
+  const { columns: say } = EFFECT;
+  return (
+    <Section title={EFFECT.title} level={3} note={held || moved.length ? EFFECT.note : undefined}>
+      <div className="nx-gap">
+        {moved.length === 0 ? <p>{EFFECT.none(months)}</p> : (
+          <>
+            <Notice tone="warning"><b>{EFFECT.moved(format.count(moved.length, ORDERS), moved.length, moved.filter((o) => o.after === "ready").length, months)}</b> {EFFECT.lack(what, n, moved.length)}</Notice>
+            <table className="hd-table nx-moved">
+              <thead><tr>{Object.values(say).map((head) => <th key={head} scope="col">{head}</th>)}</tr></thead>
+              <tbody>
+                {(every ? moved : moved.slice(0, FIRST)).map((o) => (
+                  <tr key={o.n}>
+                    <th scope="row"><span className="nx-two"><strong>{o.sec || NO_SEC}</strong><small className="hd-note">{o.ref}</small></span></th>
+                    <td>{format.dateShort(o.start)}</td>
+                    <td>{state(o.before)}</td>
+                    <td>{state(o.after)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!every && moved.length > FIRST && <p><Button onClick={() => setEvery(true)}>{EFFECT.every(moved.length)}</Button></p>}
+          </>
+        )}
+        <ul className="nx-effect">
+          {held > freed && <li>{EFFECT.others(format.count(held - freed, ORDERS), held - freed)}</li>}
+          <li>{EFFECT.gone(what, n)}</li>
+          <li>{EFFECT.back(n)}</li>
+        </ul>
+      </div>
+    </Section>
+  );
 }

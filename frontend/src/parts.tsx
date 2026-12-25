@@ -6,14 +6,13 @@ import { Link, useLocation, useNavigate, useNavigationType } from "react-router"
 import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
-import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
-import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS, TOO_WIDE } from "./words";
+import { DAYS, EXCLUDED, NO_SEC, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
 import { EXPORT } from "./words/menu";
@@ -137,7 +136,7 @@ function LeftOut({ plan: { excluded, judging } }: { plan: Data }) {
   const { format } = useHadi();
   return (
     <>
-      {excluded > 0 && <>{" "}<span className="nx-bit">· <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={CONDITION.excluded.means}>{EXCLUDED.many(format.number(excluded))}</span></To></span></>}
+      {excluded > 0 && <>{" "}<span className="nx-bit">· <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={EXCLUDED.means}>{EXCLUDED.many(format.number(excluded))}</span></To></span></>}
       {(judging === "pending" || judging === "never") && <> · <span title={EXCLUDED[judging].means}>{EXCLUDED[judging].says}</span></>}
     </>
   );
@@ -155,19 +154,6 @@ function TakenOnce({ plan: { takenOff = 0, judging } }: { plan: Data }) {
 }
 /** In a list, beside a material whose need is less than its orders ask for: something of it was written twice. */
 export const Taken = ({ off }: { off?: number }) => (off ? <span className="nx-taken" title={TAKEN.all(off)}>{TAKEN.short(off)}</span> : null);
-
-/** Beside a material wherever one stands. What would be red or amber in its row is not, since it raises no alert (app.css). `whole`: all of the panel or page is about it. */
-export const Excluded = ({ whole }: { whole?: boolean }) => <span className="nx-excluded" data-whole={whole} title={CONDITION.excluded.means}>{CONDITION.excluded.label}</span>;
-/** All there is to say of an excluded material, and the way to the list. */
-export function ExcludedStory({ code, of }: { code: string; /** Left out: only that it is. */ of?: ExcludedBy }) {
-  const { format } = useHadi();
-  return (
-    <Notice tone="neutral">
-      <Excluded whole />{of?.at ? ` since ${format.date(of.at)} by ${of.by}: ${of.why}` : ""}. {of && !of.at ? EXCLUDED.takenBack : CONDITION.excluded.means}
-      {of && ` ${EXCLUDED.wouldHold(of.orders, format.count(of.orders ?? 0, ORDERS))}`} <To href={to.settings(code)}>{EXCLUDED.open}</To>
-    </Notice>
-  );
-}
 
 /** The views of a page with their numbers. `null`: not known yet. Its room is kept, so that nothing moves when it comes. */
 export function Views({ tabs, ref, ...rest }: { ref?: Ref<HTMLDivElement>; label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) {
@@ -408,8 +394,8 @@ export function CopyText({ text, label, done, onCopied }: { text: string; /** �
 }
 
 /** A code in a row, with what has to be known beside it also where the other columns are out of sight. */
-export const Named = ({ code, under, excluded, off }: { code: string; under?: string; excluded?: boolean; /** What was taken off its need. */ off?: number }) =>
-  under || excluded || off ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{under && excluded && ", "}{excluded && <Excluded />}{!!off && (under || excluded) && ", "}<Taken off={off} /></small></span> : <strong>{code}</strong>;
+export const Named = ({ code, under, off }: { code: string; under?: string; /** What was taken off its need. */ off?: number }) =>
+  under || off ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{!!off && under && ", "}<Taken off={off} /></small></span> : <strong>{code}</strong>;
 
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>

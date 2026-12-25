@@ -64,9 +64,8 @@ export interface ExcludedAnswers {
   find: FoundToExclude;
   look: Look;
   orders: Orders;
-  /** The panel of an order that asks for one. */
+  /** The panel of an order that asks for one: it says how many, and not which. */
   order: OrderDetail;
-  detail: MaterialDetail;
   supplier: SupplierDetail;
   refusals: Record<"changed" | "gone" | "not_allowed" | "text" | "why", { status: number; body: { code: string; message: string; list?: ExcludedList } }>;
 }

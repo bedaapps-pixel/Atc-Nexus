@@ -6,7 +6,7 @@ import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type 
 import { may } from "../api/session";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
+import { Bar, Code, CopyButton, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
@@ -191,7 +191,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} />
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
-              <p>{open.split("|")[0]} is not in the plan in use. No open order asks for it.</p>
+              <p>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
             </SidePanel>
           )
         ) : null)
@@ -208,7 +208,7 @@ function Unasked({ of: m, mayExclude, onClose }: { of: IdleMaterial; mayExclude:
       <p>{IDLE.means}</p>
       <Facts items={[{ label: `On hand, in ${m.uom}`, value: quantity(m.onHand) }, { label: "On quality hold", value: quantity(m.held) }]} />
       <TasksAbout about={{ kind: "material", key: keyOf(m), label: m.code }} />
-      {m.excluded ? <ExcludedStory code={m.code} /> : mayExclude && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
+      {mayExclude && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
   );
 }
@@ -274,12 +274,11 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, onO
   const month = format.monthShort;
   const short: Column<Row> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
   const name = nameColumn<Row>(phone, (r) => {
-    const left = r.conditions.includes("excluded");
     return (
       <>
-        <Unit of={r.uom} more={left || !!r.first || !!r.off} />
-        {(left || r.first) && " "}
-        {left ? <span><Excluded />{!!r.off && ","}</span> : r.first && <span className="nx-day" title={format.date(r.first)}>needed {r.first >= since ? format.dateShort(r.first) : format.date(r.first)}{!!r.off && ","}</span>}
+        <Unit of={r.uom} more={!!r.first || !!r.off} />
+        {r.first && " "}
+        {r.first && <span className="nx-day" title={format.date(r.first)}>needed {r.first >= since ? format.dateShort(r.first) : format.date(r.first)}{!!r.off && ","}</span>}
         {!!r.off && <> <Taken off={r.off} /></>}
       </>
     );
@@ -377,7 +376,7 @@ function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }:
 }
 const idleColumns = (phone: boolean, narrow: boolean, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
   codeColumn(phone, narrow, onOpen),
-  { ...nameColumn<IdleMaterial>(phone, (r) => <><Unit of={r.uom} more={r.excluded} />{r.excluded && <> <Excluded /></>}</>), width: phone ? 160 : 420 },
+  { ...nameColumn<IdleMaterial>(phone, (r) => <Unit of={r.uom} />), width: phone ? 160 : 420 },
   { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 96, filterable: false },
   { id: "held", header: "QC Hold", kind: "number", value: (r) => r.held, cell: (r) => inList(r.held), width: 96, filterable: false },
 ];

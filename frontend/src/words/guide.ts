@@ -144,8 +144,8 @@ export const EVERYONE: Topic[] = [
     steps: [
       step`Open ${at.settings}. The first list is ${w(LIST.title)}. Press ${w(LIST.add)}.`,
       step`Type the beginning of a code, or choose a category. Tick the materials.`,
-      step`Fill in ${w(FORM.why)}. Everybody reads it beside the material. Nexus says how many orders wait for it now.`,
-      step`Press ${w(FORM.save(ANY))}. The material raises no alert and holds no order any more, for everybody. Its quantities stay.`,
+      step`Fill in ${w(FORM.why)}. It stands beside the material in this list. Nexus names the orders that change, before anything is saved.`,
+      step`Press ${w(FORM.save(ANY))}. The material is on no page, report, Excel file or search any more, for everybody, and holds no order. Nothing is deleted.`,
       step`To take it back, press ${w(BACK.button)} beside it in the list.`,
     ],
   },
@@ -301,7 +301,7 @@ export const ADMIN: Topic[] = [
       step`Open ${at.data} and go down to ${w(UPLOAD.others)}. The last ten are kept.`,
       step`Find the plan by the day of its files and press ${w(UPLOAD.use)}. Nexus asks once more. Then everybody sees that plan.`,
       step`The wrong one stays in the list, so this too can be taken back in the same way. What people wrote, their tasks and their accounts stay as they are.`,
-      step`Was only the day of the files wrong? Bring back a plan whose day is not later than the right one. Then upload the files again with the right day.`,
+      step`Was only the day of the files wrong? Go back to a plan whose day is not later than the right one. Then upload the files again with the right day.`,
     ],
   },
   {
@@ -342,6 +342,6 @@ const MEANS: Record<Tone, string> = {
   unknown: "Something in the files does not agree or cannot be read. Put it right in Odoo first: until then no advice holds.",
   neutral: "It raises no alarm by itself.",
 };
-const SAID: { label: string; tone: Tone }[] = [...Object.values(STATE), ...GROUPS.map(({ label, of: [first] }) => ({ label, tone: CONDITION[first!].tone })), CONDITION.excluded, ...Object.values(LINE), ...Object.values(TO_DO)];
+const SAID: { label: string; tone: Tone }[] = [...Object.values(STATE), ...GROUPS.map(({ label, of: [first] }) => ({ label, tone: CONDITION[first!].tone })), ...Object.values(LINE), ...Object.values(TO_DO)];
 /** The words of orders, of materials and of what to do, each once, under their colour. */
 export const TONES = (Object.keys(MEANS) as Tone[]).map((tone) => ({ tone, means: MEANS[tone], words: [...new Set(SAID.filter((s) => s.tone === tone).map((s) => s.label))] }));

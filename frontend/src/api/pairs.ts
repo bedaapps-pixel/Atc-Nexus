@@ -97,7 +97,7 @@ export interface Figures {
 }
 export interface PairLook {
   months: number;
-  materials: { code: string; uom: string; name: string; excluded: boolean; before: Figures; after: Figures }[];
+  materials: { code: string; uom: string; name: string; before: Figures; after: Figures }[];
   /** Each order for which something changes. */
   orders: Change[];
   /** How many other orders wait now and are ready then, and how many could start later than now or on no day that is known. */

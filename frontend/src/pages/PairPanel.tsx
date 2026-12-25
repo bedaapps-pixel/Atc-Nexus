@@ -6,7 +6,7 @@ import type { ApiError } from "../api/call";
 import type { Data } from "../api/data";
 import { PROOF_MOST, approve, both, look, pair, pairThere, undo, type Couple, type Figures, type Off, type PairDetail, type PairLook, type Side, type Two } from "../api/pairs";
 import { useAct, useAnswer } from "../hooks";
-import { Excluded, To, ToOrder } from "../parts";
+import { To, ToOrder } from "../parts";
 import { exactly, inList, quantity } from "../quantity";
 import { DONE, LOOK, OTHERS, PANEL, UNDO } from "../words/data";
 import { Changes } from "./OrderHands";
@@ -347,8 +347,8 @@ function Looked({ of }: { of: PairLook }) {
           <caption className="hd-sr">{LOOK.title}</caption>
           <thead><tr><td /><th scope="col" data-kind="number">{LOOK.now}</th><th scope="col" data-kind="number">{LOOK.then}</th></tr></thead>
           {changed.map(({ m, those }) => (
-            <tbody key={`${m.code}|${m.uom}`} data-excluded={m.excluded || undefined}>
-              <tr><th scope="rowgroup" colSpan={3}>{m.code} <span className="nx-name">{m.name}, {m.uom}</span>{m.excluded && <small><Excluded /></small>}</th></tr>
+            <tbody key={`${m.code}|${m.uom}`}>
+              <tr><th scope="rowgroup" colSpan={3}>{m.code} <span className="nx-name">{m.name}, {m.uom}</span></th></tr>
               {those.map((f) => (
                 <tr key={f}>
                   <th scope="row" className="nx-name">{LOOK.figures[f]}</th>
