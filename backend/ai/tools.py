@@ -23,7 +23,7 @@ from planning.search import typed, wanted
 
 from .ledger import Ledger, lines_of, plain
 from .looks import OF_WORD, of_field
-from .names import hidden
+from .names import ARABIC, hidden
 from .query import HOWS, OPS, UNIT, Found, Out, Query, Refused, Without, in_words, run, source_of
 from .tables import IN_BRACKETS, NAMELESS, TABLES
 
@@ -351,6 +351,16 @@ def _of(how: str, figures: Sequence[Mapping[str, Any]]) -> str:
 # ------------------------------------------------------------------ what an answer shows
 
 
+def in_english(said: str) -> str:
+    """The owner's rule (25 December 2026): all that Nexus shows or makes is in English. Only an answer is in the
+    language of its question, and a message for a supplier who reads Arabic."""
+    if ARABIC.search(said):
+        raise Refused(
+            "All that Nexus makes is in English, whatever the language of the question. Write this in English."
+        )
+    return said
+
+
 def draw(desk: Desk, given: Mapping[str, Any]) -> str:
     """The provider says which columns; every point is put in by Nexus, from the set as it was asked for."""
     kept = desk.ledger.sets.get(given["set"].strip().strip("[]"))
@@ -380,7 +390,7 @@ def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, An
     # One series over the states of Nexus wears their colours.
     looks = [OF_WORD.get(x, "") if isinstance(x, str) else "" for x in labels]
     return {
-        "title": given["title"],
+        "title": in_english(given["title"]),
         "kind": given["kind"],
         "unit": units.pop(),
         "by": label.id,

@@ -15,8 +15,9 @@ import typst
 from planning.excel import UNKNOWN
 
 from .looks import BRAND, BRAND_TINT, INK, LINE, LOOKS, MUTED, OF_WORD, STRIPE, TINTS, colours
+from .names import ARABIC
 from .paper_excel import label_of
-from .papers import ARABIC, Content, Section, shown
+from .papers import Content, Section, shown
 
 HERE = Path(__file__).parent
 ROWS_MOST = 300  # of one part: more is nothing to read on paper

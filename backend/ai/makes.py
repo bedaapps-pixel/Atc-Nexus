@@ -30,7 +30,7 @@ from .models import Ask, Regular
 from .papers import number
 from .query import Query, Refused, in_words, run
 from .tables import NAMELESS, TABLES
-from .tools import Desk, chart_of, told_whole
+from .tools import Desk, chart_of, in_english, told_whole
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 MESSAGE_MOST = 3000
@@ -72,7 +72,7 @@ def _set(desk: Desk, symbol: str) -> Query:
 
 
 def _title(desk: Desk, said: str) -> str:
-    title = " ".join(filled(desk, said).split())
+    title = " ".join(filled(desk, in_english(said)).split())
     if not title or len(title) > papers.TITLE_MOST:
         raise Refused(f"A title has 1 to {papers.TITLE_MOST} letters.")
     return title
@@ -95,7 +95,7 @@ def _recipe(desk: Desk, given: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def make_report(desk: Desk, given: Mapping[str, Any]) -> str:
-    recipe, words = _recipe(desk, given), filled(desk, given["words"])
+    recipe, words = _recipe(desk, given), filled(desk, in_english(given["words"]))
     if len(words) > papers.WORDS_MOST:
         raise Refused(f"The words of a file have {papers.WORDS_MOST:,} letters at most.")
     paper = papers.make(desk.site, desk.user, recipe, words, desk)
@@ -167,7 +167,7 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
 def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
     if not may(desk.user, "tasks"):
         raise Refused("This person may not take part in tasks.")
-    title, words = _title(desk, given["title"]), filled(desk, given["words"])
+    title, words = _title(desk, given["title"]), filled(desk, in_english(given["words"]))
     if given["person"] in ("me", ""):
         who = desk.user
     else:

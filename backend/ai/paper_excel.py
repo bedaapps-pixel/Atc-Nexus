@@ -19,7 +19,8 @@ from xlsxwriter.worksheet import Worksheet
 from planning.excel import PART, UNKNOWN, WHOLE
 
 from .looks import BRAND, BRAND_TINT, INK, LINE, LOOKS, MUTED, OF_WORD, STRIPE, TINTS, colours
-from .papers import ARABIC, Content, Section, shown
+from .names import ARABIC
+from .papers import Content, Section, shown
 
 FONT = "Arial"  # on every computer with Excel, and it has the Arabic letters
 WIDE = 12  # columns of the first sheet, each as wide as the others

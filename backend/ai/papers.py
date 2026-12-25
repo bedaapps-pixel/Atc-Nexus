@@ -7,7 +7,6 @@ a few words, and every figure in those is one that Nexus gave.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -23,7 +22,6 @@ from .models import Paper
 from .query import Found, Out, Query, Refused, Without, in_words
 from .tools import Desk, chart_of
 
-ARABIC = re.compile(r"[\u0600-\u06ff]")
 EXCEL, PDF = "excel", "pdf"
 FILES = (EXCEL, PDF)
 PARTS_MOST, TITLE_MOST, WORDS_MOST = 8, 90, 2500

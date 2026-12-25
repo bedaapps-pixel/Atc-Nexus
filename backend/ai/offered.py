@@ -16,7 +16,7 @@ from .what_if import KINDS, what_if
 _PARTS = a_list(
     "One to eight. Each becomes a table, and a chart when it says so",
     an_object(
-        title=a_text("A few words, in the language of the person, without figures"),
+        title=a_text("A few words in English, without figures"),
         set=a_text("The set, such as d1. Ask it without a limit unless one is wanted: the file has all its rows"),
         chart=a_text("How it is drawn", enum=["none", *CHARTS]),
         labels=a_text("Of a chart: the column along the axis. Else empty"),
@@ -30,38 +30,39 @@ TOOLS = [
     *tools.TOOLS,
     a_tool("make_report", "Makes a clean Excel or PDF file now, for the person to take. First ask the sets that belong "
            "in it with ask_table; the file has all their rows, with real names.",
-           title=a_text("A few words, in the language of the person"),
+           title=a_text("A few words in English"),
            files=_FILES,
-           words=a_text("Two to five sentences that stand on the first page: what matters most, with figures as "
-                        "symbols. No lists"),
+           words=a_text("Two to five sentences in English that stand on the first page: what matters most, with "
+                        "figures as symbols. No lists"),
            parts=_PARTS),
     a_tool("propose_report", "Lays before the person a report that Nexus makes by itself, on some days at an hour or "
            "after every new plan, and puts in their notices. Its figures are those of the day it is made.",
-           title=a_text("A few words, in the language of the person"),
+           title=a_text("A few words in English"),
            files=_FILES, parts=_PARTS,
            days=a_list("Which days. Empty: after every new plan", {"type": "string", "enum": ["every_day", *DAYS]}),
            hour=a_text("In Riyadh, as 07:00. Empty with no days")),
     a_tool("propose_alert", "Lays before the person an alert: after every new plan Nexus looks at the rows of a set, "
            "and tells them of those that were not there before. For what is new or worse since the last files, use a "
            "set of changed_orders or changed_materials.",
-           title=a_text("What it tells of, in a few words"),
+           title=a_text("What it tells of, in a few words of English"),
            set=a_text("The set whose rows are looked at, such as d2, asked without a limit"),
            column=a_text("A column of numbers that has to be above or below a value. Empty: every row of the set"),
            op=a_text("How it is compared; anything when there is no column", enum=[*COMPARES]),
            value=a_text("With what, such as 100. Empty when there is no column")),
     a_tool("propose_task", "Lays a task before the person. It is given to somebody only when they press.",
-           title=a_text("What is to be done, in a few words. Symbols may stand in it"),
-           words=a_text("What else has to be known, with figures as symbols. May be empty"),
+           title=a_text("What is to be done, in a few words of English. Symbols may stand in it"),
+           words=a_text("What else has to be known, in English, with figures as symbols. May be empty"),
            person=a_text("Who is to do it: a symbol such as U1, or me for the person who asks"),
            about=a_text("The symbol of what it is about: an order, material, supplier, delivery; or empty"),
            due=a_text("Wanted by, as 2026-12-31, or empty")),
     a_tool("open_page", "Gives the person a page of Nexus filtered like a set, to open with one press, and to keep as "
            "a view of their own when they ask for that.",
-           set=a_text("The set, such as d1"), title=a_text("What it shows, in a few words: also the name of the view"),
+           set=a_text("The set, such as d1"),
+           title=a_text("What it shows, in a few words of English: also the name of the view"),
            save={"type": "boolean", "description": "They asked to keep it as a view"}),
-    a_tool("write_message", "Writes a message to a supplier for the person to copy, in Arabic or English. Polite, "
-           "short and exact: which orders and materials, how much, which day, and what is asked. Nexus does not send "
-           "it.",
+    a_tool("write_message", "Writes a message to a supplier for the person to copy. In English, or in Arabic "
+           "when they ask for that. Polite, short and exact: which orders and materials, how much, which day, and what "
+           "is asked. Nexus does not send it.",
            to=a_text("The symbol of the supplier, or empty"), subject=a_text("Its subject"),
            text=a_text("The whole message in plain lines, with names and figures as symbols")),
     a_tool("what_if", "Works the plan out once more in memory with one to five changes, and says which orders would "

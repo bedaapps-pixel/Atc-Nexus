@@ -436,6 +436,25 @@ def figures(d) -> dict:
     return {x["of"]: x["value"] for x in d.ledger.figures.values()}
 
 
+def test_all_that_is_made_is_in_english(two):
+    """The owner, 25 December 2026. Only an answer, and a message for a supplier who reads it, may be in Arabic."""
+    d, said = desk(), "النواقص"
+    does(d, "ask_table", **NOTHING | {"table": "materials"})
+    part = {"title": "Short", "set": "d1", "chart": "none", "labels": "", "values": []}
+    report = {"title": "Short", "files": ["pdf"], "words": "", "parts": [part]}
+    task = {"title": "Call", "words": "", "person": "me", "about": "", "due": ""}
+    alert = {"title": said, "set": "d1", "column": "", "op": "anything", "value": ""}
+    chart = {"title": said, "set": "d1", "kind": "bars", "labels": "code", "values": ["demand"]}
+    for name, given in (
+        ("make_report", report | {"title": said}), ("make_report", report | {"words": said}),
+        ("make_report", report | {"parts": [part | {"title": said}]}), ("draw", chart),
+        ("propose_report", report | {"title": said, "days": [], "hour": ""}), ("propose_alert", alert),
+        ("propose_task", task | {"title": said}), ("propose_task", task | {"words": said}),
+        ("open_page", {"set": "d1", "title": said, "save": True}),
+    ):  # fmt: skip
+        assert "in English" in refuses(d, name, **given), name
+
+
 def test_what_if_works_out_and_changes_nothing(two):
     held = lambda: [*Order.objects.order_by("pk").values(), *Material.objects.order_by("pk").values()]  # noqa: E731
     before, revision = held(), Site.objects.get().revision

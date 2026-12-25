@@ -20,6 +20,7 @@ from .tables import NAMELESS
 WORDS_MOST = 10  # of one name
 FIRST_LEAST = 4  # letters of a first word that stands for the whole name
 _ARABIC = "\u0600-\u06ff"
+ARABIC = re.compile(f"[{_ARABIC}]")
 # Arabic joins its small words to what follows, also to a code: “للRM-01”. So a word ends where the writing changes.
 _WORD = re.compile(rf"[{_ARABIC}]+|[^\s{_ARABIC}]+")
 _JOINED = ("ال", "و", "ف", "ب", "ل", "ك")
