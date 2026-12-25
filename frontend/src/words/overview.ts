@@ -5,9 +5,7 @@ import type { Action } from "../api/buying";
 export const SPANS = [1, 3, 6];
 export const span = (months: number, first: string) => (months === 1 ? first : `${months} months`);
 /** The fourth choice: a range of one's own, by its first and its last month. */
-export const OWN = { id: "own", label: "Own range", first: "First month", last: "Last month", from: (month: string) => `From ${month}`, to: (month: string) => `To ${month}`, back: (months: number) => `Show ${months} months` };
-/** An address from before, or one that was written by hand. */
-export const OUTSIDE = "The plan does not have all of these months";
+export const OWN = { id: "own", label: "Own range", first: "First month", last: "Last month", from: (month: string) => `From ${month}`, to: (month: string) => `To ${month}` };
 /** Which months the figures cover. `materials` only where they cover others than the orders: for one month that one and the next two. */
 export const COVERS = (orders: string, materials?: string, later = false) =>
   later ? `${orders}. Orders that start before are left out. Those without a Start and late deliveries have no month, so they are in every period.` : materials ? `Orders: ${orders}, with every open order from before. Materials and suppliers: ${materials}.` : `${orders}, with every open order from before`;

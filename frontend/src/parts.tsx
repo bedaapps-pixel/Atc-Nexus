@@ -8,11 +8,12 @@ import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
 import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
-import { asked, countOf, lastOf, type Months } from "./range";
+import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
 import { CONDITION, DAYS, EXCLUDED, ORDERS } from "./words";
 import { TAKEN } from "./words/data";
+import { OUTSIDE } from "./words/periods";
 
 /** What the frame gives to a page. It is opened only when there is a plan. */
 export interface PageProps {
@@ -156,7 +157,7 @@ export const monthsOf = (there: string, plan: Data) => countOf(there) ?? plan.de
 /** “Jan to Mar 2027” */
 export function spanOf(months: Months, format: Format): string {
   const { from = "", months: count } = asked(months);
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(from)) return "Other months";
+  if (!isMonth(from)) return "Other months";
   const [first, last] = [`${from}-01`, lastOf(`${from}-01`, count)];
   const [year, then] = [first.slice(0, 4), last.slice(0, 4)];
   return first === last ? `${format.monthShort(first)} ${year}` : `${format.monthShort(first)}${year === then ? "" : ` ${year}`} to ${format.monthShort(last)} ${then}`;
@@ -174,6 +175,12 @@ export function Period<Of extends Months>({ months, plan, onChange }: { months: 
       options={[...(typeof months === "number" ? [] : [{ value: months as string, label: spanOf(months, format) }]), ...counts.map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))]}
     />
   );
+}
+
+/** In place of what a page would show: the address asks for months that this plan does not have, and trying again brings none. Null: that is not what is wrong. */
+export function outside(months: Months, plan: Data, active: Batch, { error, busy }: Pick<Answered<unknown>, "error" | "busy">, set: (change: Record<string, string | null>) => void): ReactNode {
+  if (busy || error?.code !== "bad_request" || isWithin(months, active.cutoff)) return null;
+  return <Empty title={OUTSIDE.says} action={<Button onClick={() => set(inAddress(null))}>{OUTSIDE.back(plan.defaultMonths)}</Button>}>{error.message}</Empty>;
 }
 
 interface ExcelProps {
@@ -207,6 +214,8 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
   /** “The orders could not be read”. */
   failed: string;
   mayPublish: boolean;
+  /** From `outside`: it stands in place of the rows. */
+  instead?: ReactNode;
   /** Without Views and Columns over it, for a list that is the same for everyone. */
   plain?: boolean;
 }
@@ -214,7 +223,7 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
  * is in it. A list wider than its room shows no figure cut by the edge, and Back finds it as it was left.
  */
-export function List<T>({ list, answer, failed, mayPublish, plain, ...table }: ListProps<T>) {
+export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...table }: ListProps<T>) {
   const box = useRef<HTMLDivElement>(null);
   useWholeColumns(box);
   useSpot(box, list.spot);
@@ -232,7 +241,8 @@ export function List<T>({ list, answer, failed, mayPublish, plain, ...table }: L
         onState={list.onState}
         loading={reading && (!data || old || !!error)}
         busy={reading}
-        error={error && !reading ? { title: failed, body: error.message, onRetry: again } : undefined}
+        {...(instead && { rows: [], empty: instead, note: undefined })}
+        error={error && !reading && !instead ? { title: failed, body: error.message, onRetry: again } : undefined}
       />
     </div>
   );

@@ -15,3 +15,5 @@ export const CARRIED = "Carried in";
 export const CARRIED_MEANS = (before: string) => `${CARRIED} is the balance at the end of ${before}: what was left, or below zero what was missing.`;
 export const JUDGED = "The views and the actions go by the end of each month.";
 export const REACHES = (last: string) => `This plan reaches to ${last}.`;
+/** An address from before, or one that was written by hand, on every page that takes a range: the server says which months there are. */
+export const OUTSIDE = { says: "The plan does not have all of these months", back: (months: number) => `Show ${months} months` };

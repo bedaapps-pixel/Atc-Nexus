@@ -70,13 +70,23 @@ describe("the choice", () => {
     await screen.findByText(/^December 2026 to May 2027/);
     expect(asked.filter((a) => a.url.startsWith("/api/overview")).every((a) => a.url === "/api/overview?revision=7&months=6")).toBe(true);
   });
-  it.each(["from=2026-11&months=2", "from=2027-08&months=6"])("%s: months that the plan does not have are refused in a sentence, with the way back", async (at) => {
-    const router = open(`/overview?${at}`);
-    expect(await screen.findByText("This plan reaches from Dec 2026 to Nov 2027. Choose months of these.")).toBeTruthy();
-    expect(document.querySelector(".nx-over")).toBeNull();
+  it.each(["/overview", "/orders", "/procurement"].flatMap((page) => ["from=2026-11&months=2", "from=2027-08&months=6", "from=2027-13&months=2"].map((at) => [page, at] as const)))("%s?%s: months that the plan does not have are refused in a sentence, with the way back", async (page, at) => {
+    const router = open(`${page}?${at}`);
+    expect(await screen.findByText("The plan does not have all of these months")).toBeTruthy();
+    expect(screen.getByText("This plan reaches from Dec 2026 to Nov 2027. Choose months of these.")).toBeTruthy();
+    expect(screen.queryByText(/could not be read/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(document.querySelector(".nx-over, .nx-list tbody td strong")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Show 6 months" }));
-    expect(await screen.findByText(/^December 2026 to May 2027/)).toBeTruthy();
-    expect(router.state.location.search).toBe("");
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    expect(await (page === "/overview" ? screen.findByText(/^December 2026 to May 2027/) : screen.findByRole("table"))).toBeTruthy();
+    expect(screen.queryByText("The plan does not have all of these months")).toBeNull();
+  });
+  it.each(["/orders", "/procurement"])("%s: another fault is said as one, also with a range, and can be tried again", async (page) => {
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => (/^\/api\/(orders|buying)\?/.test(url) ? new Response(JSON.stringify({ code: "bad_request", message: "This could not be done." }), { status: 400 }) : pretend()(url, init)));
+    open(`${page}?from=2027-01&months=2`);
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByText("The plan does not have all of these months")).toBeNull();
   });
   it("the Excel file of the chart is of the range", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:", revokeObjectURL: () => undefined }));

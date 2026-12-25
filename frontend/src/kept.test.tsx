@@ -382,11 +382,14 @@ describe("the view a page opens with", () => {
     await press(/^Call/);
     await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Period" }), "9");
     const quantity = () => screen.findByRole("columnheader", { name: /Quantity/ });
-    await userEvent.click(within(await quantity()).getByRole("button", { name: "Quantity" }));
-    const [sorted, where, state] = [(await quantity()).getAttribute("aria-sort"), router.where(), router.state.location];
+    await waitFor(() => expect(router.where()).toBe("/orders?months=9"));
     // A real browser has the step of the page in `history.state`; here its key is put there.
+    const state = router.state.location;
     history.replaceState({ key: state.key }, "");
-    window.dispatchEvent(new Event("pagehide"));
+    await userEvent.click(within(await quantity()).getByRole("button", { name: "Quantity" }));
+    const [sorted, where] = [(await quantity()).getAttribute("aria-sort"), router.where()];
+    // Nothing says that the page goes: Chromium takes no new state for the step by then.
+    await waitFor(() => expect(history.state.viewed.now.table.sort).toEqual([{ id: "qty", desc: true }]));
     cleanup(); // nothing stays in the window
     router = open(state as unknown as string);
     await waitFor(async () => expect((await button()).textContent).toBe("Call"));
@@ -485,6 +488,11 @@ describe("what is not there any more", () => {
     ["procurement", { months: "2026-10.3" }, "/procurement", "Oct to Dec 2026"],
     ["materials", { view: "all", from: "2026-10", months: "3" }, "/materials?view=all", "Oct to Dec 2026"],
     ["materials", { view: "all", from: "2026-10" }, "/materials?view=all", "months from Oct 2026 on"],
+    // What was typed into an address once, and kept.
+    ["orders", { view: "all", months: "2026-13.3" }, "/orders?view=all", "a period that cannot be read"],
+    ["orders", { view: "all", months: "2027-01.99" }, "/orders?view=all", "a period that cannot be read"],
+    ["materials", { view: "all", from: "2026-13" }, "/materials?view=all", "a period that cannot be read"],
+    ["materials", { view: "all", from: "2027" }, "/materials?view=all", "a period that cannot be read"],
   ])("leaves out a range that the plan does not have, and says so: %s %o", async (page, at, where, span) => {
     await keep(page, "Range", at as unknown as Record<string, string>);
     const said = `“Range” asks for ${span}, and the plan in use has Dec 2026 to Nov 2027. So the period of the view is left out.`;
@@ -592,6 +600,19 @@ describe("what was in this browser alone", () => {
     await press("Leave them out");
     await visit();
     expect(within(await box()).queryByText(/This browser kept/)).toBeNull();
+  });
+  it("comes also from beside damaged ones, and those are named", async () => {
+    // The first breaks in the page already, the second is refused by the server, as planning/kept.py does.
+    before([{ name: "Torn", state: { sort: "qty" } }, { name: "Odd", state: { hidden: { qty: "yes" } } }, few]);
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      String(init?.body).includes('"yes"') ? new Response(JSON.stringify({ code: "bad_request", message: "This view could not be read, so it was not kept." }), { status: 400 }) : server(url, init));
+    await visit();
+    const said = /^“Torn” and “Odd”, which this browser kept before, are damaged and cannot be read, so they are not in your list\./;
+    expect(await within(await box()).findByText(said)).toBeTruthy();
+    expect(await names()).toEqual(["Few"]);
+    await press("Leave them out");
+    await visit();
+    expect(within(await box()).queryByText(/damaged/)).toBeNull();
   });
   it("comes once when two windows open at once", async () => {
     before([few]);

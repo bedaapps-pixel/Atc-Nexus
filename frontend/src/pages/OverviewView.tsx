@@ -6,7 +6,7 @@ import { isOpen, to } from "../addresses";
 import { overview, type Critical, type LateSupplier, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { useAnswer, useView } from "../hooks";
-import { Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
+import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
 import { isOn } from "../switches";
@@ -14,7 +14,7 @@ import { DAYS, GROUP, MATERIALS, NONE, ORDERS, type Tone } from "../words";
 import { ACTIONS, FIRST, TO_DO } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
-import { CHART, COVERS, CRITICAL, HEADS, NEEDED, OF_MATERIALS, OF_ORDERS, OUTSIDE, OVERDUE, OWN, span, SPANS } from "../words/overview";
+import { CHART, COVERS, CRITICAL, HEADS, NEEDED, OF_MATERIALS, OF_ORDERS, OVERDUE, OWN, span, SPANS } from "../words/overview";
 
 const STATES = Object.keys(STATE) as State[];
 
@@ -28,7 +28,8 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const months: Months = own ? monthsIn(view.get, plan.defaultMonths) : (SPANS.find((m) => m === countOf(view.get("months"))) ?? plan.defaultMonths);
   const group = view.get("group");
   const all = !!view.get("all");
-  const { data, error, busy, old, again, waits } = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
+  const answer = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
+  const { data, error, busy, old, again, waits } = answer;
 
   const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
@@ -36,8 +37,8 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
 
   const body = () => {
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
-    if (error?.code === "bad_request" && own && !busy)
-      return <div className="nx-scroll"><Empty title={OUTSIDE} action={<Button onClick={() => view.set({ from: null, months: null })}>{OWN.back(plan.defaultMonths)}</Button>}>{error.message}</Empty></div>;
+    const instead = outside(months, plan, active, answer, view.set);
+    if (instead) return <div className="nx-scroll">{instead}</div>;
     if (error && error.code !== "stale" && !busy) return <div className="nx-scroll"><Failed title="The overview could not be read" onRetry={again}>{error.message}</Failed></div>;
     if (!data) return <div className="nx-scroll"><Loading rows={12} /></div>;
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));

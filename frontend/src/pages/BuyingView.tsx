@@ -6,7 +6,7 @@ import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type 
 import { keyOf } from "../api/materials";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
+import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
@@ -160,6 +160,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           shows={`${tab.id} ${action} ${months}`}
           list={list}
           answer={answer}
+          instead={outside(months, plan, active, answer, view.set)}
           mayPublish={user.mayPublish}
           by={tab.id}
           groups={groups}
@@ -232,6 +233,8 @@ interface GroupedProps {
   shows: string;
   list: ListState;
   answer: Answered<unknown>;
+  /** From `outside`: it stands in place of the rows. */
+  instead: ReactNode;
   mayPublish: boolean;
   by: By;
   groups: Group[];
@@ -241,7 +244,7 @@ interface GroupedProps {
   empty: ReactNode;
 }
 /** The table of both views. `DataTable` has no headings between its rows, so this one is drawn here, in its look and with its states. On a phone each row is a card. */
-function Grouped({ shows, list, answer, mayPublish, by, groups, open, onOpen, toolbar, empty }: GroupedProps) {
+function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, toolbar, empty }: GroupedProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const zoom = useZoom({ name: "procurement", on: !phone });
@@ -257,6 +260,7 @@ function Grouped({ shows, list, answer, mayPublish, by, groups, open, onOpen, to
   const ofLate = (some: ActionRow[]) => [format.count(some.length, LATE_LINES), format.count(new Set(some.map(keyOf)).size, MATERIALS)] as const;
   const unsure = late.filter((r) => r.qty === null);
   const body = () => {
+    if (instead) return instead;
     if (error && !reading) return <Failed title="The actions could not be read" onRetry={again}>{error.message}</Failed>;
     if (reading && (!data || old || error)) return <Loading rows={8} label={`Loading: ${label}`} />;
     if (!rows) return empty;

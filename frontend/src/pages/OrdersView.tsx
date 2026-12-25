@@ -6,7 +6,7 @@ import { OF_MATERIAL } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Day, Do, List, Period, Top, Views, useExcel, type PageProps } from "../parts";
+import { Bar, Day, Do, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
@@ -215,6 +215,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             // Before the server has looked for a component nobody can say that nothing is found.
             answer={{ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }}
             failed="The orders could not be read"
+            instead={outside(months, plan, active, answer, view.set)}
             mayPublish={user.mayPublish}
             label={`MO Readiness: ${tab.label}`}
             // One column has no order to choose and nothing to hide.
