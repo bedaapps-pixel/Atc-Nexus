@@ -159,7 +159,7 @@ describe("excluding", () => {
     const save = () => screen.getByRole("button", { name: "Exclude 1 material" }) as HTMLButtonElement;
     expect(save().disabled).toBe(true);
     await waitFor(() => expect(save().disabled).toBe(false), { timeout: 8000 });
-    expect(await screen.findByText(EFFECT.none)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: EFFECT.title })).toBeTruthy();
   }, 15_000);
   it("keeps what was ticked while another code is searched, and shows it", async () => {
     serve();

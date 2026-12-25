@@ -136,8 +136,14 @@ def settle(batch: Batch) -> None:
         pair.save(update_fields=["work", "again"])
 
 
+def offered(pair: Pair) -> list[dict[str, Any]]:
+    """What was taken off in the plan before and waits to be confirmed. Of a pair that is decided only what nobody saw
+    then, since its material was excluded (`unseen`)."""
+    return [o for o in (pair.again or {"off": []})["off"] if pair.decision == LOOK or o.get("unseen")]
+
+
 def _still_offered(pair: Pair) -> dict[str, Any] | None:
-    left = [o for o in (pair.again or {"off": []})["off"] if o.get("unseen")]
+    left = offered(pair)
     return pair.again | {"off": left} if left else None
 
 
@@ -159,16 +165,25 @@ def kept_unseen(batch: Batch, pair: Pair) -> dict[str, Any] | None:
 
 
 def as_before(pair: Pair, off: Iterable[Deduction]) -> dict[str, Any]:
-    """What a pair has taken off, as it is offered again; and what of the plan before nobody saw when it was decided."""
-    off = list(off)
-    there = {d.reduce_n for d in off}
-    more = [o for o in (pair.again or {"off": []})["off"] if o["reduce"] not in there]
-    return {
-        "off": [*({"keep": d.keep_n, "reduce": d.reduce_n, "qty": str(d.qty)} for d in off), *more],
-        "proof": off[0].proof,
-        "by": off[0].by.shown,
-        "at": off[0].at.isoformat(),
-    }
+    """What a pair has taken off, as it is offered again; and what of the plan before nobody saw when it was decided.
+    Each with its own proof: the two may be of two people."""
+    own = [
+        {"keep": d.keep_n, "reduce": d.reduce_n, "qty": str(d.qty), **_said_by(d.proof, d.by.shown, d.at.isoformat())}
+        for d in off
+    ]
+    there = {o["reduce"] for o in own}
+    more = [_said_by(*said_by(pair.again, o)) | o for o in offered(pair) if o["reduce"] not in there]
+    return {"off": [*own, *more], **_said_by(*said_by({}, own[0]))}
+
+
+def _said_by(proof: str, by: str, at: str) -> dict[str, str]:
+    return {"proof": proof, "by": by, "at": at}
+
+
+def said_by(again: Mapping[str, Any], o: Mapping[str, Any]) -> tuple[str, str, str]:
+    """The proof of one of these, who approved it and when. What the version before wrote has one for all of them."""
+    proof, by, at = (o.get(k, again.get(k)) for k in ("proof", "by", "at"))
+    return proof, by, at
 
 
 def take_back(batch_id: int) -> list[Pair]:
@@ -182,6 +197,9 @@ def take_back(batch_id: int) -> list[Pair]:
                 pair.decision = LOOK
             else:
                 first = pair.deductions.order_by("pk").first()
+                there = set(pair.deductions.values_list("reduce_n", flat=True))
+                left = [o | {"unseen": True} for o in (pair.again or {"off": []})["off"] if o["reduce"] not in there]
+                pair.again = pair.again | {"off": left} if left else None
                 pair.decision, pair.by_id, pair.at = OFF, first and first.by_id, first and first.at
             pair.work, pair.version = FAILED, pair.version + 1
             pair.save()
@@ -260,9 +278,7 @@ def carry_on(before: Batch | None, after: Batch) -> None:
         rows = _same_rows(x, y, old, new)
         if rows is None:
             continue
-        again = p.again if p.decision == LOOK else None
-        if p.decision == OFF:
-            again = as_before(p, off[p.pk])
+        again = as_before(p, off[p.pk]) if p.decision == OFF else _still_offered(p)
         if again:
             again = again | {"off": [o | {"keep": rows[o["keep"]], "reduce": rows[o["reduce"]]} for o in again["off"]]}
         Pair.objects.create(
@@ -271,9 +287,9 @@ def carry_on(before: Batch | None, after: Batch) -> None:
             product=p.product,
             order_ref=p.order_ref,
             reservation_ref=p.reservation_ref,
-            decision=LOOK if again else BOTH,
-            by=None if again else p.by,
-            at=None if again else p.at,
+            decision=BOTH if p.decision == BOTH else LOOK,
+            by=p.by if p.decision == BOTH else None,
+            at=p.at if p.decision == BOTH else None,
             again=again,
         )
 

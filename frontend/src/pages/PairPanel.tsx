@@ -84,6 +84,7 @@ export function PairPanel({ two, plan, mayDecide, onStop, onDecided, onClose }: 
         </div>
         {due && <Notice tone="info">{p.decision === "off" ? PANEL.due : PANEL.undone}</Notice>}
         {p.work === "fail" && <Notice tone="danger">{p.decision === "off" ? PANEL.failUndo : PANEL.fail}</Notice>}
+        {p.decision !== "look" && !due && p.before && <Before of={p.before}><p>{PANEL.wasExcluded}</p></Before>}
         {p.off.length > 0 && <Taken p={p} />}
         {fault && <Notice tone="danger">{fault}</Notice>}
         {p.decision === "look" && !due && p.same > 0 && (

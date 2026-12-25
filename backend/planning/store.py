@@ -187,11 +187,14 @@ def _mark(batch: Batch, plan: Plan, places: dict[tuple[str, str], int]) -> None:
 
 def _found_about(batch: Batch, plan: Plan) -> set[int]:
     """Which rows of `Finding` are about an excluded material. By all they say: they may be of the version before."""
-    says = {(str(f.kind), f.role, f.row, f.ref, f.code, f.detail) for f in plan.findings if f.excluded}
+    says: dict[tuple, set[str | None]] = defaultdict(set)
+    for f in plan.findings:
+        if f.excluded:
+            says[str(f.kind), f.role, f.row, f.ref, f.code, f.detail].add(f.uom)
     if not says:
         return set()
-    rows = Finding.objects.filter(batch=batch).values_list("n", "kind", "role", "row", "ref", "code", "detail")
-    return {n for n, *said in rows if tuple(said) in says}
+    rows = Finding.objects.filter(batch=batch).values_list("n", "kind", "role", "row", "ref", "code", "detail", "uom")
+    return {n for n, *said, uom in rows if (units := says.get(tuple(said))) and (uom is None or uom in units)}
 
 
 def _places(plan: Plan) -> dict[tuple[str, str], int]:

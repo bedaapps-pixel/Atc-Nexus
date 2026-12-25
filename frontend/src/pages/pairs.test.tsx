@@ -305,6 +305,15 @@ describe("taking off", () => {
     const two = [...(await panel()).querySelectorAll(".nx-ends")].slice(0, 2).map((l) => [l.querySelector("strong")!.textContent, l.querySelector("small")!.textContent, l.lastElementChild!.textContent]);
     expect(two).toEqual([["TEST-01", "P/MO/00001", "Starts 9 Dec 2026"], ["P/PCON/00002", "No SEC item", "Starts 7 Dec 2026"]]);
   });
+  it("a decided pair says what nobody saw when it was decided, and how to confirm it", async () => {
+    serve("twice");
+    const before = { off: [{ code: "ST-1", uom: "KG", name: "Steel 1", qty: 2, order: "P/PCON/00002", keep: "P/MO/00001" }], put: null, proof: "Drawing 7", by: "Pat", at: "2026-12-01T08:00:00Z" };
+    pairIs(() => ({ decision: "both", work: "", again: true, before }));
+    open(FIRST);
+    await panelSays(PANEL.wasExcluded);
+    expect((await panel()).textContent).toContain("2 KG of ST-1 off P/PCON/00002, by Pat");
+    expect(within(await panel()).getByRole("button", { name: PANEL.again })).toBeTruthy();
+  });
   it("of many that still count in both names the first three, and the others open the list of all", async () => {
     serve("twice");
     const still = Array.from({ length: 21 }, (_, i) => ({ code: `ST-${i + 1}`, uom: "KG", name: `Steel ${i + 1}`, qty: i + 1 }));

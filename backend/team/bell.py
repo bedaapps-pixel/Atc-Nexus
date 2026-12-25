@@ -3,7 +3,7 @@ comes with the question of every minute (`notices.unread`)."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 from django.http import HttpRequest
@@ -22,7 +22,7 @@ PAGE = 100
 NAMED_MOST = 3  # things that a notice names; of the others it says how many
 
 
-def _things(says: Mapping[str, Any], excluded: Collection[left_out.Key]) -> dict[str, Any]:
+def _things(says: Mapping[str, Any], excluded: left_out.Keys) -> dict[str, Any]:
     """What it names, and of how many more it only says that they are there: without what is excluded by now. One that
     the version before wrote has the first ones alone, and how many tasks and things there were in all."""
     there = left_out.unnamed(says["things"], excluded)
@@ -35,7 +35,7 @@ def _things(says: Mapping[str, Any], excluded: Collection[left_out.Key]) -> dict
 
 
 def _row(
-    n: Notice, people: dict[int, User], pictures: dict[int, int | None], excluded: set[left_out.Key]
+    n: Notice, people: dict[int, User], pictures: dict[int, int | None], excluded: left_out.Keys
 ) -> dict[str, Any]:
     says = {k: v for k, v in n.detail.items() if k != "by"}
     if "to" in says:

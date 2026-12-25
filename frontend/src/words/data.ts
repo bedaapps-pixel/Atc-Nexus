@@ -43,7 +43,7 @@ export const DECIDED: Record<Decided, { label: string; tone: Tone }> = {
   none: { label: "Nothing in both", tone: "neutral" },
   look: { label: "To look at", tone: "warning" },
 };
-export const decided = (r: PairRow): Decided => (r.work === "due" ? "due" : r.decision !== "look" ? r.decision : r.again ? "again" : r.same ? "look" : "none");
+export const decided = (r: PairRow): Decided => (r.work === "due" ? "due" : r.again ? "again" : r.decision !== "look" ? r.decision : r.same ? "look" : "none");
 
 const them = (n: number, one: string, many: string) => (n === 1 ? one : many);
 export const PANEL = {
@@ -61,6 +61,8 @@ export const PANEL = {
   inPart: "They are one need in part, and that part counts once.",
   /** After the names of so many materials. */
   still: (many: number) => `still ${many === 1 ? "counts" : "count"} in both.`,
+  /** Of a pair that is decided, after what waits to be confirmed. */
+  wasExcluded: "It was excluded when this pair was decided, and is back. Undo the decision, and confirm all of it.",
   offMeans: (keep: string) => `${keep} still asks for it.`,
   undone: "Nothing is decided now. The plan is being worked out without what was taken off.",
   /** For whoever only reads. */

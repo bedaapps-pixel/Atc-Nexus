@@ -88,10 +88,13 @@ def _in_both(x: Both, lines: Lines) -> int:
 
 def _said(x: Both, lines: Lines, off: int) -> dict[str, Any]:
     """`look`: somebody still has to look at it. Two orders without a material in common take nothing from each other.
+    `again`: what was taken off in the plan before waits to be confirmed; also of a pair that is decided, when it is of
+    a material that was excluded then and is back.
     `lines`: how many lines were reduced."""
     p, same = x.kept, _in_both(x, lines)
     decision = p.decision if p else LOOK
     there = {need.n for n in x.two for need, _ in lines[n]}
+    again = p is not None and any(o["reduce"] in there for o in deductions.offered(p))
     starts = [o.start for o in (x.order, x.reservation) if o.start]
     return {
         "pair": x.two,
@@ -103,8 +106,8 @@ def _said(x: Both, lines: Lines, off: int) -> dict[str, Any]:
         "start": min(starts, default=None),
         "decision": decision,
         "work": p.work if p else "",
-        "again": bool(p and p.again) and decision == LOOK and any(o["reduce"] in there for o in p.again["off"]),
-        "look": decision == LOOK and same > 0 and not (p and p.work == DUE),
+        "again": again,
+        "look": (again or (decision == LOOK and same > 0)) and not (p and p.work == DUE),
         "lines": off,
         "by": p.by.shown if p and p.by else "",
         "at": p and p.at,
@@ -166,7 +169,10 @@ def _before(
     which of the two asks for less by it. None: so much of it cannot be taken off any more."""
     again = x.kept.again
     rows, of_order = {r.n: r for r in (*order, *reservation)}, {r.n for r in order}
-    was = [Off(o["keep"], o["reduce"], Decimal(str(o["qty"]))) for o in again["off"] if o["reduce"] in rows]
+    seen = [o for o in deductions.offered(x.kept) if o["reduce"] in rows]
+    was = [Off(o["keep"], o["reduce"], Decimal(str(o["qty"]))) for o in seen]
+    said = [deductions.said_by(again, o) for o in seen]
+    proofs, people, days = (list(dict.fromkeys(some)) for some in zip(*said, strict=True))
     ref = lambda n: (x.order if n in of_order else x.reservation).ref  # noqa: E731
     sides = {"order" if o.reduce in of_order else "reservation" for o in was}
     side = sides.pop() if len(sides) == 1 else None
@@ -178,9 +184,9 @@ def _before(
             for o in was for r in [rows[o.reduce]]
         ],
         "put": put and {"side": side, "off": [o._asdict() | {"qty": number(o.qty)} for o in put]},
-        "proof": again["proof"],
-        "by": again["by"],
-        "at": again["at"],
+        "proof": "; ".join(proofs),
+        "by": ", ".join(people),
+        "at": max(days),
     }  # fmt: skip
 
 
@@ -475,6 +481,8 @@ def both(request: HttpRequest) -> dict[str, Any]:
     with _deciding(request, body(request)) as (_, batch, x):
         if x.kept and (x.kept.decision != LOOK or x.kept.work == DUE):
             raise Stop(409, "decided", "This pair is decided already. Undo that first.")
+        if x.kept and x.kept.again:
+            x.kept.again = deductions.unseen(batch, x.kept.again)
         _write(batch, x, request, "two_needs", decision=BOTH, work="")
         return detail(batch, x)
 
@@ -519,9 +527,11 @@ def decided(row: Mapping[str, Any]) -> str:
     """The one word for where a pair stands, as the page has it."""
     if row["work"] == DUE:
         return "due"
+    if row["again"]:
+        return "again"
     if row["decision"] != LOOK:
         return row["decision"]
-    return "again" if row["again"] else "look" if row["same"] else "none"
+    return "look" if row["same"] else "none"
 
 
 @call("POST", right="export", reads=True, act="exported")

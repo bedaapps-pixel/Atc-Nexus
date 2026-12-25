@@ -201,6 +201,8 @@ def exclude(user: User, codes: Collection[Key], why: str, version: int, revision
         same_plan(site, revision)
         if whole(written, "written", 0, 10**9) != site.active.written:
             raise Stop(409, "stale", JUDGED_SINCE)
+        if site.active.due:  # something written twice is taken off or given back: other orders change with it
+            stop_waiting("pending")
         asked, idle = _known(site.active)
         if gone := [key for key in codes if key not in asked and key not in idle]:
             raise Stop(404, "gone", f"{_said(gone)} not in the plan in use, so nothing was changed.")

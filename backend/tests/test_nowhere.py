@@ -225,13 +225,19 @@ def test_r042_a_delivery_in_a_unit_that_nobody_asks_for_goes_with_its_code(c):
     """Nobody could exclude it for itself: the plan knows no material in boxes."""
     lots = [receipt_row("IN/BOX", NOV, 2, CODE, "BOX") | {"Contact": "Quirk Supplies"}]
     publish(c, files(receipts=lots))
-    seen = lambda: SIGN in str([get(c, "buying"), get(c, "find", q="quirk")]).lower()  # noqa: E731
+    me = c.get("/api/me").json()["user"]["id"]
+    task = {"title": "Ask for it", "words": "", "who": me, "due": None}
+    task["about"] = {"kind": "delivery", "key": f"IN/BOX|{CODE}|BOX"}
+    keys = (f"00000000-0000-4000-8000-00000000000{i}" for i in range(9))
+    given = lambda: post(c, "/api/tasks", **task, key=next(keys)).status_code  # noqa: E731
+    seen = lambda: SIGN in str([get(c, x) for x in ("buying", "find?q=quirk", "tasks")]).lower()  # noqa: E731
+    assert given() == 200
     exclude(c, (IDLE, UNIT))
     assert seen()
     exclude(c, (CODE, UNIT))
-    assert not seen()
+    assert not seen() and given() == 404
     back(c, (CODE, UNIT))
-    assert seen()
+    assert seen() and given() == 200
 
 
 def test_r042_a_fault_in_a_line_goes_with_the_material_of_that_line_alone(c):

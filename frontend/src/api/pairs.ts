@@ -18,7 +18,7 @@ export interface PairRow {
   decision: "look" | "both" | "off";
   /** `due`: decided, and the figures follow when the plan is worked out again. `fail`: that did not work, so nothing was taken off. */
   work: "" | "due" | "fail";
-  /** It was taken off in the plan before. In this one it counts until somebody confirms it (D020). */
+  /** It was taken off in the plan before. In this one it counts until somebody confirms it (D020). Also when the pair is decided: of a material that was excluded then and is back. */
   again: boolean;
   /** Somebody still has to look at it. */
   look: boolean;
