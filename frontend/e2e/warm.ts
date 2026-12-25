@@ -4,5 +4,5 @@ import { test } from "./made";
 
 test("the pages with the answers of src/made open", async ({ page }) => {
   await page.goto("/overview");
-  await expect(page.locator(".nx-over-card").first()).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator(".nx-band")).toBeVisible({ timeout: 40_000 });
 });

@@ -1,6 +1,7 @@
 import { Button, useHadi } from "hadi-ui";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { useRoom } from "./hooks";
 import { inList, quantity } from "./quantity";
 
 /** One thing that is drawn. What is not known is null: a gap, and never 0. */
@@ -61,9 +62,8 @@ export function Plot({ title, labels, series, unit, onOpen, note, height: least 
   const [at, setAt] = useState<number | null>(null);
   /** The one that Tab comes to; the arrows go from there. */
   const [stop, setStop] = useState(0);
-  const [room, setRoom] = useState(300);
-  const [high, setHigh] = useState(least);
   const frame = useRef<HTMLDivElement>(null);
+  const { w: room, h: high } = useRoom(frame, { w: 300, h: least }, table);
   const svg = useRef<SVGSVGElement>(null);
   const [seen, setSeen] = useState(0);
   const [paper, setPaper] = useState(false);
@@ -77,22 +77,6 @@ export function Plot({ title, labels, series, unit, onOpen, note, height: least 
       removeEventListener("afterprint", off);
     };
   }, []);
-  // Before the first picture of it, or it would be seen growing.
-  useLayoutEffect(() => {
-    const box = frame.current;
-    if (!box) return;
-    const measure = () => {
-      if (!box.clientWidth) return;
-      setRoom(box.clientWidth);
-      setHigh(box.clientHeight);
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const see = new ResizeObserver(measure);
-    see.observe(box);
-    return () => see.disconnect();
-  }, [table]);
-
   const height = grow && !paper ? Math.max(least, high) : least;
   const bars = series.filter((s) => s.as === "bar");
   const stacks = [...new Set(bars.map((s) => s.stack ?? s.name))];

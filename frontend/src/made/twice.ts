@@ -3,6 +3,7 @@
  * anything was decided, while it was worked out again and after (pairs.ts). Every page then speaks of that plan.
  */
 import type { Off, PairDetail, PairRow } from "../api/pairs";
+import { boardFrom } from "./board";
 import { pairAnswers } from "./pairs";
 import type { EveryPage, PairPages } from "./shape";
 
@@ -75,6 +76,7 @@ export class Twice {
     if (path === "/api/orders") return whole(page.orders);
     if (path.startsWith("/api/orders/")) return whole(page.order.find((o) => o.order.n === n));
     if (path === "/api/overview") return whole(page.overview);
+    if (path === "/api/overview/board") return whole(boardFrom(page.orders.rows, page.buying.actions, page.overview.cutoff, page.overview.months.orders.length, 0, this.revision));
     if (path === "/api/buying") return whole(page.buying);
     if (path === "/api/buying/supplier") return whole(page.supplier[ask.get("key") ?? ""]);
     const bought = page.buying.actions.find((a) => a.action === "purchase" && a.n === n);

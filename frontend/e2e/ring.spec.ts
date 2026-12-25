@@ -19,7 +19,7 @@ const opened = async (page: Page, at: string) => {
   await page.goto(at);
   await expect(page.locator(".nx-list tbody tr").first()).toBeVisible();
   // The ring comes after the page.
-  await expect(page.locator(".nx-foot").getByRole("button", { name: "Actions", exact: false }).or(page.locator(".nx-ring-button")).first()).toBeVisible();
+  await expect(page.locator(".nx-foot").getByRole("button", { name: "Actions", exact: false }).or(page.locator(".nx-foot-ring").getByRole("button")).first()).toBeVisible();
 };
 const wheel = async (page: Page, at: { x: number; y: number }, to?: Locator) => {
   await page.mouse.move(at.x, at.y);
