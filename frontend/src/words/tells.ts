@@ -136,7 +136,7 @@ export const HEAD: Record<string, Meant> = {
   Role: { counts: "What the person may do in Nexus.", source: NEXUS },
   "Rights given beside the role": { counts: "What the person may do beyond the role.", source: NEXUS },
   "Rows now": { counts: "How many rows the report has with the plan in use.", source: from("plan") },
-  "Last taken": { counts: "When somebody last took its file.", source: NEXUS },
+  "Last taken": { counts: "When you last took its Excel file.", source: NEXUS },
   "One row is": { counts: "What one line of the report stands for.", source: NEXUS },
   "Its figures are those of": { counts: "The page that shows the same figures. Nothing is worked out a second way.", source: NEXUS },
   Views: { counts: "Ready-made choices of the same report.", source: NEXUS },
