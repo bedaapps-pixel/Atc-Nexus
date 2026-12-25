@@ -87,7 +87,7 @@ export function Paper({ title, plan, active, shows, months, part }: Pick<TopProp
     return () => print.removeEventListener("change", measure);
   }, []);
   const says = ["Nexus", title, shows, typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`, part];
-  return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} /></p>;
+  return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} moves="still" /></p>;
 }
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
 export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, months, excel, part, fault, notice }: TopProps) {

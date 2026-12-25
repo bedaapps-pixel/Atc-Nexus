@@ -364,6 +364,17 @@ def test_r056_the_command_at_the_server_closes_nobody_who_has_open_tasks():
 # ------------------------------------------------------------ the lists
 
 
+def test_what_somebody_signs_in_with_is_not_found_out_by_searching():
+    a, ann = someone("ann")
+    of = User.objects.get(pk=ann)
+    of.username, of.first_name = "hidden7", "Ann Buyer"
+    of.save()
+    give(a, ann, "First")
+    assert titles(a, q="buyer") == ["First"] and titles(a, q="hidden") == []
+    User.objects.filter(pk=ann).update(first_name="")  # then it is the name that everyone sees
+    assert titles(a, q="hidden") == ["First"]
+
+
 def test_t121_the_three_lists_their_order_and_what_is_searched_for(clock):
     a, ann = someone("ann")
     b, omar = someone("omar")
