@@ -14,6 +14,7 @@ import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import { monthsAfter, rangeOf, type Months } from "../range";
+import { Team } from "./room";
 import { Stockroom } from "./stock";
 import { Twice } from "./twice";
 import { Shelf } from "./views";
@@ -51,6 +52,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const is = (s: Scene) => scenes.includes(s);
   const size = { only: is("one") ? "one" : is("empty") ? "none" : is("calm") ? "ready" : undefined } as const;
   const leftOut = new LeftOut(size);
+  const team = new Team({ none: is("calm"), another: is("another") });
   const twice = is("twice") || is("confirm") ? new Twice({ again: is("confirm"), fails: is("stays"), reads: is("reads"), another: is("another") }) : null;
   if (is("excluded")) {
     leftOut.byAnother({ code: "ZZ-0001", uom: "PC", why: "Left over from an old job", by: "Ann Planner", at: "2026-11-03T08:00:00Z" });
@@ -104,6 +106,11 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
+    if (/^\/api\/(accounts|activity|faults|people|me\/)/.test(path)) {
+      if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again. If it happens again, tell a Super Admin this number: E-3.");
+      const all = path === "/api/people" || path.startsWith("/api/me/") || (path === "/api/faults" && "page" in body);
+      return is("reads") && !all ? refuse("not_allowed") : (team.answer(path, ask, body) ?? say(404, "missing", "There is no made-up answer for this."));
+    }
     const small = twice?.answer(path, ask, body, seen);
     if (small) return small;
     if (path === "/api/data") return [200, data()];

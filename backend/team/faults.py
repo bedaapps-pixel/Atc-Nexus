@@ -50,8 +50,8 @@ def keep(where: str, kind: str) -> int | None:
     try:
         with transaction.atomic(), connection.cursor() as c:
             c.execute("set local lock_timeout = '2s'")
-            for _ in range(2):  # the second time only when somebody else wrote the first line of it at this moment
-                now = timezone.now()
+            now = timezone.now()
+            for _ in range(2):  # the second time only when there was no line of it yet
                 there = Fault.objects.filter(**one)
                 if there.update(count=F("count") + 1, last=now):
                     return there.values_list("pk", flat=True).get()

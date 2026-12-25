@@ -85,10 +85,14 @@ export const to = {
   /** The form that excludes materials, with this one ticked in it. */
   exclude: (of: Of) => address("/settings", { open: "add", of: `${of.code}|${of.uom}` }),
   rules: () => "/settings/rules",
+  /** Who did what, or only what fits. `who`: the name to sign in with. */
+  activity: (of: { who?: string; kind?: string; from?: string; to?: string; q?: string } = {}) => address("/settings/activity", of),
+  /** What broke in Nexus itself. */
+  faults: () => "/settings/errors",
 };
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/settings": "settings", "/settings/rules": "settings", "/settings/activity": "team", "/settings/errors": "team", "/data/twice": "twice" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Whether the page of an address is released. A link to one that is not is not shown. */

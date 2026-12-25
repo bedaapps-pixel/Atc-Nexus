@@ -270,6 +270,10 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...t
   );
 }
 
+/** Around a `List` whose rows have nothing to press. On a phone, where each is a card, they would leave the keyboard nothing to move them with: so this takes it. */
+export const Record = ({ label, children }: { label: string; children: ReactNode }) =>
+  useMedia("(max-width: 640px)") ? <div className="nx-scroll nx-record" role="region" aria-label={label} tabIndex={0}>{children}</div> : children;
+
 /** The plan is there, and what its orders wait for is not. */
 export function Waits({ of, mayPublish }: { of: "pending" | "never"; mayPublish: boolean }) {
   return (

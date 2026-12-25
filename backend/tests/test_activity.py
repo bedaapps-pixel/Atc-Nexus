@@ -97,7 +97,7 @@ def test_t120_accounts_and_rights():
     post(c, f"/api/accounts/{me['id']}/close", version=0)
     assert told(c, kind="accounts") == [
         ("Chief", "Made an account", "Omar Planner, Viewer, Take Excel files", "done"),
-        ("Chief", "Made an account", "omar", "refused: the name"),
+        ("Chief", "Made an account", "omar", "refused: a name that cannot be taken"),
         ("Chief", "Changed an account", "Omar Planner: position — to Buyer, another e-mail", "done"),
         ("Chief", "Closed an account", "Omar Planner", "done"),
         ("Chief", "Closed an account", "Chief", "refused: the last Super Admin"),

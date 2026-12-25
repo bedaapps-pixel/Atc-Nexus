@@ -26,6 +26,8 @@ const RELEASED = {
   twice: true,
   /** Reports (T090). */
   reports: true,
+  /** The team (T127): accounts, activity, errors that happened, tasks. */
+  team: false,
 };
 export type Switch = keyof typeof RELEASED;
 

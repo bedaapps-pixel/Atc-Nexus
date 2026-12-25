@@ -155,7 +155,9 @@ def _role(data: Mapping[str, Any]) -> tuple[int, list[str]]:
         raise Stop(400, "bad_request", UNREADABLE)
     of = ROLES.index(data["role"])
     if any(r not in RIGHTS or RIGHTS[r][of] != GIVEN for r in given):
-        raise Stop(400, "given", f"One of these rights cannot be given to a {ROLE_WORDS[of]}, so nothing was changed.")
+        raise Stop(
+            400, "given", f"{ROLE_WORDS[of]}: one of these rights cannot be given there, so nothing was changed."
+        )
     return of, [r for r in RIGHTS if r in given]
 
 

@@ -6,19 +6,21 @@ import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate }
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
+import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
 import { forgetViews } from "./api/views";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT } from "./kept";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, RulesView, SettingsView, ShortageView } from "./pages";
+import { ActivityView, BuyingView, DataView, FaultsView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, RulesView, SettingsView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
 import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
 import { TOLD } from "./words/data";
+import { TELL } from "./words/faults";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
@@ -55,15 +57,19 @@ class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
   }
 }
 
-/** A fault in a page says so, in place of an empty screen. */
-class Fence extends Component<{ children: ReactNode }, { broken: boolean }> {
-  state = { broken: false };
+/** A fault in a page says so, in place of an empty screen, and with the number that a Super Admin finds it under (T125). */
+class Fence extends Component<{ children: ReactNode }, { broken: boolean; number: string | null }> {
+  state = { broken: false, number: null as string | null };
   static getDerivedStateFromError = () => ({ broken: true });
+  componentDidCatch(fault: unknown) {
+    void broke(location.pathname, fault).then((number) => this.setState({ number }));
+  }
   render() {
-    if (!this.state.broken) return this.props.children;
+    const { broken, number } = this.state;
+    if (!broken) return this.props.children;
     return (
       <StopPage kind="failed" actions={<Button variant="main" onClick={() => location.assign("/")}>Open Nexus again</Button>}>
-        {SAFE}
+        {SAFE}{number && ` ${TELL(number)}`}
       </StopPage>
     );
   }
@@ -290,7 +296,9 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                 />
               ))}
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
-              {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView onStop={stop} />} />}
+              {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
+              {may(user, "activity") && isOpen(to.activity()) && <Route path={to.activity()} element={<ActivityView user={user} onStop={stop} />} />}
+              {may(user, "activity") && isOpen(to.faults()) && <Route path={to.faults()} element={<FaultsView user={user} onStop={stop} />} />}
               {/* Not released yet: its address leads to Material Explorer. */}
               {PAGES.filter((p) => !pages.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}
               {Object.entries(MOVED).map(([from, now]) => <Route key={from} path={from} element={<Navigate to={{ pathname: now, search }} replace />} />)}
