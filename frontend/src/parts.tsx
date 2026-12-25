@@ -67,14 +67,16 @@ export function Paper({ title, plan, active, shows, months }: Pick<TopProps, "ti
     // Every row stands there by now, in the letters and columns of the sheet: as narrow as they go, that is what has to fit.
     const measure = () => {
       if (!print.matches) return;
+      const drawn = document.documentElement.style;
+      drawn.setProperty("--nx-paper", "1"); // measured as large as it is, whatever was printed before
       const widest = Math.max(0, ...[...document.querySelectorAll<HTMLElement>(".hd-scroll table")].map((t) => {
         t.classList.add("nx-narrow");
-        const width = t.offsetWidth;
+        const { width } = t.getBoundingClientRect();
         t.classList.remove("nx-narrow");
         return width;
       }));
       const fits = widest ? SHEET / widest : USUAL;
-      document.documentElement.style.setProperty("--nx-paper", String(Math.min(USUAL, Math.max(SMALLEST, fits))));
+      drawn.setProperty("--nx-paper", String(Math.min(USUAL, Math.max(SMALLEST, fits))));
       if (line.current) line.current.dataset.cut = fits < SMALLEST ? ` · ${TOO_WIDE}` : "";
     };
     print.addEventListener("change", measure);
