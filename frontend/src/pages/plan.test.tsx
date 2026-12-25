@@ -180,7 +180,7 @@ describe("the list", () => {
     await userEvent.click(await within(await screen.findByRole("complementary")).findByRole("link", { name: "Material Plan" }));
     await screen.findByRole("table", { name: "RM-01 month by month" });
     expect(router.state.location.search).toBe("?months=9&open=RM-01%7CKG");
-    expect(asked.filter((u) => !/^\/api\/(me|data|revision|views|materials(\/\d+|\/idle)?)(\?|$)/.test(u))).toEqual([]);
+    expect(asked.filter((u) => !/^\/api\/(me|start|data|revision|views|materials(\/\d+|\/idle)?)(\?|$)/.test(u))).toEqual([]);
     router.navigate(-1);
     await waitFor(() => expect(router.state.location.pathname).toBe("/materials"));
   });

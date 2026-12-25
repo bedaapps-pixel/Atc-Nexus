@@ -301,23 +301,23 @@ describe("which plan a page shows (T103)", () => {
   const on = (today: string, mayPublish = true) => part(<PlanLine plan={{ revision: 12, today, staleAfter: 4, judging: "ready", excluded: 0 } as Parameters<typeof PlanLine>[0]["plan"]} active={batch} mayPublish={mayPublish} />);
   it("names the day of the files and the plan", () => {
     on("2026-12-24"); // four days: not old yet
-    expect(line()!.textContent).toBe("Files of 20 Dec 2026 · plan 12");
+    expect(line()!.textContent).toBe("20 Dec 2026 Odoo files · plan 12");
     expect(line()!.hasAttribute("data-tone")).toBe(false);
   });
   it("turns amber after four days, with the days and the way to the upload", () => {
     on("2026-12-25");
-    expect(line()!.textContent).toBe("Files of 20 Dec 2026 · plan 12 · 5 days old Upload");
+    expect(line()!.textContent).toBe("20 Dec 2026 · 5 days old Upload Odoo files · plan 12");
     expect(line()!.getAttribute("data-tone")).toBe("warning");
     expect(screen.getByRole("link", { name: "Upload" }).getAttribute("href")).toBe("/data");
   });
   it("offers no upload to whoever only reads", () => {
     on("2026-12-25", false);
-    expect(line()!.textContent).toBe("Files of 20 Dec 2026 · plan 12 · 5 days old");
+    expect(line()!.textContent).toBe("20 Dec 2026 · 5 days old Odoo files · plan 12");
   });
   it.each(["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data"])("stands on %s, once", async (at) => {
     switchOn("all");
     open(at);
-    await waitFor(() => expect(line()?.textContent).toBe("Files of 20 Dec 2026 · plan 7"));
+    await waitFor(() => expect(line()?.textContent).toBe("20 Dec 2026 Odoo files · plan 7"));
     expect(document.querySelectorAll(".nx-plan")).toHaveLength(1);
   });
   it.each(["/overview", "/materials", "/data"])("is not on %s without a plan", async (at) => {

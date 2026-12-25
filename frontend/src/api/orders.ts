@@ -204,7 +204,7 @@ export interface OrderDetail {
 const FRESH = 120_000;
 
 const listOf = (revision: number, months: Months) => `/api/orders?${query({ revision, ...asked(months) })}`;
-export const orders = (revision: number, months: Months) => once<Orders>(listOf(revision, months), revision, FRESH);
+export const orders = (revision: number, months: Months, fresh = FRESH) => once<Orders>(listOf(revision, months), revision, fresh);
 /**
  * One order as the list has it, for a press on its number: from a list that this window has read, else by itself, since
  * the list of a whole plant takes many seconds on a slow line. Null: it is not open, or starts after all the months.

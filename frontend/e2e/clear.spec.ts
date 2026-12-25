@@ -210,6 +210,38 @@ test.describe("next and previous", () => {
   });
 });
 
+for (const width of [1440, 390])
+  test(`the words of the reports are whole, ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["/reports", "/reports/requirements"]) {
+      await page.goto(path);
+      const words = page.locator(".nx-few");
+      await expect(words.first()).toBeVisible();
+      expect(await words.evaluateAll((all) => all.filter((e) => e.clientHeight < 14).map((e) => e.textContent))).toEqual([]);
+    }
+  });
+
+test("the rescue plan of an order is wider at first, and is pulled by itself", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const width = async () => (await panel(page).boundingBox())!.width;
+  const says = async () => Number(await grip(page).getAttribute("aria-valuenow"));
+  // As wide as its edge says, also in a window that is made smaller, or a pull would begin with a jump.
+  await page.goto("/orders?view=all&open=P/MO/26003&part=rescue");
+  for (const to of [1280, 1440]) {
+    await page.setViewportSize({ width: to, height: 900 });
+    await expect.poll(async () => Math.abs((await width()) - (await says()))).toBeLessThanOrEqual(2);
+  }
+  await expect(page.locator(".nx-rescue")).toBeVisible();
+  await expect.poll(width).toBeGreaterThan(640);
+  await grip(page).focus();
+  const before = await width();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => Math.round(before - (await width()))).toBe(64);
+  await page.getByRole("button", { name: "Back to the order" }).click();
+  await expect(page.locator(".nx-rescue")).toHaveCount(0);
+  await expect.poll(width).toBeLessThan(430);
+});
+
 test.describe("the columns of Procurement", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   const heads = (page: Page) => page.locator(".nx-groups thead th");
@@ -275,7 +307,7 @@ test.describe("the columns of Procurement", () => {
       await page.setViewportSize({ width, height: 720 });
       await page.goto(at);
       await expect(page.locator(".nx-groups tbody th").first()).toBeVisible();
-      const cut = await page.locator(".nx-groups tbody th .nx-two > *, .nx-groups .nx-head .nx-whole").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
+      const cut = await page.locator(".nx-groups tbody th .nx-two > *, .nx-groups .nx-head .nx-wraps").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
       expect(cut).toEqual([]);
     });
 

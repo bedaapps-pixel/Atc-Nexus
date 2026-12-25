@@ -17,6 +17,7 @@ import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { among, either, partsOf } from "../several";
 import { shown } from "../table";
+import { ofReport, ofReportHead } from "../tells/reports";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { KEPT } from "../words/kept";
 import { FROM, REPORTS, SHARE } from "../words/reports";
@@ -204,7 +205,6 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             active={active}
             mayPublish={user.mayPublish}
             // How many rows a long one has is known when they are here.
-            excel={{ onWrite: write, busy: excel.busy || (long && answer.busy && !old) }}
             part={total > size ? REPORTS.part(format.number(first + 1), format.number(Math.min(first + size, total)), format.number(total)) : undefined}
             fault={excel.fault}
             notice={kept.notice}
@@ -220,6 +220,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
         <div className="nx-tight">
           <List
             list={list}
+            excel={{ onWrite: write, busy: excel.busy || (long && answer.busy && !old) }}
             answer={{ ...answer, data, old, busy: answer.busy || (!known && !!asks), waits: answer.waits ?? every.waits }}
             failed={REPORTS.failed}
             instead={instead}
@@ -230,6 +231,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={(r) => String(r.key)}
             leads={leads}
+            tells={(r, column) => ofReport(data!, r, column)}
+            means={(column) => ofReportHead(data, column)}
             noun={data?.noun}
             server={data?.long ? { total, pageSize: size } : undefined}
             expand={data?.long ? (r) => <From of={r} columns={data.columns} format={format} /> : undefined}

@@ -1,0 +1,195 @@
+/* The line over every page: the day of its files, and in the corner Ask AI and the bell, at one place on all of them. */
+
+/* ---- The corner: drawn once by the frame (App.tsx). The bar of a page leaves its room free, so nothing moves from page to page ---- */
+.hd-main:has(> .nx-corner:not(:empty)) {
+  position: relative;
+  --nx-corner: calc(36px + var(--nx-of-ask, 0px) + var(--nx-of-story, 0px));
+}
+.hd-main:has(> .nx-corner > .nx-ask) {
+  --nx-of-ask: 40px;
+}
+.hd-main:has(> .nx-corner > .nx-story-sign) {
+  --nx-of-story: 40px;
+}
+.nx-corner {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 6px;
+  inset-inline-end: 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 36px;
+}
+.hd-main:has(> .nx-corner) > .hd-fillpage > .hd-pagebar {
+  padding-inline-end: calc(20px + var(--nx-corner) + 14px);
+}
+.nx-ask > svg {
+  color: var(--hd-brand);
+}
+.nx-ask > span {
+  display: none;
+}
+.nx-ask {
+  inline-size: 36px;
+  padding-inline: 0;
+}
+@media (min-width: 1400px) {
+  .hd-main:has(> .nx-corner > .nx-ask) {
+    --nx-of-ask: calc(28px + 72px * var(--nx-wider, 1));
+  }
+  .nx-ask {
+    inline-size: calc(24px + 72px * var(--nx-wider, 1));
+  }
+  .nx-ask > span {
+    display: inline;
+  }
+}
+.nx-ask[aria-expanded="true"] {
+  background: var(--hd-brand-tint);
+}
+:root[data-full] .nx-corner {
+  display: none;
+}
+
+.nx-corner [aria-busy="true"] svg {
+  animation: nx-waits 1.2s ease-in-out infinite alternate;
+}
+/* My account has no bar of its own that could leave the room free. */
+.hd-main:has(> .nx-corner:not(:empty)) .nx-scroll.nx-me {
+  padding-block-start: 48px;
+}
+@media print {
+  .nx-corner,
+  .nx-excel {
+    display: none;
+  }
+}
+
+/* ---- Which files a page shows: their sign, their day, and under it the plan and what is left out of it ---- */
+.nx-plan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.nx-plan > a,
+.nx-plan > .nx-model {
+  flex: none;
+}
+.nx-plan .nx-model {
+  display: block;
+  inline-size: 28px;
+  block-size: 28px;
+}
+.nx-plan-says {
+  display: grid;
+  min-inline-size: 0;
+}
+.nx-plan-day {
+  color: var(--hd-text);
+  font-size: var(--hd-fs-body);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.nx-plan[data-tone] .nx-plan-day {
+  color: inherit;
+}
+
+/* On a phone the sign of the story stands at the end of that line. */
+.hd-root .hd-pagebar > .hd-pagebar-actions > .nx-story-sign {
+  flex: none;
+}
+
+/* ---- What the bell opens: the tasks of the person, and under them what happened ---- */
+.hd-notes.nx-bell {
+  inline-size: min(400px, calc(100vw - 16px));
+  max-block-size: min(640px, calc(100dvh - 72px));
+  overflow-y: auto;
+}
+.nx-bell-in {
+  outline-offset: -3px;
+}
+.nx-bell .hd-loading {
+  padding: var(--hd-space-3);
+}
+.nx-bell .hd-notes-head {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  background: var(--hd-surface);
+}
+.nx-bell .hd-notes-head > strong > b {
+  margin-inline-start: 6px;
+  color: var(--hd-muted);
+}
+.nx-bell ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-bell [data-late] .hd-note {
+  color: var(--hd-warning);
+}
+
+/* ---- Export, beside the number of what it writes ---- */
+.hd-table-foot > span:has(> :is(.nx-foot-says, .nx-excel)) {
+  display: contents;
+}
+.nx-foot-says {
+  flex: 0 1 auto;
+}
+.hd-table-foot .nx-excel {
+  order: 1;
+}
+.hd-table-foot > :is(.hd-zoom, .hd-end ~ .hd-row) {
+  order: 2;
+}
+@media (max-width: 640px) {
+  /* With all that may stand in it the line of the plan is longer than a phone is wide. */
+  .nx-plan {
+    white-space: normal;
+  }
+  /* Under rows that are cards the page itself moves: the foot stays in sight. */
+  .hd-table-wrap:has(> .hd-cards) > .hd-table-foot {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: 0;
+    background: var(--hd-surface);
+  }
+  .hd-table-foot {
+    column-gap: 8px;
+  }
+  .nx-foot-says {
+    flex-basis: 100%;
+  }
+  .hd-table-foot .nx-excel {
+    gap: 6px;
+    padding-inline: 4px;
+  }
+}
+/* Beside an open panel the words of a list need the room more than this one: its sign is enough there. */
+@media (min-width: 901px) and (max-width: 1439px) {
+  .hd-fillpage:has(.hd-panel) .hd-table-foot .nx-excel > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.nx-excel > svg {
+  color: var(--hd-brand);
+}
+/* A page without a list: at the end of its first line. */
+.nx-first {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nx-which > .nx-excel {
+  margin-inline-start: auto;
+}

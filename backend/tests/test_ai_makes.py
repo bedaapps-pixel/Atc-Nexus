@@ -25,6 +25,7 @@ from ai.offered import TOOLS, carried_out
 from ai.query import ROWS_MOST, Query, Refused, run
 from ai.tables import TABLES, Field, Table
 from ai.tools import PERIODS_MOST, Desk
+from ai.unnamed import Unnamed
 from planning.excel import UNKNOWN
 from planning.models import Event, Excluded, KeptView, Material, Order, Site, User
 from team import notices
@@ -101,7 +102,7 @@ def kept(d: Desk, symbol: str) -> dict:
 SHORT = {"table": "materials", "columns": ["code", "state", "shortage"]}
 PART = {
     "title": "Materials", "about": "", "set": "d1", "front": False, "table": True, "columns": [], "under": "",
-    "rows": 0, "chart": "none", "labels": "", "values": [], "split": "",
+    "rows": 0, "chart": "none", "labels": "", "values": [], "split": "", "says": "", "points": [], "cards": False,
 }  # fmt: skip
 REPORT = {
     "title": "Missing", "dated": False, "files": ["excel"], "paper": "as_fits", "headline": "", "below": "",
@@ -818,6 +819,32 @@ def test_what_a_person_named_after_an_excluded_material_does_not_name_it(c, two,
     assert not [n for n in of.namelist() if b"RM-02" in of.read(n)]
 
 
+def test_a_task_that_names_only_what_is_excluded_goes_with_it(c, two):
+    """Also one about an order. One that names another material as well stays."""
+    task = {"words": "", "person": "me", "about": "O1", "due": ""}
+    for title in ("Buy [[M1]] for [[O1]]", "Buy [[M1]] and [[M2]]"):
+        presses(c, asks(c, "RM-02 for P/MO/00002 and RM-01", calls("propose_task", **task | {"title": title}),
+                        says("[[p1]]")))  # fmt: skip
+    assert [t.then["names"] for t in Task.objects.order_by("pk")] == [["RM-02"], ["RM-01", "RM-02"]]
+    exclude(c, ("RM-02", "KG"))
+    assert [x["id"] for x in c.get("/api/tasks").json()["rows"]] == [Task.objects.latest("pk").pk]
+
+
+def test_a_task_about_a_material_goes_with_that_one_alone(c, two):
+    """Its words may name another one, which is excluded, and it is about one that counts."""
+    presses(c, asks(c, "RM-01 and RM-02", calls("propose_task", title="Use it in place of [[M2]]", words="",
+                    person="me", about="M1", due=""), says("[[p1]]")))  # fmt: skip
+    exclude(c, ("RM-02", "KG"))
+    assert [x["about"]["key"] for x in c.get("/api/tasks").json()["rows"]] == ["RM-01|KG"]
+
+
+def test_the_button_of_an_old_first_step_leads_to_no_excluded_material(c, two):
+    exclude(c, ("RM-02", "KG"))
+    step = {"what": "step", "title": "Buy RM-02", "rescue": "", "open": {"kind": "material", "key": "RM-02|KG"}}
+    assert Unnamed().of(step) == step | {"title": "Buy an excluded material", "open": None}
+    assert Unnamed().of(step | {"open": {"kind": "material", "key": "RM-01|KG"}})["open"]["key"] == "RM-01|KG"
+
+
 def test_a_change_meanwhile_is_told_and_nothing_is_excluded(c, two):
     x = asks(c, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
     Site.objects.update(exclusions=7)
@@ -978,6 +1005,18 @@ def test_a_first_month_that_has_passed_does_not_end_a_report(c, two, clock):
     assert [x["query"]["start"] for x in (*kept_for["figures"], *kept_for["parts"])] == ["", ""]
     assert kept_for["parts"][0]["query"]["months"] == 3
     assert papers.of_now(recipe, date(2026, 12, 30)) == recipe
+
+
+def test_a_report_from_before_there_were_slides_is_kept_under_another_name(two):
+    d = desk()
+    rows(d, "materials")
+    does(d, "make_report", **REPORT)
+    paper = Paper.objects.get()
+    for x in paper.recipe["parts"]:
+        del x["says"], x["points"], x["cards"]
+    paper.save(update_fields=["recipe"])
+    does(d, "propose_report", **KEEP | {"keep_as": "Every Monday"})
+    assert d.ledger.shown["p1"]["title"] == "Every Monday"
 
 
 def test_a_name_that_is_gone_from_the_plan_does_not_leave_with_a_kept_report(c, two):

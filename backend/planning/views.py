@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, connection, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.http import FileResponse, HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
@@ -31,8 +31,10 @@ from . import deductions, door, jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
 from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
 from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
+from .once import once
 from .periods import view_of
 from .web import (
+    POLICY,
     Stop,
     active,
     address,
@@ -59,7 +61,7 @@ COMPARE = (
 # ------------------------------------------------------------------ the person
 
 
-def _me(request: HttpRequest) -> dict[str, Any]:
+def me_of(request: HttpRequest) -> dict[str, Any]:
     user = request.user
     rights = rights_of(user) if user.is_authenticated else []
     return {
@@ -80,7 +82,7 @@ def _me(request: HttpRequest) -> dict[str, Any]:
 
 @call("GET", open_to_all=True)
 def me(request):
-    return _me(request)
+    return me_of(request)
 
 
 @call("POST", open_to_all=True, most=4096)  # anyone may send this, so many at once must cost nothing
@@ -100,7 +102,7 @@ def sign_in(request):
         raise
     login(request, user)
     note(user.username, "signed_in")
-    response = JsonResponse(_me(request))
+    response = JsonResponse(me_of(request))
     door.remember(request, response, user)
     return response
 
@@ -124,7 +126,7 @@ def sign_out(request):
     logout(request)
     if who:
         note(who, "signed_out")
-    return _me(request)
+    return me_of(request)
 
 
 @call("POST", right="read", new_password=True, act="changed_password")
@@ -155,7 +157,7 @@ def password(request):
         user.save(update_fields=["password", "must_change"])
     update_session_auth_hash(request, user)
     note(user.username, "changed_password")
-    response = JsonResponse(_me(request))
+    response = JsonResponse(me_of(request))
     door.remember(request, response, user)
     return response
 
@@ -201,6 +203,10 @@ def _judged(site: Site, plan: Batch) -> dict[str, Any]:
 
 @call("GET", right="read")
 def data(request):
+    return data_of(request)
+
+
+def data_of(request: HttpRequest) -> dict[str, Any]:
     site = Site.objects.select_related("active").get(pk=1)
     batches = Batch.objects.select_related("published_by", "uploaded_by")
     # Whoever only reads hears of a plan when it is published.
@@ -384,7 +390,7 @@ def _other_classification(site: Site) -> date | None:
     return None
 
 
-def _only_theirs(user: User, upload: Batch) -> None:
+def only_theirs(user: User, upload: Batch) -> None:
     if not _is_of(user, upload):
         who = upload.uploaded_by.shown
         raise Stop(
@@ -409,7 +415,7 @@ def publish(request, pk: int):
         site = _locked(request)
         batch = Batch.objects.select_for_update().filter(pk=pk).first()
         if batch and batch.state in (Batch.State.WAITING, Batch.State.WORKING):
-            _only_theirs(request.user, batch)
+            only_theirs(request.user, batch)
             raise Stop(409, "compare", COMPARE)
         if (
             batch is None
@@ -423,7 +429,7 @@ def publish(request, pk: int):
                 "This upload no longer waits: it was published or dropped, another one took its place, "
                 "or its hour has passed. Look at what stands here now.",
             )
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         if site.active and batch.cutoff < site.active.cutoff:
             raise Stop(409, "cutoff", _too_old(batch, site.active))
         # The list of excluded materials may have been changed while the version before was at work.
@@ -468,7 +474,7 @@ def withdraw(request, pk: int):
         batch = Batch.objects.select_for_update().filter(pk=pk).first()
         if batch is None or batch.state not in (*Batch.DROPPABLE, Batch.State.WAITING):
             raise Stop(409, "gone", "This upload cannot be dropped now.")
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         batch.delete()
     note(request.user.username, "withdrew", str(pk), ref=pk, cutoff=str(batch.cutoff))
     return {}
@@ -484,7 +490,7 @@ def findings(request):
         ).first()
         if batch is None:
             raise Stop(404, "gone", "This upload no longer waits.")
-        _only_theirs(request.user, batch)
+        only_theirs(request.user, batch)
         of = batch.pk
     else:
         of = active(request.GET.get("revision")).active_id
@@ -499,6 +505,7 @@ def findings(request):
 
 
 @call("GET", right="read")
+@once()
 def materials(request):
     site = active(request.GET.get("revision"))
     months, view = months_of(request), view_of(request.GET, site.active.cutoff)
@@ -509,7 +516,8 @@ def materials(request):
     return {
         "revision": site.revision,
         "months": months_from(site.active.cutoff, months),
-        "rows": store.material_rows(site.active_id, months),
+        # The card over a name asks for the row of one material, on a page that never read the whole list.
+        "rows": store.material_rows(site.active_id, months, request.GET.get("key")),
     }
 
 
@@ -533,6 +541,7 @@ def idle_materials(request):
 
 
 @call("GET", right="read")
+@once()
 def shortages(request):
     site = active(request.GET.get("revision"))
     months = months_of(request)
@@ -599,4 +608,16 @@ def page(request):
         return HttpResponse("The pages are not built.", status=503, content_type="text/plain")
     response = FileResponse(index.open("rb"), content_type="text/html; charset=utf-8")
     response["Cache-Control"] = "no-cache"
+    if _listens():
+        response["Permissions-Policy"] = POLICY.replace("microphone=()", "microphone=(self)")
     return response
+
+
+def _listens() -> bool:
+    """Whether a page may ask for the microphone. A page comes also while the database does not answer."""
+    from ai.models import Setting
+
+    try:
+        return Setting.listens()
+    except DatabaseError:
+        return False

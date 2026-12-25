@@ -1,6 +1,7 @@
 /** Who is signed in. */
 import type { Own } from "../own";
 import { forget, get, read, send, token } from "./call";
+import { forgetViews } from "./views";
 
 /** What a person may do: the names of `RIGHTS` in `backend/team/rights.py`. The server asks again at each address, so the pages only leave out what it would refuse. */
 export type Right = "read" | "tasks" | "export" | "assistant" | "reasons" | "publish" | "leave_out" | "deduct" | "tasks_all" | "restore" | "accounts" | "activity";
@@ -24,9 +25,13 @@ export interface Me {
 let who: number | undefined;
 /** Who is signed in here, by number. */
 export const person = () => who;
-const keep = (me: Me) => {
+/** What an answer says of who is there, for everything that is asked after it. */
+export const keep = (me: Me) => {
+  if (!me.user || me.user.id !== who) {
+    forget();
+    forgetViews(); // nothing of the one before stays in this window
+  }
   who = me.user?.id;
-  if (!me.user) forget();
   token(me.csrf);
   return me.user && { ...me.user, rights: me.rights, own: me.own ?? undefined };
 };

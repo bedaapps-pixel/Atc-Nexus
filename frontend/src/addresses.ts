@@ -1,5 +1,6 @@
 /** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
 import type { Action, Origin } from "./api/buying";
+import type { ActionKind } from "./api/materials";
 import type { AboutKey, TaskView } from "./api/tasks";
 import type { Kind, State } from "./api/orders";
 import { asked, type Months } from "./range";
@@ -30,7 +31,7 @@ export interface OrdersAt {
 }
 export interface ProcurementAt {
   /** `supplier` when it is left out. */
-  view?: "supplier" | "material";
+  view?: "supplier" | "material" | "likely";
   months?: Months;
   q?: string;
   action?: Action;
@@ -70,7 +71,7 @@ const address = (page: string, of: object) => {
 };
 
 export const to = {
-  overview: (of: { months?: number; group?: string } = {}) => address("/overview", of),
+  overview: (of: { months?: Months; group?: string } = {}) => address("/overview", of),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),
@@ -81,9 +82,15 @@ export const to = {
   /** What runs short in these months: the view that Material Explorer opens with. */
   runShort: (months?: Months) => address("/materials", { months }),
   /** The whole list of Material Explorer, or only what fits `q`. */
-  materials: (of: { q?: string; months?: Months } = {}) => address("/materials", { view: "all", ...of }),
-  /** What is in stock and no open order asks for, found by its code and opened. */
+  materials: (of: { q?: string; months?: Months; /** What is to be done about them. */ do?: ActionKind } = {}) => address("/materials", { view: "all", ...of }),
+  /** What has to be put right in the files, or whose totals differ. */
+  toCheck: (months?: Months) => address("/materials", { view: "check", months }),
+  /** All that is in stock and no open order asks for. */
+  unasked: () => address("/materials", { view: "idle" }),
+  /** One of these, found by its code and opened. */
   idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
+  /** What a supplier wrote back: the form for one of them, or the reply with this key. */
+  reply: (of: { supplier: string } | { key: string }) => ("key" in of ? `/procurement/reply/${of.key}` : address("/procurement/reply", of)),
   /** The orders that wait for a material, whatever is asked about it. */
   waiting: (of: Of, months?: Months) => address("/orders", { months, held: `${OF_MATERIAL}${of.code}|${of.uom}` }),
   /** Material Plan: one material, or the list of all of them. */
@@ -99,7 +106,7 @@ export const to = {
   mine: () => "/reports/mine",
   /** The page of a table that the assistant reads, for the same months. */
   table: (table: string, months?: Months) =>
-    table === "materials" || table === "changed_materials" ? to.materials({ months }) : table === "changed_orders" ? to.orders({ view: "all", months }) : to.report(table, { months }),
+    table === "materials" || table === "changed_materials" ? to.materials({ months }) : table === "suppliers" ? to.procurement({ months }) : table === "changed_orders" ? to.orders({ view: "all", months }) : to.report(table, { months }),
   /** A page as a kept view names it. */
   kept: (page: string) => (page.startsWith("report-") ? to.report(page.slice("report-".length)) : `/${page}`),
   tasks: (of: TasksAt = {}) => address("/tasks", of),
@@ -153,11 +160,13 @@ export function opened(href: string): Thing | null {
 }
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/procurement/reply": "reply", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Each report has an address of its own under that of their list. */
-export const pageOf = (pathname: string) => (pathname.startsWith("/reports/") && pathname !== "/reports/mine" ? "/reports/" : pathname);
+export const pageOf = (pathname: string) => (pathname.startsWith("/procurement/reply/") ? "/procurement/reply" : pathname.startsWith("/reports/") && pathname !== "/reports/mine" ? "/reports/" : pathname);
+/** The page that a visitor of an address sees. */
+export const pageAt = (pathname: string) => (pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname)));
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
   const what = BEHIND[pageOf(href.split("?")[0]!)];

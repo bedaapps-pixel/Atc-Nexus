@@ -1,4 +1,5 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, Status, useHadi, type Format } from "hadi-ui";
+import { LifeBuoy } from "lucide-react";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
@@ -9,11 +10,15 @@ import { Code, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";
 import { isOn } from "../switches";
+import { ofLine } from "../tells/deliveries";
+import { telling } from "../tells/told";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { asksIn } from "../words/buying";
 import { TAKEN } from "../words/data";
+import { RESCUE } from "../words/rescue";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
+import { RescuePanel } from "./RescuePanel";
 import { stands, type Asked } from "./ReasonDialog";
 import { TasksAbout } from "./TasksAbout";
 
@@ -22,7 +27,7 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   n: number;
   /** Another number: a reason was written meanwhile, so it is read again. */
   turn: number;
-  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. */
+  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. `rescue`: its rescue plan in place of the panel. */
   part: string;
   onPart: (part: string) => void;
   /** The months of the list, which the links keep. */
@@ -34,7 +39,11 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   onReason: (order: Asked) => void;
 }
 
-export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
+export function OrderPanel(p: PanelProps) {
+  return p.part === "rescue" && isOn("rescue") ? <RescuePanel n={p.n} revision={p.plan.revision} months={p.months} onBack={(to) => p.onPart(to ?? "")} onClose={p.onClose} onFollow={p.onFollow} onStop={p.onStop} /> : <Panel {...p} />;
+}
+
+function Panel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
   const body = useRef<HTMLDivElement>(null);
@@ -64,7 +73,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
         {o.leftOut > 0 && <LeftOut n={o.leftOut} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
-        <WhatToDo data={data} months={months} format={format} />
+        <WhatToDo data={data} months={months} format={format} onRescue={() => onPart("rescue")} />
         <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
@@ -117,10 +126,10 @@ interface Shown {
   format: Format;
 }
 /** All that holds it, what holds it most first, each with whom to ask, how much and by when. */
-function WhatToDo({ data, months, format }: Shown) {
+function WhatToDo({ data, months, format, onRescue }: Shown & { onRescue: () => void }) {
   if (!data.todo.length) return null;
   return (
-    <Section title={WHAT_TO_DO} level={3}>
+    <Section title={WHAT_TO_DO} level={3} end={isOn("rescue") && <Button icon={<LifeBuoy />} onClick={onRescue}>{RESCUE.open}</Button>}>
       <ol className="hd-lines nx-lines">{data.todo.map((t, i) => <Entry key={i} t={t} months={months} format={format} />)}</ol>
     </Section>
   );
@@ -232,7 +241,7 @@ function Materials({ data, months, format }: Shown) {
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
           <thead><tr>{FIGURES.map((f) => <th key={f.head} scope="col" data-kind="number">{f.head}</th>)}</tr></thead>
           {lines.map((l, i) => (
-            <tbody key={i}>
+            <tbody key={i} ref={telling(() => ofLine(l, format))}>
               <tr>
                 <th scope="rowgroup" colSpan={FIGURES.length}>
                   {l.code ? <To href={to.material(l, months)}>{l.code}</To> : "No code"} <span className="nx-name">{l.name}{l.uom && `, ${l.uom}`}</span>

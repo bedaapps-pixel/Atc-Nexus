@@ -6,7 +6,7 @@ else it is not there. Whether its columns and suppliers are still there is seen 
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from django.db import transaction
@@ -43,9 +43,21 @@ PAGES: dict[str, tuple[str, ...]] = {
 # ------------------------------------------------------------------ reading
 
 
+def _views(user: User, pages: Iterable[str]) -> dict[str, list[dict[str, Any]]]:
+    """By page, also those that have none: a page that opens knows then that it opens as it is."""
+    out: dict[str, list[dict[str, Any]]] = {page: [] for page in pages}
+    rows = KeptView.objects.filter(user=user, page__in=out)
+    for x in rows.values("page", "id", "name", "state", "opens", "version", "at"):
+        out[x.pop("page")].append(x)
+    return {page: sorted(some, key=lambda x: (fold(x["name"]), x["id"])) for page, some in out.items()}
+
+
 def views_of(user: User, page: str) -> list[dict[str, Any]]:
-    rows = KeptView.objects.filter(user=user, page=page).values("id", "name", "state", "opens", "version", "at")
-    return sorted(rows, key=lambda x: (fold(x["name"]), x["id"]))
+    return _views(user, (page,))[page]
+
+
+def of_every_page(user: User) -> dict[str, list[dict[str, Any]]]:
+    return _views(user, PAGES)
 
 
 # ------------------------------------------------------------------ writing
@@ -243,7 +255,7 @@ def call_it(request: HttpRequest) -> dict[str, Any]:
 @call("GET", right="read")
 def of_reports(request: HttpRequest) -> dict[str, Any]:
     """For the list of the reports: the kept views of each of them, and when this person took its file last (T114)."""
-    mine = {f"report-{r.id}": views_of(request.user, f"report-{r.id}") for r in REPORTS}
+    mine = _views(request.user, [f"report-{r.id}" for r in REPORTS])
     files = Event.objects.filter(who=request.user.username, what="exported", target__in=mine)
     taken = dict(files.values_list("target").annotate(at=Max("at")))
     return {"views": mine, "taken": taken}

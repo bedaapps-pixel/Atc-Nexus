@@ -1,4 +1,4 @@
-import { Clock, Play, Sparkles, Trash2 } from "lucide-react";
+import { Clock, Play, Trash2 } from "lucide-react";
 import { Button, Checkbox, DataTable, Dialog, Empty, Failed, Field, IconButton, Loading, Notice, PageBar, RadioGroup, Section, Status, Switch, TimeInput, useConfirm, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { use, useState } from "react";
@@ -64,7 +64,7 @@ export function MineView({ onStop, onAsk }: { onStop: (e: ApiError) => void; onA
   return (
     <DataPage
       title={SAYS.title}
-      strip={<PageBar label={`${SAYS.title}: views`} views={<ReportTabs value="mine" />} actions={<Button icon={<Sparkles />} onClick={onAsk}>{SAYS.ask}</Button>} />}
+      strip={<PageBar label={`${SAYS.title}: views`} views={<ReportTabs value="mine" />} />}
       table={
         <div className="nx-scroll nx-ai" role="region" aria-label={SAYS.title} tabIndex={0}>
           {dialog}

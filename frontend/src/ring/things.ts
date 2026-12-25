@@ -9,8 +9,20 @@ export interface Found {
 }
 
 const NAMED = "a[href^='/'], [data-opens], [data-leads]";
-const named = (el: Element, pathname: string) =>
-  el instanceof HTMLElement && el.matches(NAMED) ? (opened(el.dataset.leads ?? el.getAttribute("href") ?? "") ?? thingOn(pathname, el.dataset.opens)) : null;
+/** The address behind a name. */
+export const addressOf = (el: HTMLElement) => el.dataset.leads ?? el.getAttribute("href") ?? "";
+/** What a name leads to. */
+export const named = (el: Element, pathname: string) =>
+  el instanceof HTMLElement && el.matches(NAMED) ? (opened(addressOf(el)) ?? thingOn(pathname, el.dataset.opens)) : null;
+
+/** The first name in a row: what the row is about. */
+export function namedIn(row: Element, pathname: string): { thing: Thing; address: string } | null {
+  for (const inside of row.querySelectorAll<HTMLElement>(NAMED)) {
+    const thing = named(inside, pathname);
+    if (thing) return { thing, address: addressOf(inside) };
+  }
+  return null;
+}
 
 /**
  * From the inside out: a name that opens something, else the row or the card around it, else the panel it stands in.
@@ -22,11 +34,8 @@ export function under(el: Element | null, here: string): Found {
     if (!(e instanceof HTMLElement)) continue;
     const own = named(e, pathname);
     if (own) return { of: own, row: e.closest<HTMLElement>("tr, li") ?? e };
-    if (e.matches("tr, li"))
-      for (const inside of e.querySelectorAll(NAMED)) {
-        const of = named(inside, pathname);
-        if (of) return { of, row: e };
-      }
+    const inside = e.matches("tr, li") ? namedIn(e, pathname) : null;
+    if (inside) return { of: inside.thing, row: e };
     if (e.matches("aside.hd-panel")) {
       const of = opened(here);
       if (of) return { of, row: e };

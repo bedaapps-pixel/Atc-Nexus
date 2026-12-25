@@ -16,15 +16,14 @@ from typing import Any
 from django.utils import timezone
 
 from planning.excel import UNKNOWN
-from planning.models import Excluded, Idle, Material, Order, Receipt, Site, User
+from planning.models import Idle, Material, Order, Receipt, Site, User
 from planning.order import order_detail
 from planning.reports.frame import Source
 from planning.search import typed, wanted
 
-from .changes import NoneBefore, before
 from .ledger import KINDS, Ledger, bare_symbol, lines_of, plain
 from .looks import OF_WORD, of_field, rank
-from .names import ARABIC, Names, hidden, of_kept, of_people, of_plan
+from .names import ARABIC, Names, hidden, of_excluded, of_files, of_kept, of_people
 from .query import (
     HOWS,
     OPS,
@@ -103,17 +102,11 @@ class Desk:
 
     @cached_property
     def _files(self) -> list[Names]:
-        """Of the plan before as well: what is gone since then is still spoken of."""
-        try:
-            return [of_plan(self.batch), of_plan(before(self.batch))]
-        except NoneBefore:
-            return [of_plan(self.batch)]
+        return of_files(self.batch)
 
     @cached_property
     def _excluded(self) -> Names:
-        """No page names them, and one who asks for one back does: it goes out as a symbol like every other code, also
-        when no file has it any more."""
-        return of_kept(("M", code) for code in Excluded.objects.values_list("code", flat=True))
+        return of_excluded()
 
     @cached_property
     def _people(self) -> Names:

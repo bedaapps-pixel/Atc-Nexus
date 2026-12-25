@@ -195,7 +195,12 @@ export interface BuyDetail {
 
 /** Others copy messages too, so it is asked for again after two minutes. */
 const listOf = (revision: number, months: Months) => `/api/buying?${query({ revision, ...asked(months) })}`;
-export const buying = (revision: number, months: Months) => once<Buying>(listOf(revision, months), revision, 120_000);
+/** One supplier as the list has it, for the card over its name. Null: there is nothing to ask it for. */
+export async function callOf(key: string, revision: number, months: Months): Promise<Call | null> {
+  const all = readBefore<Buying>(listOf(revision, months)) ?? once<Pick<Buying, "calls">>(`/api/buying/call?${query({ revision, ...asked(months), key })}`, revision, 120_000);
+  return (await all).calls.find((c) => c.key === key) ?? null;
+}
+export const buying = (revision: number, months: Months, fresh = 120_000) => once<Buying>(listOf(revision, months), revision, fresh);
 /** Only what this window has read already: it is long, and a press on a name does not wait for it. */
 export const buyingRead = async (revision: number, months: Months): Promise<Buying | null> => (await readBefore<Buying>(listOf(revision, months))) ?? null;
 export const supplier = (key: string, revision: number, months: Months) => get<SupplierDetail>(`/api/buying/supplier?${query({ key, revision, ...asked(months) })}`);

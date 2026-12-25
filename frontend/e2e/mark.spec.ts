@@ -14,14 +14,20 @@ test("the mark in the menu lives all the time, and stronger under the pointer", 
   await expect.poll(() => moving(page)).toEqual(["nx-part"]);
 });
 test("what stands over the opening goes by itself and is never in the way", async ({ page }) => {
+  // Held as it is at first, so that the press comes under it however slow the machine is.
+  await page.addInitScript(() => {
+    const held = new CSSStyleSheet();
+    held.replaceSync(".nx-curtain { animation-play-state: paused !important; }");
+    document.adoptedStyleSheets = [held];
+  });
   await page.goto("/overview");
-  const link = page.getByRole("link", { name: "Explorer" });
-  await link.waitFor();
-  // What a pointer finds at that place is the link itself, from the moment the menu is there: how long a slow machine
-  // needs for the page behind it says nothing about the curtain.
-  expect(await link.evaluate((a) => { const at = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)); })).toBe(true);
-  await link.click();
-  await expect(page.locator(".nx-curtain")).toBeHidden({ timeout: 3000 });
+  const curtain = page.locator(".nx-curtain");
+  await expect(curtain).toBeVisible();
+  await page.getByRole("link", { name: "Explorer" }).click();
+  await expect(page).toHaveURL(/\/materials/);
+  await expect(curtain).toBeVisible();
+  await page.evaluate(() => { document.adoptedStyleSheets = []; });
+  await expect(curtain).toBeHidden({ timeout: 3000 });
 });
 
 test.describe("where the computer asks for less movement", () => {

@@ -16,13 +16,14 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
  && useradd --system --no-create-home --shell /usr/sbin/nologin nexus
 COPY backend/manage.py .
+COPY backend/ahead ahead
 COPY backend/ai ai
 COPY backend/engine engine
 COPY backend/nexus nexus
 COPY backend/planning planning
 COPY backend/team team
 COPY --from=pages /pages/dist site
-# Compressed once here, so that a first visit fetches 190 KB and not 620.
+# Compressed once here, with brotli and gzip, so that a first visit fetches some 210 KB and not 800.
 RUN python -m whitenoise.compress --quiet site
 USER nexus
 EXPOSE 8000

@@ -1,6 +1,7 @@
 /** The kept views of whoever is signed in to the made-up plant (T088). It speaks as planning/kept.py does. */
 import { fold } from "hadi-ui";
 import type { KeptState, KeptView } from "../api/views";
+import { PAGES } from "../kept";
 import { TODAY } from "./plant";
 
 type Said = [status: number, body: unknown];
@@ -13,6 +14,8 @@ export class Shelf {
   readonly taken: Record<string, string> = {};
 
   private list = (page: string) => (this.of.get(page) ?? []).toSorted((a, b) => (fold(a.name) < fold(b.name) ? -1 : 1));
+  /** Of every page, also of those that have none. */
+  all = () => Object.fromEntries([...Object.keys(PAGES), ...this.of.keys()].map((page) => [page, this.list(page)]));
   private now = (page: string): Said => [200, { views: this.list(page) }];
   private refuse = (page: string, status: number, code: string, message: string): Said => [status, { code, message, views: this.list(page) }];
   /** Every change makes it another version. */

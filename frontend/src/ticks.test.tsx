@@ -209,8 +209,8 @@ describe("what a material says of itself", () => {
     next = true;
     window.dispatchEvent(new Event("focus"));
     await screen.findByText(/Somebody changed the plan in use/);
-    await userEvent.click(screen.getByRole("button", { name: "Export" }));
-    expect(await screen.findByText(/there is nothing to write/)).toBeTruthy();
+    // The button stands in the bar of the list and goes with it.
+    expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
     expect(posted).toHaveLength(0);
     go();
   }, 20_000);

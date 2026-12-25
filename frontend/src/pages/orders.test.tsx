@@ -23,6 +23,7 @@ const real = () => {
   const other = pretend();
   serve(async (url, init) => {
     const { pathname, searchParams } = new URL(String(url), "http://here");
+    if (pathname === "/api/start") return new Response("Not found", { status: 404 }); // the plans are changed below
     if (pathname === "/api/orders") return Response.json(searchParams.get("material") ? { ...answers.orders, notSearched: 2, rows: [] } : answers.orders);
     const r = await other(url, init);
     if (pathname !== "/api/data") return r;
