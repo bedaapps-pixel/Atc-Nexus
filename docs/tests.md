@@ -43,6 +43,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_team_answers.py` | The real answers about the team, kept for the pages in `frontend/src/made/team.ts`, as `test_answers.py` keeps those of the plan: `WRITE_ANSWERS=1 python -m pytest tests/test_team_answers.py` | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others: from one address, from many, and many at once | the same |
 | `backend/tests/test_ai.py`, `test_ai_makes.py`, `test_ai_answers.py` | The assistant, with a provider that says what a test tells it to: no name leaves; no answer with a figure of its own is shown; who may ask, and how much; what it makes against the figures of the pages; that a proposal changes nothing before the press. The last keeps the real answers for the pages, as `test_answers.py` does | the same |
+| `backend/tests/test_ai_questions.py` | The list of questions for the real model (`backend/tools/answers.py`): 80 with their truth from the tables, 21 of them traps; that saying nothing, or a wrong figure, does not pass; that it runs in no other database than its own | the same |
 | `frontend/src/ask.test.tsx`, `ask-settings.test.tsx` | The panel, its answers, its proposals and its settings, and how it opens from the action ring, on those answers; that Overview keeps to the room beside it stands in `e2e/overview.spec.ts` | `npm run check` in `frontend` |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/src/pages/materials-book.test.tsx` | Material Explorer as page 17 has it, on the real answers of `src/made/materials.ts`: columns, older demand, 0 and dash, the names of page 14, copying, what nobody asks for, what each figure opens and that it adds up | the same |
@@ -218,7 +219,7 @@ P is the line in `product.md`.
 | The check `live` | It could ask nobody before `NEXUS_DOMAIN` was set in the repository on 24 December | With the first merge after it |
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
-| The answers of the assistant with the real model: how often they are right, how long they take, what they cost | There is no key yet, and the list of questions, with traps and with cases of the right first step, is still to be written | When the owner has put the key in, on made-up data, and before anybody is let in |
+| The answers of the assistant with the real model: how often they are right, how long they take, what they cost | There is no key yet. The questions are ready: `scripts/server/try-answers.sh` asks them at the server, in a database of its own with a made-up plant, for 8 dollars at most | When the owner has put the key in, on made-up data, and before anybody is let in |
 | I07 | It belongs to piece 4 | With its piece |
 
 ## The gates before a merge
@@ -314,3 +315,6 @@ A look at a deduction, a change of the list and a publication at the same moment
 | The clock test of p22 | T121 | 6 days in all, 3 with the last, and the same a day later |
 | p22, handing over before closing | T118, T127 | The account closes with its tasks handed over |
 | P058, the action ring | by itself | `test_ring.py`: each their own, only addresses of Nexus, the limits, two windows. `src/ring/ring.test.tsx`: what it is about, what stands in it, macros, rights. `e2e/ring.spec.ts`: the wheel, the keys, a finger, the edges, light and dark |
+| P070, the tour | by itself | `src/tour.test.tsx`: when it comes, each step and its page, back, skipped, once, by right, where its card stands. `e2e/tour.spec.ts`: what is lit on three screens, light and dark, by keyboard. `e2e/nexus.spec.ts`: once at the running Nexus, also at another computer |
+| P071, what a person set | by itself | `test_own.py`: each their own, also who only looks, the limits, taken back. `src/own.test.ts`: sent once and in turn, tried again, also when the page is closed, nothing for whoever signs in next, what this browser had before |
+| P072, text and spacing | by itself | `src/size.test.tsx`: chosen, kept, set back, and a pulled column that keeps its place in every size. `e2e/size.spec.ts`: every page in the largest letters, on a desk and a phone |
