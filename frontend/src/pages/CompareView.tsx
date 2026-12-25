@@ -25,7 +25,7 @@ import { REASON } from "../words/materials";
 import { PAGE } from "../words/menu";
 import { HELD, NO_DAY, STATE } from "../words/orders";
 import { BalanceChart } from "./BalanceChart";
-import { Entry } from "./OrderPanel";
+import { Entry, LeftOut } from "./OrderPanel";
 import { OrdersThatWait } from "./SupplierPanel";
 
 type Kind = Kinds["kind"];
@@ -244,6 +244,7 @@ function TwoOrders({ plan, months, a, b, onStop, onPair, frame }: Shown) {
           {([[of, one, other], [beside, other, one]] as const).map(([d, r, than]) => (
             <Box key={r.ref} title={BOX.hold(nameOfTwo(r, than))}>
               {d.todo.length ? <ol className="hd-lines nx-lines nx-vs-lines">{d.todo.map((t, i) => <Fragment key={i}>{both.has(t.key) && d.todo.findIndex((u) => u.key === t.key) === i && <li className="nx-vs-shared">{BOX.shared}</li>}<Entry t={t} months={months} format={format} /></Fragment>)}</ol> : <p>{BOX.nothing}</p>}
+              {d.order.leftOut > 0 && <LeftOut n={d.order.leftOut} />}
             </Box>
           ))}
         </div>

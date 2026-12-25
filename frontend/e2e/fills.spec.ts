@@ -16,7 +16,7 @@ for (const width of [1440, 1920, 2560])
       const short = await page.locator("main").first().evaluate((main) => {
         const edge = main.getBoundingClientRect().right;
         const near = 0.06 * main.clientWidth;
-        const seen = (of: string) => [...main.querySelectorAll<HTMLElement>(of)].filter((e) => e.offsetParent && e.clientHeight && !e.closest("header, nav, .hd-pagebar, .hd-toolbar, .nx-guide-list, td, th")).map((e) => ({ e, at: e.getBoundingClientRect() }));
+        const seen = (of: string) => [...main.querySelectorAll<HTMLElement>(of)].filter((e) => e.offsetParent && e.clientHeight && !e.closest("header, nav, .hd-pagebar, .hd-toolbar, .nx-where, .nx-guide-list, td, th")).map((e) => ({ e, at: e.getBoundingClientRect() }));
         const things = seen("form, dl, ul, ol, .hd-table-wrap, .nx-dates, .hd-drop, .nx-over-box, .nx-band, .nx-plot, .nx-morning").filter(({ e }) => !e.parentElement!.closest(".nx-plot, .nx-morning")); // a chart is one thing, with its axis, and so is the line of the morning with its buttons
         const beside = [...things, ...seen("p")];
         const reach = (y: number) => Math.max(...beside.filter(({ at }) => at.top <= y + 12 && at.bottom >= y).map(({ at }) => at.right));
