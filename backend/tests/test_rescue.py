@@ -70,7 +70,7 @@ def test_each_step_and_the_day_they_lead_to(c):
     x = asked(c, "MO/9")
     assert does(x) == [("move", "CU", 5), ("call", "TAPE", 4), ("earlier", "OIL", 2), ("buy", "PAPER", 7)]
     move, call, earlier, buy = x["steps"]
-    assert move["via"] == "MO/9" and move["giver"] | {"n": 0} == {
+    assert (move["to"], move["via"]) == (x["order"]["n"], "MO/9") and move["giver"] | {"n": 0} == {
         "n": 0, "ref": "MO/1", "sec": "", "start": str(on(3)), "status": "short", "waits": ["ST"],
         "back": None, "late": 0, "buy": 5,
     }  # fmt: skip
@@ -97,6 +97,11 @@ def test_the_giver_gets_it_back_from_a_delivery(c):
     assert does(x) == [("move", "RM-01", 5)]
     assert (x["steps"][0]["giver"]["back"], x["steps"][0]["giver"]["buy"]) == (str(on(16)), 0)
     assert x["then"] == {"day": str(on(5)), "by": None, "why": ""}  # it can start on its day
+
+
+def test_stock_on_quality_hold_is_said_before_it_is_bought(c):
+    use([order("MO/9", on(9), 5)], [stock(3, held=3)])
+    assert asked(c, "MO/9")["steps"][0]["held"] == 3
 
 
 def test_nobody_can_be_asked_for_a_day_that_has_passed(c):

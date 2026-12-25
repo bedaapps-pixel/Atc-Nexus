@@ -22,7 +22,7 @@ interface FormProps {
   onClose: () => void;
   children: ReactNode;
 }
-const Form = ({ title, save, dirty, busy, fault, onSave, onClose, children }: FormProps) => (
+export const Form = ({ title, save, dirty, busy, fault, onSave, onClose, children }: FormProps) => (
   <Dialog
     open
     onClose={onClose}
@@ -43,11 +43,11 @@ const Form = ({ title, save, dirty, busy, fault, onSave, onClose, children }: Fo
 );
 
 /** One person out of all who can sign in. `without`: whoever has it already. */
-function Who({ label, value, error, without, onChange, onStop }: { label: string; value: string; error?: string; without?: number; onChange: (who: string) => void; onStop: (e: ApiError) => void }) {
+export function Who({ label, hideLabel, value, error, without, onChange, onStop }: { label: string; hideLabel?: boolean; value: string; error?: string; without?: number; onChange: (who: string) => void; onStop: (e: ApiError) => void }) {
   const { data, error: fault, busy } = usePeople(onStop);
   const options = (data ?? []).filter((p) => p.id !== without).map((p) => ({ value: String(p.id), label: p.id === person() ? FORM.you(p.fullName) : [p.fullName, p.position].filter(Boolean).join(", ") }));
   return (
-    <Field label={label} error={error ?? (busy ? undefined : fault?.message)}>
+    <Field label={label} hideLabel={hideLabel} error={error ?? (busy ? undefined : fault?.message)}>
       <Select placeholder={FORM.one} value={value} onChange={(e) => onChange(e.target.value)} options={options} />
     </Field>
   );

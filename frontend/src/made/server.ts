@@ -2,6 +2,7 @@
  * Answers in place of the server, for a page that is built or tested before its answers are there. Never in a release:
  * the build stops when something of this folder gets into it (vite.config.ts).
  */
+import { rescue } from "./rescue";
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
@@ -179,6 +180,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (letGo) return ((a) => (a ? [200, a] : refuse("goneOrder")))(hands.letGo(Number(letGo[1]), revision)) as [number, unknown];
     const from = /^\/api\/orders\/(\d+)\/from\/(\d+)$/.exec(path);
     if (from) return hands.from(Number(from[1]), Number(from[2]), ask.get("material") ?? "", ask.get("qty") ?? "", revision);
+    const saves = /^\/api\/orders\/(\d+)\/rescue$/.exec(path);
+    if (saves) return ((a) => (a ? [200, a] : refuse("goneOrder")))(rescue(plant, hands, Number(saves[1]), revision)) as [number, unknown];
     if (path === "/api/find") return [200, found(plant, stock, ask.get("q") ?? "", revision)];
     // What the real server said of another plan, for the reports show what a page has and work nothing out.
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];

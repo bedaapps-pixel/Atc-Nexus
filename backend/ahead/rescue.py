@@ -57,10 +57,14 @@ def plan_for(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
         if t["kind"] in FAULTS
     ]
     others = _others(batch, n, left)
+    # Stock on quality hold that would do is asked about before anything is bought.
+    hold = {(t["material"], t["uom"]): t["held"] or 0 for t in detail["todo"] if t["kind"] == Kind.BUY}
     steps = [
         *checks,
         *_moves(a, secs_of(batch)),
-        *sorted(_asked(left, others, batch.cutoff, today), key=lambda s: ("call", "earlier", "buy").index(s["do"])),
+        *sorted(
+            _asked(left, others, hold, batch.cutoff, today), key=lambda s: ("call", "earlier", "buy").index(s["do"])
+        ),
     ]
     return {
         "order": {k: o[k] for k in ("n", "ref", "sec", "product", "start", "status", "ready")},
@@ -100,7 +104,7 @@ def _move(m: Handed, giver: Change, pool: Pool, secs: Mapping[int, str]) -> dict
     last = [n.last_usable for n in own if n.last_usable]
     return {
         "do": "move", "code": code, "uom": uom, "name": pool.name, "qty": number(m.qty),
-        "via": m.receiver.ref, "giver": {
+        "to": m.receiver.row, "via": m.receiver.ref, "giver": {
             "n": m.giver.row, "ref": m.giver.ref, "sec": secs[m.giver.row], "start": m.giver.start,
             "status": giver.after.status.value, "waits": sorted(other),
             # Of what it needs of this material then: what a delivery with a day brings and by when, what hangs on a
@@ -116,7 +120,11 @@ def _move(m: Handed, giver: Change, pool: Pool, secs: Mapping[int, str]) -> dict
 
 
 def _asked(
-    left: Collection[Wait], others: Mapping[tuple[str, str], int], cutoff: date, today: date
+    left: Collection[Wait],
+    others: Mapping[tuple[str, str], int],
+    hold: Mapping[tuple[str, str], float],
+    cutoff: date,
+    today: date,
 ) -> list[dict[str, Any]]:
     """One step for each thing to ask, as in the panel of the order: what one answer settles stands together."""
     same: dict[tuple, list[Wait]] = defaultdict(list)
@@ -137,6 +145,7 @@ def _asked(
                 "days": (cutoff - r.scheduled).days if r and r.overdue else None,
                 "still": bool(r) and still_coming(r, cutoff),
                 "come": come,  # its day has come since the files were made: it is asked where it is
+                "held": hold.get((code, uom), 0) if kind is Kind.BUY else 0,
                 "others": others.get((kind.value, str(lot or key)), 0),
             }
         )  # fmt: skip
