@@ -174,8 +174,8 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
       </header>
       {m.excluded ? <><ExcludedStory code={m.code} of={m.excluded} />{m.fault && <p>{FAULT[m.fault]}</p>}</> : m.fault ? <Notice tone="unknown">{FAULT[m.fault]}</Notice> : m.waiting === null ? <Notice tone="unknown">{UNREAD}</Notice> : m.unread > 0 && <Notice tone="unknown">{LINES_UNREAD(m.unread)}</Notice>}
       {m.disputed && <Notice tone="unknown">{TO_DO.verify.label}. {DIFFER(`${quantity(m.received)} ${m.uom}`, `${quantity(m.control)} ${m.uom}`)}</Notice>}
-      <BalanceChart m={m} onOpen={(period) => void go(to.material(m, months, `balance:${period}`))} />
       <Months m={m} />
+      <BalanceChart m={m} onOpen={(period) => void go(to.material(m, months, `balance:${period}`))} />
       <TakenOnce m={m} months={months} />
       <Deliveries m={m} months={months} />
       <Turn m={m} months={months} />

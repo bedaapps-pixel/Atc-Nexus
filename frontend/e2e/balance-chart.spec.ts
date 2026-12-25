@@ -10,21 +10,20 @@ const largest = (page: Page) =>
       const answer = await real(url, init);
       if (!/^\/api\/materials\/\d+(\?|$)/.test(String(url))) return answer;
       const said = (await answer.json()) as { months: Record<string, unknown>[] };
-      said.months.forEach((m, i) => Object.assign(m, { demand: 9_999_999.99, incoming: 9_999_999.99, closing: i % 2 ? -9_999_999.99 : 9_999_999.99 }));
+      said.months.forEach((m, i) => Object.assign(m, { demand: 9_999_999.99, dated: 9_999_999.99, credit: 9_999_999.99, incoming: 9_999_999.99, closing: i % 2 ? -9_999_999.99 : 9_999_999.99 }));
       return new Response(JSON.stringify(said), { status: answer.status });
     };
     Object.defineProperty(window, "fetch", { get: () => wide, set: (f: typeof fetch) => (real = f) });
   });
 const PANEL = "/materials?view=all&open=CR-0015|KG";
 const chart = (page: Page) => page.getByRole("figure", { name: /^(Below zero at the end of|No month ends)/ });
-/** Every word of the chart, and what stands beside the pointer, lies on its card or on the panel around it. */
+/** Whatever stands out of the card: a word, the axis, or what stands beside the pointer. What moves in its frame may. */
 const outside = (page: Page) =>
   page.evaluate(() => {
-    const card = document.querySelector(".hd-chart")!;
+    const card = document.querySelector(".nx-plot")!;
     const edge = card.getBoundingClientRect();
-    const room = (card.closest(".hd-panel, .nx-page") ?? document.body).getBoundingClientRect();
-    const over = (of: Element, box: DOMRect) => { const r = of.getBoundingClientRect(); return r.left < box.left - 0.5 || r.right > box.right + 0.5; };
-    return [...[...card.querySelectorAll("text, figcaption, .hd-legend")].filter((t) => over(t, edge)), ...[...card.querySelectorAll(".hd-tip")].filter((t) => over(t, room))].map((t) => t.textContent);
+    const words = [...card.querySelectorAll("figcaption > *, .hd-legend > li, .nx-plot-axis > li, .nx-plot-tip, .nx-plot-tip *, .nx-plot-frame")];
+    return words.filter((t) => { const r = t.getBoundingClientRect(); return r.left < edge.left - 0.5 || r.right > edge.right + 0.5; }).map((t) => t.textContent);
   });
 
 for (const theme of ["light", "dark"] as const)
@@ -40,7 +39,7 @@ for (const theme of ["light", "dark"] as const)
         const months = chart(page).getByRole("button", { name: /: Demand / });
         for (const month of [months.first(), months.last()]) {
           await month.hover();
-          await expect(page.locator(".hd-plot-tip")).toContainText("9,999,999.99");
+          await expect(page.locator(".nx-plot-tip")).toContainText("9,999,999.99");
           await expect.poll(() => outside(page), `${address}, ${await month.getAttribute("aria-label")}`).toEqual([]);
         }
         await inside(page);
@@ -57,7 +56,7 @@ test("a month opens what makes its balance, from the keyboard too, and Back clos
   const sum = panel.getByRole("heading", { name: "Balance at the end of January 2027, in KG" });
   await expect(sum).toBeInViewport();
   // The figure of the chart is the one of the sum and of the table.
-  const said = /Balance (-?[\d.,]+) KG$/.exec((await chart(page).getByRole("button", { name: /^Jan: / }).getAttribute("aria-label"))!)![1]!.replace("-", "−");
+  const said = /Balance (−?[\d.,]+) KG$/.exec((await chart(page).getByRole("button", { name: /^Jan: / }).getAttribute("aria-label"))!)![1]!;
   await expect(panel.locator(".hd-sum").first()).toContainText(said);
   await expect(panel.getByRole("table", { name: "CR-0015 month by month" }).locator("tbody tr").nth(1)).toContainText(said);
   await page.goBack();
@@ -69,4 +68,23 @@ test("it is on the paper too", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
   await expect(chart(page).locator("svg")).toBeVisible();
   await expect(chart(page).getByRole("button", { name: "Show as a table" })).toBeHidden();
+  // A browser leaves out what stands behind words, and the marks of the legend with it, unless it is told.
+  for (const mark of await chart(page).locator(".hd-legend i").all()) expect(await mark.evaluate((i) => getComputedStyle(i).printColorAdjust)).toBe("exact");
 });
+
+for (const width of [390, 360])
+  test(`a finger hits each week on ${width}, and the axis stays while they move`, async ({ browser, served }) => {
+    const page = await (await browser.newContext({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true, baseURL: served })).newPage();
+    await page.goto("/materials?view=all&by=week&months=3&open=RM-01|KG");
+    const weeks = chart(page).getByRole("button", { name: /: Demand / });
+    await expect(weeks).toHaveCount(13);
+    for (const week of await weeks.all()) expect((await week.boundingBox())!.width).toBeGreaterThanOrEqual(43.9);
+    const axis = page.locator(".nx-plot-axis");
+    const before = await axis.boundingBox();
+    await weeks.last().scrollIntoViewIfNeeded();
+    expect((await axis.boundingBox())!.x).toBe(before!.x);
+    await inside(page);
+    await weeks.last().tap();
+    await expect(page.getByRole("heading", { name: /^Balance at the end of 22–28 Feb 2027/ })).toBeInViewport();
+    await page.context().close();
+  });

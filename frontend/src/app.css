@@ -1432,24 +1432,149 @@ a.nx-over-bar:hover {
   }
 }
 
-/* ---- The chart of a material. Green stays for enough, and the balance has the colour of the words until it runs short. */
-.hd-root .nx-balance [data-hue="0"] {
-  --fill: var(--hd-hue-2);
+/* ---- Charts (Plot.tsx), on the card of Hadi. Grey is asked for, blue has a day, amber has none, and below zero is red. */
+.nx-plot [data-look="need"] {
+  --fill: var(--hd-edge);
 }
-.hd-root .nx-balance [data-hue="2"] {
+.nx-plot [data-look="comes"] {
+  --fill: var(--hd-hue-1);
+}
+.nx-plot [data-look="unsure"] {
+  --fill: var(--hd-warning-fill);
+}
+.nx-plot [data-look="rest"] {
   --fill: var(--hd-text);
 }
-/* Hadi leaves 36 beside the axis. Seven figures below zero need more, and stand whole in every kind of letters. */
-.nx-balance .hd-plot {
-  margin-inline-start: max(0px, var(--letters) * 0.85ch - 36px);
+.nx-plot [data-look="less"] {
+  --fill: var(--hd-danger-fill);
 }
-/* Beside the last month what a month says would leave the panel: there it stands over the middle, and hides no line. */
-.nx-balance {
-  container-type: inline-size;
+.nx-plot [data-look="good"] {
+  --fill: var(--hd-success-fill);
 }
-@container (max-width: 640px) {
-  .nx-balance .hd-plot-tip {
-    inset-inline-start: 50% !important;
-    translate: -50% -96%;
+.nx-plot [data-look="check"] {
+  --fill: var(--hd-unknown-fill);
+}
+.nx-plot :is(rect, circle)[data-look] {
+  fill: var(--fill);
+}
+.nx-plot rect[data-look] {
+  rx: 2px;
+}
+.nx-plot-line {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.nx-plot circle {
+  stroke: var(--hd-surface);
+  stroke-width: 1.5;
+}
+/* On paper too: a browser leaves out what stands behind words unless it is told. */
+.nx-plot i[data-look] {
+  background: var(--fill);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.hd-root .nx-plot i[data-as="line"] {
+  inline-size: 14px;
+  block-size: 3px;
+  border-radius: 0;
+  vertical-align: middle;
+}
+.nx-plot-body {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin-block-start: var(--hd-space-2);
+}
+/* The axis stays where many periods move. */
+.nx-plot-axis {
+  position: relative;
+  flex: none;
+  color: var(--hd-muted);
+  font-size: 12px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.nx-plot-axis > li:not([data-room]) {
+  position: absolute;
+  inset-inline-end: 0;
+  translate: 0 -50%;
+  line-height: 1;
+}
+.nx-plot-axis > [data-room] {
+  block-size: 0;
+  visibility: hidden;
+}
+.nx-plot-frame {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: auto hidden;
+}
+.nx-plot svg {
+  display: block;
+}
+.nx-plot text {
+  fill: var(--hd-muted);
+  font-family: inherit;
+  font-size: 12px;
+}
+.nx-plot .hd-hit {
+  outline-offset: -2px;
+  fill: transparent;
+}
+.nx-plot .hd-hit[role="button"] {
+  cursor: pointer;
+}
+.nx-plot .hd-hit:is(:hover, :focus-visible) {
+  fill: color-mix(in srgb, var(--hd-text) 7%, transparent);
+}
+/* Over the plot, so that it hides no bar, and always inside the card. */
+.nx-plot-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 2px);
+  inset-inline-start: clamp(0px, var(--at) - 60px, 100% - 232px);
+  display: grid;
+  gap: 2px;
+  inline-size: 232px;
+  pointer-events: none;
+}
+.nx-plot-tip > span {
+  display: flex;
+  align-items: center;
+}
+.nx-plot-tip > span > b {
+  margin-inline-start: auto;
+  padding-inline-start: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.nx-plot-tip i {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  margin-inline-end: 6px;
+  outline: 1px solid var(--hd-bg);
+}
+@media print {
+  .nx-plot {
+    break-inside: avoid;
+  }
+  .nx-plot-frame {
+    overflow: visible;
+  }
+  /* Fifty weeks go on one sheet. */
+  .nx-plot svg {
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: 100%;
+  }
+  .nx-plot-tip {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .nx-plot :is([data-look], .nx-plot-line) {
+    forced-color-adjust: none;
   }
 }

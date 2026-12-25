@@ -24,7 +24,7 @@ const open = (at: string) => {
 const chart = () => screen.findByRole("figure");
 const drawn = async () => {
   await userEvent.click(within(await chart()).getByRole("button", { name: "Show as a table" }));
-  return within(await chart()).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent.replace("-", "−")));
+  return within(await chart()).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent));
 };
 
 describe("the chart of a material", () => {
@@ -36,10 +36,11 @@ describe("the chart of a material", () => {
       if (m.months.some((t) => t.closing === null)) expect(screen.queryByRole("figure"), m.code).toBeNull();
       else {
         known++;
-        expect(await drawn(), m.code).toEqual(m.months.map((t) => [t.demand, t.incoming, t.closing].map(quantity)));
+        expect(await drawn(), m.code).toEqual(m.months.map((t) => [t.demand, t.dated, ...(m.months.some((x) => x.credit) ? [t.credit] : []), t.closing].map(quantity)));
+        for (const t of m.months) expect((t.dated ?? 0) + (t.credit ?? 0), m.code).toBeCloseTo(t.incoming!, 6);
         const short = m.months.some((t) => t.closing! < 0);
         expect(screen.getByRole("figure").getAttribute("aria-labelledby")).toBeTruthy();
-        expect(screen.getByRole("figure").textContent, m.code).toMatch(short ? /^Below zero at the end of \w+ 202\d/ : /^No month ends below zero/);
+        expect(screen.getByRole("figure").textContent, m.code).toMatch(short ? /^Below zero at the end of \w+\u00a0202\d/ : /^No month ends below zero/);
       }
       cleanup();
       forget();
@@ -48,7 +49,7 @@ describe("the chart of a material", () => {
   });
   it("opens what makes the balance of the month that is pressed, by mouse and by keyboard", async () => {
     const router = open("/materials?view=all&open=RM-01|KG");
-    await userEvent.click(within(await chart()).getByRole("button", { name: /^Feb: Demand 40 KG, Incoming 6 KG, Balance -58.5 KG$/ }));
+    await userEvent.click(within(await chart()).getByRole("button", { name: "Feb: Demand 40 KG, Incoming, dated 6 KG, Late, no date 0 KG, Balance −58.5 KG" }));
     expect(await screen.findByRole("heading", { name: "Balance at the end of February 2027, in KG" })).toBeTruthy();
     expect(router.state.location.search).toContain("part=balance%3A2027-02-01");
     within(await chart()).getByRole("button", { name: /^Dec: / }).focus();
@@ -58,7 +59,7 @@ describe("the chart of a material", () => {
   it("draws the weeks that are chosen, and what has no day opens too", async () => {
     open("/materials?view=all&by=week&months=3&open=RM-01|KG");
     const late = within(await chart()).getByRole("button", { name: /^No date yet: / });
-    expect((await chart()).textContent).toContain("Below zero at the end of 1–7 Dec 2026");
+    expect((await chart()).textContent).toMatch(/^Below zero at the end of 1\u2060–\u20607\u00a0Dec\u00a02026/);
     await userEvent.click(late);
     expect(await screen.findByRole("heading", { name: "Balance with the late deliveries, in KG" })).toBeTruthy();
   });
@@ -68,5 +69,16 @@ describe("the chart of a material", () => {
     await userEvent.click(within(await chart()).getByRole("button", { name: /^Feb: / }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/materials"));
     expect(await screen.findByRole("heading", { name: "Balance at the end of February 2027, in KG" })).toBeTruthy();
+  });
+  it("is red only below zero, and never of what is excluded; and says what hangs on a late delivery", async () => {
+    const reds = () => document.querySelectorAll('.nx-plot circle[data-look="less"]').length;
+    for (const m of materialAnswers.detail.filter((d) => d.months.every((t) => t.closing !== null))) {
+      open(`/materials?view=all&open=${encodeURIComponent(`${m.code}|${m.uom}`)}`);
+      await chart();
+      expect(reds(), m.code).toBe(m.excluded ? 0 : m.months.filter((t) => t.closing! < 0).length);
+      expect(!!screen.queryByText(/only if a late delivery without a confirmed date still comes\. Press/), m.code).toBe(m.months.some((t) => t.hangs));
+      cleanup();
+      forget();
+    }
   });
 });
