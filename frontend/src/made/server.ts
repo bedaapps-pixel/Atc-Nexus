@@ -43,6 +43,7 @@ export const SCENES = {
   confirm: "The same after new files: a deduction of before asks to be confirmed",
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
+  mine: "My upload is worked out and waits for me to publish it",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -96,7 +97,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   };
   /** All that the server says of an upload to whoever did not make it. */
   const theirs: Batch = { id: 4, state: "ready", cutoff: CUTOFF, uploadedBy: "Omar Planner", uploadedAt: `${TODAY}T07:00:00Z`, publishedBy: null, publishedAt: null, until: `${TODAY}T08:00:00Z`, inUse: false, problems: [], summary: {} as Batch["summary"], mine: false };
-  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
+  const mine: Batch = {
+    ...batch, id: 5, state: "ready", cutoff: TODAY, uploadedAt: `${TODAY}T07:00:00Z`, publishedBy: null, publishedAt: null, until: `${TODAY}T08:00:00Z`, inUse: false,
+    summary: { ...batch.summary, conditions: { short: 11, risk: 3, wait: 3, check: 2, enough: 6 }, against: { conditions: batch.summary.conditions, newlyShort: 3, noLongerShort: 1 } as Batch["summary"]["against"] },
+    files: ["orders", "stock", "hold", "receipts", "reference"].map((role, i) => ({ role, name: `${role}.xlsx`, rows: i === 4 ? null : 120 * (i + 1), kept: i === 4 })),
+  };
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") ? mine : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
@@ -175,7 +181,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
     if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
-    if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
+    if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];

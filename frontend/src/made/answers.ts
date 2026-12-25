@@ -2611,6 +2611,8 @@ export const answers = {
       {"group": "TX", "state": "none", "orders": 2, "unconfirmed": 0},
       {"group": "", "state": "data", "orders": 4, "unconfirmed": 2},
     ],
+    "starts": [{"ready": 5, "short": 1, "data": 22, "covered": 2, "none": 2, "late": 3}, {}, {}, {}, {}, {}],
+    "below": [4, 2, 2, 2, 2, 2],
     "critical": {
       "count": 19,
       "rows": [

@@ -14,8 +14,9 @@ import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Writt
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
+import { leaveFull } from "./full";
 import { look } from "./look";
-import { Mark, Opens } from "./Mark";
+import { Curtain, Mark, Opens } from "./Mark";
 import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
@@ -99,7 +100,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
   if (user === null)
     return (
       <SignInPage
-        brand={<Mark size={64} moves="draws" />}
+        brand={<Mark size={64} />}
         title="Nexus"
         sub="What runs short, when, and what to do"
         busy={busy}
@@ -108,7 +109,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
       />
     );
   if (user.mustChange) return <PasswordForm first brand={<Mark size={64} />} onDone={setUser} />;
-  return <Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} />;
+  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 
 interface PageEntry {
@@ -160,6 +161,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const pages = PAGES.filter((p) => isOpen(p.href));
   useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
   useBack();
+  useLayoutEffect(() => leaveFull, [pathname]);
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
@@ -248,13 +250,6 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
 
   const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : "Nexus");
-  // Once, when Nexus opens: not again with every folding of the menu.
-  const [fresh, setFresh] = useState(true);
-  useEffect(() => {
-    const drawn = setTimeout(() => setFresh(false), 1200);
-    return () => clearTimeout(drawn);
-  }, []);
-  const mark = <Mark moves={fresh ? "draws" : undefined} />;
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
   }, [title]);
@@ -275,8 +270,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   ];
   return (
     <AppShell
-      brand={<span className="hd-row">{mark} <strong>Nexus</strong></span>}
-      mark={mark}
+      brand={<span className="hd-row"><Mark size={36} /> <strong>Nexus</strong></span>}
+      mark={<Mark size={36} />}
       title={title}
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).

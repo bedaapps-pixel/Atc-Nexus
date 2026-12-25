@@ -41,8 +41,8 @@ async function whole(where: string) {
     const cut = await page.evaluate(() => {
       const list = document.querySelector(".nx-list")!;
       const box = list.querySelector(".hd-scroll")!;
-      const covered = parseFloat(getComputedStyle(list, "::after").inlineSize) || 0;
-      const edge = box.getBoundingClientRect().left + box.clientWidth - covered;
+      const edge = box.getBoundingClientRect().left + box.clientWidth;
+      const faded = list.hasAttribute("data-more"); // what the edge cuts lies under a fade that says so (edge.ts)
       const cut: string[] = [];
       for (const cell of list.querySelectorAll("thead th, tbody td, tbody th")) {
         const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
@@ -57,7 +57,7 @@ async function whole(where: string) {
           const room = around.getBoundingClientRect();
           const lines = new Set([...line.getClientRects()].map((r) => Math.round(r.top))).size;
           const figure = /^[−<>\d.,\s]+$/.test(t.nodeValue!);
-          if (at.right > room.right + 0.5 || at.left < room.left - 0.5 || at.right > edge + 0.5 || (figure && lines > 1)) cut.push(t.nodeValue!);
+          if (at.right > room.right + 0.5 || at.left < room.left - 0.5 || (!faded && at.right > edge + 0.5) || (figure && lines > 1)) cut.push(t.nodeValue!);
         }
       }
       return [...cut, ...(document.documentElement.scrollWidth > innerWidth ? ["the page moves sideways"] : [])];

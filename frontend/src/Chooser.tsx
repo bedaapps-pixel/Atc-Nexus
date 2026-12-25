@@ -36,6 +36,7 @@ const MANY = 8;
 
 /** One choice of several. The button is as wide as its longest choice, so nothing beside it moves when another is taken. */
 export function Chooser({ label, value, onChange, options, all, says, form, disabled, title, className = "", ref, id, ...aria }: ChooserProps) {
+  const { format } = useHadi();
   const choices: Choice[] = all === undefined ? options : [{ value: "", label: all }, ...options];
   const chosen = choices.find((o) => o.value === value);
   const on = !form && all !== undefined && value !== "";
@@ -62,7 +63,7 @@ export function Chooser({ label, value, onChange, options, all, says, form, disa
             aria-label={id ? undefined : label}
             className="hd-input nx-pick-face"
             disabled={disabled}
-            title={title}
+            title={title ?? (value ? chosen?.label : undefined)}
             value={value}
             onPointerDown={() => setFirst("")}
             onKeyDown={(e) => {
@@ -78,6 +79,7 @@ export function Chooser({ label, value, onChange, options, all, says, form, disa
             <span className="nx-pick-says" data-wide={longest}>
               <span className={form && !value ? "hd-muted" : undefined}>{chosen?.label ?? (value || says)}</span>
             </span>
+            {all === undefined && chosen?.count !== undefined && <b>{format.number(chosen.count)}</b>}
             <ChevronDown aria-hidden />
           </button>
         }
@@ -159,8 +161,10 @@ function Choices({ label, choices, value, first, apart, onPick, onClose }: Choic
   const press = (e: KeyboardEvent) => {
     const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + 8, PageUp: at - 8, Home: 0, End: found.length - 1 }[e.key];
     const typing = (e.target as HTMLElement).tagName === "INPUT";
+    // In the middle of a word it is a space of the name: “Raw Material / Steel”.
+    const goesOn = e.key === " " && !typing && typed.current.word !== "" && Date.now() < typed.current.until;
     if (to !== undefined) setAt(Math.max(0, Math.min(found.length - 1, to)));
-    else if (e.key === "Enter" || (e.key === " " && !typing)) {
+    else if (e.key === "Enter" || (e.key === " " && !typing && !goesOn)) {
       const o = found[at];
       if (o && !o.disabled) onPick(o.value);
     } else if (e.key === "Tab") onClose();
@@ -170,37 +174,41 @@ function Choices({ label, choices, value, first, apart, onPick, onClose }: Choic
   };
   const now = found[at] && `${name}-${at}`;
   return (
-    <div ref={box} onKeyDown={press}>
-      <p className="nx-pick-name" aria-hidden>{label}</p>
-      {many && (
-        <div className="nx-pick-find">
-          <Search aria-hidden />
-          <input type="text" role="combobox" aria-expanded aria-controls={name} aria-activedescendant={now} aria-label={CHOOSER.search(label)} placeholder={CHOOSER.find} autoComplete="off" spellCheck={false} value={text} onChange={(e) => { setText(e.target.value); setAt(0); }} />
-        </div>
-      )}
-      <ul ref={list} id={name} role="listbox" aria-label={label} aria-activedescendant={now} tabIndex={many ? -1 : 0}>
-        {found.map((o, i) => (
-          <li
-            key={o.value}
-            id={`${name}-${i}`}
-            role="option"
-            data-value={o.value}
-            aria-selected={o.value === value}
-            aria-disabled={o.disabled || undefined}
-            data-at={i === at || undefined}
-            data-apart={(apart && o.value === "" && found.length > 1) || undefined}
-            onPointerMove={() => i !== at && setAt(i)}
-            onClick={() => !o.disabled && onPick(o.value)}
-          >
-            {o.tone && <i data-tone={o.tone} aria-hidden />}
-            <span>{lit(o.label, text.trim())}</span>
-            {counted && <b>{o.count === undefined ? "" : format.number(o.count)}</b>}
-            <Check aria-hidden />
-          </li>
-        ))}
-        {!found.length && <li role="presentation" className="nx-pick-none">{CHOOSER.nothing}</li>}
-      </ul>
-    </div>
+    <>
+      {/* Under the sheet of a phone: a tap beside it closes it, and does not reach the page. */}
+      <div className="nx-pick-shade" aria-hidden onClick={onClose} />
+      <div ref={box} className="nx-pick-sheet" onKeyDown={press}>
+        <p className="nx-pick-name" aria-hidden>{label}</p>
+        {many && (
+          <div className="nx-pick-find">
+            <Search aria-hidden />
+            <input type="text" role="combobox" aria-expanded aria-controls={name} aria-activedescendant={now} aria-label={CHOOSER.search(label)} placeholder={CHOOSER.find} autoComplete="off" spellCheck={false} value={text} onChange={(e) => { setText(e.target.value); setAt(0); }} />
+          </div>
+        )}
+        <ul ref={list} id={name} role="listbox" aria-label={label} aria-activedescendant={now} tabIndex={many ? -1 : 0}>
+          {found.map((o, i) => (
+            <li
+              key={o.value}
+              id={`${name}-${i}`}
+              role="option"
+              data-value={o.value}
+              aria-selected={o.value === value}
+              aria-disabled={o.disabled || undefined}
+              data-at={i === at || undefined}
+              data-apart={(apart && o.value === "" && found.length > 1) || undefined}
+              onPointerMove={() => i !== at && setAt(i)}
+              onClick={() => !o.disabled && onPick(o.value)}
+            >
+              {o.tone && <i data-tone={o.tone} aria-hidden />}
+              <span>{lit(o.label, text.trim())}</span>
+              {counted && <b>{o.count === undefined ? "" : format.number(o.count)}</b>}
+              <Check aria-hidden />
+            </li>
+          ))}
+          {!found.length && <li role="presentation" className="nx-pick-none">{CHOOSER.nothing}</li>}
+        </ul>
+      </div>
+    </>
   );
 }
 

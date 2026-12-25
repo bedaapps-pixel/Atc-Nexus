@@ -62,25 +62,29 @@ function Mine({ read, user, onStop, onUser, onSelf }: Props & { read: Profile })
     });
   return (
     <>
-      <Section title={ME.about} note={ME.aboutNote}>
-        <div className="nx-gap">
-          <Photo now={now} onStop={onStop} onDone={(photo) => setNow({ ...now, photo })} />
-          <form ref={box} noValidate className="nx-form" onSubmit={(e) => { e.preventDefault(); if (!busy) save(); }}>
-            {fault && <Notice tone="danger">{others ? ME.meanwhile : fault}</Notice>}
-            <Fields form={form} onChange={setForm} wrong={wrong} />
-            <Button variant="main" type="submit" busy={busy} disabled={JSON.stringify(form) === JSON.stringify(formOf(now))}>{ME.save}</Button>
-          </form>
+      <div className="nx-pairs">
+        <Section title={ME.about} note={ME.aboutNote}>
+          <div className="nx-gap">
+            <Photo now={now} onStop={onStop} onDone={(photo) => setNow({ ...now, photo })} />
+            <form ref={box} noValidate className="nx-form nx-form-page" onSubmit={(e) => { e.preventDefault(); if (!busy) save(); }}>
+              {fault && <Notice tone="danger">{others ? ME.meanwhile : fault}</Notice>}
+              <Fields form={form} onChange={setForm} wrong={wrong} />
+              <Button variant="main" type="submit" busy={busy} disabled={JSON.stringify(form) === JSON.stringify(formOf(now))}>{ME.save}</Button>
+            </form>
+          </div>
+        </Section>
+        <div className="nx-me">
+          <Section title={ME.may} note={ME.mayNote}>
+            <div className="nx-gap">
+              <Facts items={[{ label: SAID.name, value: now.name }, { label: PANEL.role, value: ROLES[now.role] }, { label: SAID.since, value: format.date(now.since) }]} />
+              <ul className="nx-may">{(user.rights ?? []).map((r) => <li key={r}><Status tone="success">{RIGHTS[r].label}</Status></li>)}</ul>
+            </div>
+          </Section>
+          <Section title={ME.password} note={ME.passwordNote}>
+            <div><Button onClick={() => setPassword(true)}>{ME.change}</Button></div>
+          </Section>
         </div>
-      </Section>
-      <Section title={ME.may} note={ME.mayNote}>
-        <div className="nx-gap">
-          <Facts items={[{ label: SAID.name, value: now.name }, { label: PANEL.role, value: ROLES[now.role] }, { label: SAID.since, value: format.date(now.since) }]} />
-          <ul className="nx-may">{(user.rights ?? []).map((r) => <li key={r}><Status tone="success">{RIGHTS[r].label}</Status></li>)}</ul>
-        </div>
-      </Section>
-      <Section title={ME.password} note={ME.passwordNote}>
-        <div><Button onClick={() => setPassword(true)}>{ME.change}</Button></div>
-      </Section>
+      </div>
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
     </>
   );

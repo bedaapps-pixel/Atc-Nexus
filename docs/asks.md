@@ -32,5 +32,15 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A026 | Bring back both: the team with tasks and rights, and all eight reports; plan and drawing first (18:52 in Riyadh) | 2026-12-24 | P051, P052, P053, P054 |
 | A027 | Follow the book in everything, and take back whatever the owner had changed (19:56 in Riyadh) | 2026-12-24 | P021, P022, P026, P034, P035, P038, P039 |
 | A028 | The sign-in holds under many tries, and nobody can keep the owner out by them; released by itself, before the rest | 2026-12-25 | L012 |
-| A029 | The lists of the filters are Nexus' own and not those of the device, and look professional | 2026-12-25 | its own pull request, after the second release |
-| A030 | Several choices in one filter, released by itself after A029 | 2026-12-25 | its own pull request, after A029 |
+| A029 | The edge of a table does not shrink and grow while it is moved sideways; every table gone through | 2026-12-25 | this change, `edge.ts` |
+| A030 | A table can fill the whole screen, and go back to its size | 2026-12-25 | this change, `full.tsx` |
+| A031 | What a page holds fills its whole width, on every page, from now on; pictures shown before it goes out | 2026-12-25 | this change, `.nx-pairs` and `fills.spec.ts` |
+| A032 | From the reading of A029 and A030, harmless: a mark on a phone that a filter is on while the list fills the window; “Normal size” at the end of its line also when it takes one of its own; Tab in the order of the bar | 2026-12-25 | later: harmless |
+| A033 | Readers of the same change, harmless: on a phone the button of the filled list takes a line of its own where the views, Filters and it do not fit one (Written twice?, and Procurement with a filter on) | 2026-12-25 | later: harmless |
+| A034 | `hadi-measure` on the six pages, there before this change: the views of Data and of Settings move by 49px when their counts come late; “choose files” is 32px high on a phone, and the links of the Guide 17px | 2026-12-25 | later: harmless |
+| A035 | A chart of the material that is pressed, as the Nexus before had it | 2026-12-25 | the joint release, `BalanceChart.tsx` |
+| A036 | More charts, where they help to decide: first page, readiness of an order, shortages by month, late deliveries | 2026-12-25 | the joint release, `OverviewView.tsx`, `OrderPanel.tsx` |
+| A037 | From the readings of A035 and A036, harmless: a long name of a supplier still wraps in the table of late deliveries; the list of a month holds the orders without a Start too, which the chart says and does not draw | 2026-12-25 | later: harmless |
+| A038 | The lists of the filters are Nexus' own and not those of the device, and look professional | 2026-12-25 | the joint release, `Chooser.tsx` |
+| A039 | Several choices in one filter, released by itself after A038 | 2026-12-25 | the release after it |
+| A040 | From the reading of A038, harmless: a list of thousands of materials opens in 0.9 s where it took 0.6; Tab in an open list closes it and stays on its button | 2026-12-25 | later: harmless |

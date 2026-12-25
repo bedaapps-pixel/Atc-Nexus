@@ -46,6 +46,12 @@ it("opens by a letter on the button, which counts: in a short list as its place,
   expect(chosen.mock.calls).toEqual([["Omar"]]);
   chosen.mockClear();
   cleanup();
+  draw({ options: ["Raw Material / Insulation", "Raw Material / Steel"].map((label) => ({ value: label, label })) });
+  box().focus();
+  await userEvent.keyboard("raw material / steel{Enter}");
+  expect(chosen.mock.calls).toEqual([["Raw Material / Steel"]]);
+  chosen.mockClear();
+  cleanup();
   draw({ options: MANY });
   box().focus();
   await userEvent.keyboard("pai{Enter}");

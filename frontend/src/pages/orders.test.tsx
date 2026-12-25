@@ -189,6 +189,19 @@ describe("the search and the filters", () => {
     expect(await pick("bl-0010", /^BL-0010/)).toBe(data.filter((r) => r.held.some((h) => h.material === "BL-0010")).length);
     expect(await pick("components", /^Order without components/)).toBe(data.filter((r) => r.held.some((h) => h.cause === "no_components")).length);
   });
+  it("counts what holds an order as it filters, also while only those with one thing are shown", async () => {
+    open("/orders?alone=1");
+    await table();
+    await userEvent.click(screen.getByRole("combobox", { name: "What holds it" }));
+    const many = screen.getAllByRole("option").slice(1, 40).map((o) => [o.dataset.value!, Number(o.querySelector("b")!.textContent)] as const);
+    await userEvent.keyboard("{Escape}");
+    const kinds = ["supplier:", "material:", "cause:"].flatMap((kind) => many.filter(([value]) => value.startsWith(kind)).slice(0, 3));
+    expect(kinds.length).toBeGreaterThan(4);
+    for (const [value, n] of kinds) {
+      await choose(screen.getByRole("combobox", { name: "What holds it" }), value);
+      await waitFor(() => expect([value, foot()]).toEqual([value, n]));
+    }
+  });
   it("says beside each choice how many orders it leaves, with all else that is chosen", async () => {
     open("/orders?view=ready&start=come");
     await table();

@@ -85,7 +85,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const asked = new Set(using?.rows.map((r) => r.n));
     const starts = start ? startsIn(start, cutoff) : () => true;
     const by = held ? heldBy(held, kind) : () => true;
-    const answers = held && !held.startsWith(OF_MATERIAL) && !held.startsWith(CAUSE);
     return (out?: "start" | "group" | "odoo" | "held") => all.filter(
       (r) =>
         (says(r) || asked.has(r.n)) &&
@@ -93,7 +92,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
         (out === "group" || !group || (r.group || NONE) === group) &&
         (out === "odoo" || !odoo || r.state === odoo) &&
         (!unconfirmed || r.unconfirmed) &&
-        (out === "held" || (by(r) && (!alone || (answers ? r.alone === held : !!r.alone)))),
+        (out === "held" || (by(r) && (!alone || aloneIn(r, held)))),
     );
   }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone]);
   const found = useMemo(() => but(), [but]);
@@ -149,7 +148,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
       <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
       <Chooser className="nx-start" label="Start" all={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format).map((o) => ({ ...o, count: near.start.filter(startsIn(o.value, cutoff)).length }))} />
-      <Chooser className="nx-held" label="What holds it" all={FILTER.held} value={held ? valueOf(held, kind) : ""} onChange={(v) => view.set({ held: v || null, kind: null })} options={heldChoices(near.held, all, held, kind)} />
+      <Chooser className="nx-held" label="What holds it" all={FILTER.held} value={held ? valueOf(held, kind) : ""} onChange={(v) => view.set({ held: v || null, kind: null })} options={heldChoices(alone, near.held, all, held, kind)} />
       {small ? more : (
         <Popover label="More filters" trigger={<Button icon={<SlidersHorizontal />}>Filters{inMore > 0 && <b className="hd-pagebar-on">{inMore}</b>}</Button>}>
           <div className="hd-pagebar-sheet">{more}</div>
@@ -286,8 +285,10 @@ function nameOf(rows: OrderRow[], key: string, kind: string): string {
   const by = key.startsWith("buy:") ? "buy" : (kind as Kind | "");
   return by ? `${name}: ${(TODO[by]?.label ?? by).toLowerCase()}` : name;
 }
+/** Whether one thing alone holds it, and that is `key` where somebody answers for the key. */
+const aloneIn = (r: OrderRow, key: string) => (key && !key.startsWith(OF_MATERIAL) && !key.startsWith(CAUSE) ? r.alone === key : !!r.alone);
 /** Suppliers, materials and faults, by how many of `rows` each holds. `all` has the names, also of what holds none of them. */
-function heldChoices(rows: OrderRow[], all: OrderRow[], on: string, kind: string): Option[] {
+function heldChoices(alone: boolean, rows: OrderRow[], all: OrderRow[], on: string, kind: string): Option[] {
   const by = new Map<string, { label: string; count: number }>();
   for (const r of rows) {
     const here = new Map<string, () => string>();
@@ -297,6 +298,7 @@ function heldChoices(rows: OrderRow[], all: OrderRow[], on: string, kind: string
       else if (h.kind !== "buy") here.set(h.key, () => h.supplier || `${HELD.unnamed}, ${h.key.slice(h.key.indexOf(":") + 1)}`);
     }
     for (const [value, label] of here) {
+      if (alone && !aloneIn(r, value)) continue;
       const there = by.get(value);
       if (there) there.count++;
       else by.set(value, { label: label(), count: 1 });
@@ -304,7 +306,7 @@ function heldChoices(rows: OrderRow[], all: OrderRow[], on: string, kind: string
   }
   const out: Option[] = [...by].map(([value, o]) => ({ value, ...o })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   const now = on && valueOf(on, kind);
-  if (now && !by.has(now)) out.unshift({ value: now, label: nameOf(all, on, kind), count: rows.filter(heldBy(on, kind)).length });
+  if (now && !by.has(now)) out.unshift({ value: now, label: nameOf(all, on, kind), count: rows.filter(heldBy(on, kind)).filter((r) => !alone || aloneIn(r, on)).length });
   return out;
 }
 

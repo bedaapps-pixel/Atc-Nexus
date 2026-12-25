@@ -8,6 +8,18 @@ body {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--hd-space-6);
 }
+/* What a page holds reaches from its one edge to the other: no block has a width of its own (the owner, 25 December 2026; e2e/fills.spec.ts looks at every page).
+   Where one block would leave half of a wide screen empty, as many stand side by side as have room, and those of the last row share it. */
+.nx-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--hd-space-5) var(--hd-space-6);
+}
+.nx-pairs > * {
+  flex: 1 1 620px;
+  min-inline-size: 0;
+}
 .nx-one {
   display: block;
   overflow: hidden;
@@ -199,8 +211,10 @@ body {
     padding-inline: 2px;
   }
 }
-/* A list wider than its room rests at the start of a column; whole.ts measures, and covers a column cut by the far edge. */
+/* A list wider than its room is moved freely. Where more lies behind the far edge, or under the columns that stay, a fade of
+   one width stands, so that a figure that is cut is not read as another one (edge.ts). */
 .nx-list {
+  --edge: 40px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -208,32 +222,78 @@ body {
   min-block-size: 0;
   min-inline-size: 0;
 }
+/* At its end a list stands still: it does not spring, and two fingers do not leave the page. */
+.nx-list .hd-scroll,
+.hd-panel .hd-scroll {
+  overscroll-behavior-inline: none;
+}
+/* A row that the keys reach stands clear of the headings and of the totals. */
+.nx-list .hd-scroll {
+  scroll-padding-block: 72px 48px;
+}
+.hd-toolbar .hd-search input {
+  text-overflow: ellipsis;
+}
 @media screen {
-  .nx-list .hd-scroll {
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--held, 0) var(--cover, 0);
-    padding-inline-end: var(--tail, 0);
-  }
-  /* The rows too: a head that stays in sight counts for the browser as scrolled away with the first rows. */
-  .nx-list :is(thead tr:last-child, tbody tr) > * {
-    scroll-snap-align: none start;
-  }
-  /* Where the first column stays in place it is no place to rest at: the browser would take it for one everywhere. */
-  @media (min-width: 641px) {
-    .nx-list :is(thead tr:last-child, tbody tr) > [data-pin] {
-      scroll-snap-align: none;
-    }
-  }
-  .nx-list::after {
+  .nx-list[data-more]::after,
+  .nx-list[data-moved]::before {
     content: "";
     position: absolute;
-    inset-block-start: var(--cover-top, 0);
-    inset-inline-end: var(--cover-end, 0);
-    inline-size: var(--cover, 0);
-    block-size: var(--cover-high, 0);
+    inset-block-start: var(--edge-top, 0);
+    inline-size: var(--edge);
+    block-size: var(--edge-high, 0);
     z-index: calc(var(--hd-z-sticky) + 1);
-    background: var(--hd-surface);
     pointer-events: none;
+  }
+  .nx-list[data-more]::after {
+    inset-inline-end: var(--edge-end, 0);
+    background: linear-gradient(to right, transparent, var(--hd-surface));
+  }
+  .nx-list[data-moved]::before {
+    inset-inline-start: var(--edge-held, 0);
+    background: linear-gradient(to left, transparent, var(--hd-surface));
+  }
+  /* The headings of Procurement stand where they are, over all columns: there nothing lies under them. */
+  .nx-list[data-moved]:has(.nx-groups)::before {
+    display: none;
+  }
+  /* The list over the whole window (full.tsx): what stands around it is not drawn. */
+  [data-full] :is(.hd-side, .hd-smallbar, .hd-bottom, .hd-pagebar) {
+    display: none;
+  }
+  [data-full] .hd-shell {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  [data-full] .hd-fillpage {
+    --hd-taken: 0px;
+  }
+}
+/* At the end of the bar, after Views and Columns. */
+.hd-toolbar > .nx-full {
+  order: 1;
+}
+.hd-toolbar:not(:has(> .hd-end, > .nx-kept .hd-btn-quiet)) > .nx-full {
+  margin-inline-start: auto;
+}
+/* A swipe that begins at the edge of a heading moves the list, and does not change the width of a column. */
+@media (pointer: coarse) {
+  .nx-list .hd-grip {
+    display: none;
+  }
+}
+/* Beside the search and the filters its words have room on a wide screen; the way back always says what it does. */
+@media (max-width: 1599px) {
+  html:not([data-full]) .nx-full > span {
+    display: none;
+  }
+  html:not([data-full]) .nx-full:not(:hover) {
+    color: var(--hd-muted);
+  }
+}
+@media (min-width: 901px) and (max-width: 1599px) {
+  html:not([data-full]) .nx-full {
+    inline-size: 32px;
+    padding: 0;
   }
 }
 /* From where its months begin: in the middle of them it could stand out of sight. */
@@ -247,7 +307,6 @@ body {
 .nx-form {
   display: grid;
   gap: var(--hd-space-4);
-  max-inline-size: 560px;
   justify-items: start;
 }
 .nx-form > * {
@@ -285,10 +344,6 @@ body {
 [data-tone="danger"] > .hd-open:hover {
   color: inherit;
 }
-/* A few figures side by side, close enough to be compared. */
-.nx-close {
-  max-inline-size: 560px;
-}
 /* Three columns that nobody hides, moves or filters. Under a thumb the button for it cut their heads. */
 .nx-close .hd-th-menu {
   display: none;
@@ -298,6 +353,17 @@ body {
   .hd-pagebar-actions .nx-excel {
     flex: none;
     margin-inline-start: auto;
+  }
+  /* At the end of the line of Filters. */
+  .hd-pagebar-views:has(> .nx-full) {
+    display: contents;
+  }
+  .hd-pagebar .nx-full {
+    order: 1;
+    flex: none;
+    inline-size: var(--hd-touch);
+    margin-inline-start: auto;
+    padding: 0;
   }
   .hd-panel-body {
     padding-inline: var(--hd-gutter);
@@ -350,7 +416,7 @@ body {
     max-inline-size: 140px;
   }
   .hd-toolbar:has(> .nx-held) .hd-search {
-    flex: 1 1 200px;
+    flex: 1 1 164px;
     max-inline-size: 242px;
   }
 }
@@ -415,6 +481,20 @@ body {
 .nx-shares tbody tr:first-child > th {
   border-block-end: 0;
   padding-block-end: 0;
+}
+/* Where what an order needs of a material comes from: one bar for each, over its figures. */
+.nx-made-of {
+  display: flex;
+  gap: 2px;
+  block-size: 8px;
+  margin-block: 6px 2px;
+}
+.nx-made-of i {
+  min-inline-size: 3px;
+  border-radius: 2px;
+}
+.nx-made-of-legend {
+  margin-block-end: var(--hd-space-2);
 }
 .nx-shares .nx-name {
   font-weight: 400;
@@ -561,8 +641,7 @@ body {
   align-items: center;
   gap: 2px 14px;
   inline-size: max-content;
-  /* What is covered at its end, so that no column stands half in sight, is no room for it either. */
-  max-inline-size: calc(100cqi - 2 * var(--hd-gutter) - var(--cover, 0px));
+  max-inline-size: calc(100cqi - 2 * var(--hd-gutter) - 24px); /* clear of the fade at the far edge */
 }
 .nx-head > .nx-one {
   max-inline-size: 260px;
@@ -681,13 +760,13 @@ body {
 /* White cards on the ground of the application, under a white bar. */
 .nx-over {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: max-content; /* a box hides what stands out of it, so it would be pressed into the window */
   gap: var(--hd-space-4);
   padding-block-start: var(--hd-space-3);
   background: var(--hd-bg);
 }
-.nx-over > :is(p, .nx-over-cards) {
+.nx-over > :is(p, .nx-over-cards, [data-whole]) {
   grid-column: 1 / -1;
 }
 /* Another period is on its way: what stands here is still the one before. */
@@ -698,6 +777,11 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 4fr);
   gap: var(--hd-space-3);
+}
+/* All cards are as high as the one with the most words. */
+.nx-over-cards > section {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .nx-over :is(.nx-over-cards, .nx-over-box) h2 {
   font-size: var(--hd-fs-body);
@@ -746,11 +830,6 @@ a.nx-over-card:hover {
   display: inline-flex;
   gap: var(--hd-space-2);
 }
-.nx-over-first {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--hd-space-4);
-}
 .nx-over-box {
   min-inline-size: 0;
   border: 1px solid var(--hd-border);
@@ -787,6 +866,10 @@ a.nx-over-card:hover {
 .nx-over-box .hd-table tbody th {
   inline-size: 42%;
   max-inline-size: 0;
+}
+/* The name of a company is longer than a code, and the figures beside it are short. */
+.nx-over-box .hd-table:has(.nx-over-lines) tbody th {
+  inline-size: 50%;
 }
 /* In the middle of the height a thumb needs. */
 .nx-over-box footer .hd-link {
@@ -832,6 +915,29 @@ a.nx-over-bar:hover {
 .nx-over-track i:last-child {
   border-start-end-radius: 4px;
   border-end-end-radius: 4px;
+}
+/* Each supplier's late lines against those of the first one; the number stands beside it. */
+.nx-over-lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(24px, auto);
+  align-items: center;
+  gap: 8px;
+}
+.nx-over-lines i {
+  min-inline-size: 3px;
+  block-size: 10px;
+  border-radius: 0 3px 3px 0;
+  background: var(--hd-warning-fill);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+@media (max-width: 640px) {
+  .nx-over-lines {
+    display: inline;
+  }
+  .nx-over-lines i {
+    display: none;
+  }
 }
 /* The part of Data Issue that waits for a day: darker, and its words carry the same mark. */
 .nx-over-bars i[data-of="waits"] {
@@ -983,7 +1089,7 @@ a.nx-over-bar:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Set by whole.ts where two of them would leave no room for the figures: only the first one stays. */
+/* Set by edge.ts where two of them would leave no room for the figures: only the first one stays. */
 .nx-list[data-one] [data-pin] ~ [data-pin] {
   inset-inline-start: auto !important;
 }
@@ -992,11 +1098,6 @@ a.nx-over-bar:hover {
 }
 .nx-list[data-one] thead [data-pin] ~ [data-pin] {
   z-index: var(--hd-z-sticky);
-}
-@media screen and (min-width: 641px) {
-  .nx-list[data-one] :is(thead tr:last-child, tbody tr) > [data-pin] ~ [data-pin] {
-    scroll-snap-align: none start;
-  }
 }
 /* A thumb copies from the panel, where the button is as large as it has to be. */
 @media (pointer: coarse) {
@@ -1131,9 +1232,9 @@ a.nx-over-bar:hover {
 .nx-missed > span {
   white-space: nowrap;
 }
-/* Six filters stand on one line at 1280, with Views and Columns beside them. */
+/* Six filters stand on one line at 1280, with Views, Columns and Full screen beside them. */
 .hd-toolbar:has(> [aria-label="First month"], > * > [aria-label="First month"]) .hd-search {
-  flex: 1 0 212px;
+  flex: 1 0 180px;
   max-inline-size: 260px;
 }
 /* ---------- Settings, and what is excluded on every page (T083, T084) ---------- */
@@ -1186,11 +1287,14 @@ a.nx-over-bar:hover {
   gap: var(--hd-space-5);
   padding: var(--hd-space-4) var(--hd-space-5);
 }
-.nx-rules > * {
-  max-inline-size: 1040px;
-}
 .nx-rules .hd-facts {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+/* Alone in its row, the words stand in columns of their own. */
+.nx-means {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));
+  column-gap: var(--hd-space-6);
 }
 .nx-means > div {
   display: grid;
@@ -1291,13 +1395,24 @@ a.nx-over-bar:hover {
 .hd-toolbar:has(> .nx-kept .hd-btn-quiet) > .hd-end {
   margin-inline-start: 0;
 }
-/* Columns stands beside it, also where the filters leave room on their line for one of the two: it asks for the room of both. */
+/* Columns and Full screen stand beside it, also where the filters leave room on their line for one of them: it asks for the room of all. */
 @media (min-width: 901px) {
+  .hd-toolbar {
+    --beside: 153px;
+  }
+  [data-full] .hd-toolbar {
+    --beside: 245px;
+  }
   .hd-toolbar:has(> .hd-end) > .nx-kept:has(.hd-btn-quiet) {
-    margin-inline-end: 113px;
+    margin-inline-end: var(--beside);
   }
   .hd-toolbar:has(> .nx-kept .hd-btn-quiet) > .hd-end {
-    margin-inline-start: -113px;
+    margin-inline-start: calc(-1 * var(--beside));
+  }
+}
+@media (min-width: 1600px) {
+  .hd-toolbar {
+    --beside: 245px;
   }
 }
 /* The words of a cell in a report, such as a long description. The title has all of them, and so has the file. */
@@ -1307,6 +1422,16 @@ a.nx-over-bar:hover {
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+}
+/* A form that stands on a page, and not in a panel or a question: its boxes are two in a row. */
+@media (min-width: 1100px) {
+  .nx-form-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--hd-space-4) var(--hd-space-6);
+  }
+  .nx-form-page > :is(.hd-notice, button) {
+    grid-column: 1 / -1;
+  }
 }
 /* The list of the reports: what stands over it, and the views of each one beside each other. */
 .nx-says {
@@ -1454,92 +1579,6 @@ a.nx-over-bar:hover {
   color: var(--hd-muted);
 }
 
-/* ---------- The mark (Mark.tsx): one way in the shape of an N, from what comes in to the orders ---------- */
-.nx-mark {
-  --from: #0f5f39; /* hadi-ok: a colour of the mark */
-  --over: #1a8150; /* hadi-ok: a colour of the mark */
-  --to: #35c486; /* hadi-ok: a colour of the mark */
-  --light: #fff; /* hadi-ok: a colour of the mark */
-  flex: none;
-  overflow: visible;
-}
-.hd-root[data-theme="dark"] .nx-mark {
-  --from: #1f9b61; /* hadi-ok: a colour of the mark */
-  --over: #38c182; /* hadi-ok: a colour of the mark */
-  --to: #8bf0c0; /* hadi-ok: a colour of the mark */
-  --light: #0b1f15; /* hadi-ok: a colour of the mark */
-}
-.nx-mark-from {
-  stop-color: var(--from);
-}
-.nx-mark-over {
-  stop-color: var(--over);
-}
-.nx-mark-to {
-  stop-color: var(--to);
-}
-circle.nx-mark-from {
-  stroke: var(--from);
-}
-circle.nx-mark-to {
-  stroke: var(--to);
-}
-.nx-mark-light {
-  stroke: var(--light);
-  stroke-dasharray: 0.12 2;
-  opacity: 0;
-}
-.nx-opens {
-  display: grid;
-  place-items: center;
-  min-block-size: 100dvh;
-}
-/* Nothing moves beside the figures: once when Nexus opens, once under the pointer, and while it is awaited. Where the computer asks for less, nothing moves at all. */
-@media (prefers-reduced-motion: no-preference) {
-  .nx-mark[data-moves="draws"] .nx-mark-way {
-    stroke-dasharray: 1;
-    animation: nx-draw 0.8s 0.1s cubic-bezier(0.6, 0, 0.2, 1) backwards;
-  }
-  .nx-mark[data-moves="draws"] circle {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: nx-ring 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
-  }
-  .nx-mark[data-moves="draws"] circle.nx-mark-to {
-    animation-delay: 0.75s;
-  }
-  .nx-mark[data-moves="runs"] .nx-mark-light {
-    animation: nx-run 1.4s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
-  }
-  :is(.nx-mark:hover, .hd-row:hover > .nx-mark):not([data-moves]) .nx-mark-light {
-    animation: nx-run 0.9s cubic-bezier(0.5, 0.1, 0.5, 0.9);
-  }
-}
-@keyframes nx-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-@keyframes nx-ring {
-  from {
-    transform: scale(0);
-  }
-}
-@keyframes nx-run {
-  from {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-  15%,
-  80% {
-    opacity: 0.95;
-  }
-  to {
-    stroke-dashoffset: -0.88;
-    opacity: 0;
-  }
-}
-
 .nx-paper {
   display: none;
 }
@@ -1649,15 +1688,6 @@ circle.nx-mark-to {
   display: grid;
   gap: var(--hd-space-5);
 }
-.nx-rights > p {
-  max-inline-size: 800px;
-}
-.nx-rights > :not(p) {
-  max-inline-size: 860px;
-}
-.nx-me > * {
-  max-inline-size: 720px;
-}
 .nx-photo {
   display: flex;
   flex-wrap: wrap;
@@ -1694,7 +1724,6 @@ circle.nx-mark-to {
   display: grid;
   gap: 14px;
   justify-items: start;
-  max-inline-size: 820px;
 }
 .nx-notices > * {
   inline-size: 100%;
@@ -1744,6 +1773,22 @@ circle.nx-mark-to {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 14px;
+}
+
+/* On a wide page one line holds what happened, what was said of it, and when. */
+@media (min-width: 1100px) {
+  .nx-notices li > * {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) max-content;
+    align-items: baseline;
+    column-gap: var(--hd-space-5);
+  }
+  .nx-notice-head {
+    display: contents;
+  }
+  .nx-notice-head > time {
+    grid-column: 3;
+    grid-row: 1;
+  }
 }
 
 /* ---------- Tasks where the question arises (T123): under a delivery ---------- */
@@ -1815,12 +1860,6 @@ circle.nx-mark-to {
   padding: var(--hd-space-4) var(--hd-space-5);
   line-height: 1.6;
 }
-.nx-guide-text > * {
-  max-inline-size: 720px;
-}
-.nx-guide-text section section {
-  margin-block-start: var(--hd-space-4);
-}
 .nx-guide-text h3 {
   margin: 0;
   scroll-margin-block-start: var(--hd-space-3);
@@ -1833,6 +1872,9 @@ circle.nx-mark-to {
   list-style: decimal;
 }
 .nx-tones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  column-gap: var(--hd-space-6);
   margin-block: var(--hd-space-3);
 }
 .nx-tones > div {
@@ -1854,5 +1896,178 @@ circle.nx-mark-to {
 @media print {
   .nx-guide-list {
     display: none;
+  }
+}
+
+/* ---- Charts (Plot.tsx), on the card of Hadi. Grey is asked for, blue has a day, amber has none, and below zero is red. */
+[data-look="need"] {
+  --fill: var(--hd-edge);
+}
+[data-look="comes"] {
+  --fill: var(--hd-hue-1);
+}
+[data-look="unsure"] {
+  --fill: var(--hd-warning-fill);
+}
+[data-look="rest"] {
+  --fill: var(--hd-text);
+}
+[data-look="less"] {
+  --fill: var(--hd-danger-fill);
+}
+[data-look="good"] {
+  --fill: var(--hd-success-fill);
+}
+[data-look="ahead"] {
+  --fill: var(--hd-info-fill);
+}
+[data-look="check"] {
+  --fill: var(--hd-unknown-fill);
+}
+.nx-plot :is(rect, circle)[data-look] {
+  fill: var(--fill);
+}
+.nx-plot rect[data-look] {
+  rx: 2px;
+}
+.nx-plot-line {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.nx-plot circle {
+  stroke: var(--hd-surface);
+  stroke-width: 1.5;
+}
+/* On paper too: a browser leaves out what stands behind words unless it is told. */
+:is(.nx-plot, .nx-made-of) i[data-look] {
+  background: var(--fill);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.hd-root .nx-plot i[data-as="line"] {
+  inline-size: 14px;
+  block-size: 3px;
+  border-radius: 0;
+  vertical-align: middle;
+}
+.nx-plot-body {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin-block-start: var(--hd-space-2);
+}
+/* As high as the card beside it: the drawing takes what its words leave, and never asks for more itself. */
+.nx-plot[data-grow] {
+  display: flex;
+  flex-direction: column;
+}
+.nx-plot[data-grow] .nx-plot-body {
+  flex: 1 0 var(--least);
+}
+.nx-plot[data-grow] .nx-plot-frame {
+  position: relative;
+}
+.nx-plot[data-grow] svg:not([data-paper]) {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+/* The axis stays where many periods move. */
+.nx-plot-axis {
+  position: relative;
+  flex: none;
+  color: var(--hd-muted);
+  font-size: 12px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.nx-plot-axis > li:not([data-room]) {
+  position: absolute;
+  inset-inline-end: 0;
+  translate: 0 -50%;
+  line-height: 1;
+}
+.nx-plot-axis > [data-room] {
+  block-size: 0;
+  visibility: hidden;
+}
+.nx-plot-frame {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: auto hidden;
+}
+.nx-plot svg {
+  display: block;
+}
+.nx-plot text {
+  fill: var(--hd-muted);
+  font-family: inherit;
+  font-size: 12px;
+}
+.nx-plot .hd-hit {
+  outline-offset: -2px;
+  fill: transparent;
+}
+.nx-plot .hd-hit[role="button"] {
+  cursor: pointer;
+}
+.nx-plot .hd-hit:is(:hover, :focus-visible) {
+  fill: color-mix(in srgb, var(--hd-text) 7%, transparent);
+}
+/* As a table: a period and a figure stay on one line, and what has no room moves in its frame. */
+.nx-plot .hd-table :is(th, td) {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.nx-plot .hd-table thead th {
+  white-space: normal;
+}
+/* Over the plot, so that it hides no bar, and always inside the card. */
+.nx-plot-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 2px);
+  inset-inline-start: clamp(0px, var(--at) - 60px, 100% - 232px);
+  display: grid;
+  gap: 2px;
+  inline-size: 232px;
+  pointer-events: none;
+}
+.nx-plot-tip > span {
+  display: flex;
+  align-items: center;
+}
+.nx-plot-tip > span > b {
+  margin-inline-start: auto;
+  padding-inline-start: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.nx-plot-tip i {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  margin-inline-end: 6px;
+  outline: 1px solid var(--hd-bg);
+}
+@media print {
+  .nx-plot {
+    break-inside: avoid;
+  }
+  .nx-plot-frame {
+    overflow: visible;
+  }
+  .nx-plot svg[data-paper] {
+    inline-size: 100%;
+    block-size: auto;
+  }
+  .nx-plot-tip {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  :is(.nx-plot, .nx-made-of, .nx-made-of-legend) [data-look],
+  .nx-over-lines i,
+  .nx-plot-line {
+    forced-color-adjust: none;
   }
 }

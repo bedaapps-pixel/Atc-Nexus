@@ -67,6 +67,21 @@ describe("the list", () => {
     expect([blind[4], blind[5], blind[6]]).toEqual(["—", "0", "—"]);
     expect(cells(await rowOf("ABSENT")).slice(2, 4)).toEqual(["—", "—"]);
   });
+  it("says beside each action and category how many materials it leaves on this view", async () => {
+    for (const view of ["?view=all", ""]) for (const name of ["Action", "Category"]) {
+      open(`/materials${view}`);
+      await screen.findByRole("table");
+      const box = () => screen.getByRole("combobox", { name });
+      await userEvent.click(box());
+      const many = screen.getAllByRole("option").slice(1).map((o) => [o.dataset.value!, Number(o.querySelector("b")!.textContent)] as const);
+      await userEvent.keyboard("{Escape}");
+      for (const [value, n] of many) {
+        await choose(box(), value);
+        await waitFor(() => expect([view, value, document.querySelectorAll(".nx-list tbody tr:has(button strong)").length]).toEqual([view, value, n]));
+      }
+      cleanup();
+    }
+  });
   it("T072: names the actions as page 14 does, and asks Verify Supply only where two totals differ", async () => {
     open("/materials?view=all");
     await rowOf("RM-01");

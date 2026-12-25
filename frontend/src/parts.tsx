@@ -10,9 +10,10 @@ import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
-import { Mark } from "./Mark";
 import { Chooser } from "./Chooser";
-import { useWholeColumns } from "./whole";
+import { useEdge } from "./edge";
+import { FullBeside, useFullList } from "./full";
+import { Mark } from "./Mark";
 import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
@@ -88,7 +89,7 @@ export function Paper({ title, plan, active, shows, months, part }: Pick<TopProp
     return () => print.removeEventListener("change", measure);
   }, []);
   const says = ["Nexus", title, shows, typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`, part];
-  return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} /></p>;
+  return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} moves="still" /></p>;
 }
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
 export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, months, excel, part, fault, notice }: TopProps) {
@@ -98,7 +99,7 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
       <Paper {...{ title, plan, active, shows, months, part }} />
       <PageBar
         label={`${title}: views and filters`}
-        views={views}
+        views={<>{views}<FullBeside /></>}
         filters={small || noTable ? filters : undefined}
         on={on}
         actions={
@@ -276,13 +277,14 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
 }
 /**
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
- * is in it. A list wider than its room shows no figure cut by the edge, and Back finds it as it was left.
+ * is in it. A list wider than its room fades at its edge (edge.ts), it can fill the window (full.tsx), and Back finds it as it was left.
  */
 export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...table }: ListProps<T>) {
   const box = useRef<HTMLDivElement>(null);
-  useWholeColumns(box);
+  useEdge(box);
   useSpot(box, list.spot);
   const { data, error, busy, old, again, waits } = answer;
+  const full = useFullList(!waits);
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
   // The plan is another one by now: the frame reads it, and the list follows.
   const reading = busy || error?.code === "stale";
@@ -290,6 +292,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...t
     <div ref={box} className="nx-list">
       <DataTable
         {...table}
+        toolbar={table.toolbar || full ? <>{table.toolbar}{full}</> : undefined}
         fill
         name={plain ? undefined : list.name}
         state={list.state}

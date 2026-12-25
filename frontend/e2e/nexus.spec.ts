@@ -30,7 +30,8 @@ async function whole(page: Page, where: string) {
 }
 /**
  * A figure that is cut reads as another one: “1,234,5…”, or “223” of 223,087 at the edge of a list. Every one that is
- * drawn stands on one line and whole in each box that would cut it, and none half under a column that stays in place.
+ * drawn stands on one line and whole in each box that would cut it. Only a list that can be moved may cut one, at its far
+ * edge or under a column that stays, and there a fade has to stand over it (edge.ts).
  * What is wholly out of sight in a box that can be moved is no fault. Only what a test opens is seen.
  */
 const figures = async (page: Page, where: string) =>
@@ -60,18 +61,18 @@ const figures = async (page: Page, where: string) =>
             const cell = /^T[DH]$/.test(box.tagName);
             const moves = /auto|scroll/.test(css.overflowX);
             const left = room.left + box.clientLeft + (cell ? parseFloat(css.paddingLeft) : 0);
-            const covered = moves ? parseFloat(getComputedStyle(box.closest(".nx-list") ?? box, "::after").inlineSize) || 0 : 0; // by whole.ts
-            const right = moves ? room.left + box.clientLeft + box.clientWidth - covered : room.right - parseFloat(css.borderRightWidth) - (cell ? parseFloat(css.paddingRight) : 0); // without its scroll bar
-            if (css.overflowX !== "visible" && (at.left < left - 0.02 || at.right > right + 0.02) && !(moves && (at.right <= left + 0.5 || at.left >= right - 0.5))) say(`is cut by ${box.tagName}.${box.className}`);
+            const faded = moves && !!box.closest(".nx-list[data-more]") && at.left < room.left + box.clientLeft + box.clientWidth;
+            const right = moves ? room.left + box.clientLeft + box.clientWidth : room.right - parseFloat(css.borderRightWidth) - (cell ? parseFloat(css.paddingRight) : 0); // without its scroll bar
+            if (css.overflowX !== "visible" && (at.left < left - 0.02 || (at.right > right + 0.02 && !faded)) && !(moves && (at.right <= left + 0.5 || at.left >= right - 0.5))) say(`is cut by ${box.tagName}.${box.className}`);
             if (/hidden|clip/.test(css.overflowY) && (at.top < room.top - 1 || at.bottom > room.bottom + 1)) say(`is cut in height by ${box.tagName}.${box.className}`);
           }
-          if (stays.length && !stands && at.left < under - 0.5 && at.right > under + 0.5) say("is half under a column that stays");
+          if (stays.length && !stands && !of.closest(".nx-list[data-moved]") && at.left < under - 0.5 && at.right > under + 0.5) say("is half under a column that stays");
         }
       }
       return cut;
     });
     expect(cut.map((f) => `${where}: ${f}`)).toEqual([]);
-  }).toPass({ timeout: 2000 }); // a list that was moved comes to rest first
+  }).toPass({ timeout: 2000 });
 /** Nothing in a side panel has to be looked for by moving its table sideways. */
 async function fits(page: Page) {
   const wide = await page.getByRole("complementary").getByRole("table").evaluateAll((tables) => tables.filter((t) => t.parentElement!.scrollWidth > t.parentElement!.clientWidth + 1).map((t) => t.getAttribute("aria-label") ?? "a table"));
@@ -85,14 +86,14 @@ async function inside(page: Page, where: string) {
 async function moves(page: Page, where: string) {
   const list = page.locator(".nx-list .hd-scroll");
   const left = () => list.evaluate((box) => box.scrollLeft);
+  const most = await list.evaluate((box) => box.scrollWidth - box.clientWidth);
   for (const by of [130, 170, 2000, -110, -165, -200, -2000]) {
     const from = await left();
     await page.mouse.wheel(by, 0);
     await page.waitForTimeout(400);
     await figures(page, `${where}, moved by ${by}`);
-    // About as far as it was turned: never thrown to one end.
-    const to = await left();
-    if (Math.abs(by) < 1000) expect(Math.abs(to - from - by), `${where}, moved by ${by} from ${from} to ${to}`).toBeLessThan(Math.abs(by) + 60);
+    // As far as it was turned, and it stays there: nothing pulls it to a column.
+    expect(Math.abs((await left()) - Math.min(most, Math.max(0, from + by))), `${where}, moved by ${by} from ${from}`).toBeLessThanOrEqual(1);
   }
 }
 async function picture(page: Page, name: string) {
@@ -385,13 +386,14 @@ test("holds as many materials as a plant has, with long codes and names, on ever
     await page.getByRole("table", { name: /^Orders that need/ }).scrollIntoViewIfNeeded();
     await picture(page, `16d-tons-orders-${width}`);
     if (width < 1000) continue;
-    // Moved on and back beside the details, by less than a column: it comes to rest at the start of one.
+    // Moved on and back beside the details, by less than a column.
     await table.locator("tbody tr").first().hover();
     await moves(page, `tons at ${width}`);
   }
-  // Few rows, moved down first: their heads stay in sight, and the list still rests at a column.
+  // Few rows, moved down first: their heads stay in sight, and the list is moved the same.
   await page.setViewportSize({ width: 1280, height: 620 });
   await expect.poll(() => table.evaluate((t) => t.scrollHeight - t.parentElement!.clientHeight)).toBeGreaterThan(100);
+  await table.locator("tbody tr").first().hover();
   await page.mouse.wheel(0, 200);
   await page.waitForTimeout(250);
   await moves(page, "few rows, moved down");
