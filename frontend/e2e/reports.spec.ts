@@ -79,6 +79,9 @@ test.describe("on a desk of 1440", () => {
       await drawn(page, title);
       expect(await page.locator(".hd-scroll").evaluate((e) => e.scrollWidth - e.clientWidth), title).toBeLessThanOrEqual(0);
     }
+    // The names of the groups stand in the first column, on two lines at most.
+    const name = page.getByRole("table", { name: "Readiness of orders" }).getByText("Uncovered Shortage", { exact: true }).first();
+    expect((await name.boundingBox())!.height).toBeLessThan(45);
     await openMenu(page);
     await inside(page);
   });

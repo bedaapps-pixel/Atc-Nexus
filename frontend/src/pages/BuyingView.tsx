@@ -113,11 +113,11 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     <Segmented label="Action" value={action ?? "all"} onChange={choose} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", icon: <span>{a ? ACTIONS[a].label : "All"} </span>, label: data ? format.number(count(a)) : "…" }))} />
   );
 
+  const by = (data?.calls ?? []).find((c) => c.key === who);
+  const shows = [tab.label, action && ACTIONS[action].label, who && (by ? nameOf(by) : labelOf(who)), origin && ORIGIN[origin].label, country, material && labelOf(material), text.trim() && `“${text.trim()}”`].filter(Boolean).join(", ");
   const write = () => {
     const now = answer.old ? [] : groups.flatMap((g) => g.rows.map((r) => r.key));
-    const by = (data?.calls ?? []).find((c) => c.key === who);
-    const said = [tab.label, action && ACTIONS[action].label, who && (by ? nameOf(by) : labelOf(who)), origin && ORIGIN[origin].label, country, material && labelOf(material), text.trim() && `“${text.trim()}”`];
-    excel.write(now.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, now, said.filter(Boolean).join(", ")));
+    excel.write(now.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, now, shows));
   };
 
   const absent = !data || answer.old ? [] : [
@@ -146,6 +146,8 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
             />
           }
           filters={filters}
+          shows={shows}
+          months={months}
           on={chosen + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
           plan={plan}
           active={active}

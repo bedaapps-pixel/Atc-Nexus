@@ -37,6 +37,8 @@ export const GROUP = { all: "All product groups", none: "No product group" };
 export const NO_SEC = "No SEC item";
 /** Where the filters leave nothing. */
 export const NO_FILTERS = "Take the filters off";
+/** On a sheet of paper. */
+export const TOO_WIDE = "the last columns do not fit on paper: choose fewer months, or take the Excel file";
 
 export const ROLE: Record<string, string> = {
   orders: "Manufacturing orders",
@@ -129,4 +131,3 @@ export const HANGS = { short: "if it comes", means: "Only if a late delivery wit
 export const MATERIALS = { one: "material", other: "materials" };
 export const ORDERS = { one: "order", other: "orders" };
 export const DAYS = { one: "day", other: "days" };
-export const FILTERS = { one: "filter", other: "filters" };

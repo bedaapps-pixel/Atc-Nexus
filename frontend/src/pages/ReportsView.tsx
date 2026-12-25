@@ -103,11 +103,11 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
     </>
   );
 
+  const shows = [...chosen.map(({ f, value }) => `${f.label}: ${nameOf(f, value)}`), text.trim() && `“${text.trim()}”`].filter(Boolean).join(", ");
   const write = () => {
     if (!data || answer.old) return excel.write(0, data?.noun ?? { one: "row", other: "rows" }, async () => undefined);
     const now = shown(rows, columns, list.state);
-    const said = [...chosen.map(({ f, value }) => `${f.label}: ${nameOf(f, value)}`), text.trim() && `“${text.trim()}”`].filter(Boolean);
-    excel.write(now.rows.length, data.noun, () => reportExcel(data, { months, rows: now.rows.map((r) => r.key), columns: now.columns.map((c) => c.id), group: group?.id ?? null, shown: said.join(", ") }));
+    excel.write(now.rows.length, data.noun, () => reportExcel(data, { months, rows: now.rows.map((r) => r.key), columns: now.columns.map((c) => c.id), group: group?.id ?? null, shown: shows }));
   };
   const asks = (of: string) => chosen.find((c) => c.f.asks && c.f.id === of)?.value ?? "";
   const failed = every.error && !every.busy && !asked;
@@ -120,6 +120,8 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
             title="Reports"
             views={<Views label="The reports" value={id} onChange={(next) => void choose(next)} tabs={(heads ?? []).map((r) => ({ value: r.id, label: r.name, count: every.old ? null : r.rows }))} />}
             filters={data ? filters : undefined}
+            shows={[data?.name, group && `grouped ${group.label.toLowerCase()}`, shows].filter(Boolean).join(" · ")}
+            months={months}
             on={chosen.length + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
             plan={plan}
             active={active}

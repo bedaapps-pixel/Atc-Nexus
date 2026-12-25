@@ -27,4 +27,4 @@ None.
 As described, in 64c0ec4, in a thread of its own. `scripts/server/first-day.sh back` refuses now: the Nexus before this one is off the server.
 
 ## Review
-@CHECKS@
+ok: read with the joined program by a separate agent who wrote none of it, 25 December 2026, with 203 tests of the server run again: a check that failed, was left out, was stopped or ran on other code never counts, in doubt everything is played, and a request of a stranger starts nothing but the gate of `main`. GitHub itself could not be tried from there.

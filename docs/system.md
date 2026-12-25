@@ -188,6 +188,11 @@ flowchart TB
   reports -- "the orders" --> orders
   reports -- "the actions" --> buying
   reports -- "the file" --> lists
+  web -- "half months, weeks, a later first month" --> periods["periods: the same ledger cut otherwise, for the page and the file of Material Explorer"]
+  periods --> calc
+  periods --> store
+  web --> rules["rules: the figures of How Nexus counts, from the calculation itself"]
+  rules --> calc
   web --> hands["hands: if material changed hands: reads what is touched, writes nothing"]
   hands --> calc
   hands -- "the turn of what holds an order" --> orders

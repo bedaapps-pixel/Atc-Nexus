@@ -206,7 +206,7 @@ describe("a report and its page", () => {
     expect(none.map((r) => r.under!.state)).toContain("No raw material and no consumable");
     open("/reports?report=readiness&by=-&q=No+raw+material");
     await drawn(readiness);
-    expect((await lines(readiness)).map((l) => l[1])).toEqual(["No material linesNo raw material and no consumable"]);
+    expect((await lines(readiness)).map((l) => l[2])).toEqual(["No material linesNo raw material and no consumable"]);
     cleanup();
     const server = globalThis.fetch;
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {

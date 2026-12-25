@@ -26,7 +26,7 @@ ok: read with the joined program by a separate agent.
 None.
 
 ## Built
-As described, in c07dd0b. A list of thousands of rows takes the browser some memory and time; the Excel file is the better way for it.
+As described, in c07dd0b and after the review. How small a list is drawn is measured when it is printed (`Paper` in `parts.tsx`): as a rule at 62 in 100, with more columns as small as they need, and at 32 at the least; what does not fit then is said at the head of the sheet. Twelve months of Material Explorer are small letters on A4. A list of thousands of rows takes the browser some memory and time; the Excel file is the better way for it.
 
 ## Review
-@PRINT@
+ok: a separate agent who built none of it printed every page of the small and the large sample, light, dark and from a phone, 25 December 2026: the rows on paper are those of the lists. It had to change in three points, repaired since: Procurement has its headings on every sheet, twelve months fit beside each other, and the head line says the view and the filters.

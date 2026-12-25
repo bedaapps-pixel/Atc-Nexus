@@ -6,7 +6,7 @@ import { OF_MATERIAL } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Day, Do, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
+import { Bar, Day, Do, List, outside, Paper, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
@@ -165,10 +165,10 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const beyond = useAnswer(view.open && known && !open ? `${revision} ${view.open}` : null, () => orders(revision, 12), onStop);
   const opened = open ?? (view.open ? beyond.data?.rows.find((r) => r.ref === view.open) : undefined);
 
+  const shows = [tab.label, start && `start ${START[start as keyof typeof START] ?? start}`, held && `held by ${nameOf(all, held, kind)}`, group && (group === NONE ? GROUP.none : group), odoo, material && `with ${material}`, alone && ALONE.label, unconfirmed && WAITS_FOR_DATE.label, code && `“${code}”`].filter(Boolean).join(", ");
   const write = () => {
     const now = known ? shown(rows, columns, list.state).rows : [];
-    const said = [tab.label, start && `start ${START[start as keyof typeof START] ?? start}`, held && `held by ${nameOf(all, held, kind)}`, group && (group === NONE ? GROUP.none : group), odoo, material && `with ${material}`, alone && ALONE.label, unconfirmed && WAITS_FOR_DATE.label, code && `“${code}”`];
-    excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), said.filter(Boolean).join(", ")));
+    excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), shows));
   };
   const afterWriting = () => {
     asking?.done();
@@ -183,7 +183,10 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
         strip={
           // On a phone the panel takes the place of the list, and the way back stands on top.
           small && view.open ? (
-            <div className="nx-back"><Button variant="quiet" icon={<ChevronLeft />} onClick={view.close}>Back to the list</Button></div>
+            <>
+              <Paper title={`MO Readiness · ${view.open}`} plan={plan} active={active} />
+              <div className="nx-back"><Button variant="quiet" icon={<ChevronLeft />} onClick={view.close}>Back to the list</Button></div>
+            </>
           ) : <Top
             title="MO Readiness"
             views={
@@ -199,6 +202,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
               </>
             }
             filters={filters}
+            shows={shows}
+            months={months}
             on={chosen - (unconfirmed ? 1 : 0) + wide}
             plan={plan}
             active={active}

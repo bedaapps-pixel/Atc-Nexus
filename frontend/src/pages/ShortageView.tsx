@@ -44,10 +44,10 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   const named = (of: string, none: string) => (of === NONE ? none : of);
   const filtered = [text, category, group, sec, action].filter(Boolean).length;
   const clear = () => set({ q: null, category: null, group: null, sec: null, action: null });
+  const shows = [action && TO_DO[action].label, category && `Category ${category}`, group && (group === NONE ? GROUP.none : `Product group ${group}`), sec && (sec === NONE ? NO_SEC : `SEC item ${sec}`), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean).join(", ");
   const write = () => {
     const now = shown(rows, columns, list.state).rows;
-    const said = [action && TO_DO[action].label, category && `Category ${category}`, group && (group === NONE ? GROUP.none : `Product group ${group}`), sec && (sec === NONE ? NO_SEC : `SEC item ${sec}`), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean);
-    excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), said.join(", ") || "All materials that need something"));
+    excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), shows || "All materials that need something"));
   };
 
   const absent = !data ? [] : [
@@ -85,6 +85,8 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
               </p>
             }
             filters={filters}
+            shows={shows}
+            months={months}
             on={filtered + (months === plan.defaultMonths ? 0 : 1)}
             plan={plan}
             active={active}
