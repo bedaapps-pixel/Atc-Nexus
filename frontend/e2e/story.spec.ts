@@ -3,6 +3,8 @@ import { expect, type Page } from "@playwright/test";
 import { inside, readable, SCREENS, test } from "./made";
 
 const PAGES = ["data", "overview", "orders", "shortages", "materials", "plan", "procurement", "tasks", "reports"];
+/** The parts that show a place on the page. */
+const LIT = { data: ["Question", "Now"], overview: ["Question", "Now"], orders: ["Question", "Now", "Meaning"], shortages: ["Question", "Now", "Meaning"], materials: ["Question", "Now"], plan: ["Question"], procurement: ["Question", "Now", "Meaning"], tasks: ["Question"], reports: ["Question"] };
 const sign = (page: Page) => page.getByRole("button", { name: "The story of this page" });
 const card = (page: Page) => page.locator(".nx-story");
 const begin = async (page: Page, at: string) => {
@@ -29,6 +31,15 @@ for (const { name, of } of SCREENS)
           await readable(page, ".nx-story");
         }
       });
+    if (name !== "390")
+      for (const [at, parts] of Object.entries(LIT))
+        test(`the story of ${at} lights what it speaks of`, async ({ page }) => {
+          await begin(page, `/${at}`);
+          for (const part of parts) {
+            await card(page).getByRole("button", { name: part, exact: true }).click();
+            await expect(page.locator(".nx-tour-light[data-on]"), part).toHaveCount(1);
+          }
+        });
   });
 
 test("in the dark every part can be read, and in the largest letters too", async ({ page }) => {

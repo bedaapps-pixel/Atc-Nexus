@@ -82,6 +82,20 @@ describe("the stories", () => {
     await waitFor(() => expect(document.querySelector(".nx-story")).toBeNull());
   });
 
+  it("counts what the page under it counts, however its months were chosen", async () => {
+    const shown = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name}`), hidden: true }).querySelector("b")!.textContent!;
+    // Shortage Analysis has no range: as many months as reach its end
+    expect(chapters()[3]!.href("2027-03.2", "2026-12-25")).toBe("/shortages?months=5");
+    for (const at of ["/materials?from=2027-02&months=2", "/materials?by=week&months=2", "/materials?months=6"]) {
+      open(at);
+      await tell();
+      await told();
+      const short = title() === "No material runs short" ? "0" : /^([\d,]+) of /.exec(title())![1];
+      expect([at, short]).toEqual([at, shown("Runs short")]);
+      cleanup();
+    }
+  });
+
   it("goes by the keys, and does not run over its ends", async () => {
     open("/overview");
     await tell();
@@ -103,7 +117,7 @@ describe("the stories", () => {
 
   it("says so when the figures do not come, and has no sign without a plan or on a page without a story", async () => {
     const answers = pretend();
-    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => (String(url).startsWith("/api/overview/weeks") ? new Response("{}", { status: 500 }) : answers(url, init))));
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => (String(url).startsWith("/api/overview/board") ? new Response("{}", { status: 500 }) : answers(url, init))));
     open("/overview");
     await tell();
     await waitFor(() => expect(title()).toBe(STORY.failed), { timeout: 5000 });

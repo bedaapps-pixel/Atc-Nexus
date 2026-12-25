@@ -58,11 +58,10 @@ export const OVERVIEW_STORY = {
     noneText: "Every open order has its materials in stock or gets them in time.",
   },
   means: {
-    title: (materials: Said, n: number, day: Said) => `If nobody acts, ${materials} ${s(n, "is", "are")} below zero by ${day}`,
-    text: "Each bar is a week, and counts the materials below zero at its end.",
-    step: (day: Said, fresh: Said) => `The largest step comes in the week to ${day}, with ${fresh} more.`,
+    title: (materials: Said, n: number, month: Said) => `If nobody acts, ${materials} ${s(n, "is", "are")} below zero at the end of ${month}`,
+    text: "Each bar is a month, and counts the materials below zero at its end.",
     none: "No material falls below zero",
-    noneText: "What is in stock and on its way lasts through all these weeks.",
+    noneText: "What is in stock and on its way lasts through all these months.",
   },
   decide: {
     late: (n: number) => ({ says: `Ask ${s(n, "this supplier", "these suppliers")} for a new date`, why: `${s(n, "It has a delivery", "They have deliveries")} past the day` }),

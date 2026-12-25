@@ -59,9 +59,6 @@
   block-size: 22px;
 }
 .nx-story-strip .nx-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -83,7 +80,7 @@
   gap: 4px var(--hd-space-3);
   align-items: end;
 }
-.nx-story-rows li > span:not(.hd-sr, .nx-story-bar) {
+.nx-story-rows li > span:not(.nx-meter) {
   display: grid;
   min-inline-size: 0;
 }
@@ -96,23 +93,16 @@
 .nx-story-rows b {
   font-variant-numeric: tabular-nums;
 }
-.nx-story-bar {
-  position: relative;
+.nx-story-rows .nx-meter {
   grid-column: 1 / -1;
-  block-size: 8px;
   border-radius: 4px;
   background: var(--hd-quiet);
 }
-.nx-story-bar i {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  min-inline-size: 3px;
+.nx-story-rows .nx-meter i {
   border-radius: 4px;
-  background: var(--part, color-mix(in oklab, var(--hd-edge) 45%, var(--hd-surface)));
 }
-.nx-story-bar i[data-free] {
-  background: var(--hd-success-fill);
+.nx-story-rows .nx-meter i:not([data-free]) {
+  background: var(--part, color-mix(in oklab, var(--hd-edge) 45%, var(--hd-surface)));
 }
 .nx-story-ways {
   grid-template-columns: minmax(40px, auto) minmax(0, 1fr) auto;
@@ -156,11 +146,6 @@
 @media (max-width: 640px) {
   .nx-story-beats button {
     min-block-size: 44px;
-  }
-}
-@media (forced-colors: active) {
-  .nx-story-bar i {
-    forced-color-adjust: none;
   }
 }
 /* Bars beside each other along the time, with the line of zero where it falls. */

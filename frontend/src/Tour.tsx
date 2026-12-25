@@ -20,7 +20,7 @@ interface Stop {
   text: string;
 }
 const stopsFor = (user: User, small: boolean): Stop[] => [
-  { id: "day", at: to.overview(), lit: small ? [".nx-hero", ".nx-over-cards > section"] : [".nx-band", ".nx-over-cards"], sign: <Transformer />, ...SAYS.day },
+  { id: "day", at: to.overview(), lit: small ? [".nx-hero"] : [".nx-band"], sign: <Transformer />, ...SAYS.day },
   { id: "orders", at: to.orders(), lit: [".nx-views"], far: true, sign: <Core />, ...SAYS.orders },
   { id: "suppliers", at: to.procurement(), lit: [".nx-groups .nx-head", ".nx-actions-bar"], sign: <Lift />, ...SAYS.suppliers },
   { id: "files", at: to.overview(), lit: [".nx-plan"], sign: <Files />, title: SAYS.files.title, text: may(user, "publish") ? `${SAYS.files.text} ${SAYS.upload}` : SAYS.files.text },

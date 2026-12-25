@@ -43,7 +43,7 @@ export interface ProcurementAt {
   part?: string;
 }
 export interface ShortagesAt {
-  months?: Months;
+  months?: number;
   q?: string;
   category?: string;
   group?: string;

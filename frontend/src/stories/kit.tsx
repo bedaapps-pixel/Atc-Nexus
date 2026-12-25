@@ -1,12 +1,12 @@
 /** What the stories are told with (StoryCard.tsx): what each has to say, and the few drawings they share. */
-import type { Format } from "hadi-ui";
+import { useHadi, type Format } from "hadi-ui";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Batch, Data } from "../api/data";
 import type { User } from "../api/session";
 import type { Part } from "../board";
 import { To } from "../parts";
-import { reaching, type Months } from "../range";
+import type { Months } from "../range";
 import type { Beat } from "../words/story";
 
 /** One part of a story. */
@@ -19,9 +19,11 @@ export interface Told {
 }
 export type Tale = Record<Beat, Told>;
 
-/** What a story is told of: the plan and the months of the page it stands on. */
+/** What a story is told of: the plan, and the address of the page it stands on. */
 export interface Of {
   revision: number;
+  /** What the address says, for a page that reads its months in a way of its own. */
+  get: (name: string) => string;
   /** As the address has them, else those a plan opens with. */
   months: Months;
   /** What the address has open: `code|unit` on Material Plan. */
@@ -40,18 +42,18 @@ export interface Story<T> {
 /** For the list of them, where each has answers of its own. */
 export const story = <T,>(one: Story<T>) => one as Story<unknown>;
 
-/** For the pages that always begin with the month of the files. */
-export const upTo = ({ months, active }: Of) => reaching(months, active.cutoff);
-
 // ------------------------------------------------------------------ the drawings
 
 /** One bar out of its parts, with a name and a number for each. */
-export const Strip = ({ parts, format }: { parts: { id: string; part: Part; n: number; label: string }[]; format: Format }) => (
-  <div className="nx-story-strip">
-    <span className="nx-stack" aria-hidden>{parts.map((p) => p.n > 0 && <i key={p.id} data-part={p.part} style={{ flexGrow: p.n }} />)}</span>
-    <ul className="nx-key">{parts.map((p) => p.n > 0 && <li key={p.id} data-part={p.part}><i aria-hidden />{p.label} <b>{format.number(p.n)}</b></li>)}</ul>
-  </div>
-);
+export function Strip({ parts }: { parts: { id: string; part: Part; n: number; label: string }[] }) {
+  const { format } = useHadi();
+  return (
+    <div className="nx-story-strip">
+      <span className="nx-stack" aria-hidden>{parts.map((p) => p.n > 0 && <i key={p.id} data-part={p.part} style={{ flexGrow: p.n }} />)}</span>
+      <ul className="nx-key">{parts.map((p) => p.n > 0 && <li key={p.id} data-part={p.part}><i aria-hidden />{p.label} <b>{format.number(p.n)}</b></li>)}</ul>
+    </div>
+  );
+}
 
 interface Row {
   id: string;
@@ -64,8 +66,10 @@ interface Row {
   /** In place of the number. */
   figure?: string;
 }
-/** Bars under each other, each as long as its number is large. */
-export function Rows({ rows, format }: { rows: Row[]; format: Format }) {
+/** Bars under each other, each as long as its number is large: the first five. */
+export function Rows({ rows: all }: { rows: Row[] }) {
+  const { format } = useHadi();
+  const rows = all.slice(0, 5);
   const most = Math.max(1, ...rows.map((r) => r.n));
   const long = (n: number) => ({ inlineSize: `${(Math.max(0, n) / most) * 100}%` });
   return (
@@ -74,7 +78,7 @@ export function Rows({ rows, format }: { rows: Row[]; format: Format }) {
         <li key={r.id} data-part={r.part}>
           <span><span className="nx-one" title={r.label}>{r.label}</span>{r.why && <small className="nx-one" title={r.why}>{r.why}</small>}</span>
           <b>{r.figure ?? format.number(r.free ?? r.n)}{r.free !== undefined && <small> / {format.number(r.n)}</small>}</b>
-          <span className="nx-story-bar" aria-hidden>{r.n > 0 && <i style={long(r.n)} />}{!!r.free && <i data-free style={long(r.free)} />}</span>
+          <span className="nx-meter" aria-hidden>{r.n > 0 && <i style={long(r.n)} />}{!!r.free && <i data-free style={long(r.free)} />}</span>
         </li>
       ))}
     </ul>
@@ -89,10 +93,9 @@ interface Column {
   part: Part;
   figure?: string;
 }
-/** A day without its year, where many stand beside each other. */
-export const dayOf = (format: Format, day: string) => format.date(day).replace(/ \d{4}$/, "");
 /** Bars beside each other along the time. Where they are many, only the first, the highest and the last have words. */
-export function Columns({ columns, format }: { columns: Column[]; format: Format }) {
+export function Columns({ columns }: { columns: Column[] }) {
+  const { format } = useHadi();
   const [high, low] = [Math.max(0, ...columns.map((c) => c.n)), Math.min(0, ...columns.map((c) => c.n))];
   const all = high - low || 1;
   const few = columns.length <= 8;
@@ -123,12 +126,15 @@ export interface Way {
   why: string;
   href: string;
 }
-export const Ways = ({ ways, format }: { ways: Way[]; format: Format }) => (
-  <ul className="nx-story-ways">
-    {ways.map((w) => (
-      <li key={w.id} data-part={w.part}>
-        <To href={w.href}><b>{w.figure ?? format.number(w.n)}</b><span><strong>{w.says}</strong><small>{w.why}</small></span><ArrowRight aria-hidden /></To>
-      </li>
-    ))}
-  </ul>
-);
+export function Ways({ ways }: { ways: Way[] }) {
+  const { format } = useHadi();
+  return (
+    <ul className="nx-story-ways">
+      {ways.map((w) => (
+        <li key={w.id} data-part={w.part}>
+          <To href={w.href}><b>{w.figure ?? format.number(w.n)}</b><span><strong>{w.says}</strong><small>{w.why}</small></span><ArrowRight aria-hidden /></To>
+        </li>
+      ))}
+    </ul>
+  );
+}

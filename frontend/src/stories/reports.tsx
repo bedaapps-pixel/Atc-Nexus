@@ -21,19 +21,19 @@ export const ofReports = story<Reports>({
         lit: [".nx-says", ".hd-pagebar-views"],
         title: asks.title(all.length, format.number(all.length)),
         text: asks.text,
-        drawn: <Strip format={format} parts={[{ id: "full", part: "ready", n: full.length, label: asks.full }, { id: "empty", part: "none", n: all.length - full.length, label: asks.empty }]} />,
+        drawn: <Strip parts={[{ id: "full", part: "ready", n: full.length, label: asks.full }, { id: "empty", part: "none", n: all.length - full.length, label: asks.empty }]} />,
       },
       now: {
         title: full[0] ? now.title(full[0].name, format.number(full[0].rows), full[0].rows) : now.none,
         text: now.text,
-        drawn: full.length > 0 && <Rows format={format} rows={full.slice(0, 5).map((r, i) => ({ id: r.id, part: PARTS[i], n: r.rows, label: r.name, why: r.one }))} />,
+        drawn: full.length > 0 && <Rows rows={full.map((r, i) => ({ id: r.id, part: PARTS[i], n: r.rows, label: r.name, why: r.one }))} />,
       },
       means: {
         title: brief[0] ? means.title(brief[0].name, format.number(brief[0].rows), brief[0].rows) : means.none,
         text: means.text,
-        drawn: brief.length > 0 && <Rows format={format} rows={brief.slice(0, 5).map((r, i) => ({ id: r.id, part: PARTS[i], n: r.rows, label: r.name, why: r.whom }))} />,
+        drawn: brief.length > 0 && <Rows rows={brief.map((r, i) => ({ id: r.id, part: PARTS[i], n: r.rows, label: r.name, why: r.whom }))} />,
       },
-      decide: decided(of, SAYS.next, brief.slice(0, 4).map((r, i) => ({ id: r.id, part: PARTS[i]!, n: r.rows, says: decide.send(r.name), why: r.whom, href: to.report(r.id) }))),
+      decide: decided(SAYS.next, brief.slice(0, 4).map((r, i) => ({ id: r.id, part: PARTS[i]!, n: r.rows, says: decide.send(r.name), why: r.whom, href: to.report(r.id) }))),
     };
   },
 });

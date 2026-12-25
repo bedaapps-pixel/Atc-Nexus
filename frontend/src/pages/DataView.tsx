@@ -116,7 +116,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     <Page fill>
       <h1 className="hd-sr">Data</h1>
       {dialog}
-      {active && isOn("twice") && <Tabs plan={plan} onStop={onStop} />}
+      {active && (isOn("twice") ? <Tabs plan={plan} onStop={onStop} /> : <PageBar label="Data" actions={<StorySign />} />)}
       <Beside panel={kind && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
           {fault && <div ref={told} tabIndex={-1}><Notice tone="danger">{fault}</Notice></div>}

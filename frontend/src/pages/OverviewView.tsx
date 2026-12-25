@@ -191,7 +191,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   const plant = group ? ` (${WHOLE_PLANT})` : "";
   const materials = (["purchase", "late", "expedite", "hold"] as const).map((id) => ({
     id,
-    part: ({ purchase: "short", late: "late", expedite: "covered", hold: "none" } as const)[id],
+    part: ACTIONS[id].part,
     name: ACTIONS[id].label,
     n: pairs[id],
     says: `${OF_MATERIALS[id][pairs[id] === 1 ? "one" : "other"]}${id === "late" && pairs.late ? `, ${NEEDED(format.number(of.needed), of.unsure ? format.number(of.unsure) : "")}` : ""}${plant}`,

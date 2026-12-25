@@ -23,8 +23,8 @@ export function StoryCard({ plan, active, user, onDone }: StoryProps) {
   const { get, open } = useView();
   const months = monthsIn(get, plan.defaultMonths);
   const { sign, read, tell } = STORIES[pathname]!;
-  const of = { revision: plan.revision, months, open, plan, active, user, format };
-  const { data, error, busy } = useAnswer(`${pathname} ${plan.revision} ${months}`, () => read(of), () => undefined);
+  const of = { revision: plan.revision, get, months, open, plan, active, user, format };
+  const { data, error, busy } = useAnswer(`${pathname} ${plan.revision} ${months} ${get("by")}`, () => read(of), () => undefined);
   const [n, setN] = useState(0);
   const next = useRef<HTMLButtonElement>(null);
   const beat = ORDER[n]!;
@@ -37,7 +37,7 @@ export function StoryCard({ plan, active, user, onDone }: StoryProps) {
   const goOn = () => {
     onDone();
     goOnAt(after.path);
-    void go(after.href(months === plan.defaultMonths ? undefined : months));
+    void go(after.href(months === plan.defaultMonths ? undefined : months, active.cutoff));
   };
 
   useEffect(() => next.current?.focus(), [n]);
@@ -55,8 +55,8 @@ export function StoryCard({ plan, active, user, onDone }: StoryProps) {
         <h2 id="nx-story-title">{told.title}</h2>
         <p id="nx-story-text">{told.text}</p>
       </div>
-      {/* The ways out of the story lead to other pages: it ends with them. */}
-      {told.drawn && <div onClick={(e) => { if ((e.target as Element).closest("a")) onDone(); }}>{told.drawn}</div>}
+      {/* The ways out of the story lead to other pages, some to this one: it ends with them. */}
+      {told.drawn && <div onClick={(e) => { if (!e.ctrlKey && !e.metaKey && (e.target as Element).closest("a")) onDone(); }}>{told.drawn}</div>}
       <div className="nx-tour-foot">
         {n > 0 && <Button variant="quiet" className="nx-tour-skip" onClick={() => turn(-1)}>{STORY.back}</Button>}
         {last ? <Button ref={next} variant="main" onClick={goOn}>{at === all.length - 1 ? STORY.again(after.page) : STORY.on(after.page)}</Button> : <Button ref={next} variant="main" onClick={() => turn(1)}>{STORY.next}</Button>}
