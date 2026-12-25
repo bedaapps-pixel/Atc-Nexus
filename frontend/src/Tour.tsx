@@ -1,11 +1,11 @@
 import { Button, useHadi } from "hadi-ui";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { to } from "./addresses";
 import { may, type User } from "./api/session";
 import { Core, Dial, Files, Lift, Transformer } from "./Models";
-import { besideOf, type Box, type Room } from "./tour-place";
+import { besideOf, type Box } from "./tour-place";
 import { SAYS, TOUR } from "./words/tour";
 import "./tour.css";
 
@@ -70,7 +70,8 @@ export function Tour({ user, small, onDone }: TourProps) {
   const window_ = useRef<HTMLDialogElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
-  const [room, setRoom] = useState<Room>({ card: { width: 0, height: 0 }, width: 0, height: 0 });
+  /** Where the card stands. While the next page is on its way it stays where it was. */
+  const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const stops = stopsFor(user, small);
   const stop = stops[n]!;
   const last = n === stops.length - 1;
@@ -96,14 +97,16 @@ export function Tour({ user, small, onDone }: TourProps) {
   const look = useEffectEvent(() => {
     const now = location.pathname === at ? litBox(stop.lit) : null;
     setBox((was) => (same(was, now) ? was : now));
-    const c = card.current;
-    if (c) setRoom((was) => (was.card.width === c.offsetWidth && was.card.height === c.offsetHeight && was.width === innerWidth && was.height === innerHeight ? was : { card: { width: c.offsetWidth, height: c.offsetHeight }, width: innerWidth, height: innerHeight }));
+    const { offsetWidth: width, offsetHeight: height } = card.current!;
+    const then = now || late || !place ? besideOf(now, { card: { width, height }, width: innerWidth, height: innerHeight }, stop.far) : place;
+    if (then.left !== place?.left || then.top !== place.top) setPlace(then);
   });
-  useLayoutEffect(() => {
-    look();
+  useEffect(() => {
+    const first = requestAnimationFrame(() => look());
     const timer = setInterval(() => look(), 100);
     const patience = setTimeout(() => setLate(true), PATIENCE);
     return () => {
+      cancelAnimationFrame(first);
       clearInterval(timer);
       clearTimeout(patience);
     };
@@ -135,11 +138,10 @@ export function Tour({ user, small, onDone }: TourProps) {
     };
   }, []);
 
-  const place = besideOf(box, room, stop.far);
   return createPortal(
     <dialog ref={window_} className="nx-tour" role="dialog" aria-modal="true" aria-labelledby="nx-tour-title" aria-describedby="nx-tour-text" onCancel={(e) => { e.preventDefault(); end(); }}>
-      <span className="nx-tour-light" data-on={!!box || undefined} aria-hidden style={(box ? { left: box.left, top: box.top, width: box.width, height: box.height } : undefined)} />
-      <div ref={card} className="nx-tour-card" data-waits={(!box && !late) || undefined} style={{ left: place.left, top: place.top } as CSSProperties}>
+      <span className="nx-tour-light" data-on={!!box || undefined} aria-hidden style={box ?? undefined} />
+      <div ref={card} className="nx-tour-card" data-placed={!!place || undefined} style={place ?? undefined}>
         <div className="nx-tour-head">
           {stop.sign}
           <h2 id="nx-tour-title">{stop.title}</h2>

@@ -143,6 +143,10 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - A list that filters by product group or SEC item without changing its quantities says so in a line over the table.
 - Columns keep the width that their longest figure needs. With the menu open at 1440 Procurement, MO Readiness and Shortage Analysis show every column, and Material Explorer two fixed columns and three whole months, up to −9,999,999. What is further right comes by moving the list; no figure is cut in the middle.
 
+## The tour of the first sign-in
+
+Five steps on the real pages, in the order of a morning: the first page, the states of the orders, the suppliers and what to do, the day of the files, the search and the help. The page goes dark but for the place that is spoken of, and a card stands beside it, never on it while there is room. It is a window: nothing under it is pressed by mistake, and Escape leaves it. It begins by itself once, on Overview, when there is a plan to show, and afterwards stands in the menu of the account. A step is two sentences at most and calls things by the names they have on the page. A new page gets no step of its own: five is the most that somebody reads before beginning.
+
 ## Pictures
 
 | Page and view | Picture |

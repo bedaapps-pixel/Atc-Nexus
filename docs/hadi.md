@@ -30,6 +30,7 @@ Newest seen: 0.17.7. It is a change of its own, after the second release.
 | 25 December, 11:22 UTC | The lists to choose from are Nexus' own, by the pictures that were shown; several choices in one filter follow by themselves. `Chooser` stands on the `Popover` of `hadi-ui` until the library has a sheet for the phone, a button that takes a choice off and a short list without a search box | The owner, by a button |
 | 25 December, 11:48 UTC | The menu: small models of what stands in the factory, in the angle of the mark, chosen from three pictures (the others: flat shapes in two colours, words alone). Copper comes beside green, in these signs alone | The owner |
 | 25 December, 11:45 UTC | Small finished pieces go out together: one branch, one reader who built none of it, one full round. What fails is taken out and the rest goes; a wrong figure goes out alone at once, and large work alone | The owner |
+| 25 December, 14:33 UTC | The tour of five steps at the first sign-in, by the pictures that were shown. It is Nexus' own: the library has no tour | The owner, by a button |
 
 ## Piece 2
 

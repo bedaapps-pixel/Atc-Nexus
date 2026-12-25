@@ -56,3 +56,7 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A052 | Reader of the ring: two macros of one person may have the same name | 2026-12-25 | later: harmless, P058 |
 | A053 | Reader of the ring: a macro does not keep the order of the rows, the columns, nor what is ticked in the heads of a table; the bar says so of the last | 2026-12-25 | later: harmless, P058 |
 | A054 | Second reading of the saved ring: when the answer to “Keep it” is lost and the name or the steps are changed before the next press, or another window adds a macro meanwhile, the macro stands there twice; both are seen, and one can be deleted under Choose my ring | 2026-12-25 | later: harmless, P058 |
+| A070 | A tour of five steps at the first sign-in, that can be skipped and opened again; pictures agreed by the owner on 25 December | 2026-12-25 | P070 |
+| A071 | What a person sets for themselves (widths, columns, size of a table, narrow menu) follows them to every computer | 2026-12-25 | P071 |
+| A072 | Tick several rows at once: their total for each unit, their Excel file, one task for all | 2026-12-25 | open: the next release after the tour |
+| A073 | Size of the text and room between the rows, each person for themselves | 2026-12-25 | open: built, pictures shown |

@@ -41,6 +41,10 @@
   box-shadow: 0 18px 50px #00000040; /* hadi-ok: a shadow over the dark page */
   transition: left 260ms var(--hd-ease), top 260ms var(--hd-ease);
 }
+/* It is measured before it is seen, and then stands where it belongs. It has the focus from the first moment. */
+.nx-tour-card:not([data-placed]) {
+  opacity: 0;
+}
 .nx-tour-head {
   display: flex;
   align-items: center;
