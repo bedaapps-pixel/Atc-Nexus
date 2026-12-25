@@ -12,8 +12,9 @@ import pytest
 
 from engine.model import Reference
 from engine.workbooks import Upload, read_batch
+from planning import bulk
 from planning.lists_excel import NO_GROUP, NO_SEC, ORIGIN, STATE, UNITS, WHY
-from planning.models import Event
+from planning.models import BATCH_TABLES, Event
 from planning.reports import REPORTS, SAME
 from planning.store import lines
 from tests.make import CUTOFF, day, line, order, receipt, stock
@@ -142,6 +143,7 @@ def test_t089_c5_every_figure_is_that_of_its_page_on_the_plant_sized_sample_and_
     write(tmp_path, when, plant())
     inputs = read_batch([Upload(f.name, f.read_bytes()) for f in sorted(tmp_path.iterdir())], when).inputs
     keep(inputs)
+    bulk.count(BATCH_TABLES)  # as the worker does after every upload (jobs.py)
     for r in REPORTS:
         lines.cache_clear()
         said = in_time(lambda r=r: get(c, f"reports/{r.id}", months=12))
