@@ -49,6 +49,12 @@ export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (
   return { data: key ? state.data : null, error: state.error, busy: !!key && state.of !== wanted, old: state.key !== key, again };
 }
 
+/** What is read, and in its place what a change of this window was answered with, until the next reading. */
+export function useTold<T>({ data }: Loaded<T>): [T | null, (now: T) => void] {
+  const [told, setTold] = useState<{ of: T | null; now: T } | null>(null);
+  return [told && told.of === data ? told.now : data, (now) => setTold({ of: data, now })];
+}
+
 /** Whether something of another question stands in sight and is dimmed until the right one comes: neither an empty place nor the word on a failure is. */
 export const dims = ({ data, error, busy, old }: Loaded<unknown>) => data !== null && old && (busy || !error);
 

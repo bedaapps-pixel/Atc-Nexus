@@ -418,7 +418,7 @@ def test_t118_no_answer_and_no_line_holds_a_password_or_its_digest():
 
 def test_t118_the_page_is_told_the_table_of_rights():
     rows = {r["right"]: r for r in chief().get("/api/accounts").json()["rights"]}
-    assert len(rows) == 12 and rows["export"] == {
+    assert len(rows) == 13 and rows["export"] == {
         "right": "export", "words": "Take Excel files", "super_admin": "yes", "engineer": "yes", "viewer": "given"
     }  # fmt: skip
 

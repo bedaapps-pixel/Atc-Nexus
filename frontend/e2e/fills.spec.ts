@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { inside, test } from "./made";
 
-const PAGES = ["/overview", "/overview?view=weeks", "/materials?view=all", "/plan", "/orders?view=all", "/shortages", "/procurement", "/reports", "/reports/shortages", "/tasks", "/tasks?view=notices", "/data/twice", "/data?made=mine", "/data?made=", "/settings", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/activity", "/settings/errors", "/account", "/guide"];
+const PAGES = ["/overview", "/overview?view=weeks", "/materials?view=all", "/plan", "/orders?view=all", "/shortages", "/procurement", "/reports", "/reports/shortages", "/reports/mine", "/tasks", "/tasks?view=notices", "/data/twice", "/data?made=mine", "/data?made=", "/settings", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/assistant", "/settings/activity", "/settings/errors", "/account", "/guide"];
 
 for (const width of [1440, 1920, 2560])
   test(`nothing is parked at one side at ${width}`, async ({ page }) => {

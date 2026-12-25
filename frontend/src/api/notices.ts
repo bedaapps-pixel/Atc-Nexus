@@ -1,4 +1,5 @@
 /** Notices (T124): what concerns whoever is signed in, and never what they did themselves. How many are unread comes with the question of the minute (`Glance`). */
+import type { FileKind } from "./ai";
 import type { State } from "./orders";
 import type { Condition } from "./materials";
 import type { Named } from "./tasks";
@@ -22,6 +23,9 @@ interface About {
   done: object;
   /** Both in the words of the server. */
   rights: { role: string; given: string[] };
+  /** A report that came by itself, and an alert: `names` are the first of those that are new. */
+  paper: { title: string; paper: string; files: FileKind[]; rows: number; cutoff: string };
+  alert: { title: string; new: number; all: number; names: string[]; cutoff: string; table: string };
   /** `tasks`: how many of mine speak of something that changed; `more`: so many things are not named. */
   plan: { did: "published" | "used_again"; cutoff: string; tasks: number; things: Changed[]; more: number };
 }

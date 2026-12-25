@@ -170,6 +170,14 @@ def _from_files(
     return read, plan(read.inputs)
 
 
+def read_again(batch: Batch) -> tuple[workbooks.Batch, Plan]:
+    """The files of a plan that is in use, worked out as they were for it. Nothing is written."""
+    files = [*batch.files.all()]
+    sent, kept = [f for f in files if not f.kept], next((f for f in files if f.kept), None)
+    _, excluded = steps.excluded()
+    return _from_files(batch, sent, kept, excluded, deductions.approved(batch), whole=False)
+
+
 def fill_steps() -> bool:
     """Works out the steps of one published plan that has none, or judges one again after the list of excluded materials
     changed (D018), or works one out again after a deduction was approved or undone (D019), the one in use first
