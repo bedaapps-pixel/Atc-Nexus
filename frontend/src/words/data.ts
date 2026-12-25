@@ -7,7 +7,7 @@ export const FILES = "Files";
 /** A preview belongs to who uploaded the files (p5). To everybody else. */
 export const THEIRS = {
   works: (who: string) => `Nexus works out the files of ${who}`,
-  waits: (who: string, day: string, at: string) => `${who} uploaded files of ${day}, ${at}. Only ${who} sees what they change, and can publish or drop them.`,
+  waits: (who: string, day: string, at: string) => `${who} uploaded the files of ${day} (${at}). Only ${who} sees what they change, and can publish or drop them.`,
   /** So that nobody is kept from publishing by somebody who is away. */
   until: (time: string) => `They wait until ${time}. Files that you upload take their place.`,
 };

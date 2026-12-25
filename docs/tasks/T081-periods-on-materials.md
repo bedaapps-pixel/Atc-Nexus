@@ -39,7 +39,7 @@ None.
 - By week and half month a period has one column, its balance, as in the drawings; demand and incoming are in the panel, the Excel file and the answer. Usable stands before the first one, or Carried in when the range begins later. By month from a later month on, the three columns of a month stay.
 - “No date yet” stands after the last period of the month of the files, with the late quantity under its balance and its help at the foot of the list. A range that begins later has it in what is carried in.
 - A figure that is pressed writes `part=balance:2026-12-08`, or `balance:late`. Links to other pages, which know whole months only, ask for as many as reach the same orders.
-- The Excel file has the periods of the page, “Carried In”, and “Missing on a Day” for each. Without a choice it is the file of before, byte for byte but for its time.
+- The Excel file has the periods of the page, “Carried In”, and “Missing on a Day” for each. Since 25 December 2026 each period has the three columns of p20 and no fourth: “Missing on a Day” stands for all of them after everything else.
 - `made/materials.ts` has real answers by week, and by half month and month from January; `cutOf` in `made/server.ts` gives them to every page test.
 - Not here: Material Plan stays by month, as page 18 has it. The range of one's own on Overview (p17) came with T106.
 

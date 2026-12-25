@@ -758,7 +758,7 @@ describe("Review 1", () => {
     at({ upload: his });
     answers["/api/uploads"] = [409, { code: "theirs", message: "Omar uploaded files in the meantime." }];
     open("/data");
-    const said = await screen.findByText(/^Omar uploaded files of 11 Jan 2030/);
+    const said = await screen.findByText(/^Omar uploaded the files of 11 Jan 2030/);
     expect(said.textContent).toMatch(/Only Omar sees what they change, and can publish or drop them\. They wait until .*Files that you upload take their place\./);
     for (const name of [/^Publish the plan of/, "Drop the upload"]) expect(screen.queryByRole("button", { name })).toBeNull();
     expect(screen.queryByRole("heading", { name: "What was found in the new files" })).toBeNull();
