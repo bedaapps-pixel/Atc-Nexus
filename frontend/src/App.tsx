@@ -322,7 +322,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
-        <OpenAsk value={mayAsk ? () => openAsk(true) : null}>
+        <OpenAsk value={mayAsk ? (question) => { openAsk(true); if (question && !asking.busy) asking.send(question, { page: "data" }); } : null}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>

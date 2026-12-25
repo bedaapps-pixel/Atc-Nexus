@@ -3,6 +3,7 @@
  * the build stops when something of this folder gets into it (vite.config.ts).
  */
 import { rescue } from "./rescue";
+import { OddFiles } from "./odd";
 import { Replies } from "./replies";
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
@@ -46,6 +47,7 @@ export const SCENES = {
   confirm: "The same after new files: a deduction of before asks to be confirmed",
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
+  files: "New files of your own wait to be published, and four things in them look odd",
   ai_off: "The assistant has no key: it says that it is not there",
   ai_day: "The limit of the day is reached",
   ai_fails: "The provider does not answer",
@@ -104,7 +106,13 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   };
   /** All that the server says of an upload to whoever did not make it. */
   const theirs: Batch = { id: 4, state: "ready", cutoff: CUTOFF, uploadedBy: "Omar Planner", uploadedAt: `${TODAY}T07:00:00Z`, publishedBy: null, publishedAt: null, until: `${TODAY}T08:00:00Z`, inUse: false, problems: [], summary: {} as Batch["summary"], mine: false };
-  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
+  const mine: Batch = {
+    ...batch, id: 5, state: "ready", cutoff: TODAY, uploadedAt: `${TODAY}T07:00:00Z`, publishedBy: null, publishedAt: null, until: `${TODAY}T08:00:00Z`, inUse: false, mine: true,
+    files: [["orders", 312], ["stock", 240], ["hold", 36], ["receipts", 480]].map(([role, rows]) => ({ role: role as string, name: `${role}.xlsx`, rows: rows as number, kept: false })),
+    summary: { ...batch.summary, conditions: { short: 11, risk: 3, wait: 3, check: 2, enough: 6 }, against: { cutoff: CUTOFF, conditions: batch.summary.conditions, newlyShort: 3, noLongerShort: 1 } },
+  };
+  const oddFiles = new OddFiles();
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("files") ? mine : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
@@ -129,6 +137,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const small = twice?.answer(path, ask, body, seen);
     if (small) return small;
     if (path === "/api/data") return [200, data()];
+    if (path.startsWith("/api/uploads/5/odd")) return oddFiles.answer(body);
     if (path === "/api/revision") return [200, { revision, today, ...(ask.has("team") && { tasks: team.glance() }), steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
     if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
     if (path === "/api/findings") return [200, { total: 0, rows: [] }];

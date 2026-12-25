@@ -5,7 +5,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
-from planning.models import quantity
+from planning.models import Batch, quantity
 from team.models import account
 
 
@@ -99,3 +99,16 @@ class Promise(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["po", "code", "uom"], name="promise_of")]  # noqa: RUF012
+
+
+class Right(models.Model):
+    """“It is right”, of something that looked odd in files that wait to be published (`odd.py`)."""
+
+    # Not tied in the database, or the version before could not delete a plan that has one.
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="+", db_constraint=False)
+    key = models.TextField()  # of the line, as `odd.py` names it
+    by = account()
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["batch", "key"], name="right_once")]  # noqa: RUF012
