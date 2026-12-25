@@ -210,6 +210,8 @@ def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due
     if there := twice():
         return there
     kind, of = about
+    if kind == Task.About.MATERIAL:
+        names = ()  # it goes with its own material alone
     then = says.of(kind, of) if kind else {}
     out = left_out.now()  # a plan is judged again after the list
     if (kind and (not (then and then["there"]) or out.has(kind, of))) or (names and out.codes.issuperset(names)):

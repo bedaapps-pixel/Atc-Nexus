@@ -124,9 +124,15 @@ def _told(r: Reply) -> dict[str, Any]:
     _stands([r])
     out, unnamed = left_out.now(), Unnamed()
     found = [x | {"n": n} for n, x in enumerate(r.found) if not out.delivers(x["code"], x["uom"])]
+
+    def of_file(name: str) -> str:
+        """“RM-01.pdf” is the code with the kind of the file, and not a longer code."""
+        stem, dot, kind = name.rpartition(".")
+        return f"{unnamed.of(stem)}{dot}{kind}" if dot else unnamed.of(name)
+
     return {
         "key": r.key, "supplier": r.supplier, "by": r.user.shown, "at": r.at, "older": r.older,
-        "source": unnamed.of(r.source), "leftOut": unnamed.of(r.left_out), "pieces": unnamed.of(r.pieces),
+        "source": of_file(r.source), "leftOut": [of_file(x) for x in r.left_out], "pieces": unnamed.of(r.pieces),
         "state": r.state, "why": r.why, "found": found,
         "kept": {"by": r.kept_by.shown, "at": r.kept_at} if r.kept_at else None,
     }  # fmt: skip

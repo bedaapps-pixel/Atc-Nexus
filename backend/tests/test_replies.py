@@ -211,6 +211,15 @@ def test_an_excluded_code_that_no_file_has_stays_here_too(c, here):
     assert "quirk-77" not in of.sent[0].lower() and "Plate for M" in of.sent[0]
 
 
+def test_the_name_of_a_file_names_no_excluded_material(c, here):
+    x = send(c)
+    Reply.objects.update(source="QUIRK-77.pdf", left_out=["Re QUIRK-77.jpg", "QUIRK-77-B.jpg"])
+    Excluded.objects.create(code="QUIRK-77", uom="KG", why="", by=User.objects.first(), version=1)
+    told = c.get(f"/api/replies/{x['key']}").json()
+    assert told["source"] == "an excluded material.pdf"
+    assert told["leftOut"] == ["Re an excluded material.jpg", "QUIRK-77-B.jpg"]
+
+
 def test_the_ai_reads_whole_quantities_and_the_day_of_today(c, here):
     Receipt.objects.filter(ref="IN/1").update(qty=Decimal("1234567.5"))
     of = Reads()
