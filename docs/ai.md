@@ -26,7 +26,7 @@ Real data goes to the provider only after the factory has agreed to that in writ
 
 ## A material that is excluded
 
-It is not there for the assistant either (R042): no table, search, look at a thing or “what if” has it. Its code still goes out as a symbol when somebody types it. Answers, charts, alerts and what they told of from before say “an excluded material” in its place, or leave it out, as long as it is excluded; whoever types the code reads it. A file that was made before keeps what it held on its day.
+It is not there for the assistant either (R042): no table, search, look at a thing or “what if” has it. Its code still goes out as a symbol when somebody types it. Answers, charts, alerts and what they told of from before say “an excluded material” in its place, or leave it out, as long as it is excluded; whoever types the code reads it. A file that was made before keeps what it held on its day. One that is made afterwards, also by a set-up that was kept before, does not name it. A conversation begins anew once the list has changed: the plan keeps its number then, and its figures are others.
 
 ## Where it runs
 
@@ -49,6 +49,17 @@ scripts/server/ai-key.sh --remove    # takes it away
 The key is tried first, which costs nothing. When it is not taken, nothing is changed. The application is not started again for it. The key is never sent in a chat or a mail, and never typed after the command: there it would stay in the history of the shell.
 
 Put a limit at the provider as well, on its page “Limits”: that one holds even if Nexus counted wrong.
+
+## Whether its answers are right
+
+Once the key is in, on the server, as root, in the same folder:
+
+```
+scripts/server/try-answers.sh                      # every question three times, for 8 dollars at most
+scripts/server/try-answers.sh --times 1 --most 3   # a first look
+```
+
+It makes up a plant in a database of its own, asks 80 questions whose answers are known from the tables, 21 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. Do it again after a change of the model or of `backend/ai/prompt.py`.
 
 ## What it costs
 

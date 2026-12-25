@@ -86,7 +86,7 @@ class Desk:
 
     def said(self, text: str) -> str:
         """What a file says, in which a code or a supplier can stand, too. It names no account."""
-        return self.ledger.text(hidden(text, self._files, self.ledger))
+        return self.ledger.text(hidden(text, [*self._files, self._excluded], self.ledger))
 
     def known(self, text: str) -> str:
         """What a person wrote, now or in a set-up, with a symbol for every name, people too."""

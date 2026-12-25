@@ -9,6 +9,7 @@ from typing import Any
 from django.http import HttpRequest
 from django.utils import timezone
 
+from ai.unnamed import Unnamed
 from planning.models import User
 from planning.web import UNREADABLE, Stop, body, call, whole
 
@@ -35,7 +36,11 @@ def _things(says: Mapping[str, Any], excluded: left_out.Unnamed) -> dict[str, An
 
 
 def _row(
-    n: Notice, people: dict[int, User], pictures: dict[int, int | None], excluded: left_out.Unnamed
+    n: Notice,
+    people: dict[int, User],
+    pictures: dict[int, int | None],
+    excluded: left_out.Unnamed,
+    words: Unnamed,
 ) -> dict[str, Any]:
     says = {k: v for k, v in n.detail.items() if k != "by"}
     if "to" in says:
@@ -45,6 +50,8 @@ def _row(
         says = {"role": ROLE_WORDS[ROLES.index(says["role"])], "given": given}
     if "things" in says:
         says |= _things(says, excluded)
+    if "title" in says:  # of a report or an alert that the person named, before that material was excluded
+        says["title"] = words.of(says["title"])
     if "names" in says:  # an alert
         there = [x for x in says["names"] if x not in excluded.codes]
         gone = len(says["names"]) - len(there)
@@ -70,9 +77,9 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     some = [*rows[: PAGE + 1]]
     shown = some[:PAGE]
     people = User.objects.in_bulk({n.detail[k] for n in shown for k in ("by", "to") if k in n.detail})
-    pictures, excluded = photos(user__in=people), left_out.now()
+    pictures, excluded, words = photos(user__in=people), left_out.now(), Unnamed()
     return {
-        "rows": [_row(n, people, pictures, excluded) for n in shown],
+        "rows": [_row(n, people, pictures, excluded, words) for n in shown],
         "next": shown[-1].pk if len(some) > PAGE else None,
         **unread(request.user),
     }
