@@ -250,7 +250,7 @@ test("a delivery after the days in sight says whether it is late, and a strip is
   await open(page, TIMELINE);
   const strips = await grid(page).locator(".nx-span").evaluateAll((all) => all.map((e) => [e.getBoundingClientRect().width, (parseFloat((e as HTMLElement).style.inlineSize || (e as HTMLElement).style.width) / 100) * e.parentElement!.getBoundingClientRect().width] as const));
   for (const [drawn, days] of strips) if (Number.isFinite(days)) expect(drawn).toBeLessThanOrEqual(Math.max(5, days + 1));
-  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Into this time" }).click();
+  await open(page, `${TIMELINE}&near=2026-12.1.day`);
   const far = grid(page).locator(".nx-far:has(.nx-far-dot)");
   await expect(far.first()).toBeVisible();
   await expect(grid(page).locator(".nx-far-dot[data-late]").first()).toBeVisible();
