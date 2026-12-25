@@ -36,7 +36,7 @@ export const ofShortages = story<[Shortages, Buying]>({
     return {
       asks: {
         lit: [".hd-pagebar-views"],
-        title: asks.title(rows.length, format.number(rows.length), format.count(every.length, MATERIALS)),
+        title: !every.length ? asks.nobody : asks.title(rows.length, format.number(rows.length), format.count(every.length, MATERIALS)),
         text: asks.text,
         drawn: rows.length > 0 && <Strip format={format} parts={[...FIRST.map((a) => ({ id: a, part: PART_OF[a], n: many([a]), label: TO_DO[a].label })), { id: "fine", part: "ready", n: every.length - rows.length, label: asks.fine }]} />,
       },
@@ -49,7 +49,7 @@ export const ofShortages = story<[Shortages, Buying]>({
       means: {
         lit: ['.nx-list th:has([title^="What to do"])', ".nx-list"],
         title: buy + call ? means.title(call, buy, format.number) : means.none,
-        text: `${means.text}${soon ? ` ${means.soon(format.date(soon))}` : ""}`,
+        text: buy ? `${means.text}${soon ? ` ${means.soon(format.date(soon))}` : ""}` : call ? means.calls : "",
         drawn: rows.length > 0 && <Rows format={format} rows={TURNS.map((t) => ({ id: t.id, part: t.part, n: many(t.of), ...means.turns[t.id] })).filter((t) => t.n)} />,
       },
       decide: decided(of, SAYS.next, LINKED.map((a) => ({ id: a, part: PART_OF[a], n: counts[a].pairs, says: decide[a](counts[a].pairs), why: ACTIONS[a].means, href: to.procurement({ view: "material", action: a, months }) }))),

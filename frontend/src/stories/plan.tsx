@@ -33,7 +33,7 @@ export const ofPlan = story<Materials>({
       asks: {
         lit: here ? [".nx-page .hd-facts", ".nx-page .hd-section"] : [".nx-list"],
         title: asks.title(one.code, qtyOf(one.opening)),
-        text: `${one.name}. ${here ? "" : `${asks.why} `}${asks.text}`,
+        text: `${one.name}. ${here ? "" : `${one.conditions.includes("short") ? asks.why : asks.any} `}${asks.text}`,
         drawn: <Rows format={format} rows={([["onHand", one.onHand, "none"], ["held", one.held, "late"], ["opening", one.opening, "ready"]] as const).map(([id, q, part]) => ({ id, part, n: Math.max(0, q ?? 0), figure: qtyOf(q), label: asks.rows[id] }))} />,
       },
       now: {
@@ -47,7 +47,7 @@ export const ofPlan = story<Materials>({
         drawn: known.length > 0 && <Columns format={format} columns={known.map(({ b, m }) => ({ id: m, label: format.monthShort(m), n: b, figure: inList(b), part: b < 0 ? "short" : "ready" }))} />,
       },
       decide: decided(of, SAYS.next, [
-        ...one.actions.map(({ kind, qty }) => ({ id: kind, part: PART_OF[kind], n: 1, figure: kind === "check" || qty === null ? "!" : qtyOf(qty), says: decide[kind](one.code), why: DO[kind].means, href: kind === "check" ? to.material(one, months) : place(one) })),
+        ...one.actions.filter((a) => a.qty !== 0).map(({ kind, qty }) => ({ id: kind, part: PART_OF[kind], n: 1, figure: kind === "check" || qty === null ? "!" : qtyOf(qty), says: decide[kind](one.code), why: DO[kind].means, href: kind === "check" ? to.material(one, months) : place(one) })),
         { id: "waiting", part: "none", n: one.waiting ?? 0, ...decide.waiting(one.waiting ?? 0), href: to.waiting(one, months) },
       ]),
     };

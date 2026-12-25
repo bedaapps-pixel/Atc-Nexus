@@ -24,6 +24,7 @@ import { BACK, FORM, LIST } from "./settings";
 import { FORM as TASK, PANEL as TASK_PANEL, TASK_VIEWS, TASKS } from "./tasks";
 import { ACCOUNTS, CLOSE, MAKE, ME, OPEN, PANEL as ACCOUNT_PANEL, PASSWORD, TABLE } from "./team";
 import { SIZE } from "./size";
+import { STORY } from "./story";
 import { TOUR } from "./tour";
 
 /** What stands on a page. */
@@ -302,6 +303,7 @@ export const EVERYONE: Topic[] = [
       step`While the menu is narrow it says each page in one word: ${w(SHORT.orders)} is ${at.orders}. The button at its foot makes it wide.`,
       step`The menu of your account stands at the foot of the menu, under your letters. Choose there between light and dark.`,
       step`${w(TOUR.menu)} in the same menu goes through five things on the pages, as at your first sign-in. Leave it at any moment with ${w(TOUR.skip)} or with Escape.`,
+      step`The open book on a page, ${w(STORY.open)}, tells what is happening on it now, what that means and what there is to decide. At its end the page after it tells its own.`,
       step`${w(SIZE.title)} there makes the letters larger and gives the rows more room. It is kept at your account.`,
       step`Press ${w(ACCOUNT.password)} for a new password. At least ten letters or figures.`,
       step`Press ${w(TEAM.me)} for your name, your position, your department and your photo, and to see what you may do.`,

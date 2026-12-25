@@ -22,7 +22,7 @@ export const DATA_STORY = {
   now: {
     title: (orders: Said, materials: Said) => `${orders} and ${materials} came with them`,
     text: "This is how the materials stand. One can stand in more than one line.",
-    since: (day: Said, n: number, more: Said, fewer: Said) => `Since the files of ${day}, ${more} more ${s(n, "material runs", "materials run")} short, and ${fewer} no longer ${s(Number(fewer), "does", "do")}. One can stand in more than one line.`,
+    since: (day: Said, more: number, fewer: number, says: (n: number) => Said) => `Since the files of ${day}, ${says(more)} more ${s(more, "material runs", "materials run")} short, and ${says(fewer)} no longer ${s(fewer, "does", "do")}. One can stand in more than one line.`,
   },
   means: {
     title: (says: Said, n: number) => `${says} ${s(n, "place", "places")} in the files need${s(n, "s", "")} a look`,
@@ -42,7 +42,7 @@ export const DATA_STORY = {
 
 export const OVERVIEW_STORY = {
   asks: {
-    title: (before: number, now: number, says: (n: number) => Said) => (before === now ? `${says(now)} orders can start, as many as in the plan before` : `Orders that can start went from ${says(before)} to ${says(now)}`),
+    title: (before: number, now: number, says: (n: number) => Said) => (before === now ? `${says(now)} ${s(now, "order", "orders")} can start, as many as in the plan before` : `Orders that can start went from ${says(before)} to ${says(now)}`),
     first: (ready: Said, all: Said) => `${ready} of ${all} can start now`,
     text: "Every morning begins with the same question: does the plant stand better than last time?",
   },
@@ -75,7 +75,7 @@ export const OVERVIEW_STORY = {
 
 export const ORDERS_STORY = {
   asks: {
-    title: (ready: number, all: Said) => (ready ? `${ready} of ${all} can start now` : `None of ${all} can start now`),
+    title: (ready: number, all: Said, n: number) => (!n ? "No order is open in these months" : n === 1 ? `The one open order ${ready ? "can" : "cannot"} start now` : `${ready || "None"} of ${all} can start now`),
     text: (held: number, says: Said) => `Every open order asks the same: is my material here?${held ? ` ${says} ${s(held, "has", "have")} to hear no, and this page says why.` : ""}`,
     after: (n: number, says: Said) => ` ${says} more ${s(n, "waits", "wait")} for deliveries that arrive in time, so there nobody has to act.`,
   },
@@ -86,6 +86,7 @@ export const ORDERS_STORY = {
       confirm: (says, n) => `${says} ${s(n, "waits", "wait")} for a day nobody has given`,
       fix: (says, n) => `${says} ${s(n, "waits", "wait")} for the files to be put right`,
     } as Record<Part, (says: Said, n: number) => string>,
+    only: "That is what holds every order that cannot start.",
     text: (held: Said) => `That is the largest part of the ${held} that cannot start. Each is counted once, under the reason that weighs most.`,
     none: "Nothing holds an order",
     noneText: "All of them have their material, or it arrives in time.",
@@ -117,6 +118,7 @@ export const ORDERS_STORY = {
 
 export const SHORTAGES_STORY = {
   asks: {
+    nobody: "No open order asks for a material",
     title: (n: number, says: Said, all: Said) => (n ? `${says} of ${all} ${s(n, "needs", "need")} something` : `None of ${all} needs anything`),
     text: "Behind every held order stands a material. This page names each one, and says what would help it. Here each is counted once, under what comes first.",
     fine: "Nothing to do",
@@ -131,6 +133,7 @@ export const SHORTAGES_STORY = {
     title: (call: number, buy: number, says: (n: number) => Said) => (!buy ? `A call is enough for ${says(call)}` : !call ? `${says(buy)} ${s(buy, "has", "have")} to be bought` : `${says(buy)} ${s(buy, "has", "have")} to be bought, for ${says(call)} a call is enough`),
     none: "Nothing has to be bought, and nobody has to be called",
     text: "What has to be bought takes the longest, so begin there.",
+    calls: "What is ordered already needs no new order, only a word with the supplier.",
     soon: (day: Said) => `The first start it affects is on ${day}.`,
     turns: {
       buy: { label: "To be bought", why: "Stock and deliveries do not cover it" },
@@ -184,6 +187,7 @@ export const PLAN_STORY = {
   asks: {
     title: (code: string, usable: Said) => `${code} begins with ${usable}`,
     why: "Of all that runs short, the most orders wait for this one.",
+    any: "Open another one in the list to hear of that.",
     text: "Every plan begins with what can be used today: on hand, less what is on hold.",
     none: "No open order asks for a material",
     rows: { onHand: "On hand", held: "On hold", opening: "Usable" },
@@ -285,7 +289,7 @@ export const REPORTS_STORY = {
     empty: "Empty today",
   },
   now: {
-    title: (name: string, rows: Said) => `${name} is the longest, with ${rows} rows`,
+    title: (name: string, rows: Said, n: number) => `${name} is the longest, with ${rows} ${s(n, "row", "rows")}`,
     none: "No report has a row today",
     text: "A long report is for looking things up, not for a meeting.",
   },

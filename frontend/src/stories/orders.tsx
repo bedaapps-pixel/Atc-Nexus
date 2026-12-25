@@ -40,14 +40,14 @@ function tell([b, { rows: list }]: [Board, Orders], of: Of): Tale {
   return {
     asks: {
       lit: [".nx-views"],
-      title: asks.title(parts.ready, says(rows.length)),
+      title: asks.title(parts.ready, says(rows.length), rows.length),
       text: asks.text(holds, format.number(holds)) + (parts.covered ? asks.after(parts.covered, format.number(parts.covered)) : ""),
       drawn: rows.length > 0 && <Strip format={format} parts={PARTS.map((part) => ({ id: part, part, n: parts[part], label: HELD.includes(part) ? now.label(part) : PART[part].label }))} />,
     },
     now: {
       lit: [worst ? tabOf(worst === "confirm" || worst === "fix" ? "data" : worst) : ".nx-views"],
       title: worst ? now.title[worst](says(parts[worst]), parts[worst]) : now.none,
-      text: worst ? now.text(says(holds)) : now.noneText,
+      text: worst ? (held.length === 1 ? now.only : now.text(says(holds))) : now.noneText,
       drawn: worst && <Rows format={format} rows={held.map((p) => ({ id: p, part: p, n: parts[p], label: now.label(p), why: now.why[p] }))} />,
     },
     means: {

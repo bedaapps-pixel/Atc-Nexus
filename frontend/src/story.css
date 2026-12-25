@@ -115,7 +115,7 @@
   background: var(--hd-success-fill);
 }
 .nx-story-ways {
-  grid-template-columns: minmax(40px, auto) minmax(0, 1fr) 18px;
+  grid-template-columns: minmax(40px, auto) minmax(0, 1fr) auto;
   gap: var(--hd-space-2) var(--hd-space-3);
 }
 .nx-story-ways li,

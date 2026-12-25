@@ -33,7 +33,7 @@ export const ofData = story<Answer>({
       now: {
         lit: ['.hd-section:has(.nx-plan)'],
         title: now.title(format.count(orders, ORDERS), format.count(materials, MATERIALS)),
-        text: against ? now.since(format.date(against.cutoff), against.newlyShort, format.number(against.newlyShort), format.number(against.noLongerShort)) : now.text,
+        text: against ? now.since(format.date(against.cutoff), against.newlyShort, against.noLongerShort, format.number) : now.text,
         drawn: <Rows format={format} rows={GROUPS.map((g) => ({ id: g.id, part: PART_OF[g.id as keyof typeof PART_OF], label: g.label, why: g.means, n: g.of.reduce((sum, c) => sum + conditions[c], 0) }))} />,
       },
       means: {

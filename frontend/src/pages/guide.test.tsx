@@ -26,6 +26,7 @@ import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { ROLE } from "../words";
 import { SIZE } from "../words/size";
+import { STORY } from "../words/story";
 import { TOUR } from "../words/tour";
 
 let rights: Right[] | undefined;
@@ -98,6 +99,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "Overview", go: () => open("/overview"), stands: [STATE.ready.label, WAYS.answers, WAYS.weeks, WHAT_IF.label, CRITICAL.label, OVERDUE.label] },
   { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu, SIZE.title] },
   { it: "the tour", go: async () => { open("/overview"); await press(/^Account of/); await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu })); }, stands: [TOUR.skip] },
+  { it: "the story of a page", go: () => open("/overview"), press: [STORY.open] },
   {
     it: "the panel of an order that waits",
     go: () => open(to.order(ORDERS.find((r) => r.status === "short")!.ref)),

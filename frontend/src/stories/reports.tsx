@@ -24,7 +24,7 @@ export const ofReports = story<Reports>({
         drawn: <Strip format={format} parts={[{ id: "full", part: "ready", n: full.length, label: asks.full }, { id: "empty", part: "none", n: all.length - full.length, label: asks.empty }]} />,
       },
       now: {
-        title: full[0] ? now.title(full[0].name, format.number(full[0].rows)) : now.none,
+        title: full[0] ? now.title(full[0].name, format.number(full[0].rows), full[0].rows) : now.none,
         text: now.text,
         drawn: full.length > 0 && <Rows format={format} rows={full.slice(0, 5).map((r, i) => ({ id: r.id, part: PARTS[i], n: r.rows, label: r.name, why: r.one }))} />,
       },

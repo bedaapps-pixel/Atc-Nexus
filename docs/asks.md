@@ -74,3 +74,5 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A073 | Size of the text and room between the rows, each person for themselves | 2026-12-25 | P072; pictures agreed by the owner on 25 December |
 | A074 | Reader of the tour and the settings: when a sign-in runs out with something unsent, and the same person changes the same list at another computer before signing in again in the first window, the older widths win | 2026-12-25 | later: harmless, P071 |
 | A075 | Reader of the text sizes: the names under the signs of the narrow menu, the action ring and the letters in the charts do not grow with the text | 2026-12-25 | later: harmless, P072 |
+| A080 | A small sign on every page that tells its story: the question of the page, what happens on it now, what that means, and what there is to decide, one page after the other | 2026-12-25 | P074; pictures of the first page agreed by the owner on 25 December |
+| A081 | Reader of the text sizes: Overview printed while the screen has larger letters takes six sheets in place of five, and columns on paper differ a little in width. No figure is lost | 2026-12-25 | later: harmless, P072 |
