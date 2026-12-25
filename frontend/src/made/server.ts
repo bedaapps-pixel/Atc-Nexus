@@ -5,6 +5,7 @@
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
+import type { By } from "../api/materials";
 import type { Reason, There } from "../api/orders";
 import type { Packed } from "../api/reports";
 import type { Ring } from "../api/ring";
@@ -175,6 +176,11 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     }
     if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
     const n = Number(path.split("/").at(-1));
+    const nearer = /^\/api\/materials\/(\d+)\/near$/.exec(path);
+    if (nearer) {
+      const by = ask.get("by") as By;
+      return ((of) => (of ? [200, { revision, by, months: of }] : say(404, "gone", "This material is not in the plan.")))(stock.near(Number(nearer[1]), `${ask.get("from") ?? CUTOFF.slice(0, 7)}-01`, count, by)) as [number, unknown];
+    }
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
     const cut = path.startsWith("/api/materials") && !path.endsWith("/idle") ? cutOf(ask) : null;
     if (cut) return path === "/api/materials" ? [200, { ...cut.list, revision }] : ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(cut.detail.find((d) => d.n === n)) as [number, unknown];
@@ -202,8 +208,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];
     if (path === "/api/overview/board") return [200, boardOf(plant, months, skip, revision)];
     if (path === "/api/overview/orders") return ((rows) => [200, { revision, rows: (ask.get("n") ?? "").split(",").flatMap((one) => rows.get(Number(one)) ?? []) }])(new Map(plant.list(12, revision).rows.map((r) => [r.n, r]))) as [number, unknown];
-    if (path === "/api/overview/weeks") return [200, weeksIn(stock, months, skip, revision)];
-    if (path === "/api/overview/week") return [200, weekOf(stock, months, skip, revision, Number(ask.get("at")))];
+    if (path === "/api/overview/weeks") return [200, weeksIn(stock, months, skip, revision, ask.get("near") ?? "", plant)];
+    if (path === "/api/overview/week") return [200, weekOf(stock, months, skip, revision, Number(ask.get("at")), ask.get("near") ?? "")];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];

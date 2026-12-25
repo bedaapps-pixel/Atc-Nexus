@@ -5,7 +5,7 @@ import type { Board, OneWeek, Week, Weeks, Who } from "../api/board";
 import type { OrderRow, State } from "../api/orders";
 import type { Months } from "../range";
 import { CUTOFF, DELIVERIES, lateBy, MATERIALS, monthsFrom, type Plant, round } from "./plant";
-import type { Stockroom } from "./stock";
+import { spansIn, type Stockroom } from "./stock";
 
 const STATES: State[] = ["data", "short", "late", "covered", "ready", "none"];
 /** Ready Now in the plans before, of every hundred of today. */
@@ -14,13 +14,15 @@ const SHOWN = 40;
 
 /** The weeks of the book: 1 to 7, 8 to 14, 15 to 21, 22 to the end. The first one holds all that is older, but not where the months begin later. */
 function weeksOf(months: Months, skip: number, cutoff = CUTOFF): Week[] {
-  const every = monthsFrom(months).flatMap((m): Week[] => {
-    const end = addDays(addDays(`${m.slice(0, 7)}-28`, 4).slice(0, 8) + "01", -1);
-    return ([["01", "07"], ["08", "14"], ["15", "21"], ["22", end.slice(8)]] as const).map(([a, b]) => ({ first: `${m.slice(0, 7)}-${a}`, last: `${m.slice(0, 7)}-${b}` }));
-  });
+  const every = monthsFrom(months).flatMap((m): Week[] => spansIn(m, "week"));
   if (skip) return every;
   const here = every.filter((w) => w.last >= cutoff);
   return [{ first: null, last: addDays(here[0]!.first!, -1) }, ...here];
+}
+/** One month by day, and before it one for all that is older. */
+function daysOf(month: string, skip: number): Week[] {
+  const days = spansIn(`${month}-01`, "day").filter((d) => skip || d.last >= CUTOFF);
+  return [{ first: null, last: addDays(days[0]!.first, -1) }, ...days];
 }
 const weekIn = (weeks: Week[], day: string | null) => (day ? weeks.findIndex((w) => day <= w.last) : -1);
 
@@ -60,25 +62,31 @@ export function boardFrom(rows: OrderRow[], actions: ActionRow[], cutoff: string
 }
 
 /** The balance of each material that runs short at the end of each week, and the deliveries that have a day. */
-function known(stock: Stockroom, months: Months, skip: number) {
-  const weeks = weeksOf(months, skip);
+function known(stock: Stockroom, months: Months, skip: number, near = "") {
+  const weeks = near ? daysOf(near, skip) : weeksOf(months, skip);
   const reach = skip + monthsFrom(months).length;
   const all = MATERIALS.flatMap((m) => stock.detail(m.n, reach) ?? []);
   const comes = all.filter((m) => !m.excluded).flatMap((m) => m.receipts.filter((r) => r.usable && !r.overdue && r.qty && r.usable <= weeks.at(-1)!.last && (!weeks[0]!.first || r.usable >= weeks[0]!.first)).map((r) => ({ of: m, r })));
   const closing = (m: (typeof all)[number], last: string) =>
     round(m.opening! + m.receipts.filter((r) => r.counted && (r.overdue || r.usable! <= last)).reduce((sum, r) => sum + r.qty!, 0) - m.needs.filter((n) => n.start <= last).reduce((sum, n) => sum + n.qty!, 0));
-  const below = weeks.map((w) => (w.first ? new Map(all.filter((m) => m.conditions.includes("short")).map((m) => [m, closing(m, w.last)] as const).filter(([, q]) => q < 0)) : null));
+  const below = weeks.map((w) => (w.first || (near && w.last.slice(0, 7) !== near) ? new Map(all.filter((m) => m.conditions.includes("short")).map((m) => [m, closing(m, w.last)] as const).filter(([, q]) => q < 0)) : null));
   const fresh = below.map((b, i) => (b && below[i - 1] ? [...b.keys()].filter((m) => !below[i - 1]!.has(m)) : null));
   // As Procurement has them: one whose quantity is not known is asked about too.
   const left = new Set(all.filter((m) => m.excluded).map((m) => m.code));
   return { weeks, comes, below, fresh, late: DELIVERIES.filter((d) => lateBy(d) && !left.has(d.material.code)).length };
 }
-export function weeksIn(stock: Stockroom, months: Months, skip: number, revision: number): Weeks {
-  const { weeks, comes, below, fresh, late } = known(stock, months, skip);
-  return { revision, weeks, deliveries: weeks.map((_, i) => comes.filter(({ r }) => weekIn(weeks, r.usable) === i).length), late, below: below.map((b) => b?.size ?? null), fresh: fresh.map((f) => f?.length ?? null) };
+export function weeksIn(stock: Stockroom, months: Months, skip: number, revision: number, near = "", plant?: Plant): Weeks {
+  const { weeks, comes, below, fresh, late } = known(stock, months, skip, near);
+  const rows = near && plant ? plant.list(months, revision).rows : null;
+  const orders = rows && {
+    week: rows.map((r) => (r.start && r.start > weeks.at(-1)!.last ? weeks.length : weekIn(weeks, r.start))),
+    ready: rows.map((r) => (r.ready && r.ready <= CUTOFF ? 0 : weekIn(weeks, r.ready))),
+  };
+  return {
+    ...(orders && { orders }), revision, weeks, deliveries: weeks.map((_, i) => comes.filter(({ r }) => weekIn(weeks, r.usable) === i).length), late, below: below.map((b) => b?.size ?? null), fresh: fresh.map((f) => f?.length ?? null) };
 }
-export function weekOf(stock: Stockroom, months: Months, skip: number, revision: number, at: number): OneWeek {
-  const { weeks, comes, below, fresh } = known(stock, months, skip);
+export function weekOf(stock: Stockroom, months: Months, skip: number, revision: number, at: number, near = ""): OneWeek {
+  const { weeks, comes, below, fresh } = known(stock, months, skip, near);
   const here = comes.filter(({ r }) => weekIn(weeks, r.usable) === at).sort((a, b) => a.r.usable!.localeCompare(b.r.usable!) || a.of.code.localeCompare(b.of.code));
   const under = [...(below[at] ?? [])].map(([m, closing]) => ({ code: m.code, uom: m.uom, name: m.name, closing, fresh: !!fresh[at]?.includes(m) })).sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.code.localeCompare(b.code));
   return {
