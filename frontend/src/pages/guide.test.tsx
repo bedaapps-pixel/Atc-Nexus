@@ -15,7 +15,7 @@ import { ACTIVITY } from "../words/activity";
 import { COPY, UNASSIGNED, VIEWS } from "../words/buying";
 import { DECIDED, PAIRS, PANEL, UPLOAD } from "../words/data";
 import { FAULTS } from "../words/faults";
-import { ADMIN, COLOURS, EVERYONE, GUIDE, TEAM, TONES, type Topic } from "../words/guide";
+import { ADMIN, ASK, COLOURS, EVERYONE, GUIDE, TEAM, TONES, type Topic } from "../words/guide";
 import { HANDS } from "../words/hands";
 import { KEPT } from "../words/kept";
 import { ACCOUNT, EXPORT, PAGE } from "../words/menu";
@@ -75,6 +75,19 @@ const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, 
 /** Where each word is, and what has to be done to get there. */
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
   { it: "the menu", go: () => open("/overview"), press: Object.values(PAGE) },
+  { it: "Ask AI at the foot of the menu", go: () => open("/overview"), press: [ASK.open] },
+  {
+    it: "an answer with a report",
+    go: async () => {
+      open("/overview");
+      await press(like(ASK.open));
+      await userEvent.type(await screen.findByRole("textbox", { name: /question/i }), "Send me an Excel and a PDF every day at seven{Enter}");
+    },
+    press: [ASK.send],
+  },
+  { it: "what comes to me", go: () => open("/reports/mine"), press: [ASK.mine, ASK.now, ASK.time] },
+  { it: "when it comes", go: async () => { open("/reports/mine"); await press(like(ASK.time)); }, press: [ASK.asked] },
+  { it: "the settings of the assistant", go: () => open("/settings/assistant"), press: [ASK.save], stands: [ASK.month, ASK.day, ASK.who] },
   { it: "Overview", go: () => open("/overview"), stands: [HEADS.orders, HEADS.materials, CRITICAL.label, OVERDUE.label] },
   { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
   {
@@ -163,7 +176,7 @@ describe("what the guide names", () => {
   it("is looked for above, each word of it", () => {
     const looked = WHERE.flatMap((p) => [...(p.press ?? []), ...(p.stands ?? [])]);
     expect(named.filter((n) => !looked.includes(n))).toEqual([]);
-    expect(Object.values(TEAM).filter((n) => !named.includes(n))).toEqual([]);
+    expect([...Object.values(TEAM), ...Object.values(ASK)].filter((n) => !named.includes(n))).toEqual([]);
   });
 
   it("is never written into a step by hand", () => {

@@ -17,12 +17,8 @@ import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
-<<<<<<< HEAD
-import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
-=======
 import { Curtain, Mark, Opens } from "./Mark";
-import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
->>>>>>> origin/main
+import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -37,11 +33,7 @@ import { ACCOUNT, PAGE } from "./words/menu";
 import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
-<<<<<<< HEAD
 const AskPanel = lazy(() => import("./AskPanel").then((m) => ({ default: m.AskPanel })));
-const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
-=======
->>>>>>> origin/main
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
