@@ -230,8 +230,12 @@ OLD_LIST = "select count(*) from planning_batch where state = 'published' and ju
 judged = lambda: ask("GET", "/api/revision")["judging"] == "ready" and sql(OLD_LIST) == "0" and all_there()
 listed = lambda: [(x["code"], x["uom"]) for x in ask("GET", "/api/excluded")["rows"]]
 
+# Since there are roles the first account is a Super Admin by that word, and whoever only reads takes a file only when
+# somebody gave them the right (R053). The version before them made both so by itself.
+ROLES = (FOLDER["before"] / "backend/team/rights.py").exists()
+
 start("before")
-compose("exec", "-T", "app", "python", "manage.py", "account", "ann", "--may-publish", said=PASSWORD + "\n")
+compose("exec", "-T", "app", "python", "manage.py", "account", "ann", "--super-admin" if ROLES else "--may-publish", said=PASSWORD + "\n")
 say("/api/sign-in", name="ann", password=PASSWORD)
 say("/api/password", old=PASSWORD, new=PASSWORD + "-own")
 compose("exec", "-T", "app", "python", "manage.py", "account", "rita", said=PASSWORD + "\n")
@@ -244,6 +248,9 @@ cookies = mine
 first, second = publish(upload(1)), publish(upload(2))
 waiting, seen, number = upload(3), page(), revision()
 wants("two plans are published, and a preview waits", plans() == {first, second} and len(seen) > 10)
+if ROLES:
+    wants("whoever only reads takes no Excel file before the right is given", takes_a_file()[0] == 403)
+    sql("insert into team_grant (user_id, \"right\", at) select id, 'export', now() from planning_user where username = 'rita'")
 wants("whoever only reads takes an Excel file", takes_a_file() == 200)
 ACCOUNTS = "select md5(string_agg(concat_ws(' ', id, username, password, is_superuser and username <> 'beth', is_active, must_change), ',' order by id)) from planning_user"
 LINES = "select id::text || ' ' || at || who || what || target || detail::text from planning_event order by id"

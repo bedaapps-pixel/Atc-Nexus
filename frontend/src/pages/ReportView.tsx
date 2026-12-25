@@ -13,6 +13,7 @@ import { useKept, type Begins } from "../KeptViews";
 import { Bar, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
+import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { shown } from "../table";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
@@ -76,6 +77,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const headed = get("by") || usual;
   const group = headed === FLAT ? undefined : (data?.groups.find((g) => g.id === headed) ?? data?.groups.find((g) => g.id === usual));
   const chosen = (data?.filters ?? []).flatMap((f) => (get(f.id) ? [{ f, value: get(f.id) }] : []));
+  const opens = data?.opens;
+  const leads = useMemo(() => opens && ((r: ReportRow) => leadsTo({ opens }, r.opens)), [opens]);
   const columns = useMemo(() => (data ? columnsOf(data, format, phone) : []), [data, format, phone]);
   // `chosen` is made anew each time from what stands in the address: `by` says whether it is another.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -142,6 +145,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
     const there = firstsOf(monthsIn((name) => to[name] ?? "", plan.defaultMonths), active.cutoff);
     set({ ...to, ...(!there.some((m) => m.slice(0, 7) === end) && { end: null }) });
   };
+  useOffer("months", { at: months, show });
   const { from, months: count } = period(months);
   const all = monthsAfter(active.cutoff);
   const nth = from ? all.findIndex((m) => m.startsWith(from)) : 0;
@@ -222,6 +226,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             columns={columns}
             rows={rows}
             rowKey={(r) => String(r.key)}
+            leads={leads}
             noun={data?.noun}
             server={data?.long ? { total, pageSize: size } : undefined}
             expand={data?.long ? (r) => <From of={r} columns={data.columns} format={format} /> : undefined}
@@ -259,7 +264,7 @@ function From({ of, columns, format }: { of: ReportRow; columns: ReportColumn[];
 }
 
 /** Where a row leads: its material, its supplier, its order or what is to be done about its material, on the page that has it. */
-function leadsTo({ opens }: Report, key: string, months: Months): string {
+function leadsTo({ opens }: Pick<Report, "opens">, key: string, months?: Months): string {
   if (opens === "order") return to.order(key, months);
   if (opens === "supplier") return to.supplier(key, months);
   if (opens === "action") return to.procurement({ view: "material", months, open: key });

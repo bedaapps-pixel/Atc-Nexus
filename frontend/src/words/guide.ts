@@ -16,6 +16,7 @@ import { ACCOUNT, EXPORT, PAGE, SHORT } from "./menu";
 import { NOTICES } from "./notices";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
 import { CRITICAL, HEADS, OVERDUE } from "./overview";
+import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
 import { BACK, FORM, LIST } from "./settings";
 import { FORM as TASK, PANEL as TASK_PANEL, TASK_VIEWS, TASKS } from "./tasks";
@@ -226,6 +227,18 @@ export const EVERYONE: Topic[] = [
       step`Write below what you did or what you wait for. Everybody can read it, and nobody can change it later.`,
       step`Is it somebody else’s turn? Press ${w(TEAM.hand)} and choose the person. The days with that person begin anew, and the days in all go on.`,
       step`Is it done? Press ${w(TEAM.complete)}. Only who has the task can do these two, or who manages every task.`,
+    ],
+  },
+  {
+    id: "ring",
+    title: "Do it from where the pointer is",
+    steps: [
+      step`Press the wheel of the mouse over an order, a material or a supplier, or press Ctrl and the full stop. A ring opens with what can be done about that one. On a phone, hold a finger on the row.`,
+      step`Move towards ${w(ON_ORDER.open.label)} or another action and let go, or press it. The sentence under the ring says first what will happen. What is grey says why it cannot be pressed.`,
+      step`Over an empty place of the page, and with the button ${w(RING.title)}, the ring is about the page: other pages, the search, the Excel file, and ${w(MACROS.label)}.`,
+      step`A macro is a round of pages: ${w(MACROS.morning.label)} begins with the late deliveries. The bar that then stands below leads from each to the one after it. For one of your own press ${w(MACROS.add.label)}, then ${w(MACROS.addPage)} on each page that belongs to it.`,
+      step`Under ${w(MACROS.label)}, ${w(CHOOSE.title)} says which actions stand in your ring. It is kept at your account, for you alone.`,
+      step`The keyboard does the same: the menu key on a row opens its actions as a list. The ring writes, sends and deletes nothing by itself. It opens the page or the question for it.`,
     ],
   },
   {

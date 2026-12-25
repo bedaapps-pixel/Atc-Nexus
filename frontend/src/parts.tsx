@@ -1,7 +1,7 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy } from "lucide-react";
-import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
-import { use, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
+import { use, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
@@ -14,7 +14,8 @@ import { Chooser } from "./Chooser";
 import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
-import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS, TOO_WIDE } from "./words";
+import { useOffer } from "./ring/offers";
+import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
 import { EXPORT } from "./words/menu";
@@ -52,6 +53,8 @@ export interface TopProps {
   mayPublish: boolean;
   /** What the page shows of all there is, in the words of its Excel file: the head of the sheet on paper says them. */
   shows?: string;
+  /** What is ticked in the heads of its table. It stands on paper, and is not in the address of the page. */
+  ticks?: string[];
   months?: Months;
   /** From `useExcel`. Left out: no button. */
   excel?: ExcelProps;
@@ -65,7 +68,7 @@ export interface TopProps {
 /** How small a list is drawn on paper, at most and as a rule, and the room of a sheet that lies on its side, less its edges. */
 const [SMALLEST, USUAL, SHEET] = [0.32, 0.62, 1050];
 /** On paper the bar is gone, and a list without its day is worth nothing: the head of the sheet says what it is of. The widest list of the page says how small it is drawn (app.css). */
-export function Paper({ title, plan, active, shows, months, part }: Pick<TopProps, "title" | "plan" | "active" | "shows" | "months" | "part">) {
+export function Paper({ title, plan, active, shows, ticks = [], months, part }: Pick<TopProps, "title" | "plan" | "active" | "shows" | "ticks" | "months" | "part">) {
   const { format } = useHadi();
   const line = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -88,15 +91,16 @@ export function Paper({ title, plan, active, shows, months, part }: Pick<TopProp
     print.addEventListener("change", measure);
     return () => print.removeEventListener("change", measure);
   }, []);
-  const says = ["Nexus", title, shows, typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`, part];
+  useOffer("shows", { title, shows: shows || "" });
+  const says = ["Nexus", title, [shows, ...ticks].filter(Boolean).join(", "), typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`, part];
   return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} moves="still" /></p>;
 }
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
-export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, months, excel, part, fault, notice }: TopProps) {
+export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, ticks, months, excel, part, fault, notice }: TopProps) {
   const small = useSmall();
   return (
     <>
-      <Paper {...{ title, plan, active, shows, months, part }} />
+      <Paper {...{ title, plan, active, shows, ticks, months, part }} />
       <PageBar
         label={`${title}: views and filters`}
         views={<>{views}<FullBeside /></>}
@@ -245,8 +249,11 @@ interface ExcelProps {
   busy: boolean;
 }
 /** The green button, in one place on every page (p18). */
-export const Excel = ({ onWrite, busy }: ExcelProps) =>
-  use(TakesFiles) && <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>{EXPORT}</Button>;
+export const Excel = (props: ExcelProps) => use(TakesFiles) && <Export {...props} />;
+function Export({ onWrite, busy }: ExcelProps) {
+  useOffer("excel", () => { if (!busy) onWrite(); });
+  return <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>{EXPORT}</Button>;
+}
 /** Writes a file once, however often it is pressed, and says how much is in it. */
 export function useExcel(onStop: (e: ApiError) => void) {
   const { format } = useHadi();
@@ -274,12 +281,21 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
   instead?: ReactNode;
   /** Without Views and Columns over it, for a list that is the same for everyone. */
   plain?: boolean;
+  /** The address of what a row speaks of, from `to` in addresses.ts, for the action ring. The same function each time, or the table is drawn anew. */
+  leads?: (row: T) => string | undefined;
+}
+/** The rows of a table say nothing of what they are, so the first cell of each does: the column that stays, or the first one. */
+function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"]): Column<T>[] {
+  if (!leads) return columns;
+  const first = columns.find((c) => c.pinned) ?? columns[0];
+  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads(r)} /></> } : c));
 }
 /**
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
  * is in it. A list wider than its room fades at its edge (edge.ts), it can fill the window (full.tsx), and Back finds it as it was left.
  */
-export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...table }: ListProps<T>) {
+export function List<T>({ list, answer, failed, mayPublish, plain, instead, leads, columns, ...table }: ListProps<T>) {
+  const drawn = useMemo(() => led(columns, leads), [columns, leads]);
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
   useSpot(box, list.spot);
@@ -293,6 +309,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...t
       <DataTable
         {...table}
         toolbar={table.toolbar || full ? <>{table.toolbar}{full}</> : undefined}
+        columns={drawn}
         fill
         name={plain ? undefined : list.name}
         state={list.state}
@@ -379,7 +396,7 @@ export function CopyButton({ children }: { children: string }) {
       icon={<Copy />}
       onClick={(e) => {
         e.stopPropagation();
-        void copy(children).then((done) => toast(done ? `${children} is copied.` : `The browser did not copy ${children}. Mark it and copy it by hand.`));
+        void copy(children).then((done) => toast(done ? COPIED(children) : NOT_COPIED(children)));
       }}
     />
   );

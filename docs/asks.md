@@ -49,3 +49,8 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A043 | Several choices in one filter, released by itself after A042 | 2026-12-25 | the release after it |
 | A044 | From the reading of A042, harmless: a list of thousands of materials opens in 0.9 s where it took 0.6; Tab in an open list closes it and stays on its button | 2026-12-25 | later: harmless |
 | A045 | The side menu far better: no lorry, signs that do not move and do not look ready-made and all alike | 2026-12-25 | the joint release: `Models.tsx` and `menu.css` |
+| A050 | A ring of actions at the pointer: pages, options, functions and macros, with suggestions first; then the whole of it, and each person's own kept at their account | 2026-12-25 | P058 |
+| A051 | Reader of the ring: a page with a very long search cannot be a step of a macro, and only the saving says so, without naming the step | 2026-12-25 | later: harmless, P058 |
+| A052 | Reader of the ring: two macros of one person may have the same name | 2026-12-25 | later: harmless, P058 |
+| A053 | Reader of the ring: a macro does not keep the order of the rows, the columns, nor what is ticked in the heads of a table; the bar says so of the last | 2026-12-25 | later: harmless, P058 |
+| A054 | Second reading of the saved ring: when the answer to “Keep it” is lost and the name or the steps are changed before the next press, or another window adds a macro meanwhile, the macro stands there twice; both are seen, and one can be deleted under Choose my ring | 2026-12-25 | later: harmless, P058 |
