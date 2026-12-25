@@ -733,7 +733,8 @@ Why the ties are so:
 | A bad file takes the place of the plan | It never becomes `ready` |
 | Another system is slow or calls twice | Not needed: Nexus speaks to no other system |
 | Two people hand over one task | Each names the version they read, and the task is locked before it is compared: the second is told who was quicker and shown the task as it is now. A comment moves no version, so it stops nobody (T121) |
-| “Give a task” or “Write” is pressed twice | The key of the press stands at the task and at the comment, once in the whole table: the second press finds what the first one made (T121) |
+| A page of tasks stands open while others work | It hears within a minute that something was written (`touched`), says so, and reads again; what is being typed stays (T122) |
+| “Give a task” or “Write” is pressed twice | The key of the press stands at the task and at the comment, once in the whole table: the second press finds what the first one made (T121). The page sends the same key again after a connection that was lost (`press.ts`, T122) |
 | A task lies with somebody who cannot sign in | Whoever gets a task is locked and looked at before it is written, and closing an account locks the same row: of the two that meet, the second sees the first (T121) |
 | A task changes a figure | `team/tasks.py`, `turns.py` and `says.py` import nothing of `engine` and write into no table of a plan; a test holds that, and another every answer and file before and after (D022, R061) |
 | Someone is shown a button they may not press, or types the address | The server looks at the right at every address and every time; an address without a right named, or with an unknown one, stops the start (T117). The page leaves out what the person may not do, and asks again who they are when it is refused |

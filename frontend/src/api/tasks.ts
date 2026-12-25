@@ -86,6 +86,13 @@ export interface Tasks {
   /** Sent back as `before` for those that follow. */
   next: string | null;
 }
+/** What the question of every minute says to one person. */
+export interface Glance {
+  /** Their open tasks. */
+  mine: number;
+  /** When anything about any task was last written. */
+  touched: string | null;
+}
 export interface TaskForm {
   title: string;
   words: string;

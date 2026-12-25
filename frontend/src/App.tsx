@@ -1,4 +1,4 @@
-import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
+import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, ListTodo, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
@@ -8,17 +8,19 @@ import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
 import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
+import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
-import { ActivityView, BuyingView, DataView, FaultsView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RulesView, SettingsView, ShortageView } from "./pages";
+import { ActivityView, BuyingView, DataView, FaultsView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RulesView, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
 import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
+import { isOn } from "./switches";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 
@@ -109,7 +111,7 @@ interface PageEntry {
   href: string;
   label: string;
   icon: ReactNode;
-  /** Left out: Data, which the frame draws itself, since it holds the files that were chosen there. */
+  /** Left out: Data, which the frame draws itself, since it holds the files that were chosen there, and Tasks, which belong to no plan. */
   view?: {
     Page: ComponentType<PageProps>;
     /** What stands there before the first plan: for whoever uploads, and for whoever only reads. */
@@ -126,6 +128,7 @@ const PAGES: PageEntry[] = [
   { href: "/shortages", label: "Shortage Analysis", icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
   { href: "/procurement", label: "Procurement", icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
   { href: "/reports", label: "Reports", icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
+  { href: "/tasks", label: "Tasks", icon: <ListTodo /> },
   { href: "/data", label: "Data", icon: <Database /> },
   { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
@@ -167,9 +170,12 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
   const silent = useRef(false);
-  useWhileSeen(() => {
-    get<{ revision: number; today: string; written?: number; judging?: Data["judging"] }>("/api/revision").then(
+  const team = isOn("team");
+  const [told, setTold] = useState<Glance>();
+  const ask = () =>
+    get<{ revision: number; today: string; written?: number; judging?: Data["judging"]; tasks?: Glance }>(`/api/revision${team ? "?team=1" : ""}`).then(
       (r) => {
+        if (team) setTold(r.tasks);
         if (silent.current) toast("Nexus answers again.");
         silent.current = false;
         if (revision !== undefined && (r.revision !== revision || r.today !== today || (r.written !== undefined && (r.written !== written || r.judging !== judging)))) again();
@@ -183,7 +189,10 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         stop(e);
       },
     );
-  }, 60_000);
+  useWhileSeen(() => void ask(), 60_000);
+  // How many tasks are mine stands in the menu from the start, and not after a minute.
+  const first = useEffectEvent(() => { if (team) void ask(); });
+  useEffect(() => first(), []);
   // Whichever page found it first, the person hears that the plan is another one, unless they changed it here.
   const shown = useRef(revision);
   // The same plan, written anew and with a new number, was worked out again: something written twice was taken off or given back (D019).
@@ -228,7 +237,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (!upload && old.state === "ready" && old.mine !== false && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
-  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
+  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
@@ -287,7 +296,9 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                   key={href}
                   path={href}
                   element={
-                    !view ? (
+                    href === "/tasks" ? (
+                      <TasksView plan={plan.data!} active={active} user={user} onStop={stop} told={told} onTold={() => void ask()} />
+                    ) : !view ? (
                       <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
                     ) : active ? (
                       opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)

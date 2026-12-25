@@ -416,13 +416,20 @@ def test_t121_a_long_list_asks_no_more_than_a_short_one():
 def test_t121_the_question_of_the_minute_says_how_many_are_mine_and_when_any_changed():
     a, ann = someone("ann")
     b, _ = someone("omar")
-    of = lambda c: done(c.get("/api/revision"))["tasks"]  # noqa: E731
+    of = lambda c: done(c.get("/api/revision?team=1"))["tasks"]  # noqa: E731
     assert of(a) == {"mine": 0, "touched": None}
     t = give(b, ann)
     assert of(a)["mine"] == 1 and of(b)["mine"] == 0
     before = of(b)["touched"]
     done(do(a, t, "say", words="Seen"))
     assert of(b)["touched"] > before
+
+
+def test_t122_who_has_no_page_of_the_team_asks_for_nothing_of_it():
+    a, _ = someone("ann")
+    with CaptureQueriesContext(connection) as asked:
+        assert "tasks" not in done(a.get("/api/revision"))
+    assert not [q for q in asked if '"team_t' in q["sql"] or '"team_n' in q["sql"]]
 
 
 # ------------------------------------------------------------ what it is about (D028)

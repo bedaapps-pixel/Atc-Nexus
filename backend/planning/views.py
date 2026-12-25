@@ -171,9 +171,12 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
 
 @call("GET", right="read")
 def revision(request):
-    """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
+    """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`).
+    `team=1`: with what concerns the person who asks, which pages without the team never ask for."""
     site = Site.objects.select_related("active").get(pk=1)
-    out = {"revision": site.revision, "today": timezone.localdate(), "tasks": glance(request.user)}
+    out = {"revision": site.revision, "today": timezone.localdate()}
+    if request.GET.get("team"):
+        out["tasks"] = glance(request.user)
     if site.active is None:
         return out
     return out | {"steps": steps.standing(site.active)} | _judged(site, site.active)

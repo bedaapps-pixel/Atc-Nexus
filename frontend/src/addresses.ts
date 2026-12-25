@@ -1,5 +1,6 @@
 /** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
 import type { Action, Origin } from "./api/buying";
+import type { AboutKey, TaskView } from "./api/tasks";
 import type { Kind, State } from "./api/orders";
 import { asked, type Months } from "./range";
 import { isOn, type Switch } from "./switches";
@@ -47,7 +48,18 @@ export interface ShortagesAt {
   sec?: string;
   action?: Action;
 }
+export interface TasksAt {
+  /** `mine` when it is left out. */
+  view?: TaskView;
+  q?: string;
+  /** The number of whoever has them. */
+  who?: number;
+  /** The number of the task whose panel is open. */
+  open?: number;
+}
 type Of = { code: string; uom: string };
+/** From `code|unit`. */
+const ofKey = (key: string): Of => ({ code: key.slice(0, key.lastIndexOf("|")), uom: key.slice(key.lastIndexOf("|") + 1) });
 /** Before `code|unit`: a `held` that is a material, and no key of an answer. */
 export const OF_MATERIAL = "material:";
 
@@ -79,6 +91,10 @@ export const to = {
   reports: () => "/reports",
   /** One of them, or a ready-made view of one. `kept`: the number of a view that the person kept there. */
   report: (id: string, of: { months?: Months; kept?: number } = {}) => address(`/reports/${encodeURIComponent(id)}`, of),
+  tasks: (of: TasksAt = {}) => address("/tasks", of),
+  /** What a task is about: its panel, in the plan of today. A delivery is found at its material. */
+  about: ({ kind, key }: AboutKey) =>
+    kind === "order" ? to.order(key) : kind === "supplier" ? to.supplier(key) : kind === "report" ? to.report(key) : to.material(ofKey(kind === "delivery" ? key.slice(key.indexOf("|") + 1) : key)),
   data: () => "/data",
   /** What may be one need, written in an order and in a reservation. */
   twice: () => "/data/twice",
@@ -94,7 +110,7 @@ export const to = {
 };
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/reports/": "reports", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/settings/activity": "team", "/settings/errors": "team" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/reports/": "reports", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/settings/activity": "team", "/settings/errors": "team" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Each report has an address of its own under that of their list. */

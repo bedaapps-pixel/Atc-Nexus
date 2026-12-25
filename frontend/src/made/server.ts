@@ -117,7 +117,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const small = twice?.answer(path, ask, body, seen);
     if (small) return small;
     if (path === "/api/data") return [200, data()];
-    if (path === "/api/revision") return [200, { revision, today, tasks: team.glance(), steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
+    if (path === "/api/revision") return [200, { revision, today, ...(ask.has("team") && { tasks: team.glance() }), steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
     if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
     if (path === "/api/findings") return [200, { total: 0, rows: [] }];
 

@@ -1527,3 +1527,31 @@ a.nx-over-bar:hover {
   inline-size: 236px;
   max-inline-size: 100%;
 }
+
+/* ---------- Tasks (T122): the panel of one ---------- */
+.nx-acts {
+  flex-wrap: wrap;
+}
+/* Lines as they were written. A long word breaks and moves nothing sideways. */
+.nx-said,
+.nx-task-name {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.nx-due[data-tone] {
+  font-weight: 600;
+}
+.nx-then {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hd-space-2) var(--hd-space-4);
+  margin: var(--hd-space-2) 0;
+}
+.nx-then dt {
+  font-size: var(--hd-fs-note);
+  color: var(--hd-muted);
+}
+.nx-then dd {
+  margin: 0;
+  font-weight: 600;
+}
