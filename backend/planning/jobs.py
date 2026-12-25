@@ -16,7 +16,7 @@ from engine import workbooks
 from engine.allocate import plan
 from engine.model import Off, Plan
 from engine.workbooks import REFERENCE, Refused, Upload, read_batch
-from team import faults
+from team import faults, notices
 
 from . import bulk, deductions, steps, store
 from .models import BATCH_TABLES, STEP_TABLES, Batch, Event, Order, SignInTry, Site, SourceFile
@@ -331,3 +331,4 @@ def clean_up() -> None:
     SignInTry.objects.filter(at__lt=now - timedelta(days=1)).delete()
     SessionStore.clear_expired()
     faults.clean_up()
+    notices.clean_up()

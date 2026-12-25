@@ -32,5 +32,17 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+`frontend/src/pages/TasksView.tsx`, `TaskPanel.tsx`, `GiveTask.tsx` (giving, handing over, changing the words), `words/tasks.ts`, `press.ts`; behind the switch `team`. In `App.tsx`: the entry in the menu with the number of mine, its page, and the question of the minute.
+
+- **The address:** `/tasks?view=team|done&q=&who=&open=`; `to.tasks()` makes it, and `to.about()` the way to what a task is about. A delivery opens the panel of its material.
+- **The question of the minute** asks with `?team=1` only where the team is switched on. Without it the server looks up nothing of the team, so until the release it costs less than before. The page also asks once when it opens, so that the number is in the menu at once.
+- **Somebody changed something:** `touched` is later than all that this page knows or did itself. It says so, then reads again. The words that are being written stay, also when another task is opened meanwhile.
+- **Somebody was quicker:** the form closes, the panel says who did what, and shows the task as it is now.
+- **Chosen:** three things to fill in; more words wait behind a fold. Completing asks once more, since nobody can open a task again; the drawing does not have that. A press after a lost connection sends the same key, so it gives no second task and writes no second line.
+- **Differs from the drawing:** the list does not say “Now: Ready Now” under what a task is about. The list asks nothing of the plan (T121), so that it opens at once; the panel says it.
+- The server gives a hundred at a time; the foot says how many there are and has “Show more”. Nothing is sorted from the heads.
+- The page is there before the first plan too.
+
+Run: `tasks.test.tsx` (15), `tasks.spec.ts` (9) in Chromium at 1440, 1280 and 390, light and dark, in the width of the letters of Windows and in wider ones, WCAG 2.2 AA, by keyboard.
 
 ## Review

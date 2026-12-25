@@ -106,6 +106,8 @@ ADDRESSES = {
     ("POST", "/api/tasks/9999/hand"): (SIGNED_IN, "tasks"),
     ("POST", "/api/tasks/9999/done"): (SIGNED_IN, "tasks"),
     ("POST", "/api/tasks/9999/change"): (SIGNED_IN, "tasks"),
+    ("GET", "/api/notices"): (SIGNED_IN, "read"),
+    ("POST", "/api/notices/read"): (SIGNED_IN, "read"),
     ("GET", "/api/activity"): (PUBLISHES, "activity"),
     ("POST", "/api/activity.xlsx"): (PUBLISHES, "activity"),
     ("GET", "/api/faults"): (PUBLISHES, "activity"),

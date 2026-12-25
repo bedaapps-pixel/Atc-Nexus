@@ -2,6 +2,7 @@
 import type { Account, AccountForm, Profile, ProfileForm } from "../api/accounts";
 import type { Activity } from "../api/activity";
 import type { Faults } from "../api/faults";
+import type { Notices } from "../api/notices";
 import type { AboutKey, Named, TaskDetail, TaskForm, TaskLine, TaskRow, TaskView } from "../api/tasks";
 import { teamAnswers as real } from "./team";
 
@@ -19,6 +20,7 @@ export class Team {
   private readonly rows: Activity["rows"];
   private faults: Faults = structuredClone(real.faults);
   private tasks: TaskDetail[] = withoutPhotos(real.tasks.one);
+  private notices: Notices["rows"];
 
   /** `me`: by the number of the account. `all`: may do with every task what whoever has it may. */
   constructor(private readonly is: { none: boolean; another: boolean; me: number; all: boolean }) {
@@ -27,6 +29,7 @@ export class Team {
       const r = some[i % some.length]!;
       return { ...r, id: LINES - i, at: new Date(Date.parse(r.at) - 86_400_000 * Math.floor(i / some.length)).toISOString() };
     });
+    this.notices = withoutPhotos(is.none ? [] : is.all ? real.notices.mine.rows : real.notices.reads.rows);
     if (is.none) [this.faults, this.tasks] = [{ rows: [], new: 0 }, []];
   }
 
@@ -42,6 +45,8 @@ export class Team {
     if (path === "/api/me/profile") return sent ? this.saysOfMe(body as unknown as ProfileForm & { version: number }) : [200, this.mine()];
     if (path === "/api/me/photo") return [200, { photo: null }];
     if (path === "/api/accounts") return sent ? this.make(body as unknown as AccountForm & { name: string }) : [200, { ...real.accounts, accounts: this.counted() }];
+    if (path === "/api/notices") return [200, { rows: this.notices, next: null, ...this.unread() }];
+    if (path === "/api/notices/read") return this.mark(body);
     if (path.startsWith("/api/tasks")) return this.ofTasks(path, ask, body, sent);
     const one = /^\/api\/accounts\/(\d+)(?:\/(password|close|open))?$/.exec(path);
     return one && this.change(Number(one[1]), one[2], body);
@@ -66,7 +71,15 @@ export class Team {
   // ------------------------------------------------------------------ tasks
 
   /** For the question of the minute. */
-  glance = () => ({ mine: this.views().mine.length, touched: this.tasks.map((t) => t.touched).sort().at(-1) ?? null });
+  glance = () => ({ mine: this.views().mine.length, touched: this.tasks.map((t) => t.touched).sort().at(-1) ?? null, ...this.unread() });
+  private unread() {
+    const fresh = this.notices.filter((n) => !n.read);
+    return { unread: fresh.length, newest: fresh[0]?.id ?? null };
+  }
+  private mark({ until, one }: { until?: number; one?: number }): Said {
+    this.notices = this.notices.map((n) => (n.id === one || n.id <= (until ?? 0) ? { ...n, read: true } : n));
+    return [200, this.unread()];
+  }
   private views = (): Record<TaskView, TaskDetail[]> => {
     const open = this.tasks.filter((t) => !t.done).sort((a, b) => b.pending - a.pending || a.id - b.id);
     return { mine: open.filter((t) => t.person.id === this.is.me), team: open, done: this.tasks.filter((t) => t.done).reverse() };

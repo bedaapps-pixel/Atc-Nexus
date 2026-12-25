@@ -2,6 +2,7 @@
 import type { Condition } from "./materials";
 import type { State } from "./orders";
 import { get, query, read, send, type ApiError } from "./call";
+import type { Unread } from "./notices";
 
 export type TaskView = "mine" | "team" | "done";
 export interface Named {
@@ -85,6 +86,13 @@ export interface Tasks {
   rows: TaskRow[];
   /** Sent back as `before` for those that follow. */
   next: string | null;
+}
+/** What the question of every minute says to one person. */
+export interface Glance extends Unread {
+  /** Their open tasks. */
+  mine: number;
+  /** When anything about any task was last written. */
+  touched: string | null;
 }
 export interface TaskForm {
   title: string;
