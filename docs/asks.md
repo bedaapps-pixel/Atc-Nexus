@@ -62,4 +62,4 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A070 | A tour of five steps at the first sign-in, that can be skipped and opened again; pictures agreed by the owner on 25 December | 2026-12-25 | P070 |
 | A071 | What a person sets for themselves (widths, columns, size of a table, narrow menu) follows them to every computer | 2026-12-25 | P071 |
 | A072 | Tick several rows at once: their total for each unit, their Excel file, one task for all | 2026-12-25 | open: the next release after the tour |
-| A073 | Size of the text and room between the rows, each person for themselves | 2026-12-25 | open: built, pictures shown |
+| A073 | Size of the text and room between the rows, each person for themselves | 2026-12-25 | P072; pictures agreed by the owner on 25 December |

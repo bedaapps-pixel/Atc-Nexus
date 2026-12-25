@@ -1,4 +1,4 @@
-import { BookOpen, CircleUserRound, Compass, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
+import { BookOpen, CircleUserRound, Compass, KeyRound, LogOut, ALargeSmall, Moon, Search, Sun, SunMoon } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
@@ -11,14 +11,14 @@ import { may, me, signIn, signOut, type User } from "./api/session";
 import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
-import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
+import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Wider, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
 import type { TourProps } from "./Tour";
-import { NAMES, storeOf, type OwnStore } from "./own";
+import { NAMES, sizeOf, storeOf, USUAL, wider, type OwnStore, type Size } from "./own";
 import { Curtain, Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
 import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
@@ -28,12 +28,14 @@ import { TeamHere } from "./pages/TasksAbout";
 import { NoPlan, type PageProps } from "./parts";
 import { NexusRing } from "./ring";
 import { monthsIn } from "./range";
+import { SizeDialog } from "./SizeDialog";
 import { search as searchFor } from "./search";
 import { isOn } from "./switches";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE, SHORT } from "./words/menu";
 import { ME } from "./words/team";
+import { SIZE } from "./words/size";
 import { TOUR } from "./words/tour";
 
 /** Seen once by most, so it comes when it is wanted. */
@@ -51,21 +53,31 @@ const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
   /** What the person set, once it is known who is there. The same one until somebody else signs in: it holds what is not sent yet. */
-  const [own, setOwn] = useState<{ of?: number; store: OwnStore; out?: boolean } | null>(null);
+  const [own, setOwn] = useState<{ of?: number; store: OwnStore; size: Size; out?: boolean } | null>(null);
   const onPerson = useCallback((user: Person) => setOwn((was) => {
     if (!user) return was && { ...was, out: true };
     const theirs = was?.of === user.id ? was : null;
     if (theirs && !theirs.out) return theirs;
+    if (!user.own) return null;
     // Whoever was signed out and comes back finds what was on its way then.
-    return user.own ? { of: user.id, store: storeOf(user.own, theirs?.store.unsent()) } : null;
+    const store = storeOf(user.own, theirs?.store.unsent());
+    return { of: user.id, store, size: sizeOf(store.read(NAMES.size)) };
   }), []);
   const store = own?.out ? undefined : own?.store;
   useEffect(() => store?.live(), [store]);
+  const size = (!own?.out && own?.size) || USUAL;
+  const onSize = (next: Size) => {
+    store?.write(NAMES.size, next);
+    setOwn((was) => was && { ...was, size: next });
+  };
+  useLayoutEffect(() => { document.documentElement.dataset.text = size.text; }, [size.text]);
   return (
-    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link} store={store}>
+    <HadiProvider fullPage locale="en-GB" density={size.room} theme={theme} look={look} link={Link} store={store}>
       <Fence>
         <ToastProvider>
-          <Door theme={theme} onTheme={setTheme} own={store} onPerson={onPerson} />
+          <Wider value={wider(size)}>
+            <Door theme={theme} onTheme={setTheme} own={store} size={size} onSize={onSize} onPerson={onPerson} />
+          </Wider>
         </ToastProvider>
       </Fence>
     </HadiProvider>
@@ -115,9 +127,11 @@ interface DoorProps {
   theme: Theme;
   onTheme: (t: Theme) => void;
   own?: OwnStore;
+  size: Size;
+  onSize: (next: Size) => void;
   onPerson: (user: Person) => void;
 }
-function Door({ theme, onTheme, own, onPerson }: DoorProps) {
+function Door({ theme, onTheme, own, size, onSize, onPerson }: DoorProps) {
   const [user, put] = useState<Person>(undefined);
   const setUser = (u: Person) => {
     put(u);
@@ -146,7 +160,7 @@ function Door({ theme, onTheme, own, onPerson }: DoorProps) {
       /></Entrance>
     );
   if (user.mustChange) return <Entrance><PasswordForm first brand={<Mark size={60} />} onDone={setUser} /></Entrance>;
-  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} own={own} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
+  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} own={own} size={size} onSize={onSize} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 
 interface PageEntry {
@@ -194,11 +208,13 @@ interface FrameProps {
   onTheme: (t: Theme) => void;
   /** Left out while the version before answers: then what is set stays in this browser, and there is no tour. */
   own?: OwnStore;
+  size: Size;
+  onSize: (next: Size) => void;
   onUser: (u: Person) => void;
   /** The server does not know this person any more. */
   onOut: () => void;
 }
-function Frame({ user, theme, onTheme, own, onUser, onOut }: FrameProps) {
+function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: FrameProps) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
@@ -209,6 +225,7 @@ function Frame({ user, theme, onTheme, own, onUser, onOut }: FrameProps) {
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
   const [password, setPassword] = useState(false);
+  const [sizing, setSizing] = useState(false);
   const [draft, setDraft] = useState<Draft>({ files: [] });
   /** Where the button of the action ring stands in the side menu. */
   const [foot, setFoot] = useState<HTMLElement | null>(null);
@@ -334,6 +351,7 @@ function Frame({ user, theme, onTheme, own, onUser, onOut }: FrameProps) {
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
+            ...(own ? [{ label: SIZE.title, icon: <ALargeSmall />, onSelect: () => setSizing(true) }] : []),
             "line",
             { label: ACCOUNT.search, icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
             ...(isOpen(to.me()) ? [{ label: ME.title, icon: <CircleUserRound />, onSelect: () => void go(to.me()) }] : []),
@@ -352,6 +370,7 @@ function Frame({ user, theme, onTheme, own, onUser, onOut }: FrameProps) {
         find={find}
       />
       {tour && <Suspense><Tour user={user} small={small} onDone={() => { setTouring(false); setToured(true); own?.write(NAMES.tour, THIS_TOUR); }} onMissing={() => { setTouring(false); setToured(true); toast(TOUR.missing); }} /></Suspense>}
+      {sizing && <SizeDialog size={size} onSize={onSize} onClose={() => setSizing(false)} />}
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (
         <Written value={plan.data.written}>

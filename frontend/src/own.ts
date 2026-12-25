@@ -1,8 +1,8 @@
 /**
  * What a person set for themselves hangs on the account and follows them to every computer (backend/team/own.py): the
- * widths and columns of each list, the size of a table, the narrow menu, and that they have seen the tour. The library
- * asks for it by name while a page is drawn (`store` of `HadiProvider`), so whatever is kept with `useStored` under the
- * provider is kept here, and nothing has to be done for it.
+ * widths and columns of each list, the size of a table, the narrow menu, the size of the letters, and that they have seen
+ * the tour. The library asks for it by name while a page is drawn (`store` of `HadiProvider`), so whatever is kept with
+ * `useStored` under the provider is kept here, and nothing has to be done for it.
  */
 import type { HadiStore } from "hadi-ui";
 import { ApiError, send } from "./api/call";
@@ -13,7 +13,23 @@ export type Own = Record<string, unknown>;
 export const NAMES = {
   /** Which tour was seen last. */
   tour: "tour",
+  size: "size",
 };
+
+/** How large the letters are, and how much room stands around them (size.css). */
+export interface Size {
+  text: "normal" | "large" | "larger";
+  room: "compact" | "comfortable";
+}
+export const USUAL: Size = { text: "normal", room: "compact" };
+const TEXTS = { normal: 13, large: 15, larger: 17 };
+/** As it was kept. What a later or an earlier version wrote there and this one does not know is as Nexus begins. */
+export function sizeOf(kept: unknown): Size {
+  const { text, room } = (kept ?? {}) as Partial<Size>;
+  return { text: text && Object.hasOwn(TEXTS, text) ? text : USUAL.text, room: room === "comfortable" ? room : USUAL.room };
+}
+/** By how much a column is wider than it was drawn, so that a figure that fits in it still does. The numbers are the letters of a table in size.css. */
+export const wider = ({ text }: Size) => TEXTS[text] / TEXTS.normal;
 
 /** A width that is pulled changes at every move, so what was set is sent when the hand rests. */
 const PAUSE = 800;

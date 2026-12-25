@@ -1,7 +1,7 @@
 /** What a person set for themselves, kept at the account (own.ts). What the server keeps of it: backend/tests/test_own.py. */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "./api/call";
-import { storeOf, type Own } from "./own";
+import { sizeOf, storeOf, USUAL, wider, type Own } from "./own";
 
 const sent: Own[] = [];
 const ends: (() => void)[] = [];
@@ -113,4 +113,10 @@ it("says nothing more after its person is gone, and gives what is left to the ne
   expect(next.read("a")).toBe(1);
   await vi.advanceTimersByTimeAsync(1000);
   expect(sent).toEqual([{ a: 1 }]);
+});
+
+it("takes only a size that is one, and widens the columns as much as the letters", () => {
+  expect(sizeOf({ text: "larger", room: "comfortable" })).toEqual({ text: "larger", room: "comfortable" });
+  for (const wrong of [undefined, null, "large", 3, { text: "huge", room: 1 }]) expect(sizeOf(wrong)).toEqual(USUAL);
+  expect((["normal", "large", "larger"] as const).map((text) => Math.round(13 * wider({ ...USUAL, text })))).toEqual([13, 15, 17]);
 });

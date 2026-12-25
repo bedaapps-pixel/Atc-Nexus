@@ -25,6 +25,7 @@ import { TITLE as RULES } from "../words/rules";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { ROLE } from "../words";
+import { SIZE } from "../words/size";
 import { TOUR } from "../words/tour";
 
 let rights: Right[] | undefined;
@@ -82,7 +83,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "the narrow menu", go: () => open("/overview"), press: [SHORT.orders] },
   { it: "the menu", go: async () => { open("/overview"); await press("Make the menu wide"); }, press: Object.values(PAGE) },
   { it: "Overview", go: () => open("/overview"), stands: [STATE.ready.label, WAYS.answers, WAYS.weeks, WHAT_IF.label, CRITICAL.label, OVERDUE.label] },
-  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu] },
+  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu, SIZE.title] },
   { it: "the tour", go: async () => { open("/overview"); await press(/^Account of/); await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu })); }, stands: [TOUR.skip] },
   {
     it: "the panel of an order that waits",

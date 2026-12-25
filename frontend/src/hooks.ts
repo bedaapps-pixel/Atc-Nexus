@@ -1,5 +1,5 @@
-import { emptyState, useStored, type TableState } from "hadi-ui";
-import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { emptyState, useStored, type Column, type TableState } from "hadi-ui";
+import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
@@ -10,6 +10,15 @@ import { tableOf } from "./kept";
 export const Written = createContext(0);
 /** Whether whoever is signed in may take the Excel files (R053). Without it no page has the button. */
 export const TakesFiles = createContext(true);
+/** By how much the letters are larger than at first, and the columns wider (own.ts). */
+export const Wider = createContext(1);
+/** The columns of a table for the letters of this person. A list of one column has the whole width as it is. */
+export function useWider<T>(columns: Column<T>[]): Column<T>[] {
+  const by = use(Wider);
+  return useMemo(() => (by === 1 || columns.length === 1 ? columns : columns.map((c) => (c.width ? { ...c, width: Math.ceil(c.width * by) } : c))), [columns, by]);
+}
+/** A width that somebody pulled is kept for the letters of the beginning, so that it is right in any size and in a view of somebody else's. */
+export const larger = (state: TableState, by: number): TableState => (by === 1 ? state : { ...state, widths: Object.fromEntries(Object.entries(state.widths).map(([id, w]) => [id, w * by])) });
 
 export interface Loaded<T> {
   data: T | null;
