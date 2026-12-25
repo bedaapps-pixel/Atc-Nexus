@@ -109,6 +109,13 @@ const wound = (inner: number, outer: number, high: number, turns: number): [numb
   return [[inner, 0], ...edge, [inner, high], [inner, 0]];
 };
 
+/** Names under which the processor draws in place of a graphics card. A browser does not always count that as slow, and each picture then holds up the page for most of a second. */
+const BY_HAND = /swiftshader|llvmpipe|softpipe|software|basic render|\bwarp\b/i;
+const drawsByHand = (gl: WebGL2RenderingContext) => {
+  const names = gl.getExtension("WEBGL_debug_renderer_info");
+  return BY_HAND.test(String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+};
+
 /**
  * Begins to draw on the canvas and gives back how to stop. `null` where the browser can't, or only without its graphics card.
  * `covered` is how much of the canvas lies under the way in, from the far side: the line stands in the middle of the rest.
@@ -116,6 +123,7 @@ const wound = (inner: number, outer: number, high: number, turns: number): [numb
 export function works(canvas: HTMLCanvasElement, paint: () => Paint, covered: () => number): (() => void) | null {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
+  if (drawsByHand(gl)) { gl.getExtension("WEBGL_lose_context")?.loseContext(); return null; }
   const program = (vertex: string, fragment: string) => {
     const p = gl.createProgram();
     for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) { const s = gl.createShader(kind)!; gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(p, s); }
@@ -237,7 +245,7 @@ export function works(canvas: HTMLCanvasElement, paint: () => Paint, covered: ()
   const follow = (e: PointerEvent) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; };
   addEventListener("pointermove", follow, { passive: true });
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), HELD = 9.2;
-  let [frame, last, at, slow, fine, count, many, tired, held, seen, p] = [0, 0, 0.6, 16, 1, 0, 0, false, false, "", paint()];
+  let [frame, last, at, slow, fine, count, many, heavy, tired, held, seen, p] = [0, 0, 0.6, 16, 1, 0, 0, 0, false, false, "", paint()];
   // A page that nobody saw was stopped by the browser: that says nothing of how fast this computer is
   const back = () => { last = 0; };
   document.addEventListener("visibilitychange", back);
@@ -271,7 +279,10 @@ export function works(canvas: HTMLCanvasElement, paint: () => Paint, covered: ()
     // A computer that can't keep up gets fewer points, and at last a picture that stands still.
     // Thirty in a second are enough: so many a phone draws that saves its battery.
     if (!still) slow = slow * 0.9 + Math.min(took, 1000) * 0.1;
-    if (!still && count > 12 && slow > 45) { fine *= 0.7; if (fine < 0.4) { tired = true; fine = 0.5; if (slow > 150) { held = true; at = HELD; } } slow = 16; count = 0; }
+    // Where three pictures one after the other take a quarter of a second each, nobody can type any more: it stands still at once.
+    heavy = !still && took > 250 ? heavy + 1 : 0;
+    if (heavy > 2) { held = true; at = HELD; }
+    if (!still && !held && count > 12 && slow > 45) { fine *= 0.7; if (fine < 0.4) { tired = true; fine = 0.5; if (slow > 150) { held = true; at = HELD; } } slow = 16; count = 0; }
     if (tired && at % ROUND > HELD && at % ROUND < HELD + 1) held = true;
     if (held) fine = 1;
     const how = still ? `${canvas.clientWidth} ${canvas.clientHeight} ${p.floor}` : "";

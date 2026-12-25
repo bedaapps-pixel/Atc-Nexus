@@ -55,6 +55,7 @@ test("a task from hand to hand", async ({ page }) => {
   await page.keyboard.type("Omar");
   await expect(page.getByRole("option", { name: "Omar Planner, Planner" })).toHaveAttribute("data-at");
   await page.keyboard.press("Enter");
+  await expect(form.getByRole("combobox", { name: "Who does it" })).toBeFocused(); // the list gives the place back a moment after it closes
   await form.getByRole("button", { name: "Give the task" }).press("Enter");
   await expect(form).toHaveCount(0);
   // Opened, written on, handed over.
@@ -63,10 +64,12 @@ test("a task from hand to hand", async ({ page }) => {
   const panel = page.getByRole("complementary", { name: "Ask for the drawing" });
   await panel.getByRole("textbox", { name: "Write something" }).fill("The one of May.");
   await panel.getByRole("button", { name: "Add" }).press("Enter");
+  await expect(panel.getByRole("textbox", { name: "Write something" })).toHaveValue(""); // it is written: until then the words stand in the box
   await expect(panel.getByText("The one of May.", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Hand over" }).press("Enter");
   const hand = page.getByRole("dialog", { name: "Hand the task over" });
   await choose(hand.getByRole("combobox", { name: "To whom" }), "Rana Reader");
+  await expect(hand.getByRole("combobox", { name: "To whom" })).toBeFocused();
   await hand.getByRole("button", { name: "Hand over" }).press("Enter");
   await expect(panel.getByText("From Omar Planner to Rana Reader")).toBeVisible();
   // Completed after a second word, and found again there with its history.

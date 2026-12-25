@@ -17,7 +17,7 @@ import pytest
 
 ROOT = Path(__file__).parents[2]
 CI = (ROOT / ".github/workflows/ci.yml").read_text("utf-8")
-PARTS = ["every-page-1", "every-page-2", "every-page-3"]
+PARTS = ["every-page-1", "every-page-2", "every-page-3", "every-page-4"]
 CHECKS = ["calculation-and-server", "pages", "whole", *PARTS, "release", "gap"]
 JOBS = ["calculation-and-server", "pages", "whole", "every-page", "release", "gap"]
 HEAVY = CHECKS[2:]
@@ -540,7 +540,7 @@ def test_the_heavy_checks_have_their_name_only_when_they_are_asked():
         assert f"    name: \"${{{{ format('{{0}}{name}', needs.which.outputs.waits) }}}}\"\n" in job(name)
     said = job("every-page")
     assert "    name: \"${{ format('{0}every-page-{1}', needs.which.outputs.waits, matrix.part) }}\"\n" in said
-    assert "matrix: { part: [1, 2, 3] }" in said and "npx playwright test --shard ${{ matrix.part }}/3\n" in said
+    assert "matrix: { part: [1, 2, 3, 4] }" in said and "npx playwright test --shard ${{ matrix.part }}/4\n" in said
     for name in ("calculation-and-server", "pages"):
         assert "\n    name:" not in f"\n{job(name)}"
 
@@ -578,7 +578,7 @@ def test_every_check_plays_what_it_is_there_for():
             f"{pages}{samples} timeout 6m npx playwright test --project nexus #",
             *(f"      - run: ./scripts/try-{s}.sh\n" for s in ("worker", "backup", "limits")),
         ],
-        "every-page": [f"{pages}{samples} timeout 10m npx playwright test --shard ${{{{ matrix.part }}}}/3\n"],
+        "every-page": [f"{pages}{samples} timeout 10m npx playwright test --shard ${{{{ matrix.part }}}}/4\n"],
         "release": [
             "      - run: ./scripts/together.sh ./scripts/try-release.sh "
             "'pip install -r backend/requirements-dev.txt; ./scripts/try-back.sh'\n"

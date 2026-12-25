@@ -8,11 +8,13 @@ const test = made.extend({
 });
 
 /** The pages open signed in. The picture is refused where no graphics card draws it, so these tests ask for it all the same. */
-async function door(page: Page, draws = true) {
-  await page.addInitScript((draws) => {
+async function door(page: Page, draws: "asked" | "none" | "as it is" = "asked") {
+  if (draws !== "as it is") await page.addInitScript((draws) => {
+    const names = WebGL2RenderingContext.prototype.getExtension;
+    WebGL2RenderingContext.prototype.getExtension = function (this: WebGL2RenderingContext, name: string) { return name === "WEBGL_debug_renderer_info" ? null : names.call(this, name); } as typeof names;
     const real = HTMLCanvasElement.prototype.getContext as (kind: string, of?: object) => unknown;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, of?: object) {
-      return kind === "webgl2" && !draws ? null : real.call(this, kind, { ...of, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: true });
+      return kind === "webgl2" && draws === "none" ? null : real.call(this, kind, { ...of, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: true });
     } as typeof HTMLCanvasElement.prototype.getContext;
   }, draws);
   await page.goto("/overview");
@@ -56,16 +58,36 @@ for (const [name, screen] of [["on a desk", {}], ["on a phone", PHONE]] as const
 
 test.describe("where movement is welcome", () => {
   test.use({ viewport: { width: 480, height: 400 } });
+  /** Each picture says that it took so many milliseconds, whatever this machine needs for it. */
+  const each = (page: Page, took: number) => page.addInitScript((took) => {
+    const real = window.requestAnimationFrame.bind(window);
+    let clock = 0;
+    window.requestAnimationFrame = (then) => real(() => then((clock += took)));
+  }, took);
   test("the line runs", async ({ page }) => {
+    await each(page, 20);
     await door(page);
     await expect(picture(page)).toHaveAttribute("data-picture", "drawn");
     const before = await now(page);
     await expect.poll(() => now(page)).not.toBe(before);
   });
+  test("it stands still at once on a computer that is far too slow for it", async ({ page }) => {
+    await each(page, 300);
+    await page.addInitScript(() => {
+      const real = WebGL2RenderingContext.prototype.useProgram, of = window as unknown as { drawn: number };
+      of.drawn = 0; // two programs for each picture: its shadows, and itself
+      WebGL2RenderingContext.prototype.useProgram = function (this: WebGL2RenderingContext, p) { of.drawn += 0.5; real.call(this, p); };
+    });
+    await door(page);
+    await expect(picture(page)).toHaveAttribute("data-picture", "drawn");
+    await expect.poll(async () => { const one = await now(page); await page.waitForTimeout(500); return one === (await now(page)); }).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBeLessThan(8);
+    expect(await colours(page)).toBeGreaterThan(12);
+  });
 });
 
-test("without a picture the mark stands there, and signing in works", async ({ page }) => {
-  await door(page, false);
+for (const [name, draws] of [["without a picture", "none"], ["where the processor would have to draw it", "as it is"]] as const) test(`${name} the mark stands there, and signing in works`, async ({ page }) => {
+  await door(page, draws);
   await expect(page.locator(".nx-entrance-mark .nx-mark")).toBeVisible();
   await inside(page);
   await page.getByLabel("User name").fill("ann");
