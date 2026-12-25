@@ -24,7 +24,7 @@ export const STRIP = {
   /** From the first plan to the one in use. */
   trend: { better: (from: string, to: string, n: number) => `Better: from ${from} to ${to} over ${n} plans`, worse: (from: string, to: string, n: number) => `Worse: from ${from} to ${to} over ${n} plans`, same: (from: string, n: number) => `No better and no worse: ${from} over ${n} plans` },
   orders: (n: string, of: string) => `${n} of ${of} orders with an uncovered shortage`,
-  unknown: (n: string, one: boolean) => `Of ${n} ${one ? "material" : "materials"} it is not known`,
+  unknown: (n: string, one: boolean) => `${n} more ${one ? "is" : "are"} not known`,
   slide: "Plan",
   play: "Play",
   pause: "Pause",

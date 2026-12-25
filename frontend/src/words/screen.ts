@@ -39,6 +39,7 @@ export const SAYS = {
   lack: (n: string, all: boolean, one: boolean) => (all ? (one ? "without all its material" : "none has all its material") : `${n} without all their material`),
   fine: "all have their material",
   nothing: "no order starts",
+  earlier: "Before",
   week: ["This week", "Next week", "The week after"],
   orders: "Orders it holds",
   needed: "Needed by",

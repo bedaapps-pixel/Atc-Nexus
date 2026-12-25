@@ -112,7 +112,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
   const days = daysBetween(active.cutoff, plan.today);
   const drawn: Record<PageId, ReactNode> = {
     stand: main.data && <Stand of={main.data} board={orders.data} group={group} />,
-    weeks: orders.data && <Weeks board={orders.data} group={group} />,
+    weeks: orders.data && <Weeks board={orders.data} group={group} today={plan.today} />,
     critical: main.data && <Critical of={main.data} />,
     suppliers: main.data && <Late of={main.data} />,
     groups: main.data && <Groups of={main.data} />,
@@ -130,6 +130,14 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
             <span data-tone={days > plan.staleAfter ? "warning" : undefined}>{SCREEN.files(format.date(active.cutoff))}{days > plan.staleAfter && `, ${SCREEN.old(format.count(days, DAYS))}`}</span>
             <Clock />
           </p>
+          <div className="nx-wall-bar" role="toolbar" aria-label={SCREEN.title}>
+            <IconButton label={SCREEN.previous} icon={<ChevronLeft />} onClick={() => step(-1)} />
+            <Button icon={stands ? <Play /> : <Pause />} onClick={() => setStands(!stands)}>{stands ? SCREEN.go : SCREEN.pause}</Button>
+            <IconButton label={SCREEN.next} icon={<ChevronRight />} onClick={() => step(1)} />
+            <Button icon={<SlidersHorizontal />} aria-expanded={setsUp} onClick={() => setSetsUp(!setsUp)}>{SCREEN.setUp}</Button>
+            <Whole />
+            <Button icon={<X />} title={SCREEN.leaves} onClick={() => leave()}>{SCREEN.leave}</Button>
+          </div>
         </header>
         <main key={`${page} ${turn.n}`} data-old={reads.old || undefined}>{drawn[page] || (reads.error && !reads.busy ? <p className="nx-wall-none">{SAYS.failed}</p> : <Loading rows={8} />)}</main>
         <footer>
@@ -144,14 +152,6 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
             ))}
           </ol>
         </footer>
-        <div className="nx-wall-bar" role="toolbar" aria-label={SCREEN.title}>
-          <IconButton label={SCREEN.previous} icon={<ChevronLeft />} onClick={() => step(-1)} />
-          <Button icon={stands ? <Play /> : <Pause />} onClick={() => setStands(!stands)}>{stands ? SCREEN.go : SCREEN.pause}</Button>
-          <IconButton label={SCREEN.next} icon={<ChevronRight />} onClick={() => step(1)} />
-          <Button icon={<SlidersHorizontal />} aria-expanded={setsUp} onClick={() => setSetsUp(!setsUp)}>{SCREEN.setUp}</Button>
-          <Whole />
-          <Button icon={<X />} title={SCREEN.leaves} onClick={() => leave()}>{SCREEN.leave}</Button>
-        </div>
         {setsUp && <SetUp now={now} without={alone ? ["plans"] : []} onChoose={onChoose} onClose={() => setSetsUp(false)} />}
       </div>
     </div>
@@ -318,16 +318,17 @@ function Trend({ plans }: { plans: { day: string; n: number }[] }) {
   );
 }
 
-function Weeks({ board, group }: { board: Board; group: string }) {
+function Weeks({ board, group, today }: { board: Board; group: string; today: string }) {
   const { format } = useHadi();
   const rows = useMemo(() => chosen(board, group), [board, group]);
   const { due, able, starts } = useMemo(() => lanesOf(board, rows), [board, rows]);
   const box = useRef<HTMLDivElement>(null);
   const { w, h } = useRoom(box, { w: 1200, h: 700 });
-  const { weeks, cutoff } = board;
+  const { weeks } = board;
   const last = weeks.length - 1;
   if (!rows.length) return <None>{SAYS.noOrders}</None>;
-  const now = Math.max(0, weeks.findIndex((x) => x.first !== null && cutoff <= x.last));
+  // The week that it is in the room, also when the files are some days old.
+  const now = weeks.findIndex((x) => x.first !== null && today <= x.last);
   const [LEFT, RIGHT, TOP, FOOT] = [84, 120, 20, 44];
   const [upper, lower] = [(h - TOP - FOOT) * 0.6, (h - TOP - FOOT) * 0.28];
   const base = h - FOOT;
@@ -339,6 +340,15 @@ function Weeks({ board, group }: { board: Board; group: string }) {
   const line = (v: number[]) => v.map((n, i) => `${i ? "L" : "M"}${mid(i).toFixed(1)} ${y(n).toFixed(1)}`).join("");
   const between = `${line(due)}${able.map((n, i) => `L${mid(i).toFixed(1)} ${y(n).toFixed(1)}`).toReversed().join("")}Z`;
   const apart = Math.max(0, 34 - (y(able[last]!) - y(due[last]!))) / 2;
+  // A name that would run into the one before it is left out.
+  let free = 0;
+  const under = weeks.flatMap((x, i) => {
+    const starts = !x.first ? !i : i === 1 || x.first.slice(0, 7) !== weeks[i - 1]?.first?.slice(0, 7);
+    if (!starts || mid(i) < free) return [];
+    const says = x.first ? format.monthShort(x.first) : SAYS.earlier;
+    free = mid(i) + says.length * 13 + 14;
+    return [{ i, says }];
+  });
   const there = PARTS.filter((p) => rows.some((i) => board.orders.week[i]! >= 0 && partOf(board, i) === p));
   return (
     <div className="nx-wall-weeks">
@@ -360,7 +370,7 @@ function Weeks({ board, group }: { board: Board; group: string }) {
               });
             })}
             <line x1={LEFT} x2={w - RIGHT} y1={base} y2={base} className="nx-axis" />
-            {weeks.map((x, i) => x.first && (i === 1 || x.first.slice(0, 7) !== weeks[i - 1]?.first?.slice(0, 7)) && <text key={x.first} x={mid(i) - slot / 2} y={h - 8}>{format.monthShort(x.first)}</text>)}
+            {under.map(({ i, says }) => <text key={i} x={mid(i) - slot * 0.34} y={h - 8}>{says}</text>)}
           </svg>
         </div>
         <ul className="nx-key"><li className="nx-wall-line" data-of="due"><i aria-hidden />{SAYS.due}</li><li className="nx-wall-line" data-of="able"><i aria-hidden />{SAYS.able}</li>{there.map((p) => <li key={p} data-part={p}><i aria-hidden />{PART[p].short}</li>)}</ul>
@@ -369,12 +379,12 @@ function Weeks({ board, group }: { board: Board; group: string }) {
         {SAYS.week.map((name, k) => {
           const i = now + k;
           const mine = starts[i];
-          if (!mine) return null;
+          if (now < 0 || !mine) return null;
           const lack = count(mine, (o) => lacks(board, o));
           return (
             <li key={name}>
               <h2>{name}</h2>
-              <p className="hd-note">{named({ first: weeks[i]!.first!, last: weeks[i]!.last }, "week", format)}</p>
+              <p><small>{named({ first: weeks[i]!.first!, last: weeks[i]!.last }, "week", format)}</small></p>
               <p><strong>{format.number(mine.length)}</strong> {mine.length === 1 ? "order starts" : "orders start"}</p>
               <p data-tone={mine.length ? (lack ? "danger" : "success") : undefined}>{!mine.length ? SAYS.nothing : !lack ? SAYS.fine : SAYS.lack(format.number(lack), lack === mine.length, mine.length === 1)}</p>
             </li>
@@ -415,7 +425,7 @@ function Critical({ of }: { of: Overview }) {
             <th scope="row"><b>{m.code}</b><small>{m.name}</small></th>
             <td>{first && <Badge tone={TO_DO[first].tone}>{TO_DO[first].label}</Badge>}</td>
             <td><Meter n={m.orders} of={here[0]!.orders} part="short" /></td>
-            <td data-kind="number">{format.date(m.first)}</td>
+            <td data-kind="number" data-head={SAYS.needed}>{format.date(m.first)}</td>
           </tr>
         );
       })}
@@ -433,9 +443,9 @@ function Late({ of }: { of: Overview }) {
       {here.map((s) => (
         <tr key={s.key}>
           <th scope="row"><b>{nameOf(s)}</b><small>{whence(s.origin, s.country)}</small></th>
-          <td><Meter n={s.lines} of={most} part="late" /></td>
-          <td data-kind="number">{format.count(s.oldest, DAYS)}</td>
-          <td data-kind="number"><b>{format.number(s.ordersForLate)}</b></td>
+          <td data-head={SAYS.lines}><Meter n={s.lines} of={most} part="late" /></td>
+          <td data-kind="number" data-head={SAYS.oldest}>{format.count(s.oldest, DAYS)}</td>
+          <td data-kind="number" data-head={SAYS.wait}><b>{format.number(s.ordersForLate)}</b></td>
         </tr>
       ))}
     </Table>

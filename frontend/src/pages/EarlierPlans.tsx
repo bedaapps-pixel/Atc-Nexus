@@ -128,13 +128,21 @@ interface StripProps {
   small: boolean;
 }
 /** What the chosen plan says, and the plans beside each other with the slider under them. */
-function Strip({ data: { plans }, steps, at, onAt, small }: StripProps) {
+function Strip({ data: { plans }, steps, at: there, onAt, small }: StripProps) {
   const { format } = useHadi();
+  // The address, and the list with it, follow a moment later. The slider and its figures do not wait for them, so that quick steps all count.
+  const [held, setHeld] = useState<number | null>(null);
+  if (held === there) setHeld(null);
+  const at = held ?? there;
+  const move = (i: number) => {
+    setHeld(i);
+    onAt(i);
+  };
   const id = useId();
   const [plays, setPlays] = useState(false);
   const last = plans.length - 1;
   const next = useEffectEvent(() => {
-    if (at < last) onAt(at + 1);
+    if (at < last) move(at + 1);
     if (at + 1 >= last) setPlays(false);
   });
   useEffect(() => {
@@ -144,10 +152,10 @@ function Strip({ data: { plans }, steps, at, onAt, small }: StripProps) {
   }, [plays]);
   const go = (i: number) => {
     setPlays(false);
-    onAt(i);
+    move(i);
   };
   const play = () => {
-    if (!plays && at === last) onAt(0);
+    if (!plays && at === last) move(0);
     setPlays(!plays);
   };
   const now = plans[at]!;
@@ -161,7 +169,7 @@ function Strip({ data: { plans }, steps, at, onAt, small }: StripProps) {
         <p className="hd-note">{STRIP.of(format.date(now.cutoff))}{at === last && `, ${STRIP.inUse}`}</p>
         <h2 id={id} aria-live={plays ? "off" : "polite"}><strong>{n(now.short)}</strong> {STRIP.short(now.short === 1)}</h2>
         <p data-tone={more > 0 ? "danger" : more < 0 ? "success" : undefined}>{!before ? STRIP.oldest : more ? STRIP.than(n(Math.abs(more)), more > 0, format.date(before.cutoff)) : STRIP.same(format.date(before.cutoff))}</p>
-        <p className="hd-note">{STRIP.orders(n(now.orders), n(now.all))}{now.unknown > 0 && `. ${STRIP.unknown(n(now.unknown), now.unknown === 1)}`}</p>
+        <p className="hd-note">{STRIP.orders(n(now.orders), n(now.all))}{now.unknown > 0 && `. ${STRIP.unknown(n(now.unknown), now.unknown === 1)}.`}</p>
       </div>
       <div className="nx-strip-plans">
         <header>
@@ -233,7 +241,7 @@ function OverPlans({ of, data, months, at, onAt, onStop, onClose }: PanelProps) 
   const days = data.plans.map((p, i) => (data.plans.findIndex((x) => x.cutoff === p.cutoff) === i ? format.dateShort(p.cutoff) : `${format.dateShort(p.cutoff)} ${format.time(p.publishedAt)}`));
   return (
     <SidePanel title={of.code} sub={of.name} onClose={onClose} panelKey={keyOf(of)}>
-      <Plot title={PANEL.chart} labels={days} unit={of.uom} series={[{ name: HEADS.shortage, values: of.shortage, as: "bar", look: "less" }]} onOpen={onAt} />
+      <Plot title={PANEL.chart} labels={days} unit={of.uom} series={[{ name: HEADS.shortage, values: of.shortage, as: "bar", look: "less" }]} sees={at} onOpen={onAt} />
       {error && !busy ? (
         <Failed title="This material could not be read" onRetry={again}>{error.message}</Failed>
       ) : !found ? (

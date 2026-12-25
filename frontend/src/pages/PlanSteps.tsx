@@ -33,6 +33,9 @@ export function PlanSteps({ plans, steps, at, onAt, height, letters = 12 }: Prop
   // Days that have no room beside each other are left out, and that of the chosen plan never is.
   const every = Math.ceil((letters * 4.2) / step);
   const named = (i: number) => i === at || (Math.abs(i - at) >= every && (n - 1 - i) % every === 0);
+  // The first and the last day stay within the picture where a plan is narrower than its day.
+  const half = letters * 1.8;
+  const within = (i: number) => Math.min(Math.max(mid(i), half), width - half);
   return (
     <div className="nx-steps" style={{ "--step": `${step}px`, "--n": n } as React.CSSProperties}>
       <div ref={box}>
@@ -48,7 +51,7 @@ export function PlanSteps({ plans, steps, at, onAt, height, letters = 12 }: Prop
                 {s.solved > 0 && <rect className="nx-block" data-part="ready" x={x} width={wide} y={zero + 2} height={Math.max(2, s.solved * one)} rx={2} />}
                 <text className="nx-n" x={mid(i)} y={top - letters * 0.45} textAnchor="middle">{format.number(s.still + s.fresh)}</text>
                 {s.solved > 0 && <text className="nx-says" x={mid(i)} y={zero + s.solved * one + letters * 1.25} textAnchor="middle">{format.number(s.solved)}</text>}
-                {named(i) && <text className={i === at ? "nx-n" : "nx-says"} x={mid(i)} y={height - letters * 0.45} textAnchor="middle">{format.dateShort(plans[i]!.cutoff)}</text>}
+                {named(i) && <text className={i === at ? "nx-n" : "nx-says"} x={within(i)} y={height - letters * 0.45} textAnchor="middle">{format.dateShort(plans[i]!.cutoff)}</text>}
               </g>
             );
           })}

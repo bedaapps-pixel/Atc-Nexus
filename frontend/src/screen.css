@@ -175,6 +175,9 @@
 .nx-wall-stand .nx-wall-draw {
   margin-block-start: 24px;
 }
+.nx-wall .nx-trend svg {
+  inline-size: 100%;
+}
 .nx-wall .nx-trend path:not([data-area]) {
   stroke-width: 6;
 }
@@ -207,6 +210,7 @@
 .nx-wall small {
   color: var(--hd-muted);
   font-size: 24px;
+  font-weight: 400;
 }
 /* Week by week. */
 .nx-wall-weeks {
@@ -387,9 +391,13 @@
 .nx-wall-over > section:first-child h2 {
   margin-block-start: 24px;
 }
+.nx-wall-over > section:first-child > ul {
+  display: grid;
+  gap: 6px;
+}
 .nx-wall-over .nx-wall-hero strong {
   flex: 1 1 100%;
-  font-size: 200px;
+  font-size: 170px;
 }
 .nx-wall-over li b {
   font-size: 30px;
@@ -448,39 +456,32 @@
     transform: scaleX(0);
   }
 }
-/* The buttons come when somebody moves the mouse, and go again. For the keyboard they are always there. */
-.nx-wall-bar {
-  position: absolute;
-  inset-block-end: 116px;
-  inset-inline: 0;
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  inline-size: fit-content;
-  margin-inline: auto;
-  padding: 16px;
-  border: 1px solid var(--hd-border);
-  border-radius: 20px;
-  background: var(--hd-surface);
-  box-shadow: 0 12px 48px rgb(0 0 0 / 0.35);
+/* The buttons come when somebody moves the mouse, in the place of the day and the clock, and go again: they lie over nothing. */
+.nx-wall-page > header {
+  min-block-size: 72px;
 }
-.nx-wall[data-rests] .nx-wall-bar:not(:focus-within) {
+.nx-wall-bar {
+  display: flex;
+  gap: 16px;
+  margin-inline-start: auto;
+}
+.nx-wall:not([data-rests]) .nx-wall-page > header > p,
+.nx-wall[data-rests]:has(.nx-wall-bar :focus-visible) .nx-wall-page > header > p {
+  display: none;
+}
+/* Out of sight, and still there for the keyboard. */
+.nx-wall[data-rests] .nx-wall-bar:not(:has(:focus-visible)) {
+  position: absolute;
   opacity: 0;
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .nx-wall-bar {
-    transition: opacity 240ms;
-  }
-}
 .nx-wall-set {
   position: absolute;
-  inset-block-end: 230px;
-  inset-inline: 0;
+  inset-block-start: 132px;
+  inset-inline-end: 64px;
   display: grid;
   gap: 14px;
   inline-size: 720px;
-  margin-inline: auto;
   padding: 28px 32px;
   border: 1px solid var(--hd-border);
   border-radius: 24px;
@@ -522,7 +523,7 @@
 .nx-wall[data-narrow] .nx-wall-page {
   gap: 24px;
   min-block-size: 100%;
-  padding: 24px 24px 150px;
+  padding: 24px;
 }
 .nx-wall[data-narrow] .nx-wall-page > header,
 .nx-wall[data-narrow] .nx-wall-page > footer > ol {
@@ -531,6 +532,13 @@
 .nx-wall[data-narrow] .nx-wall-page > header > p {
   gap: 18px;
   margin: 0;
+}
+.nx-wall[data-narrow] .nx-wall-bar {
+  flex-wrap: wrap;
+  margin: 0;
+}
+.nx-wall[data-narrow]:not([data-rests]) .nx-wall-page > header > p {
+  display: flex;
 }
 .nx-wall[data-narrow] h1 {
   font-size: 40px;
@@ -580,19 +588,21 @@
   padding: 0;
   border: 0;
 }
+.nx-wall[data-narrow] [data-head]::before {
+  content: attr(data-head) ": ";
+  color: var(--hd-muted);
+  font-size: 22px;
+  font-weight: 400;
+}
+.nx-wall[data-narrow] .nx-wall-next > li {
+  padding-block: 16px;
+}
 .nx-wall[data-narrow] .nx-wall-meter {
   min-inline-size: 0;
 }
-.nx-wall[data-narrow] .nx-wall-bar {
-  position: fixed;
-  inset-block-end: 12px;
-}
-.nx-wall[data-narrow] .nx-wall-bar .hd-btn > span:not(:only-child) {
-  display: none;
-}
 .nx-wall[data-narrow] .nx-wall-set {
   position: fixed;
-  inset-block-end: 130px;
+  inset: auto 0 24px;
   inline-size: auto;
   margin-inline: 16px;
 }

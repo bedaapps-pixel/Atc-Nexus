@@ -103,10 +103,15 @@
   background: var(--hd-action);
   box-shadow: 0 0 0 1px var(--hd-action);
 }
-.nx-steps input:focus-visible {
-  outline: 2px solid var(--hd-action);
-  outline-offset: 2px;
-  border-radius: 6px;
+.nx-steps input:focus {
+  outline: none;
+}
+/* The ring stands around the thumb: around the whole rail it would cut the days above it. */
+.nx-steps input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px var(--hd-action), 0 0 0 3px var(--hd-surface), 0 0 0 5px var(--hd-action);
+}
+.nx-steps input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 1px var(--hd-action), 0 0 0 3px var(--hd-surface), 0 0 0 5px var(--hd-action);
 }
 .nx-small-bars rect {
   fill: var(--hd-danger-fill);
@@ -124,6 +129,22 @@
 }
 .nx-over-plans tr[aria-current] > * {
   background: var(--hd-brand-tint);
+}
+/* The figures of a panel are one short list: it is shown whole. */
+.hd-panel .nx-over-plans {
+  min-block-size: max-content;
+  max-block-size: none;
+}
+/* Where the strip would leave no room for the list, both go with the page, and the list has a screen of its own. */
+@media (max-width: 900px), (max-height: 640px) {
+  .hd-fillpage:has(.nx-strip) {
+    block-size: auto;
+    min-block-size: calc(100dvh - var(--hd-taken) - var(--hd-banner-size, 0px));
+  }
+  .hd-fillpage:has(.nx-strip) > .hd-beside {
+    flex: none;
+    block-size: max(420px, calc(100dvh - var(--hd-taken) - var(--hd-banner-size, 0px) - 12px));
+  }
 }
 @media (max-width: 900px) {
   .nx-strip {

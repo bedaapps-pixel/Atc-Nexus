@@ -1,5 +1,5 @@
 import { Button, useHadi } from "hadi-ui";
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useRoom } from "./hooks";
 import { inList, quantity } from "./quantity";
@@ -32,6 +32,8 @@ interface Props {
   grow?: boolean;
   /** Stands over the whole width of a page of two columns. */
   whole?: boolean;
+  /** The place that stands in the frame when there is no room for all of them. The first one, unless said. */
+  sees?: number;
 }
 /** As wide as a finger, however many there are: then they move in their own frame. */
 const FINGER = 44;
@@ -55,7 +57,7 @@ export function ticksOf(low: number, high: number, least = 0): number[] {
  * writes figures in another way than our tables, and presses many periods into the width of a panel. It draws what it is
  * given and works out nothing; the same figures stand as a table, in the words of every other page.
  */
-export function Plot({ title, labels, series, unit, onOpen, note, height: least = 190, grow, whole }: Props) {
+export function Plot({ title, labels, series, unit, onOpen, note, height: least = 190, grow, whole, sees = 0 }: Props) {
   const { t } = useHadi();
   const id = useId();
   const [table, setTable] = useState(false);
@@ -91,6 +93,10 @@ export function Plot({ title, labels, series, unit, onOpen, note, height: least 
   const edge = paper ? Math.max(...ticks.map((v) => inList(v).length)) * 7 + 8 : 0;
   const step = width / Math.max(1, labels.length);
   const mid = (i: number) => step * (i + 0.5);
+  useLayoutEffect(() => {
+    // In the middle of the frame, or as near to it as the ends allow.
+    if (frame.current && sees) frame.current.scrollLeft = step * (sees + 0.5) - frame.current.clientWidth / 2;
+  }, [sees, step, table]);
   const bar = Math.min(stacks.length > 1 ? 20 : 40, (step * 0.64) / Math.max(1, stacks.length));
   // A label that has no room for its letters is left out, and stands in what is said of its place. The first and the last one stay inside.
   const every = Math.ceil((Math.max(...labels.map((l) => l.length)) * 7 + 8) / step);
