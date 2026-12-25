@@ -90,12 +90,13 @@ export async function download(url: string, body: object | null, otherwise: stri
 export const query = (of: Record<string, string | number | undefined>) =>
   new URLSearchParams(Object.entries(of).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]]))).toString();
 
-/** `mark`: what the server calls this very answer. */
+/** `mark`: what the server calls this very answer. `here`: it has arrived. */
 interface Read {
   of: number;
   at: number;
   answer: Promise<unknown>;
   mark?: string | null;
+  here?: boolean;
 }
 let kept = new Map<string, Read>();
 /** The same answer as `before` is not sent again: the server only says that it still holds. */
@@ -115,11 +116,14 @@ export function once<T>(url: string, revision: number, fresh = Infinity): Promis
   const answer = (now.answer = fetched(url, now, found)) as Promise<T>;
   kept = new Map([...kept].filter(([, k]) => k.of === revision));
   kept.set(url, now);
-  answer.catch(() => kept.get(url)?.answer === answer && kept.delete(url));
+  answer.then(() => (now.here = true), () => kept.get(url)?.answer === answer && kept.delete(url));
   return answer;
 }
-/** What was read of it in this window, however long ago, or is on its way. Nothing is fetched. */
-export const readBefore = <T>(url: string) => kept.get(url)?.answer as Promise<T> | undefined;
+/** What was read of it in this window, however long ago. Nothing is fetched, and what is still on its way is not waited for. */
+export const readBefore = <T>(url: string) => {
+  const found = kept.get(url);
+  return found?.here ? (found.answer as Promise<T>) : undefined;
+};
 /** Nothing of the plan stays in this window after a sign-out. With the start of an address: only those are asked for again. */
 export const forget = (start = "") => {
   for (const url of [...kept.keys()]) if (url.startsWith(start)) kept.delete(url);

@@ -25,12 +25,14 @@ interface Views {
 }
 
 /** What was read last of each page, so that a page that opens does not wait for it twice. */
-const known = new Map<string, KeptView[]>();
-export const viewsKnown = (page: string) => known.get(page);
+const known = new Map<string, { views: KeptView[]; at: number }>();
+export const viewsKnown = (page: string) => known.get(page)?.views;
+/** After two minutes another window may have changed them. */
+export const viewsOld = (page: string) => Date.now() - (known.get(page)?.at ?? 0) > 120_000;
 export const forgetViews = () => known.clear();
 /** Also what a refusal says: the views as they are now. */
 export const noteViews = (page: string, views: KeptView[]) => {
-  known.set(page, views);
+  known.set(page, { views, at: Date.now() });
   return views;
 };
 export const noteAll = (all: Record<string, KeptView[]>) => {

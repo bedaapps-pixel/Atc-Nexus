@@ -158,3 +158,14 @@ test("what is pressed leads to as many rows as it says, and Back returns to the 
     await follow(page, () => open.click(), async () => expect(await foot(page, "orders?")).toBe(wait));
   }
 });
+
+/** index.html asks for it before the program is there: were the two not the same question, it would be asked twice. */
+test("a page that opens asks once who is there, for the plans and for the kept views", async ({ page }) => {
+  await signIn(page);
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(new URL(r.url()).pathname));
+  await page.goto("/materials");
+  await expect(page.locator("main tbody tr").first()).toBeVisible({ timeout: 20_000 });
+  expect(asked.filter((path) => ["/api/start", "/api/me", "/api/data"].includes(path))).toEqual(["/api/start"]);
+  expect(asked.filter((path) => path === "/api/materials")).toHaveLength(1);
+});

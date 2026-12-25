@@ -3,17 +3,18 @@ been worked out, an answer that reads more than it names is not kept, and nothin
 
 import json
 import logging
-from datetime import date, timedelta
+from datetime import date
 
 import brotli
 import pytest
+from django.db.models import F
 from django.http import Http404
 from django.test import Client, RequestFactory
 from django.utils import timezone
 
 from nexus.urls import urlpatterns
 from planning import kept, once, store
-from planning.models import Batch, KeptView, Site, User
+from planning.models import Batch, KeptView, Order, Site, User
 from planning.web import Stop
 from tests.test_left_out import back, exclude, judge
 from tests.test_notes import ONE, copied, give
@@ -70,6 +71,10 @@ def test_d040_no_list_is_forgotten_here():
 
 
 def test_d040_whatever_happens_in_between_it_says_what_is_so_now(monkeypatch):
+    def day(today):
+        monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: today)
+
+    day(date(2026, 12, 2))
     c = person()
     publish(c, two())
     seen = [as_new(c)]
@@ -93,19 +98,35 @@ def test_d040_whatever_happens_in_between_it_says_what_is_so_now(monkeypatch):
     seen.append(as_new(c))
     judge()
     changed(materials)
-    exclude(c, ("RM-02", "KG"))
+    exclude(c, ("RM-02", "KG"), worker=False)
+    seen.append(as_new(c))  # asked before it is judged: nothing of it may be left afterwards
+    judge()
     changed(materials)
     back(c, ("RM-02", "KG"))
     changed(materials)
+    day(date(2027, 3, 20))  # past the day of what is to be bought
+    changed(buying)
+    day(date(2026, 12, 2))
+    seen.append(as_new(c))
     publish(c, more(9))
     changed(*(set(LISTS) - {LISTS[3]}))
     first = Batch.objects.filter(state="published").order_by("pk").first().pk
     assert post(c, f"/api/plans/{first}/use", revision=Site.objects.get().revision).status_code == 200
     as_new(c)
-    later = timezone.localdate() + timedelta(days=40)
-    monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: later)
-    as_new(c)
-    assert buying in seen[-1]
+
+
+def test_d040_an_older_plan_that_is_judged_again_is_so_on_the_line_of_the_plans():
+    c = person()
+    publish(c, two())
+    older = Batch.objects.get()
+    publish(c, more(9))
+    path = next(p for p in LISTS if p.startswith("overview/board"))
+    before = said(ask(c, path))
+    Order.objects.filter(batch=older).update(status="data")
+    Batch.objects.filter(pk=older.pk).update(written=F("written") + 1)
+    after = said(ask(c, path))
+    once.forget()
+    assert after == said(ask(c, path)) != before
 
 
 def test_d040_a_copied_message_is_there_for_everybody_at_once():

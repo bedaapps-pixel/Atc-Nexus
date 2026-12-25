@@ -15,7 +15,7 @@ const answers = (of: Record<string, unknown>) =>
 /** A window that opens: nothing was read in it. */
 const opened = async () => {
   vi.resetModules();
-  return { ...(await import("./start")), ...(await import("./views")) };
+  return { ...(await import("./start")), ...(await import("./views")), ...(await import("./session")) };
 };
 beforeEach(() => void (asked.length = 0));
 afterEach(() => vi.unstubAllGlobals());
@@ -55,9 +55,22 @@ it("the version before does not know it: each part is asked for by itself", asyn
   expect(await page.readPlans()).toEqual(data);
   expect(asked).toEqual(["/api/start", "/api/me", "/api/start", "/api/data"]);
 });
+it("what one person asked for does not reach the next one in this window", async () => {
+  let answer: (r: Response) => void = () => {};
+  vi.stubGlobal("fetch", (url: string) => (asked.push(url), url === "/api/start" ? new Promise<Response>((done) => (answer = done)) : Promise.resolve(Response.json(data))));
+  const page = await opened();
+  page.keep(me as never);
+  const read = page.readPlans();
+  page.keep({ ...me, user: { ...user, id: 8 } } as never);
+  answer(Response.json({ me, data, views }));
+  await read;
+  expect(page.viewsKnown("orders")).toBeUndefined();
+  expect(asked).toEqual(["/api/start", "/api/data"]);
+});
 it("after a sign-in in this window the kept views come along with the plans, and are not asked for again", async () => {
   answers({ "/api/start": { me, data, views }, "/api/data": data });
   const page = await opened();
+  page.keep(me as never);
   expect(await page.readPlans()).toEqual(data);
   expect(page.viewsKnown("orders")).toHaveLength(1);
   await page.readPlans();

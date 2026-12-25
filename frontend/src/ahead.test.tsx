@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ahead, useAhead } from "./ahead";
 import { forget } from "./api/call";
-import { forgetViews, noteViews } from "./api/views";
+import { orderRow } from "./api/orders";
+import { forgetViews, noteAll, noteViews, viewsKnown } from "./api/views";
 
 const plan = { revision: 3, defaultMonths: 6, published: [{ inUse: true }] } as Parameters<typeof useAhead>[0] & object;
 const asked: string[] = [];
@@ -13,6 +14,7 @@ beforeEach(() => {
   forget();
   forgetViews();
   vi.useFakeTimers();
+  noteAll({ materials: [], plan: [], orders: [], shortages: [], procurement: [] }); // as a window that opens has them
   vi.stubGlobal("fetch", async (url: string) => (asked.push(url), Response.json({})));
 });
 afterEach(() => {
@@ -32,12 +34,25 @@ describe("ahead", () => {
     await ahead(href, plan);
     expect(asked).toEqual([]);
   });
-  it("asks for nothing without a plan, and where a view of the person's own opens with other months", async () => {
+  it.each<Record<string, string>>([{ months: "3" }, { material: "5" }])("asks for nothing without a plan, and where a view of the person's own opens with %o", async (at) => {
     await ahead("/orders");
     await ahead("/orders", { ...plan, published: [] });
-    noteViews("orders", [{ id: 1, name: "", opens: true, version: 1, at: "", state: { at: { months: "3" }, table: {} as never, heads: {} } }]);
+    noteViews("orders", [{ id: 1, name: "", opens: true, version: 1, at: "", state: { at, table: {} as never, heads: {} } }]);
     await ahead("/orders", plan);
     expect(asked).toEqual([]);
+  });
+  it("asks for the kept views again when another window may have changed them", async () => {
+    vi.stubGlobal("fetch", async (url: string) => (asked.push(url), Response.json(url.startsWith("/api/views") ? { views: [{ id: 5 }] } : {})));
+    vi.advanceTimersByTime(130_000);
+    await ahead("/orders", plan);
+    await vi.waitFor(() => expect(viewsKnown("orders")).toEqual([{ id: 5 }]));
+    expect(lists().sort()).toEqual(["/api/orders", "/api/views"]);
+  });
+  it("what is on its way holds up nobody who wants one order", async () => {
+    vi.stubGlobal("fetch", (url: string) => (asked.push(url), url.includes("ref=") ? Promise.resolve(Response.json({ rows: [{ ref: "MO/1" }] })) : new Promise(() => {})));
+    void ahead("/orders", plan);
+    expect(await orderRow("MO/1", 3, 6)).toEqual({ ref: "MO/1" });
+    expect(asked).toHaveLength(2);
   });
 });
 
@@ -48,6 +63,7 @@ describe("the pointer", () => {
       <>
         <a href="/orders">Orders</a>
         <a href="/materials">Materials</a>
+        <a href="/orders?view=all&open=MO%2F1">MO/1</a>
         <a href="/api/file.xlsx">File</a>
         <button>Other</button>
       </>
@@ -63,18 +79,30 @@ describe("the pointer", () => {
     await rest(80);
     fireEvent.pointerOver(screen.getByText("File"));
     await rest(80);
+    fireEvent.pointerOver(screen.getByText("MO/1"));
+    await rest(80);
     fireEvent.pointerOver(screen.getByText("Other"));
     await rest(80);
     expect(lists()).toEqual(["/api/materials"]);
     fireEvent.pointerDown(screen.getByText("Orders"));
     expect(lists()).toEqual(["/api/materials", "/api/orders"]);
   });
+  const on = (connection: object) => vi.stubGlobal("navigator", Object.assign(Object.create(navigator) as Navigator, { connection }));
+  it.each([{ effectiveType: "3g", downlink: 0.4 }, { effectiveType: "4g", downlink: 10, saveData: true }])("on the line %o a list comes when its link is pressed and not before", async (line) => {
+    on(line);
+    render(<Menu />);
+    fireEvent.pointerOver(screen.getByText("Orders"));
+    await rest(4000);
+    expect(asked).toEqual([]);
+    fireEvent.pointerDown(screen.getByText("Orders"));
+    expect(lists()).toEqual(["/api/orders"]);
+  });
   it("in a quiet moment the lists of the menu come on a fast line, and on no other", async () => {
     const first = render(<Menu />);
     await rest(3000);
     expect(asked).toEqual([]); // this browser does not say how fast its line is
     first.unmount();
-    vi.stubGlobal("navigator", Object.assign(Object.create(navigator) as Navigator, { connection: { effectiveType: "4g", downlink: 10 } }));
+    on({ effectiveType: "4g", downlink: 10 });
     render(<Menu />);
     await rest(3000);
     expect(lists()).toEqual(["/api/orders", "/api/reports"]);

@@ -5,7 +5,7 @@
  */
 import { get, showing } from "./call";
 import type { Data } from "./data";
-import { keep, me, type Me, type User } from "./session";
+import { keep, me, person, type Me, type User } from "./session";
 import { noteAll, viewsKnown, type KeptView } from "./views";
 
 interface Start {
@@ -45,7 +45,8 @@ export async function readPlans(): Promise<Data> {
   if (first) return first;
   // Somebody signed in here. The kept views come along, or each page would wait for its own.
   const all = viewsKnown("materials") ? null : await ask();
-  if (all?.data) {
+  // Whoever asked may have signed out since, and somebody else come.
+  if (all?.data && all.me.user?.id === person()) {
     noteAll(all.views ?? {});
     return all.data;
   }
