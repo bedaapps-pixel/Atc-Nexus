@@ -2,9 +2,10 @@
 
 `let_go`: which orders could start if this one gave its stock back. `move`: what happens to both orders and to every
 other when one gives a quantity to the other. `take_off`: the same look at a deduction before it is approved (R046).
-`without`: at materials before they are excluded (R042). All work on copies of the materials they touch: the plan stays
-as it is, and nobody else is told. What an order may take, its state and its step come from `allocate`, `readiness` and
-`steps`.
+`gather`: all that others could hand to one order without losing by it (the owner, 25 December 2026). `come_on`: who
+could start when if a supplier kept what they promise. `without`: at materials before they are excluded (R042). All work
+on copies of the materials they touch: the plan stays as it is, and nobody else is told. What an order may take, its
+state and its step come from `allocate`, `readiness` and `steps`.
 """
 
 from __future__ import annotations
@@ -17,9 +18,10 @@ from decimal import Decimal
 from enum import StrEnum
 
 from .allocate import cover, fault_of_turns, in_turn, share, turn
-from .model import ZERO, Fault, Need, Off, Order, Plan, Pool, Status
-from .readiness import Line, family_of, faults_of, judge_line, judge_orders, linked
-from .steps import Step, Wait, step, waits_of
+from .model import SEVERITY, ZERO, Fault, Need, Off, Order, Plan, Pool, Status
+from .readiness import Line, family_of, faults_of, judge_line, judge_orders, linked, usable_after
+from .rules import usable_on
+from .steps import Kind, Step, Wait, step, waits_of
 
 type Key = tuple[str, str]  # the code and the unit of a material
 
@@ -93,6 +95,24 @@ class TakenOff:
     changes: list[Change]  # the orders that were asked about, and every other one that stands otherwise, in their turn
     before: list[Pool]
     after: list[Pool]  # the touched materials as they would be given out, in the same order
+
+
+@dataclass(slots=True, frozen=True)
+class Handed:
+    """One material that another order could hand over."""
+
+    giver: Order
+    receiver: Order  # the order that was asked about, or one that makes a part for it
+    material: Key
+    qty: Decimal
+
+
+@dataclass(slots=True, frozen=True)
+class Gathered:
+    order: Change  # `after`: as it would stand with all that is handed over
+    moves: list[Handed]
+    givers: dict[int, Change]  # by row
+    pools: dict[Key, Pool]  # the touched materials as they would be given out
 
 
 @dataclass(slots=True, frozen=True)
@@ -176,11 +196,8 @@ def move(of: Sheet, giver: int, receiver: int, material: Key, qty: Decimal) -> M
         raise Refused(Why.HOLDS, min(holds, lacks))
     if qty > lacks:
         raise Refused(Why.LACKS, lacks)
-    after = _copy(before[0])
-    for row, more in ((giver, -qty), (receiver, qty)):  # an order with two lines of it: in their turn, as always
-        own = [n for n in after.needs if n.order.row == row]
-        share(own, sum((n.from_stock for n in own), more))
-    cover(after)
+    after = _handed(before[0], giver, receiver, qty)
+    assert after  # that it has so much was asked above
     changes = _changes(of, before, [after], [giver, receiver])
     return Move(changes[giver], changes[receiver], *_rest(changes, {giver, receiver}), [after])
 
@@ -235,6 +252,113 @@ def givers(of: Sheet, receiver: int, material: Key) -> list[Giver]:
         if any(w.need is None or (w.need.component.code, w.need.component.uom) != material for w in waits[row])
     ]
     return sorted(found, key=lambda g: (g.could_give >= lacks, turn(g.order)), reverse=True)
+
+
+ASKED_FOR = (Kind.BUY, Kind.CONFIRM, Kind.ADVANCE)
+GIVERS_TRIED = 8  # for one material: each is worked out by itself
+
+
+def gather(of: Sheet, row: int) -> Gathered:
+    """What holds the order and could come from another one: of somebody who has all that is missing from stock, waits
+    for something else anyway, and stands no worse and no later without it. Of several whoever starts last. Nobody else
+    may lose by it either, and not the order itself. Of a material whose figures do not agree nothing is proposed."""
+    held = _changes(of, [], [], [row])[row].before.waits
+    doubted = {w.need.component.row for w in held if w.need and w.kind is Kind.CHECK}
+    asked = dict.fromkeys(
+        (w.via.row, (w.need.component.code, w.need.component.uom))
+        for w in held
+        if w.need and w.kind in ASKED_FOR and w.need.component.row not in doubted
+    )
+    was = {(pool.code, pool.uom): pool for pool in of.pools(list(dict.fromkeys(key for _, key in asked)))}
+    # All that is asked below is read here in one go: whoever has some of it, with their parts orders.
+    have = {n.order.row for pool in was.values() for n in pool.needs if n.from_stock > 0}
+    of.lines({m.row for row in have for m in family_of(of.orders[row], of.children)})
+    own = {m.row for m in family_of(of.orders[row], of.children)}  # they work for the same day, so nothing is won
+    now: dict[Key, Pool] = {}
+    moves: list[Handed] = []
+    for via, key in asked:
+        lacks = _lacks(n for n in now.get(key, was[key]).needs if n.order.row == via)
+        if lacks <= 0:
+            continue
+        whole = [g for g in givers(of, via, key) if g.holds >= lacks and g.order.row not in own]
+        for g in whole[:GIVERS_TRIED]:
+            after = _handed(now.get(key, was[key]), g.order.row, via, lacks)
+            if after and not any(map(_loses, _changes(of, [was[key]], [after], [row]).values())):
+                now[key] = after
+                moves.append(Handed(g.order, of.orders[via], key, lacks))
+                break
+    rows = [row, *(m.giver.row for m in moves)]
+    changes = _changes(of, [was[key] for key in now], now.values(), rows)
+    return Gathered(changes[row], moves, {m.giver.row: changes[m.giver.row] for m in moves}, now)
+
+
+def _handed(pool: Pool, giver: int, receiver: int, qty: Decimal) -> Pool | None:
+    """The material after so much of its stock went from one order to the other. None: it has not that much any more."""
+    after = _copy(pool)
+    for row, more in ((giver, -qty), (receiver, qty)):  # an order with two lines of it: in their turn, as always
+        own = [n for n in after.needs if n.order.row == row]
+        has = sum((n.from_stock for n in own), more)
+        if has < 0:
+            return None
+        share(own, has)
+    cover(after)
+    return after
+
+
+def _loses(c: Change) -> bool:
+    """It would stand worse, or start later or on a day that nobody knows any more."""
+    ready, then = c.before.ready, c.after.ready
+    worse = SEVERITY[c.after.status] < SEVERITY[c.before.status]
+    return worse or (ready is not None and (then is None or then > ready))
+
+
+@dataclass(slots=True, frozen=True)
+class Promised:
+    """So much of these lines of the deliveries comes on another day than the files say."""
+
+    material: Key
+    receipts: tuple[int, ...]  # by row: the lines it is about, one purchase order and one material
+    qty: Decimal
+    day: date
+
+
+def come_on(of: Sheet, promised: Sequence[Promised]) -> list[Change]:
+    """Everyone who would stand otherwise with these days, in their turn. What is not promised keeps its day. Of a
+    material whose figures do not agree nothing is given out, so nothing is said."""
+    by_material: dict[Key, list[Promised]] = defaultdict(list)
+    for p in promised:
+        by_material[p.material].append(p)
+    before = [pool for pool in of.pools(list(by_material)) if not pool.fault]
+    after = [_on_other_days(pool, by_material[pool.code, pool.uom]) for pool in before]
+    changes = _changes(of, before, after, []).values()
+    return [c for c in changes if c.told or c.held_otherwise]
+
+
+def _on_other_days(of: Pool, promised: Iterable[Promised]) -> Pool:
+    pool, new = _copy(of), -1  # a part of a line is a delivery of its own, with a row that no file has
+    for p in sorted(promised, key=lambda p: p.day):
+        left = p.qty
+        for r in [r for r in pool.receipts if r.row in p.receipts]:
+            part = min(left, r.left)
+            if part <= 0:
+                continue
+            more = replace(r, row=new, qty=part, left=part, scheduled=p.day, usable=usable_on(p.day), overdue=False)
+            pool.receipts.append(more)
+            r.left, left, new = r.left - part, left - part, new - 1
+    in_turn(pool)
+    cover(pool)
+    return pool
+
+
+def makes_late(pool: Pool, late: Promised, above: Mapping[int, Collection[Order]]) -> list[Order]:
+    """Who has all of this material in time as it stands, and not when this comes on that day, in their turn. `above`:
+    by row an order and those that it makes a part for."""
+
+    def waits(p: Pool) -> dict[int, Order]:
+        return {o.row: o for n in p.needs for o in above[n.order.row] if usable_after(n, o.start)}
+
+    before, after = waits(pool), waits(_on_other_days(pool, [late]))
+    return sorted((o for row, o in after.items() if row not in before), key=turn)
 
 
 def without(

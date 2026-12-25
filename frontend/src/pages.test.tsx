@@ -107,9 +107,10 @@ it("has nothing to publish while the files are worked out", async () => {
 });
 
 it("publishes what the preview shows, against the plan that was on the screen", async () => {
-  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0 } } }, published: [batch], working: true }];
+  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0, upTo: "2030-06-01" } } }, published: [batch], working: true }];
   answers["/api/uploads/2/publish"] = [200, {}];
   open("/data");
+  expect((await screen.findByText(/^Short now and not before/)).textContent).toMatch(/No longer short: 0 materials\. Both plans are read up to .*2030 for this\.$/);
   await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
   await waitFor(() => {
     const sent = vi.mocked(fetch).mock.calls.find(([u]) => u === "/api/uploads/2/publish");

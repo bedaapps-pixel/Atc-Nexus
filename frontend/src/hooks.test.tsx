@@ -1,13 +1,13 @@
 /** What is chosen and typed on a page while it is not drawn yet, as with a list of thousands of rows. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createMemoryRouter, Outlet, Router, RouterProvider, type Location, type To } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HadiProvider, Fold } from "hadi-ui";
 import { App } from "./App";
 import { forget } from "./api/call";
-import { forgetPlaces, useBack, useOpened, useView } from "./hooks";
+import { forgetPlaces, useBack, useOpened, useSpot, useView } from "./hooks";
 import { pretend } from "./made/server";
 import { choicesOf, choose } from "./test-choose";
 
@@ -138,6 +138,40 @@ it("a figure that is pressed on Material Explorer keeps what was typed and chose
   const now = new URLSearchParams(address());
   expect([now.get("category"), now.get("q"), now.get("open")?.split("|")[0]]).toEqual([category, code, code]);
   expect(screen.getByRole("complementary")).toBeTruthy();
+});
+
+describe("Back to a long table", () => {
+  const HIGH = 100, SIGHT = 500;
+  type Spot = Parameters<typeof useSpot>[1];
+  /** Only ten of its rows are drawn, from `first` on. */
+  function Long({ first, spot }: { first: number; spot: Spot }) {
+    const box = useRef<HTMLDivElement>(null);
+    useSpot(box, spot);
+    return <div ref={box}><div data-testid="room" style={{ overflowY: "auto" }}><table><tbody>
+      <tr aria-hidden><td /></tr>
+      {Array.from({ length: 10 }, (_, i) => <tr key={first + i} aria-rowindex={first + i}><td>{first + i}</td></tr>)}
+    </tbody></table></div></div>;
+  }
+  it("finds the row by its number when the rows at the top are drawn first", async () => {
+    const room = () => screen.getByTestId("room");
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) { return this.tagName === "TR" ? HIGH : SIGHT; });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return new DOMRect(0, this.tagName === "TR" ? Number(this.getAttribute("aria-rowindex")) * HIGH - room().scrollTop : 0, 300, HIGH);
+    });
+    let now: ReturnType<Spot["get"]> = { top: 0, line: -1, over: 0, left: 0 };
+    const spot: Spot = { get: () => now, put: (at, left) => void (now = { ...at, left }) };
+    const { unmount } = render(<Long first={117} spot={spot} />);
+    room().scrollTop = 12_125;
+    fireEvent.scroll(room());
+    await waitFor(() => expect(now).toEqual({ top: 12_125, line: 121, over: 25, left: 0 }));
+    unmount();
+    const { rerender } = render(<Long first={0} spot={spot} />);
+    expect(room().scrollTop).toBe(12_125);
+    rerender(<Long first={117} spot={spot} />);
+    await new Promise((done) => setTimeout(done, 200));
+    expect(room().scrollTop).toBe(12_125);
+    vi.restoreAllMocks();
+  });
 });
 
 describe("Back to a panel", () => {

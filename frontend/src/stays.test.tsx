@@ -130,6 +130,25 @@ describe("a reload", () => {
     await waitFor(() => expect(router.where()).toBe("/orders?view=late&months=3"));
     expect(screen.getByRole("columnheader", { name: /Quantity/ }).getAttribute("aria-sort")).toMatch(/ending$/);
   });
+  // Both are the first step of their load, which the router calls by one name.
+  it("gives a page that is opened by its address nothing of the page before it, and that page still has its own", async () => {
+    open("/orders");
+    await list(ORDERS);
+    await sort();
+    window.dispatchEvent(new Event("pagehide"));
+    cleanup();
+    forget();
+    const router = open("/shortages");
+    await list(/^Shortage/);
+    expect(document.querySelector("th[aria-sort$=ending]")?.textContent ?? "").not.toMatch(/^Quantity/);
+    expect(clears()).toBeNull();
+    const kept = () => JSON.parse(sessionStorage.getItem("nexus.stays")!) as { stays: [string, { key: string }][] };
+    window.dispatchEvent(new Event("pagehide"));
+    expect(new Set(kept().stays.map(([, { key }]) => key)).size).toBe(2);
+    await menu("Readiness", ORDERS);
+    expect(router.where()).toBe("/orders");
+    expect(screen.getByRole("columnheader", { name: /Quantity/ }).getAttribute("aria-sort")).toMatch(/ending$/);
+  });
   it("tells nothing to somebody else, and nothing after a sign-out", async () => {
     await left();
     const kept = sessionStorage.getItem("nexus.stays")!;

@@ -41,6 +41,8 @@ ADDRESSES = {
     ("POST", "/api/uploads"): (PUBLISHES, "publish"),
     ("POST", "/api/uploads/7/publish"): (PUBLISHES, "publish"),
     ("POST", "/api/uploads/7/withdraw"): (PUBLISHES, "publish"),
+    ("GET", "/api/uploads/7/odd"): (PUBLISHES, "publish"),
+    ("POST", "/api/uploads/7/odd/right"): (PUBLISHES, "publish"),
     ("POST", "/api/plans/7/use"): (PUBLISHES, "restore"),
     ("GET", "/api/findings"): (SIGNED_IN, "read"),
     ("GET", "/api/materials"): (SIGNED_IN, "read"),
@@ -55,6 +57,12 @@ ADDRESSES = {
     ("GET", "/api/orders/7"): (SIGNED_IN, "read"),
     ("GET", "/api/orders/7/let-go"): (SIGNED_IN, "read"),
     ("GET", "/api/orders/7/from/8"): (SIGNED_IN, "read"),
+    ("GET", "/api/orders/7/rescue"): (SIGNED_IN, "read"),
+    ("GET", "/api/morning"): (SIGNED_IN, "read"),
+    ("GET", "/api/likely"): (SIGNED_IN, "read"),
+    ("POST", "/api/likely.xlsx"): (SIGNED_IN, "export"),
+    ("GET", "/api/promises"): (SIGNED_IN, "read"),
+    ("POST", "/api/promises/back"): (PUBLISHES, "reasons"),
     ("POST", "/api/notes/reasons"): (PUBLISHES, "reasons"),
     ("POST", "/api/notes/messages"): (PUBLISHES, "reasons"),
     ("GET", "/api/buying"): (SIGNED_IN, "read"),
@@ -135,10 +143,16 @@ ADDRESSES = {
     ("POST", "/api/ai/do"): (PUBLISHES, "assistant"),
     ("GET", "/api/ai/mine"): (PUBLISHES, "assistant"),
     ("POST", "/api/ai/regulars/9999"): (PUBLISHES, "assistant"),
+    ("POST", "/api/replies"): (PUBLISHES, "assistant"),
+    ("GET", "/api/replies/00000000-0000-4000-8000-000000000000"): (PUBLISHES, "assistant"),
+    ("POST", "/api/replies/00000000-0000-4000-8000-000000000000/effect"): (PUBLISHES, "assistant"),
+    ("POST", "/api/replies/00000000-0000-4000-8000-000000000000/keep"): (PUBLISHES, "reasons"),
     ("GET", "/api/ai/papers/00000000-0000-4000-8000-000000000000.xlsx"): (SIGNED_IN, "export"),
     ("GET", "/api/ai/papers/00000000-0000-4000-8000-000000000000.pdf"): (SIGNED_IN, "export"),
+    ("GET", "/api/ai/papers/00000000-0000-4000-8000-000000000000.pptx"): (SIGNED_IN, "export"),
     ("GET", "/api/ai/settings"): (PUBLISHES, "accounts"),
     ("POST", "/api/ai/settings"): (PUBLISHES, "accounts"),
+    ("POST", "/api/ai/voice"): (PUBLISHES, "accounts"),
     ("POST", "/api/ai/people/9999"): (PUBLISHES, "accounts"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
@@ -234,7 +248,7 @@ def test_t117_the_list_above_holds_every_address_there_is():
     for route, view in there.items():
         files = [right for right in view.asks.values() if right == "export"]
         # The file of the activity is for whoever may read it: a Super Admin, who has both.
-        assert bool(files) == (route.endswith((".xlsx", ".pdf")) and route != "api/activity.xlsx"), route
+        assert bool(files) == (route.endswith((".xlsx", ".pdf", ".pptx")) and route != "api/activity.xlsx"), route
     assert "rules" not in {right for asked in named.values() for right in asked.values()}  # R049
 
 

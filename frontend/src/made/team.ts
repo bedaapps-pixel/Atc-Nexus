@@ -940,7 +940,7 @@ export const teamAnswers = {
             "more": 0,
             "tasks": 2,
             "cutoff": "2026-12-01",
-            "things": [{"now": "short", "kind": "order", "label": "P/MO/00002"}, {"now": "short", "kind": "material", "label": "RM-01"}],
+            "things": [{"kind": "order", "label": "P/MO/00002", "now": "short"}, {"kind": "material", "label": "RM-01", "now": "short"}],
           },
         },
         {
