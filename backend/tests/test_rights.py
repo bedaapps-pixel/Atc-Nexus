@@ -86,6 +86,31 @@ ADDRESSES = {
     ("POST", "/api/views/delete"): (SIGNED_IN, "read"),
     ("POST", "/api/views/rename"): (SIGNED_IN, "read"),
     ("GET", "/api/views/reports"): (SIGNED_IN, "read"),
+    # New with T118: before, only a command at the server could do this.
+    ("GET", "/api/accounts"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts/9999"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts/9999/password"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts/9999/close"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts/9999/open"): (PUBLISHES, "accounts"),
+    ("GET", "/api/me/profile"): (SIGNED_IN, "read"),
+    ("POST", "/api/me/profile"): (SIGNED_IN, "read"),
+    ("POST", "/api/me/photo"): (SIGNED_IN, "read"),
+    ("GET", "/api/people"): (SIGNED_IN, "read"),
+    ("GET", "/api/people/7/photo"): (SIGNED_IN, "read"),
+    ("GET", "/api/tasks"): (SIGNED_IN, "tasks"),
+    ("POST", "/api/tasks"): (SIGNED_IN, "tasks"),
+    ("GET", "/api/tasks/about"): (SIGNED_IN, "tasks"),
+    ("GET", "/api/tasks/9999"): (SIGNED_IN, "tasks"),
+    ("POST", "/api/tasks/9999/say"): (SIGNED_IN, "tasks"),
+    ("POST", "/api/tasks/9999/hand"): (SIGNED_IN, "tasks"),
+    ("POST", "/api/tasks/9999/done"): (SIGNED_IN, "tasks"),
+    ("POST", "/api/tasks/9999/change"): (SIGNED_IN, "tasks"),
+    ("GET", "/api/activity"): (PUBLISHES, "activity"),
+    ("POST", "/api/activity.xlsx"): (PUBLISHES, "activity"),
+    ("GET", "/api/faults"): (PUBLISHES, "activity"),
+    ("POST", "/api/faults"): (SIGNED_IN, "read"),
+    ("POST", "/api/faults/9999/seen"): (PUBLISHES, "activity"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
 }
@@ -181,7 +206,8 @@ def test_t117_the_list_above_holds_every_address_there_is():
     assert named == {route: view.asks for route, view in there.items()}
     for route, view in there.items():
         files = [right for right in view.asks.values() if right == "export"]
-        assert bool(files) == route.endswith(".xlsx"), route
+        # The file of the activity is for whoever may read it: a Super Admin, who has both.
+        assert bool(files) == (route.endswith(".xlsx") and route != "api/activity.xlsx"), route
     assert "rules" not in {right for asked in named.values() for right in asked.values()}  # R049
 
 

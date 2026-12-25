@@ -266,7 +266,10 @@ def test_t110_a_file_that_is_taken_stays_written_down_with_its_plan_period_and_f
     workbook(c, "shortages", {"months": 2, "from": "2027-02"}, shown="Category: Wire")
     e = Event.objects.latest("pk")
     assert (e.what, e.who, e.target) == ("exported", "planner", "report-shortages")
-    assert e.detail == {"revision": now, "rows": 2, "shown": "Category: Wire", "period": "Feb 2027 to Mar 2027"}
+    assert e.detail == {
+        "report": "Monthly shortages", "revision": now, "rows": 2, "shown": "Category: Wire",
+        "period": "Feb 2027 to Mar 2027",
+    }  # fmt: skip
 
 
 def test_t110_every_report_is_declared_whole(c):

@@ -30,5 +30,21 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+`backend/team/faults.py` (keeps, counts), `errors.py` (the addresses). Caught in `web.call`, in the worker (`jobs.py`, `work.py`) and in the frame of the pages (`Fence` in `App.tsx`). Page: `FaultsView.tsx`, `api/faults.ts`, `words/faults.ts`; behind the switch `team`.
+
+| Address | Sends | Answers |
+|---|---|---|
+| `GET /api/faults` | | `rows`, the newest 500, and `new`: how many nobody looked at |
+| `POST /api/faults` | `page`, `kind`, `at`: from a page that broke, by anybody signed in | `number`, or null |
+| `POST /api/faults/{id}/seen` | `count`: how often it had happened when it was read | the list; 409 `changed` with `list` when it happened again |
+
+A row: `id`, `number` (“E-12”), `place`, `kind`, `version`, `first`, `last`, `count`, `new`, `seenAt`, `seenBy`.
+
+- The place is the last line of ours that the fault went through; the address stands by its pattern, without what was asked.
+- One that happens again after it was looked at is new again. Who looked first stays.
+- Lines a year old go with the clean-up of the worker.
+- The number beside the tab stands on every view of Settings.
+
+Run: `test_faults.py` (14), `faults.test.tsx` (6), and `activity.spec.ts`.
 
 ## Review

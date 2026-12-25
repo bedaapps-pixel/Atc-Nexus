@@ -914,7 +914,7 @@ def test_t084_what_is_not_understood_changes_nothing(c, asked, status, code):
     data = {"codes": [{"code": "FB-1700", "uom": "PC"}], "why": "x", "version": 0} | asked
     r = post(c, "/api/excluded", **data)
     assert (r.status_code, r.json()["code"]) == (status, code)
-    assert not Excluded.objects.exists() and not Event.objects.filter(what="excluded").exists()
+    assert not Excluded.objects.exists() and not Event.objects.filter(what="excluded", result="done").exists()
 
 
 @django

@@ -6,6 +6,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Case, F, Model, When
@@ -15,6 +16,7 @@ from engine import workbooks
 from engine.allocate import plan
 from engine.model import Off, Plan
 from engine.workbooks import REFERENCE, Refused, Upload, read_batch
+from team import faults
 
 from . import bulk, deductions, steps, store
 from .models import BATCH_TABLES, STEP_TABLES, Batch, Event, Order, SignInTry, Site, SourceFile
@@ -45,9 +47,9 @@ def next_batch() -> Batch | None:
 def take_up_again() -> None:
     """After a stop in the middle: what was being worked out starts again, once."""
     stuck = Batch.objects.filter(state=Batch.State.WORKING)
-    stuck.filter(tries__gte=TRIES).update(
-        state=Batch.State.FAILED, problems=["The calculation stopped twice. Upload the files again."]
-    )
+    for batch in stuck.filter(tries__gte=TRIES).select_related("uploaded_by"):
+        _end(batch, Batch.State.FAILED, ["The calculation stopped twice. Upload the files again."])
+        _not_taken(batch, "stopped")
     stuck.filter(tries__lt=TRIES).update(state=Batch.State.WAITING)
 
 
@@ -56,9 +58,13 @@ def work_out(batch: Batch) -> None:
         written = _work_out(batch)
     except Refused as e:
         _end(batch, Batch.State.REFUSED, e.problems)
-    except Exception:
+        _not_taken(batch, "files", problems=len(e.problems))
+    except Exception as e:
         log.exception("batch %s could not be worked out", batch.pk)
-        _end(batch, Batch.State.FAILED, ["Nexus could not work these files out. The plan in use was not touched."])
+        n = faults.caught(e, "worker")
+        words = "Nexus could not work these files out. The plan in use was not touched."
+        _end(batch, Batch.State.FAILED, [faults.told(words, n)])
+        _not_taken(batch, "fault", **({"fault": faults.number(n)} if n else {}))
     else:
         if written:
             bulk.count(BATCH_TABLES)
@@ -240,8 +246,9 @@ def _fill_steps() -> tuple[type[Model], ...] | None:
         raise  # the database may be away for a moment: the next round tries again
     except Refused as e:
         return _cannot(batch, " ".join(e.problems))
-    except Exception:
+    except Exception as e:
         log.exception("the steps of plan %s", batch.pk)
+        faults.caught(e, "worker")
         return _cannot(batch, "the calculation stopped")
 
 
@@ -287,6 +294,13 @@ def _cannot(batch: Batch, why: str) -> tuple[()]:
     return ()
 
 
+def _not_taken(batch: Batch, why: str, **more: Any) -> None:
+    """The files arrived, and that line says so; that they cannot be a plan is another one, for whoever sent them. Not
+    what is wrong in them: that would be what a file holds."""
+    refused = {"result": Event.Result.REFUSED, "why": why, "cutoff": str(batch.cutoff)}
+    note(batch.uploaded_by.username, "uploaded", str(batch.pk), ref=batch.pk, **refused, **more)
+
+
 def _end(batch: Batch, state: str, problems: list[str]) -> None:
     Batch.objects.filter(pk=batch.pk).update(state=state, problems=problems)
 
@@ -316,3 +330,4 @@ def clean_up() -> None:
     steps.sweep()
     SignInTry.objects.filter(at__lt=now - timedelta(days=1)).delete()
     SessionStore.clear_expired()
+    faults.clean_up()

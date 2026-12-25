@@ -910,4 +910,5 @@ def test_t038_what_was_found_in_the_new_files_is_open_before_they_are_published(
 
 
 def test_t038_a_page_left_open_hears_of_the_new_day_too():
-    assert person().get("/api/revision").json() == {"revision": 0, "today": timezone.localdate().isoformat()}
+    said = person().get("/api/revision").json()
+    assert said == {"revision": 0, "today": timezone.localdate().isoformat(), "tasks": {"mine": 0, "touched": None}}

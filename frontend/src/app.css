@@ -1491,3 +1491,15 @@ a.nx-over-bar:hover {
     word-break: normal;
   }
 }
+
+/* ---------- Activity and Errors: the days beside the other choices; on a phone the cards and their foot move as one ---------- */
+.nx-record {
+  padding: 0;
+}
+.nx-why .hd-status {
+  white-space: normal;
+}
+.nx-days {
+  inline-size: 236px;
+  max-inline-size: 100%;
+}

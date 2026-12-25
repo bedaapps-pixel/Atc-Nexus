@@ -235,6 +235,7 @@ export function useView() {
 
   const step = (change: Change, replace: boolean, opens: boolean) => {
     const next = new URLSearchParams(now.current.at);
+    if ("q" in change) for (const k of ["page", "before"]) next.delete(k); // what is searched for begins at its first page
     for (const [k, v] of Object.entries(change)) if (v) next.set(k, v); else next.delete(k);
     now.current = { at: next, opens, typed: "q" in change ? null : now.current.typed };
     if ("q" in change) setBox((b) => ({ ...b, text: change.q ?? "", sent: change.q ?? "" }));

@@ -85,6 +85,8 @@ class Task(models.Model):
     version = models.PositiveIntegerField(default=1)  # grows with every change: whoever writes says which one they read
 
     class Meta:
+        # The last one is asked for every minute, and a panel asks what is open about its thing.
+        indexes = [models.Index(fields=["touched_at"]), models.Index(fields=["about_kind", "about"])]  # noqa: RUF012
         constraints = [  # noqa: RUF012
             models.CheckConstraint(
                 condition=models.Q(done_at=None, done_by=None) | models.Q(done_at__isnull=False, done_by__isnull=False),
@@ -123,6 +125,9 @@ class TaskLine(models.Model):
     by = account()
     at = models.DateTimeField(default=timezone.now)
     words = models.TextField(blank=True)
+    # What changed: of a handing over the two persons, of a change what stood there before and after.
+    detail = models.JSONField(default=dict, db_default={})
+    key = models.UUIDField(null=True, unique=True)  # of the press that wrote a comment: two of them write one
 
 
 class Notice(models.Model):

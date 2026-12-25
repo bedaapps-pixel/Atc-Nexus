@@ -3,6 +3,7 @@ import { DataPage } from "hadi-ui/templates";
 import type { ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { rules, type Rules } from "../api/rules";
+import type { User } from "../api/session";
 import { useLoad } from "../hooks";
 import { CONDITION, DAYS, GROUPS, LINE, type Tone } from "../words";
 import { TO_DO } from "../words/actions";
@@ -11,7 +12,7 @@ import { FIXED, LINE_MEANS, TITLE, TODO_MEANS } from "../words/rules";
 import { SettingsTabs } from "./SettingsTabs";
 
 /** The fixed rules, to read (P050): the figures are those of the calculation, the names and colours those of the pages. */
-export function RulesView({ onStop }: { onStop: (e: ApiError) => void }) {
+export function RulesView({ user, onStop }: { user: User; onStop: (e: ApiError) => void }) {
   const { data, error, busy, again } = useLoad("rules", rules, onStop);
   const body = () => {
     if (error && !busy) return <Failed title="The rules could not be read" onRetry={again}>{error.message}</Failed>;
@@ -20,7 +21,7 @@ export function RulesView({ onStop }: { onStop: (e: ApiError) => void }) {
   return (
     <DataPage
       title={TITLE}
-      strip={<PageBar label={`${TITLE}: views`} views={<SettingsTabs value="rules" />} />}
+      strip={<PageBar label={`${TITLE}: views`} views={<SettingsTabs value="rules" user={user} />} />}
       table={
         // Nothing in it takes the keyboard, so it does itself: the arrows read on.
         <div className="nx-scroll nx-rules" role="region" aria-label={TITLE} tabIndex={0}>{body()}</div>

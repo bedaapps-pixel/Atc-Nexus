@@ -97,13 +97,13 @@ def test_t058_the_files_of_the_new_lists_can_be_asked_for_at_the_size_of_the_pla
 def test_t043_every_change_asks_for_the_form_token():
     c = with_token("planner")
     del c.defaults["HTTP_X_CSRFTOKEN"]
-    asked = 0
-    for p in get_resolver().url_patterns:
+    asked, patterns = 0, get_resolver().url_patterns
+    for p in patterns:
         url = "/" + str(p.pattern).replace("<int:pk>", "1").replace("<int:n>", "1")
         if url.startswith("/api/") and (r := post(c, url)).status_code != 405:
             refused(r, "form", 403)
             asked += 1
-    assert asked == 28
+    assert asked == sum("POST" in getattr(p.callback, "asks", {}) for p in patterns) > 30
 
 
 # ------------------------------------------------------------ nothing stays
@@ -227,7 +227,7 @@ def test_t043_many_tries_at_once_count_too(monkeypatch):
     seen = []
     monkeypatch.setattr("planning.views.authenticate", lambda *a, **k: seen.append(SignInTry.objects.count()))
     sign_in("ann")
-    assert seen == [1] and Event.objects.filter(what="signed_in").count() == 1
+    assert seen == [1] and Event.objects.filter(what="signed_in", result="done").count() == 1
 
 
 # ------------------------------------------------------------ one name, from many places

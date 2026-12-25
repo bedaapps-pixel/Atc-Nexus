@@ -30,6 +30,11 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
 | `backend/tests/test_team_tables.py`, `conftest.py` | The tables of the team (T116): what the database itself refuses, also straight there; that the version before can write; what is written down of today's accounts; that going back, dropping and the clean-up leave every row | the same |
 | `backend/tests/test_rights.py`, `frontend/src/rights.test.tsx` | Every address with every kind of account, asked without the page (T117, I08); the table of `system.md` against the code; an address without a right stops the start; a right that is taken away; the last Super Admin, also in two connections at once. And what each page offers, right by right | the same; `npm run check` |
+| `backend/tests/test_accounts.py` | Accounts (T118): made, changed, closed, opened, each done and refused with its line; two people at once, one press twice, two Super Admins who close each other; sessions that end; photos with something behind them; that no answer and no line holds a password; the command at the server | the same |
+| `backend/tests/test_activity.py`, `frontend/src/pages/activity.test.tsx`, `frontend/e2e/activity.spec.ts` | The activity (T120): each kind that page 21 names done once and once in vain, and both lines found; no password, quantity or words of a comment in one; paging while new lines come; 100,000 lines within a second; the file; who may read it. The page on the real answers, and in a browser at 1440, 1280 and 390 together with Errors | the same; `npm run check`; `npx playwright test activity.spec.ts` in `frontend`, without Nexus |
+| `backend/tests/test_faults.py`, `frontend/src/pages/faults.test.tsx` | Errors that happened (T125): in an address, in the worker and in a page, each with the number the person is told; a thousand times is one line; two at once; nothing of what the fault says; the line that cannot be written; looked at, and looked at too late | the same; `npm run check` |
+| `backend/tests/test_tasks.py`, `frontend/src/made/room.test.ts` | Tasks (T121): the clock of page 22 and midnight in Riyadh; who may and who may not, with the line of the refusal; the history; one press twice, two who hand over at once, a task given while the account closes; closing with its tasks (R056); the five kinds of things and what the plan says of them; going back (I07); every answer and file before and after; ten thousand tasks. The second: the made-up team of the pages behaves as the server does | the same; `npm run check` |
+| `backend/tests/test_team_answers.py` | The real answers about the team, kept for the pages in `frontend/src/made/team.ts`, as `test_answers.py` keeps those of the plan: `WRITE_ANSWERS=1 python -m pytest tests/test_team_answers.py` | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others: from one address, from many, and many at once | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/src/pages/materials-book.test.tsx` | Material Explorer as page 17 has it, on the real answers of `src/made/materials.ts`: columns, older demand, 0 and dash, the names of page 14, copying, what nobody asks for, what each figure opens and that it adds up | the same |
@@ -186,6 +191,9 @@ P is the line in `product.md`.
 | A second upload while one is worked out | “Another upload is being worked out.” |
 | Publishing after the hour, or after someone else published | It is told, and compared again in the second case, by itself |
 | Any change by an account that only reads | 403, also without the page |
+| An account with a name that is taken, a right the role can never have, the thirty-first in an hour | One sentence, and nobody is made |
+| Closing or lowering the last Super Admin; one's own account a new temporary password | Why, and nothing is changed |
+| A photo that is none, or has something behind it, or is not 256 by 256, or over 100 KB | One sentence |
 | Anything without a sign-in | 401 |
 
 ## Not tested, or not by a machine
@@ -287,7 +295,7 @@ A look at a deduction, a change of the list and a publication at the same moment
 | QC hold impact, accepted by a person (p19) | T113, T115 | By hand: a material that is short, with stock on hold. On paper: short then, the part a release covers, what stays; the same for another month end; and Material Explorer shows the same balance as before. `test_t113_…` holds the figures |
 | Verify supply, accepted by a person (p19) | T113, T115 | By hand: a material whose two totals differ. Its delivery lines in the file of the transfers come to “The deliveries say”; the stock file has “The stock report says”; no report says buy or expedite for it. `test_t113_…` holds the figures |
 | I07 | T116, T121, T127 | A task changed, then the plan of yesterday: person, days, history, rights and accounts stay. The rows: `test_i07_…` in `test_team_tables.py` |
-| I08 | T117, T118, T127 | Every address with every role, without the page: `test_t117_every_address_…` and `test_i08_…` in `test_rights.py`; closing ends the session |
+| I08 | T117, T118, T127 | Every address with every role, without the page: `test_t117_every_address_…` and `test_i08_…` in `test_rights.py`, `test_i08_…` in `test_accounts.py`; closing ends the session: `test_r056_closed_…`, `test_r054_…` |
 | The clock test of p22 | T121 | 6 days in all, 3 with the last, and the same a day later |
 | p22, handing over before closing | T118, T127 | The account closes with its tasks handed over |
 

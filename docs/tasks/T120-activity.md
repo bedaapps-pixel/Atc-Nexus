@@ -35,5 +35,22 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+`backend/team/activity.py`, `acts.py`; `web.call(act=…)` on every address that changes something or writes a file. Page: `ActivityView.tsx`, `api/activity.ts`, `words/activity.ts`, the tabs in `SettingsTabs.tsx`; behind the switch `team`.
+
+| Address | Sends | Answers |
+|---|---|---|
+| `GET /api/activity` | `who` (the name to sign in with), `kind`, `from`, `to`, `q`, `page`, `before` | `total`, `size`, `before`, `rows`, and the choices `people` and `kinds` |
+| `POST /api/activity.xlsx` | the same but the page, and `shown`: it in words | the file, 20,000 lines at most, the newest |
+
+A line: `id`, `at`, `who` (`id`, `name`, `fullName`, `photo`), `did`, `about`, `result` (`done`, `refused`), `why`.
+
+- **Chosen:** pages with a number, and `before` as the line they all begin behind: a line that comes meanwhile moves nothing, and a person can go back a page.
+- **What was refused** says why in words of ours by the code of the refusal, never what was typed. A fault of Nexus has its number of T125 behind it. Sixty lines in an hour for one person and act, and the last says that there were more.
+- **The kinds:** every act has one in `ACTS`; an act that no address names, or an address that names none it should, fails a test.
+- **Lines of before:** they have no kind; it is found from what was done. Their `detail` can hold the quantity of a deduction (piece 3: it is the proof of one). The page, the file and the search never show it.
+- A preview that a newer upload throws away has no line of its own: the newer upload is the line.
+- The tab and its address are there only for whoever has the right.
+
+Run: `test_activity.py` (20), `activity.test.tsx` (9), `activity.spec.ts` in Chromium at 1440, 1280 and 390, light and dark, with our letters and wider ones.
 
 ## Review

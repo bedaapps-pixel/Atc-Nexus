@@ -98,7 +98,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | Bring one back | `scripts/restore.sh FILE --yes`. What is there now is backed up first |
 | Plans without steps after a release | Nothing to do: the worker fills them in, the plan in use first; ten plans of the plant's size took about a minute on the machine where it was built. One that it cannot do stands in `docker compose logs worker` with the reason, and its pages say so until the next upload |
 | Go back a version | A pull request that reverts the commit on `main`. It comes like any other version. How it passes the gates, and what to do when the site is down: “The gates before a merge”. The new tables stay, and the version before runs on them |
-| An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close`. Without `--may-publish` a new account reads and takes no Excel files. The last Super Admin can be neither closed nor lowered |
+| An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close`. Without `--may-publish` a new account reads and takes no Excel files. The last Super Admin can be neither closed nor lowered, and whoever has open tasks is closed on the page alone, which asks who takes them. What is done here stands in the activity as done “at the server” |
 | “Too many tries for this name”, in a new browser, and it does not end | Somebody goes on guessing at that name. A browser that the person has signed in with before comes in all the same. For a new one: `docker compose exec app python manage.py account NAME --let-in`, and sign in at once: ten more tries by the others close it again, and then the same once more |
 
 ## Tried, and not

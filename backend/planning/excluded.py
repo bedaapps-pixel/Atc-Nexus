@@ -34,6 +34,7 @@ from .web import (
     note,
     one_address,
     readable,
+    speaks_of,
     whole,
     with_steps,
 )
@@ -299,20 +300,23 @@ def look(request: HttpRequest) -> dict[str, Any]:
     return freed(with_steps(None).active, set(codes)) | {"months": DEFAULT_MONTHS}
 
 
-@call("POST", right="leave_out", most=LIST_MOST)
+@call("POST", right="leave_out", most=LIST_MOST, act="excluded")
 def add(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     codes, why = _codes(data.get("codes")), data.get("why")
+    speaks_of(request, _target(codes))
     if not isinstance(why, str) or not (why := " ".join(why.split())) or len(why) > WHY_MOST:
         raise Stop(400, "why", f"Say why, in {WHY_MOST} letters at most.")
     exclude(request.user, codes, why, _version(data))
     return the_list(_site())
 
 
-@call("POST", right="leave_out", most=LIST_MOST)
+@call("POST", right="leave_out", most=LIST_MOST, act="counted_again")
 def back(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
-    count_again(request.user, _codes(data.get("codes")), _version(data))
+    codes = _codes(data.get("codes"))
+    speaks_of(request, _target(codes))
+    count_again(request.user, codes, _version(data))
     return the_list(_site())
 
 
@@ -329,7 +333,7 @@ NOTES = [
 THERE = {"asked": "Asked for", "idle": "Only in stock", "gone": "Not in the files"}
 
 
-@call("POST", right="export", reads=True)
+@call("POST", right="export", reads=True, act="exported")
 def excel(request: HttpRequest) -> HttpResponse:
     data = body(request)
     site = active(data.get("revision", -1))

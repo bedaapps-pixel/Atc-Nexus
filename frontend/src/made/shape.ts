@@ -1,6 +1,9 @@
 /** What answers.ts and materials.ts have to hold: one of each answer, and every name that stands in them. */
+import type { Account, Accounts, Profile, Someone, WithPassword } from "../api/accounts";
+import type { Activity } from "../api/activity";
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
+import type { Faults } from "../api/faults";
 import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Data } from "../api/data";
@@ -8,6 +11,7 @@ import type { Overview } from "../api/overview";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
 import type { Packed, Reports } from "../api/reports";
 import type { Rules } from "../api/rules";
+import type { TaskDetail, TaskRow, Tasks } from "../api/tasks";
 
 /** Each name of a type once. One that the server never says is missing there, so `tsc` finds it. */
 type Every<Name extends string> = Record<Name, true>;
@@ -105,4 +109,36 @@ export interface MaterialAnswers {
   shortages: Shortages;
   /** Three months by week, and from January on by half month and by month, with the panels of some of them. */
   cut: Record<By, { list: MaterialPeriods; detail: MaterialDetail[] }>;
+}
+/** Tasks of which the days are set: one handed over and written on, one about each kind of thing, one about nothing and completed. */
+export interface TaskAnswers {
+  mine: Tasks;
+  team: Tasks;
+  done: Tasks;
+  about: { rows: TaskRow[]; done: number };
+  /** Each of them, by its number. */
+  one: TaskDetail[];
+  /** The first, when its order is not in the plan of today. */
+  gone: TaskDetail;
+  completed: TaskDetail;
+  refusals: Record<"changed" | "done" | "same_person" | "handTo", { status: number; body: { code: string; message: string; task?: TaskDetail; account?: Account } }>;
+}
+/** Of team.ts: a few accounts and what was done to them, and what broke. */
+export interface TeamAnswers {
+  /** The first Super Admin alone. */
+  start: Accounts;
+  photo: { photo: number | null };
+  made: WithPassword;
+  password: WithPassword;
+  changed: { account: Account };
+  closed: { account: Account };
+  accounts: Accounts;
+  people: { people: Someone[] };
+  profile: Profile;
+  refusals: Record<"last" | "changed" | "taken" | "email", { status: number; body: { code: string; message: string; account?: Account } }>;
+  activity: Activity;
+  /** After one was looked at. */
+  seen: Faults;
+  faults: Faults;
+  tasks: TaskAnswers;
 }

@@ -40,5 +40,31 @@ written on 24 December 2026; to be read by someone who did not write it
 Position, department, e-mail and photo are only proposed in p21. They are in the plan because the owner asked for the photo; the others may stay empty.
 
 ## Built
+`backend/team/accounts.py`, `pictures.py`, `acts.py`; `web.call(act=…)`, `web.note`, `web.not_done`, `web.speaks_of`.
+
+| Address | Sends | Answers |
+|---|---|---|
+| `GET /api/accounts` | | `accounts`, and `rights`: the table, a row for each right with `super_admin`, `engineer`, `viewer` as `yes`, `given`, `no` |
+| `POST /api/accounts` | `name`, `fullName`, `role`, `given`, `position`, `department`, `email`, `key` | `account`, `password` |
+| `POST /api/accounts/{id}` | `version`, `role`, `given`, `fullName`, `position`, `department`, `email`: all of them, also what stays | `account` |
+| `…/password` | `version`, `key` | `account`, `password` |
+| `…/close` | `version`, and `handTo` (T121): who takes the open tasks, needed when there are any, else 409 `hand_to` | `account` |
+| `…/open` | `version` | `account` |
+| `GET`, `POST /api/me/profile` | `version`, `fullName`, `position`, `department`, `email` | the profile |
+| `POST /api/me/photo` | the picture itself; nothing takes it away | `photo` |
+| `GET /api/people` | | `people`: `id`, `fullName`, `position`, `photo` |
+| `GET /api/people/{id}/photo` | | the picture |
+
+An account: `id`, `name`, `fullName`, `role`, `given`, `position`, `department`, `email`, `photo` (a number that changes with the photo, for the end of its address, or null), `version`, `state` (`open`, `waits` for a password of one's own, `closed`), `lastSignIn`, `since`, `openTasks`, `last` (the last Super Admin). A refusal with 409 `changed` has `account` (or `profile`) as it is now; `last`, `closed`, `open`, `name`, `given`, `own`, `too_many` say the rest.
+
+- **Chosen:** the name to sign in with is never changed, since the activity goes by it. Role and rights are always sent together, so the page can say what somebody gets and loses. A Super Admin has nothing given by name: whoever is lowered gets only what is ticked then.
+- **Opening** an account gives it back with the password and the rights it had. Sessions of before are gone.
+- **The press twice:** the temporary password is made of the key of the press; the second of two presses gets the same answer.
+- **Oneself:** a Super Admin cannot give themselves a temporary password (that would go round the present one). They can close or lower themselves while there is another one.
+- **The activity** is written from here on also for what is refused, with the code of the refusal: whatever address names an `act`, and every other one when the right is missing. Role and rights before and after; of an e-mail address only that it changed.
+- `manage.py account` writes its lines as “at the server”, ends the sessions, and lets the version grow.
+- Closing hands the open tasks over in the same step since T121.
+
+Run: `test_accounts.py` (61), `test_rights.py`, `test_limits.py`.
 
 ## Review

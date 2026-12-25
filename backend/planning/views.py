@@ -20,7 +20,9 @@ from psycopg import Cursor
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
+from team.acts import UNKNOWN
 from team.rights import rights_of
+from team.turns import glance
 
 from . import deductions, door, jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
@@ -38,8 +40,10 @@ from .web import (
     may_try,
     months_of,
     needs,
+    not_done,
     note,
     same_plan,
+    speaks_of,
     whole,
     with_steps,
 )
@@ -81,6 +85,22 @@ def sign_in(request):
     # “Ann” and “ann” are one person, for the door and for the count of wrong tries.
     person = User.objects.filter(username__iexact=name).first()
     counted = counted_as(person.username if person else name)
+    try:
+        user = _right_password(request, person, name, counted, password)
+    except Stop as e:
+        # Whose name it is stands in the activity only when there is such an account: people type their password into
+        # the wrong box. A sign-in that found no place to wait was never tried.
+        if e.body["code"] != "busy":
+            not_done(person.username if person else UNKNOWN, "signed_in", e.body["code"])
+        raise
+    login(request, user)
+    note(user.username, "signed_in")
+    response = JsonResponse(_me(request))
+    door.remember(request, response, user)
+    return response
+
+
+def _right_password(request: HttpRequest, person: User | None, name: str, counted: str, password: str) -> User:
     browser = door.known(request, person)
     where, own = browser or address(request), bool(browser)
     may_try(counted, where, own=own)  # who has to wait anyway takes nobody's turn
@@ -90,20 +110,19 @@ def sign_in(request):
     if user is None:
         raise Stop(401, "wrong", "The name or the password is wrong.")
     SignInTry.objects.filter(name=counted, address=where).delete()
-    login(request, user)
-    note(user.username, "signed_in")
-    response = JsonResponse(_me(request))
-    door.remember(request, response, user)
-    return response
+    return user
 
 
 @call("POST", open_to_all=True)
 def sign_out(request):
+    who = request.user.username  # blank: nobody was signed in, or not any more
     logout(request)
+    if who:
+        note(who, "signed_out")
     return _me(request)
 
 
-@call("POST", right="read", new_password=True)
+@call("POST", right="read", new_password=True, act="changed_password")
 def password(request):
     data, user = body(request), request.user
     old, new = str(data.get("old", "")), str(data.get("new", ""))
@@ -154,7 +173,7 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
 def revision(request):
     """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
     site = Site.objects.select_related("active").get(pk=1)
-    out = {"revision": site.revision, "today": timezone.localdate()}
+    out = {"revision": site.revision, "today": timezone.localdate(), "tasks": glance(request.user)}
     if site.active is None:
         return out
     return out | {"steps": steps.standing(site.active)} | _judged(site, site.active)
@@ -212,7 +231,7 @@ def _waiting(user: User, upload: Batch, site: Site) -> dict[str, Any] | None:
     }
 
 
-@call("POST", right="publish", most=settings.FILES_MAX * MAX_FILE + 1024 * 1024)
+@call("POST", right="publish", most=settings.FILES_MAX * MAX_FILE + 1024 * 1024, act="uploaded")
 def upload(request):
     files = request.FILES.getlist("files")
     if request._stream._pos < request._stream.limit:  # cut off: the last file would be missing, and nobody told
@@ -221,6 +240,7 @@ def upload(request):
         cutoff = date.fromisoformat(request.POST.get("cutoff", ""))
     except ValueError:
         raise Stop(400, "cutoff", "Choose the day the files were taken from Odoo.") from None
+    speaks_of(request, f"Files of {_day(cutoff)}")
     if cutoff > timezone.localdate():
         raise Stop(400, "cutoff", "The day of the files cannot be after today.")
     if not 4 <= len(files) <= settings.FILES_MAX:
@@ -251,6 +271,7 @@ def upload(request):
                 request.user.username,
                 "uploaded",
                 str(batch.pk),
+                ref=batch.pk,
                 cutoff=str(cutoff),
                 files=[f.name[:255] for f in files],
             )
@@ -371,7 +392,7 @@ def _locked(request: HttpRequest) -> Site:
     return site
 
 
-@call("POST", right="publish")
+@call("POST", right="publish", act="published")
 def publish(request, pk: int):
     """What is published is what the person saw: a fresh preview, compared with the plan in use (p5)."""
     with transaction.atomic():
@@ -406,7 +427,7 @@ def publish(request, pk: int):
     raise Stop(409, "compare", COMPARE)
 
 
-@call("POST", right="restore")
+@call("POST", right="restore", act="used_again")
 def use_again(request, pk: int):
     """Goes back to a plan that was published before. Accounts and history are not touched (p5)."""
     with transaction.atomic():
@@ -424,11 +445,12 @@ def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str,
     site.active, site.revision = batch, site.revision + 1
     site.save(update_fields=["active", "revision"])
     jobs.compare_again()
-    note(request.user.username, what, str(batch.pk), before=before, revision=site.revision)
+    now = {"cutoff": str(batch.cutoff), "revision": site.revision}
+    note(request.user.username, what, str(batch.pk), ref=batch.pk, before=before, **now)
     return {"revision": site.revision}
 
 
-@call("POST", right="publish")
+@call("POST", right="publish", act="withdrew")
 def withdraw(request, pk: int):
     """Drops an upload that was not published."""
     with transaction.atomic():
@@ -437,7 +459,7 @@ def withdraw(request, pk: int):
             raise Stop(409, "gone", "This upload cannot be dropped now.")
         _only_theirs(request.user, batch)
         batch.delete()
-    note(request.user.username, "withdrew", str(pk))
+    note(request.user.username, "withdrew", str(pk), ref=pk, cutoff=str(batch.cutoff))
     return {}
 
 
@@ -509,7 +531,7 @@ def shortages(request):
     } | store.shortages(site.active_id, months)
 
 
-@call("POST", right="export", reads=True)
+@call("POST", right="export", reads=True, act="exported")
 def materials_excel(request):
     data = body(request)
     site = active(data.get("revision", -1))
@@ -524,7 +546,7 @@ def materials_excel(request):
     return handed(request, site, "Material Explorer", "materials", len(rows), shown, file)
 
 
-@call("POST", right="export", reads=True)
+@call("POST", right="export", reads=True, act="exported")
 def shortages_excel(request):
     return _excel(request, "Shortage Analysis", "shortages")
 

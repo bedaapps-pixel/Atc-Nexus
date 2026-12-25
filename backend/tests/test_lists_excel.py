@@ -428,7 +428,7 @@ def test_a22_c15_the_ignored_column_changes_no_file(c, clock):  # noqa: F811
     assert said[0] == said[1] == said[2]
 
 
-def test_i02_a_file_of_a_plan_that_is_not_in_use_any_more_is_refused_and_leaves_no_line(c):
+def test_i02_a_file_of_a_plan_that_is_not_in_use_any_more_is_refused_and_none_was_taken(c):
     use([order("MO/1", day(3), 5)], [stock(0)])
     old = get(c, "revision")["revision"]
     use([order("MO/1", day(3), 5)], [stock(0)])
@@ -436,7 +436,7 @@ def test_i02_a_file_of_a_plan_that_is_not_in_use_any_more_is_refused_and_leaves_
         assert refused(c, path, 409, revision=old, **asked) == "stale"
         r = post(c, f"/api/{path}.xlsx", months=6, rows=[])
         assert (r.status_code, r.json()["code"]) == (400, "bad_request")
-    assert not Event.objects.filter(what="exported").exists()
+    assert not Event.objects.filter(what="exported", result="done").exists()
     assert refused(c, "buying", view="step") == "bad_request"
     assert refused(c, "buying", rows=["purchase:NONE|KG"]) == "bad_request"
 
