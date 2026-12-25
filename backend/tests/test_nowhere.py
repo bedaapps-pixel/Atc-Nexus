@@ -1,0 +1,211 @@
+"""An excluded material is nowhere in Nexus (R042): every address is asked for all it can say, before and after, and
+only the list, its file and the activity still name it. An address that is added has to be named here too."""
+
+import io
+import zipfile
+from datetime import date
+
+import pytest
+
+from nexus.urls import urlpatterns
+from planning.models import Material, Site
+from planning.reports import REPORTS
+from planning.views import page
+from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
+from tests.test_left_out import NOV, back, exclude, get, judge
+from tests.test_pairs import PROOF
+from tests.test_server import person, post, publish, send, work
+
+pytestmark = pytest.mark.django_db
+CODE, IDLE, UNIT = "QUIRK-77", "QUIRK-IDLE", "PC"
+NAME = "Hex bolt of Quirk"
+SIGN = "quirk"  # in every name of it: codes, description, supplier, purchase order and transfer
+NAMES_IT = {  # the list of what is excluded, what was done, and the search in the list by whoever may change it
+    "api/excluded", "api/excluded.xlsx", "api/excluded/find", "api/activity", "api/activity.xlsx",
+}  # fmt: skip
+NOT_ABOUT_MATERIALS = {
+    "api/me", "api/rules", "api/accounts", "api/people", "api/people/<int:pk>/photo", "api/faults", "api/health",
+    "api/views", "api/me/profile", "api/views/reports",
+}  # fmt: skip
+
+
+@pytest.fixture
+def c(monkeypatch):
+    monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: CUTOFF)
+    return person()
+
+
+def files(**more):
+    """Orders 1 and 2 lack it, order 1 alone. One line of order 4 that asks for it cannot be read. An order and its
+    reservation ask for the same. Two transfers bring nothing else, one of them from a supplier of nothing else."""
+
+    def row(ref, day, qty, code=CODE, uom=UNIT, **k):
+        own = {"Components/Product/Name": NAME} if code == CODE else {}
+        return order_row(ref, ref and date(2026, 12, day), qty, code, uom, **k) | own
+
+    twice = {"so": "S-T", "product": "[FG-T] Written twice"}
+    out = {
+        "orders": [
+            row("P/MO/00001", 7, 8), row(None, 0, 5, "RM-01", "KG"),
+            row("P/MO/00002", 8, 9), row(None, 0, 30, "RM-02", "KG"),
+            row("P/MO/00004", 10, 1, "RM-01", "KG"), row(None, 0, 3, category=None),
+            row("P/MO/00005", 11, 6, **twice), row(None, 0, 2, "RM-02", "KG", **twice),
+            row("P/PCON/00006", 12, 4, **twice), row(None, 0, 1, "RM-02", "KG", **twice),
+        ],
+        "stock": [
+            stock_row("RM-01", 50), stock_row("RM-02", 1), stock_row(CODE, 3, 9, UNIT) | {"Name": NAME},
+            stock_row(IDLE, 4, 0, UNIT) | {"Name": NAME},
+        ],
+        "hold": [stock_row(CODE, 1, 0, UNIT) | {"Name": NAME}],
+        "receipts": [
+            receipt_row("IN/QUIRK/1", NOV, 6, CODE, UNIT)
+            | {"Operations/Product/Name": NAME, "Contact": "Quirk Supplies", "Source Document": "PO-QUIRK"},
+            receipt_row("IN/2", date(2026, 12, 20), 3, CODE, UNIT) | {"Operations/Product/Name": NAME},
+            receipt_row("IN/3", NOV, 2, "RM-02"),
+        ],
+    }  # fmt: skip
+    return fixture(**(out | more))
+
+
+def asked(c, before):
+    """Every question that is asked of an address, by its route. `before`: the numbers of the plan as it stood."""
+    orders, materials = before["orders"], before["materials"]
+    of_order = [x["n"] for x in orders]
+    report = lambda r: {"months": 6} | ({"end": "2026-12"} if r.id == "hold" else {})  # noqa: E731
+    return {
+        "api/revision": [("revision", {"team": 1})],
+        "api/data": [("data", {})],
+        "api/findings": [("findings", {"kind": k}) for k in before["kinds"]]
+        + [("findings", {"kind": k, "upload": before["upload"]}) for k in before["kinds"]],
+        "api/materials": [("materials", {}), ("materials", {"by": "week", "months": 3})],
+        "api/materials/idle": [("materials/idle", {})],
+        "api/materials/<int:n>": [(f"materials/{n}", {}) for n in materials],
+        "api/shortages": [("shortages", {})],
+        "api/orders": [("orders", {}), ("orders", {"component": "quirk"})],
+        "api/orders/<int:n>": [(f"orders/{n}", {}) for n in of_order],
+        "api/orders/<int:n>/let-go": [(f"orders/{n}/let-go", {}) for n in of_order],
+        "api/orders/<int:n>/from/<int:giver>": [
+            (f"orders/{a}/from/{b}", {"material": f"{code}|{uom}"})
+            for a in of_order for b in of_order if a != b for code, uom in ((CODE, UNIT), ("RM-02", "KG"))
+        ],
+        "api/buying": [("buying", {})],
+        "api/buying/supplier": [("buying/supplier", {"key": key}) for key in before["suppliers"]],
+        "api/buying/material/<int:n>": [(f"buying/material/{n}", {}) for n in materials],
+        "api/overview": [("overview", {})],
+        "api/find": [("find", {"q": q}) for q in (CODE, IDLE, "quirk", "bolt", "PO-", "Test Vendor", "MO")],
+        "api/pairs": [("pairs", {})],
+        "api/pairs/<int:order>/<int:reservation>": [("pairs/{}/{}".format(*before["pair"]), {})],
+        "api/reports": [("reports", {"months": 6})],
+        "api/reports/<str:name>": [(f"reports/{r.id}", report(r)) for r in REPORTS],
+        "api/tasks": [("tasks", {"view": view}) for view in ("mine", "team", "done")],
+        "api/tasks/about": [("tasks/about", {"kind": "material", "key": f"{CODE}|{UNIT}"})],
+        "api/tasks/<int:pk>": [(f"tasks/{pk}", {}) for pk in before["tasks"]],
+        "api/notices": [("notices", {})],
+    }  # fmt: skip
+
+
+def taken(c):
+    """Every file, of the rows that its page has at the moment."""
+    rows = lambda path, key="n", **q: [x[key] for x in get(c, path, **q)["rows"]]  # noqa: E731
+    all_ = {"revision": Site.objects.get().revision, "months": 6}
+    week = {"by": "week", "months": 3}
+    calls = {
+        "api/materials.xlsx": [{"rows": rows("materials")}, {"rows": rows("materials", **week)} | week],
+        "api/shortages.xlsx": [{"rows": rows("shortages")}],
+        "api/plan.xlsx": [{"rows": [[n, 0] for n in rows("materials")]}],
+        "api/orders.xlsx": [{"rows": rows("orders")}, {"view": "readiness"}],
+        "api/buying.xlsx": [
+            {"rows": [x["key"] for x in get(c, "buying")["actions"]], "view": v} for v in ("supplier", "material")
+        ],
+        "api/pairs.xlsx": [{}],
+    }
+    out = [(route, route, all_ | more) for route, some in calls.items() for more in some]
+    for r in REPORTS:
+        at = {"months": 6} | ({"end": "2026-12"} if r.id == "hold" else {})
+        said = get(c, f"reports/{r.id}", **at)
+        which = {"ask": {}} if r.id == "requirements" else {"rows": [x["key"] for x in said["rows"]]}
+        columns = [x["id"] for x in said["columns"]]
+        out.append(
+            ("api/reports/<str:name>.xlsx", f"api/reports/{r.id}.xlsx", all_ | at | which | {"columns": columns})
+        )
+    return out
+
+
+def everything(c, before):
+    """What is answered, by route: all of it in one text, whatever becomes of a question that has no answer now."""
+    out = {}
+    for route, some in asked(c, before).items():
+        answers = [c.get(f"/api/{path}", q) for path, q in some]
+        assert max(r.status_code for r in answers) < 500, route
+        out[route] = " ".join(r.content.decode() for r in answers).lower()
+    for route, path, data in taken(c):
+        r = post(c, f"/{path}", shown="", **data)
+        assert r.status_code == 200, (path, r.content[:300])
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            out[route] = out.get(route, "") + " ".join(z.read(x).decode() for x in z.namelist()).lower()
+    return out
+
+
+def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
+    publish(c, files())
+    pair = next(x for x in get(c, "pairs")["rows"] if x["same"])
+    of = get(c, "pairs/{}/{}".format(*pair["pair"]))["reduces"]["reservation"]
+    off = [{"keep": o["keep"], "reduce": o["reduce"], "qty": 1} for o in of]
+    site = Site.objects.select_related("active").get()
+    r = post(c, "/api/pairs/approve", revision=site.revision, pair=pair["pair"], version=0, proof=PROOF, off=off)
+    assert r.status_code == 200, r.json()
+    judge()
+    # A colleague gives tasks about it, so that there are notices of them too.
+    other, me = person("ann", publish=True), c.get("/api/me").json()["user"]["id"]
+    about = {"material": f"{CODE}|{UNIT}", "delivery": f"IN/QUIRK/1|{CODE}|{UNIT}", "order": "P/MO/00001"}
+    given = {}
+    for i, (kind, key) in enumerate(about.items()):
+        task = {"title": f"Look at {kind}", "words": "", "who": me, "due": None}
+        task |= {"about": {"kind": kind, "key": key}, "key": f"00000000-0000-4000-8000-00000000000{i}"}
+        r = post(other, "/api/tasks", **task)
+        assert r.status_code == 200, r.json()
+        given[kind] = r.json()["id"]
+    send(c, files(hold=[stock_row("RM-01", 1)]))
+    before = {
+        "orders": get(c, "orders")["rows"],
+        "materials": [x["n"] for x in get(c, "materials")["rows"]],
+        "kinds": sorted(get(c, "data")["published"][0]["summary"]["findings"]),
+        "suppliers": [x["key"] for x in get(c, "buying")["calls"]],
+        "pair": pair["pair"],
+        "tasks": given.values(),
+        "upload": work().pk,
+    }
+    assert "supplier:Quirk Supplies" in before["suppliers"]
+
+    then = everything(c, before)
+    routes = {str(p.pattern): p.callback for p in urlpatterns if p.callback is not page}
+    can_say = {x for x, view in routes.items() if "GET" in view.asks or x.endswith(".xlsx")} - {"^api/(?P<rest>.*)$"}
+    assert set(then) | NAMES_IT | NOT_ABOUT_MATERIALS == can_say, "name the new address here"
+    silent = {route for route, said in then.items() if SIGN not in said}
+    # What says nothing of it before proves nothing afterwards: these hold no name of a material, only counts.
+    assert silent <= {"api/revision", "api/data", "api/pairs", "api/reports", "api/notices"}, silent
+    counts = {k: get(c, k) for k in ("data", "revision")}
+    n = len(get(c, "materials")["rows"])
+
+    exclude(c, (CODE, UNIT), (IDLE, UNIT))
+    before["upload"] = work().pk  # the preview was judged with the list too
+    now = everything(c, before)
+    assert {route for route, said in now.items() if SIGN in said} == set()
+    # It is counted nowhere either, and what else there is stays.
+    assert len(get(c, "materials")["rows"]) == n - 1 == Material.shown.filter(batch=site.active).count()
+    was, then_ = (x["published"][0]["summary"] for x in (counts["data"], get(c, "data")))
+    assert then_["materials"] == was["materials"] - 1 == n - 1
+    for kind in before["kinds"]:
+        assert get(c, "findings", kind=kind)["total"] == then_["findings"].get(kind, 0)
+    assert sum(then_["findings"].values()) < sum(was["findings"].values())
+    # The orders say that something is left out, and never what.
+    assert {x["ref"][-1]: x["leftOut"] for x in get(c, "orders")["rows"]} == {"1": 1, "2": 1, "4": 1, "5": 1, "6": 1}
+    assert [x["title"] for x in get(c, "tasks")["rows"]] == ["Look at order"]
+    assert get(c, "revision", team=1)["tasks"]["mine"] == 1 == len(get(c, "notices")["rows"])
+    assert SIGN in str(get(c, "excluded")).lower() and SIGN in str(get(c, "activity")).lower()
+
+    back(c, (CODE, UNIT), (IDLE, UNIT))
+    before["upload"] = work().pk
+    again = everything(c, before)
+    assert {route for route, said in again.items() if SIGN not in said} == silent
+    assert len(get(c, "tasks")["rows"]) == 3

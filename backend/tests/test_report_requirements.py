@@ -16,7 +16,7 @@ from django.db import connection
 from engine.model import Reference
 from planning.excel import UNCONFIRMED, UNKNOWN, Column, Sheet, long_workbook, workbook
 from planning.lists_excel import STATE, UNITS, WHY
-from planning.models import Event, Finding, Need, Order, Receipt, Site
+from planning.models import Event, Finding, Material, Need, Order, Receipt, Site
 from planning.reports import LONG_FILE, PART, SAME
 from planning.reports.frame import Ask, Source
 from planning.reports.requirements import REQUIREMENTS, Lines, _signs
@@ -89,6 +89,7 @@ def held_against_its_pages(c, asked) -> Counter:
         of_order[x["ref"]][x["_"]["key"]] = x
     for o in orders:
         panel = {x["row"]: x for x in get(c, f"orders/{o['n']}")["lines"] if not x["via"]}
+        seen["excluded"] += bool(o["leftOut"])
         assert panel.keys() == of_order[o["ref"]].keys(), o["ref"]
         for row, theirs in panel.items():
             x = of_order[o["ref"]][row]
@@ -99,7 +100,6 @@ def held_against_its_pages(c, asked) -> Counter:
             if theirs["check"]:
                 assert x.get("state_"), theirs  # the words why
                 seen["to check"] += 1
-            seen["excluded"] += theirs["excluded"]
             seen["taken off"] += bool(x.get("qty_"))
             seen["not known"] += x["stock"] is None
             assert (x["stock"] is None) == all(x[k] is None for k in (*FIGURES, "gap"))
@@ -132,7 +132,9 @@ def test_t111_r050_the_shares_add_up_to_the_need_to_the_last_decimal_and_no_deli
         given: dict[int, Decimal] = defaultdict(Decimal)
         found = list(lines.all())
         dated = set(Order.objects.filter(batch=batch).exclude(start=None).values_list("n", flat=True))
-        assert len(found) == lines.count == Need.objects.filter(batch=batch, order_n__in=dated).count()
+        needs = Need.objects.filter(batch=batch, order_n__in=dated)
+        left_out = Material.objects.filter(batch=batch, excluded=True).values("n")
+        assert len(found) == lines.count == needs.exclude(material_n__in=left_out).count()
         for x in found:
             of = x["line"]
             if x["unknown"]:
@@ -228,11 +230,11 @@ def test_t111_a_line_that_cannot_be_read_is_a_line_all_the_same(c):
     assert [x["Needs"] for x in file(c, {"months": 6})[0]] == [4, "unknown", "unknown"]
 
 
-def test_t111_an_excluded_material_stands_there_with_its_figures_and_the_word(c):
+def test_t111_r042_no_line_of_an_excluded_material_is_there_and_every_other_one_stays(c):
     publish(c, bolts())
+    before = [x["_"] for x in every(c, months=6) if x["code"] != BOLT[0]]
     exclude(c, BOLT)
-    rows = [x for x in every(c, months=6) if x["code"] == BOLT[0]]
-    assert rows and {x["state_"] for x in rows} == {"Excluded"} and all(x["stock"] is not None for x in rows)
+    assert before and [x["_"] for x in every(c, months=6)] == before
 
 
 def test_t111_a_late_delivery_is_said_in_the_words_of_c24(c):

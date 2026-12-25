@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from django.db.models import Exists, F, OuterRef, Q, QuerySet, Value
+from django.db.models import Exists, ExpressionWrapper, OuterRef, Q, QuerySet, TextField, Value
 from django.db.models.functions import Concat
 
 from planning.models import Excluded
@@ -19,8 +19,9 @@ About = Task.About
 def tasks() -> QuerySet[Task]:
     """Asked by the database inside the question of a page, so it is no question of its own. The name of a material is
     `code|unit`, and that of a delivery has its transfer before it (`says.py`)."""
-    keys = Excluded.objects.annotate(key=Concat("code", Value("|"), "uom"))
-    end = keys.annotate(about=OuterRef("about")).filter(about__endswith=Concat(Value("|"), F("key")))
+    keys = Excluded.objects.annotate(key=Concat("code", Value("|"), "uom", output_field=TextField()))
+    about = ExpressionWrapper(OuterRef("about"), output_field=TextField())
+    end = keys.annotate(about=about).filter(about__endswith=Concat(Value("|"), "key", output_field=TextField()))
     return Task.objects.filter(
         Q(about_kind=About.MATERIAL, about__in=keys.values("key")) | Q(Exists(end), about_kind=About.DELIVERY)
     )

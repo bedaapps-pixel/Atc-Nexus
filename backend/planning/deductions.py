@@ -56,27 +56,31 @@ class Told(NamedTuple):
     proof: str
     by: str
     at: datetime
+    excluded: bool  # its material
 
 
 def told(batch: Batch | int, some: QuerySet[Deduction] | None = None) -> list[Told]:
     """`some` of the deductions of the plan, or those that are in its figures. None of an excluded material (R042)."""
+    return [x for x in _every(batch, some) if not x.excluded]
+
+
+def _every(batch: Batch | int, some: QuerySet[Deduction] | None = None) -> list[Told]:
     rows = list((counted(batch) if some is None else some).select_related("by"))
     if not rows:
         return []
     named = {n for x in rows for n in (x.keep_n, x.reduce_n)}
     needs = {n.n: n for n in Need.objects.filter(batch=batch, n__in=named).only("material_n", "order_n")}
-    materials = Material.shown.filter(batch=batch, n__in={n.material_n for n in needs.values()})
-    materials = {m.n: m for m in materials.only("code", "uom")}
+    materials = Material.objects.filter(batch=batch, n__in={n.material_n for n in needs.values()})
+    materials = {m.n: m for m in materials.only("code", "uom", "excluded")}
     refs = dict(Order.objects.filter(batch=batch, n__in={n.order_n for n in needs.values()}).values_list("n", "ref"))
     out = []
     for x in rows:
         keep, less = needs[x.keep_n], needs[x.reduce_n]
-        if (m := materials.get(less.material_n)) is None:
-            continue
+        m = materials[less.material_n]
         out.append(
             Told(
                 x.pair_id, x.reduce_n, m.code, m.uom, x.qty, less.order_n, refs[less.order_n], keep.order_n,
-                refs[keep.order_n], x.proof, x.by.shown, x.at,
+                refs[keep.order_n], x.proof, x.by.shown, x.at, m.excluded,
             )
         )  # fmt: skip
     return out
@@ -102,9 +106,10 @@ def by_row(batch: Batch | int) -> dict[int, list[Told]]:
 
 
 def with_whom(batch: Batch) -> dict[int, list[str]]:
-    """By order, its own rows and those of its parts: the orders with which something of it is written twice."""
+    """By order, its own rows and those of its parts: the orders with which something of it is written twice. Also of an
+    excluded material, which it does not name: it can be all there is to say of the order (R043)."""
     out: dict[int, dict[str, None]] = defaultdict(dict)
-    of = told(batch)
+    of = _every(batch)
     if not of:
         return {}
     parents: dict[int, list[int]] = defaultdict(list)
