@@ -18,10 +18,11 @@ from ai.ledger import Ledger
 from ai.management.commands.assist import LEFT_ALONE, clean_up, take
 from ai.models import KEPT_FOR, Ask, Setting, Spent, Talk
 from ai.names import hidden
+from ai.offered import DO, TOOLS, carried_out
 from ai.prompt import SYSTEM
 from ai.provider import Away, Reply
 from ai.tables import TABLES
-from ai.tools import DO, TOOLS, Desk, carried_out
+from ai.tools import Desk
 from planning.models import Batch, Event, Site, User
 from team.models import Grant, Notice
 from tests.make import CUTOFF, line, order, receipt, stock
@@ -131,7 +132,7 @@ def test_no_name_of_the_plan_leaves_nexus_whatever_is_asked_for(c, here):
     said = []
     for t in TABLES.values():
         text, refused = carried_out(desk, "ask_table", NOTHING | {"table": t.id, "columns": [*t.by_id]})
-        assert not refused, text
+        assert refused == t.id.startswith("changed_"), text  # with one plan alone; test_ai_makes.py has two
         said.append(text)
     for word in (SECRET_ORDER[-5:], SECRET_CODE, SECRET_SUPPLIER[:6]):
         said.append(carried_out(desk, "find", {"text": word})[0])

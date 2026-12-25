@@ -119,6 +119,11 @@ ADDRESSES = {
     ("POST", "/api/ai/stop"): (PUBLISHES, "assistant"),
     ("POST", "/api/ai/rate"): (PUBLISHES, "assistant"),
     ("GET", "/api/ai/talks/00000000-0000-4000-8000-000000000000"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/do"): (PUBLISHES, "assistant"),
+    ("GET", "/api/ai/mine"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/regulars/9999"): (PUBLISHES, "assistant"),
+    ("GET", "/api/ai/papers/00000000-0000-4000-8000-000000000000.xlsx"): (SIGNED_IN, "export"),
+    ("GET", "/api/ai/papers/00000000-0000-4000-8000-000000000000.pdf"): (SIGNED_IN, "export"),
     ("GET", "/api/ai/settings"): (PUBLISHES, "accounts"),
     ("POST", "/api/ai/settings"): (PUBLISHES, "accounts"),
     ("POST", "/api/ai/people/9999"): (PUBLISHES, "accounts"),
@@ -216,7 +221,7 @@ def test_t117_the_list_above_holds_every_address_there_is():
     for route, view in there.items():
         files = [right for right in view.asks.values() if right == "export"]
         # The file of the activity is for whoever may read it: a Super Admin, who has both.
-        assert bool(files) == (route.endswith(".xlsx") and route != "api/activity.xlsx"), route
+        assert bool(files) == (route.endswith((".xlsx", ".pdf")) and route != "api/activity.xlsx"), route
     assert "rules" not in {right for asked in named.values() for right in asked.values()}  # R049
 
 

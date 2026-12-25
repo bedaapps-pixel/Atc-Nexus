@@ -34,8 +34,13 @@ class Setting(models.Model):
         return cls.objects.get_or_create(pk=1)[0]
 
     @property
+    def seen(self) -> bool:
+        """Its container runs, with a key or without one."""
+        return bool(self.seen_at and self.seen_at > timezone.now() - SEEN_WITHIN)
+
+    @property
     def there(self) -> bool:
-        return self.has_key and bool(self.seen_at and self.seen_at > timezone.now() - SEEN_WITHIN)
+        return self.has_key and self.seen
 
 
 class Talk(models.Model):
@@ -73,12 +78,57 @@ class Ask(models.Model):
     model = models.CharField(max_length=40, blank=True, default="")
     cost = models.DecimalField(max_digits=10, decimal_places=6, default=0)
     steps = models.PositiveSmallIntegerField(default=0)  # how often the provider was asked for it
+    did = models.JSONField(default=dict)  # what became of the proposals in its answer, by their symbols
     good = models.BooleanField(null=True)  # what the person says of the answer; empty: nothing
 
     class Meta:
         indexes = [  # noqa: RUF012
             models.Index(fields=["at"], condition=models.Q(state__in=("waiting", "working")), name="ask_open")
         ]
+
+
+class Paper(models.Model):
+    """A file that was made for one person. Nobody else can fetch it, and it goes after 30 days: a further one is made
+    from the plan in use."""
+
+    key = models.UUIDField(unique=True, default=uuid.uuid4)
+    user = account()
+    title = models.CharField(max_length=100)
+    at = models.DateTimeField(default=timezone.now, db_index=True)
+    revision = models.PositiveIntegerField()
+    cutoff = models.DateField()
+    rows = models.PositiveIntegerField()
+    excel = models.BinaryField(null=True)
+    pdf = models.BinaryField(null=True)
+
+
+class Regular(models.Model):
+    """What Nexus does by itself for one person, without the provider and without its cost: a report on some days at an
+    hour, or after every new plan; or an alert, looked at after every new plan. Its figures are asked for anew each
+    time."""
+
+    class Kind(models.TextChoices):
+        REPORT = "report"
+        ALERT = "alert"
+
+    key = models.UUIDField(unique=True)  # of the press that made it
+    user = account()
+    kind = models.CharField(max_length=6, choices=Kind)
+    title = models.CharField(max_length=100)
+    recipe = models.JSONField()  # of a report as in `papers.py`; of an alert its query, and what has to hold of a row
+    days = models.JSONField(default=list)  # 0 is Monday. None of them: after every new plan
+    hour = models.TimeField(null=True)  # in Riyadh
+    on = models.BooleanField(default=True)
+    version = models.PositiveIntegerField(default=1)
+    made_at = models.DateTimeField(default=timezone.now)
+    next_at = models.DateTimeField(null=True)
+    revision = models.PositiveIntegerField(default=0)  # the plan it was done for last
+    last_at = models.DateTimeField(null=True)
+    last = models.CharField(max_length=12, blank=True, default="")  # what came of it: `regular.py`
+    seen = models.JSONField(default=list)  # of an alert: the rows it has told of
+
+    class Meta:
+        indexes = [models.Index(fields=["next_at"], condition=models.Q(on=True), name="regular_due")]  # noqa: RUF012
 
 
 class Spent(models.Model):

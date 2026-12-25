@@ -348,7 +348,7 @@ def test_t120_every_act_has_an_address_or_is_nexus_itself():
 def test_t120_every_refusal_of_an_act_has_words_and_no_other_does():
     text = "".join(p.read_text(encoding="utf-8") for of in ("planning", "team", "ai") for p in (BACKEND / of).rglob("*.py"))
     codes = {*re.findall(r'Stop\(\s*\d{3},\s*"(\w+)"', text), *re.findall(r'^\s+4\d\d,\n\s+"(\w+)"', text, re.M)}
-    of_reading = {"text", "unknown"}
+    of_reading = {"text", "unknown", "question"}
     assert {*codes, *Why} - {*WHY} <= of_reading, codes - {*WHY}
 
 

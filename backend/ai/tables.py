@@ -17,6 +17,8 @@ from planning.lists_excel import NO_SEC, NO_SUPPLIER, NOT_NAMED, WHY
 from planning.reports import REPORTS, SHORTAGES
 from planning.reports.frame import Ask, Col, Report, Source
 
+from . import changes
+
 type Row = Mapping[str, Any]
 
 # The letter of the symbol that stands for each: a material, an order, a supplier, a purchase order, a transfer, a SEC
@@ -106,4 +108,48 @@ def _materials() -> Table:
                  lambda s: s.sheet_of(s.lines)[1], fields, SHORTAGES.notes)  # fmt: skip
 
 
-TABLES = {t.id: t for t in (_materials(), *map(_of_report, REPORTS))}
+def _changed_orders() -> Table:
+    of = lambda name: lambda x: x[name]  # noqa: E731
+    return Table(
+        "changed_orders", "One open order that stands otherwise than in the plan before", "MO Readiness",
+        ("order", "orders"), changes.orders,
+        (
+            Field("ref", "Order", "text", of("ref"), hides="O"),
+            Field("what", "Change", "text", of("what"), "Better, Worse, New, Gone (not in this plan any more) or "
+                  "Another day (the same state with another Start or day of all material)"),
+            Field("before", "State before", "text", of("before")),
+            Field("now", "State now", "text", of("now")),
+            Field("start_before", "Start before", "date", of("start_before")),
+            Field("start", "Start now", "date", of("start")),
+            Field("ready_before", "All material before", "date", of("ready_before")),
+            Field("ready", "All material now", "date", of("ready")),
+            Field("product", "Product", "text", of("product"), trims=True),
+            Field("sec", "SEC item", "text", of("sec"), hides="K"),
+        ),
+    )  # fmt: skip
+
+
+def _changed_materials() -> Table:
+    of = lambda name: lambda x: x[name]  # noqa: E731
+    return Table(
+        "changed_materials", "One material whose state or shortage is another one than in the plan before",
+        "Material Explorer", ("material", "materials"), changes.materials(lambda s: s.sheet_of(s.lines)[1]),
+        (
+            Field("code", "Material Code", "text", of("code"), hides="M"),
+            Field("name", "Material Description", "text", of("name")),
+            Field("what", "Change", "text", of("what"), "Better, Worse, New (no order asked for it before), Gone (no "
+                  "order asks for it now) or Another day"),
+            Field("before", "State before", "text", of("before")),
+            Field("now", "State now", "text", of("now")),
+            Field("short_before", "Shortage before", "number", of("short_before"),
+                  "Shortage of the Period in the plan before, over as many months from its own first"),
+            Field("short", "Shortage now", "number", of("short")),
+            Field("more", "Shorter by", "number", of("more"), "Shortage now less shortage before; below zero: less is "
+                  "missing"),
+            Field("uom", "UoM", "text", of("uom")),
+            Field("category", "Category", "text", of("category")),
+        ),
+    )  # fmt: skip
+
+
+TABLES = {t.id: t for t in (_materials(), *map(_of_report, REPORTS), _changed_orders(), _changed_materials())}

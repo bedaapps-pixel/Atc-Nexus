@@ -12,7 +12,7 @@ from django.db import connection
 from django.db.models import F
 from django.utils import timezone
 
-from planning.models import Batch, Idle, Material, Site
+from planning.models import Batch, Site
 from planning.steps import standing
 from planning.web import DEFAULT_MONTHS
 from team import faults
@@ -22,11 +22,12 @@ from . import money
 from .ledger import Ledger
 from .models import Ask, Setting, Talk
 from .names import hidden
+from .offered import TOOLS, carried_out, doing
 from .prompt import SYSTEM
 from .provider import Away, Provider
 from .query import Query, in_words
 from .tables import TABLES
-from .tools import TOOLS, Desk, carried_out, doing
+from .tools import Desk, told_whole
 
 log = logging.getLogger("nexus.ai")
 
@@ -95,29 +96,10 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
     about = [_about(ledger, x) for x in ledger.used(said)]
     return (
         said,
-        _told_whole(ledger.places(said), desk),
+        told_whole(desk, ledger.places(said)),
         about,
         {"revision": site.revision, "cutoff": site.active.cutoff.isoformat()},
     )
-
-
-def _told_whole(places: dict[str, dict[str, Any]], desk: Desk) -> dict[str, dict[str, Any]]:
-    """A material goes out as its symbol alone. The person reads its description too, and its link needs the unit."""
-    codes = [x["label"] for x in places.values() if x.get("kind") == "material"]
-    found: dict[str, list[tuple[str, str]]] = {}
-    for table in (Material, Idle):
-        for code, name, uom in table.objects.filter(batch=desk.batch, code__in=codes).values_list(
-            "code", "name", "uom"
-        ):
-            found.setdefault(code, []).append((name, uom))
-    out = {}
-    for symbol, x in places.items():
-        there = found.get(x["label"], []) if x.get("kind") == "material" else []
-        more = {"name": there[0][0]} if there else {}
-        if len({uom for _, uom in there}) == 1:  # of one that is counted in two units the person chooses
-            more["uom"] = there[0][1]
-        out[symbol] = more | x
-    return out
 
 
 def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any]]) -> str:
@@ -219,6 +201,9 @@ def _about(ledger: Ledger, symbol: str) -> dict[str, Any]:
             "start": "",
         }
     kept = ledger.sets[symbol]
+    if "what_if" in kept:
+        shown = "; ".join(kept["what_if"])
+        return {"table": "what_if", "page": "What if", "shown": shown, "months": DEFAULT_MONTHS, "start": ""}
     query = Query.of({k: v for k, v in kept.items() if k != "revision"})
     table = TABLES[query.table]
     return {

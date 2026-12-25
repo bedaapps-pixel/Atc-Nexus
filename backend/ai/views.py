@@ -3,6 +3,7 @@ answers it is another container (`management/commands/assist.py`), and only that
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Mapping
 from datetime import timedelta
@@ -11,9 +12,11 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 
+from planning.excel import XLSX
 from planning.models import Site, User
 from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of
 from team import notices
@@ -21,12 +24,13 @@ from team.accounts import ROLES, changing, photos, profile_of, touched
 from team.models import Grant
 from team.rights import GIVEN, RIGHTS, may, rights_of, role
 
-from . import money
-from .models import Ask, Setting, Spent, Talk
+from . import makes, money, regular
+from .models import Ask, Paper, Regular, Setting, Spent, Talk
 
 QUESTION_MOST = 2000  # letters
 GOES_ON = timedelta(hours=8)  # so long the panel opens with the last conversation
 SHOWN_MOST = 30  # questions of one conversation
+PAPERS_SHOWN = 100
 KINDS = ("order", "material", "supplier")
 
 CLOSED = {
@@ -79,7 +83,7 @@ def _talk(of: Talk) -> dict[str, Any]:
 def _ask(x: Ask) -> dict[str, Any]:
     return {
         "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": x.doing, "answer": x.answer,
-        "why": x.why, "good": x.good,
+        "why": x.why, "good": x.good, "did": x.did,
     }  # fmt: skip
 
 
@@ -146,11 +150,90 @@ def rate(request: HttpRequest) -> dict[str, Any]:
     return _talk(x.talk)
 
 
+@call("POST", right="assistant")
+def do(request: HttpRequest) -> dict[str, Any]:
+    """The press under a proposal: `yes` carries it out, else it is laid aside. What it is stands here and not in what
+    the page sends."""
+    x, data = _of_mine(request), body(request)
+    symbol, yes = data.get("symbol"), data.get("yes")
+    if not isinstance(symbol, str) or not isinstance(yes, bool):
+        raise Stop(400, "bad_request", UNREADABLE)
+    makes.carry_out(request.user, x, symbol, yes)
+    return _talk(x.talk)
+
+
 def _of_mine(request: HttpRequest) -> Ask:
     x = Ask.objects.filter(key=_key(body(request), "key"), talk__user=request.user).select_related("talk").first()
     if x is None:
         raise Stop(404, "gone", "This question is not there any more.")
     return x
+
+
+# ------------------------------------------------------------------ files, and what comes by itself
+
+
+@call("GET", right="assistant")
+def mine(request: HttpRequest) -> dict[str, Any]:
+    """The reports and alerts of this person, and the files that were made for them."""
+    return _mine_all(request.user)
+
+
+def _mine_all(user: User) -> dict[str, Any]:
+    regulars = Regular.objects.filter(user=user).order_by("-pk")
+    papers = Paper.objects.filter(user=user).order_by("-pk").values("key", "title", "at", "cutoff", "rows")
+    has = {
+        of: {*Paper.objects.filter(user=user).exclude(**{of: None}).values_list("key", flat=True)}
+        for of in ("excel", "pdf")
+    }
+    return {
+        "there": Setting.now().seen,
+        "regulars": [regular.said_of(x) for x in regulars],
+        "papers": [
+            x | {"files": [of for of in ("excel", "pdf") if x["key"] in has[of]]} for x in papers[:PAPERS_SHOWN]
+        ],
+    }
+
+
+@call("POST", right="assistant")
+def change_regular(request: HttpRequest, pk: int) -> dict[str, Any]:
+    """`on`, `days` with `hour`, or `remove`."""
+    data, user = body(request), request.user
+    if type(version := data.get("version")) is not int:
+        raise Stop(400, "bad_request", UNREADABLE)
+    if data.get("remove") is True:
+        regular.remove(user, pk, version)
+    elif isinstance(data.get("on"), bool):
+        regular.change(user, pk, version, on=data["on"])
+    else:
+        try:
+            days, hour = regular.when_of(data.get("days"), data.get("hour"))
+        except ValueError as e:
+            raise Stop(400, "bad_request", str(e)) from None
+        regular.change(user, pk, version, days=days, hour=hour)
+    return _mine_all(user)
+
+
+def _paper(request: HttpRequest, key: uuid.UUID, of: str, kind: str, end: str) -> HttpResponse:
+    """Only to the person for whom it was made; and that it was taken stays written down, as of every other file."""
+    there = Paper.objects.filter(key=key, user=request.user).exclude(**{of: None}).first()
+    if there is None:
+        raise Stop(404, "gone", "This file is not there any more. They are kept for 30 days.")
+    told = {"report": there.title, "revision": there.revision, "rows": there.rows, "shown": "Made by Ask AI"}
+    note(request.user.username, "exported", "assistant", **told)
+    response = HttpResponse(bytes(getattr(there, of)), content_type=kind)
+    bare = re.sub(r"[^\w \-]", " ", there.title).strip() or "report"
+    response["Content-Disposition"] = content_disposition_header(True, f"Nexus {bare} {there.cutoff}.{end}")
+    return response
+
+
+@call("GET", right="export", act="exported")
+def paper_excel(request: HttpRequest, key: uuid.UUID) -> HttpResponse:
+    return _paper(request, key, "excel", XLSX, "xlsx")
+
+
+@call("GET", right="export", act="exported")
+def paper_pdf(request: HttpRequest, key: uuid.UUID) -> HttpResponse:
+    return _paper(request, key, "pdf", "application/pdf", "pdf")
 
 
 # ------------------------------------------------------------------ its settings, for a Super Admin

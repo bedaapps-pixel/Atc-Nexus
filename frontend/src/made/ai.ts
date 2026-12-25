@@ -30,6 +30,7 @@ export const aiAnswers = {
       },
       "why": "",
       "good": null,
+      "did": {},
     },
     {
       "key": "00000000-0000-4000-8000-000000000001",
@@ -52,6 +53,7 @@ export const aiAnswers = {
       },
       "why": "",
       "good": null,
+      "did": {},
     },
     {
       "key": "00000000-0000-4000-8000-000000000002",
@@ -66,31 +68,34 @@ export const aiAnswers = {
         "places": {
           "M1": {"uom": "KG", "kind": "material", "name": "Name of PB-0030", "label": "PB-0030"},
           "c1": {
+            "by": "month",
             "set": "d1",
             "kind": "bars",
             "unit": "KG",
             "about": "Material is PB-0030",
+            "looks": null,
             "title": "Balance at the end of each month",
             "labels": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
-            "series": [{"name": "Closing", "values": [-595, -675, -675, -675, -675, -675]}],
+            "series": [{"id": "closing", "look": "rest", "name": "Closing", "values": [-595, -675, -675, -675, -675, -675]}],
             "labelKind": "month",
           },
         },
       },
       "why": "",
       "good": null,
+      "did": {},
     },
   ],
   "waiting": {
     "key": "00000000-0000-4000-8000-000000000003",
     "asks": [
-      {"key": "00000000-0000-4000-8000-000000000004", "question": "What needs me today?", "at": "2026-12-21T06:03:00Z", "state": "waiting", "doing": "", "answer": null, "why": "", "good": null},
+      {"key": "00000000-0000-4000-8000-000000000004", "question": "What needs me today?", "at": "2026-12-21T06:03:00Z", "state": "waiting", "doing": "", "answer": null, "why": "", "good": null, "did": {}},
     ],
   },
   "failed": {
     "key": "00000000-0000-4000-8000-000000000003",
     "asks": [
-      {"key": "00000000-0000-4000-8000-000000000004", "question": "What needs me today?", "at": "2026-12-21T06:03:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null},
+      {"key": "00000000-0000-4000-8000-000000000004", "question": "What needs me today?", "at": "2026-12-21T06:03:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
     ],
   },
   "settings": {
@@ -113,7 +118,7 @@ export const aiAnswers = {
     "talk": {
       "key": "00000000-0000-4000-8000-000000000003",
       "asks": [
-        {"key": "00000000-0000-4000-8000-000000000004", "question": "What needs me today?", "at": "2026-12-21T06:03:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null},
+        {"key": "00000000-0000-4000-8000-000000000004", "question": "What needs me today?", "at": "2026-12-21T06:03:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],
     },
   },
@@ -123,7 +128,7 @@ export const aiAnswers = {
     "talk": {
       "key": "00000000-0000-4000-8000-000000000003",
       "asks": [
-        {"key": "00000000-0000-4000-8000-000000000004", "question": "What needs me today?", "at": "2026-12-21T06:03:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null},
+        {"key": "00000000-0000-4000-8000-000000000004", "question": "What needs me today?", "at": "2026-12-21T06:03:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],
     },
   },

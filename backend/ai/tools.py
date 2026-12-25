@@ -22,6 +22,7 @@ from planning.reports.frame import Source
 from planning.search import typed, wanted
 
 from .ledger import Ledger, lines_of, plain
+from .looks import OF_WORD, of_field
 from .names import hidden
 from .query import HOWS, OPS, UNIT, Found, Out, Query, Refused, Without, in_words, run, source_of
 from .tables import IN_BRACKETS, NAMELESS, TABLES
@@ -292,6 +293,24 @@ def _figure(desk: Desk, value: Any, of: str, unit: str) -> str:
     return "not known" if value is None else desk.ledger.figure(value, "number", of, unit)
 
 
+def told_whole(desk: Desk, places: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """A material goes out as its symbol alone. The person reads its description too, and its link needs the unit."""
+    codes = [x["label"] for x in places.values() if x.get("kind") == "material"]
+    found: dict[str, list[tuple[str, str]]] = {}
+    for table in (Material, Idle):
+        rows = table.objects.filter(batch=desk.batch, code__in=codes)
+        for code, name, uom in rows.values_list("code", "name", "uom"):
+            found.setdefault(code, []).append((name, uom))
+    out = {}
+    for symbol, x in places.items():
+        there = found.get(x["label"], []) if x.get("kind") == "material" else []
+        more = {"name": there[0][0]} if there else {}
+        if len({uom for _, uom in there}) == 1:  # of one that is counted in two units the person chooses
+            more["uom"] = there[0][1]
+        out[symbol] = more | {**x}
+    return out
+
+
 # ------------------------------------------------------------------ figures out of figures
 
 
@@ -357,17 +376,25 @@ def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, An
     if len(units) > 1:
         raise Refused("One chart has one unit. Filter the set by one uom, or draw a column that is a number of rows.")
     label = found.columns[at[given["labels"]]]
+    labels = [row[at[given["labels"]]] for row in found.rows]
+    # One series over the states of Nexus wears their colours.
+    looks = [OF_WORD.get(x, "") if isinstance(x, str) else "" for x in labels]
     return {
         "title": given["title"],
         "kind": given["kind"],
         "unit": units.pop(),
-        "labels": [plain(row[at[given["labels"]]]) if row[at[given["labels"]]] not in (None, UNKNOWN) else "Not known"
-                   for row in found.rows],
+        "by": label.id,
+        "labels": [plain(x) if x not in (None, UNKNOWN) else "Not known" for x in labels],
         "labelKind": label.kind,
-        "series": [{"name": found.columns[at[x]].head, "values": [_point(row[at[x]]) for row in found.rows]}
-                   for x in given["values"]],
+        "looks": looks if len(given["values"]) == 1 and all(looks) else None,
+        "series": [{"id": x, "name": found.columns[at[x]].head, "look": _look(found.columns[at[x]]),
+                    "values": [_point(row[at[x]]) for row in found.rows]} for x in given["values"]],
         "about": in_words(query),
     }  # fmt: skip
+
+
+def _look(c: Out) -> str:
+    return of_field(c.field.id) if c.field and c.field.adds and c.how != "different" else ""
 
 
 def _unit(found: Found, row: Sequence[Any], name: str) -> str:
@@ -385,7 +412,7 @@ def _point(value: Any) -> Any:
 # ------------------------------------------------------------------ how they are offered
 
 
-def _tool(name: str, description: str, **properties: Any) -> dict[str, Any]:
+def a_tool(name: str, description: str, **properties: Any) -> dict[str, Any]:
     return {
         "name": name,
         "description": description,
@@ -396,84 +423,64 @@ def _tool(name: str, description: str, **properties: Any) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def _text(description: str, **more: Any) -> dict[str, Any]:
+def a_text(description: str, **more: Any) -> dict[str, Any]:
     return {"type": "string", "description": description, **more}
 
 
-def _list(description: str, items: Mapping[str, Any] | None = None) -> dict[str, Any]:
+def a_list(description: str, items: Mapping[str, Any] | None = None) -> dict[str, Any]:
     return {"type": "array", "items": items or {"type": "string"}, "description": description}
 
 
-def _object(**properties: Any) -> dict[str, Any]:
+def an_object(**properties: Any) -> dict[str, Any]:
     return {"type": "object", "properties": properties, "required": [*properties], "additionalProperties": False}
 
 
 ASKED = {
-    "table": _text("Which table", enum=[*TABLES]),
-    "where": _list(
+    "table": a_text("Which table", enum=[*TABLES]),
+    "where": a_list(
         "Which rows. All of these hold. Empty: every row",
-        _object(
-            column=_text("A column of the table"),
-            op=_text("How it is compared", enum=[*OPS]),
-            values=_list("One of these. A symbol for what is hidden (M1), a day as 2026-12-31, a month as 2027-01, a "
+        an_object(
+            column=a_text("A column of the table"),
+            op=a_text("How it is compared", enum=[*OPS]),
+            values=a_list("One of these. A symbol for what is hidden (M1), a day as 2026-12-31, a month as 2027-01, a "
                          "number without its unit. Empty for known and not_known"),
         ),
     ),
-    "columns": _list("Which columns to show, when the rows are not grouped. Empty: the first eight"),
-    "group_by": _list("Columns whose equal values make one row. Empty: no groups"),
-    "measures": _list(
+    "columns": a_list("Which columns to show, when the rows are not grouped. Empty: the first eight"),
+    "group_by": a_list("Columns whose equal values make one row. Empty: no groups"),
+    "measures": a_list(
         "What to work out for each group, or for all rows together when there is no group. Empty: the rows themselves",
-        _object(how=_text("What", enum=[*HOWS]), column=_text("Of which column. Empty for count")),
+        an_object(how=a_text("What", enum=[*HOWS]), column=a_text("Of which column. Empty for count")),
     ),
-    "sort_by": _text("A column of what comes back. A measure is called sum_qty, max_days, count. Empty: as they are"),
+    "sort_by": a_text("A column of what comes back. A measure is called sum_qty, max_days, count. Empty: as they are"),
     "largest_first": {"type": "boolean", "description": "Or the smallest and earliest first"},
     "limit": {"type": "integer", "description": "How many rows; 0: all"},
     "months": {"type": "integer", "description": "How many months the plan is read for, 1 to 12. As on the page: 6"},
-    "from_month": _text("The first of them, as 2027-01. Empty: the month of the files"),
+    "from_month": a_text("The first of them, as 2027-01. Empty: the month of the files"),
 }  # fmt: skip
 
 TOOLS = [
-    _tool("find", "Finds orders, materials, suppliers, purchase orders and SEC items by a part of their name or of a "
+    a_tool("find", "Finds orders, materials, suppliers, purchase orders and SEC items by a part of their name or of a "
           "description, and gives their symbols. Only for what the person typed that is not a symbol yet.",
-          text=_text("What to look for, as the person typed it")),
-    _tool("look_at", "Everything Nexus says of one thing. An order: what holds it, what to do about it and until when, "
-          "and each of its materials. A material: its stock, its months and what is to be done. A supplier, a purchase "
-          "order or a transfer: its open actions. A SEC item: its orders.",
-          symbol=_text("Such as O1, M2 or S1")),
-    _tool("ask_table", "Rows of a table, or totals of them. Nexus adds up, compares and sorts; quantities of different "
-          "units are kept apart by themselves.", **ASKED),
-    _tool("work_out", "A figure out of figures that were given. Never do a sum yourself.",
-          how=_text("percent: the first as a share of the second. difference: the first less the second",
+          text=a_text("What to look for, as the person typed it")),
+    a_tool("look_at", "Everything Nexus says of one thing. An order: what holds it, what to do about it and until "
+          "when, and each of its materials. A material: its stock, its months and what is to be done. A supplier, a "
+          "purchase order or a transfer: its open actions. A SEC item: its orders.",
+          symbol=a_text("Such as O1, M2 or S1")),
+    a_tool("ask_table", "Rows of a table, or totals of them. Nexus adds up, compares and sorts; quantities of "
+          "different units are kept apart by themselves.", **ASKED),
+    a_tool("work_out", "A figure out of figures that were given. Never do a sum yourself.",
+          how=a_text("percent: the first as a share of the second. difference: the first less the second",
                     enum=["sum", "difference", "percent", "days_between"]),
-          figures=_list("Their symbols, such as a4")),
-    _tool("draw", "A chart of a set. Use it when the person asks for one, or when six figures or more follow "
+          figures=a_list("Their symbols, such as a4")),
+    a_tool("draw", "A chart of a set. Use it when the person asks for one, or when six figures or more follow "
           "each other in time.",
-          set=_text("The set, such as d1"), title=_text("A few words, without figures"),
-          kind=_text("line: over months. stacked: parts of a whole", enum=[*CHARTS]),
-          labels=_text("The column whose values stand along the axis"),
-          values=_list("One to four columns of numbers, all in one unit")),
+          set=a_text("The set, such as d1"), title=a_text("A few words, without figures"),
+          kind=a_text("line: over months. stacked: parts of a whole", enum=[*CHARTS]),
+          labels=a_text("The column whose values stand along the axis"),
+          values=a_list("One to four columns of numbers, all in one unit")),
 ]  # fmt: skip
 
 DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = {
     "find": find, "look_at": look_at, "ask_table": ask_table, "work_out": work_out, "draw": draw,
 }  # fmt: skip
-
-
-def doing(name: str, given: Mapping[str, Any]) -> str:
-    """What the person reads meanwhile."""
-    if name == "ask_table" and (table := TABLES.get(given.get("table", ""))):
-        return f"Reading {table.page.split(',')[0]}"
-    return {"find": "Looking for it", "look_at": "Looking at it", "work_out": "Working it out",
-            "draw": "Drawing a chart"}.get(name, "Working on it")  # fmt: skip
-
-
-def carried_out(desk: Desk, name: str, given: Any) -> tuple[str, bool]:
-    """What comes back, and whether it was refused. A refusal says why, so that the next question can be another one."""
-    if name not in DO or not isinstance(given, Mapping):
-        return "There is no such tool.", True
-    try:
-        return DO[name](desk, given), False
-    except Refused as e:
-        return str(e), True
-    except (KeyError, TypeError, AttributeError) as e:  # the schema is held by the provider; this is for when it fails
-        return f"This could not be read ({type(e).__name__}). Give every field as the schema has it.", True

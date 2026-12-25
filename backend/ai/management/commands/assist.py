@@ -1,5 +1,6 @@
-"""Answers the questions that wait, a few at a time. It runs in a container of its own, the only one with the key of the
-provider: when it is down, or has no key, everything else in Nexus goes on (compose.yaml)."""
+"""Answers the questions that wait, a few at a time, and makes the reports that somebody wants at an hour. It runs in a
+container of its own, the only one with the key of the provider: when it is down, or has no key, everything else in
+Nexus goes on (compose.yaml)."""
 
 import logging
 import signal
@@ -13,14 +14,14 @@ from django.core.management.base import BaseCommand
 from django.db import DatabaseError, close_old_connections, connection, transaction
 from django.utils import timezone
 
-from ai import provider
+from ai import provider, regular
 from ai.asker import answer
-from ai.models import KEPT_FOR, Ask, Setting, Talk
+from ai.models import KEPT_FOR, Ask, Paper, Setting, Talk
 from team import faults
 
 log = logging.getLogger("nexus.ai")
 AT_ONCE = 3  # questions
-SAY_SO_EVERY, CLEAN_EVERY = 30, 600  # seconds
+SAY_SO_EVERY, CLEAN_EVERY, LOOK_EVERY = 30, 600, 15  # seconds
 LEFT_ALONE = timedelta(minutes=12)  # longer than any question can take: whoever had it is gone
 LEAVE_WITHIN = 50  # seconds that an answer still has when the container is told to stop
 ALIVE = Path("/tmp/alive")  # noqa: S108  read by the check of the container (compose.yaml)
@@ -43,6 +44,7 @@ def clean_up() -> None:
     lost.update(state=Ask.State.FAILED, why="away", doing="", done_at=now)
     Ask.objects.filter(at__lt=now - KEPT_FOR).delete()
     Talk.objects.filter(at__lt=now - KEPT_FOR, asks=None).delete()
+    Paper.objects.filter(at__lt=now - KEPT_FOR).delete()
 
 
 class Assistant:
@@ -80,8 +82,24 @@ class Assistant:
             self.stop.wait(1)
         connection.close()
 
+    def regulars(self) -> None:
+        """Reports and alerts at their hour. In a thread of its own, so that a long one keeps nobody waiting; and it
+        goes on without a key."""
+        while not self.stop.is_set():
+            try:
+                regular.round_of()
+            except DatabaseError:
+                log.warning("the database did not answer as it should, trying again")
+                close_old_connections()
+            except Exception as e:
+                faults.caught(e, "assistant")
+                log.error("the reports go on after %s", type(e).__name__)
+            self.stop.wait(LOOK_EVERY)
+        connection.close()
+
     def run(self) -> None:
         threads = [threading.Thread(target=self.answers, daemon=True) for _ in range(AT_ONCE if self.make else 0)]
+        threads.append(threading.Thread(target=self.regulars, daemon=True))
         for t in threads:
             t.start()
         while not self.stop.is_set():

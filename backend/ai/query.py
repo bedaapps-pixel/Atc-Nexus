@@ -21,6 +21,7 @@ from planning.reports.frame import Source
 from planning.search import typed
 from planning.web import Stop
 
+from .changes import NoneBefore
 from .tables import NAMELESS, TABLES, Field, Row, Table
 
 ROWS_MOST = 5000  # in a file or a chart; the provider reads far fewer
@@ -110,7 +111,11 @@ def run(query: Query, source: Source) -> Found:
     tests = [_test(table, *x) for x in query.where]
     seen: dict[str, set[str]] = {f: set() for f, op, _ in query.where if op in ("is", "contains")}
     rows, any_row = [], False
-    for x in table.rows(source):
+    try:
+        there = [*table.rows(source)]
+    except NoneBefore as e:
+        raise Refused(str(e)) from None
+    for x in there:
         any_row = True
         for f, said in seen.items():
             if len(said) <= CHOICES_MOST and isinstance(value := table.by_id[f].of(x), str):
@@ -315,6 +320,9 @@ def in_words(query: Query) -> str:
     table = TABLES[query.table]
     said = [f"{table.by_id[f].head} {SAYS[op]} {' or '.join(values)}".strip() for f, op, values in query.where]
     if query.limit:
-        way = "highest" if query.down else "lowest"
-        said.append(f"the {way} {query.limit} by {query.sort}" if query.sort else f"the first {query.limit}")
+        by = query.sort.split("_", 1)[-1] if query.by or query.measures else query.sort
+        f = table.by_id.get(by)
+        ways = ("latest", "earliest") if f and f.kind in ("date", "month") else ("highest", "lowest")
+        head = f.head if f else f"number of {table.noun[1]}"
+        said.append(f"the {ways[not query.down]} {query.limit} by {head}" if query.sort else f"the first {query.limit}")
     return ", ".join(said)
