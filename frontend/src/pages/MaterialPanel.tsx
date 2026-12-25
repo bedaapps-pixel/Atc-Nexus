@@ -14,6 +14,7 @@ import { LATE, NOTHING_OPEN, REASON, namesOf } from "../words/materials";
 import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
 import type { Months as Reach } from "../range";
+import { BalanceChart } from "./BalanceChart";
 import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 import { MissedOn, keyIn, named, type View } from "./periods";
 
@@ -68,9 +69,11 @@ interface Props {
   mayExclude: boolean;
   onStop: (e: ApiError) => void;
   onClose: () => void;
+  /** A period of the chart was pressed: what makes its balance, as from the list. */
+  onPart: (part: string) => void;
 }
 
-export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClose }: Props) {
+export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClose, onPart }: Props) {
   const { format } = useHadi();
   const { count: months, reach, cut } = view;
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
@@ -96,6 +99,7 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
     >
       {at && <Behind m={data} at={at} as={as} period={reach} />}
       <Story m={data} />
+      <BalanceChart m={data} onOpen={(period) => onPart(`balance:${period}`)} />
       <WhatToDo m={data} period={reach} />
       <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />
       <Months m={data} as={as} period={reach} />

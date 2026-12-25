@@ -1,6 +1,7 @@
 /** Accounts, Who may do what and My account (T119) in a browser, with the made-up answers of src/made. */
 import { expect, type Page } from "@playwright/test";
 import { cut, inside, PHONE, readable, SCREENS, test, wider } from "./made";
+import { choose } from "./choose";
 
 const still = async (page: Page) => {
   await expect(page.locator(".hd-loading")).toHaveCount(0);
@@ -30,7 +31,7 @@ for (const { name, of } of SCREENS)
           await expect(page.getByText(says).first()).toBeAttached({ timeout: 20_000 });
           await still(page);
           // What is not saved yet stands over the end of the panel.
-          if (picture === "account") await page.getByRole("combobox", { name: "Role" }).selectOption("viewer");
+          if (picture === "account") await choose(page.getByRole("combobox", { name: "Role" }), "viewer");
           if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/${picture}-${name}-${theme}.png` });
           await readable(page);
           for (const letters of ["Windows", "wide"]) {
@@ -88,7 +89,7 @@ test("an account from beginning to end, by keyboard: made, the password copied o
   await expect(page.getByText(PASSWORD)).toHaveCount(0);
 
   await page.getByRole("button", { name: /Omar Planner/ }).press("Enter");
-  await panel(page).getByRole("combobox", { name: "Who takes the open task?" }).selectOption("Lena Buyer");
+  await choose(panel(page).getByRole("combobox", { name: "Who takes the open task?" }), "Lena Buyer");
   await panel(page).getByRole("button", { name: "Close the account" }).press("Enter");
   await expect(page.getByRole("alertdialog")).toContainText("The open task goes to Lena Buyer.");
   await page.getByRole("alertdialog").getByRole("button", { name: "Close the account" }).press("Enter");

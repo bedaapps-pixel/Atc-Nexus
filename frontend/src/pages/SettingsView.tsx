@@ -1,4 +1,4 @@
-import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, Select, SidePanel, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
+import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, SidePanel, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { to } from "../addresses";
@@ -6,6 +6,7 @@ import type { ApiError } from "../api/call";
 import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key } from "../api/excluded";
 import { keyOf } from "../api/materials";
 import { may, type User } from "../api/session";
+import { Chooser } from "../Chooser";
 import { useAct, useAnswer, useList, useView } from "../hooks";
 import { Bar, List, To, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
@@ -260,7 +261,7 @@ function ExcludePanel({ list: now, pick, onStop, onThere, onDone, onClose }: Pan
       <div className="nx-gap">
         <Field label={FORM.text}><TextInput value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></Field>
         <Field label={FORM.category}>
-          <Select value={category} onChange={(e) => setCategory(e.target.value)} options={[{ value: "", label: FORM.every }, ...now.categories.map((c) => ({ value: c, label: c }))]} />
+          <Chooser form label={FORM.category} value={category} all={FORM.every} onChange={setCategory} options={now.categories.map((c) => ({ value: c, label: c }))} />
         </Field>
         {answered()}
         {others.length > 0 && <Section title={FORM.others(others.length)} level={3}>{listed(others)}</Section>}

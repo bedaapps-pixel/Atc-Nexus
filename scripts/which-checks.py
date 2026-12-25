@@ -36,7 +36,7 @@ WORKFLOW = ".github/workflows/ci.yml"
 MAIN, LIVE = "refs/heads/main", "refs/heads/live"
 OLDEST = timedelta(days=1)
 #: Every check that a release needs, by its name in ci.yml, and the one step that is not always played.
-CHECKS = ("calculation-and-server", "pages", "whole", "every-page-1", "every-page-2", "every-page-3", "release", "gap")
+CHECKS = ("calculation-and-server", "pages", "whole", "every-page-1", "every-page-2", "every-page-3", "every-page-4", "release", "gap")
 GAP, TRIAL = "gap", "Releases with real containers"
 #: Stands before the names of the heavy checks as long as they wait, so that none of them is taken for passed.
 WAITS = "not-ready-"

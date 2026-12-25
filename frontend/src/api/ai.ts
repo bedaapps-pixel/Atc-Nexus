@@ -1,4 +1,5 @@
 /** The assistant: a conversation, and its settings. The page asks again and again until the answer is there. */
+import type { Look } from "../Plot";
 import type { Role } from "./accounts";
 import { download, get, read, send } from "./call";
 import type { KeptState } from "./views";
@@ -32,9 +33,9 @@ export interface Drawn {
   labels: (string | number | null)[];
   labelKind: "text" | "number" | "date" | "month";
   /** `id`: the column. `look`: what a colour says, by the meaning of the column; `looks` of a drawing: of each label. */
-  series: { id?: string; name: string; values: (number | null)[]; look?: string }[];
+  series: { id?: string; name: string; values: (number | null)[]; look?: Look | "" }[];
   by?: string;
-  looks?: (string | null)[] | null;
+  looks?: Look[] | null;
   about: string;
   /** The rows it was drawn from: a symbol. */
   set: string;

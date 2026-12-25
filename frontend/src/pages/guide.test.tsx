@@ -18,7 +18,7 @@ import { FAULTS } from "../words/faults";
 import { ADMIN, ASK, COLOURS, EVERYONE, GUIDE, TEAM, TONES, type Topic } from "../words/guide";
 import { HANDS } from "../words/hands";
 import { KEPT } from "../words/kept";
-import { ACCOUNT, EXPORT, PAGE } from "../words/menu";
+import { ACCOUNT, EXPORT, PAGE, SHORT } from "../words/menu";
 import { ASK_WHY, SAY_WHY, WHAT_TO_DO } from "../words/orders";
 import { CRITICAL, HEADS, OVERDUE } from "../words/overview";
 import { TITLE as RULES } from "../words/rules";
@@ -78,7 +78,8 @@ const ORDERS = new Plant().list(6, 7).rows;
 const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, inUse: false, ...more });
 /** Where each word is, and what has to be done to get there. */
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
-  { it: "the menu", go: () => open("/overview"), press: Object.values(PAGE) },
+  { it: "the narrow menu", go: () => open("/overview"), press: [SHORT.orders] },
+  { it: "the menu", go: async () => { open("/overview"); await press("Make the menu wide"); }, press: Object.values(PAGE) },
   { it: "Ask AI at the foot of the menu", go: () => open("/overview"), press: [ASK.open] },
   {
     it: "an answer with a report",

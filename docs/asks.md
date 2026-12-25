@@ -34,20 +34,35 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A028 | The sign-in holds under many tries, and nobody can keep the owner out by them; released by itself, before the rest | 2026-12-25 | L012 |
 | A029 | The edge of a table does not shrink and grow while it is moved sideways; every table gone through | 2026-12-25 | this change, `edge.ts` |
 | A030 | A table can fill the whole screen, and go back to its size | 2026-12-25 | this change, `full.tsx` |
-| A031 | What a page holds fills its whole width, on every page, from now on; pictures shown before it goes out | 2026-12-25 | the next change |
-| A032 | From the reading of A029 and A030, harmless: a mark on a phone that a filter is on while the list fills the window; “Normal size” at the end of its line also when it takes one of its own; Tab in the order of the bar | 2026-12-25 | the next change |
-| A033 | An assistant that answers from the figures of Nexus, with a key of the owner's own; the owner sets the limit of the month and opens it for each person | 2026-12-25 | this change, `ai.md` |
-| A034 | It draws charts, makes reports, clean Excel and PDF files, at once and at an hour of every day; what changed since the last files, alerts, what if, tasks by words, views, messages to suppliers | 2026-12-25 | this change |
-| A035 | Its reports are ones to hand to the management as they are, in English; Arabic only in the answer to an Arabic question | 2026-12-25 | this change |
-| A036 | A report as one says it: its name letter for letter, its charts, its parts and how they look, changed by one more sentence | 2026-12-25 | this change |
-| A037 | The eight reports in the look of A035 | 2026-12-25 | later: a change of its own |
-| A038 | A page of one's own on the dashboard, built by words and arranged | 2026-12-25 | later: after the dashboard |
-| A039 | Seen while building A033, harmless: in Settings the views after “Errors” step aside when its number arrives | 2026-12-25 | later |
-| A040 | The answer leads to the right action: the first step, whom to ask and until when | 2026-12-25 | this change, a rule in `prompt.py`; a button for it later |
-| A041 | From going through A033 for doubled code, harmless: `.env` is written by `release.sh` and by `ai-key.sh`, each with lines of its own; `post` stands in three files of `frontend/src/api` | 2026-12-25 | later |
-| A042 | From the three readings of A033, harmless: the colour of Uncovered Shortage in a chart of the panel is that of another series; two counts of orders of different periods stand on one page without a word on it; labels of an Excel chart have one decimal and an axis of small counts has steps of 0.2; the words of an alert say its condition twice; a report whose hour comes while a new plan is worked out waits for its next hour; a figure that the assistant writes in words is not caught | 2026-12-25 | later |
+| A031 | What a page holds fills its whole width, on every page, from now on; pictures shown before it goes out | 2026-12-25 | this change, `.nx-pairs` and `fills.spec.ts` |
+| A032 | From the reading of A029 and A030, harmless: a mark on a phone that a filter is on while the list fills the window; “Normal size” at the end of its line also when it takes one of its own; Tab in the order of the bar | 2026-12-25 | later: harmless |
+| A033 | Readers of the same change, harmless: on a phone the button of the filled list takes a line of its own where the views, Filters and it do not fit one (Written twice?, and Procurement with a filter on) | 2026-12-25 | later: harmless |
+| A034 | `hadi-measure` on the six pages, there before this change: the views of Data and of Settings move by 49px when their counts come late; “choose files” is 32px high on a phone, and the links of the Guide 17px | 2026-12-25 | later: harmless |
+| A035 | A chart of the material that is pressed, as the Nexus before had it | 2026-12-25 | the joint release, `BalanceChart.tsx` |
+| A036 | More charts, where they help to decide: first page, readiness of an order, shortages by month, late deliveries | 2026-12-25 | the joint release, `OverviewView.tsx`, `OrderPanel.tsx` |
+| A037 | From the readings of A035 and A036, harmless: a long name of a supplier still wraps in the table of late deliveries; the list of a month holds the orders without a Start too, which the chart says and does not draw | 2026-12-25 | later: harmless |
+| A038 | The mark is the box that an order builds, and it moves in the menu all the time, stronger under the pointer | 2026-12-25 | #49 |
+| A039 | The sign-in page looks better, with a strong animation in three dimensions; shown to the owner first, who said yes to it | 2026-12-25 | the joint release: `Entrance.tsx`, `works.ts` |
+| A040 | The round with real containers runs only when the server or the way of releasing is touched: it ran for two lines of `index.html` | 2026-12-25 | the joint release: `touches-release.sh` |
+| A041 | From the reading of A039, harmless: after the computer took the picture back it comes again only with a reload; “Save the password” is a short button and “Sign in” a wide one, on the same page; “Show the password” of the library is 32px high on a phone | 2026-12-25 | later: harmless |
+| A042 | The lists of the filters are Nexus' own and not those of the device, and look professional | 2026-12-25 | the joint release, `Chooser.tsx` |
+| A043 | Several choices in one filter, released by itself after A042 | 2026-12-25 | the release after it |
+| A044 | From the reading of A042, harmless: a list of thousands of materials opens in 0.9 s where it took 0.6; Tab in an open list closes it and stays on its button | 2026-12-25 | later: harmless |
+| A045 | The side menu far better: no lorry, signs that do not move and do not look ready-made and all alike | 2026-12-25 | the joint release: `Models.tsx` and `menu.css` |
+| A046 | From the reading of the joint release, harmless: the ring’s own question about its places still has the list of the device; “Rounding” and “Deliveries against the stock report” in How Nexus counts each stand alone in a row at 1440; on a phone on its side “Sign in” ends 1px under the screen; a chart by weeks in the panel does not go to the week that its title names | 2026-12-25 | later: harmless |
+| A047 | Seen in the round, harmless: whoever writes a word on a task and presses “Hand over” before it is kept finds that window closed again, and presses once more | 2026-12-25 | later: harmless, `TaskPanel.tsx` |
 | A050 | A ring of actions at the pointer: pages, options, functions and macros, with suggestions first; then the whole of it, and each person's own kept at their account | 2026-12-25 | P058 |
 | A051 | Reader of the ring: a page with a very long search cannot be a step of a macro, and only the saving says so, without naming the step | 2026-12-25 | later: harmless, P058 |
 | A052 | Reader of the ring: two macros of one person may have the same name | 2026-12-25 | later: harmless, P058 |
 | A053 | Reader of the ring: a macro does not keep the order of the rows, the columns, nor what is ticked in the heads of a table; the bar says so of the last | 2026-12-25 | later: harmless, P058 |
 | A054 | Second reading of the saved ring: when the answer to “Keep it” is lost and the name or the steps are changed before the next press, or another window adds a macro meanwhile, the macro stands there twice; both are seen, and one can be deleted under Choose my ring | 2026-12-25 | later: harmless, P058 |
+| A055 | An assistant that answers from the figures of Nexus, with a key of the owner's own; the owner sets the limit of the month and opens it for each person | 2026-12-25 | this change, `ai.md` |
+| A056 | It draws charts, makes reports, clean Excel and PDF files, at once and at an hour of every day; what changed since the last files, alerts, what if, tasks by words, views, messages to suppliers | 2026-12-25 | this change |
+| A057 | Its reports are ones to hand to the management as they are, in English; Arabic only in the answer to an Arabic question | 2026-12-25 | this change |
+| A058 | A report as one says it: its name letter for letter, its charts, its parts and how they look, changed by one more sentence | 2026-12-25 | this change |
+| A059 | The eight reports in the look of A057 | 2026-12-25 | later: a change of its own |
+| A060 | A page of one's own on the dashboard, built by words and arranged | 2026-12-25 | later: after the dashboard |
+| A061 | Seen while building A055, harmless: in Settings the views after “Errors” step aside when its number arrives | 2026-12-25 | later |
+| A062 | The answer leads to the right action: the first step, whom to ask and until when | 2026-12-25 | this change, a rule in `prompt.py`; a button for it later |
+| A063 | From going through A055 for doubled code, harmless: `.env` is written by `release.sh` and by `ai-key.sh`, each with lines of its own; `post` stands in three files of `frontend/src/api` | 2026-12-25 | later |
+| A064 | From the three readings of A055, harmless: two counts of orders of different periods stand on one page without a word on it; labels of an Excel chart have one decimal and an axis of small counts has steps of 0.2; the words of an alert say its condition twice; a report whose hour comes while a new plan is worked out waits for its next hour; a figure that the assistant writes in words is not caught | 2026-12-25 | later |

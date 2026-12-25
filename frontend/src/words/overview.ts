@@ -35,6 +35,22 @@ export const CHART = {
   empty: "No order is open in these months",
   emptyGroup: "No order of this product group is open in these months",
 };
+/** The orders by the month they start in, one bar for each month, of the same states. */
+export const STARTS = {
+  title: (orders: string) => `${orders} by the month of their Start`,
+  first: (month: string) => `${month} holds every open order from before too.`,
+  without: (orders: string, one: boolean) => `${orders} without a Start ${one ? "stands" : "stand"} in no bar, and in the list of every month.`,
+  press: "Press a month to see its orders.",
+  empty: "No order of these months has a Start",
+};
+/** The materials below zero, month by month. */
+export const BELOW = {
+  label: "Below zero",
+  most: (materials: string, one: boolean, month: string) => `${materials} ${one ? "is" : "are"} below zero at the end of ${month}`,
+  none: "No material ends a month below zero",
+  means: "Each code and unit once. What is short for several months counts in each of them.",
+  press: "Press a month to see which.",
+};
 export const CRITICAL = {
   label: "Critical materials",
   order: "most affected orders first, then the earliest need",
