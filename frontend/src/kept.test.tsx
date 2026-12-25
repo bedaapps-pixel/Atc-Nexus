@@ -253,15 +253,29 @@ describe("keeping and choosing", () => {
   it("says a name that is cut whole, on hover and to who hears it", async () => {
     const long = "Everything that starts soon and waits for cable, for Sunday";
     await keep("orders", long, { months: "3" });
-    await keep("report-late", long, { months: "3" });
     open("/orders");
     await press(new RegExp(`^${long}`));
     expect((await button()).title).toBe(long);
     expect((await button()).getAttribute("aria-label")).toBe(`Kept views: ${long}`);
-    cleanup();
-    open("/reports?report=late");
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Kept views" }), long);
-    expect(screen.getByRole("combobox", { name: "Kept views" }).title).toBe(long);
+  });
+  it("gets another name in its line, and the focus stays there; a name that another one has is refused", async () => {
+    await keep("orders", "Call", { months: "3" });
+    await keep("orders", "Other");
+    open("/orders");
+    await press("Give “Call” another name");
+    const name = await screen.findByRole("textbox", { name: "Another name for “Call”" });
+    expect(document.activeElement).toBe(name);
+    await userEvent.clear(name);
+    await userEvent.type(name, "other{Enter}");
+    expect(await screen.findByText("There is a view “Other” already. Choose another name.")).toBeTruthy();
+    await userEvent.clear(name);
+    await userEvent.type(name, "Sunday call{Enter}");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Give “Sunday call” another name" })));
+    expect(calls("/api/views/rename").at(-1)!.body).toMatchObject({ name: "Sunday call" });
+    expect(screen.queryByRole("button", { name: /^Call/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Give “Sunday call” another name" }));
+    await userEvent.click(screen.getByRole("button", { name: "Leave it" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Give “Sunday call” another name" })));
   });
   it("lets who only reads keep them too", async () => {
     serve("reads");
@@ -276,12 +290,12 @@ describe("keeping and choosing", () => {
     await screen.findByRole("table", { name: /^MO Readiness/ });
     expect(await within(await box()).findByText(/Nexus does not answer/)).toBeTruthy();
   });
-  it.each([["/materials", "materials"], ["/plan", "plan"], ["/orders", "orders"], ["/shortages", "shortages"], ["/procurement", "procurement"], ["/reports?report=late", "report-late"]])("is there on %s, each page with its own", async (at, page) => {
+  it.each([["/materials", "materials"], ["/plan", "plan"], ["/orders", "orders"], ["/shortages", "shortages"], ["/procurement", "procurement"], ["/reports/late", "report-late"]])("is there on %s, each page with its own", async (at, page) => {
     await keep(page, "Only here", { q: "zzz" });
     const router = open(at);
     await screen.findAllByRole("button", { name: /^(Kept views|Keep this view)/ });
-    if (page.startsWith("report")) return void expect(within(await screen.findByRole("combobox", { name: "Kept views" })).getByRole("option", { name: "Only here" })).toBeTruthy();
-    await press(/^Only here/);
+    if (page.startsWith("report")) await userEvent.click(await screen.findByRole("tab", { name: "Only here" }));
+    else await press(/^Only here/);
     await waitFor(() => expect(router.where()).toBe(`${at}?q=zzz`));
   });
 });
@@ -359,10 +373,10 @@ describe("the view a page opens with", () => {
     if (page === "orders") await userEvent.click(await screen.findByRole("link", { name: "MO Readiness" }));
     else {
       await userEvent.click(await screen.findByRole("link", { name: "Reports" }));
-      await userEvent.click(await screen.findByRole("tab", { name: /^Overdue incoming/ }));
+      await userEvent.click(await screen.findByRole("link", { name: "Overdue incoming" }));
     }
     await screen.findByRole("table", { name: title });
-    const on = async () => (page === "orders" ? (await button()).textContent : (await screen.findByRole<HTMLSelectElement>("combobox", { name: "Kept views" })).selectedOptions[0]!.textContent);
+    const on = async () => (page === "orders" ? (await button()).textContent : (await screen.findByRole("tab", { selected: true })).textContent);
     await waitFor(async () => expect(await on()).toBe("Call"));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Period" }), "9");
     const before = [router.where(), heads()];
@@ -465,8 +479,8 @@ describe("what is not there any more", () => {
     ["report-late", { supplier: "Nobody" }, "Supplier “Nobody”"],
   ])("keeps a filter of %s that the new plan does not have, seen and with no rows, and says so", async (page, at, said) => {
     await keep(page, "Old", at as unknown as Record<string, string>);
-    const router = open(page.startsWith("report") ? `/reports?report=late` : `/${page}`);
-    if (page.startsWith("report")) await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Kept views" }), "Old");
+    const router = open(page.startsWith("report") ? `/reports/late` : `/${page}`);
+    if (page.startsWith("report")) await userEvent.click(await screen.findByRole("tab", { name: "Old" }));
     else await press(/^Old/);
     expect(await screen.findByText(new RegExp(`“Old” asks for ${said.replace(/[/]/g, "\\/")}, which is not in the plan in use\\. The filter stays on until you take it off\\.`))).toBeTruthy();
     expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toMatchObject(at);

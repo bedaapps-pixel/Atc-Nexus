@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { BAR, cut, inside, openMenu, PHONE, readable, SCREENS, test, wider } from "./made";
 
 const REPORTS = [
-  ["shortages", "Monthly shortages"], ["readiness", "MO readiness"], ["projection", "Projection"], ["meeting", "Procurement meeting"], ["hold", "QC hold impact"],
+  ["shortages", "Monthly shortages"], ["readiness", "MO readiness"], ["requirements", "Requirements"], ["projection", "Projection"], ["meeting", "Procurement meeting"], ["hold", "QC hold impact"],
   ["verify", "Verify supply"], ["late", "Overdue incoming"], ["expedite", "Expedite delivery"], ["buy", "Purchase review"],
 ] as const;
 /** Its months stand side by side, as in Shortage Analysis. */
@@ -34,12 +34,26 @@ for (const { name, of } of [...SCREENS, { name: "1920", of: { viewport: { width:
       test.use({ ...of, colorScheme });
       test("every report is whole and can be read, in our letters and in wider ones", async ({ page }) => {
         for (const [id, title] of REPORTS) {
-          await page.goto(`/reports?report=${id}`);
+          await page.goto(`/reports/${id}`);
           await drawn(page, title);
           await expect.poll(() => cut(page)).toEqual([]);
           await inside(page);
           await readable(page);
         }
+        await wider(page);
+        await inside(page);
+      });
+      test("eight reports: the list of them is whole and can be read, in our letters and in wider ones", async ({ page }) => {
+        await page.goto("/reports");
+        const list = page.locator(".nx-list");
+        await expect(list.getByRole("link", { name: "Purchase review" })).toBeVisible();
+        const names = REPORTS.map(([, title]) => title).filter((title) => !["QC hold impact", "Verify supply"].includes(title));
+        for (const title of [...names, "QC hold impact", "Verify supply"]) await expect(list.getByRole("link", { name: title, exact: true })).toHaveCount(1);
+        await expect.poll(() => cut(page)).toEqual([]);
+        // Nothing of it is out of sight, also the views and the day at its end.
+        expect(await page.locator(".hd-scroll").evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth))).toEqual(name === "390" ? [] : [0]);
+        await inside(page);
+        await readable(page);
         await wider(page);
         await inside(page);
       });
@@ -71,16 +85,16 @@ test.describe("on a desk of 1440", () => {
       } }) });
     });
     await page.exposeFunction("held", () => wait);
-    await page.goto("/reports?report=late&origin=Local&by=category");
-    await page.getByRole("tab", { name: /MO readiness/ }).click();
+    await page.goto("/reports/late?origin=Local&by=category");
+    await page.getByRole("combobox", { name: "Report", exact: true }).selectOption("MO readiness");
     await drawn(page, "MO readiness");
     go();
-    expect(new URL(page.url()).search).toBe("?report=readiness");
+    expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe("/reports/readiness");
   });
   test("every column of a report stands in sight beside the narrow menu, also beside a scroll bar of Windows", async ({ page }) => {
     await page.setViewportSize({ width: 1440 - BAR, height: 900 });
     for (const [id, title] of REPORTS.filter(([id]) => id !== WIDE)) {
-      await page.goto(`/reports?report=${id}`);
+      await page.goto(`/reports/${id}`);
       await drawn(page, title);
       expect(await page.locator(".hd-scroll").evaluate((e) => e.scrollWidth - e.clientWidth), title).toBeLessThanOrEqual(0);
     }
@@ -88,7 +102,7 @@ test.describe("on a desk of 1440", () => {
     await inside(page);
   });
   test("the views of the table itself are gone, and Columns stays", async ({ page }) => {
-    for (const [at, table] of [["/materials?view=all", "Material Explorer: All"], ["/plan", "Material Plan"], ["/orders?view=all", "MO Readiness: All"], ["/shortages", "Shortage Analysis"], ["/reports?report=buy", "Purchase review"]] as const) {
+    for (const [at, table] of [["/materials?view=all", "Material Explorer: All"], ["/plan", "Material Plan"], ["/orders?view=all", "MO Readiness: All"], ["/shortages", "Shortage Analysis"], ["/reports/buy", "Purchase review"]] as const) {
       await page.goto(at);
       await drawn(page, table);
       await expect(page.getByRole("button", { name: "Views", exact: true })).toHaveCount(0);
@@ -100,8 +114,7 @@ test.describe("on a desk of 1440", () => {
 
 test("a kept report", async ({ page }) => {
   await page.goto("/reports");
-  await drawn(page, "Monthly shortages");
-  await page.getByRole("tab", { name: /Overdue incoming/ }).click();
+  await page.getByRole("link", { name: "Overdue incoming" }).click();
   await drawn(page, "Overdue incoming");
   await page.getByRole("button", { name: /^Filters/ }).click();
   await page.getByRole("combobox", { name: "Local or import" }).selectOption("Local");
@@ -113,17 +126,20 @@ test("a kept report", async ({ page }) => {
   await page.keyboard.press("Escape");
   await keep(page, "For the Sunday call");
   const seen = await page.getByRole("table").innerText();
-  const pick = page.getByRole("combobox", { name: "Kept views" });
-  await pick.selectOption("Without a view");
-  await expect(page).toHaveURL(/report=late$/);
+  const tab = (name: RegExp) => page.getByRole("tab", { name });
+  await expect(tab(/^For the Sunday call$/)).toHaveAttribute("aria-selected", "true");
+  await tab(/^All rows/).click();
+  await expect(page).toHaveURL(/\/reports\/late$/);
   const described = page.getByRole("columnheader", { name: /Description/ });
   await expect(described).toHaveCount(0); // it was hidden before the view was kept, so that is the person's own set-up
   await page.getByRole("button", { name: "Columns" }).click();
   await page.getByRole("checkbox", { name: "Description" }).check();
   await page.keyboard.press("Escape");
   await expect(described).toBeVisible();
-  // From here two presses: the view, then Export.
-  await pick.selectOption("For the Sunday call");
+  // Next week it is three presses: Reports, the view in the list, Export.
+  await page.getByRole("navigation").getByRole("link", { name: "Reports" }).click();
+  await page.getByRole("link", { name: "For the Sunday call" }).click();
+  await drawn(page, "Overdue incoming");
   await expect(described).toHaveCount(0); // and with its columns its rows
   const sent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
@@ -133,24 +149,62 @@ test("a kept report", async ({ page }) => {
   expect(said).toMatchObject({ group: null, shown: "Local or import: Local" });
   expect(said.columns).not.toContain("name");
   expect(said.rows).toHaveLength(await page.getByRole("table").locator("tbody tr").count());
-  await pick.selectOption("Without a view");
+  await tab(/^All rows/).click();
   await expect(described).toBeVisible();
 });
 
-test("QC hold impact on another month end, kept, and the same after a reload and in the file", async ({ page }) => {
-  await page.goto("/reports?report=meeting");
+test("by keyboard: from the list into a report, to the next one, to a ready-made view, and Back", async ({ page }) => {
+  await page.goto("/reports");
+  const first = page.getByRole("link", { name: "Projection" });
+  await first.focus();
+  await page.keyboard.press("Enter");
+  await drawn(page, "Projection");
+  const which = page.getByRole("combobox", { name: "Report", exact: true });
+  await which.focus();
+  await page.keyboard.press("ArrowDown");
   await drawn(page, "Procurement meeting");
-  await page.getByRole("combobox", { name: "Ready-made view" }).selectOption("QC hold impact");
+  await expect(which).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
   await drawn(page, "QC hold impact");
-  await expect(page.getByRole("tab", { name: /Procurement meeting/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /^QC hold impact/ })).toBeFocused();
+  await page.goBack();
+  await drawn(page, "Procurement meeting");
+  await page.goBack();
+  await page.goBack();
+  await expect(first).toBeFocused();
+});
+
+test("Requirements in parts: the next one, a row opened on its deliveries, and Back finds the same part (T111)", async ({ page }) => {
+  await page.goto("/reports/requirements?made=parts");
+  await drawn(page, "Requirements");
+  await expect(page.getByText(/^1 to 10 of \d+ requirements$/)).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText(/^11 to 20 of \d+ requirements$/)).toBeVisible();
+  await page.getByRole("table").locator("tbody button[aria-expanded=false]").first().click();
+  await expect(page.locator(".nx-from")).toBeVisible();
+  await inside(page);
+  await page.getByRole("table").locator("tbody .hd-open").first().click();
+  await expect(page).toHaveURL(/\/orders\?/);
+  await page.goBack();
+  await expect(page.getByText(/^11 to 20 of \d+ requirements$/)).toBeVisible();
+});
+
+test("QC hold impact on another month end, kept, and the same after a reload and in the file", async ({ page }) => {
+  await page.goto("/reports/meeting");
+  await drawn(page, "Procurement meeting");
+  await page.getByRole("tab", { name: /^QC hold impact/ }).click();
+  await drawn(page, "QC hold impact");
+  await expect(page.getByRole("combobox", { name: "Report", exact: true })).toHaveValue("meeting");
   await page.getByRole("combobox", { name: "Month end" }).selectOption("End of Jan 2027");
-  await expect(page).toHaveURL(/\?report=hold&end=2027-01$/);
+  await expect(page).toHaveURL(/\/reports\/hold\?end=2027-01$/);
   await expect(page.getByRole("table").locator("tbody tr").first()).toContainText("Jan 2027");
   await keep(page, "For the QC call");
   await page.reload();
   await drawn(page, "QC hold impact");
   await expect(page.getByRole("combobox", { name: "Month end" })).toHaveValue("2027-01");
-  await expect(page.getByRole("combobox", { name: "Ready-made view" })).toHaveValue("hold");
+  await expect(page.getByRole("tab", { name: /^QC hold impact/ })).toHaveCount(1);
   const sent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
   const file = await sent;
@@ -283,7 +337,7 @@ test("a width that is pulled is written into the step a few times, and not at ev
 });
 
 test("by keyboard: a view is kept, chosen and left", async ({ page }) => {
-  await page.goto("/reports?report=buy");
+  await page.goto("/reports/buy");
   await drawn(page, "Purchase review");
   await views(page).focus();
   await page.keyboard.press("Enter");
@@ -309,7 +363,7 @@ test("by keyboard: a view is kept, chosen and left", async ({ page }) => {
 test.describe("on a phone", () => {
   test.use(PHONE);
   test("the views stand beside the list, and a finger finds each button", async ({ page }) => {
-    for (const at of ["/orders", "/reports?report=late", "/materials", "/procurement"]) {
+    for (const at of ["/orders", "/reports/late", "/materials", "/procurement"]) {
       await page.goto(at);
       await expect(views(page)).toBeVisible();
       await views(page).tap();

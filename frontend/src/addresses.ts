@@ -75,8 +75,10 @@ export const to = {
   /** Why a material is short, from a list that names it: Material Plan (T101), and the panel of Material Explorer until that page is released. */
   short: (of: Of, months?: Months) => (isOn("plan") ? to.plan(of, months) : to.material(of, months)),
   shortages: (of: ShortagesAt = {}) => address("/shortages", of),
-  /** One report; without a name the first of them. */
-  reports: (of: { report?: string; months?: number } = {}) => address("/reports", of),
+  /** The list of all reports. */
+  reports: () => "/reports",
+  /** One of them, or a ready-made view of one. `kept`: the number of a view that the person kept there. */
+  report: (id: string, of: { months?: Months; kept?: number } = {}) => address(`/reports/${encodeURIComponent(id)}`, of),
   data: () => "/data",
   /** What may be one need, written in an order and in a reservation. */
   twice: () => "/data/twice",
@@ -88,11 +90,13 @@ export const to = {
 };
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/reports/": "reports", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
+/** Each report has an address of its own under that of their list. */
+export const pageOf = (pathname: string) => (pathname.startsWith("/reports/") ? "/reports/" : pathname);
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
-  const what = BEHIND[href.split("?")[0]!];
+  const what = BEHIND[pageOf(href.split("?")[0]!)];
   return !what || isOn(what);
 }

@@ -33,6 +33,17 @@ export const noteViews = (page: string, views: KeptView[]) => {
   known.set(page, views);
   return views;
 };
+/** Of every report at once: the views of whoever is signed in, and when they took its file last. */
+export interface OfReports {
+  /** By the page of the report, such as `report-late`. */
+  views: Record<string, KeptView[]>;
+  taken: Record<string, string>;
+}
+export async function ofReports(): Promise<OfReports> {
+  const all = await get<OfReports>("/api/views/reports");
+  for (const [page, views] of Object.entries(all.views)) noteViews(page, views);
+  return all;
+}
 const change = async (page: string, url: string, body: object) => noteViews(page, (await read<Views>(await send(url, body))).views);
 
 export const views = async (page: string) => noteViews(page, (await get<Views>(`/api/views?${new URLSearchParams({ page })}`)).views);
@@ -40,4 +51,5 @@ export const views = async (page: string) => noteViews(page, (await get<Views>(`
 export const keepView = (page: string, name: string, state: KeptState, version: number) => change(page, "/api/views", { page, name, state, version });
 /** Without a view: the page opens as it is. */
 export const openWith = (page: string, view: KeptView | null) => change(page, "/api/views/open", { page, id: view?.id ?? null, version: view?.version });
+export const renameView = (page: string, { id, version }: KeptView, name: string) => change(page, "/api/views/rename", { id, version, name });
 export const deleteView = (page: string, { id, version }: KeptView) => change(page, "/api/views/delete", { id, version });

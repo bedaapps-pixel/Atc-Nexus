@@ -63,7 +63,7 @@ for (const { name, of } of SCREENS) {
         }
       });
 
-    test("every page names its plan in one line, in two beside the seven views of MO Readiness and the seven reports, whole and over nothing", async ({ page }) => {
+    test("every page names its plan in one line, in two beside the seven views of MO Readiness, whole and over nothing", async ({ page }) => {
       const pages = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/reports", "/data", "/settings"];
       for (const made of ["", "old"])
         for (const at of pages) {
@@ -77,7 +77,7 @@ for (const { name, of } of SCREENS) {
             const over = [...document.querySelectorAll("[role=tab], .nx-excel")].filter((o) => { const [r, room] = [o.getBoundingClientRect(), (o.closest(".hd-tabs") ?? o).getBoundingClientRect()]; return r.left < box.right && Math.min(r.right, room.right) > box.left && r.top < box.bottom && r.bottom > box.top; });
             return { whole: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight, lines: new Set([...one.getClientRects()].map((r) => Math.round(r.bottom / 8))).size, over: over.map((o) => o.textContent) };
           });
-          expect({ at, ...seen }).toEqual({ at, whole: true, lines: ["/orders", "/reports"].includes(at) && name !== "390" ? Math.min(seen.lines, 2) : 1, over: [] });
+          expect({ at, ...seen }).toEqual({ at, whole: true, lines: at === "/orders" && name !== "390" ? Math.min(seen.lines, 2) : 1, over: [] });
           await inside(page);
         }
       // The menu has every page in the order of page 18, whole.

@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
-const PAGES = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/reports?report=buy", "/data/twice", "/settings"];
+const PAGES = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/reports/buy", "/data/twice", "/settings"];
 const file = () => screen.queryByRole("button", { name: "Export" });
 /** The page is drawn as soon as its line with the day of the files is there. */
 const drawn = () => waitFor(() => expect(document.querySelector(".nx-plan")).toBeTruthy());

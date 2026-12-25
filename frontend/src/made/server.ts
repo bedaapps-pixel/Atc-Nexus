@@ -6,10 +6,12 @@ import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
 import type { Reason, There } from "../api/orders";
+import type { Packed } from "../api/reports";
 import type { Right } from "../api/session";
 import { answers } from "./answers";
 import { found } from "./find";
 import { Hands } from "./hands";
+import { part } from "./parts";
 import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
@@ -32,6 +34,7 @@ export const SCENES = {
   stale: "Somebody publishes another plan after the first answers: 409 stale",
   changed: "Somebody else wrote a reason just before: 409 changed, once",
   failed: "The server fails at every list and panel",
+  parts: "Requirements comes in parts of ten rows",
   slow: "Every answer takes two seconds",
   excluded: "Two materials are excluded, one of them in no file of this plan any more",
   another: "Somebody else excludes a material just before: 409 changed, once",
@@ -134,7 +137,11 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (is("stale") && ++lists === 3) revision++;
     if (said !== revision) return refuse("stale");
     if (seen !== undefined && Number(seen) !== written) return refuse("stale");
-    if (path.endsWith(".xlsx")) return [200, body];
+    if (path.endsWith(".xlsx")) {
+      const of = /^\/api\/reports\/(\w+)\.xlsx$/.exec(path)?.[1];
+      if (of) shelf.taken[`report-${of}`] = `${TODAY}T10:00:00Z`;
+      return [200, body];
+    }
     if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
     const n = Number(path.split("/").at(-1));
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
@@ -160,7 +167,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     // What the real server said of another plan, for the reports show what a page has and work nothing out.
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
-    if (report) return ((r) => (r ? [200, { ...r, revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, object>)[ask.get("end") ?? ""]) || (answers.report as Record<string, object>)[report[1]!]) as [number, unknown];
+    if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
     if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];

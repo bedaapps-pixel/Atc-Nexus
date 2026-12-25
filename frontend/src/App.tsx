@@ -2,17 +2,17 @@ import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChart
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
-import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
+import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
 import { may, me, signIn, signOut, type User } from "./api/session";
 import { forgetViews } from "./api/views";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
-import { PAGES as KEPT } from "./kept";
+import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, RulesView, SettingsView, ShortageView } from "./pages";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RulesView, SettingsView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
@@ -124,8 +124,10 @@ const PAGES: PageEntry[] = [
   { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
 
-/** With the view that the person chose for it. The other pages have none, and Reports looks for that of each report itself. */
+/** With the view that the person chose for it. The other pages have none. */
 const opens = (page: string, first: string, drawn: ReactNode) => (page in KEPT ? <OpensWith page={page} first={first}>{drawn}</OpensWith> : drawn);
+/** The same of a report, each of which has views of its own. */
+const OneReport = (props: PageProps) => <OpensWith page={REPORT_PAGE(useParams().id!)} first={props.active.cutoff}><ReportView {...props} /></OpensWith>;
 
 interface FrameProps {
   user: User;
@@ -289,6 +291,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                   }
                 />
               ))}
+              <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView onStop={stop} />} />}
               {/* Not released yet: its address leads to Material Explorer. */}

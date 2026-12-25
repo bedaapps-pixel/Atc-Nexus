@@ -1313,6 +1313,82 @@ a.nx-over-bar:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
+/* The list of the reports: what stands over it, and the views of each one beside each other. */
+.nx-says {
+  margin: 0;
+}
+.nx-reads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.nx-reads > a {
+  overflow-wrap: anywhere;
+}
+/* One of them: the way back, which it is, and its views in the strip. */
+.nx-up {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+.nx-up > svg {
+  inline-size: 18px;
+}
+.nx-report {
+  flex: none;
+  inline-size: auto;
+  max-inline-size: 230px;
+  font-weight: 600;
+}
+.hd-pagebar-views:has(> .nx-report) > .nx-views {
+  min-inline-size: 0;
+}
+@media (max-width: 900px) {
+  .hd-pagebar-views > .nx-up > span {
+    display: none;
+  }
+  .nx-up {
+    justify-content: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    margin-inline: -14px -4px;
+  }
+  /* The button of the filters stands beside the name, and the views under both: the list needs the height. */
+  .hd-pagebar:has(.nx-report) {
+    row-gap: 6px;
+  }
+  .hd-pagebar-views:has(> .nx-report) {
+    display: contents;
+  }
+  .hd-pagebar-views > .nx-report {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+  .hd-pagebar-views:has(> .nx-report) > .nx-views {
+    flex: 1 1 100%;
+    order: 1;
+  }
+}
+/* Under a row of Requirements: each part of its quantity by itself. */
+.nx-from {
+  display: grid;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: var(--hd-space-2) 0;
+  list-style: none;
+}
+.nx-from > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--hd-space-2);
+}
+.nx-renames {
+  display: flex !important;
+  flex: 1;
+  gap: var(--hd-space-1);
+}
 .nx-views-kept {
   grid-template-columns: minmax(0, 1fr);
   inline-size: min(390px, 80vw);

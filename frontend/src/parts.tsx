@@ -48,17 +48,19 @@ export interface TopProps {
   mayPublish: boolean;
   /** From `useExcel`. Left out: no button. */
   excel?: ExcelProps;
+  /** Which of its rows a sheet of paper has, where the page shows a part of them. */
+  part?: string;
   /** What went wrong with something that was asked for on this page. */
   fault?: string;
   /** From `useKept`: what of a kept view is not there any more. */
   notice?: ReactNode;
 }
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
-export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, excel, fault, notice }: TopProps) {
+export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, excel, part, fault, notice }: TopProps) {
   const small = useSmall();
   const { format } = useHadi();
   // On paper the bar is gone, and a list without its day is worth nothing: the head of the sheet says what it is of (app.css).
-  const paper = `Nexus · ${title} · files of ${format.date(active.cutoff)} · plan ${plan.revision}${on ? ` · ${format.count(on, FILTERS)} on` : ""}`;
+  const paper = `Nexus · ${title} · files of ${format.date(active.cutoff)} · plan ${plan.revision}${on ? ` · ${format.count(on, FILTERS)} on` : ""}${part ? ` · ${part}` : ""}`;
   return (
     <>
       <p className="nx-paper" data-says={paper} aria-hidden />
