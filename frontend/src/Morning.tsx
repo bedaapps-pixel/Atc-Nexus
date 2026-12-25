@@ -36,7 +36,7 @@ export function Morning({ of: { revision, shut, setShut, data, busy, fails } }: 
     <section className="nx-morning" aria-label={MORNING.name} aria-busy={busy}>
       <Sunrise aria-hidden />
       <ol>{data ? <Sentences of={data} /> : <li aria-hidden>&nbsp;</li>}</ol>
-      {ask && <Button variant="quiet" onClick={() => ask()}>{MORNING.more}</Button>}
+      {ask && <Button variant="quiet" onClick={() => ask.ask()}>{MORNING.more}</Button>}
       <IconButton label={MORNING.fold} icon={<ChevronUp />} aria-expanded onClick={() => setShut(revision)} />
     </section>
   );

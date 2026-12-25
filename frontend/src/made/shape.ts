@@ -1,7 +1,7 @@
 /** What answers.ts and materials.ts have to hold: one of each answer, and every name that stands in them. */
 import type { Account, Accounts, Profile, Someone, WithPassword } from "../api/accounts";
 import type { Activity } from "../api/activity";
-import type { AiSettings, Asked, Did, Mine, Opening, Talked } from "../api/ai";
+import type { AiSettings, Asked, Colleague, Did, Mine, Opening, SharedAnswer, SharedRow, Talked, Talks } from "../api/ai";
 import type { Board, OneWeek, Weeks } from "../api/board";
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
@@ -160,6 +160,11 @@ export interface AiAnswers {
   opening: Opening;
   /** One in English, one in Arabic, one with a chart. */
   answers: Asked[];
+  /** Their conversations, and who can get an answer of them. */
+  list: Talks;
+  people: { people: Colleague[] };
+  /** What a colleague shared with whoever asks here. */
+  shared: { rows: SharedRow[]; one: SharedAnswer };
   /** With a file and a report, an alert, a task and a page, and a message, before any press; `did`: after it, of the first three. */
   makes: Record<"report" | "alert" | "task" | "message", Asked>;
   did: Record<string, Did>[];

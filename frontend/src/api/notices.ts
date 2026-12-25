@@ -26,6 +26,8 @@ interface About {
   /** A report that came by itself, and an alert: `names` are the first of those that are new. */
   paper: { title: string; paper: string; files: FileKind[]; rows: number; cutoff: string };
   alert: { title: string; new: number; all: number; names: string[]; cutoff: string; table: string };
+  /** An answer of the assistant that a colleague shows. `ask`: its key. */
+  shared: { title: string; ask: string };
   /** `tasks`: how many of mine speak of something that changed; `more`: so many things are not named. */
   plan: { did: "published" | "used_again"; cutoff: string; tasks: number; things: Changed[]; more: number };
 }

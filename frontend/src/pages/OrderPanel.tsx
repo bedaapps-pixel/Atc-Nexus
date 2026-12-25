@@ -1,6 +1,7 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
 import { LifeBuoy } from "lucide-react";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { AskedAbout } from "../AskedAbout";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
@@ -71,6 +72,7 @@ function Panel({ n, turn, part, onPart, months, plan, active, user, onStop, onCl
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} onRescue={() => onPart("rescue")} />
+        <AskedAbout kind="order" id={o.ref} />
         <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />

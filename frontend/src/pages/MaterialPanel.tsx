@@ -1,5 +1,6 @@
 import { Badge, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
 import type { ReactNode } from "react";
+import { AskedAbout } from "../AskedAbout";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
@@ -101,6 +102,7 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
       <Story m={data} />
       <BalanceChart m={data} onOpen={(period) => onPart(`balance:${period}`)} />
       <WhatToDo m={data} period={reach} />
+      <AskedAbout kind="material" id={keyOf(data)} />
       <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />
       <Months m={data} as={as} period={reach} />
       <TakenOnce m={data} months={reach} />

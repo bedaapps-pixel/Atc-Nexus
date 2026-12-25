@@ -1,13 +1,14 @@
 /** The assistant: a conversation, and its settings. The page asks again and again until the answer is there. */
 import type { Look } from "../Plot";
 import type { Role } from "./accounts";
-import { download, get, read, send } from "./call";
+import { download, get, query, read, send } from "./call";
+import type { State } from "./orders";
 import type { KeptState } from "./views";
 
 /** What Nexus puts in the place of one symbol of an answer: a figure, a name, a chart, or one of `Shown`. */
 export type Put =
   | { value: number | string | null; kind: "number" | "date" | "month" | "text"; unit: string; of: string; set?: string; without?: number }
-  | { kind: "material" | "order" | "supplier" | "po" | "transfer" | "sec" | "person" | "report"; label: string; name?: string; uom?: string }
+  | { kind: "material" | "order" | "supplier" | "po" | "transfer" | "sec" | "person" | "report"; label: string; name?: string; uom?: string; /** Of an order, when it was answered. */ state?: State }
   | Drawn
   | Shown;
 export type FileKind = "excel" | "pdf" | "powerpoint";
@@ -66,6 +67,8 @@ export interface Answered {
   about: From[];
   /** The plan that it speaks of. */
   plan: { revision: number; cutoff: string };
+  /** What may be asked now. An answer of before has none. */
+  next?: string[];
 }
 export interface Asked {
   key: string;
@@ -83,7 +86,44 @@ export interface Asked {
 }
 export interface Talked {
   key: string;
+  title: string;
+  pinned: boolean;
   asks: Asked[];
+}
+/** What a conversation speaks of, as the pages name it. */
+export type About = Required<Omit<Place, "page">>;
+export interface TalkRow {
+  key: string;
+  title: string;
+  /** The first line of its last answer. Empty: there is none yet. */
+  says: string;
+  at: string;
+  pinned: boolean;
+  /** A question in it is being answered. */
+  open: boolean;
+  about: About[];
+}
+/** `key`: of the answer, since nothing else of that conversation is shared. */
+export interface SharedRow {
+  key: string;
+  title: string;
+  by: string;
+  at: string;
+}
+export interface Talks {
+  talks: TalkRow[];
+  shared: SharedRow[];
+}
+export interface SharedAnswer {
+  by: string;
+  ask: Asked;
+}
+/** Somebody who may ask the assistant too. `has`: the answer is shared with them. */
+export interface Colleague {
+  id: number;
+  fullName: string;
+  photo: number | null;
+  has: boolean;
 }
 /** Why nobody can ask at the moment; empty: they can. */
 export type Closed = "" | "off" | "month" | "day" | "no_plan";
@@ -105,8 +145,15 @@ export interface Place {
 const post = async <T>(url: string, body: object) => read<T>(await send(url, body));
 export const opening = () => get<Opening>("/api/ai");
 export const talk = (key: string) => get<Talked>(`/api/ai/talks/${key}`);
+export const talks = (find: string) => get<Talks>(`/api/ai/talks?${query({ find: find || undefined })}`);
+export const talksAbout = ({ kind, id }: About) => get<Talks>(`/api/ai/talks?${query({ kind, id })}`);
+export const changeTalk = (key: string, to: { title: string } | { pinned: boolean } | { remove: true }) => post<{ key: string }>(`/api/ai/talks/${key}/change`, to);
+export const colleagues = (key: string) => get<{ people: Colleague[] }>(`/api/ai/answers/${key}/people`);
+/** `to`: everybody who has it from now on. */
+export const shareAnswer = (key: string, to: number[]) => post<{ people: Colleague[] }>(`/api/ai/answers/${key}/share`, { to });
+export const sharedAnswer = (key: string) => get<SharedAnswer>(`/api/ai/answers/${key}`);
 /** `key`: `crypto.randomUUID()` of the press, so that one that comes twice is one question. */
-export const ask = (key: string, question: string, place: Place | null, of?: string) => post<Talked>("/api/ai/ask", { key, question, place, talk: of });
+export const ask = (key: string, question: string, place: Place | null, detailed: boolean, of?: string) => post<Talked>("/api/ai/ask", { key, question, place, detailed, talk: of });
 export const stop = (key: string) => post<Talked>("/api/ai/stop", { key });
 export const rate = (key: string, good: boolean) => post<Talked>("/api/ai/rate", { key, good });
 /** The press under a proposal: carried out, or laid aside. A second press does nothing more. */

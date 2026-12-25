@@ -9,10 +9,10 @@ from django.utils import timezone
 
 from ai.asker import NO_TITLE, answer
 from ai.management.commands.assist import clean_up, take
-from ai.models import KEPT_FOR, Ask, Share, Talk
+from ai.models import KEPT_FOR, Ask, Share, Spent, Talk
 from ai.reply import taken_apart
 from planning.models import Event, User
-from team.models import Grant, Notice
+from team.models import Fault, Grant, Notice, Task
 from tests.test_ai import (  # noqa: F401  (day, c and here are fixtures)
     SECRET_CODE,
     SECRET_ORDER,
@@ -163,6 +163,41 @@ def test_a_pinned_one_stays_and_has_thirty_days_once_it_is_let_go(c, here):  # n
     Talk.objects.update(let_go_at=old)
     clean_up()
     assert not Talk.objects.exists()
+
+
+def test_a_removed_one_is_gone_with_its_shares_and_nothing_else_is(c, colleague):  # noqa: F811
+    task = calls("propose_task", title="Call", words="Now.", person="me", about="", due="")
+    x, other = ask(c, "Remove me?", Made(task, says("Yes.\n\n[[p1]]"))), ask(c, "Another?", Made(says("Yes.")))
+    key = x["asks"][0]["key"]
+    assert post(c, "/api/ai/do", key=key, symbol="p1", yes=True).status_code == 200
+    share(c, key, pk("sara"))
+    asked = Spent.objects.get().asks
+    # Neither whoever got an answer of it nor a half-said press removes it.
+    assert change(colleague, x, remove=True).status_code == 404
+    assert change(c, x, remove=False).status_code == 400 == change(c, x, remove="yes").status_code
+    assert Talk.objects.count() == 2
+    assert change(c, x, remove=True).status_code == 200
+    assert titles(c) == ["Another?"] and c.get(f"/api/ai/talks/{x['key']}").status_code == 404
+    assert colleague.get(f"/api/ai/answers/{key}").status_code == 404 and talks(colleague)["shared"] == []
+    assert Task.objects.count() == 1 and Spent.objects.get().asks == asked
+    assert (
+        change(c, x, remove=True).status_code
+        == 404
+        == post(c, "/api/ai/do", key=key, symbol="p1", yes=True).status_code
+    )
+    assert ask(c, "And?", Made(says("Yes.")), talk=other["key"])["key"] == other["key"]
+
+
+def test_one_that_is_removed_while_it_is_answered_ends_quietly(c, here, caplog):  # noqa: F811
+    x = ask(c, "What?")
+
+    class Gone(Made):
+        def say(self, *args):
+            change(c, x, remove=True)
+            return super().say(*args)
+
+    answer(take(), Gone(says("Yes.")))
+    assert not Talk.objects.exists() and not Fault.objects.exists() and "could not be answered" not in caplog.text
 
 
 # ------------------------------------------------------------------ an answer for a colleague

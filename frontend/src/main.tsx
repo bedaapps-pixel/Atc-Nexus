@@ -1,6 +1,7 @@
 import "hadi-ui/fonts.css";
 import "hadi-ui/styles.css";
 import "./app.css";
+import "./ask.css";
 import "./mark.css";
 import "./menu.css";
 import "./size.css";

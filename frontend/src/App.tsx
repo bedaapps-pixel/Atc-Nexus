@@ -349,7 +349,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
     return () => window.removeEventListener("keydown", keys);
   }, [mayAsk, asks, openAsk]);
 
-  const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} />;
+  const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} onAnswer={mayAsk ? (answer) => asking.show({ answer }) : undefined} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
     { value: "dark", label: "Dark", icon: <Moon /> },
@@ -365,7 +365,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && bell}
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
-      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
+      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} onStop={stop} /></Suspense></Arrives>}
       foot={
         <Account
           bell={!small && <>
@@ -407,11 +407,16 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
             <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onAsk={mayAsk ? asking.about : undefined} onTask={team ? () => void ask() : undefined} onStop={stop} />
           </Suspense>
         )}
-        <OpenAsk value={mayAsk ? (question) => {
-          openAsk(true);
-          if (!question) return;
-          if (asking.busy) toast(AI.still);
-          else asking.send(question, placeOf(pathname, search).place);
+        <OpenAsk value={mayAsk ? {
+          ask: (question) => {
+            openAsk(true);
+            if (!question) return;
+            if (asking.busy) toast(AI.still);
+            else asking.send(question, placeOf(pathname, search).place);
+          },
+          show: asking.show,
+          turn: asking.turn,
+          onStop: stop,
         } : null}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>

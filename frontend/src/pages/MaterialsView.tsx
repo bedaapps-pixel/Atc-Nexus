@@ -1,6 +1,7 @@
 import { Button, Empty, Facts, SearchInput, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
+import { AskedAbout } from "../AskedAbout";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { may } from "../api/session";
@@ -218,6 +219,7 @@ function Unasked({ of: m, mayExclude, onClose }: { of: IdleMaterial; mayExclude:
       <Status tone="neutral">{IDLE.label}</Status>
       <p>{IDLE.means}</p>
       <Facts items={[{ label: `On hand, in ${m.uom}`, value: quantity(m.onHand) }, { label: "On quality hold", value: quantity(m.held) }]} />
+      <AskedAbout kind="material" id={keyOf(m)} />
       <TasksAbout about={{ kind: "material", key: keyOf(m), label: m.code }} />
       {m.excluded ? <ExcludedStory code={m.code} /> : mayExclude && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>

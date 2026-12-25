@@ -1,6 +1,6 @@
 /** The microphone in the box of the assistant, and an answer read aloud (docs/ai.md). Both are there once a Super Admin has opened speaking. */
 import { Mic, Square, Volume2, X } from "lucide-react";
-import { Button, IconButton, Segmented, useStored } from "hadi-ui";
+import { IconButton, Segmented, useStored } from "hadi-ui";
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { usePlaceIn } from "./hooks";
@@ -107,5 +107,5 @@ export function ReadAloud({ text }: { text: string }) {
       speechSynthesis.speak(says);
     });
   };
-  return <Button className="nx-aloud" icon={on ? <Square /> : <Volume2 />} aria-pressed={on} onClick={on ? quiet : read}>{on ? VOICE.quiet : VOICE.read}</Button>;
+  return <IconButton label={on ? VOICE.quiet : VOICE.read} icon={on ? <Square /> : <Volume2 />} aria-pressed={on} onClick={on ? quiet : read} />;
 }

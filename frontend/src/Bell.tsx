@@ -13,6 +13,8 @@ interface Told {
   onTold: () => void;
   onStop: (e: ApiError) => void;
 }
+/** An answer of the assistant that a colleague shared opens in its panel. */
+type OnAnswer = { onAnswer?: (key: string) => void };
 
 /** So many pages of them, one after the other. Read anew only when what is unread is another. */
 export function useNotices(parts: number, { told, onTold, onStop }: Told) {
@@ -34,13 +36,13 @@ export function useNotices(parts: number, { told, onTold, onStop }: Told) {
 }
 
 /** The bell (T124): the same notices as the list of the page Tasks, from every page. */
-export function Bell(props: Told) {
+export function Bell({ onAnswer, ...props }: Told & OnAnswer) {
   const { format } = useHadi();
   const { data, open, all } = useNotices(1, props);
   return (
     <Notifications
       onReadAll={all}
-      notes={(data?.rows ?? []).map((n) => ({ id: String(n.id), when: n.at, read: n.read, ...saysOfNotice(n, format), onOpen: () => { if (!n.read) open(n.id); } }))}
+      notes={(data?.rows ?? []).map((n) => ({ id: String(n.id), when: n.at, read: n.read, ...saysOfNotice(n, format), onOpen: () => { if (!n.read) open(n.id); if (n.kind === "shared") onAnswer?.(n.of.ask); } }))}
     />
   );
 }

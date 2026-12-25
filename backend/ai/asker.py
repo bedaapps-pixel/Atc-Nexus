@@ -89,6 +89,8 @@ def answer(ask: Ask, provider: Provider) -> None:
         trouble(e.why)
         _close(ask, Ask.State.FAILED, why=e.why)
     except Exception as e:
+        if not Ask.objects.filter(pk=ask.pk).exists():
+            return  # its person removed the conversation meanwhile
         log.error("a question could not be answered: %s", type(e).__name__)  # its words can hold the question
         faults.caught(e, "assistant")
         # What was said before can be the very thing that the provider does not take: the next question begins anew.

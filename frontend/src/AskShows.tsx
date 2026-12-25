@@ -21,7 +21,7 @@ export function Beneath({ of, all, onPress }: { of: Asked; all: ReturnType<typeo
     if (x.what === "paper") return <PaperCard key={symbol} of={x} />;
     if (x.what === "page") return <PageCard key={symbol} of={x} />;
     if (x.what === "message") return <Letter key={symbol} of={x} />;
-    if (x.what === "step") return <FirstStep key={symbol} of={x} />;
+    if (x.what === "step") return null; // it stands with its sentence (AskReply.tsx)
     return <Asks key={symbol} of={x} did={of.did[symbol]} onPress={(yes) => onPress(of.key, symbol, yes)} />;
   });
 }
@@ -97,8 +97,8 @@ const Letter = ({ of }: { of: Of<"message"> }) => (
   </section>
 );
 
-/** Under the line “First step”: the way to it. The line itself says it, in the language of the question. */
-function FirstStep({ of }: { of: Of<"step"> }) {
+/** Under the sentence of the first step: the way to it. */
+export function FirstStep({ of }: { of: Of<"step"> }) {
   const go = useNavigate();
   const { open } = of;
   const rescue = of.rescue && isOn("rescue") ? to.orders({ view: "all", open: of.rescue, part: "rescue" }) : "";

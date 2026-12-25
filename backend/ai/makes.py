@@ -245,8 +245,11 @@ def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
     """Once: a second press finds what became of the first, also under another answer that lays the same before them
     again."""
     with transaction.atomic():
-        Talk.objects.select_for_update(no_key=True).only("pk").get(pk=ask.talk_id)
-        ask = Ask.objects.select_for_update().get(pk=ask.pk)
+        Talk.objects.select_for_update(no_key=True).only("pk").filter(pk=ask.talk_id).first()
+        there = Ask.objects.select_for_update().filter(pk=ask.pk).first()
+        if there is None:  # the conversation was removed in another window
+            raise Stop(404, "gone", "This proposal is not there any more.")
+        ask = there
         put = ((ask.answer or {}).get("places") or {}).get(symbol)
         if not put or put.get("what") != "proposal":
             raise Stop(404, "gone", "This proposal is not there any more.")

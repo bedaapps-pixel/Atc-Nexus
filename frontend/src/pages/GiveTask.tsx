@@ -18,12 +18,14 @@ interface FormProps {
   save: string;
   dirty?: boolean;
   busy: boolean;
+  /** There is nothing to save. */
+  idle?: boolean;
   fault: string;
   onSave: () => void;
   onClose: () => void;
   children: ReactNode;
 }
-export const Form = ({ title, save, dirty, busy, fault, onSave, onClose, children }: FormProps) => (
+export const Form = ({ title, save, dirty, busy, idle, fault, onSave, onClose, children }: FormProps) => (
   <Dialog
     open
     onClose={onClose}
@@ -32,7 +34,7 @@ export const Form = ({ title, save, dirty, busy, fault, onSave, onClose, childre
     actions={
       <>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="main" busy={busy} onClick={onSave}>{save}</Button>
+        <Button variant="main" busy={busy} disabled={idle} onClick={onSave}>{save}</Button>
       </>
     }
   >

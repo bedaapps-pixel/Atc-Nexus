@@ -75,6 +75,78 @@ export const beneath = ({ text, places }: Pick<Answered, "text" | "places">): { 
     return of && (isDrawn(of) || isShown(of)) ? [{ symbol, of }] : [];
   });
 
+/** One figure of an answer, in its card. */
+export interface Figure {
+  label: string;
+  value: string;
+  note: string;
+}
+/** What follows the figures, in the order of the answer: words under their own head, or a table. */
+export type Piece = { head: string; words: string } | { cells: { text: string; figure: boolean }[][] };
+/** An answer in the order in which it is shown. The words are Markdown; of the first step `words` says it and `head` is “First step” in its language. */
+export interface Parts {
+  says: string;
+  figures: Figure[];
+  pieces: Piece[];
+  step: { head: string; words: string } | null;
+}
+const FIGURE = /^=\s*([^|]+)\|([^|]+)(?:\|(.*))?$/;
+const FIRST_STEP = /^(First step|أول خطوة)\s*:\s*(.*)$/;
+const HEAD = /^[^:|[\]]{1,60}:$/;
+const RULE = /^\|[\s:|-]+\|?$/;
+const LIST = /^(?:[-*•]|\d{1,2}[.)])\s/;
+const cellsOf = (line: string) => line.replace(/^\||\|$/g, "").split("|").map((x) => x.trim());
+
+/** The provider writes the parts one behind the other (backend/ai/prompt.py). What it writes in no such form stays words, so nothing is lost. */
+export function partsOf({ text, places }: Pick<Answered, "text" | "places">, format: Format): Parts {
+  const put = (said: string) => filled({ text: said, places }, format);
+  const bare = (said: string) => said.replaceAll("**", "").trim();
+  const out: Parts = { says: "", figures: [], pieces: [], step: null };
+  let says: string[] | null = [];
+  let words: { head: string; lines: string[] } | null = null;
+  let table: string[] = [];
+  const ends = () => {
+    const said = put(words?.lines.join("\n") ?? "");
+    if (said) out.pieces.push({ head: words!.head, words: said });
+    if (table.length)
+      out.pieces.push({ cells: table.filter((line) => !RULE.test(line)).map((line) => cellsOf(line).map((x) => ({ text: put(x), figure: /^\[\[a\d+\]\]$/.test(x) && (places[x.slice(2, -2)] as { kind?: string } | undefined)?.kind === "number" }))) });
+    words = null;
+    table = [];
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const [of, step] = [FIGURE.exec(line), FIRST_STEP.exec(bare(line))];
+    const head = HEAD.test(bare(line)) && !(says && !says.length); // the first line is the answer, whatever it ends with
+    const apart = of || step || line.startsWith("|") || head || LIST.test(line);
+    if (says && line && !apart) { says.push(line); continue; }
+    if (says && !line && !says.length) continue;
+    if (says) { out.says = put(says.join("\n")); says = null; }
+    if (of) { ends(); out.figures.push({ label: bare(put(of[1]!)), value: bare(put(of[2]!)), note: put(of[3] ?? "") }); }
+    else if (step) { ends(); out.step = { head: step[1]!, words: put(step[2]!) }; }
+    else if (line.startsWith("|")) { if (words) ends(); table.push(line); }
+    else if (head) { ends(); words = { head: bare(line).slice(0, -1), lines: [] }; }
+    else if (line || words) {
+      if (table.length) ends();
+      (words ??= { head: "", lines: [] }).lines.push(raw);
+    }
+  }
+  if (says) out.says = put(says.join("\n"));
+  ends();
+  return out;
+}
+/** The words of an answer to copy or to read aloud: whole, without the signs that only draw it. */
+export function plainOf(of: Pick<Answered, "text" | "places">, format: Format): string {
+  const { says, figures, pieces, step } = partsOf(of, format);
+  return [
+    says,
+    figures.map((x) => `${x.label}: ${x.value}${x.note && ` ${x.note}`}`).join("\n"),
+    ...pieces.map((x) => ("cells" in x ? x.cells.map((row) => row.map((c) => c.text).join(" | ")).join("\n") : [x.head && `${x.head}:`, x.words].filter(Boolean).join("\n"))),
+    step && `${step.head}: ${step.words}`,
+  ].filter(Boolean).join("\n\n").replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").replace(/[*`\u2066\u2069]/g, "");
+}
+/** Whether an answer reads from right to left. */
+export const isArabic = (said: string) => ARABIC.test(said);
+
 /** The page the figures were read on, for the same months. */
 export function sourceOf({ table, page, shown, months, start }: From) {
   if (table === "order") return { label: shown, note: "", href: to.order(shown) };

@@ -1,46 +1,29 @@
-import { Assistant, useHadi, type Format, type Turn } from "hadi-ui";
-import { useState } from "react";
+import { ArrowDown, ArrowUp, Maximize2, MessagesSquare, Minimize2, Sparkles, Square, SquarePen, X } from "lucide-react";
+import { Button, IconButton, Notice, Segmented, useHadi, useMedia } from "hadi-ui";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation } from "react-router";
-import { beneath, filled, isOpen, placeOf, question, sourceOf } from "./ai";
+import { partsOf, placeOf, question } from "./ai";
 import type { Asked } from "./api/ai";
+import type { ApiError } from "./api/call";
 import type { Asking } from "./ask";
-import { Beneath } from "./AskShows";
+import { AskReply, NotSaid } from "./AskReply";
+import { AskShare } from "./AskShare";
+import { Talks } from "./AskTalks";
 import { isOn } from "./switches";
-import { Microphone, ReadAloud } from "./Voice";
-import { FIRST, OTHER_PAGES, WHY } from "./words/ai";
+import { Microphone } from "./Voice";
+import { AROUND, FIRST, LENGTH, OTHER_PAGES, SHARE, TALKS } from "./words/ai";
 import { AI } from "./words/ask";
 import { PAGE } from "./words/menu";
 
-/** `revision`: of the plan in use, to say when an answer speaks of another one. */
-function turnsOf(x: Asked, format: Format, revision: number | undefined, press: Asking["press"], voice: boolean): Turn[] {
-  const { answer } = x;
-  const shown = answer ? beneath(answer) : [];
-  const text = answer ? filled(answer, format) : undefined;
-  const files = answer && (answer.plan.revision === revision ? AI.files : AI.older)(format.date(answer.plan.cutoff));
-  return [
-    { id: `${x.key}?`, from: "person", text: question(x.question) },
-    {
-      id: x.key,
-      from: "assistant",
-      when: x.at,
-      state: isOpen(x) ? "writing" : x.state === "done" ? "done" : x.state === "stopped" ? "stopped" : "failed",
-      steps: x.doing ? [{ label: x.doing, state: "running" }] : undefined,
-      text,
-      body: (shown.length > 0 || (voice && text)) && (
-        <>
-          {shown.length > 0 && <Beneath of={x} all={shown} onPress={press} />}
-          {voice && text && !isOpen(x) && <ReadAloud text={text} />}
-        </>
-      ),
-      sources: answer ? answer.about.map((a, i) => { const { note, ...of } = sourceOf(a); return { ...of, note: [note, i === 0 && files].filter(Boolean).join(" · ") }; }) : undefined,
-      error: x.state === "failed" ? (WHY[x.why] ?? WHY.fault) : undefined,
-    },
-  ];
-}
+/** The height of the box to ask in: it grows with what is typed, to eight lines. */
+const BOX_MOST = 180;
+/** Whoever is further from the end than this is reading, and is not taken there. */
+const NEAR = 60;
 
-/** The assistant beside the page (docs/ai.md). It is loaded when it is opened for the first time. */
-export function AskPanel({ asking, revision }: { asking: Asking; revision: number | undefined }) {
-  const { format } = useHadi();
+/** The assistant beside the page, or over all of it (docs/ai.md). It is loaded when it is opened for the first time. */
+export function AskPanel({ asking, revision, onStop }: { asking: Asking; revision: number | undefined; onStop: (e: ApiError) => void }) {
+  const { t, format } = useHadi();
+  const id = useId();
   const { pathname, search } = useLocation();
   // What was pointed at counts until another page, or something else on it, is open.
   const pointed = asking.pointed?.at === pathname + search ? asking.pointed : null;
@@ -50,31 +33,200 @@ export function AskPanel({ asking, revision }: { asking: Asking; revision: numbe
   const here = `${pathname} ${place.id ?? ""} ${pointed?.press ?? ""}`;
   const sees = without === here ? null : place;
   const page = place.page as keyof typeof PAGE;
-  const { talk, sending } = asking;
+  const { talk, shared, sending, full } = asking;
   const voice = asking.voice && isOn("voice");
-  const turns = (talk?.asks ?? []).flatMap((x) => turnsOf(x, format, revision, asking.press, voice));
-  if (sending) {
-    turns.push({ id: `${sending.key}?`, from: "person", text: question(sending.question) });
-    turns.push({ id: sending.key, from: "assistant", state: sending.fault ? "failed" : "writing", error: sending.fault || undefined });
-  }
+  const [listed, setListed] = useState(false);
+  const [sharing, setSharing] = useState<Asked | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    box.current?.focus({ preventScroll: true });
+    return () => {
+      requestAnimationFrame(() => {
+        if (before?.isConnected && (document.activeElement === document.body || !document.activeElement)) before.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  // A link of an answer opens a page, and that is what the person wants to see then.
+  const at = pathname + search;
+  const was = useRef(at);
+  const moves = useEffectEvent(() => { if (full && was.current !== at) asking.onFull(false); was.current = at; });
+  useEffect(() => moves(), [at]);
+  // What lies under it cannot be reached with the keyboard either.
+  useEffect(() => {
+    let one: HTMLElement | null = full ? panel.current : null;
+    const off: HTMLElement[] = [];
+    for (; one && !one.classList.contains("hd-shell"); one = one.parentElement)
+      for (const other of one.parentElement?.children ?? []) if (other !== one && other instanceof HTMLElement && !other.inert) { other.inert = true; off.push(other); }
+    return () => { for (const other of off) other.inert = false; };
+  }, [full]);
+
+  const asks = shared ? [shared.ask] : (talk?.asks ?? []);
+  const last = asks.at(-1);
+  const some = asks.length > 0 || !!sending;
+  const next = !shared && last?.state === "done" && !asking.busy && !sending && !asking.closed ? (last.answer?.next ?? []) : [];
+  const title = shared ? shared.ask.question : asks.length ? talk!.title : AI.name;
+  const list = <Talks asking={asking} open={place.kind && place.id ? { of: { kind: place.kind, id: place.id }, label: label! } : null} onShown={() => { setListed(false); box.current?.focus(); }} onStop={onStop} />;
+  const begins = () => { asking.begin(); setListed(false); box.current?.focus(); };
+  const fresh = <Button icon={<SquarePen />} onClick={begins}>{TALKS.fresh}</Button>;
+  const inside = listed && !full;
+  const again = (x: Pick<Asked, "key">) => (asking.closed || asking.busy ? undefined : () => asking.again(x.key, sees));
+  const keys = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (full) asking.onFull(false);
+    else if (listed) setListed(false);
+    else asking.onOpen(false);
+  };
   return (
-    <>
-    <Assistant
-      name={AI.name}
-      turns={turns}
-      busy={asking.busy}
-      about={sees && page in PAGE ? { label: label ?? PAGE[page], onRemove: () => setWithout(here) } : undefined}
-      suggestions={turns.length ? [] : (FIRST[sees?.kind ?? page] ?? OTHER_PAGES)}
-      blocked={asking.closed || undefined}
-      note={false}
-      onSend={(text) => asking.send(text, sees)}
-      onStop={asking.stop}
-      onClose={() => asking.onOpen(false)}
-      onNew={turns.length ? asking.begin : undefined}
-      onRetry={asking.closed ? undefined : (turn) => asking.again(turn.id, sees)}
-      onRate={(turn, good) => asking.rate(turn.id, good)}
-    />
-    {voice && !asking.closed && <Microphone />}
-    </>
+    <aside ref={panel} className="hd-assistant nx-ask" data-full={full || undefined} aria-labelledby={id} onKeyDown={keys}>
+      {full && (
+        <section className="nx-ask-side" aria-label={TALKS.title}>
+          <header className="hd-assistant-head"><h2 className="hd-title-2 hd-grow hd-clip">{TALKS.title}</h2>{fresh}</header>
+          {list}
+        </section>
+      )}
+      <div className="nx-ask-main">
+        <header className="hd-assistant-head">
+          {(full || !some || inside) && <Sparkles aria-hidden />}
+          <h2 id={id} className="hd-title-2 hd-grow hd-clip" dir="auto" title={title}>{inside ? TALKS.title : title}</h2>
+          {inside ? fresh : <>
+            <Button className="nx-ask-list" variant="quiet" icon={<MessagesSquare />} onClick={() => setListed(true)}>{TALKS.open}</Button>
+            {some && !full && <IconButton label={TALKS.fresh} icon={<SquarePen />} onClick={begins} />}
+          </>}
+          <IconButton className="nx-ask-full" label={full ? TALKS.beside : TALKS.full} icon={full ? <Minimize2 /> : <Maximize2 />} onClick={() => asking.onFull(!full)} />
+          <IconButton label={inside ? TALKS.back : t.close} icon={<X />} onClick={() => (inside ? setListed(false) : asking.onOpen(false))} />
+        </header>
+        {inside && list}
+        <div className="nx-ask-talk" hidden={inside}>
+          <Log turns={`${talk?.key} ${asks.length} ${last?.state} ${last?.doing} ${sending?.key} ${sending?.fault}`} of={talk?.key ?? shared?.ask.key ?? ""}>
+            {asking.coming && <p className="hd-row hd-muted"><span className="hd-spin" aria-hidden /> {t.loading}</p>}
+            {!some && !asking.coming && (
+              <div className="hd-assistant-first">
+                <p>{t.askAbout}</p>
+                {!asking.closed && <Chips label={t.suggestions} all={FIRST[sees?.kind ?? page] ?? OTHER_PAGES} onPress={(q) => fill(box.current, q)} />}
+              </div>
+            )}
+            {shared && <Notice>{SHARE.from(shared.by)}</Notice>}
+            {asks.map((x) => (
+              <Turn key={x.key} asked={x.question}>
+                <AskReply
+                  of={x}
+                  revision={revision}
+                  voice={voice}
+                  onPress={asking.press}
+                  onAgain={shared ? undefined : again(x)}
+                  onRate={shared ? undefined : (good) => asking.rate(x.key, good)}
+                  onShare={shared ? undefined : () => setSharing(x)}
+                />
+              </Turn>
+            ))}
+            {sending && (
+              <Turn key={sending.key} asked={sending.question}>
+                {sending.fault ? <NotSaid why={sending.fault} onAgain={sending.question && !asking.closed ? () => asking.again(sending.key, sees) : undefined} /> : <p className="hd-row hd-muted"><span className="hd-spin" aria-hidden /> {t.writing}</p>}
+              </Turn>
+            )}
+            {next.length > 0 && <Chips label={AROUND.next} all={next} onPress={(q) => asking.send(q, sees)} />}
+          </Log>
+          <footer className="hd-assistant-foot">
+            {asking.closed ? <Notice tone="warning">{asking.closed}</Notice> : shared ? fresh : (
+              <Box
+                ref={box}
+                busy={asking.busy}
+                sees={sees && page in PAGE ? { label: label ?? PAGE[page], onRemove: () => setWithout(here) } : null}
+                detailed={asking.detailed}
+                onDetailed={asking.onDetailed}
+                onSend={(q) => asking.send(q, sees)}
+                onStop={asking.stop}
+              />
+            )}
+          </footer>
+        </div>
+      </div>
+      {voice && !asking.closed && !shared && <Microphone />}
+      {sharing?.answer && <AskShare answer={sharing.key} says={partsOf(sharing.answer, format).says.replace(/\[([^\]]+)\]\([^)\s]+\)|\*/g, "$1")} onClose={() => setSharing(null)} onStop={onStop} />}
+    </aside>
+  );
+}
+
+const Turn = ({ asked, children }: { asked: string; children: ReactNode }) => {
+  const { t } = useHadi();
+  return <>{asked && <div className="hd-question" dir="auto"><span className="hd-sr">{t.you}: </span>{question(asked)}</div>}{children}</>;
+};
+
+const Chips = ({ label, all, onPress }: { label: string; all: string[]; onPress: (question: string) => void }) => (
+  <ul className="hd-asks" aria-label={label}>{all.map((x) => <li key={x}><button type="button" dir="auto" onClick={() => onPress(x)}>{x}</button></li>)}</ul>
+);
+
+/** The words of the conversation. It follows what is written, unless the person went up to read. */
+function Log({ turns, of, children }: { /** Changes with whatever is new. */ turns: string; /** The conversation. */ of: string; children: ReactNode }) {
+  const { t } = useHadi();
+  const list = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+  const down = () => { const el = list.current; if (el) el.scrollTop = el.scrollHeight; };
+  const seen = useRef(of);
+  const follows = useEffectEvent(() => {
+    if (!away || seen.current !== of) down();
+    seen.current = of;
+  });
+  useLayoutEffect(() => follows(), [turns, of]);
+  return (
+    <div className="nx-ask-log">
+      <div ref={list} className="hd-assistant-list" role="log" aria-label={t.conversation} tabIndex={0} onScroll={({ currentTarget: el }) => setAway(el.scrollHeight - el.scrollTop - el.clientHeight > NEAR)}>{children}</div>
+      {away && <Button className="hd-assistant-down" icon={<ArrowDown />} onClick={down}>{t.latest}</Button>}
+    </div>
+  );
+}
+
+/** Puts words in the box as if they were typed, so that they can be changed before they are sent. */
+function fill(box: HTMLTextAreaElement | null, words: string) {
+  if (!box) return;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, words);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  box.focus();
+}
+
+function Box({ ref, busy, sees, detailed, onDetailed, onSend, onStop }: { ref: React.RefObject<HTMLTextAreaElement | null>; busy: boolean; sees: { label: string; onRemove: () => void } | null; detailed: boolean; onDetailed: (detailed: boolean) => void; onSend: (question: string) => void; onStop: () => void }) {
+  const { t } = useHadi();
+  const touch = useMedia("(pointer: coarse)");
+  const [text, setText] = useState("");
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.blockSize = "auto";
+    el.style.blockSize = `${Math.min(el.scrollHeight + 2, BOX_MOST)}px`;
+  }, [ref, text]);
+  const send = () => {
+    if (busy || !text.trim()) return;
+    onSend(text.trim());
+    setText("");
+  };
+  return (
+    <div className="hd-askbox">
+      {sees && (
+        <div className="hd-row">
+          <span className="hd-chip"><span className="hd-clip">{t.sees}: {sees.label}</span><button type="button" aria-label={`${t.remove}: ${sees.label}`} onClick={sees.onRemove}><X /></button></span>
+        </div>
+      )}
+      <textarea
+        ref={ref}
+        rows={1}
+        dir="auto"
+        aria-label={t.ask}
+        placeholder={t.ask}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || touch) return;
+          e.preventDefault();
+          send();
+        }}
+      />
+      <div className="hd-askbox-end">
+        <Segmented label={LENGTH.label} value={detailed ? "detailed" : "short"} onChange={(to) => onDetailed(to === "detailed")} options={[{ value: "short", label: LENGTH.short }, { value: "detailed", label: LENGTH.detailed }]} />
+        {busy ? <IconButton className="hd-end" variant="main" label={t.stop} icon={<Square />} onClick={onStop} /> : <IconButton className="hd-end" variant="main" label={t.send} icon={<ArrowUp />} disabled={!text.trim()} onClick={send} />}
+      </div>
+    </div>
   );
 }

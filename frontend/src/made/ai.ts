@@ -15,13 +15,14 @@ export const aiAnswers = {
       "state": "done",
       "doing": "",
       "answer": {
-        "next": [],
+        "next": ["What if it starts a week later?", "Which other orders wait for BL-0010?", "Write to Norrvik Steel"],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
-        "text": "It waits for two things, and no single answer frees it.\n\n- [[M2]] ([[M2.name]]): [[a14]] are missing, and nobody has ordered them.\n- [[M1]] comes from [[S1]]. The delivery of [[a6]] is [[a7]] late, and its new day is not known.\n\n**First step: ask [[S1]] for a new day of [[M1]].**\n\n[[n1]]",
+        "text": "[[O1]] cannot start: one material is late and another is not ordered.\n\n= Late by | [[a7]] | [[M1]], no new day\n= To buy | [[a14]] | of [[M2]]\n\nWhy:\n- [[M2]] ([[M2.name]]): [[a14]] are missing, and nobody has ordered them.\n- [[M1]] comes from [[S1]]. The delivery of [[a6]] is late, and its new day is not known.\n\n**First step: ask [[S1]] for a new day of [[M1]].**\n\n[[n1]]",
         "about": [{"page": "MO Readiness", "shown": "P/MO/26013", "start": "", "table": "order", "months": 6}],
         "places": {
           "M1": {"uom": "PC", "kind": "material", "name": "Name of BL-0010", "label": "BL-0010"},
           "M2": {"uom": "KG", "kind": "material", "name": "Name of PB-0030", "label": "PB-0030"},
+          "O1": {"kind": "order", "label": "P/MO/26013", "state": "data"},
           "S1": {"kind": "supplier", "label": "Norrvik Steel"},
           "a6": {"of": "due, BL-0010", "set": "O1", "kind": "date", "unit": "", "value": "2026-11-11"},
           "a7": {"of": "days, BL-0010", "set": "O1", "kind": "number", "unit": "days", "value": 20},
@@ -36,20 +37,21 @@ export const aiAnswers = {
     {
       "key": "00000000-0000-4000-8000-000000000001",
       "question": "ليه الأمر P/MO/26013 واقف؟",
-      "at": "2026-12-21T06:01:00Z",
+      "at": "2026-12-21T06:02:00Z",
       "state": "done",
       "doing": "",
       "answer": {
-        "next": [],
+        "next": ["لو بدأ بعد أسبوع؟", "مين تاني مستني ⁦BL-0010⁩؟"],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
-        "text": "الأمر [[O1]] مستني حاجتين:\n\n- [[M2]] ناقص منه [[a14]] ومحدش طلبه.\n- [[M1]] جاي من [[S1]]، وميعاده [[a6]] عدّى.\n\n**أول خطوة: كلّم [[S1]] على ميعاد جديد لـ [[M1]].**\n\n[[n1]]",
+        "text": "الأمر [[O1]] مش هيقدر يبدأ: خامة متأخرة وخامة محدش طلبها.\n\n= متأخر | [[a7]] | [[M1]] من غير ميعاد جديد\n= للشراء | [[a14]] | من [[M2]]\n\nالسبب:\n- [[M2]] ناقص منه [[a14]] ومحدش طلبه.\n- [[M1]] جاي من [[S1]]، وميعاده [[a6]] عدّى.\n\n**أول خطوة: كلّم [[S1]] على ميعاد جديد لـ [[M1]].**\n\n[[n1]]",
         "about": [{"page": "MO Readiness", "shown": "P/MO/26013", "start": "", "table": "order", "months": 6}],
         "places": {
           "M1": {"uom": "PC", "kind": "material", "name": "Name of BL-0010", "label": "BL-0010"},
           "M2": {"uom": "KG", "kind": "material", "name": "Name of PB-0030", "label": "PB-0030"},
-          "O1": {"kind": "order", "label": "P/MO/26013"},
+          "O1": {"kind": "order", "label": "P/MO/26013", "state": "data"},
           "S1": {"kind": "supplier", "label": "Norrvik Steel"},
           "a6": {"of": "due, BL-0010", "set": "O1", "kind": "date", "unit": "", "value": "2026-11-11"},
+          "a7": {"of": "days, BL-0010", "set": "O1", "kind": "number", "unit": "days", "value": 20},
           "n1": {"open": {"key": "supplier:Norrvik Steel", "kind": "supplier", "months": 6}, "what": "step", "title": "Call Norrvik Steel", "rescue": "P/MO/26013"},
           "a14": {"of": "missing, PB-0030", "set": "O1", "kind": "number", "unit": "KG", "value": 595},
         },
@@ -61,16 +63,22 @@ export const aiAnswers = {
     {
       "key": "00000000-0000-4000-8000-000000000002",
       "question": "How does PB-0030 look over the next months?",
-      "at": "2026-12-21T06:02:00Z",
+      "at": "2026-12-21T06:04:00Z",
       "state": "done",
       "doing": "",
       "answer": {
-        "next": [],
+        "next": ["Who can deliver it?", "Which orders wait for it?"],
         "plan": {"cutoff": "2026-12-01", "revision": 1},
-        "text": "[[M1]] stays below zero from the first month on.\n\n[[c1]]",
+        "text": "[[M1]] stays below zero from the first month on.\n\n[[c1]]\n\n| Month | Closing |\n| --- | --- |\n| [[a2]] | [[a3]] |\n| [[a4]] | [[a5]] |\n| [[a6]] | [[a7]] |",
         "about": [{"page": "Material Explorer", "shown": "Material is PB-0030", "start": "", "table": "projection", "months": 6}],
         "places": {
           "M1": {"uom": "KG", "kind": "material", "name": "Name of PB-0030", "label": "PB-0030"},
+          "a2": {"of": "Month, 2026-12-01", "set": "d1", "kind": "month", "unit": "", "value": "2026-12-01"},
+          "a3": {"of": "Closing, 2026-12-01", "set": "d1", "kind": "number", "unit": "KG", "value": -595},
+          "a4": {"of": "Month, 2027-01-01", "set": "d1", "kind": "month", "unit": "", "value": "2027-01-01"},
+          "a5": {"of": "Closing, 2027-01-01", "set": "d1", "kind": "number", "unit": "KG", "value": -675},
+          "a6": {"of": "Month, 2027-02-01", "set": "d1", "kind": "month", "unit": "", "value": "2027-02-01"},
+          "a7": {"of": "Closing, 2027-02-01", "set": "d1", "kind": "number", "unit": "KG", "value": -675},
           "c1": {
             "by": "month",
             "set": "d1",
@@ -90,11 +98,43 @@ export const aiAnswers = {
       "did": {},
     },
   ],
+  "list": {
+    "talks": [
+      {
+        "key": "00000000-0000-4000-8000-000000000003",
+        "title": "PB-0030 over six months",
+        "says": "PB-0030 stays below zero from the first month on.",
+        "at": "2026-12-21T06:05:00Z",
+        "pinned": false,
+        "open": false,
+        "about": [{"id": "PB-0030|KG", "kind": "material"}],
+      },
+      {
+        "key": "00000000-0000-4000-8000-000000000004",
+        "title": "ليه ⁦P/MO/26013⁩ واقف",
+        "says": "الأمر ⁦P/MO/26013⁩ مش هيقدر يبدأ: خامة متأخرة وخامة محدش طلبها.",
+        "at": "2026-12-21T06:03:00Z",
+        "pinned": false,
+        "open": false,
+        "about": [{"id": "P/MO/26013", "kind": "order"}],
+      },
+      {
+        "key": "00000000-0000-4000-8000-000000000005",
+        "title": "Why P/MO/26013 waits",
+        "says": "P/MO/26013 cannot start: one material is late and another is not ordered.",
+        "at": "2026-12-21T06:01:00Z",
+        "pinned": false,
+        "open": false,
+        "about": [{"id": "P/MO/26013", "kind": "order"}],
+      },
+    ],
+    "shared": [],
+  },
   "makes": {
     "report": {
-      "key": "00000000-0000-4000-8000-000000000003",
+      "key": "00000000-0000-4000-8000-000000000006",
       "question": "Send me an Excel and a PDF of what is missing, and every day at seven",
-      "at": "2026-12-21T06:03:00Z",
+      "at": "2026-12-21T06:06:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -104,7 +144,7 @@ export const aiAnswers = {
         "about": [{"page": "Material Explorer", "shown": "", "start": "", "table": "materials", "months": 6}],
         "places": {
           "a1": {"of": "Number of materials", "set": "d1", "kind": "number", "unit": "", "value": 2},
-          "f1": {"rows": 2, "what": "paper", "files": ["excel", "pdf"], "paper": "00000000-0000-4000-8000-000000000004", "parts": ["What is missing"], "title": "Missing materials"},
+          "f1": {"rows": 2, "what": "paper", "files": ["excel", "pdf"], "paper": "00000000-0000-4000-8000-000000000007", "parts": ["What is missing"], "title": "Missing materials"},
           "p1": {
             "act": "report",
             "says": [
@@ -123,9 +163,9 @@ export const aiAnswers = {
       "did": {},
     },
     "alert": {
-      "key": "00000000-0000-4000-8000-000000000005",
+      "key": "00000000-0000-4000-8000-000000000008",
       "question": "Tell me when something new runs short",
-      "at": "2026-12-21T06:05:00Z",
+      "at": "2026-12-21T06:08:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -151,9 +191,9 @@ export const aiAnswers = {
       "did": {},
     },
     "task": {
-      "key": "00000000-0000-4000-8000-000000000006",
+      "key": "00000000-0000-4000-8000-000000000009",
       "question": "Give me a task to call about P/MO/26013, and open what nothing covers",
-      "at": "2026-12-21T06:06:00Z",
+      "at": "2026-12-21T06:09:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -184,9 +224,9 @@ export const aiAnswers = {
       "did": {},
     },
     "message": {
-      "key": "00000000-0000-4000-8000-000000000007",
+      "key": "00000000-0000-4000-8000-000000000010",
       "question": "Write to Norrvik Steel in English",
-      "at": "2026-12-21T06:07:00Z",
+      "at": "2026-12-21T06:10:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -203,7 +243,7 @@ export const aiAnswers = {
       "did": {},
     },
   },
-  "did": [{"p1": {"at": "2026-12-21T06:08:00Z", "regular": 1}}, {"p1": {"at": "2026-12-21T06:09:00Z", "regular": 2}}, {"p1": {"at": "2026-12-21T06:10:00Z", "no": true}}],
+  "did": [{"p1": {"at": "2026-12-21T06:11:00Z", "regular": 1}}, {"p1": {"at": "2026-12-21T06:12:00Z", "regular": 2}}, {"p1": {"at": "2026-12-21T06:13:00Z", "no": true}}],
   "mine": {
     "there": true,
     "regulars": [
@@ -225,22 +265,23 @@ export const aiAnswers = {
         "what": "What is missing",
       },
     ],
-    "papers": [{"key": "00000000-0000-4000-8000-000000000004", "title": "Missing materials", "at": "2026-12-21T06:04:00Z", "cutoff": "2026-12-01", "rows": 2, "files": ["excel", "pdf"]}],
+    "papers": [{"key": "00000000-0000-4000-8000-000000000007", "title": "Missing materials", "at": "2026-12-21T06:07:00Z", "cutoff": "2026-12-01", "rows": 2, "files": ["excel", "pdf"]}],
   },
+  "people": {"people": [{"id": 2, "fullName": "Omar Planner", "photo": null, "has": false}]},
   "waiting": {
-    "key": "00000000-0000-4000-8000-000000000008",
+    "key": "00000000-0000-4000-8000-000000000011",
     "title": "What needs me today?",
     "pinned": false,
     "asks": [
-      {"key": "00000000-0000-4000-8000-000000000009", "question": "What needs me today?", "at": "2026-12-21T06:11:00Z", "state": "waiting", "doing": "", "answer": null, "why": "", "good": null, "did": {}},
+      {"key": "00000000-0000-4000-8000-000000000012", "question": "What needs me today?", "at": "2026-12-21T06:14:00Z", "state": "waiting", "doing": "", "answer": null, "why": "", "good": null, "did": {}},
     ],
   },
   "failed": {
-    "key": "00000000-0000-4000-8000-000000000008",
+    "key": "00000000-0000-4000-8000-000000000011",
     "title": "What needs me today?",
     "pinned": false,
     "asks": [
-      {"key": "00000000-0000-4000-8000-000000000009", "question": "What needs me today?", "at": "2026-12-21T06:11:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
+      {"key": "00000000-0000-4000-8000-000000000012", "question": "What needs me today?", "at": "2026-12-21T06:14:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
     ],
   },
   "settings": {
@@ -258,16 +299,39 @@ export const aiAnswers = {
     ],
   },
   "changed": {"status": 409, "body": {"code": "changed", "message": "Somebody else changed these settings meanwhile. Look at them as they are now."}},
+  "shared": {
+    "rows": [{"key": "00000000-0000-4000-8000-000000000013", "title": "Who waits for Norrvik Steel?", "by": "Mona Farid", "at": "2026-12-21T06:16:00Z"}],
+    "one": {
+      "by": "Mona Farid",
+      "ask": {
+        "key": "00000000-0000-4000-8000-000000000013",
+        "question": "Who waits for Norrvik Steel?",
+        "at": "2026-12-21T06:15:00Z",
+        "state": "done",
+        "doing": "",
+        "answer": {
+          "next": [],
+          "plan": {"cutoff": "2026-12-01", "revision": 1},
+          "text": "One order waits for [[S1]].",
+          "about": [],
+          "places": {"S1": {"kind": "supplier", "label": "Norrvik Steel"}},
+        },
+        "why": "",
+        "good": null,
+        "did": {},
+      },
+    },
+  },
   "day": {
     "why": "day",
     "words": "You have reached your limit for today. The assistant is back tomorrow.",
     "voice": false,
     "talk": {
-      "key": "00000000-0000-4000-8000-000000000008",
+      "key": "00000000-0000-4000-8000-000000000011",
       "title": "What needs me today?",
       "pinned": false,
       "asks": [
-        {"key": "00000000-0000-4000-8000-000000000009", "question": "What needs me today?", "at": "2026-12-21T06:11:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
+        {"key": "00000000-0000-4000-8000-000000000012", "question": "What needs me today?", "at": "2026-12-21T06:14:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],
     },
   },
@@ -276,11 +340,11 @@ export const aiAnswers = {
     "words": "The assistant is not available just now. Everything else in Nexus works.",
     "voice": false,
     "talk": {
-      "key": "00000000-0000-4000-8000-000000000008",
+      "key": "00000000-0000-4000-8000-000000000011",
       "title": "What needs me today?",
       "pinned": false,
       "asks": [
-        {"key": "00000000-0000-4000-8000-000000000009", "question": "What needs me today?", "at": "2026-12-21T06:11:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
+        {"key": "00000000-0000-4000-8000-000000000012", "question": "What needs me today?", "at": "2026-12-21T06:14:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],
     },
   },
