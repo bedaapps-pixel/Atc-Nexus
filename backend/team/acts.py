@@ -59,6 +59,8 @@ ACTS = {
     "taken_back": Act("twice", "Took a deduction back"),
     "wrote_reason": Act("notes", "Wrote a reason"),
     "copied_message": Act("notes", "Copied a message"),
+    "promise_kept": Act("notes", "Kept what a supplier promised"),
+    "promise_back": Act("notes", "Took back what a supplier promised"),
     "task_given": Act("tasks", "Gave a task"),
     "task_handed": Act("tasks", "Handed over a task"),
     "task_changed": Act("tasks", "Changed a task"),
@@ -92,6 +94,7 @@ WHY = {
     "same_row": "the same line twice", "material": "not the same material",
     "same_person": "the person who has it already", "who": "nobody who can sign in", "done": "completed already",
     "title": "no title", "due": "no day", "hand_to": "open tasks that nobody takes",
+    "kind": "a kind of file that is not read", "file": "a file that cannot be read", "row": "a day or a quantity",
     "twice": "the same lines twice", "chain": "reduced already", "kept": "more than there is",
 }  # fmt: skip
 
