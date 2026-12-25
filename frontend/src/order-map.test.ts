@@ -110,6 +110,15 @@ describe("what the files leave open", () => {
     expect(x.rest!.things.flatMap((t) => t.lines)).not.toContain(lines[row]);
     expect(x.things.find((t) => t.lines.includes(lines[row]!))!.part).toBe("none");
   });
+  it("a supplier is said to be late only for what gives it its colour", () => {
+    const d = every.find((d) => d.gives.some((g) => !g.usable && d.gives.some((h) => h.key === g.key && h.row !== g.row && h.usable)))!;
+    const bad = d.gives.find((g) => !g.usable && d.gives.some((h) => h.key === g.key && h.row !== g.row && h.usable))!;
+    const lines = d.lines.map((l) => (l.row === bad.row ? { ...l, excluded: true, holds: false } : l));
+    const w = drawingOf({ ...d, lines }, true).whos.find((w) => w.id === `who:${bad.key}`)!;
+    expect(w.gives).toContain(bad);
+    expect(w.judged).not.toContain(bad);
+    expect(w.judged.length).toBeGreaterThan(0);
+  });
   it("says of a component without a code what to do about it, and nothing else", () => {
     const d = every.find((d) => d.lines.some((l) => !l.code && l.holds))!;
     const line = d.lines.find((l) => !l.code && l.holds)!;
@@ -129,8 +138,8 @@ describe("the colour of a material", () => {
   const line = (status: OrderLine["status"], of: Partial<OrderLine> = {}) => partOfLine({ check: null, excluded: false, holds: false, status, ...of });
   const check = {} as OrderLine["check"];
   it("is its own state, as the server says it", () => {
-    expect([line("ready"), line("covered"), line("late", { holds: true }), line("data", { holds: true }), line("short", { holds: true }), line("data", { holds: true, check }), line("covered", { holds: true, check }), line("short", { holds: true, check }), line("short", { excluded: true })])
-      .toEqual(["ready", "covered", "late", "confirm", "short", "fix", "fix", "short", "none"]);
+    expect([line("ready"), line("covered"), line("late", { holds: true }), line("data", { holds: true }), line("short", { holds: true }), line("data", { holds: true, check }), line("covered", { holds: true, check }), line("short", { holds: true, check }), line("short", { holds: true, check: { cause: "incoming_differs" } as OrderLine["check"] }), line("short", { excluded: true })])
+      .toEqual(["ready", "covered", "late", "confirm", "short", "fix", "fix", "short", "fix", "none"]);
   });
 });
 

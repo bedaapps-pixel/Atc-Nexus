@@ -232,13 +232,23 @@ def _lines(x: Read) -> list[dict[str, Any]]:
     return [line for _, line in sorted(out, key=lambda pair: pair[0])]
 
 
+def _first_start(x: Read, o: Order) -> date:
+    """The earliest start from this part up to the order that is read: what is made for it has to be there by then."""
+    first, been = o.start or date.max, set[int]()
+    while o.n != x.order.n and o.n not in been:  # a file can tie orders in a ring
+        been.add(o.n)
+        o = x.above[o.n]
+        first = min(first, o.start or date.max)
+    return first
+
+
 def _gives(x: Read) -> list[dict[str, Any]]:
     """What a delivery gives to a component of this order or of its parts: the ledger of the plan, in the order of the
-    components. `late`: it comes after the start of the part or of the order (R022), or nobody knows when. `waits`: the
-    order waits for it as well. It does not for what is excluded, nor where the files disagree: nobody is asked for an
-    earlier day then."""
-    start = {o.n: o.start for o in x.family}
-    needs = {need.n: min(s for s in (start[need.order_n], x.order.start, date.max) if s) for need in x.needs}
+    components. `late`: it comes after the start of the part or of an order above it (R022), or nobody knows when.
+    `waits`: the order waits for it as well. It does not for what is excluded, nor where the files disagree: nobody is
+    asked for an earlier day then."""
+    first = {o.n: _first_start(x, o) for o in x.family}
+    needs = {need.n: first[need.order_n] for need in x.needs}
     takes = Take.objects.filter(batch=x.batch, material_n__in=set(x.materials), need_n__in=needs)
     given = sorted(takes.values_list("need_n", "receipt_n", "qty"))
     others = {receipt for _, receipt, _ in given} - x.receipts.keys()  # those it waits for are read already

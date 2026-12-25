@@ -348,7 +348,9 @@ function TwoMaterials({ plan, months, a, b, onStop, onPair, frame }: Shown) {
       ways: <To href={to.material(m, months)}>{SAYS.open.material}</To>,
     });
     const both = of && beside ? needBoth(of, beside) : [];
-    const ready = of && beside && { facts: materialFacts(of, beside, [one.credit, other.credit], format), verdict: `${materialVerdict(of, beside, format)} ${VERDICT.materials.orders(both.length, format.count(both.length, ORDERS))}` };
+    // None of its lines can be read, so nobody knows who asks for it.
+    const blind = [one, other].some((m) => m.waiting === null);
+    const ready = of && beside && { facts: materialFacts(of, beside, [one.credit, other.credit], format), verdict: `${materialVerdict(of, beside, format)} ${blind ? BOX.needUnknown : VERDICT.materials.orders(both.length, format.count(both.length, ORDERS))}` };
     const status = (lines: MaterialDetail["needs"]) => lines.map((l) => <span key={l.n} className="nx-vs-needs"><b>{quantity(l.qty)}</b><Status tone={LINE[l.status].tone}>{REASON[l.reason] ?? LINE[l.status].label}</Status></span>);
     return (
       <>
@@ -360,7 +362,7 @@ function TwoMaterials({ plan, months, a, b, onStop, onPair, frame }: Shown) {
         />
         {of && beside && <>
         <div className="nx-vs-two">{[of, beside].map((m) => <div key={keyOf(m)} className="nx-vs-chart" role="group" aria-label={m.code}><p><b>{m.code}</b> <span className="hd-muted">{m.name}</span></p><Charted m={m} months={months} /></div>)}</div>
-        <Both title={BOX.need} none={BOX.needNone} count={both.length}>
+        <Both title={BOX.need} none={blind ? BOX.needUnknown : BOX.needNone} count={both.length}>
           <table className="hd-table hd-table-auto">
             <thead><tr><th scope="col">{BOX.order}</th><th scope="col">{BOX.start}</th><th scope="col">{of.code}, {of.uom}</th><th scope="col">{beside.code}, {beside.uom}</th></tr></thead>
             <tbody>{both.map((o) => <tr key={o.a[0]!.orderN}><th scope="row"><ToOrder of={{ ref: o.a[0]!.order, sec: o.a[0]!.sec }} months={months} /></th><td className="nx-vs-day">{format.date(o.a[0]!.start)}</td><td>{status(o.a)}</td><td>{status(o.b)}</td></tr>)}</tbody>

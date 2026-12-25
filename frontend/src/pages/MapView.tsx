@@ -130,7 +130,7 @@ function whoSays({ is, gives }: Pick<Who, "is" | "gives">, things: number, forma
 
 function WhoFace({ w, things }: { w: Who; things: number }) {
   const { format } = useHadi();
-  const [name, says] = whoSays(w, things, format);
+  const [name, says] = whoSays({ is: w.is, gives: w.judged.length ? w.judged : w.gives }, things, format);
   return <><b title={name ?? nameOf(w)}>{name ?? nameOf(w)}</b><small>{says}</small></>;
 }
 function ThingFace({ t }: { t: Thing }) {
@@ -199,6 +199,7 @@ function Piece({ d, data, id, is, on, dim, style, onPress, onSeen }: PieceProps)
 // ------------------------------------------------------------------ the drawing
 
 /** The room of the drawing: as wide as its box, and as high as the page leaves free around it. The box itself grows with what is drawn, so its height says nothing. */
+const LEAST = 480; // the same as in map.css
 function useFree(box: RefObject<HTMLElement | null>) {
   const [room, setRoom] = useState({ w: 1000, h: 600 });
   useLayoutEffect(() => {
@@ -207,7 +208,8 @@ function useFree(box: RefObject<HTMLElement | null>) {
     if (!at || !main || !page) return;
     const measure = () => {
       const { paddingBlockStart, paddingBlockEnd } = getComputedStyle(page);
-      const [w, h] = [at.clientWidth, page.clientHeight - (Number.parseFloat(paddingBlockStart) || 0) - (Number.parseFloat(paddingBlockEnd) || 0) - (main.offsetHeight - at.clientHeight)];
+      const [w, free] = [at.clientWidth, page.clientHeight - (Number.parseFloat(paddingBlockStart) || 0) - (Number.parseFloat(paddingBlockEnd) || 0) - (main.offsetHeight - at.clientHeight)];
+      const h = Math.max(LEAST, free);
       if (w) setRoom((was) => (was.w === w && was.h === h ? was : { w, h }));
     };
     measure();

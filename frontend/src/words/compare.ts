@@ -98,6 +98,7 @@ export const BOX = {
   askUnknown: (names: string) => `What ${names} asks for is not known.`,
   need: "Orders that need both",
   needNone: "No order of these months needs both.",
+  needUnknown: "Which orders need both is not known.",
   frees: "What their answers free",
   alone: (name: string) => `After ${name} alone`,
   together: "Only when both answer",

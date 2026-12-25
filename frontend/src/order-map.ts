@@ -18,6 +18,8 @@ export interface Who {
   supplier: string;
   part: Part;
   gives: Give[];
+  /** Those of them that give it its colour: not for what is excluded, unless there is nothing else. */
+  judged: Give[];
 }
 /** One code in one unit, whichever orders of the drawing ask for it. */
 export interface Thing {
@@ -73,8 +75,8 @@ export interface Drawing {
 /** The colour of a material: its own state (p12). What holds the order for a reason of its files is told from what has no day. */
 export function partOfLine(l: Pick<OrderLine, "check" | "excluded" | "holds" | "status">): Part {
   if (l.excluded) return "none";
-  // Figures that differ can stand at a line that is in time.
-  if (l.holds && l.check && l.status !== "short") return "fix";
+  // Figures that differ can stand at a line that is in time, and at one that is short: nothing is to be bought until they agree (C43).
+  if (l.holds && l.check && (l.status !== "short" || l.check.cause === "incoming_differs")) return "fix";
   return l.status === "data" ? "confirm" : l.status;
 }
 /** What is worse stands first and gives the colour, as at the state of an order. */
@@ -135,7 +137,7 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   const whos = new Map<string, Who>();
   const ties: Tie[] = [];
   const who = (id: string, is: Whose, part: Part, key = "", supplier = "") => {
-    const there = whos.get(id) ?? { id, is, key, supplier, part, gives: [] };
+    const there = whos.get(id) ?? { id, is, key, supplier, part, gives: [], judged: [] };
     whos.set(id, { ...there, part: worse([there.part, part]) });
     return whos.get(id)!;
   };
@@ -143,7 +145,9 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   for (const t of seen) {
     for (const [key, of] of grouped(t.lines.flatMap((l) => given.get(l.row) ?? []), (g) => g.key)) {
       const part = t.excluded ? "none" : worse(of.map(partOfGive));
-      who(whoId(key), "supplier", part, key, of[0]!.supplier).gives.push(...of);
+      const giver = who(whoId(key), "supplier", part, key, of[0]!.supplier);
+      giver.gives.push(...of);
+      if (!t.excluded) giver.judged.push(...of);
       ties.push({ from: whoId(key), to: t.id, part, holds: !t.excluded && of.some((g) => g.waits) });
     }
     if (t.lines.some((l) => l.holds && l.check)) {

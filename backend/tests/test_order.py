@@ -745,6 +745,19 @@ def test_t130_a_delivery_after_the_start_is_late_also_where_nobody_is_asked_for_
         assert [(g["usable"], g["late"], g["waits"]) for g in d["gives"]] == [("2026-12-16", late, False)]
 
 
+def test_t130_a_delivery_is_late_when_it_comes_after_the_start_of_any_order_above_the_part():
+    """The order starts on the 12th, its part on the 8th and the part of that on the 20th: steel of the 11th is too late."""
+    c = person()
+    files = panel()
+    leg = dict(code="STEEL", source="P/MO/2", kind="Semi-FG / Frame", product="[FR-2] Leg")
+    files["orders"][2] = order_row("P/MO/3", day(20), 5, **leg)
+    files["receipts"] = [receipt_row("IN/1", day(10), 5, code="STEEL")]
+    publish(c, fixture(**files))
+    for ref in ("P/MO/1", "P/MO/2"):
+        d = c.get(f"/api/orders/{Order.objects.get(ref=ref).n}/map").json()
+        assert [(g["usable"], g["late"]) for g in d["gives"]] == [("2026-12-11", True)]
+
+
 def test_t130_the_map_says_which_order_each_part_is_made_for():
     c = person()
     publish(c, fixture(**panel()))
