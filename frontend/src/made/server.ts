@@ -10,6 +10,7 @@ import type { Packed } from "../api/reports";
 import type { Ring } from "../api/ring";
 import type { Right } from "../api/session";
 import { answers } from "./answers";
+import { boardOf, weekOf, weeksIn } from "./board";
 import { found } from "./find";
 import { Hands } from "./hands";
 import { Marks } from "./marks";
@@ -196,6 +197,10 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
     if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
     if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];
+    if (path === "/api/overview/board") return [200, boardOf(plant, months, skip, revision)];
+    if (path === "/api/overview/orders") return ((rows) => [200, { revision, rows: (ask.get("n") ?? "").split(",").flatMap((one) => rows.get(Number(one)) ?? []) }])(new Map(plant.list(12, revision).rows.map((r) => [r.n, r]))) as [number, unknown];
+    if (path === "/api/overview/weeks") return [200, weeksIn(stock, months, skip, revision)];
+    if (path === "/api/overview/week") return [200, weekOf(stock, months, skip, revision, Number(ask.get("at")))];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];

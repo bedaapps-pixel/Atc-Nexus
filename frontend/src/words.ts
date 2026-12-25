@@ -135,5 +135,6 @@ export const HANGS = { short: "if it comes", means: "Only if a late delivery wit
 export const MATERIALS = { one: "material", other: "materials" };
 export const ORDERS = { one: "order", other: "orders" };
 export const DAYS = { one: "day", other: "days" };
+export const ANSWERS = { one: "answer", other: "answers" };
 /** The list over the whole window: its button, and in the ring. */
 export const FULL = { label: (on: boolean) => (on ? "Normal size" : "Full screen"), says: (on: boolean) => (on ? "Brings the rest of the page back" : "The list over the whole window") };

@@ -74,6 +74,7 @@ test("leave out: found, ticked with the keyboard, saved, gone from another page,
 
   // The plan is the same one, and no other page has it. An order that asks for it says how many, and leads back to the list.
   await page.getByRole("link", { name: "Explorer" }).first().click();
+  await expect(page.getByRole("heading", { name: "Material Explorer" })).toBeVisible(); // Settings has a search box too
   await page.getByRole("searchbox").first().fill("FB-1660");
   await expect(page.getByText("No material fits")).toBeVisible();
   await page.getByRole("link", { name: "1 excluded" }).click();

@@ -27,7 +27,7 @@ interface Asked {
 export class Stockroom {
   private readonly asked = new Map<Material, Asked[]>();
 
-  constructor(private readonly plant: Plant) {
+  constructor(readonly plant: Plant) {
     if (!plant.orders.length) return;
     for (const m of MATERIALS) if (!plant.excluded.has(m.code)) this.asked.set(m, []);
     for (const { row, waits } of plant.orders) {
