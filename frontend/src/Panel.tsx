@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { use, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
+import { Wider } from "./hooks";
 import { StepsHere, arrived, isReached, step, type Steps } from "./steps";
 import { SIDE } from "./words/panel";
 
@@ -131,7 +132,7 @@ function Edge({ name, least, leaves, usual, says, label }: Sizes) {
     beside?.style.setProperty(says, `${asked}px`);
     return () => void beside?.style.removeProperty(says);
   }, [asked, says]);
-  const width = within(asked ?? usual, room);
+  const width = within(asked ?? usual * use(Wider), room);
   const turned = () => (grip.current && getComputedStyle(grip.current).direction === "rtl" ? -1 : 1);
 
   const pull = (e: PointerEvent<HTMLElement>) => {

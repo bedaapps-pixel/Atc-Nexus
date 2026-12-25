@@ -1,6 +1,7 @@
 import { Button, Checkbox, IconButton, Popover, emptyState, type Column, type TableState } from "hadi-ui";
 import { ArrowDown, ArrowUp, Columns3 } from "lucide-react";
-import type { KeyboardEvent, PointerEvent } from "react";
+import { use, type KeyboardEvent, type PointerEvent } from "react";
+import { Wider } from "./hooks";
 import { shown } from "./table";
 import { COLUMNS_OF } from "./words/panel";
 
@@ -54,13 +55,14 @@ export function ColumnsButton<H extends Head>({ state, onState, heads, stays }: 
 
 /** At the end of a head, as in `DataTable`: pulled, moved by the arrow keys, and pressed twice for the first width. `size`: how large the table is drawn. */
 export function Pull({ state, onState, head, size }: Pick<SetUp<Head>, "state" | "onState"> & { head: Head; size: number }) {
+  const wider = use(Wider); // it is kept for the letters of the beginning, as in every table
   const set = (width: number) => onState({ ...state, widths: { ...state.widths, [head.id]: Math.max(LEAST, Math.round(width)) } });
   const pull = (e: PointerEvent<HTMLElement>) => {
     if (e.button) return;
     e.preventDefault();
     const [el, from, turn] = [e.currentTarget, e.clientX, getComputedStyle(e.currentTarget).direction === "rtl" ? -1 : 1];
     el.setPointerCapture(e.pointerId);
-    const move = (m: globalThis.PointerEvent) => set(head.width + ((m.clientX - from) * turn) / size);
+    const move = (m: globalThis.PointerEvent) => set(head.width + ((m.clientX - from) * turn) / size / wider);
     const end = () => {
       el.removeEventListener("pointermove", move);
       for (const over of ["pointerup", "pointercancel", "lostpointercapture"]) el.removeEventListener(over, end);

@@ -334,7 +334,7 @@ function Table({ label, box, list, size, into, busy, by, groups, open, onOpen, p
   return (
     <div className="hd-scroll nx-room" ref={into} tabIndex={0} role="region" aria-label={label} aria-busy={busy || undefined}>
       {/* The roles are said, since the parts of this table are drawn as blocks and a browser would forget them. */}
-      <table role="table" className="hd-table nx-groups" style={{ zoom: size === 1 ? undefined : size, "--cells": cells.map((c) => `${c.width}px`).join(" "), "--least": `${FIRST_LEAST + cells.reduce((sum, c) => sum + c.width, 0)}px` } as CSSProperties} onClick={press}>
+      <table role="table" className="hd-table nx-groups" style={{ zoom: size === 1 ? undefined : size, "--cells": cells.map((c) => `calc(${c.width}px * var(--nx-wider, 1))`).join(" "), "--least": `calc(${FIRST_LEAST + cells.reduce((sum, c) => sum + c.width, 0)}px * var(--nx-wider, 1))` } as CSSProperties} onClick={press}>
         <caption className="hd-sr">{label}</caption>
         <thead role="rowgroup">
           <tr role="row">

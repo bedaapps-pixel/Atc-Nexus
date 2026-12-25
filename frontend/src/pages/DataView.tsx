@@ -1,4 +1,4 @@
-import { Badge, Button, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, PageBar, Section, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, PageBar, Section, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
@@ -8,7 +8,7 @@ import { pairs } from "../api/pairs";
 import { may, type User } from "../api/session";
 import { useAct, useAnswer, useLoad } from "../hooks";
 import { SidePanel } from "../Panel";
-import { Excluded, PlanLine } from "../parts";
+import { Excluded, PlanLine, SmallTable } from "../parts";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 import { START_WITHOUT, THEIRS, UPLOAD } from "../words/data";
@@ -302,7 +302,7 @@ function Preview({ b, left, takenOff, inUse, today, months, busy, onPublish, onD
       {left && !b.tooOld && !b.files?.some((f) => f.role === "reference" && !f.kept) && <OtherClassification day={left} sent />}
       <div className="nx-pairs">
         <div className="nx-close">
-          <DataTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} zoom={false} />
+          <SmallTable label="What changes" columns={columns} rows={GROUPS} rowKey={(g) => g.id} />
         </div>
         <div className="nx-gap">
           {against && (
@@ -348,7 +348,7 @@ function Checks({ title, found, before, open, onOpen }: ChecksProps) {
   if (!rows.length) return before ? <Section title={title}>Nothing.</Section> : null;
   return (
     <Section title={title} note="Open a line to see where it stands in the files.">
-      <DataTable label="Findings in the files" columns={columns} rows={rows} rowKey={(r) => r.kind} onOpen={(r) => onOpen(r.kind)} openKey={open} zoom={false} />
+      <SmallTable label="Findings in the files" columns={columns} rows={rows} rowKey={(r) => r.kind} onOpen={(r) => onOpen(r.kind)} openKey={open} />
     </Section>
   );
 }
@@ -376,13 +376,13 @@ function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onS
       {error && !busy ? (
         <Failed title="The findings could not be read" onRetry={again}>{error.message}</Failed>
       ) : data ? (
-        <DataTable
+        <SmallTable
           label={FINDING[kind]?.label ?? kind}
           columns={used}
           rows={data.rows}
           rowKey={(f) => String(f.n)}
           pageSize={50}
-          zoom={false}
+         
           note={data.total > data.rows.length ? `The first ${data.rows.length} of ${data.total}` : undefined}
         />
       ) : (
@@ -423,7 +423,7 @@ function Others({ part, plan, mayPublish, mayGoBack, busy, onUse }: { part: RefO
     <div ref={part} tabIndex={-1} role="group" aria-label={UPLOAD.others}>
       <Section title={UPLOAD.others} note="The last ten that were published are kept, each with its files.">
         {dialog}
-        <DataTable label={UPLOAD.others} columns={columns} rows={rows} rowKey={(b) => String(b.id)} zoom={false} />
+        <SmallTable label={UPLOAD.others} columns={columns} rows={rows} rowKey={(b) => String(b.id)} />
       </Section>
     </div>
   );

@@ -1,11 +1,11 @@
-import { DataTable, Failed, Fold, Loading, Notice, Section, Status, useHadi, type Column } from "hadi-ui";
+import { Failed, Fold, Loading, Notice, Section, Status, useHadi, type Column } from "hadi-ui";
 import { useState } from "react";
 import { markCopied, supplier, type Call, type Delivery, type Waiting } from "../api/buying";
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
 import { useAct, useAnswer, useOpened } from "../hooks";
 import { SidePanel } from "../Panel";
-import { Code, CopyText, Excluded, To, ToOrder, type PageProps } from "../parts";
+import { Code, CopyText, Excluded, SmallTable, To, ToOrder, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS, ORDERS } from "../words";
@@ -136,5 +136,5 @@ export function OrdersThatWait({ label, rows, months, uom }: { label: string; ro
       cell: (o) => <span className="nx-two"><span>{o.also.map((a) => a.name).join(", ") || "Nothing else"}</span>{o.through && <span className="hd-note">Waits through a part</span>}</span>,
     },
   ];
-  return <DataTable label={label} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={rows} rowKey={(o) => String(o.n)} noun={ORDERS} pageSize={25} zoom={false} />;
+  return <SmallTable label={label} columns={columns.map((c) => ({ ...c, filterable: false, sortable: false }))} rows={rows} rowKey={(o) => String(o.n)} noun={ORDERS} pageSize={25} />;
 }

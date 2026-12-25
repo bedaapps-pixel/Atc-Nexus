@@ -1,10 +1,11 @@
-import { DataTable, Failed, Loading, PageBar, Status, useMedia, type Column } from "hadi-ui";
+import { Failed, Loading, PageBar, Status, useMedia, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { notClosed } from "../account";
 import { accounts, type RightRow, type Role } from "../api/accounts";
 import type { ApiError } from "../api/call";
 import type { User } from "../api/session";
 import { useLoad } from "../hooks";
+import { SmallTable } from "../parts";
 import { HAS, RIGHT_ROWS, RIGHTS, ROLES, TABLE } from "../words/team";
 import { SettingsTabs } from "./SettingsTabs";
 
@@ -24,7 +25,7 @@ export function RightsView({ user, onStop }: { user: User; onStop: (e: ApiError)
       table={
         <div className="nx-scroll nx-rights" role="region" aria-label={TABLE.title} tabIndex={0}>
           <p>{TABLE.says}</p>
-          {error && !busy ? <Failed title={TABLE.failed} onRetry={again}>{error.message}</Failed> : data ? <DataTable label={TABLE.title} columns={columns} rows={data.rights} rowKey={(r) => r.right} noun={RIGHT_ROWS} zoom={false} phone={phone ? "cards" : undefined} /> : <Loading rows={12} />}
+          {error && !busy ? <Failed title={TABLE.failed} onRetry={again}>{error.message}</Failed> : data ? <SmallTable label={TABLE.title} columns={columns} rows={data.rights} rowKey={(r) => r.right} noun={RIGHT_ROWS} phone={phone ? "cards" : undefined} /> : <Loading rows={12} />}
         </div>
       }
     />

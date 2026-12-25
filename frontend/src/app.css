@@ -221,7 +221,7 @@ body {
    as the person pulled it (Panel.tsx): never under 300, and the list keeps 480. */
 @media (min-width: 901px) {
   .hd-beside-open {
-    grid-template-columns: minmax(0, 1fr) clamp(300px, var(--nx-panel, 416px), max(300px, 100% - 480px));
+    grid-template-columns: minmax(0, 1fr) clamp(300px, var(--nx-panel, calc(416px * var(--nx-wider, 1))), max(300px, 100% - 480px));
   }
 }
 @media (max-width: 389px) {
@@ -279,11 +279,11 @@ body {
 /* The assistant stands beside every page, and its edge beside it. The sizes are those of `AssistantGrip` (Panel.tsx). */
 @media (min-width: 968px) {
   .hd-root .hd-shell > .hd-assistant {
-    inline-size: clamp(320px, var(--nx-ask, 400px), max(320px, 100vw - 648px));
+    inline-size: clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px));
   }
   .hd-shell > .nx-grip {
     position: fixed;
-    inset-inline: auto calc(clamp(320px, var(--nx-ask, 400px), max(320px, 100vw - 648px)) - 6px);
+    inset-inline: auto calc(clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px)) - 6px);
     z-index: calc(var(--hd-z-panel) + 6);
   }
 }
@@ -531,18 +531,18 @@ body {
    menu open; what is chosen has more room than “anything”. */
 @media (min-width: 901px) {
   .nx-pick.nx-held {
-    inline-size: 150px;
+    inline-size: calc(150px * var(--nx-wider, 1));
     max-inline-size: none;
   }
   .nx-pick.nx-held[data-on] {
-    inline-size: 230px;
+    inline-size: calc(230px * var(--nx-wider, 1));
   }
   .nx-pick.nx-start {
-    max-inline-size: 140px;
+    max-inline-size: calc(140px * var(--nx-wider, 1));
   }
   .hd-toolbar:has(> .nx-held) .hd-search {
     flex: 1 1 164px;
-    max-inline-size: 242px;
+    max-inline-size: calc(242px * var(--nx-wider, 1));
   }
 }
 /* How many wait for a date: late, the number moves nothing. */
@@ -655,7 +655,7 @@ body {
 /* Drawn as blocks, and its roles are said in the page: so a browser leaves out the work for rows that are out of sight. */
 .nx-groups {
   display: block;
-  min-inline-size: var(--least, 1024px); /* what its columns take, as wide as the person made them */
+  min-inline-size: var(--least, calc(1024px * var(--nx-wider, 1))); /* what its columns take, as wide as the person made them */
 }
 .nx-groups :is(thead, tbody) {
   display: block;
@@ -718,7 +718,7 @@ body {
 /* What to do and with which material: one name for the row, which stays in place. */
 .nx-pair {
   display: grid;
-  grid-template-columns: 122px minmax(0, 1fr);
+  grid-template-columns: calc(122px * var(--nx-wider, 1)) minmax(0, 1fr);
   align-items: center;
   gap: var(--hd-space-2);
 }
@@ -1054,7 +1054,7 @@ a.nx-band-n:hover strong {
 /* A view and what stands beside it. */
 .nx-over-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 396px;
+  grid-template-columns: minmax(0, 1fr) calc(396px * var(--nx-wider, 1));
   gap: 14px;
 }
 /* A long list moves in its own frame, as high as the drawing beside it. */
@@ -1510,7 +1510,7 @@ a.nx-band-n:hover strong {
 }
 .nx-over-bar {
   display: grid;
-  grid-template-columns: 148px minmax(0, 1fr) minmax(36px, auto);
+  grid-template-columns: calc(148px * var(--nx-wider, 1)) minmax(0, 1fr) minmax(calc(36px * var(--nx-wider, 1)), auto);
   align-items: center;
   gap: 10px;
   min-block-size: 34px;
@@ -1569,7 +1569,7 @@ a.nx-over-bar:hover {
 }
 @container over (max-width: 1380px) {
   .nx-over-main {
-    grid-template-columns: minmax(0, 1fr) 350px;
+    grid-template-columns: minmax(0, 1fr) calc(350px * var(--nx-wider, 1));
   }
   .nx-band {
     grid-template-columns: max-content minmax(0, 1fr);
@@ -1678,7 +1678,7 @@ a.nx-over-bar:hover {
     grid-column: 1 / -1;
   }
   .nx-over-bar {
-    grid-template-columns: 132px minmax(0, 1fr) minmax(30px, auto);
+    grid-template-columns: calc(132px * var(--nx-wider, 1)) minmax(0, 1fr) minmax(calc(30px * var(--nx-wider, 1)), auto);
     min-block-size: 44px;
   }
   .nx-over-bars p {
@@ -2072,7 +2072,7 @@ a.nx-over-bar:hover {
 }
 .nx-means > div {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: calc(210px * var(--nx-wider, 1)) minmax(0, 1fr);
   align-items: center;
   gap: var(--hd-space-4);
   padding-block: 7px;
