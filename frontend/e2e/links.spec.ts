@@ -22,9 +22,9 @@ test("Overview opens after signing in, and each of its figures is what its page 
   for (const months of [1, 3, 6])
     for (const group of ["", "-"]) {
       await page.goto(`/overview?${new URLSearchParams({ months: String(months), ...(group && { group }) })}`);
-      await expect(page.locator(".nx-over-card").first()).toBeVisible({ timeout: 20_000 });
-      const links = await page.locator(".nx-over a[href^='/orders'], .nx-over a[href^='/procurement']").evaluateAll((all) =>
-        all.map((e) => ({ href: e.getAttribute("href")!, says: e.closest("th") ? e.closest("tr")!.querySelector("td")!.textContent! : (e.querySelector("strong, b")?.textContent ?? e.textContent!.split(": ").at(e.closest("td") ? -1 : 0)!), foot: !!e.closest("footer"), card: !!e.closest(".nx-over-cards") })));
+      await expect(page.locator(".nx-band")).toBeVisible({ timeout: 20_000 });
+      const links = await page.locator(":is(.nx-band, .nx-over-below) :is(a[href^='/orders'], a[href^='/procurement'])").evaluateAll((all) =>
+        all.map((e) => ({ href: e.getAttribute("href")!, says: e.closest("th") ? e.closest("tr")!.querySelector("td")!.textContent! : (e.querySelector("strong, b")?.textContent ?? e.textContent!.split(": ").at(e.closest("td") ? -1 : 0)!), foot: !!e.closest("footer"), card: !!e.closest(".nx-band") })));
       expect(links.length).toBeGreaterThan(3);
       for (const { href, says, foot, card } of links) {
         const { pathname, searchParams: at } = new URL(href, "http://nexus");
@@ -47,25 +47,31 @@ test("Overview opens after signing in, and each of its figures is what its page 
     }
 });
 
-test("a month of the charts of Overview opens as many rows as its bar says", async ({ page }) => {
+test("each name of the flow, and each product group, opens as many orders as it says", async ({ page }) => {
+  test.slow();
   await signIn(page);
-  test.skip(!(await has(page, "Overview")), "Overview is not switched on in this Nexus");
-  const total = (said: string) => [...said.matchAll(/ ([\d,]+)(?=,|$)/g)].reduce((sum, [, n]) => sum + number(n!), 0);
-  for (const at of ["/overview", "/overview?from=REST&months=3"])
-    for (const [name, noun, i] of [[/by the month of their Start$/, "orders?", 0], [/by the month of their Start$/, "orders?", 2], [/below zero at the end of/, "materials?", 0], [/below zero at the end of/, "materials?", 2]] as const) {
-      const cutoff = (await (await page.request.get("/api/overview?months=6")).json()) as { months: { orders: string[] } };
-      await page.goto(at.replace("REST", cutoff.months.orders[2]!.slice(0, 7)));
-      const chart = page.getByRole("figure", { name });
-      if (!(await chart.waitFor({ timeout: 10_000 }).then(() => true, () => false))) continue;
-      const hit = chart.locator(".hd-hit").nth(i);
-      const n = total((await hit.getAttribute("aria-label"))!);
-      // Those without a Start stand in the list of every month, and the chart says how many they are.
-      const more = noun === "orders?" ? number(/([\d,]+) orders? without a Start/.exec(await chart.innerText())?.[1] ?? "0") : 0;
-      if (!(n + more)) continue;
-      await hit.click();
-      await expect(page).toHaveURL(noun === "orders?" ? /\/orders\?/ : /\/materials\?/);
-      expect({ at, i, n: await foot(page, noun) }).toEqual({ at, i, n: n + more });
+  for (const name of ["Overview", "MO Readiness"]) test.skip(!(await has(page, name)), `${name} is not switched on in this Nexus`);
+  for (const at of ["/overview", "/overview?months=1&group=-"]) {
+    await page.goto(at);
+    const names = page.locator(".nx-node, .nx-group-bars button");
+    if (!(await page.locator(".nx-over-main").waitFor({ timeout: 10_000 }).then(() => true, () => false))) continue; // no order is in it
+    for (let i = 0; i < (await names.count()); i++) {
+      const one = names.nth(i);
+      const said = (await one.getAttribute("aria-label")) ?? (await one.innerText());
+      const n = number(/(?<=of )[\d,]+(?= ready)|[\d,]+(?= orders?$)|^[\d,]+(?= )/.exec(said)![0]);
+      await one.click();
+      const list = page.locator(".nx-over-side");
+      await expect(list.locator("header")).toContainText(new RegExp(`(^|\\D)${n.toLocaleString("en-US")} orders?, `));
+      await expect(list.locator("li")).toHaveCount(Math.min(60, n));
+      const link = list.getByRole("link", { name: "Open in MO Readiness" });
+      if (await link.count()) {
+        await link.click();
+        expect({ said, n: await foot(page, "orders?") }).toEqual({ said, n });
+        await page.goBack();
+      }
+      await list.getByRole("button", { name: "Close" }).click();
     }
+  }
 });
 
 /** What the foot of a list says it holds, such as “20 orders”. */
@@ -107,10 +113,10 @@ test("what is pressed leads to as many rows as it says, and Back returns to the 
   for (const name of ["Overview", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement"]) test.skip(!(await has(page, name)), `${name} is not switched on in this Nexus`);
 
   await page.goto("/overview?months=3");
-  const figures = page.locator("a.nx-over-card, a.nx-over-bar");
+  const figures = page.locator("a.nx-band-n");
   await expect(figures.first()).toBeVisible();
   for (let i = 0; i < (await figures.count()); i++) {
-    const says = number(await figures.nth(i).locator("strong, b").innerText());
+    const says = number(await figures.nth(i).locator("strong").innerText());
     const orders = (await figures.nth(i).getAttribute("href"))!.startsWith("/orders");
     await follow(page, () => figures.nth(i).click(), async () => expect(await foot(page, orders ? "orders?" : "materials?")).toBe(says));
   }

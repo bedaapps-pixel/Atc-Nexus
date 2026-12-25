@@ -77,7 +77,7 @@ function Opened({ of, plan, user, onStop }: PageProps & { of: string }) {
   const loaded = useLoad(`reply ${of}`, () => reply(of), onStop);
   const [data, setKept] = useTold(loaded);
   const reads = data?.state === "waiting" || data?.state === "working";
-  useWhileSeen(() => { if (!loaded.busy) loaded.again(); }, reads ? 2500 : null);
+  useWhileSeen(() => { if (!loaded.busy) loaded.again(); }, reads ? 2500 : data?.why === "off" ? 15_000 : null);
   if (!data) return <div className="nx-scroll nx-reply">{loaded.error && !loaded.busy ? <Failed title={REPLY.gone} onRetry={loaded.error.code === "gone" ? undefined : loaded.again}>{loaded.error.message}</Failed> : <Loading rows={10} />}</div>;
   return (
     <div className="nx-scroll nx-reply">
@@ -93,7 +93,7 @@ function Opened({ of, plan, user, onStop }: PageProps & { of: string }) {
             ) : (
               <Failed title={REPLY.failed}>{UNREAD[data.why] ?? UNREAD_ELSE}</Failed>
             )}
-            {!reads && <footer><Button onClick={() => void go(to.reply({ supplier: data.supplier }))}>{REPLY.retry}</Button></footer>}
+            {!reads && data.why !== "off" && <footer><Button onClick={() => void go(to.reply({ supplier: data.supplier }))}>{REPLY.retry}</Button></footer>}
           </section>
         </div>
       )}

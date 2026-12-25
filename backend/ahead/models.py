@@ -86,7 +86,7 @@ class Promise(models.Model):
     these say so themselves. For one purchase order and material the last reply holds; the ones before stay as they
     were."""
 
-    set = models.UUIDField()  # the promises of one reply
+    set = models.UUIDField()  # the promises of one reply: its key
     supplier = models.TextField(db_index=True)
     po = models.TextField(blank=True)
     ref = models.TextField(blank=True)  # the transfer, where there is no purchase order
@@ -96,7 +96,8 @@ class Promise(models.Model):
     qty = quantity()
     day = models.DateField()
     words = models.TextField()  # the sentence it was read in
-    had = models.JSONField(default=list)  # the transfers that had this day in the files already, when it was kept
+    open = quantity()  # of the delivery, when it was kept
+    had = models.JSONField(default=list)  # the transfers that had this day already, when it was another part of it
     by = account()
     at = models.DateTimeField(default=timezone.now)
     back_by = account(null=True)  # taken back

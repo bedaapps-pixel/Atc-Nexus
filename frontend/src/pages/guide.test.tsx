@@ -22,8 +22,8 @@ import { HABITS, LIKELY } from "../words/likely";
 import { ACCOUNT, EXPORT, PAGE, SHORT } from "../words/menu";
 import { MORNING } from "../words/morning";
 import { ODD } from "../words/odd";
-import { ASK_WHY, SAY_WHY, WHAT_TO_DO } from "../words/orders";
-import { CRITICAL, HEADS, OVERDUE } from "../words/overview";
+import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "../words/orders";
+import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "../words/overview";
 import { REPLY } from "../words/reply";
 import { RESCUE } from "../words/rescue";
 import { TITLE as RULES } from "../words/rules";
@@ -99,7 +99,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "what comes to me", go: () => open("/reports/mine"), press: [ASK.mine, ASK.now, ASK.time] },
   { it: "when it comes", go: async () => { open("/reports/mine"); await press(like(ASK.time)); }, press: [ASK.asked] },
   { it: "the settings of the assistant", go: () => open("/settings/assistant"), press: [ASK.save], stands: [ASK.month, ASK.day, ASK.who] },
-  { it: "Overview", go: () => open("/overview"), stands: [HEADS.orders, HEADS.materials, CRITICAL.label, OVERDUE.label] },
+  { it: "Overview", go: () => open("/overview"), stands: [STATE.ready.label, WAYS.answers, WAYS.weeks, WHAT_IF.label, CRITICAL.label, OVERDUE.label] },
   { it: "the morning", go: () => open("/overview"), stands: [MORNING.changed, MORNING.worst, MORNING.start] },
   {
     it: "a spoken question and its answer",

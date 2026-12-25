@@ -5,6 +5,7 @@ import { memo, useDeferredValue, useEffect, useMemo, useRef, type CSSProperties,
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { may } from "../api/session";
+import { nameOf } from "../board";
 import { Chooser } from "../Chooser";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
@@ -230,8 +231,6 @@ type Choice = { value: string; label: string };
 const labelOf = (key: string) => key.replace(/^(supplier|po|transfer):/, "").replace("|", ", ");
 /** What the address asks for stands in the list also when this plan does not have it: a filter that is on is seen. */
 const withChosen = (value: string, all: Choice[]): Choice[] => (!value || all.some((o) => o.value === value) ? all : [{ value, label: labelOf(value) }, ...all]);
-/** Several can stand under “Supplier not named”: one for each purchase order. */
-const nameOf = (c: Call) => (c.key.startsWith("supplier:") ? c.supplier : `${c.supplier}, ${c.key.replace(/^(po|transfer):/, "")}`);
 /** Each country once, however it is written. `now`: the one that is chosen keeps its writing. */
 const countriesOf = (calls: Call[], now: string): Choice[] =>
   [...new Map([...calls.map((c) => c.country), now].filter(Boolean).map((c) => [fold(c), c])).values()].sort((a, b) => a.localeCompare(b)).map((c) => ({ value: c, label: c }));

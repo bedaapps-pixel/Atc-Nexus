@@ -97,7 +97,7 @@ export const UNREAD: Record<string, string> = {
   long: "It is too long to be read at once. Paste only the part about the deliveries.",
   month: "The assistant has reached its limit for this month.",
   away: "The assistant could not be reached, or was started again meanwhile. Send the reply again.",
-  off: "The assistant does not run at the moment, so nobody reads it. Send it again later.",
+  off: "The assistant does not run at the moment. The reply waits here, and is read as soon as it runs again.",
   no_plan: "There is no plan yet, so there is nothing to hold it against.",
   not_allowed: "The assistant is not open for your account any more.",
   key: "The assistant does not work at the moment. A Super Admin finds the reason in its settings.",

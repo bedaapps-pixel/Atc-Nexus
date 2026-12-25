@@ -5,6 +5,7 @@ the files until they have the new day themselves (the owner, 25 December 2026)."
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -29,7 +30,7 @@ from team.rights import may
 
 from .letter import BYTES_MOST, KINDS, LETTERS_MOST, Unreadable, words_of
 from .models import Promise, Reply
-from .promised import Open, open_of, standing
+from .promised import Open, open_of, other_part, standing
 from .said import PIECES_MOST, newest, pieces
 
 ROWS_MOST = 500
@@ -169,22 +170,21 @@ def effect(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     data, reply = body(request), _there(key)
     site = with_steps(data.get("revision"))
     there, cutoff = open_of(site.active, reply.supplier), site.active.cutoff
-    rows = _still(reply, there, cutoff) if reply.kept_at else _rows(data, reply, there, cutoff)
+    rows = _still(site.active, reply, there, cutoff) if reply.kept_at else _rows(data, reply, there, cutoff)
     promised = [Promised((of.code, of.uom), of.receipts, qty, day) for _, of, qty, day in rows]
     changes = come_on(sheet(site.active), promised) if promised else []
     return {"revision": site.revision, "rows": len(rows)} | _effect(site.active, changes)
 
 
-def _still(reply: Reply, there: Mapping[str, Open], cutoff: date) -> list[tuple[Any, ...]]:
-    """What was kept of it, as far as the plan of today still waits for that."""
+def _still(batch: Batch, reply: Reply, there: Mapping[str, Open], cutoff: date) -> list[tuple[Any, ...]]:
+    """What was kept of it, as far as it still holds and the plan of today still waits for that."""
     left, out = {key: of.qty for key, of in there.items()}, []
-    for read in reply.found:
-        kept, of = read.get("kept"), there.get(read["delivery"])
-        if kept and of and (day := date.fromisoformat(kept["day"])) >= cutoff:
-            qty = min(Decimal(str(kept["qty"])), left[of.key])
-            left[of.key] -= qty
+    for p, _ in standing(batch, reply.supplier):
+        if p.set == reply.key and p.day >= cutoff:
+            qty = min(p.qty, left[p.delivery])
+            left[p.delivery] -= qty
             if qty > 0:
-                out.append((read, of, qty, day))
+                out.append((None, there[p.delivery], qty, p.day))
     return out
 
 
@@ -224,12 +224,14 @@ def keep(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     rows = _rows(data, reply, open_of(batch, reply.supplier), batch.cutoff)
     if not rows:
         raise Stop(400, "row", "Tick one line at least.")
-    set_of, at = uuid.uuid4(), timezone.now()
+    at, days = timezone.now(), defaultdict(Decimal)
+    for _, of, qty, day in rows:
+        days[of.key, day] += qty
     Promise.objects.bulk_create(
         Promise(
-            set=set_of, supplier=reply.supplier, po=of.po, ref=of.ref, code=of.code, uom=of.uom, name=of.name, qty=qty,
-            day=day, words=" ".join(reply.pieces[n - 1] for n in read["sentences"]), by=request.user, at=at,
-            had=[ref for ref, on, _ in of.lines if on == day],
+            set=reply.key, supplier=reply.supplier, po=of.po, ref=of.ref, code=of.code, uom=of.uom, name=of.name,
+            qty=qty, day=day, words=" ".join(reply.pieces[n - 1] for n in read["sentences"]), by=request.user, at=at,
+            open=of.qty, had=other_part(of, day, days[of.key, day]),
         )
         for read, of, qty, day in rows
     )  # fmt: skip

@@ -155,6 +155,30 @@ def test_what_the_words_do_not_hold_stays_open(c, here, given, doubt, qty, day):
     assert (x["doubt"], x["qty"], x["day"]) == (doubt, qty, day and str(day))
 
 
+@pytest.mark.parametrize("quantity", ["4", "4 tons"])
+def test_four_tons_are_not_four_kilograms(c, here, quantity):
+    (x,) = read(c, Reads(entry(sentences=(1,), quantity=quantity, day=on(10))), f"P02988: 4 tons on {said(10)}.")[
+        "found"
+    ]
+    assert (x["qty"], x["doubt"]) == (None, "quantity")
+
+
+def test_a_short_year_is_the_one_that_the_ai_read_or_nobodys(c, here):
+    far = date(CUTOFF.year + 2, 1, 4)
+    words = f"P02988: all of it on 4 Jan {far:%y}"
+    (x,) = read(c, Reads(entry(sentences=(1,), day=far)), words)["found"]
+    assert (x["day"], x["doubt"]) == (str(far), "")
+    (x,) = read(c, Reads(entry(sentences=(1,), day=far.replace(year=far.year - 1))), words)["found"]
+    assert (x["day"], x["doubt"]) == (None, "day")
+
+
+def test_a_dash_at_the_end_of_a_line_eats_no_quantity(c, here):
+    of = Reads()
+    read(c, of, f"P02988-\n25 kg on {said(10)}, and P02988-\n4,000 kg later")
+    words = of.sent[0].partition("# The words")[2]
+    assert "2. 25 kg on" in words and "3. 4,000 kg later" in words and "02988" not in words
+
+
 def test_a_name_that_goes_over_the_end_of_a_line_stays_here_too(c, here):
     receipt = Receipt.objects.filter(po="P02966")
     receipt.update(po="PO/2026-0012")
@@ -307,6 +331,41 @@ def test_a_day_that_another_part_had_already_does_not_hide_a_promise(c, here):
     assert there() == [str(on(10))]
     Receipt.objects.filter(ref="IN/1").update(scheduled=on(10))
     assert there() == []
+
+
+def test_a_promise_of_what_the_files_say_already_adds_nothing(c, here):
+    for ref, n in (("IN/1", 10), ("IN/2", 30)):
+        Receipt.objects.filter(ref=ref).update(scheduled=on(n))
+    one, two = entry("D2", (2,), "4,000", on(10)), entry("D2", (3,), "rest", on(30))
+    x = read(c, Reads(one, two))
+    assert [f["qty"] for f in x["found"]] == [4000, 3000]
+    post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x))
+    assert Promise.objects.count() == 2 and c.get("/api/promises", {"supplier": KEY}).json()["promises"] == []
+    # They move one of them away: the promise stands again.
+    Receipt.objects.filter(ref="IN/2").update(scheduled=on(50))
+    (p,) = c.get("/api/promises", {"supplier": KEY}).json()["promises"]
+    assert (p["qty"], p["day"]) == (3000, str(on(30)))
+
+
+def test_a_part_that_has_come_is_promised_no_more(c, here):
+    x = read(c, Reads(*GOOD))
+    post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x))
+    use([order("MO/2", on(40), line(4000, "CS-23"))], [stock(4000, code="CS-23")],
+        [by(receipt(3000, on(-30), "CS-23"), SUPPLIER, "P02988", "IN/2")])  # fmt: skip
+    assert [p["qty"] for p in c.get("/api/promises", {"supplier": KEY}).json()["promises"]] == [3000]
+
+
+def test_a_reply_that_holds_no_more_helps_nobody(c, here):
+    key = []
+    for n in (10, 12):
+        x = read(c, Reads(entry(sentences=(1,), day=on(n))), f"P02988 comes on {said(n)}.")
+        assert post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x)).status_code == 200
+        key.append(x["key"])
+    helps = lambda k: post(c, f"/api/replies/{k}/effect", revision=1, rows=[]).json()["rows"]  # noqa: E731
+    assert [helps(k) for k in key] == [0, 1]  # the last reply holds
+    (p,) = c.get("/api/promises", {"supplier": KEY}).json()["promises"]
+    post(c, "/api/promises/back", id=p["id"])
+    assert [helps(k) for k in key] == [1, 0]
 
 
 def test_a_kept_reply_says_only_what_its_promises_still_do(c, here):

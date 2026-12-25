@@ -98,7 +98,9 @@ describe("the words", () => {
     const asked = (of: Partial<OddRow>) => askWhy({ ...x, kind: "need", ...of }, "1", "2");
     expect(asked({ perhaps: "changed" })).toContain("MO/1 changed the most. What does the plan say of that order");
     expect(asked({ perhaps: "finished" })).toContain("because MO/1 is not in them. What does the plan say of that order");
-    expect(asked({ perhaps: "new_order" })).toContain("MO/1, which is new in them. Which orders of the plan ask for it");
+    // Nothing knows that number yet, so nothing would hide it from the AI.
+    expect(asked({ perhaps: "new_order" })).not.toContain("MO/1");
+    expect(asked({ perhaps: "new_order" })).toContain("one order that is new in them. Which orders of the plan ask for it");
     expect(asked({ ref: "", perhaps: "new_orders" })).toMatch(/say 2\. Which orders of the plan ask for it/);
   });
   it("each kind has a question that says that the files are not published", () => {

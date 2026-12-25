@@ -11,7 +11,7 @@ from pypdf import PdfWriter
 
 from ahead import letter
 from ahead.letter import Unreadable, words_of
-from ahead.said import days_in, newest, numbers_in, pieces
+from ahead.said import days_in, newest, numbers_in, other_unit, pieces, years_behind
 
 TODAY = date(2026, 12, 22)
 
@@ -103,6 +103,22 @@ def test_what_was_forwarded_is_read_with_what_stands_above_it():
     assert "4 January" in said and not cut
 
 
+@pytest.mark.parametrize(
+    "above",
+    [
+        "________________________________\nFrom: Sales\nSent: Monday\nTo: Ann\nSubject: P1\n\n",
+        "-----Original Message-----\nFrom: Sales\nSent: Monday\nTo: Ann\n\n",
+        "-------- Forwarded Message --------\nSubject: P1\nDate: Mon\nFrom: Sales\nTo: Ann\n\n",
+        "FYI\n\n-------- Forwarded Message --------\nSubject: P1\nDate: Mon\nFrom: Sales\nTo: Ann\n\n",
+    ],
+)
+def test_a_mail_that_begins_with_its_head_is_read(above):
+    said, cut = newest(above + "It comes on 4 January.")
+    assert "4 January" in said and not cut
+    said, cut = newest(above + "It comes on 4 January.\n\nFrom: Ann\nSent: x\n\nBy 2 January.")
+    assert "4 January" in said and "2 January" not in said and cut
+
+
 def test_a_head_with_nothing_above_it_cuts_nothing_but_the_next_one_does():
     said, cut = newest(
         "From: Sales\nSent: Monday\nTo: Ann\n\nIt comes on 4 January.\n\nFrom: Ann\nSent: x\n\nBy 2 January."
@@ -114,6 +130,35 @@ def test_nothing_of_a_very_long_line_is_lost():
     said = " ".join(f"word{n}" for n in range(500))
     of = pieces(said)
     assert " ".join(of) == said and max(map(len, of)) <= 600
+
+
+@pytest.mark.parametrize(
+    ("said", "years"),
+    [
+        ("on 4 Jan 28", {2028}), ("4 January 2028 set", {2028}), ("4 January 2028 t.b.c.", {2028}), ("Jan 4 28.", {2028}),
+        ("on 4 January 25 pieces", set()), ("4 January 4,000 kg", set()), ("4 January 2028", set()),
+        ("on 5 Jan 28", set()), ("4 January 75", set()), ("on 4 January.", set()),
+    ],
+)  # fmt: skip
+def test_what_can_be_the_year_of_a_day_is_not_passed_over(said, years):
+    assert years_behind(said, date(2028, 1, 4), TODAY) == years
+
+
+def test_a_range_without_spaces_gives_no_day_that_is_not_there():
+    assert days_in("05/01/2027-07/01/2027", TODAY) == {}
+    assert days_in("ETA-2027-01-04", TODAY) == {date(2027, 1, 4): None}
+
+
+@pytest.mark.parametrize(
+    ("said", "uom", "other"),
+    [
+        ("4 tons on 4 January", "KG", True), ("4 t", "KG", True), ("4 طن", "KG", True), ("4 coils", "KG", True),
+        ("4 kg", "KG", False), ("4 of them", "KG", False), ("4 pcs", "Units", False), ("4 tons", "CTN", False),
+        ("4 tons, so 4 kgs", "KG", False), ("on 4 January", "KG", False),
+    ],
+)  # fmt: skip
+def test_another_unit_than_that_of_the_plan_is_seen(said, uom, other):
+    assert other_unit(said, Decimal(4), uom) == other
 
 
 def test_a_reply_falls_into_its_sentences():

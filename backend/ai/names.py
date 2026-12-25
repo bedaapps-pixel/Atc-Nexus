@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence, Set
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -238,10 +238,12 @@ def hidden_lines(lines: Sequence[str], known: Sequence[Names], ledger: Ledger) -
     one that was cut behind its dash (“P/2026-” and “0012”). Its symbol stands where it begins."""
     said = _seen("\n".join(lines))
     whole = said.translate(_SAME)
-    cuts = {m.start() for m in _CUT.finditer(whole)}
-    where = [i for i in range(len(whole)) if i not in cuts]
+    cuts = [m.start() for m in _CUT.finditer(whole)]
+    gone = {*cuts}
+    where = [i for i in range(len(whole)) if i not in gone]
+    joined = {at - n for n, at in enumerate(cuts)}
     out, at = [], 0
-    for begin, end, (letter, name, part) in _found("".join(whole[i] for i in where), known):
+    for begin, end, (letter, name, part) in _found("".join(whole[i] for i in where), known, joined):
         begin, end = where[begin], where[end - 1] + 1
         out += [said[at:begin], ledger.name(letter, name, part=part), "\n" * said.count("\n", begin, end)]
         at = end
@@ -268,8 +270,8 @@ def _cuts(word: str) -> list[tuple[int, str]]:
     return [*dict.fromkeys(x for x in out if x[0] < len(word))]
 
 
-def _found(said: str, known: Sequence[Names]) -> Iterator[tuple[int, int, Name]]:
-    """The longest name at each place."""
+def _found(said: str, known: Sequence[Names], joined: Set[int] = frozenset()) -> Iterator[tuple[int, int, Name]]:
+    """The longest name at each place. `joined`: where a line ended. Only a name that is known goes on behind that."""
     words = [m.span() for m in _WORD.finditer(said)]
     i = 0
     while i < len(words):
@@ -280,6 +282,8 @@ def _found(said: str, known: Sequence[Names]) -> Iterator[tuple[int, int, Name]]
         start, end, name = there
         i = _after(words, i, end)
         more = _LONGER.match(said, end) if name[0] in _CODES else None
+        if more and any(end < at < more.end() for at in joined):
+            more = None  # “P02988-”, and in the next line “25 pieces”
         if more and not (i < len(words) and _name_at(said, words, i, known)):
             end = more.end()  # nothing of the plan, so it is looked up as it was typed, and not found
             name = name[0], said[start:end], False

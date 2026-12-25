@@ -142,7 +142,7 @@ def test_a_fault_is_said_as_the_panel_of_the_order_says_it():
 
 def test_a_supplier_who_promised_is_asked_whether_that_holds(d):
     Promise.objects.create(set=UUID(int=1), supplier=f"supplier:{NORRVIK}", po="P02988", code=STEEL, uom="KG", qty=7000,
-                           day=on(8), words="x", by=User.objects.get())  # fmt: skip
+                           open=7000, day=on(8), words="x", by=User.objects.get())  # fmt: skip
     for of in (d.ledger.name("O", "MO/2"), d.ledger.name("S", NORRVIK)):
         assert "They promised it for" in step(d, of)[0] and str(on(8)) in step(d, of)[0]
 

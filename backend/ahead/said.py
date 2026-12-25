@@ -19,6 +19,12 @@ _OLDER = re.compile(
     r"|from:\s.+\n\s*(sent|date|to):\s|من:\s.+\n\s*(تاريخ|إلى|تم))",
     re.I | re.M,
 )
+# The head of a mail stands above its words, and is none of them.
+_HEAD = re.compile(
+    r"^\s*(?:_{10,}|-{2,}(?:[^\n]*(?:message|mail)[^\n]*)?|(?:from|sent|date|to|cc|bcc|subject|reply-to|importance|attachments?"
+    r"|من|تاريخ[^:\n]{0,15}|تم[^:\n]{0,15}|التاريخ|إلى|نسخة|الموضوع)\s*:[^\n]*)$",
+    re.I | re.M,
+)
 _MONTHS = {
     1: "january januar jan يناير كانون-الثاني",
     2: "february februar feb فبراير شباط",
@@ -49,13 +55,28 @@ _NAMED_FIRST = re.compile(
     rf"(?:[,\s]{{1,3}}{_FULL})?",
     re.I,
 )
-_ISO = re.compile(r"(?<!\d)(20\d\d)[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)")
+_ISO = re.compile(r"(?<!\d)(?<!\d[/.-])(20\d\d)([-/.])(\d{1,2})\2(\d{1,2})(?!\d)")
 _FIGURES = re.compile(
     rf"(?<![\d.,/-])(\d{{1,2}})([./-])(\d{{1,2}})(?:\2(20\d\d|\d\d))?(?![\d/-]|[.,]\d)(?!\s*{_UNIT})",
     re.I,
 )
 # The marks of Arabic between digits: of thousands, of the whole ones, and its comma.
 _MARKS = str.maketrans("\u066c\u066b\u060c", ",.,")
+# A year that the pattern above does not take for one, since it can be a quantity: “4 Jan 28”, “4 January 2028 set”.
+_BEHIND = re.compile(rf"(?:st|nd|rd|th)?[\s,.]{{1,3}}(?:(20\d\d)(?!\d|[.,]\d)|(\d\d)(?!\d|[.,]\d|\s*{_UNIT}))", re.I)
+_YEARS = 5  # so far ahead a figure can be one
+_KINDS = {
+    "kg": "kg kgs kilo kilos kilogram kilograms كجم كيلو كيلوجرام كيلوغرام",
+    "t": "t to ton tons tonne tonnes mt طن أطنان اطنان",
+    "g": "g gr gram grams جرام غرام",
+    "pc": "pc pcs piece pieces ea each no nos unit units stk قطعة قطعه قطع حبة",
+    "m": "m mtr mtrs meter meters metre metres متر",
+    "l": "l lt ltr ltrs liter liters litre litres لتر",
+    "roll": "roll rolls", "sheet": "sheet sheets", "set": "set sets", "drum": "drum drums", "coil": "coil coils",
+    "bag": "bag bags", "box": "box boxes", "pallet": "pallet pallets",
+}  # fmt: skip
+_KIND = {word: kind for kind, words in _KINDS.items() for word in words.split()}
+_WORD_BEHIND = re.compile(r"\s*([^\W\d_]+)")
 _NUMBER = re.compile(r"(?<![\w.,])\d(?:[\d.,'’  ]*\d)?")
 
 
@@ -81,7 +102,7 @@ def _above(said: str) -> tuple[str, bool]:
         if mark["forwarded"]:
             below, cut = _above(said[mark.end() :])
             return f"{above}\n{below}", cut
-        if above.strip():
+        if _HEAD.sub("", above).strip():
             return above, True
     return said, False
 
@@ -100,7 +121,7 @@ def days_in(said: str, today: date) -> dict[date, date | None]:
     one that comes next: a supplier speaks of what is to come."""
     said, out = plain(said), {}
     for m in _ISO.finditer(said):
-        out |= dict.fromkeys(_day(int(m[1]), int(m[2]), int(m[3])))
+        out |= dict.fromkeys(_day(int(m[1]), int(m[3]), int(m[4])))
     rest = _ISO.sub(" ", said)
     for m in _FIGURES.finditer(rest):
         a, b, year = int(m[1]), int(m[3]), _year(m[4])
@@ -109,6 +130,17 @@ def days_in(said: str, today: date) -> dict[date, date | None]:
     for day, month, year in _by_name(rest):  # in words it is plain, so this stands last
         out |= dict.fromkeys(_next(year, month, day, today))
     return out
+
+
+def years_behind(said: str, day: date, today: date) -> set[int]:
+    """What stands behind this day and can be its year, though `days_in` leaves that open."""
+    said, out = plain(said), set()
+    for named, n, month in ((_NAMED, 1, 2), (_NAMED_FIRST, 2, 1)):
+        for m in named.finditer(said):
+            alone = (int(m[n]), MONTHS[m[month].lower()]) == (day.day, day.month) and not any(m.groups()[2:])
+            if alone and (behind := _BEHIND.match(said, m.end())):
+                out.add(_year(behind[1] or behind[2]))
+    return {x for x in out if today.year - 1 <= x <= today.year + _YEARS}
 
 
 def _by_name(said: str) -> Iterator[tuple[int, int, int | None]]:
@@ -143,6 +175,17 @@ def numbers_in(said: str) -> set[Decimal]:
         for part in {m[0], *re.split(r"[  ](?!\d{3}(?!\d))", m[0])}:
             out |= _readings(re.sub(r"[  '’]", "", part))
     return out
+
+
+def other_unit(said: str, qty: Decimal, uom: str) -> bool:
+    """Whether the words count this quantity in another unit than the plan: “4 tons” of what is counted in KG."""
+    said, own = plain(said), _KIND.get(uom.lower().strip("."))
+    units = {
+        _KIND.get(behind[1].lower())
+        for m in _NUMBER.finditer(said)
+        if (behind := _WORD_BEHIND.match(said, m.end())) and qty in numbers_in(m[0])
+    } - {None}
+    return bool(own and units and own not in units)
 
 
 def _readings(said: str) -> set[Decimal]:

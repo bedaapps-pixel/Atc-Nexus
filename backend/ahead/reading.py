@@ -31,7 +31,7 @@ from team.rights import may
 
 from .models import Reply
 from .promised import Open, open_of
-from .said import days_in, numbers_in
+from .said import days_in, numbers_in, other_unit, years_behind
 
 log = logging.getLogger("nexus.ai")
 LINES_MOST = 300  # deliveries of one supplier that are shown to it
@@ -217,7 +217,7 @@ def checked(
             continue
         x, said = lines[e["delivery"]], " ".join(pieces[n - 1] for n in numbers)
         day, either, doubt = _day(e, said, today)
-        qty = _qty(e["quantity"], said, left[e["delivery"]])
+        qty = _qty(e["quantity"], said, left[e["delivery"]], x.uom)
         if qty is None:
             doubt = doubt or "quantity"
         else:
@@ -241,7 +241,9 @@ def _day(e: Mapping[str, Any], said: str, today: date) -> tuple[date | None, lis
         day = date.fromisoformat(e["day"])
     except ValueError:
         return None, [], "day"
-    there = days_in(said, today)
+    there, years = days_in(said, today), years_behind(said, day, today)
+    if years:  # “4 Jan 28”: a year, or a quantity. It counts where the AI read it as one, too
+        return (day, [], "") if day.year in years else (None, [], "day")
     if day not in there:  # the words name it without a year, and the AI took another one
         day = next((x for x in there if (x.month, x.day) == (day.month, day.day)), None)
         if day is None:
@@ -249,12 +251,12 @@ def _day(e: Mapping[str, Any], said: str, today: date) -> tuple[date | None, lis
     return (None, sorted((day, there[day])), "two") if there[day] else (day, [], "")
 
 
-def _qty(asked: str, said: str, left: Decimal) -> Decimal | None:
+def _qty(asked: str, said: str, left: Decimal, uom: str) -> Decimal | None:
     """A quantity of the words. More than is open is for a person to look at: “4,000” does not mean four because only
-    ten are open."""
+    ten are open, and four tons are not four kilograms."""
     if left <= 0:
         return None
     if asked.strip().lower() in (ALL, REST, ""):
         return left
     most = max(numbers_in(asked) & numbers_in(said), default=Decimal(0))
-    return most if 0 < most <= left else None
+    return most if 0 < most <= left and not other_unit(said, most, uom) else None

@@ -93,7 +93,7 @@ def test_a_call_says_what_the_supplier_promised_already_and_how_far_its_page_loo
     ann = User.objects.get()
     for code, set_ in (("TAPE", 1), ("ELSE", 2)):
         Promise.objects.create(set=UUID(int=set_), supplier="supplier:Slow Tapes", po="PO-7", code=code, uom="KG",
-                               qty=10, day=on(12), words="x", by=ann)  # fmt: skip
+                               qty=10, open=10, day=on(12), words="x", by=ann)  # fmt: skip
     x = asked(c, "MO/9")
     assert [s.get("promised") for s in x["steps"]] == [None, [str(on(12))], [], []] and x["months"] == 6
     Order.objects.filter(batch=batch, ref="MO/9").update(start=on(250))

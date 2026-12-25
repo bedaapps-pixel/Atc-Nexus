@@ -186,6 +186,9 @@ def asked(monkeypatch):
             if x["action"] == "purchase"
         },
         "overview": get(f"/api/overview?{plan}"),
+        "board": get(f"/api/overview/board?{plan}"),
+        "weeks": (weeks := get(f"/api/overview/weeks?{plan}")),
+        "week": [get(f"/api/overview/week?{plan}&at={i}") for i in range(len(weeks["weeks"]))],
         "rules": get("/api/rules"),
         "reports": get(f"/api/reports?{plan}"),
         "report": {r.id: get(f"/api/reports/{r.id}?{plan}&packed=1") for r in REPORTS},

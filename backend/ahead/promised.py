@@ -4,6 +4,8 @@ a supplier, by the rescue plan of an order and by the first step under an answer
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from typing import NamedTuple
@@ -64,15 +66,36 @@ def standing(batch: Batch, supplier: str) -> list[tuple[Promise, list[date]]]:
             kept.setdefault(p.delivery, {}).setdefault(p.set, []).append(p)
     out = []
     for key, replies in kept.items():
-        last, *more = replies.values()
-        before = more[0] if more and len(last) == 1 else []
-        again = sorted({p.day for p in before if not _in_files(p, there[key])})
-        out += [(p, again) for p in last if not _in_files(p, there[key])]
+        last, *more = (_left(x, there[key]) for x in replies.values())
+        again = sorted({p.day for p in more[0]}) if more and len(next(iter(replies.values()))) == 1 else []
+        out += [(p, again) for p in last]
     return sorted(out, key=lambda x: (x[0].day, x[0].pk))
 
 
-def _in_files(p: Promise, of: Open) -> bool:
-    """The files have the day for all that is open, or for as much as was promised. What had this day before the promise
-    was kept is another part of the delivery."""
-    on = [(ref, qty) for ref, day, qty in of.lines if day == p.day]
-    return len(on) == len(of.lines) or sum((q for ref, q in on if ref not in p.had), Decimal(0)) >= p.qty
+def _left(some: Sequence[Promise], of: Open) -> list[Promise]:
+    """Those of one reply that are still to come and that the files do not say themselves. What has come since is taken
+    from the earliest."""
+    come, days, out = max(some[0].open - of.qty, Decimal(0)), defaultdict(Decimal), []
+    for p in sorted(some, key=lambda p: (p.day, p.pk)):
+        if p.qty <= come:
+            come -= p.qty
+            continue
+        come = Decimal(0)
+        days[p.day] += p.qty
+        out.append(p)
+    return [p for p in out if not _in_files(p, days[p.day], of)]
+
+
+def _in_files(p: Promise, qty: Decimal, of: Open) -> bool:
+    """The files have the day for all that is open, or for as much as was promised for it."""
+    on = [(ref, there) for ref, day, there in of.lines if day == p.day]
+    return len(on) == len(of.lines) or sum((q for ref, q in on if ref not in p.had), Decimal(0)) >= qty
+
+
+def other_part(of: Open, day: date, qty: Decimal) -> list[str]:
+    """What has this day in the files already, where the promise speaks of another part of the delivery: it is as much
+    as stands there on other days, and not as much as stands on this one. Empty: it says what the files say."""
+    on = [(ref, q) for ref, at, q in of.lines if at == day]
+    off = [q for _, at, q in of.lines if at != day]
+    same = {q for _, q in on} | {sum((q for _, q in on), Decimal(0))}
+    return [ref for ref, _ in on] if qty not in same and qty in {*off, sum(off, Decimal(0))} else []
