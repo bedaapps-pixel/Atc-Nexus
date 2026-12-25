@@ -1,14 +1,13 @@
 /** Rows over dates: the names stay on the left, the dates on top, and only the rows in sight are drawn. The timeline and the map stand in it. */
-import { Button, Empty, Failed, Loading, Segmented } from "hadi-ui";
+import { Failed, Loading, Segmented } from "hadi-ui";
 import { memo, use, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Axis, Cell } from "./dates";
 import { useFullList } from "./full";
-import { usePaper, useRoom, useStep, Wider, type Answered, type Table } from "./hooks";
+import { usePaper, useRoom, useStep, Wider, type Answered } from "./hooks";
 import { useTurns, Where, type Nearer } from "./nearer";
 import { Waits } from "./parts";
-import { NO_FILTERS } from "./words";
-import { SHAPES, SHOW_AS, TICKED, type Shape } from "./words/dates";
+import { SHAPES, SHOW_AS, type Shape } from "./words/dates";
 import "./dates.css";
 
 /** Set by a press: the bar over the list is drawn anew with the other shape, and the focus stays on what was pressed. */
@@ -287,10 +286,6 @@ function Tip({ of, children }: { of: DOMRect; children: ReactNode }) {
   });
   return <div ref={box} className="hd-tip nx-dates-tip" role="presentation">{children}</div>;
 }
-/** In place of the rows where what is ticked in the heads of the list leaves none: the picture has no heads to take it off. */
-export const NoneTicked = ({ title, list }: { title: string; list: Table }) => (
-  <Empty title={title} action={<Button onClick={() => list.onState({ ...list.state, filters: {} })}>{NO_FILTERS}</Button>}>{TICKED}</Empty>
-);
 /** What stands in place of the rows, as a list says it: they are read, they could not be read, there are none. `children` else. */
 export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar, legend, note, children }: {
   answer: Answered<unknown>;

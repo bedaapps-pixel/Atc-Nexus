@@ -107,19 +107,6 @@ describe("the timeline", () => {
     expect(row(REAL.length - 1).contains(document.activeElement)).toBe(true);
     expect(g.querySelectorAll('[data-stop][tabindex="0"]')).toHaveLength(1);
   });
-  it("says it where the values that are ticked in the list leave no order, and takes them off", async () => {
-    open("/orders?view=all");
-    await screen.findByRole("table", { name: /MO Readiness/ });
-    await userEvent.click(screen.getByRole("button", { name: "Filter: State" }));
-    await userEvent.click(await within(await screen.findByRole("dialog")).findByRole("checkbox", { name: /^Uncovered Shortage/ }));
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("radio", { name: "Timeline" }));
-    expect(names(await grid())).toHaveLength(REAL.filter((r) => r.status === "short").length);
-    await userEvent.click(screen.getByRole("tab", { name: /^Late Supply/ }));
-    await screen.findByText(TICKED);
-    await userEvent.click(screen.getByRole("button", { name: NO_FILTERS }));
-    expect(names(await grid())).toHaveLength(REAL.filter((r) => r.status === "late").length);
-  });
   it("still shows the orders when the deliveries cannot be read, says so, and asks again when it is told to", async () => {
     refuse = true;
     open("/orders?view=all&show=timeline");
@@ -157,6 +144,21 @@ describe("the map", () => {
       expect(said).toHaveLength(r.balances.length);
       r.balances.forEach((b, i) => expect(said[i], r.code).toContain(`Balance ${quantity(b)} ${r.uom}`));
     }
+  });
+  it("says it where what is ticked in the list leaves no material, and takes it off", async () => {
+    localStorage.setItem("hadi.table.materials", JSON.stringify({ hidden: { short: false } }));
+    open("/materials?view=all");
+    await screen.findByRole("table");
+    await userEvent.click(screen.getByRole("button", { name: "Filter: Short from" }));
+    await userEvent.click((await within(await screen.findByRole("dialog")).findAllByRole("checkbox", { name: /20\d\d/ }))[0]!);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("radio", { name: "Map" }));
+    const some = names(await grid()).length;
+    expect(some).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole("tab", { name: /^Waits for a delivery/ }));
+    await screen.findByText(TICKED);
+    await userEvent.click(screen.getByRole("button", { name: NO_FILTERS }));
+    expect(names(await grid()).length).toBeGreaterThan(0);
   });
   it("counts over each month the materials that stand red in it", async () => {
     open("/materials?view=all&show=map&by=month");

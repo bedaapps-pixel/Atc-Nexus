@@ -6,7 +6,7 @@ import { OF_MATERIAL, to } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
-import { DateFrame, NoneTicked, Shapes } from "../DateRows";
+import { DateFrame, Shapes } from "../DateRows";
 import { useAnswer, useList, useView } from "../hooks";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
@@ -242,7 +242,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
         table={
           timeline ? (
             <DateFrame
-              answer={answered} failed="The orders could not be read" instead={instead} empty={!rows.length ? nothing : drawn.length ? null : <NoneTicked title={NONE_FITS.title} list={list} />} mayPublish={user.mayPublish}
+              answer={answered} failed="The orders could not be read" instead={instead} empty={rows.length ? null : nothing} mayPublish={user.mayPublish}
               toolbar={phone ? undefined : <><Bar>{shapes}{filters}</Bar>{kept.button}</>} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
             >
               {data && <OrdersTimeline key={tab.id} {...{ revision, cutoff, onStop }} months={data.months} near={{ said: view.get("near"), say: (near) => view.set({ near }) }} rows={drawn} openKey={view.open} onOpen={view.show} />}
