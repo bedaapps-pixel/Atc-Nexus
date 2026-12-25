@@ -1,5 +1,5 @@
 import { addDays, Button, Failed, Loading, useHadi, useMedia, type Format } from "hadi-ui";
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { to } from "../addresses";
 import { week as readWeek, weeks as readWeeks, type Board, type Week, type Weeks } from "../api/board";
 import type { ApiError } from "../api/call";
@@ -87,8 +87,21 @@ function Table({ weeks, lanes, come, label }: { weeks: Week[]; lanes: Lanes; com
 /** Each quarter of the orders makes a square one step darker. */
 const STEPS = [0, 1, 2, 3, 4];
 const stepOf = (share: number) => Math.ceil(share * 4);
-/** Over the lanes stand the months; between two lanes is room for the next one's words; right of the last week its figures. */
-const [HEAD, BETWEEN, END] = [34, 26, 66];
+/** Over the lanes stand the months; between two lanes is room for the next one's words. */
+const [HEAD, BETWEEN] = [34, 26];
+/** What the name of a month takes, and the word over what is older. */
+const [MONTH, OLDER] = [30, 42];
+/** Where the name of a month has room. One that has none beside the name before it is left out. */
+function roomFor(places: number[], from: number): ReadonlySet<number> {
+  const out = new Set<number>();
+  let free = from;
+  for (const at of places) {
+    if (at < free) continue;
+    out.add(at);
+    free = at + MONTH;
+  }
+  return out;
+}
 /** The drawing is as high as the one of the other view, so that nothing under it moves when it comes. */
 const LEAST = 600;
 /** No week is narrower, however many there are: then they move in their own frame. */
@@ -117,7 +130,9 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   const [SIDE, PEN, OVER] = tight ? [0, 62, 44] : [184, 74, 0];
   const row = tight ? 40 : 21;
   const heat = groups.length * row;
-  const fixed = HEAD + heat + 5 * (BETWEEN + OVER) - 18;
+  const fixed = HEAD + heat + 4 * (BETWEEN + OVER) + 4;
+  // Right of the last week stand its figures: a digit is 8 wide.
+  const END = 46 + 8 * format.number(due[last]).length;
   const least = Math.max(LEAST, fixed + 330);
   const height = Math.max(high, least);
   const rest = height - fixed;
@@ -143,6 +158,15 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   const line = (v: number[]) => v.map((n, i) => `${i ? "L" : "M"}${mid(i).toFixed(1)} ${sum(n).toFixed(1)}`).join("");
   const between = `${line(due)}${able.map((n, i) => `L${mid(i).toFixed(1)} ${sum(n).toFixed(1)}`).toReversed().join("")}Z`;
   const shown = over ?? at;
+  // Where the weeks move in their frame, the one that is chosen is moved into sight: also by the arrows, a link or the way back.
+  const near = x(at);
+  useLayoutEffect(() => {
+    const frame = box.current!;
+    const [from, sight] = [frame.scrollLeft + first, frame.clientWidth - first];
+    if (near < from || near + step > from + sight) frame.scrollLeft = near - first - (sight - step) / 2;
+  }, [near, step, first, room]);
+  const months = weeks.flatMap((w, i) => (w.first && (i === 0 || w.first.slice(0, 7) !== weeks[i - 1]!.first?.slice(0, 7)) ? [{ day: w.first, i }] : []));
+  const fits = roomFor(months.map(({ i }) => x(i)), weeks[0]!.first ? 0 : x(0) + OLDER);
   const pen = SIDE + PEN / 2 - 6;
   const parts = useMemo(() => starts.map((rows) => PARTS.map((part) => ({ part, n: count(rows, (i) => partOf(board, i) === part) }))), [board, starts]);
   const says = (i: number) => `${nameWeek(weeks[i]!, format)}. ${WEEKS.says(format.count(starts[i]!.length, ORDERS), format.number(due[i]), format.number(able[i]))}. ${WEEKS.also(format.number(come.deliveries[i]), come.below[i] == null ? "—" : format.number(come.below[i]))}`;
@@ -155,7 +179,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   };
   const head = ([name, note]: readonly [string, string], n: string, y: number) =>
     tight ? (
-      <g><text x={0} y={y - 26} className="nx-lane">{name}</text><text x={0} y={y - 10} className="nx-says"><tspan className="nx-n">{n}</tspan><tspan dx={6}>{note.replace("\n", " ")}</tspan></text></g>
+      <g><text x={0} y={y - 26} className="nx-lane">{name}</text><text x={0} y={y - 10} className="nx-says"><tspan className="nx-n">{n}</tspan><tspan dx={6}>{note.replace(/\n(?=[A-Z])/g, ". ").replaceAll("\n", " ")}</tspan></text></g>
     ) : (
       <g>
         <text x={0} y={y + 10} className="nx-lane">{name}</text>
@@ -163,31 +187,28 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
         {note.split("\n").map((s, i) => <text key={s} x={0} y={y + 55 + i * 15} className="nx-says">{s}</text>)}
       </g>
     );
-  const also = (note: string) => (plant ? `${note}\n${plant}` : note);
+  const also = (note: string) => (plant ? `${note}${tight ? ", " : "\n"}${plant}` : note);
   const bar = (i: number, top: number, h: number, high: number) => ({ x: mid(i) - wide / 2, width: wide, y: top + h - high, height: high });
   return (
     <>
       <div className="nx-hz" ref={box} style={{ minBlockSize: least }}>
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0} aria-label={WEEKS.week} aria-valuemin={0} aria-valuemax={last} aria-valuenow={at} aria-valuetext={says(at)} onKeyDown={key} onPointerLeave={() => setOver(null)}>
-          {weeks.map((w, i) => w.first && (i === 0 || w.first.slice(0, 7) !== weeks[i - 1]!.first?.slice(0, 7)) && (
-            <g key={w.first}><text className="nx-says" x={x(i) + 2} y={12}>{format.monthShort(w.first)}</text>{i > 1 && <line className="nx-month" x1={x(i)} x2={x(i)} y1={2} y2={foot} />}</g>
+          {months.map(({ day, i }) => (
+            <g key={day}>{fits.has(x(i)) && <text className="nx-says" x={x(i) + 2} y={12}>{format.monthShort(day)}</text>}{i > 1 && <line className="nx-month" x1={x(i)} x2={x(i)} y1={2} y2={foot} />}</g>
           ))}
-          {!weeks[0]!.first && <text className="nx-says" x={x(1) - 4} y={12} textAnchor="end">{WEEKS.head}</text>}
-          <text className="nx-says" x={SIDE + (tight ? 0 : 8)} y={tight ? 28 : 12}>{WEEKS.noDate}</text>
+          {!weeks[0]!.first && <text className="nx-says" x={x(0) + 2} y={12}>{WEEKS.head}</text>}
           <rect className="nx-now" x={x(shown)} width={step} y={18} height={foot - 14} rx={6} />
 
-          {ticks.map((v) => <g key={v}><line x1={first} x2={end} y1={sum(v)} y2={sum(v)} className={v ? "nx-rule" : "nx-axis"} /><text x={first - 8} y={sum(v)} textAnchor="end" dominantBaseline="central" className="nx-says">{format.number(v)}</text></g>)}
+          {ticks.map((v) => <g key={v}><line x1={first} x2={end} y1={sum(v)} y2={sum(v)} className={v ? "nx-rule" : "nx-axis"} /></g>)}
           <path d={between} className="nx-lack" />
           {([[due, "due"], [able, "able"]] as const).map(([v, of]) => <g key={of} className="nx-sum" data-of={of}><path d={line(v)} /><circle cx={mid(shown)} cy={sum(v[shown]!)} r={5} /></g>)}
           {shown < last && <><text className="nx-n nx-halo" x={mid(shown) + 9} y={sum(due[shown]!) - 9}>{format.number(due[shown])}</text><text className="nx-n nx-halo" x={mid(shown) + 9} y={Math.min(sum(able[shown]!) + 17, Y1 + H1 - 3)}>{format.number(able[shown])}</text></>}
           {([[due, WEEKS.due, -1], [able, WEEKS.able, 1]] as const).map(([v, name, way]) => {
             // Two ends that are nearly one stand apart, so that both can be read.
-            const near = Math.max(0, 16 - (sum(able[last]!) - sum(due[last]!))) / 2;
-            return <text key={name} x={mid(last) + 14} y={sum(v[last]!) + way * near} dominantBaseline="central"><tspan className="nx-n">{format.number(v[last])}</tspan><tspan dx={5}>{name}</tspan></text>;
+            const apart = Math.max(0, 16 - (sum(able[last]!) - sum(due[last]!))) / 2;
+            return <text key={name} x={mid(last) + 14} y={sum(v[last]!) + way * apart} dominantBaseline="central"><tspan className="nx-n">{format.number(v[last])}</tspan><tspan dx={5}>{name}</tspan></text>;
           })}
-          {head(WEEKS.lanes.due, format.number(due[last]! - able[last]!), Y1)}
 
-          {never.length > 0 && <><text x={pen} y={Y2 + H2 - 14} textAnchor="middle" className="nx-n">{format.number(never.length)}</text><text x={pen} y={Y2 + H2} textAnchor="middle" className="nx-says">{WEEKS.noStart}</text></>}
           {parts.map((of, i) => {
             let up = 0;
             return of.map(({ part, n }) => {
@@ -198,12 +219,9 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
             });
           })}
           <line x1={first} x2={end} y1={Y2 + H2} y2={Y2 + H2} className="nx-axis" />
-          {head(WEEKS.lanes.starts, format.number(starts.reduce((n, s) => n + s.length, 0)), Y2)}
 
           {come.deliveries.map((n, i) => n > 0 && <rect key={i} className="nx-block" data-part="covered" {...bar(i, Y3, H3, (n / mostCome) * H3)} rx={2} />)}
-          {come.late > 0 && <><rect className="nx-block" data-part="late" x={pen - wide / 2} width={wide} y={Y3 + H3 - (come.late / mostCome) * H3} height={(come.late / mostCome) * H3} rx={2} /><text x={pen + wide / 2 + 5} y={Y3 + H3 - 6} className="nx-n">{format.number(come.late)}</text></>}
-          <line x1={SIDE} x2={end} y1={Y3 + H3} y2={Y3 + H3} className="nx-axis" />
-          {head([WEEKS.lanes.deliveries[0], also(WEEKS.late(format.number(come.late)))], format.number(come.deliveries.reduce((a, b) => a + b, 0) + come.late), Y3)}
+          <line x1={first} x2={end} y1={Y3 + H3} y2={Y3 + H3} className="nx-axis" />
 
           {come.below.map((n, i) => {
             if (!n) return null;
@@ -218,20 +236,36 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
           })}
           <line x1={first} x2={end} y1={Y4 + H4} y2={Y4 + H4} className="nx-axis" />
           <text x={mid(last) + 14} y={Y4 + 6} dominantBaseline="central" className="nx-n">{format.number(come.below[last] ?? 0)}</text>
-          {head([WEEKS.lanes.below[0], also(WEEKS.lanes.below[1])], format.number(come.below[last] ?? 0), Y4)}
 
-          {groups.map(({ group, lack, weeks: cells }, r) => {
-            const [y, name] = [Y5 + r * row, group || GROUP.none];
-            return (
-              <g key={group}>
-                <text x={0} y={y + (tight ? 8 : row / 2)} dominantBaseline="central">{tight ? `${name}: ${format.number(lack)}` : cut(name, 26)}<title>{name}</title></text>
-                {!tight && <text x={first - 14} y={y + row / 2} dominantBaseline="central" textAnchor="end" className="nx-n">{format.number(lack)}</text>}
-                {cells.map((c, i) => c.rows.length > 0 && <rect key={i} className="nx-heat" data-step={stepOf(c.lack / c.rows.length)} x={x(i) + 1} width={step - 2} y={y + (tight ? 17 : 1)} height={tight ? 20 : row - 3} rx={3} />)}
-              </g>
-            );
-          })}
+          {groups.map(({ group, weeks: cells }, r) => (
+            <g key={group}>{cells.map((c, i) => c.rows.length > 0 && <rect key={i} className="nx-heat" data-step={stepOf(c.lack / c.rows.length)} x={x(i) + 1} width={step - 2} y={Y5 + r * row + (tight ? 17 : 1)} height={tight ? 20 : row - 3} rx={3} />)}</g>
+          ))}
           {weeks.map((w, i) => <rect key={w.last} className="nx-week" x={x(i)} width={step} y={18} height={foot - 14} onPointerEnter={() => setOver(i)} onClick={() => onAt(i)}><title>{says(i)}</title></rect>)}
         </svg>
+        {/* What has no week stays in sight where the weeks move under it. */}
+        <div className="nx-hz-side" aria-hidden>
+          <svg width={first} height={height} viewBox={`0 0 ${first} ${height}`} style={{ "--nx-side": first / width } as CSSProperties}>
+            <rect className="nx-hz-under" width={first - 1} height={height} />
+            <text className="nx-says" x={SIDE + (tight ? 0 : 8)} y={tight ? 28 : 12}>{WEEKS.noDate}</text>
+            {head(WEEKS.lanes.due, format.number(due[last]! - able[last]!), Y1)}
+            {ticks.map((v) => <text key={v} x={first - 8} y={sum(v)} textAnchor="end" dominantBaseline="central" className="nx-says">{format.number(v)}</text>)}
+            {head(WEEKS.lanes.starts, format.number(starts.reduce((n, s) => n + s.length, 0)), Y2)}
+            {never.length > 0 && <><text x={pen} y={Y2 + H2 - 14} textAnchor="middle" className="nx-n">{format.number(never.length)}</text><text x={pen} y={Y2 + H2} textAnchor="middle" className="nx-says">{WEEKS.noStart}</text></>}
+            {head([WEEKS.lanes.deliveries[0], also(WEEKS.late(format.number(come.late)))], format.number(come.deliveries.reduce((a, b) => a + b, 0) + come.late), Y3)}
+            {come.late > 0 && <><rect className="nx-block" data-part="late" x={pen - wide / 2} width={wide} y={Y3 + H3 - (come.late / mostCome) * H3} height={(come.late / mostCome) * H3} rx={2} /><text x={pen + wide / 2 + 5} y={Y3 + H3 - 6} className="nx-n">{format.number(come.late)}</text></>}
+            <line x1={SIDE} x2={first} y1={Y3 + H3} y2={Y3 + H3} className="nx-axis" />
+            {head([WEEKS.lanes.below[0], also(WEEKS.lanes.below[1])], format.number(come.below[last] ?? 0), Y4)}
+            {groups.map(({ group, lack }, r) => {
+              const [y, name] = [Y5 + r * row, group || GROUP.none];
+              return (
+                <g key={group}>
+                  <text x={0} y={y + (tight ? 8 : row / 2)} dominantBaseline="central">{tight ? `${name}: ${format.number(lack)}` : cut(name, 26)}<title>{name}</title></text>
+                  {!tight && <text x={first - 14} y={y + row / 2} dominantBaseline="central" textAnchor="end" className="nx-n">{format.number(lack)}</text>}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
       <ul className="nx-key">
         {PARTS.filter((p) => parts.some((of) => of.some((x) => x.part === p && x.n))).map((p) => <li key={p} data-part={p}><i aria-hidden />{PART[p].label}</li>)}
@@ -280,10 +314,9 @@ function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, o
         <span className="hd-end"><Button variant="quiet" disabled={at === 0} onClick={() => onAt(at - 1)}>{WEEKS.earlier}</Button><Button variant="quiet" disabled={at === weeks.length - 1} onClick={() => onAt(at + 1)}>{WEEKS.later}</Button></span>
       </header>
       <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy} data-old={old || names.old || then !== now || undefined}>
-        <Block title={ONE_WEEK.held} n={held.length} none={starts.length ? ONE_WEEK.allHave(starts.length) : ONE_WEEK.noneStart}>
+        <Block title={ONE_WEEK.held} n={held.length} under={starts.length > 0 && <Button variant="quiet" onClick={onAll}>{ONE_WEEK.see(starts.length)}</Button>} none={starts.length ? ONE_WEEK.allHave(starts.length) : ONE_WEEK.noneStart}>
           {names.error && !names.busy ? <Failed title="The orders could not be read" onRetry={names.again}>{names.error.message}</Failed> : names.data ? <ul>{names.data.map((r) => <OrderLine key={r.n} of={r} months={months} />)}</ul> : <Loading rows={3} />}
         </Block>
-        {starts.length > 0 && <Button variant="quiet" onClick={onAll}>{ONE_WEEK.see(starts.length)}</Button>}
         <Block title={ONE_WEEK.who} n={asked.length} none={held.some((i) => board.orders.fault[i] || !setOf(board, i).length) ? ONE_WEEK.files : ONE_WEEK.nobody}>
           <ul>
             {asked.slice(0, FEW).map((a) => (
@@ -313,13 +346,14 @@ function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, o
     </section>
   );
 }
-function Block({ title, plant, n, none, unknown, foot, children }: { title: string; plant?: string; n: number; none: string; unknown?: boolean; foot?: ReactNode; children: ReactNode }) {
+function Block({ title, plant, n, none, unknown, foot, under, children }: { title: string; plant?: string; n: number; none: string; unknown?: boolean; foot?: ReactNode; under?: ReactNode; children: ReactNode }) {
   const { format } = useHadi();
   return (
     <div className="nx-week-block">
       <h3>{title}{plant && <span className="hd-note"> {plant}</span>}<b>{unknown ? "—" : format.number(n)}</b></h3>
       {n ? children : <Quiet>{none}</Quiet>}
       {foot && <p className="hd-note">{foot}</p>}
+      {under}
     </div>
   );
 }

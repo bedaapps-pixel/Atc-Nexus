@@ -26,7 +26,7 @@ export const BAND = {
   more: (n: string, day: string) => `${n} more than in the plan of ${day}`,
   fewer: (n: string, day: string) => `${n} fewer than in the plan of ${day}`,
   same: (day: string) => `as many as in the plan of ${day}`,
-  first: "stock covers all they need",
+  first: (n: number) => (n === 0 ? "no order has all its material yet" : `stock covers all ${n === 1 ? "it needs" : "they need"}`),
   would: (n: string) => `${n} more would wait for nothing else`,
   plans: (n: number) => `The last ${n} plans`,
   trend: (says: string[]) => `Ready Now in the last ${says.length} plans: ${says.join(", ")}`,
@@ -57,6 +57,9 @@ export const FLOW = {
   title: (orders: string, one: boolean, who: string, holds: string) => `${orders} ${one ? "waits" : "wait"} for one answer${one ? "" : " each"}. ${who} alone holds ${holds} of them`,
   none: "No order waits for one answer alone",
   note: "A ribbon is as thick as it has orders. Press a name to see its orders. Each order stands once in every column.",
+  noteTable: "Each order stands once in each of the two parts.",
+  /** The column of the table that comes with the first tick. */
+  freed: "Would be free",
   passed: "Start has come",
   rest: (month: string) => `Rest of ${month}`,
   never: "No Start",

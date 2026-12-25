@@ -112,7 +112,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
               />
               {own && <Own of={months} cutoff={active.cutoff} onChange={(from, count) => view.set({ from, months: String(count) })} />}
               <Select
-                className="nx-pick"
+                className="nx-pick nx-group-pick"
                 aria-label={GROUP_PICK}
                 value={group}
                 onChange={(e) => view.set({ group: e.target.value || null, open: null })}
@@ -202,7 +202,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
           <h2>{STATE.ready.label}</h2>
           <p><Way href={ready ? to.orders({ ...at, view: "ready" }) : null} className="nx-band-n"><strong>{format.number(ready)}</strong><span className="hd-sr"> {STATE.ready.label}</span></Way> <span>{BAND.of(format.count(total(rows), ORDERS))}</span></p>
           <p className="hd-note" aria-live="polite">
-            {freed ? <b className="nx-more-ready">{BAND.would(format.number(freed))}</b> : than === undefined ? BAND.first : than === 0 ? BAND.same(format.date(before!.day)) : BAND[than > 0 ? "more" : "fewer"](format.number(Math.abs(than)), format.date(before!.day))}
+            {freed ? <b className="nx-more-ready">{BAND.would(format.number(freed))}</b> : than === undefined ? BAND.first(ready!) : than === 0 ? BAND.same(format.date(before!.day)) : BAND[than > 0 ? "more" : "fewer"](format.number(Math.abs(than)), format.date(before!.day))}
           </p>
         </div>
         {plans.length > 1 && <Trend plans={plans} />}

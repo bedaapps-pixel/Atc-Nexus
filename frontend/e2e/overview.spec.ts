@@ -141,6 +141,41 @@ test("the weeks go by the arrows, and a press on one shows it", async ({ page })
   await expect(page.locator(".nx-week-of h2")).toHaveText("15–21 Jan");
 });
 
+test("the week that is chosen is in sight where the weeks move in their frame, and the names of the lanes stay", async ({ page }) => {
+  /** Whether the mark of the week stands right of the names and inside the frame. */
+  const seen = () => page.evaluate(() => {
+    const [frame, mark, names] = [".nx-hz", ".nx-now", ".nx-hz-under"].map((s) => document.querySelector(s)!.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+    return mark.left >= names.right - 1 && mark.right <= frame.right + 1 && Math.abs(names.left - frame.left) <= 1;
+  });
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/overview?made=&view=weeks&from=2026-12&months=12&week=2027-10-01");
+    await there(page);
+    await expect.poll(seen).toBe(true);
+    await page.getByRole("slider", { name: "Week" }).focus();
+    for (const key of ["Home", "End", "ArrowLeft"]) {
+      await page.keyboard.press(key);
+      await expect.poll(seen).toBe(true);
+    }
+  }
+});
+
+test("the choices over the page go on in a second line on a small desk, and none is cut", async ({ page }) => {
+  for (const width of [920, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/overview?made=&from=2026-12&months=12");
+    await there(page);
+    const strip = await page.locator(".hd-pagebar").evaluate((bar) => {
+      const [views, actions] = [".hd-pagebar-views", ".hd-pagebar-actions"].map((s) => bar.querySelector(s)!) as [Element, Element];
+      return {
+        over: Math.max(...[...views.children].map((e) => e.getBoundingClientRect().right)) > actions.getBoundingClientRect().left,
+        cut: [...views.querySelectorAll(".hd-segmented")].filter((e) => e.scrollWidth > e.clientWidth || e.clientHeight > 40).length,
+      };
+    });
+    expect(strip, String(width)).toEqual({ over: false, cut: 0 });
+  }
+});
+
 test("a name in hand leaves only its own orders in colour, and what is ticked turns green", async ({ page }) => {
   await page.goto("/overview?made=");
   await there(page);

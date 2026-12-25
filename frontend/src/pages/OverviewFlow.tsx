@@ -206,7 +206,7 @@ function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
       {!nodes.length ? (
         <Empty title={WHAT_IF.empty} />
       ) : table ? (
-        <Matrix flow={flow} words={words} label={title} />
+        <Matrix flow={flow} words={words} freed={freed} label={title} />
       ) : (
         <div className="nx-flow-room" ref={box}>
           <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="group" aria-label={title} onPointerLeave={() => setOver(null)}>
@@ -256,28 +256,40 @@ function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
           </svg>
         </div>
       )}
-      <p className="hd-note">{FLOW.note}</p>
+      <p className="hd-note">{table ? FLOW.noteTable : FLOW.note}</p>
     </section>
   );
 }
 
-/** The same figures as a table: whose answer, by where the orders stand. */
-function Matrix({ flow, words, label }: { flow: Flow; words: ChartProps["words"]; label: string }) {
+/** The same figures as a table: whose answer, and when they start, both by where the orders stand. */
+function Matrix({ flow, words, freed, label }: Pick<ChartProps, "flow" | "words" | "freed"> & { label: string }) {
   const { format } = useHadi();
-  const [, states, last] = flow.columns;
-  const cell = (n: FlowNode, part: Part) => flow.ribbons.filter((r) => r.to === n.id && r.part === part).reduce((sum, r) => sum + r.rows.length, 0);
+  const [starts, states, last] = flow.columns;
+  const free = among(freed);
+  const cell = (n: FlowNode, part: Part) => flow.ribbons.reduce((sum, r) => (r.part === part && (r.from === n.id || r.to === n.id) ? sum + r.rows.length : sum), 0);
+  const row = (n: FlowNode) => (
+    <tr key={n.id}>
+      <th scope="row">{words(n)[0]}</th>
+      {states.map((s) => <td key={s.id} data-kind="number">{format.number(cell(n, s.part!))}</td>)}
+      {freed.length > 0 && <td data-kind="number">{format.number(free(n.rows))}</td>}
+      <td data-kind="number"><b>{format.number(n.rows.length)}</b></td>
+    </tr>
+  );
   return (
     <div className="hd-scroll nx-over-rows" tabIndex={0} role="group" aria-label={label}>
       <table className="hd-table hd-table-auto">
-        <thead><tr><th scope="col">{FLOW.columns[2]}</th>{states.map((s) => <th key={s.id} scope="col" data-kind="number">{PART[s.part!].short}</th>)}<th scope="col" data-kind="number">{FLOW.all}</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col">{FLOW.columns[2]}</th>
+            {states.map((s) => <th key={s.id} scope="col" data-kind="number">{PART[s.part!].short}</th>)}
+            {freed.length > 0 && <th scope="col" data-kind="number">{FLOW.freed}</th>}
+            <th scope="col" data-kind="number">{FLOW.all}</th>
+          </tr>
+        </thead>
+        <tbody>{last.map(row)}</tbody>
         <tbody>
-          {last.map((n) => (
-            <tr key={n.id}>
-              <th scope="row">{words(n)[0]}</th>
-              {states.map((s) => <td key={s.id} data-kind="number">{format.number(cell(n, s.part!))}</td>)}
-              <td data-kind="number"><b>{format.number(n.rows.length)}</b></td>
-            </tr>
-          ))}
+          <tr className="nx-part-of"><th scope="rowgroup" colSpan={states.length + (freed.length ? 3 : 2)}>{FLOW.columns[0]}</th></tr>
+          {starts.map(row)}
         </tbody>
       </table>
     </div>

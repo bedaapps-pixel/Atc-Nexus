@@ -202,9 +202,23 @@ describe("who frees them", () => {
   it("stands as a table too, with the same sums", async () => {
     open("/overview");
     await userEvent.click(within(await flow()).getByRole("button", { name: "Show as a table" }));
-    const [head, ...lines] = within(await flow()).getAllByRole("row");
-    expect(head!.textContent).toMatch(/^Whose answer they wait for.*All$/);
-    expect(lines.map((r) => figure([...r.querySelectorAll("td")].at(-1)!.textContent)).reduce((a, b) => a + b)).toBe(plant.list(6, 7).rows.length);
+    const [head, last, starts] = within(await flow()).getAllByRole("rowgroup");
+    expect(head!.textContent).toMatch(/^Whose answer they wait for.*FilesNo linesAll$/);
+    expect(starts!.textContent).toMatch(/^When they startStart has come/);
+    /** The sums of its columns, from the end. */
+    const sum = (part: HTMLElement, column: number) => [...part.querySelectorAll("tr")].reduce((n, r) => n + figure([...r.querySelectorAll("td")].at(column)?.textContent ?? "0"), 0);
+    const all = plant.list(6, 7).rows;
+    for (const part of [last!, starts!]) {
+      expect(sum(part, -1)).toBe(all.length);
+      expect(sum(part, 0)).toBe(all.filter((r) => r.status === "ready").length);
+    }
+    expect(within(await flow()).queryByText(/ribbon/)).toBeNull();
+    // With the first tick stands what it frees, of each line.
+    await userEvent.click(screen.getByRole("button", { name: "Tick the best three" }));
+    const [now, ...parts] = within(await flow()).getAllByRole("rowgroup");
+    expect(now!.textContent).toMatch(/Would be freeAll$/);
+    const freed = figure((await band()).querySelector(".nx-more-ready")!.textContent!.match(/^[\d,]+/)![0]);
+    for (const part of parts) expect(sum(part, -2)).toBe(freed);
   });
   it("shows sixty orders, then the next ones", async () => {
     open("/overview?open=state:confirm");

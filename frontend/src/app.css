@@ -187,6 +187,15 @@ body {
     inline-size: auto;
     max-inline-size: 160px;
   }
+  /* Overview has more to choose from than fits in one line of a small desk: it goes on in the next, and Export stays
+     where it is. None is cut, and none of their words is broken. */
+  .hd-pagebar-views:has(> .nx-group-pick) {
+    flex-wrap: wrap;
+  }
+  .hd-pagebar-views:has(> .nx-group-pick) > * {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 /* Exact quantities, seven figures and two decimals, stand whole in the width of the panel. */
 .hd-panel .hd-table :is(th, td) {
@@ -1143,6 +1152,20 @@ a.nx-band-n:hover strong {
   margin: 2px 16px 8px;
   overflow: auto hidden;
 }
+.nx-hz-side {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: 0;
+  block-size: 0;
+}
+.nx-hz-side > svg {
+  overflow: visible;
+  pointer-events: none;
+}
+.nx-hz-under {
+  fill: var(--hd-surface);
+  pointer-events: auto;
+}
 .nx-hz.hd-scroll {
   min-block-size: 480px;
   overflow: auto;
@@ -1234,6 +1257,12 @@ a.nx-band-n:hover strong {
   background: color-mix(in oklab, var(--hd-danger-fill) var(--lack), var(--hd-track));
 }
 /* One week in full. */
+.nx-over-box .hd-table .nx-part-of th {
+  background: var(--hd-quiet);
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+  font-weight: 500;
+}
 .nx-week-of [data-old] {
   opacity: 0.6;
 }
@@ -1263,6 +1292,17 @@ a.nx-band-n:hover strong {
 }
 .nx-week-of .nx-over-rows .hd-btn {
   margin: 0 6px 6px;
+}
+/* What is short takes the height beside the drawing in equal parts, and leaves no empty foot. */
+.nx-week-of .nx-over-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.nx-week-of .nx-over-rows:has(> .hd-loading) {
+  align-content: start;
+}
+.nx-week-of .nx-over-rows > .hd-loading {
+  padding: 16px;
 }
 
 /* What stands under both views. */
@@ -1307,8 +1347,10 @@ a.nx-band-n:hover strong {
   display: grid;
   flex: 1;
 }
+/* A few groups have thicker bars, so that they fill the box. */
 .nx-group-bars button {
   display: grid;
+  grid-template-rows: auto minmax(10px, 56px) auto;
   align-content: center;
   gap: 8px;
   inline-size: 100%;
@@ -1334,7 +1376,6 @@ a.nx-band-n:hover strong {
 .nx-stack {
   display: flex;
   gap: 2px;
-  block-size: 10px;
 }
 .nx-stack i {
   min-inline-size: 3px;
@@ -1548,6 +1589,18 @@ a.nx-over-bar:hover {
   :is(.nx-flow-room, .nx-hz) > svg {
     position: static;
     inline-size: 100%;
+    block-size: auto;
+  }
+  /* As much smaller as the drawing it belongs to. */
+  .nx-hz-side {
+    position: absolute;
+    inset: 0;
+    inline-size: auto;
+    block-size: auto;
+  }
+  .nx-hz-side > svg {
+    display: block;
+    inline-size: calc(100% * var(--nx-side));
     block-size: auto;
   }
   :is(.nx-stack, .nx-key, .nx-meter, .nx-over-side li) i,

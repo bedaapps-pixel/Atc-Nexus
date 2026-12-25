@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from planning import board, store
 from planning.models import Batch, Order, Receipt, Site
+from planning.web import note
 from tests.make import day, line, order, receipt, stock
 from tests.test_buying import NOV, c, clock, family, keep, use  # noqa: F401
 from tests.test_overview import asked
@@ -186,13 +187,19 @@ def test_t129_the_names_are_the_rows_of_mo_readiness(c):
 
 def test_t129_ready_now_in_the_plans_that_are_kept(c, clock):
     """Of each as many months from its own day on. The one in use stands last."""
-    for i, ready in enumerate((1, 3, 2)):
+
+    def publish(i, ready):
+        before = Site.objects.get().active_id
         batch = use(
             [order(f"MO/{n}", day(20), 1) for n in range(4)] + [order("MO/9", day(20, 4, 2027), 1)],
             [stock(ready)],
             cutoff=day(16 + i),
         )
         Batch.objects.filter(pk=batch.pk).update(published_at=timezone.now() + timedelta(minutes=i))
+        note("ann", "published", str(batch.pk), ref=batch.pk, before=before)
+        return batch
+
+    first, middle, last = [publish(i, ready) for i, ready in enumerate((1, 3, 2))]
     said = asked(c, "overview/board", months=1)
     assert [(p["cutoff"], sum(p["ready"].values())) for p in said["plans"]] == [
         ("2026-12-16", 1),
@@ -201,9 +208,16 @@ def test_t129_ready_now_in_the_plans_that_are_kept(c, clock):
     ]
     assert sum(said["plans"][-1]["ready"].values()) == asked(c, months=1)["orders"]["ready"]
     # The one before it is taken into use again: what came after it is not shown as its past.
-    middle = Batch.objects.order_by("pk")[1]
+    line = lambda: [p["cutoff"][-2:] for p in asked(c, "overview/board", months=1)["plans"]]  # noqa: E731
     Site.objects.update(active=middle)
-    assert [p["cutoff"] for p in asked(c, "overview/board", months=1)["plans"]] == ["2026-12-16", "2026-12-17"]
+    assert line() == ["16", "17"]
+    # Nor after the next one is published. Where it is used again after all, it has its own past.
+    publish(3, 4)
+    assert line() == ["16", "17", "19"]
+    Site.objects.update(active=last)
+    assert line() == ["16", "17", "18"]
+    Site.objects.update(active=first)
+    assert line() == ["16"]
 
 
 def test_t129_without_an_open_order_it_is_empty_and_no_fault(c):
