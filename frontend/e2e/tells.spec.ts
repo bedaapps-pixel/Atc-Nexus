@@ -134,16 +134,22 @@ test("what lies under it stays within reach: a press goes through, and Ctrl K ta
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
-test("whoever does not want them turns them off, and they stay off", async ({ page }) => {
+test("whoever does not want them turns them off, and on again", async ({ page }) => {
+  const figure = "tbody tr:nth-child(3) td:nth-child(7)";
+  const press = async () => {
+    await page.getByRole("button", { name: /^Account of/ }).click();
+    await page.getByRole("menuitem", { name: "Explain what I point at" }).click();
+  };
   await page.goto("/materials?view=all");
-  await page.getByRole("button", { name: /^Account of/ }).click();
-  await page.getByRole("menuitem", { name: "Explain what I point at" }).click();
-  await page.reload();
-  const box = (await page.locator("tbody tr:nth-child(3) td:nth-child(7)").boundingBox())!;
+  await rest(page, figure);
+  await press();
+  const box = (await page.locator(figure).boundingBox())!;
   await page.mouse.move(box.x + 20, box.y + 4);
   await page.mouse.move(box.x + 20, box.y + 14);
   await page.waitForTimeout(900);
   await expect(card(page)).toHaveCount(0);
+  await press();
+  await rest(page, figure);
 });
 
 test.describe("by finger", () => {
