@@ -37,6 +37,8 @@ On 24 and 25 December 2026, behind the switch `twice`: `/data/twice`, `DataTabs.
 - Where a need was taken off it is said: in the line with the day of the files (“2 taken off”, with the way to the list), in Material Explorer, Material Plan, Shortage Analysis, Procurement and Overview beside the material, in the panel of a material with both orders, the proof and who approved it, in MO Readiness as “Written twice with”, and in Report Notes of every file.
 - The page asks every second and a half while the plan is being worked out, and says when it is done, or that the decision was taken back.
 - On a phone the line with the day of the files may take two lines, since more can stand in it.
+- After the first check, 25 December: whoever only reads sees what was taken off before as well, without the button. Below a decision for a part stands what still counts in both.
+- `pairs.test.tsx` failed now and then, since one test read the panel while it still said “Loading”. It waits for the answer now, and the made server lets it wait on purpose.
 
 Run: `pairs.test.tsx` (20) on the answers of the server; `e2e/pairs.spec.ts` (12: 1440, 1280 and 390, light and dark, wide letters, keyboard, phone, axe); all specs of the pages, and those that need a running Nexus. Looked at in a running Nexus with 9,231 orders and 230 pairs, light and dark, at the three widths.
 

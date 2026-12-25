@@ -34,6 +34,7 @@ On 25 December 2026, behind the switch `reports`, which is on: `ReportsView.tsx`
 - A row opens its material, supplier or order on that thing's own page, and Back returns to the row.
 - Every filter stands in the address. What of a filter the plan does not have stays in sight, with no rows.
 - With a product group or SEC item in To buy and Late, the page says “Plant-wide quantities”.
+- After the first check, 25 December: choosing another report takes every filter of the one before out of the address, also one that was put there a moment ago. The small letters under a cell are found by the search.
 
 Run: `reports.test.tsx` (18), `e2e/reports.spec.ts` (22: 1440, 1280 and 390, light and dark, in our letters and in wider ones, with axe and by keyboard; `a kept report` is the one the paper names). Looked at with 9,231 orders in a real Nexus, whose own browser tests passed as well (24). Not done: a person opening the file in Excel.
 

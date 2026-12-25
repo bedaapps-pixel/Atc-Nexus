@@ -45,6 +45,10 @@ On 24 and 25 December 2026. How it runs: `docs/system.md`, “One need written t
 - Beyond the paper: a preview that waits is compared again when the plan in use got new figures; a part that is written twice is said of the order above it too.
 
 Known, and left so: when the version before runs again and the list of excluded materials is changed meanwhile, it cannot judge a plan with a deduction and marks it; the new version then says “judged with an earlier list” of it until the list changes once more. No figure is wrong.
+- After the first check, 25 December: an order is “written twice” only when everything of it was taken off. When the rest is excluded the reason is `twice_left_out`, when all of it is excluded that alone.
+- “N more lines start after” leaves out lines that were wholly taken off. Which materials still count in both orders comes with the pair (`still`).
+- A proof needs a letter or a number that can be seen. In Report Notes a full stop ends it.
+- Who writes to an excluded material while another plan is published is told that the plan changed (409 `stale`), no longer that there is none.
 
 Run: `test_pairs.py` (79). The calculation with deductions against a slow and simple one of its own, that asks the files for less, on 2,200 random plans; 60 random plans written again in the database, held against those written at once and against what the look before said; needed and taken off together are the files over the sample of the plant; two people, a worker in the middle, a changed list, another plan and back, each as its own test. A made-up plant of 9,231 orders in a running Nexus: look 0.2 s, yes 0.1 s, new figures after 11 to 14 s; after an undo every row of Material Explorer was as before. `scripts/try-back.sh` with an approved deduction, against 7fe8ed6 and 14ad9c2, with a stand-in for docker: green. How many pairs the plant's files hold is not counted yet.
 
