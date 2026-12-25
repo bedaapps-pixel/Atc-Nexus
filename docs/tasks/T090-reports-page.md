@@ -1,5 +1,5 @@
 # T090 · The Reports page
-State: planned. After: T088, T089. Feature: P048, P049. Rules: R047, R048. Batch: 3.
+State: done. After: T088, T089. Feature: P048, P049. Rules: R047, R048. Batch: 3.
 Release: 4. Book: p18 (visual contract), p19; I10.
 
 ## What
@@ -41,3 +41,4 @@ Run: `reports.test.tsx` (18), `e2e/reports.spec.ts` (22: 1440, 1280 and 390, lig
 Repaired on the way: in Material Explorer a date breaks no more inside “needed 16 Jan 2027”; what App says when a page did not load no longer promises that files chosen on Data and not sent yet are safe.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. It had to change (filters of the report before); repaired in a4aadff, read again at afee7eb and at 2e2eca0.

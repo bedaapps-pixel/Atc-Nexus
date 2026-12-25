@@ -1,5 +1,5 @@
 # T062 · Procurement: By Supplier, and the message
-State: planned. After: T055, T057, T059. Feature: P026. Rules: R012, R023, R024, R027, R029, R031, R036. Batch: 2.
+State: done. After: T055, T057, T059. Feature: P026. Rules: R012, R023, R024, R027, R029, R031, R036. Batch: 2.
 Release: 2. Book: C23, C24, C47, A30, A32; p14, p18 (Procurement Follow-up).
 
 ## What
@@ -33,7 +33,7 @@ One call settles many orders.
 - Rows 7 and 8 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -54,3 +54,4 @@ None.
 Run: `src/pages/buying.test.tsx` (38 tests, on the answers that the tests of the server wrote down and on the made-up plant) and `e2e/procurement.spec.ts` (20, with `buy` of T063 in the same file: at 1440, 1280 and 390, light and dark, with axe). Looked at with 9,040 orders in a real Nexus.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

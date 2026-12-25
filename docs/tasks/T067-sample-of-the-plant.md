@@ -1,5 +1,5 @@
 # T067 · Made-up files of the plant's size, and the time it takes
-State: planned. After: T050, and the sample `plant` of the repairs of 24 December on `main`. Feature: P033. Rules: none of its own. Batch: 2.
+State: done. After: T050, and the sample `plant` of the repairs of 24 December on `main`. Feature: P033. Rules: none of its own. Batch: 2.
 Release: 1. Book: p24 (made-up data), p41.
 
 ## What
@@ -27,5 +27,7 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+`backend/tools/sample.py`: `python -m tools.sample FOLDER DATE plant` makes the files at the plant's size; `backend/tests/test_sample.py` holds the sizes. The times stand in the tasks of the answers and in `docs/tests.md`. The job `whole` works every change out on them.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

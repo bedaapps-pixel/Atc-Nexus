@@ -1,5 +1,5 @@
 # T082 · The tables of piece 3
-State: planned. After: T052. Feature: P042, P044, P047. Rules: R042, R045, R047. Batch: 3.
+State: done. After: T052. Feature: P042, P044, P047. Rules: R042, R045, R047. Batch: 3.
 Release: none. Book: C41, C42, A48, I06; p13, p23.
 
 ## What
@@ -44,3 +44,4 @@ On 24 December 2026: `0003_exclusions.py`, one step that only adds, every new co
 Run: `test_piece3_store.py` (5); `scripts/try-back.sh` against 14ad9c2 (the main branch) and against 99ea25a, with a stand-in for docker: green.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. Nothing found that stops it. The way there and back with the version before was tried with `scripts/try-back.sh`.

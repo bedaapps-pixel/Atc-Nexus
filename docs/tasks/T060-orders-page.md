@@ -1,5 +1,5 @@
 # T060 · The page MO Readiness
-State: planned. After: T053, T057, T059. Feature: P021, P022, P029. Rules: R004, R009, R020, R028. Batch: 2.
+State: done. After: T053, T057, T059. Feature: P021, P022, P029. Rules: R004, R009, R020, R028. Batch: 2.
 Release: 1. Book: C2, C10, C24, C39, C45; p12, p18 (MO Readiness), I05.
 
 ## What
@@ -33,7 +33,7 @@ The first page of the piece that is released.
 - Rows 4 and 5 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -50,3 +50,4 @@ On 24 December 2026, behind the switch `orders`.
 - Run: `orders.test.tsx` (94), `e2e/orders.spec.ts` (11, light and dark, 1440, 1280 and 390, axe), `parts.spec.ts` (23). Against a real server with 4,803 orders 25 links and with 61 orders 16 links opened as many rows as Overview and Procurement count; a view changed in under 0.2 s.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

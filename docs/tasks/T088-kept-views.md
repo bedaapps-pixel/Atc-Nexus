@@ -1,5 +1,5 @@
 # T088 · Kept views
-State: planned. After: T084, T063. Feature: P047. Rules: R047. Batch: 3.
+State: done. After: T084, T063. Feature: P047. Rules: R047. Batch: 3.
 Release: 4. Book: p3, p19, p23.
 
 ## What
@@ -66,3 +66,4 @@ Run before: `test_kept.py`, `kept.test.tsx` (34), `e2e/reports.spec.ts`. “Anot
 Run: `kept.test.tsx` (67), `e2e/reports.spec.ts` with two new tests in Chromium: a hidden column and a sort over “Data, reload, Back” and over a reload; sixty moves of a width write less than twelve states.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. It had to change; repaired in 5c87e1d and a4aadff. The reader of the repairs found one thing left, a step in the history of the browser; repaired in 3fb81a5 and b13f45d, and read again at 2e2eca0.

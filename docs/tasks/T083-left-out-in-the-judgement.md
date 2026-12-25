@@ -1,5 +1,5 @@
 # T083 · Excluded materials in the judgement
-State: planned. After: T082, T051, T055, T056, T081. Feature: P042, P043. Rules: R042, R043, R044. Batch: 3.
+State: done. After: T082, T051, T055, T056, T081. Feature: P042, P043. Rules: R042, R043, R044. Batch: 3.
 Release: 2. Book: C40, C41, C42, A47, A48, A49, I06; p12, p13.
 
 ## What
@@ -45,3 +45,4 @@ On 24 December 2026. How it runs: `docs/system.md`, “Excluded materials”.
 Run: `test_left_out.py` (35 with those of T084). The judgement against a slow and simple one of its own on 2,000 random plans, and against the plan without the material on 1,300. With an empty list 150 random plans and a made-up plant gave the same as the version before in 7,950 answers, 1,484 of them Excel files. At that size the list answers in under 0.1 s and the plan is judged again in 7 to 9 s; 73 changes in 25 s ended in the state of the last.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. Nothing found that stops it: with an empty list every answer is the one of before. Later one state was told wrongly beside an excluded material; repaired in 4c3f91c and read again at 2e2eca0.

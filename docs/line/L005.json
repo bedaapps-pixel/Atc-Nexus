@@ -187,6 +187,13 @@
       "id": "L005-D4",
       "kind": "rule",
       "what": "r020 as the book has it (p12, C39, C45, A46): the pages show the five states of an order in the order of page 12, never the inner step (to check, to buy, date unconfirmed ...). An order with one uncovered material and one that hangs on an overdue delivery reads Data Issue, with the shortage named beside it. No state of an order and no quantity changes"
+    },
+    {
+      "at": "2026-12-25T07:21:49.204Z",
+      "do": "decide",
+      "id": "L005-D5",
+      "kind": "rule",
+      "what": "r027: a delivery line of which nothing is open any more is not late: it is not asked about, not counted and stands in no message, and stays in sight at its material. A quantity that nobody knows is not nothing: that line stays late. No need, share, balance or state of an order changes"
     }
   ],
   "was": [

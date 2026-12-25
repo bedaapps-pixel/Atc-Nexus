@@ -1,5 +1,5 @@
 # T084 · Settings: materials left out
-State: planned. After: T083, T060, T062, T064, T081. Feature: P042, P043. Rules: R042, R043, R044. Batch: 3.
+State: done. After: T083, T060, T062, T064, T081. Feature: P042, P043. Rules: R042, R043, R044. Batch: 3.
 Release: 2. Book: C41, A48, I08; p13 (Global exclusions), p21.
 
 ## What
@@ -44,3 +44,4 @@ Run: `settings.test.tsx` (28), `e2e/settings.spec.ts` (9: 1440, 1280 and 390, li
 Found on the way, there before and not touched: on Material Plan the link of a supplier under a delivery is lower than WCAG 2.2 asks of a target (2.5.8), and in MO Readiness the button “With …” has another name for a screen reader than it shows. This spec reads only its own part of these pages.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. Nothing found that stops it; small things are repaired in 1e3e800.

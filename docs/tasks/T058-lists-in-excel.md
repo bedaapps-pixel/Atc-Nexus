@@ -1,5 +1,5 @@
 # T058 · The new lists in Excel
-State: planned. After: T053, T055, T056, T060, T062, T063, T064, T072. Feature: P030. Rules: R014, R015, R020, R030. Batch: 2.
+State: done. After: T053, T055, T056, T060, T062, T063, T064, T072. Feature: P030. Rules: R014, R015, R020, R030. Batch: 2.
 Release: 4. Book: C5, C15, C46, A9, A22, A40, A53, I02, I05, I10; p20.
 
 ## What
@@ -32,7 +32,7 @@ New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes
 - Opened in Excel by a person: row 12 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -50,3 +50,4 @@ None.
 - Read back with openpyxl, also as a browser saves it (`frontend/e2e/xlsx.spec.ts`). In Excel itself: not opened yet, row 12 of piece 2.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

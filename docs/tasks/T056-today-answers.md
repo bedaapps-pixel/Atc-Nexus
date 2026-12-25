@@ -1,5 +1,5 @@
 # T056 · Overview, from the server
-State: planned. After: T052, T055. Feature: P034, P036. Rules: R009, R018, R019, R020, R027, R031, R035, R036. Batch: 2.
+State: done. After: T052, T055. Feature: P034, P036. Rules: R009, R018, R019, R020, R027, R031, R035, R036. Batch: 2.
 Release: 3. Book: C5, C39, A9, A46; p14, p17 (Overview).
 
 ## What
@@ -32,7 +32,7 @@ The page asks once and is there.
 - `test_t056_…` in `backend/tests/test_overview.py` (before 24 December, 19:56: `test_today.py`).
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -73,3 +73,4 @@ Run on 24 December 2026: 21 tests in `test_overview.py`, with the figures of pag
 15 questions to the database, 4 KB. Not run: with several people at once, and on the plant's files.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

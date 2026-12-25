@@ -1,5 +1,5 @@
 # T091 · How Nexus counts
-State: built, waits for T084 to link it. After: T084. Feature: P050. Rules: R049. Batch: 3.
+State: done. After: T084. Feature: P050. Rules: R049. Batch: 3.
 Release: 4. Book: C1 to C47 in words; p22 (Settings boundaries).
 
 ## What
@@ -37,5 +37,4 @@ In files of its own, before T084, so that both could be built at the same time: 
 - Read at 1440, 1280 and 390, light and dark, in the letters of Windows and in wider ones: nothing is cut, and it can be read with the keyboard.
 
 ## Review
-
-A separate agent that did not build it read and tried it on 25 December 2026. Three sentences did not say what the calculation does: the day to ask for near the end of a month, how the state of an order follows from its materials and those of its parts, and what an overdue delivery makes of a shortage. They are put right, each held against `engine/rules.py`, `readiness.py` and `allocate.py`.
+ok: a separate agent that did not build it read and tried it on 25 December 2026. Three sentences did not say what the calculation does: the day to ask for near the end of a month, how the state of an order follows from its materials and those of its parts, and what an overdue delivery makes of a shortage. They are put right, each held against `engine/rules.py`, `readiness.py` and `allocate.py`.

@@ -1,5 +1,5 @@
 # T066 · Search finds orders and suppliers, and the pages know each other
-State: planned. After: T060, T061, T062. Feature: P031. Rules: none of its own. Batch: 2.
+State: done. After: T060, T061, T062. Feature: P031. Rules: none of its own. Batch: 2.
 Release: 4. Book: p13 (SEC item), p17, p18 (search, one panel with a way back).
 
 ## What
@@ -25,7 +25,7 @@ A number from a mail or a call leads to its place in one step.
 - `test_t066_…` in the new file `backend/tests/test_finder.py`; `frontend/src/search.test.ts`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -43,3 +43,4 @@ On 24 December 2026, behind the switch `find`. The links between the pages follo
 Run: `test_finder.py` (11), `search.test.ts` (12), `links.test.tsx` (4), `find.spec.ts` (9). By hand in Chromium on the plant-sized plan, through the running server: Material Explorer searched and moved 2,600 down, one material, its 11 orders that wait, one of them, its supplier, and back three times: address, place and marked row the same. Time of `find` there: 0.07 to 0.11 s, once 0.27 s; the orders by a part of a component 0.45 s for 2,780 rows.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

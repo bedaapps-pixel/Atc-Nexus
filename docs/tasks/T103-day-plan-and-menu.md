@@ -1,5 +1,5 @@
 # T103 · The day of the files and the plan on every page, the menu, and what the app opens on
-State: built, not released. After: T059. Feature: P011, P034. Rules: none of its own. Batch: 2.
+State: done. After: T059. Feature: P011, P034. Rules: none of its own. Batch: 2.
 Release: 1; opening on Overview with 3. Book: p17, p18 (navigation).
 
 ## What
@@ -29,7 +29,7 @@ Every page of this piece shows figures of one plan. Which one it is has to be re
 - Row 18 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-written on 24 December 2026; to be read by someone who did not write it
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -44,3 +44,4 @@ None.
 - With T064: the app opens on the finished Overview after signing in, tried in a browser and in `overview.test.tsx`.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

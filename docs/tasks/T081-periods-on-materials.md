@@ -1,5 +1,5 @@
 # T081 · Materials by half month and week, and a range of one's own
-State: planned. After: T080, T059, T072. Feature: P040, P041. Rules: R040, R041. Batch: 3.
+State: done. After: T080, T059, T072. Feature: P040, P041. Rules: R040, R041. Batch: 3.
 Release: 1. Book: C20, C46, A44, I05, I09; p11, p17, p20.
 
 ## What
@@ -46,3 +46,4 @@ None.
 Ran, on a plan of the plant's size: by week over twelve months the answer takes 0.6 to 1.0 s, 1.5 to 1.9 s the first time after a start; in the browser the page is open in about 2 s, as by month; the Excel file takes about 4 s. The browser spec `periods.spec.ts` looks at 1440, 1280 and 390, light and dark, with twelve months of weeks, seven figures below zero and wide letters.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. The first found nothing that stops it; small things are repaired in 1e3e800. The second read the joined program (afee7eb).
