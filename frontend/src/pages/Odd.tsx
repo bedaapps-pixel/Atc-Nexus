@@ -1,10 +1,11 @@
 /** What looks odd in the new files, before they are published. It warns and stops nobody (the owner, 25 December 2026). */
-import { Badge, Button, DataTable, Failed, Loading, Notice, Section, useHadi, type Column, type Format } from "hadi-ui";
+import { Badge, Button, Failed, Loading, Notice, Section, useHadi, type Column, type Format } from "hadi-ui";
 import { useContext } from "react";
 import { odd, sayRight, type OddRow } from "../api/odd";
 import type { ApiError } from "../api/call";
 import { OpenAsk } from "../ask";
 import { useAct, useLoad, useTold } from "../hooks";
+import { SmallTable } from "../parts";
 import { DAYS, ORDERS, ROLE } from "../words";
 import { askWhy, ODD, PERHAPS, PERHAPS_NOT, whatIsOdd } from "../words/odd";
 
@@ -50,7 +51,7 @@ export function Odd({ upload, of, onStop }: { upload: number; of: string; onStop
     <Section title={ODD.title(total - rows.filter((x) => x.right).length, total)} note={rows.length ? ODD.note : undefined}>
       {fault && <Notice tone="danger">{fault}</Notice>}
       {data.learning && <Notice>{ODD.learning(format.count(data.learning.left, ORDERS), data.learning)}</Notice>}
-      {rows.length > 0 && <DataTable label={ODD.table} columns={columns} rows={rows} rowKey={(x) => x.key} zoom={false} note={total > rows.length ? ODD.first(rows.length, total) : undefined} />}
+      {rows.length > 0 && <SmallTable label={ODD.table} columns={columns} rows={rows} rowKey={(x) => x.key} note={total > rows.length ? ODD.first(rows.length, total) : undefined} />}
     </Section>
   );
 }

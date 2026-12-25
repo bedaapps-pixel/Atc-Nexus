@@ -111,6 +111,8 @@ describe("the panel", () => {
     serve();
     open("/orders?view=all&open=P/MO/26013");
     await screen.findByRole("button", { name: AI.open });
+    // The panel of the order takes the focus when it comes, also from a question that is being typed.
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("H2"), { timeout: 20_000 });
     await userEvent.keyboard("{Control>}i{/Control}");
     const side = within(await panel());
     expect(side.getByText(FIRST.order![0]!)).toBeTruthy();
@@ -123,7 +125,7 @@ describe("the panel", () => {
     await waitFor(() => expect(posted("/api/ai/ask")[1]).toMatchObject({ talk: aiAnswers.waiting.key }));
     await userEvent.keyboard("{Control>}i{/Control}");
     await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
-  });
+  }, 40_000);
   it("opens from the ring about what the pointer was on, until another page is open", async () => {
     serve();
     const router = open("/orders?view=late");

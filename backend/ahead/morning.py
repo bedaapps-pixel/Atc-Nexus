@@ -17,7 +17,7 @@ from engine.steps import Kind
 from planning.buying import NOT_NAMED
 from planning.models import Batch, Order
 from planning.steps import Answer, answers
-from planning.store import by_affected, late_since, lines
+from planning.store import by_affected, late_since, left_out_of, lines, short_before
 from planning.web import call, with_steps
 
 MONTHS = DEFAULT_MONTHS  # of the whole plant, whatever months the page below shows; the sentences lead there
@@ -40,8 +40,7 @@ def _said(pk: int, written: int, was: tuple[int, int] | None) -> dict[str, Any]:
     """`written` and `was` belong to the key: a plan can be judged again, and the one before it be another one."""
     batch = Batch.objects.get(pk=pk)
     earlier = Batch.objects.get(pk=was[0]) if was else None
-    # Read before those of the plan in use: those stay in memory for the pages.
-    short_before = _short(earlier, MONTHS + months_between(earlier.cutoff, batch.cutoff)) if earlier else set()
+    was_short = short_before(earlier, batch.cutoff, left_out_of(pk)) if earlier else set()
     until = month_end(months_from(batch.cutoff, MONTHS)[-1])
     ready, short = _ready(batch, until), _short(batch)
     return {
@@ -52,7 +51,7 @@ def _said(pk: int, written: int, was: tuple[int, int] | None) -> dict[str, Any]:
         and {
             "cutoff": earlier.cutoff,
             "ready": _ready(earlier, until),
-            "newlyShort": len(short - short_before),
+            "newlyShort": len(short - was_short),
         },
         "worst": _worst(batch),
         "start": start_of(answers(batch, MONTHS).values()),
@@ -65,13 +64,8 @@ def _ready(batch: Batch, until: date) -> int:
     return Order.objects.filter(batch=batch, status=Status.READY, start__lte=until).count()
 
 
-def months_between(before: date, now: date) -> int:
-    return max(0, (now.year - before.year) * 12 + now.month - before.month)
-
-
-def _short(batch: Batch, months: int = MONTHS) -> set[tuple[str, str]]:
-    """The plan before is read up to the last month of this one, or a new month alone would look like new shortages."""
-    return {(x.code, x.uom) for x in lines(batch.pk, months) if Condition.SHORT in x.advice.conditions}
+def _short(batch: Batch) -> set[tuple[str, str]]:
+    return {(x.code, x.uom) for x in lines(batch.pk, MONTHS) if Condition.SHORT in x.advice.conditions}
 
 
 def _worst(batch: Batch) -> dict[str, Any] | None:

@@ -15,6 +15,8 @@ export interface Summary {
     conditions: Conditions;
     newlyShort: number;
     noLongerShort: number;
+    /** The month that both plans are read up to for these two, where the files are of a later month. */
+    upTo?: string | null;
   } | null;
 }
 export interface Batch {

@@ -1,4 +1,4 @@
-import { Badge, Button, Checkbox, DataTable, DateInput, Empty, Failed, Field, FileUpload, Loading, Notice, NumberInput, Section, Status, Textarea, useHadi, useMedia, useToast, type Column } from "hadi-ui";
+import { Badge, Button, Checkbox, DateInput, Empty, Failed, Field, FileUpload, Loading, Notice, NumberInput, Section, Status, Textarea, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { ArrowLeft, Copy, MailPlus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -6,7 +6,7 @@ import { to } from "../addresses";
 import { effectOf, keepRows, reply, sendReply, type Effect, type FoundLine, type Reply, type Row } from "../api/reply";
 import { may } from "../api/session";
 import { copy, useAct, useAnswer, useLoad, useSettled, useTold, useWhileSeen } from "../hooks";
-import { Code, ToOrder, Waits, type PageProps } from "../parts";
+import { Code, SmallTable, ToOrder, Waits, type PageProps } from "../parts";
 import { usePress } from "../press";
 import { quantity } from "../quantity";
 import { ORDERS } from "../words";
@@ -252,7 +252,7 @@ function Helps({ of, revision, kept, rows, mayPublish, onStop }: { of: string; r
         <p className="hd-note">{REPLY.effectOver}</p>
       ) : (
         <Section title={REPLY.effect(data.gets.length)} note={also(data)}>
-          {data.gets.length > 0 && <DataTable label={REPLY.effect(data.gets.length)} columns={columns.map((c) => ({ ...c, filterable: false }))} rows={data.gets} rowKey={(o) => String(o.n)} noun={ORDERS} pageSize={25} zoom={false} />}
+          {data.gets.length > 0 && <SmallTable label={REPLY.effect(data.gets.length)} columns={columns.map((c) => ({ ...c, filterable: false }))} rows={data.gets} rowKey={(o) => String(o.n)} noun={ORDERS} pageSize={25} />}
         </Section>
       )}
     </section>

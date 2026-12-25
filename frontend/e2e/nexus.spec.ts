@@ -227,6 +227,23 @@ test("refuses files of an earlier day, the same ones too, and says what can be d
   await expect(page.getByRole("group", { name: "The day of the files" })).toBeHidden(); // nothing waits
 });
 
+test("shows the tour once: at the first page after the first sign-in that has a plan", async () => {
+  const tour = page.locator(".nx-tour-card");
+  await page.goto("/");
+  await expect(tour.getByRole("heading", { name: "Begin the day here" })).toBeVisible();
+  await tour.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/orders$/);
+  const kept = page.waitForResponse((r) => r.url().endsWith("/api/me/own") && r.ok());
+  await tour.getByRole("button", { name: "Skip the tour" }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await kept;
+  // The account holds it, and not this browser: another computer does not show it either.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator(".nx-hero")).toBeVisible();
+  await expect(tour).toHaveCount(0);
+});
+
 test("shows what runs short, why, and what to do", async () => {
   await page.getByRole("navigation").getByRole("link", { name: "Explorer" }).click();
   await expect(page.getByRole("table", { name: "Material Explorer: Runs short" })).toBeVisible();

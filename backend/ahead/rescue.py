@@ -20,11 +20,10 @@ from planning import models as db
 from planning.hands import sheet
 from planning.models import Batch
 from planning.order import order_detail
-from planning.store import number
+from planning.store import months_between, number
 from planning.web import Stop, call, with_steps
 
 from .models import delivery_of
-from .morning import months_between
 from .promised import standing
 
 FAULTS = (Kind.CHECK, Kind.START)  # they have to be put right in the files, and nobody knows what is held after that

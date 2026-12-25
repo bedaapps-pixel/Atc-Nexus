@@ -55,6 +55,12 @@ docker compose up -d --no-build --wait app worker >/dev/null 2>&1
 [ "$(sql "select has_key from ai_setting")" = t ] || fail "it did not say that it has a key"
 echo "ok: the key is in the container of the assistant and in no other"
 
+# The questions with known answers: with this key none is answered, but all else of it is played, up to its leaving.
+if ./scripts/server/try-answers.sh --times 1 >"$SAID" 2>&1; then cat "$SAID"; fail "with a key that is not taken, the questions came right"; fi
+grep -q "no answer: key" "$SAID" || { cat "$SAID"; fail "the questions were not asked"; }
+[ "$(sql "select count(*) from pg_database where datname = 'nexus_answers'")" = 0 ] || fail "the database of the questions is still there"
+echo "ok: the questions with known answers are asked in a database of their own, which is gone afterwards"
+
 ./scripts/server/ai-key.sh --remove >/dev/null
 cmp -s .env "$SAID.before" || fail "something else than the key went out of .env"
 ! of assistant 'test -n "$NEXUS_AI_KEY"' || fail "the assistant still has the key"

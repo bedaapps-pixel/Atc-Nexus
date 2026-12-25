@@ -17,7 +17,7 @@ from django.http import HttpRequest
 
 from engine.rules import OVER_STATUSES
 from planning.models import Batch, Idle, Material, Need, Order, Receipt, Site, Take
-from planning.store import number
+from planning.store import left_out_of, number
 from planning.views import only_theirs
 from planning.web import Stop, body, call, note, speaks_of
 
@@ -113,8 +113,7 @@ class _Files:
 
     def __init__(self, pk: int):
         materials = Material.objects.filter(batch=pk)
-        out = {(x["code"], x["uom"]) for t in (Material, Idle) for x in t.objects.filter(batch=pk, excluded=True)
-               .values("code", "uom")}  # fmt: skip
+        out = left_out_of(pk)
         self.pk, self.out = pk, out
         self.names: dict[Name, str] = {}
         self.stock: dict[str, tuple[str, Decimal]] = {}  # by code: a file of the stock counts each one in one unit

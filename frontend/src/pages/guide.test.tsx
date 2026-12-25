@@ -31,6 +31,8 @@ import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { VOICE } from "../words/voice";
 import { ROLE } from "../words";
+import { SIZE } from "../words/size";
+import { TOUR } from "../words/tour";
 
 let rights: Right[] | undefined;
 /** What the plan says of the files, in place of what the made-up server says. */
@@ -115,7 +117,8 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     },
     press: [VOICE.finish, VOICE.read],
   },
-  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
+  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu, SIZE.title] },
+  { it: "the tour", go: async () => { open("/overview"); await press(/^Account of/); await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu })); }, stands: [TOUR.skip] },
   {
     it: "the panel of an order that waits",
     go: () => open(to.order(ORDERS.find((r) => r.status === "short")!.ref)),
