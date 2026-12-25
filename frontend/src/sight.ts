@@ -40,7 +40,15 @@ export function pathOf(whole: Sight, now: Sight, cuts?: readonly By[]): Sight[] 
   const middle = monthsOf(now)[Math.floor((now.months - 1) / 2)]!;
   if (same(whole, now)) return path;
   for (let next = into(whole, middle, cuts); next && CUTS.indexOf(next.by) < CUTS.indexOf(now.by); next = into(next, middle, cuts)) path.push(next);
-  return [...path, now];
+  path.push(now);
+  // Each step holds all of the next one: around the middle alone, one of its two months could stand beside it.
+  const every = monthsOf(whole);
+  const start = (s: Sight) => every.indexOf(s.first);
+  for (let i = path.length - 2; i > 0; i--) {
+    const [s, next] = [path[i]!, path[i + 1]!];
+    path[i] = { ...s, first: every[Math.min(start(next), Math.max(start(s), start(next) + next.months - s.months))]! };
+  }
+  return path;
 }
 /** As long a time before it or after it, as far as the whole has it. Null: there is none. */
 export function beside(whole: Sight, now: Sight, way: -1 | 1): Sight | null {

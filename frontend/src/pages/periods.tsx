@@ -61,7 +61,8 @@ export const keyIn = (t: { first: string; last?: string | null }) => (t.last ===
 export function named(t: { first: string; last?: string | null }, by: By, format: Format, year = false): string {
   if (t.last === null) return NO_DATE;
   if (by === "month" || !t.last) return year ? format.month(t.first) : format.monthShort(t.first);
-  const days = `${Number(t.first.slice(8))}–${Number(t.last.slice(8))} ${format.monthShort(t.first)}`;
+  const [from, to] = [Number(t.first.slice(8)), Number(t.last.slice(8))];
+  const days = `${from}${to > from ? `–${to}` : ""} ${format.monthShort(t.first)}`;
   return year ? `${days} ${t.first.slice(0, 4)}` : days;
 }
 /** Where a month begins, a line stands before its first period. */

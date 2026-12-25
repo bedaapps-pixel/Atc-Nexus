@@ -2,7 +2,7 @@
  * What the two views of Overview count (T129). Nothing is judged here: each order is as the server says it is, and is
  * only counted by where it stands. An order is its place in the columns of `Board`, and a list of orders their places.
  */
-import type { Board, Who } from "./api/board";
+import type { Board, Weeks, Who } from "./api/board";
 import type { OrderRow, State } from "./api/orders";
 import { NONE } from "./words";
 import { HELD } from "./words/orders";
@@ -180,4 +180,39 @@ export function lanesOf(b: Board, rows: number[]): Lanes {
     return weeks.some((w) => w.rows.length) ? [{ group, lack: weeks.reduce((sum, w) => sum + w.lack, 0), weeks }] : [];
   });
   return { due: summed(due), able: summed(able), starts, never, groups };
+}
+
+/** What the drawing of the weeks shows: all months by week, or one of them by day. */
+export interface Shown {
+  board: Board;
+  lanes: Lanes;
+  come: Weeks | null;
+  /** The orders that were due before the first of them, and that nothing says will have their material by the last one. Then those without material lines. */
+  before: number;
+  left: number;
+}
+export function shownOf(b: Board, rows: number[], come: Weeks | null): Shown {
+  const all = lanesOf(b, rows);
+  const orders = { ...b.orders, ...come?.orders };
+  const board = { ...b, orders, weeks: come?.orders ? come.weeks : b.weeks };
+  const inside = rows.filter((i) => orders.week[i]! < board.weeks.length);
+  const lanes = come?.orders ? lanesOf(board, inside) : all;
+  const said = {
+    before: board.weeks[0]!.first ? 0 : count(inside, (i) => orders.week[i] === 0 && orders.ready[i]! < 0 && partOf(b, i) !== "none"),
+    left: count(inside, (i) => orders.week[i]! >= 0 && partOf(b, i) === "none"),
+  };
+  if (!come?.orders) return { board, lanes, come, ...said };
+  // The two lines go on from what was before the month; that itself has no place among its days. And a product group
+  // without an order in it keeps its row, so that no step moves the drawing.
+  const days = lanes.starts.slice(1);
+  const groups = all.groups.map(({ group }) => {
+    const weeks = lanes.groups.find((g) => g.group === group)?.weeks.slice(1) ?? days.map(() => ({ rows: [], lack: 0 }));
+    return { group, weeks, lack: weeks.reduce((sum, w) => sum + w.lack, 0) };
+  });
+  return {
+    ...said,
+    board: { ...board, weeks: board.weeks.slice(1) },
+    lanes: { due: lanes.due.slice(1), able: lanes.able.slice(1), starts: days, never: lanes.never, groups },
+    come: { ...come, weeks: come.weeks.slice(1), deliveries: come.deliveries.slice(1), below: come.below.slice(1), fresh: come.fresh.slice(1) },
+  };
 }

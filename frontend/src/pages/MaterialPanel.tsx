@@ -1,5 +1,5 @@
 import { Badge, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
@@ -79,6 +79,16 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
   const { count: months, reach, cut } = view;
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
   const error = busy ? null : fault;
+  // What a press opens stands above everything else: whoever pressed further down is taken to it.
+  const opened = useRef<HTMLDivElement>(null);
+  const key = at ? `${at.what} ${at.month} ${at.by}` : "";
+  const was = useRef(key);
+  useEffect(() => {
+    if (was.current === key) return;
+    was.current = key;
+    const body = opened.current?.parentElement;
+    if (body) body.scrollTop = 0;
+  }, [key]);
   if (!data || error || (busy && fault))
     return (
       <SidePanel title="Material" onClose={onClose} panelKey={String(n)}>
@@ -96,9 +106,9 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
         </>
       }
       onClose={onClose}
-      panelKey={`${data.code} ${at?.what} ${at?.month} ${at?.by}`}
+      panelKey={`${data.code} ${key}`}
     >
-      {at && (at.by && at.by !== as.by ? <BehindNear m={data} at={at} by={at.by} since={view.every[0]!} revision={revision} period={reach} onStop={onStop} /> : <Behind m={data} at={at} as={as} period={reach} />)}
+      {at && <div ref={opened} className="nx-opened">{at.by && at.by !== as.by ? <BehindNear m={data} at={at} by={at.by} since={view.every[0]!} revision={revision} period={reach} onStop={onStop} /> : <Behind m={data} at={at} as={as} period={reach} />}</div>}
       <Story m={data} />
       <BalanceChart m={data} revision={revision} at={at?.by && at.by !== as.by ? { day: at.month === "late" ? data.months[0]!.first : at.month, by: at.by } : null} onStop={onStop} onOpen={onPart} />
       <WhatToDo m={data} period={reach} />
@@ -149,7 +159,7 @@ function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Spe
   if (at.what === "incoming") {
     const those = m.receipts.filter((r) => r.counted && (r.overdue ? !!t.credit : r.usable !== null && as.holds(r.usable, t)));
     return (
-      <Section title={`Incoming in ${as.name(t)}, in ${u}`} level={3}>
+      <Section title={`Incoming ${as.by === "day" ? "on" : "in"} ${as.name(t)}, in ${u}`} level={3}>
         <Sum
           lines={[
             ...(t.credit ? [{ label: "Late deliveries, no confirmed date", value: quantity(t.credit) }] : []),
@@ -173,7 +183,7 @@ function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Spe
   }
   const those = m.needs.filter((n) => as.holds(n.start, t));
   return (
-    <Section title={`Demand in ${as.name(t)}, in ${u}`} level={3}>
+    <Section title={`Demand ${as.by === "day" ? "on" : "in"} ${as.name(t)}, in ${u}`} level={3}>
       {t.demand === null ? (
         <p>Not known.</p>
       ) : (
