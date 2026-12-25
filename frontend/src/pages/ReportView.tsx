@@ -7,9 +7,9 @@ import { isOpen, to } from "../addresses";
 import { longExcel, report, reportExcel, reports, type Cell, type Report, type ReportColumn, type ReportFilter, type ReportRow, type Share } from "../api/reports";
 import { ofReports } from "../api/views";
 import { Chooser } from "../Chooser";
-import { useAnswer, useList, useLoad, useView } from "../hooks";
+import { useAnswer, useList, useLoad, useView, type Begins } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
-import { useKept, type Begins } from "../KeptViews";
+import { useKept } from "../KeptViews";
 import { Bar, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
@@ -152,6 +152,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const nth = from ? all.findIndex((m) => m.startsWith(from)) : 0;
   const start = (skip: number) => show(skip ? rangeOf(all[skip]!, Math.min(count, REACH - skip)) : count === plan.defaultMonths ? null : String(count));
   const clear = () => set({ q: null, ...Object.fromEntries(filters_.map((f) => [f.id, null])) });
+  const off = { on: chosen.length + (text ? 1 : 0), onClear: clear };
   const filters = (
     <>
       <SearchInput label={REPORTS.search} placeholder={REPORTS.placeholder} value={view.typed} onChange={view.type} />
@@ -197,7 +198,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             filters={data ? filters : undefined}
             shows={[group && `grouped ${group.label.toLowerCase()}`, shows].filter(Boolean).join(" · ")}
             months={months}
-            on={chosen.length + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+            clear={off}
+            on={off.on + (months === plan.defaultMonths ? 0 : 1)}
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
@@ -223,7 +225,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             instead={instead}
             mayPublish={user.mayPublish}
             label={data?.name ?? "Report"}
-            toolbar={<><Bar>{data && filters}</Bar>{data && <TasksOfReport id={id} name={data.name} />}{data && kept.keep}</>}
+            toolbar={<><Bar clear={data ? off : undefined}>{data && filters}</Bar>{data && <TasksOfReport id={id} name={data.name} />}{data && kept.keep}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => String(r.key)}

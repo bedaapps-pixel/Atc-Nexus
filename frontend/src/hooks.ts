@@ -323,10 +323,11 @@ interface Spot {
   get: () => Moved & { left: number };
   put: (at: Moved, left: number) => void;
 }
-const spotAtTop = (): Spot => {
-  let now = { top: 0, line: -1, over: 0, left: 0 };
+const spotAt = (at: ReturnType<Spot["get"]>): Spot => {
+  let now = at;
   return { get: () => now, put: (at, left) => void (now = { ...at, left }) };
 };
+const spotAtTop = () => spotAt({ top: 0, line: -1, over: 0, left: 0 });
 /** Where a list stood when its page was left: how it was sorted and filtered, and how far it was moved. */
 interface Place extends Left {
   plan: number;
@@ -339,14 +340,118 @@ const left = new Map<string, Record<string, unknown>>();
 /** Whether a list was drawn at this step before: then Back, or a reload, finds it as it was left. */
 export const wasHere = (key: string) => places.has(key) || !!recall(key)?.base;
 export const forgetPlaces = () => {
-  places.clear();
-  steps.clear();
-  left.clear();
+  for (const all of [places, steps, left, stays]) all.clear();
 };
 function write<T>(to: Map<string, T>, key: string, what: T) {
   to.delete(key); // the newest stands last
   to.set(key, what);
-  if (to.size > 50) to.delete(to.keys().next().value!);
+  if (to.size <= 50) return;
+  const held = new Set([...stays.values()].map((s) => s.key));
+  to.delete([...to.keys()].find((k) => !held.has(k))!);
+}
+
+// ------------------------------------------------------------------ a page that somebody comes back to
+
+/** Whether a link to a page as a whole finds it as it was left: those of the menu, and of the list of all reports. */
+export const FindsAgain = createContext(false);
+/** What a link says beside its address. */
+export interface Begins {
+  /** It leads to the page itself, as the menu does: the page is found as it was left, or with the view that it opens with. At most the period is in the address, and it came from the page before. */
+  begins?: boolean;
+  /** What of the page has the focus, since what was pressed is gone. */
+  focus?: string;
+  /** The step whose place this one has taken. */
+  resumes?: string;
+}
+/** How each page was left, by its path: its address, and the step in the history that has the rest of it. */
+const stays = new Map<string, { key: string; search: string }>();
+/**
+ * Over a reload they stand in this tab, for whoever was signed in. They end with the tab and with the sign-in: a filter
+ * of last week would hide rows from somebody who has forgotten it. What is to last is kept as a view (KeptViews.tsx).
+ */
+const STAYS = "nexus.stays";
+interface Stays {
+  who: number | undefined;
+  stays: [string, { key: string; search: string }][];
+  places: [string, Omit<Place, "spot"> & { at: ReturnType<Spot["get"]> }][];
+  steps: [string, Step][];
+}
+function holdStays(): void {
+  const of = <T,>(from: Map<string, T>) => [...stays.values()].flatMap(({ key }) => (from.has(key) ? [[key, from.get(key)!] as [string, T]] : []));
+  const now: Stays = { who: person(), stays: [...stays], places: of(places).map(([key, { spot, ...rest }]) => [key, { ...rest, at: spot.get() }]), steps: of(steps) };
+  try {
+    sessionStorage.setItem(STAYS, JSON.stringify(now));
+  } catch {
+    // then the next one begins anew
+  }
+}
+function findStays(): void {
+  try {
+    const was = JSON.parse(sessionStorage.getItem(STAYS) ?? "null") as Stays | null;
+    if (!was || was.who !== person()) return;
+    for (const [path, stay] of was.stays) stays.set(path, stay);
+    for (const [key, step] of was.steps) steps.set(key, step);
+    for (const [key, { at, ...rest }] of was.places) places.set(key, { ...rest, spot: spotAt(at) });
+  } catch {
+    // written by another version, or by nobody
+  }
+}
+/** Nobody is signed in any more. */
+export function dropStays(): void {
+  try {
+    sessionStorage.removeItem(STAYS);
+  } catch {
+    // it keeps nothing, as in a private window
+  }
+}
+/** Once, around all pages. The first of them is drawn when the plan is there, which is later. */
+export function useStays(): void {
+  useLayoutEffect(() => {
+    findStays();
+    window.addEventListener("pagehide", holdStays);
+    return () => window.removeEventListener("pagehide", holdStays);
+  }, []);
+}
+/** The new step has all that the one of before had, and from then on each has its own. Asked twice, it does it once. */
+function takeOver(key: string, from: string): void {
+  const place = places.get(from);
+  if (place && !places.has(key)) write(places, key, { ...place, spot: spotAt(place.spot.get()) });
+  if (steps.has(from) && !steps.has(key)) write(steps, key, { ...steps.get(from) });
+  // What was pressed last there was the way out of the page.
+  if (left.has(from) && !left.has(key)) write(left, key, { ...left.get(from), pressed: undefined });
+}
+/** What of an address says how a page is set up. The question that is open in a page of Settings is no part of it. */
+const setUpOf = (path: string, search: string, without: string[] = path.startsWith("/settings") ? ["open", "of", "part"] : []) => {
+  const at = new URLSearchParams(search);
+  for (const name of [...without, "kept"]) at.delete(name);
+  return at.toString();
+};
+/**
+ * Around each page. From the menu it is found as it was left: its filters, search, order, open panel and place. A link
+ * with choices of its own opens it as it says, and the menu on the page itself begins it anew. False: it is not there yet.
+ */
+export function useStay(): boolean {
+  const { key, pathname, search, state } = useLocation();
+  const go = useNavigate();
+  const how = useNavigationType();
+  const { begins, resumes } = (state ?? {}) as Begins;
+  const [first] = useState(() => {
+    const of = setUpOf(pathname, search, ["open", "part"]);
+    // A link to one order is a look at it: what somebody had chosen for the list is not lost by it.
+    const looks = how !== "POP" && !begins && !resumes && new URLSearchParams(search).has("open");
+    return { key, was: begins ? stays.get(pathname) : undefined, looks: looks ? of : null };
+  });
+  const back = first.key === key ? first.was : undefined;
+  if (resumes) takeOver(key, resumes); // before the page is drawn, since its list asks for it then
+  const resume = useEffectEvent(() => void go({ pathname, search: back!.search }, { replace: true, state: { ...(state as object), begins: false, opens: false, resumes: back!.key } }));
+  const looks = useRef(first.looks);
+  useLayoutEffect(() => {
+    if (back) return resume();
+    if (looks.current === setUpOf(pathname, search, ["open", "part"])) return;
+    looks.current = null;
+    stays.set(pathname, { key, search: setUpOf(pathname, search) });
+  }, [back, key, pathname, search]);
+  return !back;
 }
 
 export interface ListState extends Table {
@@ -445,7 +550,8 @@ const folds = () => {
 };
 /** Once, around all pages: Back finds a panel, and a page that is no list, where they were left, with what was unfolded, and the focus where it was pressed. */
 export function useBack(): void {
-  const { key } = useLocation();
+  const { key, state } = useLocation();
+  const resumes = !!(state as Begins | null)?.resumes;
   const how = useNavigationType();
   const last = useRef(key);
   // A link is pressed sooner than the pause between two of them is over.
@@ -454,7 +560,7 @@ export function useBack(): void {
     return () => window.removeEventListener("click", engraveNow, { capture: true });
   }, []);
   useLayoutEffect(() => {
-    const before = how === "POP" ? left.get(key) : undefined; // a step that is new has a key of its own
+    const before = how === "POP" || resumes ? left.get(key) : undefined; // a step that is new has a key of its own
     // A choice on a page is the same step under another key.
     const now = { ...(before ?? (how === "REPLACE" ? left.get(last.current) : undefined)) };
     last.current = key;
@@ -522,7 +628,7 @@ export function useBack(): void {
       document.removeEventListener("toggle", folded, { capture: true });
       for (const h of hands) document.removeEventListener(h, byHand, { capture: true });
     };
-  }, [key, how]);
+  }, [key, how, resumes]);
 }
 /** Something that belongs to this step in the history of the browser, by its name: Back finds it as it was left. Under another name it begins anew. */
 export function useStep<T>(name: string, begin: () => T): [T, (next: T) => void] {

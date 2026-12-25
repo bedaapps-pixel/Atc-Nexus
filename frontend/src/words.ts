@@ -40,6 +40,8 @@ export const NOT_COPIED = (what: string) => `The browser did not copy ${what}. M
 export const NO_SEC = "No SEC item";
 /** Where the filters leave nothing. */
 export const NO_FILTERS = "Take the filters off";
+/** The same in the bar of a list, with how many are on. */
+export const CLEAR = (on: number) => `Clear ${on}`;
 /** On a sheet of paper. */
 export const TOO_WIDE = "the last columns do not fit on paper: choose fewer months, or take the Excel file";
 

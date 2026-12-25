@@ -4,7 +4,7 @@
  */
 import { to } from "../addresses";
 import type { Right } from "../api/session";
-import { CONDITION, GROUPS, LINE, ROLE, type Tone } from "../words";
+import { CLEAR, CONDITION, GROUPS, LINE, ROLE, type Tone } from "../words";
 import { ACTIONS, TO_DO } from "./actions";
 import { ACTIVITY } from "./activity";
 import { COPY, UNASSIGNED, VIEWS } from "./buying";
@@ -168,6 +168,7 @@ export const EVERYONE: Topic[] = [
     title: "Keep a page as you set it up",
     steps: [
       step`Set the page up: the filters, the months, the order of the rows, the columns.`,
+      step`Go to another page and come back: it is as you left it, until you sign out or close the tab. ${w(CLEAR(2))} says how many filters are on. Press it to take them off.`,
       step`Press ${w(KEPT.views)} in the bar of the list. Type a name and press ${w(KEPT.keep)}.`,
       step`Next time press the same button and choose the name. The view opens on the newest plan.`,
       step`Press ${w(KEPT.openWith)} beside a view, and the page always opens like that. Only you see your views.`,

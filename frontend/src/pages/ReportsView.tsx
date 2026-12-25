@@ -5,7 +5,7 @@ import { Navigate, useLocation, useSearchParams } from "react-router";
 import { to } from "../addresses";
 import { reports, type ReportOfPlan } from "../api/reports";
 import { ofReports, type OfReports } from "../api/views";
-import { useAnswer, useList, useLoad } from "../hooks";
+import { FindsAgain, useAnswer, useList, useLoad } from "../hooks";
 import { REPORT_PAGE } from "../kept";
 import { List, spanOf, Top, type PageProps } from "../parts";
 import { rangeOf } from "../range";
@@ -36,6 +36,7 @@ function All({ plan, active, user, onStop }: PageProps) {
       strip={<Top title={REPORTS.all} views={<p className="nx-says">{REPORTS.says}</p>} plan={plan} active={active} mayPublish={user.mayPublish} />}
       table={
         <div className="nx-cards">
+          <FindsAgain value>
           <List
             list={list}
             answer={answer}
@@ -51,6 +52,7 @@ function All({ plan, active, user, onStop }: PageProps) {
             zoom={false}
             note={answer.data && REPORTS.opensOn(spanOf(rangeOf(answer.data.months[0]!, answer.data.months.length), format))}
           />
+          </FindsAgain>
         </div>
       }
     />

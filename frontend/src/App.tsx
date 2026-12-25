@@ -1,7 +1,7 @@
 import { BookOpen, CircleUserRound, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
+import { Component, Suspense, use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
@@ -11,7 +11,7 @@ import { may, me, signIn, signOut, type User } from "./api/session";
 import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
-import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
+import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, useWhileSeen, Written, type Begins } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
@@ -33,7 +33,10 @@ import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE, SHORT } from "./words/menu";
 import { ME } from "./words/team";
 
-const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
+const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} state={use(FindsAgain) && !href.includes("?") ? AGAIN : undefined} {...p} />;
+const AGAIN: Begins = { begins: true };
+/** As it was left. Its place is looked up before it is drawn, which nobody sees. */
+const Stay = ({ children }: { children: ReactNode }) => useStay() && children;
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
@@ -93,6 +96,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
   const { busy, fault, act } = useAct();
   const ask = useEffectEvent(() => void act(me, setUser));
   useEffect(() => ask(), []);
+  useEffect(() => { if (user === null) dropStays(); }, [user]);
 
   if (user === undefined)
     return fault ? (
@@ -167,6 +171,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
   useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
+  useStays();
   useBack();
   useLayoutEffect(() => leaveFull, [pathname]);
   const toast = useToast();
@@ -278,6 +283,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     { value: "system", label: "As the computer", icon: <SunMoon /> },
   ];
   return (
+    <FindsAgain value>
     <AppShell
       brand={<span className="hd-row"><Mark size={36} /> <strong>Nexus</strong></span>}
       mark={<Mark size={36} />}
@@ -301,10 +307,11 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         /></Account>
       }
     >
+      <FindsAgain value={false}>
       <CommandPalette
         open={searching}
         onOpen={setSearching}
-        commands={pages.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href) }))}
+        commands={pages.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href, { state: AGAIN }) }))}
         find={find}
       />
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
@@ -318,6 +325,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
           </Suspense>
         )}
         <Arrives key={pathname}>
+          <Stay>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
               <Route path="/" element={<Navigate to={active && isOpen("/overview") ? "/overview" : "/materials"} replace />} />
@@ -353,6 +361,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
               <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
             </Routes>
           </Suspense>
+          </Stay>
         </Arrives>
         </TeamHere>
         </TakesFiles>
@@ -362,6 +371,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       ) : (
         <div className="nx-scroll"><Loading rows={12} /></div>
       )}
+      </FindsAgain>
     </AppShell>
+    </FindsAgain>
   );
 }

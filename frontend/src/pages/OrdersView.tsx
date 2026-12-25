@@ -123,6 +123,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const chosen = [text, start, held, group, odoo, material, alone, unconfirmed].filter(Boolean).length;
   const reset = () => view.set({ q: null, start: null, held: null, kind: null, group: null, odoo: null, material: null, alone: null, unconfirmed: null });
 
+  const clear = { on: chosen, onClear: reset };
+
   const ask = (of: OrderRow[], done: () => void = () => undefined) => setAsking({ orders: of.map((r) => ({ ref: r.ref, note: r.note })), done });
   const columns = columnsOf({ format, cutoff, phone, onAsk: may(user, "reasons") ? (r) => ask([r]) : undefined });
 
@@ -216,6 +218,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             shows={shows}
             months={months}
             on={chosen - (unconfirmed ? 1 : 0) + wide}
+            clear={clear}
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
@@ -236,7 +239,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             label={`MO Readiness: ${tab.label}`}
             // One column has no order to choose and nothing to hide.
             plain={phone}
-            toolbar={phone ? undefined : <><Bar>{filters}</Bar>{kept.button}</>}
+            toolbar={phone ? undefined : <><Bar clear={clear}>{filters}</Bar>{kept.button}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => r.ref}

@@ -44,6 +44,10 @@ export function shown<T>(rows: T[], columns: Column<T>[], state: TableState): { 
   };
 }
 
+/** In how many heads of a table something is ticked, and the table without any of it. */
+export const ticksIn = ({ filters }: TableState): number => Object.values(filters).filter((of) => of.length).length;
+export const unticked = (state: TableState): TableState => ({ ...state, filters: {}, page: 1 });
+
 /** The ticks in the heads of a table, in words: “Waiting: 2 or 3”. An Excel file says with them which rows it holds. */
 export const ticked = <T>(columns: Column<T>[], state: TableState, day: (iso: string) => string): string[] =>
   Object.entries(state.filters)

@@ -24,7 +24,7 @@ import { CRITICAL, HEADS, OVERDUE } from "../words/overview";
 import { TITLE as RULES } from "../words/rules";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
-import { ROLE } from "../words";
+import { CLEAR, ROLE } from "../words";
 
 let rights: Right[] | undefined;
 /** What the plan says of the files, in place of what the made-up server says. */
@@ -130,6 +130,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "the ring of an order", go: async () => { open(to.order(ORDERS[0]!.ref)); await screen.findByRole("complementary"); await press(like(RING.title)); }, press: [ON_ORDER.open.label] },
   { it: "its macros", go: async () => { open("/overview"); await macros(); }, press: [MACROS.morning.label, MACROS.add.label, CHOOSE.title] },
   { it: "a macro that is made", go: async () => { open("/overview"); await macros(); await inRing(MACROS.add.label); }, press: [MACROS.addPage] },
+  { it: "filters that are on", go: async () => { open("/orders?start=late&q=MO"); await screen.findByRole("searchbox"); }, press: [CLEAR(2)] },
   { it: "kept views", go: async () => { open("/orders"); await press(like(KEPT.button(""))); await userEvent.type(await screen.findByRole("textbox", { name: KEPT.name }), "Mine"); await press(KEPT.keep); }, stands: [KEPT.views], press: [KEPT.keep, KEPT.openWith] },
   { it: "a report", go: () => open("/reports/late"), press: [EXPORT] },
   { it: "Data", go: () => { data = (d) => ({ published: [...d.published, batch(d.published[0]!, {})] }); open("/data"); }, stands: [UPLOAD.files, UPLOAD.day, UPLOAD.others], press: [UPLOAD.check, UPLOAD.use] },

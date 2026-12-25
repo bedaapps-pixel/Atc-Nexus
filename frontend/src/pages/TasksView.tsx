@@ -8,7 +8,7 @@ import { tasks, type Glance, type TaskDetail, type TaskRow, type Tasks, type Tas
 import { useNotices } from "../Bell";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useStep, useView } from "../hooks";
-import { Bar, List, To, Top, Views, type PageProps } from "../parts";
+import { Bar, Clear, List, To, Top, Views, type PageProps } from "../parts";
 import { joined, partsOf } from "../several";
 import { NO_FILTERS } from "../words";
 import { NOTICES } from "../words/notices";
@@ -98,6 +98,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
     />
   );
   const on = [text, who].filter(Boolean).length;
+  const clear = { on: noticing ? 0 : on, onClear: () => view.set({ q: null, who: null }) };
   const open = view.open && /^\d{1,15}$/.test(view.open) ? Number(view.open) : null;
   const all = data?.total ?? 0;
   const rows = data?.rows ?? [];
@@ -107,9 +108,9 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
         title={TASKS.title}
         strip={
           active ? (
-            <Top title={TASKS.title} views={views} filters={noticing ? undefined : filters} on={noticing ? 0 : on} plan={plan} active={active} mayPublish={user.mayPublish} shows={noticing ? NOTICES.tab : tab.label} />
+            <Top title={TASKS.title} views={views} filters={noticing ? undefined : filters} on={clear.on} clear={clear} plan={plan} active={active} mayPublish={user.mayPublish} shows={noticing ? NOTICES.tab : tab.label} />
           ) : (
-            <PageBar label={`${TASKS.title}: views and filters`} views={views} filters={small && !noticing ? filters : undefined} on={noticing ? 0 : on} />
+            <PageBar label={`${TASKS.title}: views and filters`} views={<>{views}{small && <Clear {...clear} />}</>} filters={small && !noticing ? filters : undefined} on={clear.on} />
           )
         }
         table={noticing ? <NoticeList of={found} onMore={() => setPages(pages + 1)} /> :
@@ -120,7 +121,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
               failed={TASKS.failed}
               mayPublish={false}
               label={TASKS.title}
-              toolbar={<><Bar>{filters}</Bar>{add}</>}
+              toolbar={<><Bar clear={clear}>{filters}</Bar>{add}</>}
               columns={columnsOf(format, tab.id === "done", open !== null)}
               rows={rows}
               rowKey={(t) => String(t.id)}
@@ -139,7 +140,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
               }
               empty={
                 on ? (
-                  <Empty title={TASKS.noneFits} action={<Button onClick={() => view.set({ q: null, who: null })}>{NO_FILTERS}</Button>} />
+                  <Empty title={TASKS.noneFits} action={<Button onClick={clear.onClear}>{NO_FILTERS}</Button>} />
                 ) : (
                   <Empty title={TASKS.none[tab.id]}>{TASKS.noneMeans[tab.id]}</Empty>
                 )
