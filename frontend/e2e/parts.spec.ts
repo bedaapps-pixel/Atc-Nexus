@@ -84,10 +84,10 @@ for (const { name, of } of SCREENS) {
       if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
       const links = page.getByRole("navigation").getByRole("link");
       await expect(links.first()).toBeVisible();
-      const whole = ["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Tasks\n4", "Data", "Settings"]; // four are open and mine
+      const whole = ["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Tasks\n4", "Following", "Data", "Settings"]; // four are open and mine
       // At a desk it says it in one word, and the whole name is its title.
       expect(await links.evaluateAll((all) => all.map((e) => (e as HTMLElement).title || (e as HTMLElement).innerText))).toEqual(whole);
-      expect(await links.allInnerTexts()).toEqual(name === "390" ? whole : ["Overview", "Explorer", "Plan", "Readiness", "Shortages", "Procurement", "Reports", "Tasks\n4", "Data", "Settings"]);
+      expect(await links.allInnerTexts()).toEqual(name === "390" ? whole : ["Overview", "Explorer", "Plan", "Readiness", "Shortages", "Procurement", "Reports", "Tasks\n4", "Following", "Data", "Settings"]);
       // Every entry is as high as the next, so no word runs into the sign under it.
       expect(new Set(await links.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().height))).size).toBe(1);
       expect(await links.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);

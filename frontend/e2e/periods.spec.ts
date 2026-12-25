@@ -36,7 +36,7 @@ for (const letters of ["ours", "the system's"] as const)
       await page.setViewportSize({ width: width - BAR, height: 900 });
       await largest(page);
       await page.goto("/materials?view=all&by=week&months=12");
-      await expect(heads(page)).toHaveCount(5 + 49);
+      await expect(heads(page)).toHaveCount(6 + 49);
       if (letters !== "ours") await wider(page);
       await expect(page.locator(".nx-missed").first()).toBeVisible();
       await expect.poll(() => cut(page)).toEqual([]);
@@ -91,10 +91,10 @@ test("from a later month on, the first figure is what is carried in", async ({ p
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/materials?view=all&months=3");
   await choose(page.getByRole("combobox", { name: "First month" }), "From Jan 2027");
-  await expect(heads(page).nth(4)).toHaveText("Carried in");
+  await expect(heads(page).nth(5)).toHaveText("Carried in");
   await expect(page.getByText(/Carried in is the balance at the end of December 2026/)).toBeVisible();
   await expect.poll(() => cut(page)).toEqual([]);
   await page.reload();
-  await expect(heads(page).nth(4)).toHaveText("Carried in");
+  await expect(heads(page).nth(5)).toHaveText("Carried in");
   await readable(page);
 });

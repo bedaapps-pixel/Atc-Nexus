@@ -141,8 +141,8 @@
   margin-block-end: var(--hd-space-2);
 }
 
-/* ---- A lower screen: every entry in sight, eleven of them at 720 ---- */
-@media (max-height: 899px) {
+/* ---- A lower screen: every entry in sight, twelve of them at 720 ---- */
+@media (max-height: 939px) {
   .hd-root .hd-shell > .hd-side {
     padding-block: 4px;
   }
@@ -155,7 +155,7 @@
   }
   .hd-side[data-narrow] .hd-side-list a:has(> .nx-model) {
     gap: 0;
-    min-block-size: 45px;
+    min-block-size: 44px;
     font-size: 11px;
   }
   .hd-root .hd-side > .hd-side-list ul:last-child {

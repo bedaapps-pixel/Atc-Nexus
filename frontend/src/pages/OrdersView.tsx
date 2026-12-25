@@ -412,8 +412,7 @@ function OnPhone({ r, format, marks }: { r: OrderRow; format: Format; marks: Mar
   return (
     <span className="nx-order">
       <span className="nx-ends"><span><strong>{r.sec || r.ref}</strong> {r.sec && <span className="hd-muted">{r.ref}</span>}</span> <span>{r.start ? format.date(r.start) : FILTER.noStart}</span></span>{" "}
-      <Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{" "}
-      <MarksLine marks={marks} of={r.ref} />{" "}
+      <span className="nx-stands"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status> <MarksLine marks={marks} of={r.ref} /></span>{" "}
       {first && <span className="nx-one">{what}</span>}{" "}
       <span className="hd-note">{first ? `${who}${rest.length ? `, +${rest.length} more` : ""}` : r.why ? (r.why === "written_twice" && r.twiceWith ? TAKEN.with(r.twiceWith) : NO_DAY(r.why)) : wantsReason(r) ? reason : r.product}{r.leftOut > 0 && `, ${EXCLUDED.materials(r.leftOut)}`}{r.twiceWith && r.why !== "written_twice" && `, ${TAKEN.with(r.twiceWith)}`}</span>
     </span>

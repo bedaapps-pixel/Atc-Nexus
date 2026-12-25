@@ -229,7 +229,7 @@ test.describe("at a desk", () => {
     await page.keyboard.press("Escape");
     await open();
     await pressPiece(page, /^Go to/);
-    expect(await labels(page)).toHaveLength(9);
+    expect(await labels(page)).toHaveLength(10);
     await pressPiece(page, /^MO Readiness/);
     await expect(page).toHaveURL(/\/orders/);
     await row(page).getByRole("button").first().click();

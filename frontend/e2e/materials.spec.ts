@@ -33,8 +33,8 @@ for (const letters of ["ours", "the system's"] as const)
     if (letters !== "ours") await wider(page);
     await expect(page.locator("tbody .nx-old").first()).toBeVisible();
     await expect.poll(() => cut(page)).toEqual([]);
-    const third = (await heads(page).nth(4 + 3 * 3 - 1).boundingBox())!;
-    await expect(heads(page).nth(4 + 3 * 3 - 1)).toContainText("Balance");
+    const third = (await heads(page).nth(5 + 3 * 3 - 1).boundingBox())!;
+    await expect(heads(page).nth(5 + 3 * 3 - 1)).toContainText("Balance");
     expect(third.x + third.width).toBeLessThanOrEqual(1440 - BAR);
     // Moved to the far end: both stay where they were, and the last month is whole.
     const [code, name] = [(await heads(page).nth(0).boundingBox())!, (await heads(page).nth(1).boundingBox())!];
@@ -55,7 +55,7 @@ test("no figure is cut with 3, 6 and 12 months, at 1280 and 1440, with a panel a
         const go = `/materials?view=all&months=${months}${open}`;
         // Without loading it anew: that takes seconds each time.
         await page.evaluate((to) => { history.pushState(null, "", to); dispatchEvent(new PopStateEvent("popstate")); }, go);
-        await expect(heads(page)).toHaveCount(4 + 3 * months + (open ? await page.locator(".hd-panel th[scope=col]").count() : 0));
+        await expect(heads(page)).toHaveCount(5 + 3 * months + (open ? await page.locator(".hd-panel th[scope=col]").count() : 0));
         await expect.poll(() => cut(page), `${width}, ${months} months, ${open || "no panel"}`).toEqual([]);
       }
 });
@@ -77,9 +77,9 @@ for (const theme of ["light", "dark"] as const)
     await readable(page);
     await page.goBack();
     await expect(panel).toBeHidden();
-    // The arrow keys go from the code over the copy buttons to the figures.
+    // The arrow keys go from the code over the copy buttons and the star to the figures.
     await row.locator("button.hd-open").first().focus();
-    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
     await expect(demand).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");

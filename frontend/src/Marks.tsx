@@ -1,6 +1,6 @@
 /** What stands beside an order or a material on every page (R071 to R073): the sign that it stands otherwise than in the plan before, the star, and the notes of the team. */
 import { ArrowDown, ArrowUp, MessageSquareText, Star } from "lucide-react";
-import { Button, Comments, Failed, IconButton, Notice, Section, Tooltip, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Button, Comments, Failed, IconButton, Notice, Section, Tooltip, useConfirm, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { createContext, use, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { photoOf } from "./api/accounts";
 import { ApiError, forget } from "./api/call";
@@ -159,12 +159,13 @@ export const MarkFilter = ({ value, many, onChange }: { value: string; many: (ma
   <Chooser label={MARKS.title} several={MARKS.several} all={MARKS.all} value={value} onChange={onChange} options={Object.entries(MARKS.choice).map(([mark, label]) => ({ value: mark, label, count: many(mark) }))} />
 );
 
-/** At the foot of a list: what became of all there is since the plan before. A press on a part shows those alone. */
+/** At the foot of a list: what became of all there is since the plan before. A press on a part shows those alone. On a phone the rows need its lines, and the filter has the same counts. */
 export function MarksFoot({ marks, onMark }: { marks: Marks | null; onMark: (mark: Mark) => void }) {
   const { format } = useHadi();
+  const phone = useMedia("(max-width: 640px)");
   if (marks?.fault) return <span className="nx-since">{MARKS.failed(marks.fault)}</span>;
   const foot = marks?.said && footSaid(marks.said, format);
-  if (!foot) return null;
+  if (!foot || (phone && foot.parts.length)) return null;
   return (
     <span className="nx-since">
       {foot.says}

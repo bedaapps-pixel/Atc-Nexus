@@ -68,7 +68,8 @@ test("the count at the foot and the filter agree", async ({ page }) => {
   await page.getByRole("button", { name: /^Filters/ }).click();
   await choose(page.getByRole("combobox", { name: "Marks" }), "I follow");
   await expect(page).toHaveURL(/mark=followed/);
-  for (const b of await page.locator(".nx-list tbody").getByRole("button", { name: /^Follow/ }).all()) await expect(b).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".nx-list tbody .nx-star[aria-pressed=false]")).toHaveCount(0);
+  await expect(page.locator(".nx-list tbody .nx-star[aria-pressed=true]").first()).toBeVisible();
 });
 
 test("the arrow says beside the mouse how it stood", async ({ page }) => {

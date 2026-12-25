@@ -1,9 +1,9 @@
 import { Badge, DataTable, Explained, Failed, Fold, Loading, Notice, Section, SidePanel, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
-import { useLoad } from "../hooks";
+import { bring, useLoad } from "../hooks";
 import { Changed, Follow, Remarks, type Marks } from "../Marks";
 import { Code, CopyButton, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
@@ -101,7 +101,7 @@ export function MaterialPanel({ n, view, marks, revision, at, mayExclude, onStop
       onClose={onClose}
       panelKey={`${data.code} ${at?.what} ${at?.month}`}
     >
-      {at && <Behind m={data} at={at} as={as} period={reach} />}
+      {at && <Shown key={`${at.what} ${at.month}`}><Behind m={data} at={at} as={as} period={reach} /></Shown>}
       <Changed marks={marks} of={about.key} />
       <Story m={data} />
       <BalanceChart m={data} onOpen={(period) => onPart(`balance:${period}`)} />
@@ -118,6 +118,12 @@ export function MaterialPanel({ n, view, marks, revision, at, mayExclude, onStop
 }
 
 /** What makes the figure that was pressed: its sum, and the orders or deliveries in it (p17). */
+/** A press further down, such as in the chart, puts it above what is in sight: the browser keeps that where it was. */
+function Shown({ children }: { children: ReactNode }) {
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => bring(top.current), []);
+  return <div ref={top}>{children}</div>;
+}
 function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Speak; period: Reach }) {
   const { format } = useHadi();
   const i = m.months.findIndex((t) => keyIn(t) === at.month);
