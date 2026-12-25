@@ -5,7 +5,7 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Chooser, type Choice, type ChooserProps } from "./Chooser";
 import { look } from "./look";
-import { either, joined, partsOf, ROOM } from "./several";
+import { either, fitting, joined, partsOf, ROOM, tidy } from "./several";
 import { CHOOSER } from "./words/chooser";
 
 const FEW: Choice[] = [{ value: "a", label: "Copper", count: 1204 }, { value: "b", label: "Steel", count: 0 }, { value: "c", label: "Steel plate" }, { value: "d", label: "Oil", disabled: true }];
@@ -149,9 +149,33 @@ it("takes no more than the address of a page can hold, and lets go of what is on
   expect(screen.getAllByRole("option").map((o) => o.ariaDisabled)).toEqual([null, null, null, null, "true", "true"]);
   await userEvent.click(screen.getByRole("option", { name: "Long" }));
   expect(chosen).not.toHaveBeenCalled();
+  expect(screen.getByRole("status").textContent).toBe(CHOOSER.full);
   await userEvent.click(screen.getByRole("option", { name: /^Copper/ }));
   expect(chosen.mock.calls).toEqual([[""]]);
   window.history.replaceState(null, "", "/");
+});
+it("after Back to what stood there before, a tick counts from that, and the ticks that Back took away stay away", async () => {
+  const pick = vi.fn();
+  const now = (value: string) => <HadiProvider look={look}><Chooser several="materials" all="All materials" label="Material" options={FEW} value={value} onChange={pick} /></HadiProvider>;
+  const { rerender } = render(now("a"));
+  await userEvent.click(box());
+  await userEvent.click(document.querySelector("[role=option][data-value=b]")!);
+  rerender(now(joined(["a", "b"])));
+  rerender(now("a"));
+  await userEvent.click(document.querySelector("[role=option][data-value=c]")!);
+  expect(pick.mock.calls).toEqual([[joined(["a", "b"])], [joined(["a", "c"])]]);
+});
+it("reads an address that says something twice, or nothing, as the list would have written it", () => {
+  expect(["", "a", joined([""]) + "\u001f", joined(["a", "a"]), joined(["a", "", "b"])].map(tidy)).toEqual(["", "a", "", "a", joined(["a", "b"])]);
+});
+it("takes of a search what the address has room for beside the filters", () => {
+  const at = new URLSearchParams({ q: "x".repeat(500), category: "c".repeat(ROOM) });
+  expect(fitting("copper", at)).toBe("copper");
+  const some = fitting("م".repeat(200), at);
+  expect(some.length).toBeGreaterThan(20);
+  at.set("q", some);
+  expect(at.toString().length).toBeLessThanOrEqual(3904);
+  expect(fitting("م".repeat(200), new URLSearchParams())).toHaveLength(200);
 });
 it("says several names as a person does", () => {
   expect([[], ["LV"], ["LV", "MV"], ["LV", "MV", "HV"]].map(either)).toEqual(["", "LV", "LV or MV", "LV, MV or HV"]);

@@ -36,7 +36,7 @@ from .orders import order_rows
 from .periods import firsts_of, range_of
 from .steps import answers
 from .store import Line, lines
-from .web import LIST_MOST, Stop, active, body, call, whole, with_steps
+from .web import CHOSEN_MOST, LIST_MOST, Stop, active, body, call, whole, with_steps
 
 type Cell = tuple[Column, Callable[..., Any]]
 
@@ -193,9 +193,11 @@ def orders_excel(request: HttpRequest) -> HttpResponse:
     if view == "readiness":
         report, target = "Readiness Chart", view
         groups = group if type(group) is list and group else [group]
-        if group is not None and any(type(g) is not str or len(g) > SHOWN_MOST for g in groups):
+        read = len(groups) <= CHOSEN_MOST and all(type(g) is str and len(g) <= SHOWN_MOST for g in groups)
+        if group is not None and not read:
             raise Stop(400, "bad_request", "The product group could not be read.")
-        rows = [x for x in rows if group is None or x["group"] in groups]
+        wanted = frozenset(groups)
+        rows = [x for x in rows if group is None or x["group"] in wanted]
         named = ", ".join(f"Product group {g}" if g else NO_GROUP for g in groups)
         shown = ALL_GROUPS if group is None else words_of({"shown": named})
     elif type(view) is str and (view == "all" or view in STATE):

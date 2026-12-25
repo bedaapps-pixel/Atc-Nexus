@@ -265,7 +265,7 @@ describe("what the page says", () => {
   });
   it("writes the orders of the chart to Excel, of its group alone, and has no button before that is there", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:", revokeObjectURL: () => undefined }));
-    for (const [at, body] of [["/overview", { months: 6 }], ["/overview?group=Power+transformers&months=3", { months: 3, group: ["Power transformers"] }], ["/overview?group=-", { months: 6, group: [""] }]] as const) {
+    for (const [at, body] of [["/overview", { months: 6 }], ["/overview?group=Power+transformers&months=3", { months: 3, group: "Power transformers" }], ["/overview?group=-", { months: 6, group: "" }]] as const) {
       open(at);
       await cards();
       await userEvent.click(screen.getByRole("button", { name: "Export" }));

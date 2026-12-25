@@ -5,6 +5,7 @@ import { ApiError } from "./api/call";
 import { person } from "./api/session";
 import type { KeptState } from "./api/views";
 import { tableOf } from "./kept";
+import { fitting, tidy } from "./several";
 
 /** Which writing of the plan the pages show (`Data.written`). When it is another one, all that they have read is read again. */
 export const Written = createContext(0);
@@ -261,11 +262,12 @@ export function useView() {
   }, [text, sent]);
   return {
     /** Empty when nothing is chosen. */
-    get: (name: string) => at.get(name) ?? "",
+    get: (name: string) => tidy(at.get(name) ?? ""),
     set,
     /** The search of the page, `q` in its address: what stands in its box, and what a letter does. */
     typed: text,
-    type: (letters: string) => {
+    type: (typed: string) => {
+      const letters = fitting(typed, now.current.at);
       now.current.typed = letters === (now.current.at.get("q") ?? "") ? null : letters;
       setBox((b) => ({ ...b, text: letters }));
     },
