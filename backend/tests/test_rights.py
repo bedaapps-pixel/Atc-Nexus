@@ -99,6 +99,7 @@ ADDRESSES = {
     ("POST", "/api/accounts/9999/password"): (PUBLISHES, "accounts"),
     ("POST", "/api/accounts/9999/close"): (PUBLISHES, "accounts"),
     ("POST", "/api/accounts/9999/open"): (PUBLISHES, "accounts"),
+    ("POST", "/api/me/own"): (SIGNED_IN, "read"),
     ("GET", "/api/me/profile"): (SIGNED_IN, "read"),
     ("POST", "/api/me/profile"): (SIGNED_IN, "read"),
     ("POST", "/api/me/photo"): (SIGNED_IN, "read"),

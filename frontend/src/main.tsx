@@ -4,6 +4,7 @@ import "./app.css";
 import "./mark.css";
 import "./menu.css";
 import "./strip.css";
+import "./size.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";

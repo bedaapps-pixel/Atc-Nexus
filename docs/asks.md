@@ -69,3 +69,9 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A065 | From going through A055 for doubled code, harmless: `.env` is written by `release.sh` and by `ai-key.sh`, each with lines of its own; `post` stands in three files of `frontend/src/api` | 2026-12-25 | later |
 | A066 | From the three readings of A055, harmless: two counts of orders of different periods stand on one page without a word on it; labels of an Excel chart have one decimal and an axis of small counts has steps of 0.2; the words of an alert say its condition twice; a report whose hour comes while a new plan is worked out waits for its next hour; a figure that the assistant writes in words is not caught | 2026-12-25 | later |
 | A067 | The side menu stays narrow at a desk and does not open any more; on a phone it opens as before | 2026-12-25 | the next small release: `App.tsx`, `menu.css` |
+| A070 | A tour of five steps at the first sign-in, that can be skipped and opened again; pictures agreed by the owner on 25 December | 2026-12-25 | P070 |
+| A071 | What a person sets for themselves (widths, columns, size of a table, narrow menu) follows them to every computer | 2026-12-25 | P071 |
+| A072 | Tick several rows at once: their total for each unit, their Excel file, one task for all | 2026-12-25 | open: the next release after the tour |
+| A073 | Size of the text and room between the rows, each person for themselves | 2026-12-25 | P072; pictures agreed by the owner on 25 December |
+| A074 | Reader of the tour and the settings: when a sign-in runs out with something unsent, and the same person changes the same list at another computer before signing in again in the first window, the older widths win | 2026-12-25 | later: harmless, P071 |
+| A075 | Reader of the text sizes: the names under the signs of the narrow menu, the action ring and the letters in the charts do not grow with the text | 2026-12-25 | later: harmless, P072 |

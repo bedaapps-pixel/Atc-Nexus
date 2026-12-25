@@ -472,4 +472,4 @@ const CELLS: Cell[] = [
   },
   { id: "orders", header: COLUMNS.orders.label, means: COLUMNS.orders.means, kind: "number", width: 68, cell: (r) => r.orders },
 ];
-const WIDTHS = CELLS.map((c) => `${c.width}px`).join(" ");
+const WIDTHS = CELLS.map((c) => `calc(${c.width}px * var(--nx-wider, 1))`).join(" ");
