@@ -47,6 +47,7 @@ for (const { name, of } of [...SCREENS, { name: "1920", of: { viewport: { width:
         await within(page, open);
         await inside(page);
         await readable(page);
+        await expect(open.getByRole("button", { name: /^Open with it/ })).toHaveText("Open with it");
         await open.getByRole("button", { name: /^Delete “For the call/ }).click();
         await expect(open.getByRole("button", { name: "Keep it" })).toBeFocused();
         await within(page, open);
@@ -92,9 +93,15 @@ test("a kept report", async ({ page }) => {
   const pick = page.getByRole("combobox", { name: "Kept views" });
   await pick.selectOption("Without a view");
   await expect(page).toHaveURL(/report=late$/);
-  await expect(page.getByRole("columnheader", { name: /Description/ })).toBeVisible();
+  const described = page.getByRole("columnheader", { name: /Description/ });
+  await expect(described).toHaveCount(0); // it was hidden before the view was kept, so that is the person's own set-up
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("checkbox", { name: "Description" }).check();
+  await page.keyboard.press("Escape");
+  await expect(described).toBeVisible();
   // From here two presses: the view, then Export.
   await pick.selectOption("For the Sunday call");
+  await expect(described).toHaveCount(0); // and with its columns its rows
   const sent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
   const file = await sent;
@@ -103,6 +110,8 @@ test("a kept report", async ({ page }) => {
   expect(said).toMatchObject({ group: null, shown: "Local or import: Local" });
   expect(said.columns).not.toContain("name");
   expect(said.rows).toHaveLength(await page.getByRole("table").locator("tbody tr").count());
+  await pick.selectOption("Without a view");
+  await expect(described).toBeVisible();
 });
 
 test("the page opens with the view that was chosen for it, and never over a link or Back", async ({ page }) => {
@@ -110,7 +119,7 @@ test("the page opens with the view that was chosen for it, and never over a link
   await drawn(page, "Shortage Analysis");
   await keep(page, "Late");
   const open = await box(page);
-  await open.getByRole("button", { name: "Open the page with “Late”" }).click();
+  await open.getByRole("button", { name: /^Open with it: “Late”/ }).click();
   await expect(open.getByText("The page opens with it, in use")).toBeVisible();
   await page.keyboard.press("Escape");
   const menu = page.getByRole("navigation");
@@ -125,6 +134,61 @@ test("the page opens with the view that was chosen for it, and never over a link
   await page.goBack();
   await drawn(page, "Shortage Analysis");
   await expect(page).toHaveURL(/\/shortages$/);
+});
+
+test("a list of many views: the one in use stands in sight, and the shade says that there is more", async ({ page }) => {
+  await page.goto("/orders");
+  await drawn(page, "MO Readiness: All");
+  const open = await box(page);
+  for (let i = 1; i <= 30; i++) {
+    await open.getByLabel("Name of a new view").fill(`Week ${i}`);
+    await page.keyboard.press("Enter");
+    await expect(open.getByRole("listitem")).toHaveCount(i);
+  }
+  const names = () => open.locator("li strong").allInnerTexts();
+  expect(await names()).toEqual(Array.from({ length: 30 }, (_, i) => `Week ${i + 1}`));
+  await expect(open.getByText("30 views, by name")).toBeVisible();
+  await open.getByRole("button", { name: /^Week 20/ }).click();
+  await expect(views(page)).toHaveText("Week 20");
+  await views(page).click();
+  const list = open.locator("ul");
+  const seen = (name: string) => list.evaluate((ul, name) => {
+    const [all, one] = [ul, [...ul.querySelectorAll("strong")].find((s) => s.textContent === name)!].map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect];
+    return one.top >= all.top && one.bottom <= all.bottom;
+  }, name);
+  expect([await seen("Week 20"), await seen("Week 1"), await seen("Week 30")]).toEqual([true, false, false]);
+  // What is moved by hand stays there when one is deleted, and the focus is with the next one.
+  await open.getByRole("button", { name: "Delete “Week 29”" }).click();
+  await open.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(open.getByRole("button", { name: /^Week 30/ })).toBeFocused();
+  expect(await seen("Week 30")).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(open).toHaveCount(0);
+});
+
+test("a reload and Back find the view with its name, its sort and what was changed", async ({ page }) => {
+  await page.goto("/orders?months=3");
+  await drawn(page, "MO Readiness: All");
+  const quantity = page.getByRole("columnheader", { name: /Quantity/ });
+  await quantity.getByRole("button", { name: "Quantity", exact: true }).click();
+  await keep(page, "Call");
+  await page.getByRole("combobox", { name: "Period" }).selectOption("9");
+  // The made-up server forgets with a reload what was kept: its name after one is tried in kept.test.tsx.
+  const again = async () => {
+    await drawn(page, "MO Readiness: All");
+    await expect(page).toHaveURL(/months=9$/);
+    await expect(quantity).toHaveAttribute("aria-sort", "ascending");
+  };
+  // The page is drawn a moment after its address changes.
+  const there = () => page.evaluate(() => (history.state as { viewed?: { base?: { state: { at: object } } } }).viewed?.base?.state.at);
+  await expect.poll(there).toEqual({ months: "3" });
+  await page.reload();
+  await again();
+  expect(await there()).toEqual({ months: "3" });
+  await page.getByRole("navigation").getByRole("link", { name: "Shortage Analysis" }).click();
+  await drawn(page, "Shortage Analysis");
+  await page.goBack();
+  await again();
 });
 
 test("by keyboard: a view is kept, chosen and left", async ({ page }) => {

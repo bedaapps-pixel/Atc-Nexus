@@ -1,7 +1,7 @@
 /** The kept views of a page (T088, R047): one button for all of them, on every page the same. What a view holds stands in kept.ts. */
 import { Bookmark, House, Trash2 } from "lucide-react";
 import { Button, Field, fold, IconButton, Loading, Notice, Popover, Select, TextInput, useHadi, useToast } from "hadi-ui";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
@@ -229,9 +229,12 @@ export function useKept({ page, names = PAGES[page]!, view, table, columns = NO_
   const lacks = absent.filter((a) => a !== false && a !== "") as string[];
 
   const choose = (v: KeptView | null) => {
-    setBase(v && baseOf(page, v));
-    table?.onView(v && tableOf(v.state), v?.state.at);
-    view.set(addressOf(names, v ? fitted(v.state, null, first) : undefined));
+    // The address is drawn as a transition; its table with it, or for a moment there were columns of one and rows of another.
+    startTransition(() => {
+      setBase(v && baseOf(page, v));
+      table?.onView(v && tableOf(v.state), v?.state.at);
+      view.set(addressOf(names, v ? fitted(v.state, null, first) : undefined));
+    });
     setFault("");
     setTold(false);
   };
@@ -256,10 +259,10 @@ export function useKept({ page, names = PAGES[page]!, view, table, columns = NO_
     <Notice
       tone="warning"
       action={
-        <>
+        <span className="nx-ways">
           <Button onClick={() => choose(on)}>{KEPT.asItIs}</Button>
           {changed && <Button busy={busy} onClick={() => void save(on.name, on.version)}>{KEPT.inItsPlace}</Button>}
-        </>
+        </span>
       }
     >
       {KEPT.moved(on.name)} {changed && KEPT.orNew}

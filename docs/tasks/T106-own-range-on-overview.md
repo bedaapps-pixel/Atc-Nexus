@@ -40,7 +40,7 @@ None.
 - “Own range” is the fourth choice. It begins with the months that were shown; two lists, From and To, change it. The last month is never before the first one, and moves with it only when it has to.
 - For one month of one's own the materials are of that month alone. The two months that “December” adds for the materials (p17) belong to that choice.
 - The line under the bar says the range, and that orders that start before are left out.
-- On MO Readiness and Procurement the range stands in Period as “Jan to Mar 2027”; another choice there takes it off. A kept view holds it in the place of its months, so nothing of the kept views on the server is changed.
+- On MO Readiness and Procurement the range stands in Period as “Jan to Mar 2027”; another choice there takes it off. A kept view holds it in the place of its months, so nothing of the kept views on the server is changed. When a later plan does not have the range any more, the view opens without it and says so (T088).
 - Material Explorer takes any number of months from 1 to 12 now, since a link may bring 4 or 5.
 - Not here: Shortage Analysis, Material Plan and Reports begin with the month of the files. Overview has no link to Shortage Analysis or to Reports.
 

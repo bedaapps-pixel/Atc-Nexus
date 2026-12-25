@@ -1192,9 +1192,9 @@ a.nx-over-bar:hover {
   inline-size: min(390px, 80vw);
 }
 .nx-views-kept ul {
-  display: grid;
   position: relative; /* the one in use is moved in sight by its place in here */
-  max-block-size: min(40vh, 340px);
+  /* So that what stands under it is in sight too: the name of a new one. */
+  max-block-size: clamp(130px, var(--radix-popper-available-height, 80vh) - 310px, 340px);
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -1204,8 +1204,8 @@ a.nx-over-bar:hover {
   background:
     linear-gradient(var(--hd-surface) 40%, transparent) top / 100% 32px no-repeat local,
     linear-gradient(transparent, var(--hd-surface) 60%) bottom / 100% 32px no-repeat local,
-    linear-gradient(var(--hd-edge), transparent) top / 100% 10px no-repeat scroll,
-    linear-gradient(transparent, var(--hd-edge)) bottom / 100% 10px no-repeat scroll,
+    linear-gradient(color-mix(in srgb, var(--hd-text) 28%, transparent), transparent) top / 100% 14px no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--hd-text) 28%, transparent)) bottom / 100% 14px no-repeat scroll,
     var(--hd-surface);
 }
 .nx-views-kept li {
@@ -1228,6 +1228,14 @@ a.nx-over-bar:hover {
 .nx-views-kept li > .hd-btn-quiet {
   padding-inline: 6px;
   font-size: var(--hd-fs-note);
+}
+.nx-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-2);
+}
+.nx-views-kept .nx-ways {
+  flex: 1 0 100%;
 }
 /* A long name goes on in the next line. */
 .nx-views-kept > .hd-btn {
