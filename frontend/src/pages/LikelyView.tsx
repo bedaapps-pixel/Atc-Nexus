@@ -113,18 +113,18 @@ function Line({ of, time }: { of: LikelyRow; time: Span }) {
   const [says, comes, needs] = [placeOf(time, of.says), of.likely && placeOf(time, of.likely), placeOf(time, of.needs)];
   const end = of.likely && comes === null ? 100 : comes;
   return (
-    <span className="nx-when" aria-hidden>
-      {firstsOf(time).map((m) => <i key={m.day} className="nx-when-month" style={at(m.at)} />)}
-      {says !== null && typeof end === "number" && end > says && <i className="nx-when-slip" style={{ ...at(says), inlineSize: `${end - says}%` }} />}
-      {needs !== null && <i className="nx-when-needs" style={at(needs)} />}
-      {says !== null && <i className="nx-when-says" style={at(says)} />}
-      {typeof comes === "number" && comes !== says && <i className="nx-when-likely" style={at(comes)} />}
+    <span className="nx-time" aria-hidden>
+      {firstsOf(time).map((m) => <i key={m.day} className="nx-time-month" style={at(m.at)} />)}
+      {says !== null && typeof end === "number" && end > says && <i className="nx-time-slip" style={{ ...at(says), inlineSize: `${end - says}%` }} />}
+      {needs !== null && <i className="nx-time-needs" style={at(needs)} />}
+      {says !== null && <i className="nx-time-says" style={at(says)} />}
+      {typeof comes === "number" && comes !== says && <i className="nx-time-likely" style={at(comes)} />}
     </span>
   );
 }
 const Key = () => (
-  <span className="nx-when-key">
-    {(["says", "likely", "needs"] as const).map((k) => <span key={k}><i className={`nx-when-${k}`} aria-hidden />{LIKELY.key[k]}</span>)}
+  <span className="nx-time-key">
+    {(["says", "likely", "needs"] as const).map((k) => <span key={k}><i className={`nx-time-${k}`} aria-hidden />{LIKELY.key[k]}</span>)}
   </span>
 );
 /** The names of the months over the lines. Two that would touch: the later one is left out. */
@@ -144,7 +144,7 @@ function useHead(box: { current: HTMLElement | null }, words: string): HTMLEleme
       if (!head || made?.parentElement === head) return;
       made?.remove();
       made = document.createElement("span");
-      made.className = "nx-when-axis";
+      made.className = "nx-time-axis";
       made.ariaHidden = "true";
       head.append(made);
       setPlace(made);

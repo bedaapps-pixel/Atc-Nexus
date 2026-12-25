@@ -2105,8 +2105,10 @@ a.nx-over-bar:hover {
   gap: var(--hd-space-5);
   padding: 28px 24px max(26px, env(safe-area-inset-bottom));
   border-radius: 24px 24px 0 0;
-  background: #0d3b26;
-  color: #fff;
+  --deep: color-mix(in oklab, var(--hd-brand) 54%, black);
+  --light: color-mix(in oklab, var(--hd-brand) 55%, white);
+  background: var(--deep);
+  color: white;
 }
 .nx-listen > * {
   justify-self: center;
@@ -2133,7 +2135,7 @@ a.nx-over-bar:hover {
   inline-size: 5px;
   block-size: 100%;
   border-radius: 3px;
-  background: #6fd6a3;
+  background: var(--light);
   transform: scaleY(0.12);
 }
 .nx-listen-bars[data-speaking] i {
@@ -2175,18 +2177,18 @@ a.nx-over-bar:hover {
   block-size: 52px;
   border: 0;
   border-radius: 50%;
-  background: #ffffff1f;
-  color: #fff;
+  background: color-mix(in oklab, white 14%, transparent);
+  color: white;
   cursor: pointer;
 }
 .nx-listen-does .nx-listen-stop {
   inline-size: 72px;
   block-size: 72px;
-  background: #fff;
-  color: #0d3b26;
+  background: white;
+  color: var(--deep);
 }
 .nx-listen-does button:focus-visible {
-  outline: 2px solid #6fd6a3;
+  outline: 2px solid var(--light);
   outline-offset: 3px;
 }
 .nx-listen-stop svg {
@@ -2321,7 +2323,7 @@ a.nx-over-bar:hover {
 }
 /* Both ways in end at the same height. */
 .nx-reply-take textarea {
-  min-block-size: min(46vh, 460px);
+  min-block-size: min(62vh, 680px);
 }
 .nx-reply-take > div:not(.hd-field) {
   padding-block-end: 26px;
@@ -2541,28 +2543,28 @@ a.nx-over-bar:hover {
   border: 0;
   border-radius: 0;
 }
-.nx-when {
+.nx-time {
   position: relative;
   display: block;
   block-size: 26px;
 }
-.nx-when i,
-.nx-when-axis i,
+.nx-time i,
+.nx-time-axis i,
 .nx-dots i {
   position: absolute;
 }
-.nx-when-month {
+.nx-time-month {
   inset-block: -14px;
   inline-size: 1px;
   background: var(--hd-rule);
 }
-.nx-when-slip {
+.nx-time-slip {
   inset-block-start: 11px;
   block-size: 4px;
   background: color-mix(in oklab, var(--hd-warning-fill) 40%, transparent);
 }
-.nx-when-says,
-.nx-when-likely {
+.nx-time-says,
+.nx-time-likely {
   inline-size: 12px;
   block-size: 12px;
   inset-block-start: 7px;
@@ -2571,11 +2573,11 @@ a.nx-over-bar:hover {
   border-radius: 50%;
   background: var(--hd-surface);
 }
-.nx-when-likely {
+.nx-time-likely {
   border-color: var(--hd-warning-fill);
   background: var(--hd-warning-fill);
 }
-.nx-when-needs {
+.nx-time-needs {
   inline-size: 3px;
   block-size: 20px;
   inset-block-start: 3px;
@@ -2583,37 +2585,37 @@ a.nx-over-bar:hover {
   border-radius: 2px;
   background: var(--hd-text);
 }
-[dir="rtl"] :is(.nx-when-says, .nx-when-likely) {
+[dir="rtl"] :is(.nx-time-says, .nx-time-likely) {
   translate: 6px 0;
 }
-.nx-when-key {
+.nx-time-key {
   display: flex;
   flex-wrap: wrap;
   gap: 4px var(--hd-space-4);
 }
-.nx-when-key > span {
+.nx-time-key > span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.nx-when-key i {
+.nx-time-key i {
   translate: none;
 }
-.nx-when-key .nx-when-needs {
+.nx-time-key .nx-time-needs {
   block-size: 14px;
 }
 /* The names of the months stand in the place of the head's own word, which is still read out. */
-th:has(> .nx-when-axis) .hd-clip {
+th:has(> .nx-time-axis) .hd-clip {
   color: transparent;
 }
-.nx-when-axis {
+.nx-time-axis {
   position: absolute;
   inset: 0 var(--hd-cell-x, 10px);
   display: flex;
   align-items: center;
   pointer-events: none;
 }
-.nx-when-axis i {
+.nx-time-axis i {
   font-style: normal;
 }
 .nx-risk {
