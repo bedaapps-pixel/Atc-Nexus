@@ -119,7 +119,7 @@ def test_t140_who_may_ask_and_what_is_refused(c):
     batch = use([order("MO/1", day(5), 5)], [stock(0)])
     assert code() == code(who=person("reader", publish=False)) == code("") == code("999999") == (200, None)
     assert code(who=Client()) == (401, "sign_in")
-    assert code("x") == code(",".join(map(str, range(61)))) == (400, "bad_request")
+    assert code("x") == code(",".join(map(str, range(401)))) == (400, "bad_request")
     assert code(revision=9) == (409, "stale")
     Order.objects.filter(batch=batch).update(step="")
     assert code() == (409, "steps_pending")

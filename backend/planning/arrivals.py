@@ -15,7 +15,7 @@ from .order import below as family_of
 from .store import number
 from .web import Stop, call, whole, with_steps
 
-ROWS_MOST = 60  # orders at once: a page asks for those in sight
+ROWS_MOST = 400  # orders at once: as many as an address can name
 COMES = "comes"  # beside the kinds of `Kind`: it holds nothing, and is there on its day
 
 

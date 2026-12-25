@@ -17,14 +17,15 @@ import { TIMELINE, TIMELINE_LEGEND, UNDATED } from "../words/dates";
 import { STATE, WHY } from "../words/orders";
 
 const NONE = new Map<number, Mark[]>();
-/** The marks of the orders in sight, asked for as they come in sight, and kept for as long as the plan is this one. */
-function useArrivals(revision: number, seen: OrderRow[], onStop: (e: ApiError) => void) {
+/** The marks of the orders: first of those in sight, then of the others, for paper has them all. Kept for as long as the plan is this one. */
+function useArrivals(revision: number, rows: OrderRow[], [from, until]: readonly number[], onStop: (e: ApiError) => void) {
   const key = `${revision} ${use(Written)}`;
   const [got, setGot] = useState({ key, by: NONE });
   const [failed, setFailed] = useState({ of: "", message: "" });
   const [turn, setTurn] = useState(0);
   const by = got.key === key ? got.by : NONE;
-  const asked = useSettled(seen.filter((r) => !by.has(r.n)).slice(0, AT_ONCE).map((r) => r.n).join(","));
+  const missing = (some: OrderRow[]) => some.filter((r) => !by.has(r.n)).slice(0, AT_ONCE).map((r) => r.n).join(",");
+  const asked = useSettled(missing(rows.slice(from, until)) || missing(rows));
   const of = `${turn} ${key} ${asked}`;
   useEffect(() => {
     if (!asked) return;
@@ -42,7 +43,7 @@ function useArrivals(revision: number, seen: OrderRow[], onStop: (e: ApiError) =
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `of` holds all that the question depends on
   }, [of]);
-  return { by, failed: failed.of === of ? failed.message : "", again: () => setTurn((t) => t + 1) };
+  return { by, all: !asked, failed: failed.of === of ? failed.message : "", again: () => setTurn((t) => t + 1) };
 }
 
 export interface TimelineProps {
@@ -69,9 +70,9 @@ export function OrdersTimeline({ revision, cutoff, months, near: kept, rows, ope
   const sight = monthsOf(near.now).join(" ");
   const days = useMemo(() => daysOf(sight.split(" ")), [sight]);
   const axis = useMemo(() => axisOf(sight.split(" "), cut, format), [sight, cut, format]);
-  const [[from, until], setSeen] = useState([0, 0]);
+  const [seen, setSeen] = useState([0, 0]);
   const onSeen = useCallback((a: number, b: number) => setSeen([a, b]), []);
-  const { by, failed, again } = useArrivals(revision, rows.slice(from, until), onStop);
+  const { by, all, failed, again } = useArrivals(revision, rows, seen, onStop);
 
   const least = phone ? (cut === "month" ? 38 : LEAST[cut] / 1.4) : LEAST[cut];
   // Two marks that lie on each other become one: by the narrowest the dates can be, so that it is never too few.
@@ -100,6 +101,7 @@ export function OrdersTimeline({ revision, cutoff, months, near: kept, rows, ope
   return (
     <>
       {failed && <p className="nx-dates-fault" role="alert">{TIMELINE.unread} {failed} <Button onClick={again}>{TIMELINE.again}</Button></p>}
+      {!all && <p className="nx-dates-unread">{TIMELINE.notAll}</p>}
       <DateRows
         label="Orders over dates" rows={rows} rowKey={(r) => r.ref} axis={axis} near={near} least={least} high={phone ? 52 : 46}
         sides={{ names: phone ? 112 : 236, before: earlier ? side : 0, after: later ? side : 0, none: phone ? 48 : 172 }}

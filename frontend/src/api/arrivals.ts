@@ -22,5 +22,5 @@ export interface Arrivals {
   rows: { n: number; marks: Mark[] }[];
 }
 /** So many orders the server takes at once. */
-export const AT_ONCE = 60;
+export const AT_ONCE = 400;
 export const arrivals = (revision: number, orders: number[]) => get<Arrivals>(`/api/orders/arrivals?${query({ revision, n: orders.join(",") })}`);

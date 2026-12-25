@@ -19,6 +19,8 @@ export const TIMELINE = {
   inTime: "Comes in time",
   unread: "When the deliveries come could not be read.",
   again: "Read them again",
+  /** On paper alone: it was printed before all of them were there. */
+  notAll: "Not every delivery is marked here: they were still being read. Print it again in a moment.",
   means: "Each strip is an order. Point at it to see what it waits for, press it to open the order.",
 };
 /** What stands under “No day yet”: short on its mark, whole for whoever points at it or hears it. */

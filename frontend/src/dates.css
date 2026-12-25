@@ -536,6 +536,9 @@
   margin: 0;
   padding: 4px var(--hd-gutter);
 }
+.nx-dates-unread {
+  display: none;
+}
 @media (max-width: 640px) {
   .hd-table-foot.nx-dates-foot > p {
     display: none;
@@ -559,20 +562,36 @@
   }
 }
 @media print {
+  /* As a table the dates stand on top of every sheet. */
   .hd-scroll.nx-dates {
+    display: table;
+    inline-size: 100%;
     overflow: visible;
+  }
+  .nx-dates-head {
+    display: table-header-group;
+    position: static;
+    break-inside: avoid;
+  }
+  .nx-dates-body {
+    display: table-row-group;
   }
   .nx-dates-body > .nx-dates-row:not(.nx-dates-lines) {
     position: relative;
     inset-block-start: auto !important;
     break-inside: avoid;
   }
-  .nx-dates * {
+  .nx-dates *,
+  .nx-dates-foot * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
   .nx-dates-tip {
     display: none;
+  }
+  .nx-dates-unread {
+    display: block;
+    margin: 0 0 8px;
   }
 }
 @media (forced-colors: active) {

@@ -141,6 +141,7 @@ for (const [at, name] of [[TIMELINE, "the timeline"], [MAP, "the map"]] as const
   test(`${name} is printed with every row, in its colours, and nothing beside the paper`, async ({ page }) => {
     await open(page, at);
     const many = Number(await grid(page).getAttribute("aria-rowcount")) - 1;
+    await expect(page.locator(".nx-dates-unread")).toHaveCount(0); // the deliveries of the orders out of sight are there too
     await page.emulateMedia({ media: "print" });
     await page.setViewportSize({ width: 1047, height: 740 }); // A4 on its side
     await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
@@ -148,6 +149,7 @@ for (const [at, name] of [[TIMELINE, "the timeline"], [MAP, "the map"]] as const
     const tops = await grid(page).locator("[data-row]").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map(({ top, bottom }) => [top, bottom]));
     tops.forEach(([top], i) => { if (i) expect(top!).toBeGreaterThanOrEqual(tops[i - 1]![1]! - 0.5); });
     await inside(page);
+    if (at === TIMELINE) expect(await grid(page).locator('[data-row]:nth-last-child(-n + 150) .nx-comes').count()).toBeGreaterThan(5);
     await page.emulateMedia({ media: "screen" });
     await page.evaluate(() => dispatchEvent(new Event("afterprint")));
     if (at === MAP) return; // so few materials are in sight all at once
