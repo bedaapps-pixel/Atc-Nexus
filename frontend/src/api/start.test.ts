@@ -53,5 +53,13 @@ it("the version before does not know it: each part is asked for by itself", asyn
   page.begin();
   expect(await page.whoIsThere(() => {})).toMatchObject({ id: 7 });
   expect(await page.readPlans()).toEqual(data);
-  expect(asked).toEqual(["/api/start", "/api/me", "/api/data"]);
+  expect(asked).toEqual(["/api/start", "/api/me", "/api/start", "/api/data"]);
+});
+it("after a sign-in in this window the kept views come along with the plans, and are not asked for again", async () => {
+  answers({ "/api/start": { me, data, views }, "/api/data": data });
+  const page = await opened();
+  expect(await page.readPlans()).toEqual(data);
+  expect(page.viewsKnown("orders")).toHaveLength(1);
+  await page.readPlans();
+  expect(asked).toEqual(["/api/start", "/api/data"]);
 });

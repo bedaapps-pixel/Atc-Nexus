@@ -1,4 +1,4 @@
-"""Answers that are worked out once (D033). What a list shows is the same for everybody until the plan is written again,
+"""Answers that are worked out once (D040). What a list shows is the same for everybody until the plan is written again,
 so it is worked out, written out and compressed for the first who asks, and handed to the others as it is.
 
 Nothing here decides how long an answer is good: it is kept under everything it was worked out from, and with another

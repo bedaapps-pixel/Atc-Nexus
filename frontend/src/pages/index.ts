@@ -1,5 +1,5 @@
-/** Each page is loaded when it is opened. */
-import { lazy } from "react";
+/** Each page is loaded when it is opened, or a moment before (`fetchPage`). */
+import { createElement, lazy, useState, type ComponentType } from "react";
 import { isOpen, MOVED, pageOf } from "../addresses";
 
 /** The page did not arrive: no connection, or this window is older than the program on the server. */
@@ -30,33 +30,56 @@ const FILES = {
 };
 export const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
 
-export const OverviewView = lazy(() => arrived(FILES["/overview"]()).then((m) => ({ default: m.OverviewView })));
-export const MaterialsView = lazy(() => arrived(FILES["/materials"]()).then((m) => ({ default: m.MaterialsView })));
-export const PlanView = lazy(() => arrived(FILES["/plan"]()).then((m) => ({ default: m.PlanView })));
-export const OrdersView = lazy(() => arrived(FILES["/orders"]()).then((m) => ({ default: m.OrdersView })));
-export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) => ({ default: m.ShortageView })));
-export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
-export const ReportsView = lazy(() => arrived(FILES["/reports"]()).then((m) => ({ default: m.ReportsView })));
-export const ReportView = lazy(() => arrived(FILES["/reports/"]()).then((m) => ({ default: m.ReportView })));
-export const MineView = lazy(() => arrived(FILES["/reports/mine"]()).then((m) => ({ default: m.MineView })));
-export const RulesView = lazy(() => arrived(FILES["/settings/rules"]()).then((m) => ({ default: m.RulesView })));
-export const AccountsView = lazy(() => arrived(FILES["/settings/accounts"]()).then((m) => ({ default: m.AccountsView })));
-export const RightsView = lazy(() => arrived(FILES["/settings/rights"]()).then((m) => ({ default: m.RightsView })));
-export const AssistantView = lazy(() => arrived(FILES["/settings/assistant"]()).then((m) => ({ default: m.AssistantView })));
-export const MyAccount = lazy(() => arrived(FILES["/account"]()).then((m) => ({ default: m.MyAccount })));
-export const ActivityView = lazy(() => arrived(FILES["/settings/activity"]()).then((m) => ({ default: m.ActivityView })));
-export const FaultsView = lazy(() => arrived(FILES["/settings/errors"]()).then((m) => ({ default: m.FaultsView })));
-export const TasksView = lazy(() => arrived(FILES["/tasks"]()).then((m) => ({ default: m.TasksView })));
-export const GuideView = lazy(() => arrived(FILES["/guide"]()).then((m) => ({ default: m.GuideView })));
-export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
-export const PairsView = lazy(() => arrived(FILES["/data/twice"]()).then((m) => ({ default: m.PairsView })));
+type Files = typeof FILES;
+type At = keyof Files;
+type File<K extends At> = Awaited<ReturnType<Files[K]>>;
+const here: { [K in At]?: File<K> } = {};
+async function load<K extends At>(at: K): Promise<File<K>> {
+  const file = (await FILES[at]()) as File<K>;
+  (here as Record<K, File<K>>)[at] = file;
+  return file;
+}
+/**
+ * A page that is here already is drawn at once. React shows that something is on its way for a third of a second at least,
+ * also for one that came in the meantime. Which of the two it was stays, so that an open page is never begun again.
+ */
+function page<K extends At, P extends object>(at: K, of: (file: File<K>) => ComponentType<P>): ComponentType<P> {
+  const Later = lazy(() => arrived(load(at)).then((file) => ({ default: of(file) })));
+  return function Page(props: P) {
+    const [View] = useState<ComponentType<P>>(() => {
+      const file = here[at];
+      return file ? of(file) : Later;
+    });
+    return createElement(View, props);
+  };
+}
+
+export const OverviewView = page("/overview", (file) => file.OverviewView);
+export const MaterialsView = page("/materials", (file) => file.MaterialsView);
+export const PlanView = page("/plan", (file) => file.PlanView);
+export const OrdersView = page("/orders", (file) => file.OrdersView);
+export const ShortageView = page("/shortages", (file) => file.ShortageView);
+export const BuyingView = page("/procurement", (file) => file.BuyingView);
+export const ReportsView = page("/reports", (file) => file.ReportsView);
+export const ReportView = page("/reports/", (file) => file.ReportView);
+export const MineView = page("/reports/mine", (file) => file.MineView);
+export const RulesView = page("/settings/rules", (file) => file.RulesView);
+export const AccountsView = page("/settings/accounts", (file) => file.AccountsView);
+export const RightsView = page("/settings/rights", (file) => file.RightsView);
+export const AssistantView = page("/settings/assistant", (file) => file.AssistantView);
+export const MyAccount = page("/account", (file) => file.MyAccount);
+export const ActivityView = page("/settings/activity", (file) => file.ActivityView);
+export const FaultsView = page("/settings/errors", (file) => file.FaultsView);
+export const TasksView = page("/tasks", (file) => file.TasksView);
+export const GuideView = page("/guide", (file) => file.GuideView);
+export const DataView = page("/data", (file) => file.DataView);
+export const PairsView = page("/data/twice", (file) => file.PairsView);
 /** Settings before the first plan. */
-export const SettingsBegin = lazy(() => arrived(FILES["/settings"]()).then((m) => ({ default: m.SettingsBegin })));
-export const SettingsView = lazy(() => arrived(FILES["/settings"]()).then((m) => ({ default: m.SettingsView })));
+export const SettingsBegin = page("/settings", (file) => file.SettingsBegin);
+export const SettingsView = page("/settings", (file) => file.SettingsView);
 
 /** Fetches the page that an address leads to, before it is drawn. */
 export function fetchPage(pathname: string): void {
   const to = pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname));
-  const file = isOpen(to) ? FILES[to as keyof typeof FILES] : undefined;
-  (file ?? FILES["/materials"])().catch(() => undefined);
+  load(isOpen(to) && to in FILES ? (to as At) : "/materials").catch(() => undefined);
 }

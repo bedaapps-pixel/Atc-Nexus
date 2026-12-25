@@ -1,4 +1,4 @@
-"""What the lists say is worked out once (D033): whatever happens in between, everybody reads the same as if it had just
+"""What the lists say is worked out once (D040): whatever happens in between, everybody reads the same as if it had just
 been worked out, an answer that reads more than it names is not kept, and nothing of one person reaches another."""
 
 import json
@@ -54,7 +54,7 @@ def as_new(c):
     return held
 
 
-def test_d033_every_list_is_worked_out_once_and_says_what_it_reads(caplog, monkeypatch):
+def test_d040_every_list_is_worked_out_once_and_says_what_it_reads(caplog, monkeypatch):
     c, ben = person(), person("ben")
     publish(c, two())
     with caplog.at_level(logging.ERROR, "nexus.once"):
@@ -64,7 +64,7 @@ def test_d033_every_list_is_worked_out_once_and_says_what_it_reads(caplog, monke
     assert first == {path: said(ask(ben, path)) for path in LISTS}
 
 
-def test_d033_no_list_is_forgotten_here():
+def test_d040_no_list_is_forgotten_here():
     def views(patterns):
         for p in patterns:
             yield from views(p.url_patterns) if hasattr(p, "url_patterns") else [(str(p.pattern), p.callback)]
@@ -73,7 +73,7 @@ def test_d033_no_list_is_forgotten_here():
     assert keep == {"api/" + path.partition("?")[0] for path in LISTS}
 
 
-def test_d033_whatever_happens_in_between_it_says_what_is_so_now(monkeypatch):
+def test_d040_whatever_happens_in_between_it_says_what_is_so_now(monkeypatch):
     c = person()
     publish(c, two())
     seen = [as_new(c)]
@@ -112,7 +112,7 @@ def test_d033_whatever_happens_in_between_it_says_what_is_so_now(monkeypatch):
     assert buying in seen[-1]
 
 
-def test_d033_a_copied_message_is_there_for_everybody_at_once():
+def test_d040_a_copied_message_is_there_for_everybody_at_once():
     ann, ben = person("ann"), person("ben")
     publish(ann)
     path = next(p for p in LISTS if p.startswith("buying"))
@@ -123,7 +123,7 @@ def test_d033_a_copied_message_is_there_for_everybody_at_once():
     as_new(ben)
 
 
-def test_d033_a_view_that_reads_more_than_it_names_is_never_kept(caplog):
+def test_d040_a_view_that_reads_more_than_it_names_is_never_kept(caplog):
     @once.once()
     def view(request):
         return {"names": list(User.objects.values_list("username", flat=True))}
@@ -135,7 +135,7 @@ def test_d033_a_view_that_reads_more_than_it_names_is_never_kept(caplog):
     assert said(view(ask_)) == {"names": ["ann", "ben"]}
 
 
-def test_d033_a_view_does_not_hear_who_asks():
+def test_d040_a_view_does_not_hear_who_asks():
     @once.once()
     def view(request):
         return {"user": request.user.username}
@@ -144,7 +144,7 @@ def test_d033_a_view_does_not_hear_who_asks():
         view(RequestFactory().get("/"))
 
 
-def test_d033_what_is_refused_is_not_kept():
+def test_d040_what_is_refused_is_not_kept():
     @once.once()
     def view(request):
         raise Stop(409, "stale", "Look again.") if request.GET else Http404
@@ -155,7 +155,7 @@ def test_d033_what_is_refused_is_not_kept():
     assert not once._kept
 
 
-def test_d033_the_right_is_asked_for_each_time_and_an_older_page_is_told():
+def test_d040_the_right_is_asked_for_each_time_and_an_older_page_is_told():
     c = person("ann", publish=False)
     publish(person("ben"))
     path = "orders?revision={}&months=6"
@@ -167,7 +167,7 @@ def test_d033_the_right_is_asked_for_each_time_and_an_older_page_is_told():
     assert ask(c, path).status_code == 401
 
 
-def test_d033_whoever_has_the_answer_already_hears_that_it_holds():
+def test_d040_whoever_has_the_answer_already_hears_that_it_holds():
     c = person()
     publish(c)
     path = "orders?revision={}&months=6"
@@ -183,7 +183,7 @@ def test_d033_whoever_has_the_answer_already_hears_that_it_holds():
 
 
 @pytest.mark.parametrize("reads", ["", "gzip", "gzip, br;q=0", "br;q=0.0, gzip"])
-def test_d033_a_browser_without_brotli_gets_the_same(reads):
+def test_d040_a_browser_without_brotli_gets_the_same(reads):
     c = person()
     publish(c)
     path = "orders?revision={}&months=6"
@@ -194,7 +194,7 @@ def test_d033_a_browser_without_brotli_gets_the_same(reads):
         assert r.json() == whole
 
 
-def test_d033_there_is_an_end_to_what_is_kept(monkeypatch):
+def test_d040_there_is_an_end_to_what_is_kept(monkeypatch):
     @once.once()
     def view(request):
         return {"at": request.GET["at"]}

@@ -6,7 +6,7 @@
 import { get, showing } from "./call";
 import type { Data } from "./data";
 import { keep, me, type Me, type User } from "./session";
-import { noteViews, type KeptView } from "./views";
+import { noteViews, viewsKnown, type KeptView } from "./views";
 
 interface Start {
   me: Me;
@@ -14,6 +14,10 @@ interface Start {
   data: Data | null;
   views: Record<string, KeptView[]> | null;
 }
+
+const note = (all: Start["views"]) => {
+  for (const [page, views] of Object.entries(all ?? {})) noteViews(page, views);
+};
 
 let begun: Promise<Start | null> | null = null;
 let plans: Data | null = null;
@@ -30,15 +34,22 @@ export async function whoIsThere(onPlans: (data: Data) => void): Promise<User | 
   if (user && all.data) {
     plans = all.data;
     if (all.data.written !== undefined) showing(all.data.written);
-    for (const [page, views] of Object.entries(all.views ?? {})) noteViews(page, views);
+    note(all.views);
     onPlans(all.data);
   }
   return user;
 }
 
 /** The plans: those that came with the beginning, for the first who asks, and from then on as the server has them. */
-export function readPlans(): Promise<Data> {
+export async function readPlans(): Promise<Data> {
   const first = plans;
   plans = null;
-  return first ? Promise.resolve(first) : get<Data>("/api/data");
+  if (first) return first;
+  // Somebody signed in here. The kept views come along, or each page would wait for its own.
+  const all = viewsKnown("materials") ? null : await get<Start>("/api/start").catch(() => null);
+  if (all?.data) {
+    note(all.views);
+    return all.data;
+  }
+  return get<Data>("/api/data");
 }

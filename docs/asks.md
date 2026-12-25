@@ -83,3 +83,4 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A081 | The width of a side panel, of the assistant and of a column is pulled, and Nexus remembers it | 2026-12-25 | `Panel.tsx`; pictures agreed by the owner on 25 December |
 | A082 | The columns of every table are hidden and put in one's own order, and the first one stands still: Procurement was the one that could not | 2026-12-25 | `Columns.tsx`; pictures agreed by the owner on 25 December |
 | A083 | Next and previous inside a side panel, without closing it | 2026-12-25 | `steps.ts`; pictures agreed by the owner on 25 December |
+| A100 | The whole application as fast as it can be | 2026-12-25 | `planning/once.py`, `/api/start`, `ahead.ts`; measured before and after in the pull request, no figure and no look changed |
