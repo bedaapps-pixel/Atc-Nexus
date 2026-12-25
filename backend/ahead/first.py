@@ -58,26 +58,20 @@ def of_thing(desk: Desk, there: Mapping[str, Any]) -> str:
 def _of_row(desk: Desk, x: Mapping[str, Any], kept: str) -> str:
     tell = _Tell(desk, kept)
     code, uom, do = x["code"], x["uom"], x["action"]
-    what = tell.material(code, uom)
     if do in (Do.LATE, Do.EXPEDITE):
-        open_ = {"kind": "supplier", "key": x["supplierKey"]}
-        who = tell.supplier(x["supplier"])
-        qty = tell.figure(x["qty"] or x["open"], f"To ask for, {code}", uom)
-        for_ = tell.delivery(x["po"], x["transfer"], x["due"], x["days"], code)
-        if do == Do.LATE:
-            return tell.step(f"Call {x['supplier']}", open_, f"Ask {who} for a new day of {qty} of {what}{for_}.")
-        by = tell.until(x["target"], code)
-        return tell.step(f"Call {x['supplier']}", open_, f"Ask {who} to bring {qty} of {what} earlier{for_}, {by}.")
+        asks = "still" if x["still"] else "date" if do == Do.LATE else "left" if x["passed"] else "earlier"
+        return tell.call(asks, x["supplierKey"], x["supplier"], code, uom, x["qty"] or x["open"], x["target"],
+                         (x["po"], x["transfer"], x["due"], x["days"]))  # fmt: skip
+    if do == Do.PURCHASE:
+        return tell.buy(code, uom, x["qty"], x["target"])
+    what = tell.material(code, uom)
     open_ = {"kind": "material", "key": f"{code}|{uom}", "do": do}
     if do == Do.VERIFY:
         said = (f"The deliveries and the stock report say different totals of {what}. Put that right in Odoo before "
                 "anything is bought or asked for.")  # fmt: skip
         return tell.step(f"Check the totals of {code}", open_, said)
-    if do == Do.HOLD:
-        qty = tell.figure(x["hold"]["adds"], f"On quality hold and usable once released, {code}", uom)
-        return tell.step(f"Ask quality about {code}", open_, f"Ask quality to look at {qty} of {what} that is on hold.")
-    qty, by = tell.figure(x["qty"], f"To buy, {code}", uom), tell.until(x["target"], code)
-    return tell.step(f"Buy {code}", open_, f"Buy {qty} of {what}, {by}: nobody has ordered it.")
+    qty = tell.figure(x["hold"]["adds"], f"On quality hold and usable once released, {code}", uom)
+    return tell.step(f"Ask quality about {code}", open_, f"Ask quality to look at {qty} of {what} that is on hold.")
 
 
 def _of_order(desk: Desk, ref: str) -> str:
@@ -93,26 +87,16 @@ def _of_order(desk: Desk, ref: str) -> str:
             f"Put the data of {tell.material(code, uom)} right in Odoo." if code else "Give the order a Start in Odoo."
         )
         return tell.step(f"Put {code or ref} right in Odoo", {"kind": "order", "key": ref}, said)
-    what, qty = tell.material(code, uom), tell.figure(s["qty"], f"For this step, {code}", uom)
     if do == "move":
+        what, qty = tell.material(code, uom), tell.figure(s["qty"], f"For this step, {code}", uom)
         giver = s["giver"]["ref"]
         said = (f"Take {qty} of {what} from the order {desk.ledger.name('O', giver)}, which waits for something else "
                 "in any case. The storekeeper and the owner of that order have to agree.")  # fmt: skip
         return tell.step(f"Take {code} from {giver}", None, said)
-    by = tell.until(s["by"], code)
     if do == "buy":
-        said = f"Buy {qty} of {what}, {by}: nobody has ordered it."
-        if s["held"]:
-            held = tell.figure(s["held"], f"On quality hold, {code}", uom)
-            said += f" {held} of it is on quality hold, so ask quality before buying."
-        return tell.step(f"Buy {code}", {"kind": "material", "key": f"{code}|{uom}", "do": Do.PURCHASE}, said)
-    who = tell.supplier(s["supplier"])
-    for_ = tell.delivery(s["po"], "", s["due"], s["days"], code)
-    if do == "call":
-        said = f"Ask {who} for a new day of {qty} of {what}{for_}. This order needs it {by}."
-    else:
-        said = f"Ask {who} to bring {qty} of {what} earlier{for_}, {by}."
-    return tell.step(f"Call {s['supplier'] or 'the supplier'}", {"kind": "supplier", "key": s["key"]}, said)
+        return tell.buy(code, uom, s["qty"], s["by"], held=s["held"])
+    asks = "still" if s["still"] else "date" if do == "call" else "left" if s["come"] else "earlier"
+    return tell.call(asks, s["key"], s["supplier"], code, uom, s["qty"], s["by"], (s["po"], "", s["due"], s["days"]))
 
 
 def _of_plan(desk: Desk) -> str:
@@ -163,13 +147,38 @@ class _Tell:
         return self.desk.ledger.name("S", name) if name and name not in NAMELESS else "the supplier, who is not named"
 
     def until(self, day: date | None, code: str) -> str:
-        return f"to be here by {self.day(day, f'Last day to arrive, {code}')}" if day else "as soon as possible"
+        return f"by {self.day(day, f'Last day to arrive, {code}')}" if day else "as soon as possible"
 
     def delivery(self, po: str | None, transfer: str, due: date, days: int | None, code: str) -> str:
         name = self.desk.ledger.name("P", po) if po else self.desk.ledger.name("T", transfer) if transfer else ""
-        said = f"was due {self.day(due, f'Was due, {code}')}" if days else f"is due {self.day(due, f'Due, {code}')}"
+        said = (
+            f"was due {self.day(due, f'Was due, {code}')}"
+            if days or due <= self.desk.today
+            else f"is due {self.day(due, f'Due, {code}')}"
+        )
         late = f", {self.figure(days, f'Late, {code}', 'days')} late" if days else ""
         return f" ({f'{name}, ' if name else ''}{said}{late})"
+
+    def buy(self, code: str, uom: str, qty: Any, by: date | None, *, held: float = 0) -> str:
+        what, much = self.material(code, uom), self.figure(qty, f"To buy, {code}", uom)
+        said = f"Buy {much} of {what}, needed here {self.until(by, code)}: nobody has ordered it."
+        if held:
+            much = self.figure(held, f"On quality hold, {code}", uom)
+            said += f" {much} of it is on quality hold, so ask quality before buying."
+        return self.step(f"Buy {code}", {"kind": "material", "key": f"{code}|{uom}", "do": Do.PURCHASE}, said)
+
+    def call(self, asks: str, key: str, supplier: str, code: str, uom: str, qty: Any, by: date | None,
+             of: tuple[str | None, str, date, int | None]) -> str:  # fmt: skip
+        """`asks` is what the message asks of this delivery, too (`buying.message`)."""
+        who, what, by_ = self.supplier(supplier), self.material(code, uom), self.until(by, code)
+        much, for_ = self.figure(qty, f"To ask for, {code}", uom), self.delivery(*of, code)
+        said = {
+            "still": f"Ask {who} whether {much} of {what}{for_} is still coming, and when. It is needed here {by_}.",
+            "date": f"Ask {who} for a new day of {much} of {what}{for_}. It is needed here {by_}.",
+            "left": f"Ask {who} whether {much} of {what}{for_} has left, and when it arrives. It is needed here {by_}.",
+            "earlier": f"Ask {who} to bring {much} of {what} earlier{for_}: it is needed here {by_}.",
+        }[asks]
+        return self.step(f"Call {supplier or 'the supplier'}", {"kind": "supplier", "key": key}, said)
 
     def step(self, title: str, open_: Mapping[str, Any] | None, said: str) -> str:
         """`title`: for the button, which only the person sees. The provider gets the sentence."""

@@ -12,7 +12,7 @@ import json
 import logging
 import re
 from collections.abc import Mapping, Sequence
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from typing import Any, NamedTuple
 
@@ -20,8 +20,9 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from ai import money, provider
+from ai.asker import Ended, ended_by, trouble, within_month
 from ai.ledger import Ledger
-from ai.models import Setting
+from ai.models import KEPT_FOR, LEFT_ALONE
 from ai.names import Names, hidden, of_people, of_plan
 from engine.steps import supplier_key
 from planning.models import Batch, Receipt, Site
@@ -29,12 +30,10 @@ from planning.store import number
 from team import faults
 from team.rights import may
 
-from .models import Reply
+from .models import Reply, delivery_of
 from .said import days_in, numbers_in, plain
 
 log = logging.getLogger("nexus.ai")
-KEPT_FOR = timedelta(days=30)
-LEFT_ALONE = timedelta(minutes=12)
 LINES_MOST = 300  # deliveries of one supplier that are shown to it
 ALL, REST = "all", "rest"
 
@@ -91,12 +90,6 @@ _PHONE = re.compile(
 )
 
 
-class Ended(Exception):
-    def __init__(self, why: str):
-        super().__init__(why)
-        self.why = why
-
-
 class Open(NamedTuple):
     """One purchase order of one material that is still to come: all its lines together."""
 
@@ -108,11 +101,11 @@ class Open(NamedTuple):
     qty: Decimal
     due: date  # the first of them
     receipts: tuple[int, ...]
-    supplier: str
+    days: frozenset[date]  # of all of them
 
     @property
     def key(self) -> str:
-        return "|".join((self.po or self.ref, self.code, self.uom))
+        return delivery_of(self.po, self.ref, self.code, self.uom)
 
 
 def open_of(batch: Batch, key: str) -> dict[str, Open]:
@@ -125,9 +118,13 @@ def open_of(batch: Batch, key: str) -> dict[str, Open]:
     for r in there:
         if supplier_key(r) != key:
             continue
-        x = Open(r.po, "" if r.po else r.ref, r.code, r.uom, r.name, r.qty, r.scheduled, (r.n,), r.supplier)
+        x = Open(
+            r.po, "" if r.po else r.ref, r.code, r.uom, r.name, r.qty, r.scheduled, (r.n,), frozenset((r.scheduled,))
+        )
         had = out.get(x.key)
-        out[x.key] = had._replace(qty=had.qty + x.qty, receipts=(*had.receipts, r.n)) if had else x
+        if had:
+            x = had._replace(qty=had.qty + x.qty, receipts=(*had.receipts, r.n), days=had.days | x.days)
+        out[x.key] = x
     return out
 
 
@@ -169,26 +166,26 @@ def cut_off(has: set[int]) -> None:
 def read(reply: Reply, of: provider.Provider) -> None:
     """Whatever happens, it is closed afterwards, and what it cost is written down."""
     try:
-        found, revision = _read(reply, of)
+        found = _read(reply, of)
     except Ended as e:
         _close(reply, Reply.State.FAILED, why=e.why)
     except provider.Away as e:
-        Setting.objects.filter(pk=1).update(trouble="" if e.why == "away" else e.why)
+        trouble(e.why)
         _close(reply, Reply.State.FAILED, why=e.why)
     except Exception as e:
         log.error("a reply could not be read: %s", type(e).__name__)  # its words can hold the reply
         faults.caught(e, "assistant")
         _close(reply, Reply.State.FAILED, why="fault")
     else:
-        Setting.objects.filter(pk=1).exclude(trouble="").update(trouble="")
-        _close(reply, Reply.State.DONE, found=found, revision=revision)
+        trouble()
+        _close(reply, Reply.State.DONE, found=found)
 
 
 def _close(reply: Reply, state: str, **more: Any) -> None:
     Reply.objects.filter(pk=reply.pk, state=Reply.State.WORKING).update(state=state, **more)
 
 
-def _read(reply: Reply, of: provider.Provider) -> tuple[list[dict[str, Any]], int]:
+def _read(reply: Reply, of: provider.Provider) -> list[dict[str, Any]]:
     site = Site.objects.select_related("active").get(pk=1)
     if site.active is None:
         raise Ended("no_plan")
@@ -204,9 +201,7 @@ def _read(reply: Reply, of: provider.Provider) -> tuple[list[dict[str, Any]], in
     lines = dict(zip((f"D{i + 1}" for i in range(LINES_MOST)), _likely(there, reply.pieces), strict=False))
     asked = _asked(lines, pieces, of_files, ledger)
     for again in range(2):
-        most = Setting.now().month_most
-        if most is not None and money.spent_in_month() >= most:
-            raise Ended("month")
+        within_month()
         if not connection.in_atomic_block:
             connection.close()  # it can take a minute
         said = of.read(SYSTEM, asked, SCHEMA)
@@ -214,8 +209,8 @@ def _read(reply: Reply, of: provider.Provider) -> tuple[list[dict[str, Any]], in
         if said.stop != "schema_enforcement_failed" or again:
             break
     if said.stop != "end_turn":
-        raise Ended("declined" if said.stop == "refusal" else "long" if said.stop == "max_tokens" else "fault")
-    return checked(json.loads(said.text)["entries"], lines, pieces, timezone.localdate()), site.revision
+        raise ended_by(said.stop)
+    return checked(json.loads(said.text)["entries"], lines, pieces, timezone.localdate())
 
 
 def _likely(there: Mapping[str, Open], pieces: Sequence[str]) -> list[Open]:

@@ -15,6 +15,7 @@ from django.utils import timezone
 from team.models import account
 
 KEPT_FOR = timedelta(days=30)
+LEFT_ALONE = timedelta(minutes=12)  # longer than any question can take: whoever had it is gone
 SEEN_WITHIN = timedelta(minutes=2)
 
 

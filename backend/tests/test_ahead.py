@@ -56,7 +56,7 @@ def test_a_line_from_its_first_files_to_the_first_without_it(c):
     assert (x.first_seen, x.last_seen, x.left) == (CUTOFF, on(3), on(6))
     assert (x.first_due, x.due, x.qty, x.moves) == (on(5), on(9), 4, [[str(on(3)), str(on(9))]])
     # Between the last files with it, on day 3, and the first without, on day 6: the middle.
-    assert history.came(x) == on(5)
+    assert history.came(x.last_seen, x.left) == on(5)
 
 
 def test_a_line_that_comes_back_was_never_delivered(c):
@@ -81,9 +81,9 @@ def test_what_nobody_can_date_does_not_count(c):
     files(3, lot(5), lot(6, "IN/2", status="Cancelled"), lot(7, "IN/3", status="Done"))
     files(11)  # eight days later: when the first one came is anybody's guess
     lines = {x.ref: x for x in Line.objects.all()}
-    assert lines["IN/2"].cancelled and history.came(lines["IN/2"]) is None
-    assert history.came(lines["IN/3"]) == on(2)
-    assert lines["IN/1"].left == on(11) and history.came(lines["IN/1"]) is None
+    came = {ref: history.came(x.last_seen, x.left) for ref, x in lines.items()}
+    assert (came["IN/3"], came["IN/1"], lines["IN/1"].left) == (on(2), None, on(11))
+    assert lines["IN/2"].cancelled and history.habits()[WHO].days == [-5]  # the third one alone
 
 
 def test_files_older_than_the_last_ones_are_passed_by(c):

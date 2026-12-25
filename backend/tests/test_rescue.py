@@ -71,8 +71,7 @@ def test_each_step_and_the_day_they_lead_to(c):
     assert does(x) == [("move", "CU", 5), ("call", "TAPE", 4), ("earlier", "OIL", 2), ("buy", "PAPER", 7)]
     move, call, earlier, buy = x["steps"]
     assert (move["to"], move["via"]) == (x["order"]["n"], "MO/9") and move["giver"] | {"n": 0} == {
-        "n": 0, "ref": "MO/1", "sec": "", "start": str(on(3)), "status": "short", "waits": ["ST"],
-        "back": None, "late": 0, "buy": 5,
+        "n": 0, "ref": "MO/1", "status": "short", "waits": ["ST"], "back": None, "late": 0, "buy": 5,
     }  # fmt: skip
     assert (call["supplier"], call["po"], call["days"], call["others"]) == ("Slow Tapes", "PO-7", 33, 1)
     assert (earlier["due"], earlier["come"], earlier["others"]) == (str(on(26)), False, 0)

@@ -13,7 +13,7 @@ from planning.models import Order
 from tests.make import CUTOFF, line, order, receipt, stock
 from tests.test_buying import use
 from tests.test_server import person
-from tests.test_steps import by
+from tests.test_steps import by, family
 
 pytestmark = pytest.mark.django_db
 SLOW, NEW, STEEL, BOARD = "Slow Steel", "New Boards", "CS-1", "PB-1"
@@ -72,9 +72,26 @@ def test_the_orders_that_rest_on_a_day_the_supplier_usually_misses(c):
     steel, board = x["rows"]
     assert (steel["code"], steel["says"], steel["usual"], steel["likely"]) == (STEEL, str(on(5)), 10, str(on(15)))
     # In time on day 5, and not on day 15. MO/1 is late in any case, and MO/4 has time.
-    assert [o["ref"] for o in steel["risk"]] == ["MO/2", "MO/3"] and steel["orders"] == 4
+    assert [o["ref"] for o in steel["risk"]] == ["MO/2", "MO/3"] and "orders" not in steel
     assert steel["needs"] == str(on(3)) and x["orders"] == 2
-    assert (board["usual"], board["likely"], board["risk"], board["came"]) == (None, None, None, 0)
+    assert (board["usual"], board["likely"], board["risk"]) == (None, None, None)
+
+
+def test_whom_another_delivery_covers_is_not_at_risk_and_who_waits_for_a_part_is(c):
+    past(SLOW, *([10] * 10))
+    use(
+        [
+            *family(on(8), on(5), line(2, "PL")),
+            order("MO/3", on(8), line(3, STEEL)),
+            order("MO/4", on(9), line(4, BOARD)),
+        ],
+        [stock(0, code=x) for x in (STEEL, BOARD, "PL")],
+        [lot(5), lot(6, ref="IN/2", who=NEW), lot(5, BOARD, "IN/3"), lot(4, "PL", "IN/4")],
+    )
+    risk = {(r["code"], r["transfer"]): [o["ref"] for o in r["risk"] or ()] for r in said(c)["rows"]}
+    assert risk[STEEL, "IN/1"] == []  # the one of the other supplier comes on day 6
+    assert risk[BOARD, "IN/3"] == ["MO/4"]
+    assert risk["PL", "IN/4"] == ["MO/2", "MO/1"]
 
 
 def test_nothing_is_said_of_a_supplier_before_ten_deliveries(c):
@@ -82,7 +99,7 @@ def test_nothing_is_said_of_a_supplier_before_ten_deliveries(c):
     past(NEW, 1, 2)
     plan(lot(5))
     x = said(c)
-    assert (x["rows"][0]["likely"], x["rows"][0]["came"], x["orders"], x["needed"]) == (None, 9, 0, 10)
+    assert (x["rows"][0]["likely"], x["orders"], x["needed"]) == (None, 0, 10)
     assert [(s["supplier"], s["usual"], len(s["days"])) for s in x["suppliers"]] == [(SLOW, None, 9), (NEW, None, 2)]
 
 
@@ -139,6 +156,7 @@ def test_the_file_says_the_same(c):
     book = load_workbook(BytesIO(r.content))
     head, *cells = book["Data"].iter_rows(values_only=True)
     rows = [dict(zip(head, row, strict=True)) for row in cells]
+    assert (rows[0]["Orders That Take from It"], rows[0]["Deliveries Counted"], rows[0]["Quantity"]) == (4, 10, 10)
     assert rows[0]["Likely Day"].date() == on(15) and rows[0]["Which Orders"] == "MO/2, MO/3"
     assert rows[1]["Likely Day"] == "unknown" and rows[1]["Orders at Risk"] == "unknown"
     notes = {a.value: b.value for a, b in book.worksheets[1].iter_rows(max_col=2)}

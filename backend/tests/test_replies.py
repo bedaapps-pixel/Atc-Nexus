@@ -249,12 +249,12 @@ def test_the_engine_gives_the_parts_of_a_delivery_out_in_turn(c, here):
 def test_what_is_kept_stands_beside_the_delivery_until_the_files_have_it(c, here):
     x = read(c, Reads(*GOOD))
     kept = post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x))
-    assert kept.status_code == 200 and kept.json()["count"] == 2 and kept.json()["kept"]["by"]
+    assert kept.status_code == 200 and kept.json()["kept"]["by"] and Promise.objects.count() == 2
     assert [f.get("kept") for f in c.get(f"/api/replies/{x['key']}").json()["found"]] == [
         {"qty": 4000, "day": str(on(10))}, {"qty": 3000, "day": str(on(30))}, None,
     ]  # fmt: skip
     there = c.get("/api/promises", {"supplier": KEY}).json()
-    assert [(p["po"], p["qty"], p["day"]) for p in there["promises"]] == [
+    assert [(p["delivery"].split("|")[0], p["qty"], p["day"]) for p in there["promises"]] == [
         ("P02988", 4000, str(on(10))),
         ("P02988", 3000, str(on(30))),
     ]

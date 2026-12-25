@@ -13,7 +13,7 @@ class Learned(models.Model):
     """A plan whose deliveries were read. By its number: the plan itself may be gone."""
 
     batch = models.PositiveBigIntegerField(primary_key=True)
-    cutoff = models.DateField(db_index=True)
+    cutoff = models.DateField()
     at = models.DateTimeField(default=timezone.now)
     passed_by = models.BooleanField(default=False)  # its files are older than those already read: nothing was taken
     # How many orders of the plan before are not in this one. Empty: there was none to compare it with.
@@ -25,7 +25,7 @@ class Line(models.Model):
 
     ref = models.TextField()  # the transfer
     po = models.TextField(blank=True)
-    supplier = models.TextField(blank=True, db_index=True)
+    supplier = models.TextField(blank=True)
     code = models.TextField()
     uom = models.TextField()
     name = models.TextField(blank=True)
@@ -66,7 +66,6 @@ class Reply(models.Model):
     state = models.CharField(max_length=7, choices=State, default=State.WAITING)
     began_at = models.DateTimeField(null=True)
     why = models.CharField(max_length=20, blank=True, default="")  # it failed
-    revision = models.PositiveIntegerField(default=0)  # of the plan whose deliveries it was held against
     found = models.JSONField(default=list)  # what was read (`reading.Found`)
     kept_by = account(null=True)
     kept_at = models.DateTimeField(null=True)
@@ -77,12 +76,17 @@ class Reply(models.Model):
         ]
 
 
+def delivery_of(po: str, ref: str, code: str, uom: str) -> str:
+    """The name of what is still to come of one purchase order, or of one transfer that has none."""
+    return "|".join((po or ref, code, uom))
+
+
 class Promise(models.Model):
     """What a supplier promised for a delivery, as a person confirmed it. The plan goes on counting with the files until
     these say so themselves. For one purchase order and material the last reply holds; the ones before stay as they
     were."""
 
-    set = models.UUIDField(db_index=True)  # the promises of one reply
+    set = models.UUIDField()  # the promises of one reply
     supplier = models.TextField(db_index=True)
     po = models.TextField(blank=True)
     ref = models.TextField(blank=True)  # the transfer, where there is no purchase order
@@ -97,8 +101,9 @@ class Promise(models.Model):
     back_by = account(null=True)  # taken back
     back_at = models.DateTimeField(null=True)
 
-    class Meta:
-        indexes = [models.Index(fields=["po", "code", "uom"], name="promise_of")]  # noqa: RUF012
+    @property
+    def delivery(self) -> str:
+        return delivery_of(self.po, self.ref, self.code, self.uom)
 
 
 class Right(models.Model):
