@@ -14,7 +14,7 @@ import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, partsOf } from "../several";
-import { shown, ticked } from "../table";
+import { shown, ticked, ticksIn, unticked } from "../table";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
@@ -114,10 +114,12 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
       )}
     </>
   );
+  const table = idle ? idleTable : list;
+  const clear = { on: [text, category, todo].filter(Boolean).length + ticksIn(table.state), onClear: () => { set({ q: null, category: null, do: null }); table.onState(unticked(table.state)); } };
   const first = data?.months[0];
   const whole = data?.by === "month";
   const later = !!first && first !== range.every[0];
-  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar>{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
+  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar clear={clear}>{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
   return (
     <DataPage
       title="Material Explorer"
@@ -139,6 +141,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           ticks={ticked(columns, list.state, format.monthShort)}
           months={idle ? undefined : months}
           on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
+          clear={clear}
           filters={filters}
           plan={plan}
           active={active}

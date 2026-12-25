@@ -212,7 +212,8 @@ describe("Monthly shortages, Projection and the reports for purchasing", () => {
     await waitFor(() => expect(asked.some((a) => a.path === "/api/views?page=report-verify")).toBe(true));
     await userEvent.click(screen.getByRole("tab", { name: /All rows/ }));
     await drawn(meeting);
-    expect(router.where()).toBe("/reports/meeting?months=3");
+    // The first is found as it was left, and one that was not open yet took along only the period.
+    expect(router.where()).toBe("/reports/meeting?supplier=Norrvik Steel&months=3");
   });
   it("asks for another month end, keeps it in a view and hands it to the file (R052)", async () => {
     const router = open("/reports/hold");

@@ -6,7 +6,7 @@ import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
 import { deleteView, keepView, noteViews, openWith, renameView, views as read, viewsKnown, type KeptState, type KeptView } from "./api/views";
-import { baseAt, noteBase, openTable, useAct, wasHere, type Base, type Table } from "./hooks";
+import { baseAt, noteBase, openTable, useAct, wasHere, type Base, type Begins, type Table } from "./hooks";
 import { addressOf, fitted, PAGES, same, stateOf, tableOf, type Fits } from "./kept";
 import { spanOf } from "./parts";
 import { countOf, isMonth, REACH, rangeOf } from "./range";
@@ -135,15 +135,8 @@ const TABLE_OF = (page: string, at: KeptState["at"]) => (page === "materials" &&
 const namesOf = (page: string, view: KeptView) => PAGES[page] ?? Object.keys(view.state.at);
 const baseOf = (page: string, view: KeptView): Base => ({ page, table: TABLE_OF(page, view.state.at), id: view.id, state: view.state });
 
-/** What a link to a page can say beside its address. */
-export interface Begins {
-  /** Only the period is in the address, and it came from the page before: a view that the page opens with goes before it. */
-  begins?: boolean;
-  /** What of the page has the focus, since what was pressed is gone. */
-  focus?: string;
-}
 /**
- * Around a page: opened from the menu, it comes with the view the person chose for that. A link with choices in it is
+ * Around a page: opened from the menu for the first time (`useStay` in hooks.ts), it comes with the view the person chose for that. A link with choices in it is
  * opened as it says, Back finds what was there, and a filter that somebody took off here stays off. `kept` in the
  * address, the number of a view, opens that one.
  */

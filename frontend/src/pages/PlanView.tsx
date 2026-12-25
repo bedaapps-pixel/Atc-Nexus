@@ -8,13 +8,13 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type PageProps } from "../parts";
+import { Bar, Clear, Code, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
 import { finder } from "../search";
 import { isOn } from "../switches";
-import { shown, ticked } from "../table";
+import { shown, ticked, ticksIn, unticked } from "../table";
 import { useEdge } from "../edge";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
@@ -392,7 +392,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onO
           failed="The materials could not be read"
           mayPublish={mayPublish}
           label="Material Plan"
-          toolbar={<>{toolbar}{kept.button}</>}
+          toolbar={<>{toolbar}<Clear on={(text ? 1 : 0) + ticksIn(list.state)} onClear={() => { onAll(); list.onState(unticked(list.state)); }} />{kept.button}</>}
           columns={columns}
           rows={lines}
           rowKey={(l) => `${keyOf(l.r)} ${l.month}`}

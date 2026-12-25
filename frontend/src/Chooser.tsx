@@ -145,7 +145,10 @@ function Choices({ label, choices: given, value, several, first, apart, onPick: 
   const many = given.length > MANY;
   // Each tick counts from the one before it, also while the page is still drawing that one. What came from elsewhere, such as Back, stands.
   const [mine, setMine] = useState({ now: value, sent: [value] });
-  if (!mine.sent.includes(value)) setMine({ now: value, sent: [value] });
+  // What the page has drawn is done with: the same text later is Back, and not a tick that is still on its way.
+  const come = mine.sent.indexOf(value);
+  if (come < 0 || (value === mine.now && mine.sent.length > 1)) setMine({ now: value, sent: [value] });
+  else if (come > 0) setMine({ ...mine, sent: mine.sent.slice(come) });
   const values = several ? partsOf(mine.now) : [value];
   const onPick = (one: string) => {
     const next = several ? ticked(given, values, one) : one;
@@ -260,6 +263,8 @@ function Choices({ label, choices: given, value, several, first, apart, onPick: 
           ))}
           {!found.length && <li role="presentation" className="nx-pick-none">{CHOOSER.nothing}</li>}
         </ul>
+        {/* Said to a finger too, which sees no title. */}
+        {found.some(full) && <p className="nx-pick-full" role="status">{CHOOSER.full}</p>}
         {several && <div className="nx-pick-done"><Button variant="main" onClick={onClose}>{CHOOSER.done}</Button></div>}
       </div>
     </>

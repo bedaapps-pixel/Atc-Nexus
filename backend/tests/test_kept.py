@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from planning import kept
 from planning.models import Event, KeptView
 from planning.reports import REPORTS
-from planning.web import BETWEEN
+from planning.web import BETWEEN, CHOSEN_MOST
 from tests.make import day, line, order, stock
 from tests.test_buying import use
 from tests.test_server import person, post
@@ -167,6 +167,15 @@ def test_a043_several_choices_of_one_filter_are_kept_as_the_address_has_them(c):
     many = BETWEEN.join(f"supplier:Test Vendor {i}" for i in range(100))
     (x,) = keep(c, state=state({"held": many, "months": "3"}))["views"]
     assert x["state"]["at"]["held"] == many
+
+
+def test_a043_the_page_and_the_server_part_the_choices_alike_and_the_page_stops_first():
+    source = (SRC / "several.ts").read_text("utf-8")
+    assert re.search(r'const BETWEEN = "\\u(\w{4})";', source)[1] == f"{ord(BETWEEN):04x}"
+    room, address = (int(re.search(rf"const {name} = (\d+);", source)[1]) for name in ("ROOM", "ADDRESS"))
+    assert (
+        room < CHOSEN_MOST and room < address < 4094 - 100
+    )  # one line of a request, with its path and what a page adds
 
 
 def test_t088_what_else_is_refused(c):

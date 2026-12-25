@@ -90,6 +90,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     </Field>,
   ];
   const chosen = [who, origin, country, material].filter(Boolean).length;
+  const clear = { on: chosen + (action ? 1 : 0) + (text ? 1 : 0), onClear: () => view.set(NONE) };
   const show = (m: string | null) => view.set(inAddress(m));
   useOffer("months", { at: months, show });
   const filters = (
@@ -162,6 +163,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           shows={shows}
           months={months}
           on={chosen + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+          clear={clear}
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
@@ -181,7 +183,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           groups={groups}
           open={open}
           onOpen={press}
-          toolbar={<>{actions}<Bar>{filters}</Bar>{kept.button}</>}
+          toolbar={<>{actions}<Bar clear={clear}>{filters}</Bar>{kept.button}</>}
           empty={
             data?.actions.length ? (
               <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />

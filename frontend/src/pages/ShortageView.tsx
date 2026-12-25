@@ -12,7 +12,7 @@ import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, joined, known, partsOf } from "../several";
-import { shown, ticked } from "../table";
+import { shown, ticked, ticksIn, unticked } from "../table";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
@@ -66,6 +66,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
     ...partsOf(group).map((g) => !data.asks.some((a) => (a.group || NONE) === g) && `the product group “${named(g, GROUP.none)}”`),
     ...partsOf(sec).map((s) => !data.asks.some((a) => (a.sec || NONE) === s) && `the SEC item “${named(s, NO_SEC)}”`),
   ];
+  const off = { on: filtered + ticksIn(list.state), onClear: () => { clear(); list.onState(unticked(list.state)); } };
   const kept = useKept({ page: "shortages", view: { get, set }, table: list, columns, absent, onStop });
 
   const show = (m: string | null) => set({ months: m });
@@ -101,6 +102,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             shows={shows}
             months={months}
             on={filtered + (months === plan.defaultMonths ? 0 : 1)}
+            clear={off}
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
@@ -123,7 +125,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             failed="The shortages could not be read"
             mayPublish={user.mayPublish}
             label="Shortage Analysis"
-            toolbar={<><Bar>{filters}</Bar>{kept.button}</>}
+            toolbar={<><Bar clear={off}>{filters}</Bar>{kept.button}</>}
             columns={columns}
             rows={rows}
             rowKey={keyOf}
@@ -138,7 +140,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             }
             empty={
               filtered ? (
-                <Empty title="No material fits" action={<Button onClick={clear}>{NO_FILTERS}</Button>}>
+                <Empty title="No material fits" action={<Button onClick={off.onClear}>{NO_FILTERS}</Button>}>
                   Here stands what needs something. A material that has enough is in <To href={to.materials({ q: text, months })} or="Material Explorer">Material Explorer</To>.
                 </Empty>
               ) : data?.rows.length ? (

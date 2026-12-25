@@ -13,10 +13,9 @@ import type { Data } from "../api/data";
 import type { OrderRow } from "../api/orders";
 import { keepRing, MOST, ring as readRing, ringThere, type Ring, type Step } from "../api/ring";
 import { may, type User } from "../api/session";
-import { copy, useAct } from "../hooks";
+import { copy, useAct, type Begins } from "../hooks";
 import { GiveTask } from "../pages/GiveTask";
 import { ReasonDialog } from "../pages/ReasonDialog";
-import type { Begins } from "../KeptViews";
 import { REACH } from "../range";
 import { COPIED, NOT_COPIED } from "../words";
 import { MACROS, RING } from "../words/ring";
@@ -134,7 +133,7 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
     const open = opened(address);
     const other = shown === REACH ? defaultMonths : REACH;
     return {
-      go: (href) => void go(href),
+      go: (href, state) => void go(href, { state }),
       here: here.pathname,
       pages, theme, onTheme, onSearch, ring,
       stands: open ? nameOf(open) : "",

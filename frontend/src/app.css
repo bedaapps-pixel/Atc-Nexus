@@ -559,6 +559,38 @@ body {
     flex: 1 1 100%;
   }
 }
+/* What takes the filters off comes after them. The search gives it its room, so that a filter does not bring a second line. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  .hd-toolbar:has(> .nx-clear) .hd-search {
+    flex: 1 1 124px;
+    max-inline-size: 260px;
+  }
+  .hd-toolbar > .nx-clear {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 900px) {
+  .hd-pagebar-views:has(> .nx-clear) {
+    display: contents;
+  }
+  .hd-pagebar-views > .nx-views:has(~ .nx-clear) {
+    flex: 1 1 100%;
+  }
+  .hd-pagebar .nx-clear {
+    order: 1;
+  }
+}
+/* What is ticked in the heads of the columns is counted in it, and goes with it: the table's own button for that lay over Columns. */
+.hd-toolbar:has(> .nx-clear) > .hd-btn-quiet:not([class*="nx-"]) {
+  display: none;
+}
+/* Views, Filters, this and Full screen stand on one line of a phone. */
+@media (max-width: 640px) {
+  .hd-pagebar .nx-clear,
+  .hd-pagebar:has(.nx-clear) .nx-kept > .hd-btn {
+    padding-inline: 4px;
+  }
+}
 /* The second line of a cell: its words are cut, and never how many more there are. */
 .nx-tail {
   display: flex;

@@ -18,7 +18,7 @@ from ..lists_excel import UNITS, UNKNOWN_IS, asked, written
 from ..models import Site
 from ..periods import range_of
 from ..store import number
-from ..web import LIST_MOST, Stop, call, several, whole, with_steps
+from ..web import CHOSEN_MOST, LIST_MOST, Stop, call, several, whole, with_steps
 from .buying import EXPEDITE, HOLD, MEETING, VERIFY
 from .frame import Ask, Col, Group, Report, Row, Source
 from .overdue import LATE
@@ -85,6 +85,8 @@ def _ask(r: Report, given: Mapping[str, Any]) -> Ask:
     said = {name: given.get(name) or "" for name in ("q", "by", "sort", *(f.id for f in r.filters))}
     if not all(isinstance(x, str) for x in said.values()) or len(said["q"]) > SEARCH_MOST:
         raise Stop(400, "bad_request", f"What is searched for has {SEARCH_MOST} letters at most.")
+    if any(len(x) > CHOSEN_MOST for x in said.values()):
+        raise Stop(400, "bad_request", "Too much is chosen in one filter. Take some of it off.")
     sort = [(x.removeprefix("-"), x.startswith("-")) for x in said["sort"].split(",") if x]
     ids = [x for x, _ in sort]
     if len(set(ids)) != len(ids) or not {*ids} <= {c.id for c in r.columns if c.sorts}:
