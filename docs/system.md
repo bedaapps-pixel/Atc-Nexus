@@ -85,6 +85,9 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 | R064 | What was written on a task cannot be changed or deleted, also not by whoever wrote it (p22, full signed history) | A mistake is put right with a second line | agreed, 25 December 2026 |
 | R065 | A fault of Nexus itself is kept with its place, kind and count, without a figure of the plant, a name or anything typed | “E-1042, the file of a report could not be written, 3 times” | agreed, 25 December 2026 |
 | R066 | Writing reasons, leaving materials out, taking off what is written twice, publishing and managing every task are rights of their own, as the table below has them since the owner's yes to it (R032, R042, R046) | An Engineer writes reasons, and publishes only when that was given by name | agreed, 25 December 2026 |
+| R071 | An order or a material is held against the plan that was in use before, while that one is still kept, both judged with the list of excluded materials as it is now. Better or worse is another state: of an order in the order of page 12 (R020), of a material from the worst: to check, runs short, waits, enough. Another day of the same state is said in the panel and is no mark. What was not there before is new. No quantity is compared, and nothing is worked out again | Late Material before, Ready Now since the new files: got better. 40 missing before and 60 now, still Uncovered: no mark | agreed, 25 December 2026 |
+| R072 | A star belongs to one person, who alone sees it. It holds the number of the order, or the code and unit, so it stays through every plan. A new plan, or going back to one, that changes the state or the start of what somebody follows brings them one notice for all of it, also when they published it themselves. 300 at most | Of 12 that are followed 3 changed: one notice with 3 names | agreed, 25 December 2026 |
+| R073 | A note belongs to an order or a material, not to a plan, and everybody who may read sees it. It changes no figure and goes neither to Odoo nor to the assistant. It is written by whoever may write reasons, never changed, and taken back by whoever wrote it or a Super Admin; that it was taken back stays in the activity, without its words | “Called the supplier” is there after five more plans | agreed, 25 December 2026 |
 
 **What each role may do** (R053). “If given”: to one person by name. The lines marked * are not in the table of p21 and were added because Nexus has something there that the book does not name.
 
@@ -166,6 +169,7 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D026 | A photo is cut small in the browser and kept in the database, in a table of its own | No library to open pictures on the server, one backup holds everything, and a list of people does not carry pictures | Files beside the database: a second thing to back up | Agreed, piece 4 |
 | D027 | Requirements comes 200 rows at a time, and its file is written row by row, one at a time | Measured: 518 MB held in memory, 31 MB row by row, but 233 MB of `/tmp`. As it was built: 102 MB, nothing in `/tmp` (T111) | All at once, as the other lists: it does not fit beside other people's work | Built within the limits of today: `compose.yaml` is unchanged |
 | D028 | A task keeps the name of what it is about (number, code and unit), with what the plan said then | Rows change with every plan, names stay (p23) | A tie to the row: gone after the next plan | Agreed, piece 4 |
+| D033 | What changed is read from the two plans that are kept, in one place, `planning/changes.py`; stars and notes stand in `backend/team/`. The page asks for all three beside its list (`/api/marks`), so no answer that was there before is another one | The marks, the notice, the Excel files and the assistant cannot say two things, and the lists stay as fast as they were | Writing the change with the plan: a change of the excluded materials would make it untrue | Built, T130 |
 
 ## The parts
 
@@ -691,6 +695,8 @@ None of them has a tie to `Batch`: a plan that is published, brought back or del
 | Fault | Place, kind and version | A year after it last happened |
 | Event | | Never |
 | Ring | Person | Never; “as it was at first” empties it |
+| Follow | Person, kind and key | When the star is taken off |
+| Remark | Its key, so that one that was sent twice stands once | Never: one that is taken back is no longer shown |
 
 **The ring of a person** (`Ring`, `planning/ring.py`) is one row beside the account: which seven actions stand in the ring of a page, and up to three macros of up to six pages. It holds names and addresses of Nexus and no figure of the plan, so a new plan does not touch it. A step leads only to a page of Nexus: the server refuses any other address. A change is sent with the version it was made on, and one that is out of date is refused (409) with what stands there now; when that is the very ring that was sent, its answer was lost on the way before, and the page counts it as kept. The version before does not know the table, and nothing hangs on it.
 

@@ -223,7 +223,7 @@ export function marksColumn<T>(marks: Marks | null, keyOf: (r: T) => string, nam
     return [change && SIGN[change.what] && MARKS.sign[change.what], marks.follows(key) && STAR.says(true), note && NOTES.open(note.count)].filter(Boolean).join(", ");
   };
   return [{
-    id: "marks", header: MARKS.title, value: (r) => says(keyOf(r)), width: 96, sortable: false, filterable: false,
+    id: "marks", header: MARKS.title, value: (r) => says(keyOf(r)), width: 104, sortable: false, filterable: false,
     cell: (r) => {
       const key = keyOf(r);
       const note = marks.noteOf(key);
@@ -259,7 +259,7 @@ type About = { kind: MarkKind; key: string; label: string };
 export function Follow({ marks, about: { key, label } }: { marks: Marks | null; about: About }) {
   if (!marks || marks.busy || marks.fault) return null;
   const on = marks.follows(key);
-  return <span className="nx-follows"><Button className="nx-follow" icon={<Star />} aria-label={STAR.label(label)} aria-pressed={on} title={STAR.means(on)} onClick={() => marks.onStar([key], !on)}>{STAR.says(on)}</Button></span>;
+  return <span className="nx-follows"><Button className="nx-follow" icon={<Star />} aria-label={`${STAR.says(on)} ${label}`} aria-pressed={on} title={STAR.means(on)} onClick={() => marks.onStar([key], !on)}>{STAR.says(on)}</Button></span>;
 }
 /** How it stood in the plan before and how it stands now, also when only its days moved. */
 export function Changed({ marks, of }: { marks: Marks | null; of: string }) {

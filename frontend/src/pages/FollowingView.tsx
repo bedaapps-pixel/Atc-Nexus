@@ -91,11 +91,13 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
         />
       }
       table={
-        view === "orders" ? (
-          <List key={view} {...shared} columns={phone ? columns.orders.map((c) => ({ ...c, pinned: false })) : columns.orders} rows={found.orders} rowKey={keyOf} leads={(r) => to.order(r.key)} noun={ORDERS} onOpen={(r) => void go(to.order(r.key))} />
-        ) : (
-          <List key={view} {...shared} columns={phone ? columns.materials.map((c) => ({ ...c, pinned: false })) : columns.materials} rows={found.materials} rowKey={keyOf} leads={leadsTo} noun={MATERIALS} onOpen={(r) => void go(leadsTo(r))} />
-        )
+        <div className="nx-cards">
+          {view === "orders" ? (
+            <List key={view} {...shared} columns={phone ? columns.orders.map((c) => ({ ...c, pinned: false })) : columns.orders} rows={found.orders} rowKey={keyOf} leads={(r) => to.order(r.key)} noun={ORDERS} onOpen={(r) => void go(to.order(r.key))} />
+          ) : (
+            <List key={view} {...shared} columns={phone ? columns.materials.map((c) => ({ ...c, pinned: false })) : columns.materials} rows={found.materials} rowKey={keyOf} leads={leadsTo} noun={MATERIALS} onOpen={(r) => void go(leadsTo(r))} />
+          )}
+        </div>
       }
     />
   );

@@ -1274,6 +1274,7 @@ a.nx-over-bar:hover {
   min-inline-size: 0;
 }
 .nx-cards .hd-cards {
+  position: relative; /* or a word for screen readers alone, in a card out of sight, makes the page itself longer */
   flex: 1 1 auto;
   min-block-size: 0;
   overflow-y: auto;
@@ -2483,6 +2484,19 @@ tr[data-ring] > * {
 }
 .nx-since {
   white-space: normal;
+}
+/* The cards of a phone have no column to keep, and room for whole sentences. */
+@media (max-width: 640px) {
+  .nx-marks {
+    display: flex;
+    gap: 6px;
+  }
+  .nx-marks > :empty {
+    display: none;
+  }
+  .nx-two > .nx-one {
+    white-space: normal;
+  }
 }
 /* A finger cannot rest on a row: there the star is a sign, and it is pressed in the panel. */
 @media (hover: none) {

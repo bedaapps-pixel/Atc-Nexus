@@ -51,7 +51,7 @@ export function footSaid({ than, why, counts }: Pick<Marks, "than" | "why" | "co
 }
 
 export const STAR = {
-  /** Always the same: whether it is on is said by the button itself. */
+  /** Of the star alone, always the same: whether it is on is said by the button itself. */
   label: (name: string) => `Follow ${name}`,
   says: (on: boolean) => (on ? "Following" : "Follow"),
   means: (on: boolean) => (on ? "You hear in Notices when it changes in a new plan. Press to stop." : "It stands on the page Following, and you hear in Notices when it changes in a new plan."),

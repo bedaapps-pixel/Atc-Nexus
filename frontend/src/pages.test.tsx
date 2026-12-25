@@ -343,18 +343,18 @@ describe("T030: the table shows what the person came for", () => {
     expect(screen.queryByRole("columnheader", { name: /What to do/ })).toBeNull();
     expect(screen.queryByText("RM-2")).toBeNull();
   });
-  it("T072: has both columns that stand still and three whole months in sight on 1440, beside the open menu and a scroll bar", async () => {
+  it("T072: has both columns that stand still and three whole months in sight on 1440, beside the narrow menu and a scroll bar", async () => {
     open("/materials");
     await screen.findByText("RM-1");
     const widths = [...document.querySelectorAll("col")].map((c) => parseFloat(c.style.width || c.style.inlineSize));
-    expect(widths).toHaveLength(4 + 6 * 3);
-    expect(widths.slice(0, 4 + 3 * 3).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1440 - 236 - 17);
+    expect(widths).toHaveLength(5 + 6 * 3);
+    expect(widths.slice(0, 5 + 3 * 3).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1440 - 88 - 17);
   });
   it("puts the month it runs short beside the code on a phone", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));
     open("/materials");
     await screen.findByText("RM-1");
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).slice(0, 4)).toEqual(["Code", "Short", "Description", "On Hand"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).slice(0, 5)).toEqual(["Code", "Short", "Description", "Marks", "On Hand"]);
     vi.unstubAllGlobals();
   });
   it("forgets the sorting of last time, and keeps the widths", async () => {

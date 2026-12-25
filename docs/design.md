@@ -208,6 +208,16 @@ What it costs in presses: a kept report to Excel 3 from the menu; a task from an
 
 The drawing leaves out: choosing the month end in QC hold impact (R052), the photo itself, and the views Materials left out and How Nexus counts, which were drawn with piece 3.
 
+## Marks, stars and notes
+
+One slim column, Marks, right after the code or the order on MO Readiness, Material Explorer, Material Plan and Shortage Analysis: an arrow or “New”, the star, and the notes with their number. Each has its own place in it, so that the eye finds it down the list, and no other column and no height of a row changed. The star of a row that is not followed shows when the mouse or the keyboard is on the row. On a phone the card says the same in words, and the star is pressed in the panel, where a finger has room.
+
+- An arrow is green and points up, or red and points down: the direction says it without the colour. Most rows have none. Another day alone is said in the panel, or half of all rows would have a mark.
+- The foot of the list says how many got better, worse or are new, of all there is. A press on one shows those alone.
+- Following is a page of the menu, after Tasks: what each stands at now, what it was, and the last note. A star that is taken off leaves its row there until the page is opened again, so that a slip is put right with one more press.
+- In a panel the star stands under the name, “Was …, now …” above the figures, and the notes after them.
+- Without a plan before this one there is no arrow and no line at the foot. While the one before is still worked out, the foot says so.
+
 ## The words of piece 2
 
 | Word | Means |

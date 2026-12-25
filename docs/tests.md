@@ -309,3 +309,4 @@ A look at a deduction, a change of the list and a publication at the same moment
 | The clock test of p22 | T121 | 6 days in all, 3 with the last, and the same a day later |
 | p22, handing over before closing | T118, T127 | The account closes with its tasks handed over |
 | P058, the action ring | by itself | `test_ring.py`: each their own, only addresses of Nexus, the limits, two windows. `src/ring/ring.test.tsx`: what it is about, what stands in it, macros, rights. `e2e/ring.spec.ts`: the wheel, the keys, a finger, the edges, light and dark |
+| P061 to P063: marks, stars, notes | T130 | `test_marks.py`: which plan it is held against, better and worse, an excluded material in none of them, one notice for all, sent twice, whose note it is. `src/pages/marks.test.tsx`: every page that has them, the star that goes back when it is refused, the page Following. `e2e/marks.spec.ts`: light and dark, a desk and a phone, keys and a finger |

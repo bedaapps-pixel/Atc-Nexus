@@ -2,6 +2,8 @@
 
 Newest seen: 0.17.7. It is a change of its own, after the second release.
 
+Faults looked at: H004. None stands here: a star and a note add a row and change none, no path is made of what somebody typed, every text goes into a file as text, and what is merged is tested whole.
+
 | Day | Decision | By |
 |---|---|---|
 | 19 December 2026 | The difference of deliveries and stock report counts in both directions, 0.001 | The owner |

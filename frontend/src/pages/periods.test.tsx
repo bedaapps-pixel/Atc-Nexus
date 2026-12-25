@@ -77,7 +77,7 @@ describe("the choice", () => {
     open(`/materials?view=all&${words}`);
     await rowOf("RM-01");
     expect(questions()[0]).toBe("/api/materials?months=6&revision=7");
-    expect(heads()[4]).toBe("Demand Dec 2026");
+    expect(heads()[5]).toBe("Demand Dec 2026");
   });
 });
 
@@ -85,31 +85,31 @@ describe("the list", () => {
   it("has one column for a week, each with its days, and the late deliveries in a period without a day (R040, C24)", async () => {
     open("/materials?view=all&by=week&months=3");
     const row = cells(await rowOf("RM-01"));
-    expect(heads().slice(0, 11)).toEqual(["Code", "Description", "On Hand", "QC Hold", "Usable", "1–7 Dec 2026", "8–14 Dec 2026", "15–21 Dec 2026", "22–31 Dec 2026", "No date yet, Dec", "1–7 Jan 2027"]);
-    expect(heads()).toHaveLength(5 + 13);
+    expect(heads().slice(0, 12)).toEqual(["Code", "Description", "Marks", "On Hand", "QC Hold", "Usable", "1–7 Dec 2026", "8–14 Dec 2026", "15–21 Dec 2026", "22–31 Dec 2026", "No date yet, Dec", "1–7 Jan 2027"]);
+    expect(heads()).toHaveLength(6 + 13);
     expect(screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("data-pin")).map((h) => h.textContent)).toEqual(["Code", "Description"]);
-    expect(row.slice(4, 11)).toEqual(["10", "−100", "−62.5", "−82.5", "−82.5", "−42.5, 40 of it on late deliveries without a new date40", "−24.5"]);
+    expect(row.slice(5, 12)).toEqual(["10", "−100", "−62.5", "−82.5", "−82.5", "−42.5, 40 of it on late deliveries without a new date40", "−24.5"]);
     expect(screen.getByText(/“No date yet”: Overdue Incoming — Delivery Date Unconfirmed\. Late deliveries count here, once/)).toBeTruthy();
     expect(screen.getByText(/The views and the actions go by the end of each month\./)).toBeTruthy();
   });
   it("says what is missing on a day, also where the period ends with enough (A26)", async () => {
     open("/materials?view=all&by=week&months=3");
     const row = await rowOf("DIFFER");
-    expect(cells(row)[6]).toBe("0−6 on 8 Dec");
+    expect(cells(row)[7]).toBe("0−6 on 8 Dec");
     expect(within(row).getAllByText(/^on /)).toHaveLength(1);
   });
   it("a range that begins later carries in what was left or missing before it (R041)", async () => {
     open("/materials?view=all&from=2027-01&months=3");
-    expect(cells(await rowOf("RM-01")).slice(4, 8)).toEqual(["−42.5, 40 of it on late deliveries without a new date40", "0", "18", "−24.5"]);
-    expect(heads().slice(4, 8)).toEqual(["Carried in", "Demand Jan 2027", "Incoming Jan 2027", "Balance Jan 2027"]);
-    expect(heads()).toHaveLength(5 + 3 * 3);
-    expect(cells(await rowOf("DIFFER"))[4]).toBe("0");
-    expect(cells(await rowOf("BLIND"))[4]).toBe("—");
+    expect(cells(await rowOf("RM-01")).slice(5, 9)).toEqual(["−42.5, 40 of it on late deliveries without a new date40", "0", "18", "−24.5"]);
+    expect(heads().slice(5, 9)).toEqual(["Carried in", "Demand Jan 2027", "Incoming Jan 2027", "Balance Jan 2027"]);
+    expect(heads()).toHaveLength(6 + 3 * 3);
+    expect(cells(await rowOf("DIFFER"))[5]).toBe("0");
+    expect(cells(await rowOf("BLIND"))[5]).toBe("—");
     expect(screen.getByText(/Carried in is the balance at the end of December 2026/)).toBeTruthy();
     cleanup();
     open("/materials?view=all&from=2027-01&months=3&by=half");
     await rowOf("RM-01");
-    expect(heads().slice(4, 7)).toEqual(["Carried in", "1–15 Jan 2027", "16–31 Jan 2027"]);
+    expect(heads().slice(5, 8)).toEqual(["Carried in", "1–15 Jan 2027", "16–31 Jan 2027"]);
     expect(heads().join()).not.toContain("No date yet"); // they are in what is carried in
   });
   it("writes the Excel file of the periods that are seen", async () => {

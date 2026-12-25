@@ -93,6 +93,9 @@ On 24 December 2026, 18:52 in Riyadh, the owner said: “رجّع الاتنين
 | P056 | Look up how the common tasks are done, and how Nexus is looked after | Everyone; the second part a Super Admin | none | Somebody new does three tasks with the guide alone | proposed |
 | P057 | Have one's photo, position and department at one's account | Everyone, each their own | none | A photo is small, and only who is signed in sees it | proposed |
 | P058 | Do what is needed for an order, a material or a supplier from where the pointer is, go through several pages by one press, and choose what stands there | Everyone, each their own | none | It gives nothing that has no other way and no right, and writes nothing by itself | proposed |
+| P061 | See after a new plan which orders and materials stand otherwise than before, what each was and what it is, and those alone | Everyone | R071 | An order that was Late Material and is Ready Now has an arrow up that says so; one with another quantity in the same state has none | agreed, 25 December 2026 |
+| P062 | Follow an order or a material, find all of them on one page, and hear when a new plan changes one | Everyone, each their own | R072 | A new plan that changes three of them brings one notice, which names them | agreed, 25 December 2026 |
+| P063 | Leave a note for the team on an order or a material, and take one’s own back | Reading: everyone. Writing: whoever may write reasons | R073 | It is seen by the next person who opens it, and it is still there after the next plan | agreed, 25 December 2026 |
 
 Tasks: T110 to T115 (P051), T116 to T127 (P052 to P057). They came out of T104 and T105. Every line of pages 19, 21 and 22, and what is left out and why: `piece-4-book.md`. P054 said “Everyone” for who did what; p21 gives it to the Super Admin alone, and so does the plan. What happened to a task everyone sees, in the task.
 
