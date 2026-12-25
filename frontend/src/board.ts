@@ -5,6 +5,7 @@
 import type { Board, Who } from "./api/board";
 import type { OrderRow, State } from "./api/orders";
 import { NONE } from "./words";
+import { HELD } from "./words/orders";
 
 /** The states of page 12, with Data Issue in two: what waits for a date, and what the files have to say first. */
 export type Part = Exclude<State, "data"> | "confirm" | "fix";
@@ -21,11 +22,15 @@ export function partOf({ states, orders }: Board, i: number): Part {
 export const partIn = (r: Pick<OrderRow, "status" | "unconfirmed">): Part => (r.status === "data" ? (r.unconfirmed ? "confirm" : "fix") : r.status);
 export const lacks = (b: Board, i: number) => !FINE.has(partOf(b, i));
 export const setOf = ({ sets, orders }: Board, i: number) => sets[orders.waits[i]!]!;
+/** A product group as the server names it: the orders without one have a sign of their own in the address. */
+export const groupOf = (group: string) => (group === NONE ? "" : group);
 /** The orders of a product group, or all of them. */
 export function chosen(b: Board, group: string): number[] {
-  const g = b.groups.indexOf(group === NONE ? "" : group);
+  const g = b.groups.indexOf(groupOf(group));
   return b.orders.n.flatMap((_, i) => (!group || b.orders.group[i] === g ? [i] : []));
 }
+/** Whose answers an order waits for, where these alone free it (R024). None where nobody can: nothing holds it, or the files have to be put right first. */
+const freeing = (b: Board, i: number): number[] => (b.orders.fault[i] ? [] : setOf(b, i));
 export const count = (rows: number[], is: (i: number) => boolean) => rows.reduce((sum, i) => sum + Number(is(i)), 0);
 
 // ------------------------------------------------------------------ the answers
@@ -44,7 +49,7 @@ export function answersOf(b: Board, rows: number[]): Answer[] {
   for (const i of rows) {
     const set = setOf(b, i);
     for (const a of set) holds[a]!++;
-    if (set.length === 1 && !b.orders.fault[i]) frees[set[0]!]!++;
+    if (freeing(b, i).length === 1) frees[set[0]!]!++;
   }
   return b.answers
     .map((who, at) => ({ at, who, holds: holds[at]!, frees: frees[at]! }))
@@ -52,20 +57,22 @@ export function answersOf(b: Board, rows: number[]): Answer[] {
     .sort((x, y) => y.frees - x.frees || y.holds - x.holds || nameOf(x.who).localeCompare(nameOf(y.who)) || x.at - y.at);
 }
 /** Where the file names no supplier, each purchase order or transfer is a call of its own: its number tells them apart. */
-export const nameOf = ({ key, supplier, material }: Who) => (material ? material.code : key.startsWith("supplier:") ? supplier : `${supplier || "Supplier not named"}, ${key.slice(key.indexOf(":") + 1)}`);
+export const nameOf = ({ key, supplier, material }: Pick<Who, "key" | "supplier"> & Partial<Who>) => (material ? material.code : key.startsWith("supplier:") ? supplier : `${supplier || HELD.unnamed}, ${key.slice(key.indexOf(":") + 1)}`);
 
 /**
  * R024 for a set of answers: the orders that nothing holds any more when all of these have come. A fault in the files
  * is freed by none. When such an order can start follows from the date that is given.
  */
 export const freedBy = (b: Board, rows: number[], ticked: ReadonlySet<number>): number[] =>
-  ticked.size ? rows.filter((i) => !b.orders.fault[i] && setOf(b, i).length > 0 && setOf(b, i).every((a) => ticked.has(a))) : [];
+  rows.filter((i) => {
+    const all = freeing(b, i);
+    return all.length > 0 && all.every((a) => ticked.has(a));
+  });
 /** For each answer that is not ticked: how many orders more it would free beside those that are. */
 export function gains(b: Board, rows: number[], ticked: ReadonlySet<number>): Map<number, number> {
   const out = new Map<number, number>();
   for (const i of rows) {
-    if (b.orders.fault[i]) continue;
-    const missing = setOf(b, i).filter((a) => !ticked.has(a));
+    const missing = freeing(b, i).filter((a) => !ticked.has(a));
     if (missing.length === 1) out.set(missing[0]!, (out.get(missing[0]!) ?? 0) + 1);
   }
   return out;
@@ -97,7 +104,7 @@ export interface Flow {
 export const NAMED = 7;
 
 /** The month of its Start as `2026-12`, `passed` when that was by the day of the files, `never` without one. */
-export function whenOf(b: Board, i: number): string {
+function whenOf(b: Board, i: number): string {
   const week = b.orders.week[i]!;
   return week < 0 ? "never" : i < b.passed ? "passed" : b.weeks[week]!.last.slice(0, 7);
 }
@@ -123,7 +130,7 @@ export function flowOf(b: Board, rows: number[], found: Answer[]): Flow {
   for (const a of named.values()) nodes.get(`who:${a.key}`)!.who = a;
   const ribbons = new Map<string, Ribbon>();
   const flows = (from: NodeId, to: NodeId, part: Part, i: number) => {
-    const key = `${from}>${to}>${part}`;
+    const key = `${from}>${to}`;
     const there = ribbons.get(key) ?? { from, to, part, rows: [] };
     there.rows.push(i);
     ribbons.set(key, there);

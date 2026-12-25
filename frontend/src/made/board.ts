@@ -1,7 +1,7 @@
 /** What the two views of Overview get of the made-up plant (T129). Each figure is counted out of what its other pages say. */
 import { addDays } from "hadi-ui";
 import type { Board, OneWeek, Week, Weeks, Who } from "../api/board";
-import type { State } from "../api/orders";
+import type { OrderRow, State } from "../api/orders";
 import type { Months } from "../range";
 import { CUTOFF, MATERIALS, monthsFrom, type Plant, round } from "./plant";
 import type { Stockroom } from "./stock";
@@ -12,20 +12,21 @@ const BEFORE = [["2026-11-19", 67], ["2026-11-23", 71], ["2026-11-26", 70], ["20
 const SHOWN = 40;
 
 /** The weeks of the book: 1 to 7, 8 to 14, 15 to 21, 22 to the end. The first one holds all that is older, but not where the months begin later. */
-function weeksOf(months: Months, skip: number): Week[] {
+function weeksOf(months: Months, skip: number, cutoff = CUTOFF): Week[] {
   const every = monthsFrom(months).flatMap((m): Week[] => {
     const end = addDays(addDays(`${m.slice(0, 7)}-28`, 4).slice(0, 8) + "01", -1);
     return ([["01", "07"], ["08", "14"], ["15", "21"], ["22", end.slice(8)]] as const).map(([a, b]) => ({ first: `${m.slice(0, 7)}-${a}`, last: `${m.slice(0, 7)}-${b}` }));
   });
   if (skip) return every;
-  const here = every.filter((w) => w.last >= CUTOFF);
+  const here = every.filter((w) => w.last >= cutoff);
   return [{ first: null, last: addDays(here[0]!.first!, -1) }, ...here];
 }
 const weekIn = (weeks: Week[], day: string | null) => (day ? weeks.findIndex((w) => day <= w.last) : -1);
 
-export function boardOf(plant: Plant, months: Months, skip: number, revision: number): Board {
-  const weeks = weeksOf(months, skip);
-  const { rows } = plant.list(months, revision);
+export const boardOf = (plant: Plant, months: Months, skip: number, revision: number) => boardFrom(plant.list(months, revision).rows, CUTOFF, months, skip, revision);
+/** Out of the rows of MO Readiness alone: so it is held to what the server says of the same rows (answers.test.ts). */
+export function boardFrom(rows: OrderRow[], cutoff: string, months: Months, skip: number, revision: number): Board {
+  const weeks = weeksOf(months, skip, cutoff);
   const answers = new Map<string, Who>();
   for (const h of rows.flatMap((r) => r.held)) {
     if (h.kind === "check" || h.kind === "start") continue;
@@ -42,7 +43,7 @@ export function boardOf(plant: Plant, months: Months, skip: number, revision: nu
     if (!sets.includes(set)) sets.push(set);
     orders.n.push(r.n);
     orders.week.push(weekIn(weeks, r.start));
-    orders.ready.push(r.ready && r.ready <= CUTOFF ? 0 : weekIn(weeks, r.ready));
+    orders.ready.push(r.ready && r.ready <= cutoff ? 0 : weekIn(weeks, r.ready));
     orders.state.push(STATES.indexOf(r.status));
     orders.group.push(groups.indexOf(r.group));
     orders.waits.push(sets.indexOf(set));
@@ -52,8 +53,8 @@ export function boardOf(plant: Plant, months: Months, skip: number, revision: nu
   const ready = Object.fromEntries(groups.map((g) => [g, rows.filter((r) => r.group === g && r.status === "ready").length]).filter(([, n]) => n)) as Record<string, number>;
   const less = (part: number) => Object.fromEntries(Object.entries(ready).map(([g, n]) => [g, Math.round((n * part) / 100)]));
   return {
-    revision, cutoff: CUTOFF, weeks, states: STATES, groups, answers: keys.map((k) => answers.get(k)!), sets: sets.map((s) => (s ? s.split(",").map(Number) : [])), orders,
-    passed: rows.filter((r) => r.passed !== null).length, plans: skip ? [] : [...BEFORE.map(([cutoff, part]) => ({ cutoff, ready: less(part) })), { cutoff: CUTOFF, ready }],
+    revision, cutoff, weeks, states: STATES, groups, answers: keys.map((k) => answers.get(k)!), sets: sets.map((s) => (s ? s.split(",").map(Number) : [])), orders,
+    passed: rows.filter((r) => r.passed !== null).length, plans: skip ? [] : [...BEFORE.map(([cutoff, part]) => ({ cutoff, ready: less(part) })), { cutoff, ready }],
   };
 }
 

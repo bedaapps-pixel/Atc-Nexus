@@ -1,15 +1,15 @@
 import { Button, Empty, Tooltip, useHadi, useMedia } from "hadi-ui";
-import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { to } from "../addresses";
 import type { Board } from "../api/board";
 import type { ApiError } from "../api/call";
-import { answersOf, chosen, flowOf, freedBy, gains, NAMED, nameOf, PARTS, type Answer, type Flow, type FlowNode, type NodeId, type Part, type Ribbon } from "../board";
-import type { useView } from "../hooks";
+import { answersOf, chosen, count, flowOf, freedBy, gains, NAMED, nameOf, type Answer, type Flow, type FlowNode, type NodeId, type Part, type Ribbon } from "../board";
+import { useRoom, type useView } from "../hooks";
 import { To } from "../parts";
 import type { Months } from "../range";
 import { ANSWERS, ORDERS } from "../words";
 import { TODO } from "../words/orders";
-import { FLOW, PART, WHAT_IF } from "../words/overview";
+import { FLOW, LISTED, PART, WHAT_IF } from "../words/overview";
 import { OrderList, type Behind } from "./OverviewOrders";
 
 /** What both views of the page are given. */
@@ -22,8 +22,8 @@ export interface ViewProps {
   pressed: Behind | null;
   onStop: (e: ApiError) => void;
 }
-/** So many answers stand there at first: as high as the flow beside them. */
-const FIRST = 9;
+/** So many answers stand there at first: as high as the flow beside them. And so many come when more are asked for: a plan has a thousand. */
+const [FIRST, MORE] = [9, 60];
 /** Between the keys of the answers that are ticked, in the address. No name of a supplier has a new line in it. */
 const AND = "\n";
 
@@ -56,7 +56,6 @@ export function ByAnswer({ board, group, months, view, pressed, onStop, children
           <FlowChart
             flow={flow}
             freed={freed}
-            size={board.orders.n.length}
             words={words}
             open={view.open}
             onOpen={(id) => (view.open === id ? view.close() : view.show(id))}
@@ -73,7 +72,7 @@ export function ByAnswer({ board, group, months, view, pressed, onStop, children
   );
 }
 
-const who = (a: Pick<Answer, "who">) => (a.who.material ? FLOW.buy(nameOf(a.who)) : nameOf(a.who));
+export const who = (a: Pick<Answer, "who">) => (a.who.material ? FLOW.buy(nameOf(a.who)) : nameOf(a.who));
 /** What is asked of whoever answers: for a new day before an earlier one. Of a purchase the name of the material. */
 const asks = ({ who: { material, kinds } }: Pick<Answer, "who">) => material?.name ?? TODO[kinds.includes("confirm") ? "confirm" : "advance"].label;
 
@@ -88,11 +87,10 @@ function named({ id, part, who: one }: FlowNode, single: number, cutoff: string,
 
 
 /** The list of MO Readiness that holds the very orders of a node. None: no filter there is the same. */
-function listOf({ id }: FlowNode, cutoff: string, months: Months, group: string): string | undefined {
+function listOf({ id, part }: FlowNode, cutoff: string, months: Months, group: string): string | undefined {
   const at = { months, group: group || undefined };
   const of = id.slice(id.indexOf(":") + 1);
-  const state = ({ free: "ready", coming: "covered", nothing: "none" } as Record<string, Part>)[id] ?? (id.startsWith("state:") ? (of as Part) : null);
-  if (state) return state === "fix" ? undefined : to.orders({ ...at, ...(state === "confirm" ? { view: "data", unconfirmed: true } : { view: state }) });
+  if (part) return part === "fix" ? undefined : to.orders({ ...at, ...(part === "confirm" ? { view: "data", unconfirmed: true } : { view: part }) });
   if (id.startsWith("who:")) return to.orders({ ...at, view: "all", held: of, alone: true });
   if (id.startsWith("when:") && !cutoff.startsWith(of)) return to.orders({ ...at, view: "all", start: of === "passed" ? "come" : of === "never" ? "none" : (of as `${number}-${number}`) });
   return undefined;
@@ -153,7 +151,7 @@ function place(flow: Flow, width: number, height: number): { nodes: Put[]; ribbo
     of.set(n.id, taken + h);
     return n.y + taken;
   };
-  const by = (one: "from" | "to", two: "from" | "to") => (r: Ribbon, s: Ribbon) => turn.get(r[one])! - turn.get(s[one])! || turn.get(r[two])! - turn.get(s[two])! || PARTS.indexOf(r.part) - PARTS.indexOf(s.part);
+  const by = (one: "from" | "to", two: "from" | "to") => (r: Ribbon, s: Ribbon) => turn.get(r[one])! - turn.get(s[one])! || turn.get(r[two])! - turn.get(s[two])!;
   const ribbons = flow.ribbons.toSorted(by("from", "to")).map((r): Drawn => {
     const [a, b, h] = [nodes[turn.get(r.from)!]!, nodes[turn.get(r.to)!]!, Math.max(1, r.rows.length * scale)];
     return { ...r, a, b, h, y0: next(out, a, h), y1: 0 };
@@ -165,35 +163,23 @@ const band = (x0: number, y0: number, x1: number, y1: number, h: number) => {
   const m = (x0 + x1) / 2;
   return `M${x0} ${y0}C${m} ${y0} ${m} ${y1} ${x1} ${y1}V${y1 + h}C${m} ${y1 + h} ${m} ${y0 + h} ${x0} ${y0 + h}Z`;
 };
-/** The size of the room a drawing has, before its first picture. */
-export function useRoom(box: RefObject<HTMLElement | null>, first: { w: number; h: number }, again?: unknown) {
-  const [size, setSize] = useState(first);
-  useLayoutEffect(() => {
-    const at = box.current;
-    if (!at) return;
-    const measure = () => at.clientWidth > 0 && setSize({ w: at.clientWidth, h: at.clientHeight });
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const see = new ResizeObserver(measure);
-    see.observe(at);
-    return () => see.disconnect();
-  }, [box, again]);
-  return size;
-}
-const cut = (words: string, most: number) => (words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words);
+/** How many of some orders are among these. */
+const among = (these: number[]) => {
+  const set = new Set(these);
+  return (rows: number[]) => count(rows, (i) => set.has(i));
+};
+export const cut = (words: string, most: number) => (words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words);
 
 interface ChartProps {
   flow: Flow;
   /** The orders that nothing holds any more: they turn green. */
   freed: number[];
-  /** How many orders the board has. */
-  size: number;
   words: (n: FlowNode) => [name: string, under: string];
   open: string | null;
   onOpen: (id: NodeId) => void;
   title: string;
 }
-function FlowChart({ flow, freed, size, words, open, onOpen, title }: ChartProps) {
+function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
   const id = useId();
   const { format, t } = useHadi();
   const [table, setTable] = useState(false);
@@ -201,23 +187,15 @@ function FlowChart({ flow, freed, size, words, open, onOpen, title }: ChartProps
   const box = useRef<HTMLDivElement>(null);
   const { w, h } = useRoom(box, { w: 1100, h: 560 }, table);
   const { nodes, ribbons } = useMemo(() => place(flow, w, h), [flow, w, h]);
-  /** How many of some orders are among these. Asked for every ribbon, so each order is one place in a row of marks. */
-  const among = useMemo(
-    () => (some: number[]) => {
-      const marks = new Uint8Array(size);
-      for (const i of some) marks[i] = 1;
-      return (rows: number[]) => rows.reduce((sum, i) => sum + marks[i]!, 0);
-    },
-    [size],
-  );
-  const free = useMemo(() => among(freed), [among, freed]);
+  const free = useMemo(() => among(freed), [freed]);
   const at = nodes.find((n) => n.id === (over ?? open));
-  const here = useMemo(() => (at ? among(at.rows) : null), [among, at]);
-  const near = nodes.length > 0 && w - RIGHT - LEFT < 460;
-  const press = (e: KeyboardEvent, n: NodeId) => {
+  const here = useMemo(() => (at ? among(at.rows) : null), [at]);
+  const near = w - RIGHT - LEFT < 460;
+  const press = (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
-    onOpen(n);
+    // As a button does: so the way back finds it like every other press (useBack).
+    e.currentTarget.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   };
   return (
     <section className="nx-over-box nx-flow" aria-labelledby={id}>
@@ -238,7 +216,7 @@ function FlowChart({ flow, freed, size, words, open, onOpen, title }: ChartProps
                 const [mine, green] = [here ? here(r.rows) / r.rows.length : 1, free(r.rows) / r.rows.length];
                 const shape = (share: number) => band(r.a.x + BAR, r.y0, r.b.x, r.y1, Math.max(1, r.h * share));
                 return (
-                  <g key={`${r.from}>${r.to}>${r.part}`} data-part={r.part} onPointerEnter={() => setOver(r.b.column === 2 ? r.to : r.from)}>
+                  <g key={`${r.from}>${r.to}`} data-part={r.part} onPointerEnter={() => setOver(r.b.column === 2 ? r.to : r.from)}>
                     <path d={shape(1)} />
                     {at && mine > 0 && <path d={shape(mine)} data-lit />}
                     {green > 0 && <path d={shape(green)} data-free />}
@@ -259,7 +237,7 @@ function FlowChart({ flow, freed, size, words, open, onOpen, title }: ChartProps
                 <g
                   key={n.id} className="nx-node" data-part={n.part} data-open={open === n.id || undefined} data-dim={(here && !here(n.rows)) || undefined}
                   role="button" tabIndex={0} aria-label={label} aria-pressed={open === n.id}
-                  onPointerEnter={() => setOver(n.id)} onFocus={() => setOver(n.id)} onBlur={() => setOver(null)} onClick={() => onOpen(n.id)} onKeyDown={(e) => press(e, n.id)}
+                  onPointerEnter={() => setOver(n.id)} onFocus={() => setOver(n.id)} onBlur={() => setOver(null)} onClick={() => onOpen(n.id)} onKeyDown={press}
                 >
                   <title>{under ? `${name}. ${under}` : name}</title>
                   <rect className="nx-node-hit" x={left} y={n.mid - Math.max(ROOM, n.h) / 2} width={width} height={Math.max(ROOM, n.h)} rx={6} />
@@ -321,7 +299,7 @@ interface AnswersProps {
 function Answers({ found, more, ticked, freed, months, onTick, onSee }: AnswersProps) {
   const id = useId();
   const { format } = useHadi();
-  const [every, setEvery] = useState(false);
+  const [first, setFirst] = useState(FIRST);
   const most = Math.max(1, ...found.map((a) => a.holds));
   const best = found.filter((a) => a.frees).slice(0, 3);
   const said = format.count(ticked.size, ANSWERS);
@@ -331,7 +309,7 @@ function Answers({ found, more, ticked, freed, months, onTick, onSee }: AnswersP
     onTick(next);
   };
   return (
-    <section className="nx-over-box nx-over-side nx-ifs" data-scrolls={every || undefined} aria-labelledby={id}>
+    <section className="nx-over-box nx-over-side nx-ifs" data-scrolls={first > FIRST || undefined} aria-labelledby={id}>
       <header>
         <h2 id={id}>{WHAT_IF.label}</h2>
         <span className="hd-end">{ticked.size ? <Button variant="quiet" onClick={() => onTick([])}>{WHAT_IF.clear}</Button> : best.length > 0 && <Button onClick={() => onTick(best.map((a) => a.at))}>{WHAT_IF.best(best.length)}</Button>}</span>
@@ -347,7 +325,7 @@ function Answers({ found, more, ticked, freed, months, onTick, onSee }: AnswersP
             {freed > 0 && <Button variant="quiet" onClick={onSee}>{WHAT_IF.see}</Button>}
           </div>
           <ol className="nx-over-rows">
-            {(every ? found : found.slice(0, FIRST)).map((a) => {
+            {found.slice(0, first).map((a) => {
               const [on, gain, name] = [ticked.has(a.at), more.get(a.at) ?? 0, who(a)];
               const { material, key } = a.who;
               return (
@@ -367,7 +345,8 @@ function Answers({ found, more, ticked, freed, months, onTick, onSee }: AnswersP
             })}
           </ol>
           <footer className="hd-note">
-            {found.length > FIRST && <Button variant="quiet" onClick={() => setEvery(!every)}>{every ? WHAT_IF.few : WHAT_IF.every(format.number(found.length))}</Button>}
+            {found.length > first && <Button variant="quiet" onClick={() => setFirst(first === FIRST ? MORE : first + MORE)}>{found.length > MORE ? LISTED.more(Math.min(found.length, first === FIRST ? MORE : first + MORE) - first) : WHAT_IF.every(format.number(found.length))}</Button>}
+            {first > FIRST && <Button variant="quiet" onClick={() => setFirst(FIRST)}>{WHAT_IF.few}</Button>}
             <span>{WHAT_IF.means}</span>
           </footer>
         </>

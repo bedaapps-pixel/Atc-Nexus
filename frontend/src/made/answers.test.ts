@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Board } from "../api/board";
 import { answers } from "./answers";
-import { boardOf, weekOf, weeksIn } from "./board";
+import { boardFrom, boardOf, weekOf, weeksIn } from "./board";
 import { excludedAnswers } from "./excluded";
 import { found } from "./find";
 import { foundAnswers } from "./found";
@@ -166,4 +166,11 @@ describe("the made-up server speaks as the real one", () => {
     const said = await ask("/api/notes/reasons", { orders: [{ ref: first, version: 0 }], choice: "not_needed" });
     expect(told(said.body.notes)).toEqual(told(answers.reasons.not_needed));
   });
+});
+
+it("the made-up board says of the rows of a real plan what the server says of them", () => {
+  const { plans, ...real } = answers.board;
+  const { plans: made, ...rest } = boardFrom(answers.orders.rows, real.cutoff, 6, 0, real.revision);
+  expect(rest).toEqual(real);
+  expect(made.at(-1)).toEqual(plans.at(-1));
 });

@@ -4,30 +4,30 @@ import { to } from "../addresses";
 import { week as readWeek, weeks as readWeeks, type Board, type Week, type Weeks } from "../api/board";
 import type { ApiError } from "../api/call";
 import { answersOf, chosen, count, lacks, lanesOf, nameOf, partOf, PARTS, setOf, type Lanes } from "../board";
-import { useLoad } from "../hooks";
+import { useLoad, useRoom, useSettled } from "../hooks";
 import { ticksOf } from "../Plot";
 import { To } from "../parts";
 import { inList } from "../quantity";
 import type { Months } from "../range";
 import { GROUP, ORDERS } from "../words";
-import { FLOW, ONE_WEEK, PART, WEEKS, WHOLE_PLANT } from "../words/overview";
-import { useRoom, type ViewProps } from "./OverviewFlow";
+import { ONE_WEEK, PART, WEEKS, WHOLE_PLANT } from "../words/overview";
+import { cut, who, type ViewProps } from "./OverviewFlow";
 import { OrderLine, OrderList, useNamed, type Behind } from "./OverviewOrders";
+import { named } from "./periods";
 
-const nameWeek = ({ first, last }: Week, format: Format): string => (first ? `${Number(first.slice(8))} to ${Number(last.slice(8))} ${format.monthShort(first)}` : WEEKS.first(format.date(addDays(last, 1))));
+const nameWeek = ({ first, last }: Week, format: Format): string => (first ? named({ first, last }, "week", format) : WEEKS.first(format.date(addDays(last, 1))));
 /** The first one, of what is from before the others, has no day of its own. */
 const keyOf = (w: Week) => w.first ?? "before";
 
 /** Second view (T129): what is due, what starts, what arrives and what runs out, over one line of weeks, and one week in full. */
 export function ByWeek({ board, group, months, view, pressed, onStop }: ViewProps) {
-  const { format } = useHadi();
+  const { format, t } = useHadi();
   const id = useId();
   const { revision, weeks, cutoff } = board;
   const { data: come, error, busy, again } = useLoad(`${revision} ${months}`, () => readWeeks(revision, months), onStop);
   const rows = useMemo(() => chosen(board, group), [board, group]);
   const lanes = useMemo(() => lanesOf(board, rows), [board, rows]);
   const [table, setTable] = useState(false);
-  const { t } = useHadi();
   const said = weeks.findIndex((w) => keyOf(w) === view.get("week"));
   const at = said < 0 ? Math.max(0, weeks.findIndex((w) => w.first !== null && cutoff <= w.last)) : said;
   const last = weeks.length - 1;
@@ -55,7 +55,7 @@ export function ByWeek({ board, group, months, view, pressed, onStop }: ViewProp
       {behind ? (
         <OrderList key={`${view.open} ${group} ${months} ${at}`} behind={behind} board={board} months={months} onClose={view.close} onStop={onStop} />
       ) : (
-        <OneWeek board={board} starts={starts} at={at} months={months} late={come?.late ?? 0} plant={group ? WHOLE_PLANT : ""} onAt={go} onAll={() => view.show("starts")} onStop={onStop} />
+        <OneWeek board={board} starts={starts} at={at} months={months} late={come?.late ?? 0} plant={group ? WHOLE_PLANT : ""} ready={!!come || !!error} onAt={go} onAll={() => view.show("starts")} onStop={onStop} />
       )}
     </div>
   );
@@ -82,9 +82,9 @@ function Table({ weeks, lanes, come, label }: { weeks: Week[]; lanes: Lanes; com
 
 // ------------------------------------------------------------------ the drawing
 
-/** From which share of the orders on a square is one step darker. */
-const STEPS = [0, 0.25, 0.5, 0.75];
-const stepOf = (share: number) => STEPS.findLastIndex((s) => share > s) + 1;
+/** Each quarter of the orders makes a square one step darker. */
+const STEPS = [0, 1, 2, 3, 4];
+const stepOf = (share: number) => Math.ceil(share * 4);
 /** Over the lanes stand the months; between two lanes is room for the next one's words; right of the last week its figures. */
 const [HEAD, BETWEEN, END] = [34, 26, 66];
 /** The drawing is as high as the one of the other view, so that nothing under it moves when it comes. */
@@ -151,14 +151,14 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
     e.preventDefault();
     onAt(next);
   };
-  const head = ([name, note]: readonly [string, string] | readonly string[], n: string, y: number) =>
+  const head = ([name, note]: readonly [string, string], n: string, y: number) =>
     tight ? (
-      <g><text x={0} y={y - 26} className="nx-lane">{name}</text><text x={0} y={y - 10} className="nx-says"><tspan className="nx-n">{n}</tspan><tspan dx={6}>{note!.replace("\n", " ")}</tspan></text></g>
+      <g><text x={0} y={y - 26} className="nx-lane">{name}</text><text x={0} y={y - 10} className="nx-says"><tspan className="nx-n">{n}</tspan><tspan dx={6}>{note.replace("\n", " ")}</tspan></text></g>
     ) : (
       <g>
         <text x={0} y={y + 10} className="nx-lane">{name}</text>
         <text x={0} y={y + 36} className="nx-lane-n">{n}</text>
-        {note!.split("\n").map((s, i) => <text key={s} x={0} y={y + 55 + i * 15} className="nx-says">{s}</text>)}
+        {note.split("\n").map((s, i) => <text key={s} x={0} y={y + 55 + i * 15} className="nx-says">{s}</text>)}
       </g>
     );
   const also = (note: string) => (plant ? `${note}\n${plant}` : note);
@@ -183,7 +183,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
             const near = Math.max(0, 16 - (sum(able[last]!) - sum(due[last]!))) / 2;
             return <text key={name} x={mid(last) + 14} y={sum(v[last]!) + way * near} dominantBaseline="central"><tspan className="nx-n">{format.number(v[last])}</tspan><tspan dx={5}>{name}</tspan></text>;
           })}
-          {head(WEEKS.lanes.due!, format.number(due[last]! - able[last]!), Y1)}
+          {head(WEEKS.lanes.due, format.number(due[last]! - able[last]!), Y1)}
 
           {never.length > 0 && <><text x={pen} y={Y2 + H2 - 14} textAnchor="middle" className="nx-n">{format.number(never.length)}</text><text x={pen} y={Y2 + H2} textAnchor="middle" className="nx-says">{WEEKS.noStart}</text></>}
           {parts.map((of, i) => {
@@ -196,12 +196,12 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
             });
           })}
           <line x1={first} x2={end} y1={Y2 + H2} y2={Y2 + H2} className="nx-axis" />
-          {head(WEEKS.lanes.starts!, format.number(starts.reduce((n, s) => n + s.length, 0)), Y2)}
+          {head(WEEKS.lanes.starts, format.number(starts.reduce((n, s) => n + s.length, 0)), Y2)}
 
           {come.deliveries.map((n, i) => n > 0 && <rect key={i} className="nx-block" data-part="covered" {...bar(i, Y3, H3, (n / mostCome) * H3)} rx={2} />)}
           {come.late > 0 && <><rect className="nx-block" data-part="late" x={pen - wide / 2} width={wide} y={Y3 + H3 - (come.late / mostCome) * H3} height={(come.late / mostCome) * H3} rx={2} /><text x={pen + wide / 2 + 5} y={Y3 + H3 - 6} className="nx-n">{format.number(come.late)}</text></>}
           <line x1={SIDE} x2={end} y1={Y3 + H3} y2={Y3 + H3} className="nx-axis" />
-          {head([WEEKS.lanes.deliveries![0]!, also(WEEKS.late(format.number(come.late)))], format.number(come.deliveries.reduce((a, b) => a + b, 0) + come.late), Y3)}
+          {head([WEEKS.lanes.deliveries[0], also(WEEKS.late(format.number(come.late)))], format.number(come.deliveries.reduce((a, b) => a + b, 0) + come.late), Y3)}
 
           {come.below.map((n, i) => {
             if (!n) return null;
@@ -216,13 +216,13 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
           })}
           <line x1={first} x2={end} y1={Y4 + H4} y2={Y4 + H4} className="nx-axis" />
           <text x={mid(last) + 14} y={Y4 + 6} dominantBaseline="central" className="nx-n">{format.number(come.below[last] ?? 0)}</text>
-          {head([WEEKS.lanes.below![0]!, also(WEEKS.lanes.below![1]!)], format.number(come.below[last] ?? 0), Y4)}
+          {head([WEEKS.lanes.below[0], also(WEEKS.lanes.below[1])], format.number(come.below[last] ?? 0), Y4)}
 
           {groups.map(({ group, lack, weeks: cells }, r) => {
             const [y, name] = [Y5 + r * row, group || GROUP.none];
             return (
               <g key={group}>
-                <text x={0} y={y + (tight ? 8 : row / 2)} dominantBaseline="central">{tight ? `${name}: ${format.number(lack)}` : name.length > 26 ? `${name.slice(0, 25).trimEnd()}…` : name}<title>{name}</title></text>
+                <text x={0} y={y + (tight ? 8 : row / 2)} dominantBaseline="central">{tight ? `${name}: ${format.number(lack)}` : cut(name, 26)}<title>{name}</title></text>
                 {!tight && <text x={first - 14} y={y + row / 2} dominantBaseline="central" textAnchor="end" className="nx-n">{format.number(lack)}</text>}
                 {cells.map((c, i) => c.rows.length > 0 && <rect key={i} className="nx-heat" data-step={stepOf(c.lack / c.rows.length)} x={x(i) + 1} width={step - 2} y={y + (tight ? 17 : 1)} height={tight ? 20 : row - 3} rx={3} />)}
               </g>
@@ -233,7 +233,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
       </div>
       <ul className="nx-key">
         {PARTS.filter((p) => parts.some((of) => of.some((x) => x.part === p && x.n))).map((p) => <li key={p} data-part={p}><i aria-hidden />{PART[p].label}</li>)}
-        <li className="nx-scale"><span>{WEEKS.scale[0]}</span>{[0, ...STEPS.map((_, i) => i + 1)].map((s) => <i key={s} data-step={s} aria-hidden />)}<span>{WEEKS.scale[1]}</span></li>
+        <li className="nx-scale"><span>{WEEKS.scale[0]}</span>{STEPS.map((s) => <i key={s} data-step={s} aria-hidden />)}<span>{WEEKS.scale[1]}</span></li>
       </ul>
     </>
   );
@@ -252,20 +252,24 @@ interface OneWeekProps {
   months: Months;
   late: number;
   plant: string;
+  /** The weeks have come. This one is worked out with them, so it is not asked for beside them. */
+  ready: boolean;
   onAt: (i: number) => void;
   onAll: () => void;
   onStop: (e: ApiError) => void;
 }
-function OneWeek({ board, starts, at, months, late, plant, onAt, onAll, onStop }: OneWeekProps) {
+function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, onStop }: OneWeekProps) {
   const id = useId();
   const { format } = useHadi();
-  const { revision, weeks } = board;
+  const { weeks } = board;
   const held = useMemo(() => starts.filter((i) => lacks(board, i)), [board, starts]);
   const asked = useMemo(() => answersOf(board, held).sort((a, b) => b.holds - a.holds || b.frees - a.frees), [board, held]);
-  const names = useNamed(board, held, FEW, onStop);
-  const { data, error, busy, old, again } = useLoad(`${revision} ${months} ${at}`, () => readWeek(revision, months, at), onStop);
+  // Whoever goes through the weeks asks for the one they stop at.
+  const now = useMemo(() => ({ board, held, months, at }), [board, held, months, at]);
+  const then = useSettled(now);
+  const names = useNamed(then.board, then.held, FEW, onStop);
+  const { data, error, busy, old, again } = useLoad(ready ? `${then.board.revision} ${then.months} ${then.at}` : null, () => readWeek(then.board.revision, then.months, then.at), onStop);
   const code = (m: { code: string; uom: string }, wanted = true) => (wanted ? <To href={to.short(m, months)} or={<b>{m.code}</b>}><b>{m.code}</b></To> : <b>{m.code}</b>);
-  const read = (what: (of: NonNullable<typeof data>) => ReactNode) => (error && !busy ? <Failed title="The week could not be read" onRetry={again}>{error.message}</Failed> : data ? what(data) : <Loading rows={3} />);
   const before = !weeks[at]!.first;
   return (
     <section className="nx-over-box nx-over-side nx-week-of" data-scrolls aria-labelledby={id}>
@@ -273,7 +277,7 @@ function OneWeek({ board, starts, at, months, late, plant, onAt, onAll, onStop }
         <h2 id={id}>{nameWeek(weeks[at]!, format)}</h2>
         <span className="hd-end"><Button variant="quiet" disabled={at === 0} onClick={() => onAt(at - 1)}>{WEEKS.earlier}</Button><Button variant="quiet" disabled={at === weeks.length - 1} onClick={() => onAt(at + 1)}>{WEEKS.later}</Button></span>
       </header>
-      <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy} data-old={old || undefined}>
+      <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy} data-old={old || then !== now || undefined}>
         <Block title={ONE_WEEK.held} n={held.length} none={starts.length ? ONE_WEEK.allHave(starts.length) : ONE_WEEK.noneStart}>
           {names.data ? <ul>{names.data.map((r) => <OrderLine key={r.n} of={r} months={months} />)}</ul> : names.error ? <Failed title="The orders could not be read" onRetry={names.again}>{names.error.message}</Failed> : <Loading rows={3} />}
         </Block>
@@ -282,22 +286,26 @@ function OneWeek({ board, starts, at, months, late, plant, onAt, onAll, onStop }
           <ul>
             {asked.slice(0, FEW).map((a) => (
               <li key={a.who.key} data-meter>
-                <span className="nx-over-who"><b title={nameOf(a.who)}>{a.who.material ? FLOW.buy(nameOf(a.who)) : nameOf(a.who)}</b></span>
+                <span className="nx-over-who"><b title={nameOf(a.who)}>{who(a)}</b></span>
                 <span className="nx-meter" aria-hidden><i style={{ inlineSize: `${(100 * a.holds) / held.length}%` }} /><i data-free style={{ inlineSize: `${(100 * a.frees) / held.length}%` }} /></span>
                 <span className="nx-over-day">{ONE_WEEK.holds(format.number(a.holds), format.number(held.length))}</span>
               </li>
             ))}
           </ul>
         </Block>
-        {read(({ deliveries }) => (
-          <Block title={ONE_WEEK.deliveries} plant={plant} n={deliveries.count} none={ONE_WEEK.noDelivery} foot={late > 0 && <To href={to.procurement({ action: "late", months })}>{ONE_WEEK.late(format.number(late))}</To>}>
-            <Few key={at} of={deliveries}>{(d) => <li key={d.n}><span className="nx-over-who">{code(d, d.asked)}<small title={d.supplier}>{d.supplier || d.name}</small></span><span className="nx-over-day">{d.qty === null ? "—" : `${inList(d.qty)} ${d.uom}`}<small>{format.date(d.usable)}</small></span></li>}</Few>
-          </Block>
-        ))}
-        {data && (
-          <Block title={ONE_WEEK.below} plant={plant} n={data.below.count} none={before ? ONE_WEEK.unknown : ONE_WEEK.noneBelow} unknown={before}>
-            <Few key={at} of={data.below}>{(m) => <li key={`${m.code}|${m.uom}`}><span className="nx-over-who">{code(m)}<small title={m.name}>{m.name}</small></span><span className="nx-over-day">{`${inList(m.closing)} ${m.uom}`}{m.fresh && <small>{ONE_WEEK.isNew}</small>}</span></li>}</Few>
-          </Block>
+        {error && !busy ? (
+          <Failed title="The week could not be read" onRetry={again}>{error.message}</Failed>
+        ) : !data ? (
+          <Loading rows={3} />
+        ) : (
+          <>
+            <Block title={ONE_WEEK.deliveries} plant={plant} n={data.deliveries.count} none={ONE_WEEK.noDelivery} foot={late > 0 && <To href={to.procurement({ action: "late", months })}>{ONE_WEEK.late(format.number(late))}</To>}>
+              <Few key={at} of={data.deliveries}>{(d) => <li key={d.n}><span className="nx-over-who">{code(d, d.asked)}<small title={d.supplier}>{d.supplier || d.name}</small></span><span className="nx-over-day">{d.qty === null ? "—" : `${inList(d.qty)} ${d.uom}`}<small>{format.date(d.usable)}</small></span></li>}</Few>
+            </Block>
+            <Block title={ONE_WEEK.below} plant={plant} n={data.below.count} none={before ? ONE_WEEK.unknown : ONE_WEEK.noneBelow} unknown={before}>
+              <Few key={at} of={data.below}>{(m) => <li key={`${m.code}|${m.uom}`}><span className="nx-over-who">{code(m)}<small title={m.name}>{m.name}</small></span><span className="nx-over-day">{`${inList(m.closing)} ${m.uom}`}{m.fresh && <small>{ONE_WEEK.isNew}</small>}</span></li>}</Few>
+            </Block>
+          </>
         )}
       </div>
     </section>

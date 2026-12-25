@@ -13,11 +13,12 @@ from typing import Any
 
 from django.db.models import Count
 
+from engine import allocate
 from engine.advice import Condition
 from engine.model import Status
 from engine.months import View
-from engine.rules import By, days_of, rank
-from engine.steps import Kind, is_late
+from engine.rules import By, days_of
+from engine.steps import Kind
 
 from .jobs import kept_plans
 from .models import Batch, Material, Order, Receipt, Wait
@@ -75,34 +76,27 @@ def board(request):
     can count them by whatever is chosen on it. A plan has some ten thousand: their names are asked for apart."""
     site, months, skip, weeks = _site(request)
     batch = site.active
-    found = sorted(
-        in_period(batch, months, skip).values_list("start", "ref", "n", "ready", "status", "group"),
-        key=lambda x: (x[0] or date.max, rank(x[1]) or (0, 0), x[1]),  # as MO Readiness (R004)
-    )
-    waits = _waits(batch, {n for _, _, n, *_ in found})
-    answers = _answers(batch, waits)
+    found = in_period(batch, months, skip).values_list("start", "ref", "n", "ready", "status", "group", named=True)
+    found = sorted(found, key=allocate.turn)  # as MO Readiness
+    held, faults, dates, answers = _waits(batch, {o.n for o in found})
     at = {key: i for i, key in enumerate(answers)}
-    groups = sorted({group for *_, group in found}, key=lambda g: (not g, g))
+    groups = sorted({o.group for o in found}, key=lambda g: (not g, g))
     states = list(Status)
     sets: dict[tuple[int, ...], int] = {(): 0}
-    rows = []
-    for start, _, n, ready, status, group in found:
-        keys = waits.get(n, {})
-        held = tuple(sorted(at[k] for k, kinds in keys.items() if not kinds.intersection(FAULTS)))
-        fault = len(held) < len(keys)
-        rows.append(
-            (
-                n,
-                week_in(weeks, start),
-                # Nothing is there before the day on which it is known.
-                0 if ready and ready <= batch.cutoff else week_in(weeks, ready),
-                states.index(status),
-                groups.index(group),
-                sets.setdefault(held, len(sets)),
-                int(fault),
-                int(status == Status.DATA and any(Kind.CONFIRM in kinds for kinds in keys.values())),
-            )
+    rows = [
+        (
+            o.n,
+            week_in(weeks, o.start),
+            # Nothing is there before the day on which it is known.
+            0 if o.ready and o.ready <= batch.cutoff else week_in(weeks, o.ready),
+            states.index(o.status),
+            groups.index(o.group),
+            sets.setdefault(tuple(sorted(at[key] for key in held[o.n])), len(sets)),
+            int(o.n in faults),
+            int(o.status == Status.DATA and o.n in dates),
         )
+        for o in found
+    ]
     names = ("n", "week", "ready", "state", "group", "waits", "fault", "unconfirmed")
     columns = {name: [row[i] for row in rows] for i, name in enumerate(names)}
     return {
@@ -115,41 +109,35 @@ def board(request):
         "sets": list(sets),
         "orders": columns,
         # The first so many: their Start is not after the day of the files.
-        "passed": sum(1 for x in found if x[0] and x[0] <= batch.cutoff),
+        "passed": sum(1 for o in found if o.start and o.start <= batch.cutoff),
         "plans": [] if skip else _plans(batch, months),
     }
 
 
-def _waits(batch: Batch, orders: Collection[int]) -> dict[int, dict[str, set[str]]]:
-    """By order, by who has to answer: what is asked."""
-    out: dict[int, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for n, key, kind in Wait.objects.filter(batch=batch).values_list("order_n", "key", "kind"):
-        if n in orders:
-            out[n][key].add(kind)
-    return out
-
-
-def _answers(batch: Batch, waits: dict[int, dict[str, set[str]]]) -> dict[str, dict[str, Any]]:
-    """Who can answer, by key. A fault is no answer of anybody (R024)."""
-    kinds: dict[str, set[str]] = defaultdict(set)
-    for of in waits.values():
-        for key, some in of.items():
-            if not some.intersection(FAULTS):
-                kinds[key] |= some
-    supplier, material = {}, {}
-    for key, name, n in Wait.objects.filter(batch=batch).values_list("key", "supplier", "material_n").distinct():
-        supplier[key], material[key] = name, n
-    materials = Material.objects.in_bulk([(batch.pk, material[k]) for k in kinds if Kind.BUY in kinds[k]])
-    out = {}
-    for key in sorted(kinds):
-        m = materials.get((batch.pk, material[key])) if Kind.BUY in kinds[key] else None
-        out[key] = {
-            "key": key,
-            "kinds": sorted(kinds[key]),
-            "supplier": supplier[key],
-            "material": m and {"code": m.code, "uom": m.uom, "name": m.name},
-        }
-    return out
+def _waits(batch: Batch, orders: Collection[int]) -> tuple[dict[int, set[str]], set[int], set[int], dict[str, Any]]:
+    """By order whom it waits for; the orders with a fault, which is no answer of anybody (R024); those that wait for a
+    new date; and who can answer, by key."""
+    held: dict[int, set[str]] = defaultdict(set)
+    faults, dates, kinds, who = set(), set(), defaultdict(set), {}
+    rows = Wait.objects.filter(batch=batch).values_list("order_n", "key", "kind", "supplier", "material_n")
+    for n, key, kind, supplier, material_n in rows:
+        if n not in orders:
+            continue
+        if kind in FAULTS:
+            faults.add(n)
+            continue
+        held[n].add(key)
+        kinds[key].add(kind)
+        who[key] = supplier, material_n if kind == Kind.BUY else None
+        if kind == Kind.CONFIRM:
+            dates.add(n)
+    named = Material.objects.filter(batch=batch, n__in={n for _, n in who.values() if n is not None})
+    materials = {m.pop("n"): m for m in named.values("n", "code", "uom", "name")}
+    answers = {
+        key: {"key": key, "kinds": sorted(kinds[key]), "supplier": supplier, "material": materials.get(n)}
+        for key, (supplier, n) in sorted(who.items())
+    }
+    return held, faults, dates, answers
 
 
 def _plans(batch: Batch, months: int) -> list[dict[str, Any]]:
@@ -204,8 +192,7 @@ def week(request):
     this = every[whole(request.GET.get("at"), "at", 0, len(every) - 1)]
     of = _below(batch, months, skip)
     short, fresh = of.get(this, {}), _fresh(of, this) or frozenset()
-    come = [x for x in _dated(batch, every) if every[week_in(every, x.usable)] == this]
-    come.sort(key=lambda x: (x.usable, x.code, x.uom, x.n))
+    come = sorted(_dated(batch, [this]), key=lambda x: (x.usable, x.code, x.uom, x.n))
     known = {x.n: x for x in lines(batch.pk, months, skip) if x.n in short}
     under = sorted(known.values(), key=lambda x: (x.n not in fresh, -(x.waiting or 0), x.code, x.uom))
     return {
@@ -229,10 +216,10 @@ def week(request):
 
 
 def _dated(batch: Batch, every: Sequence[Week]) -> list[Receipt]:
-    """The deliveries that can be used in one of these weeks. A line of 0 brings nothing."""
+    """The deliveries that can be used in one of these weeks, which follow each other. A line of 0 brings nothing."""
     first = every[0].first or date.min
     counted = Receipt.objects.filter(batch=batch, counted=True, excluded=False, overdue=False)
-    return [x for x in counted.filter(usable__gte=first, usable__lte=every[-1].last).exclude(qty=0) if not is_late(x)]
+    return list(counted.filter(usable__gte=first, usable__lte=every[-1].last).exclude(qty=0))
 
 
 Below = dict[Week, dict[int, Any]]

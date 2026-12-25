@@ -39,7 +39,7 @@ for (const { name, of } of SCREENS)
         await page.goto(at);
         await there(page);
         const boxes = await page.locator(".nx-over-box").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return { name: e.querySelector("h2")!.textContent!.replaceAll(/\d+/g, "#"), top: Math.round(r.top), foot: Math.round(r.bottom), right: Math.round(r.right) }; }));
-        const [drawn, beside] = at.includes("weeks") ? ["By # May #, # orders are due and # can start", "# to # Dec"] : [name === "390" ? "Readiness of # orders" : "# orders wait for one answer each. Dune Wire Works alone holds # of them", "What if they answered?"];
+        const [drawn, beside] = at.includes("weeks") ? ["By # May #, # orders are due and # can start", "#–# Dec"] : [name === "390" ? "Readiness of # orders" : "# orders wait for one answer each. Dune Wire Works alone holds # of them", "What if they answered?"];
         expect(boxes.map((b) => b.name)).toEqual([drawn, beside, "Critical materials", "Overdue suppliers", "Product groups"]);
         const rows = [...new Set(boxes.map((b) => b.top))];
         expect(rows).toHaveLength(name === "390" ? 5 : 3);
@@ -119,6 +119,12 @@ test("by keyboard alone: every figure is reached and named, and a name of the fl
   await expect(page.locator(".nx-over-side h2")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.locator(".nx-node").nth(3)).toBeFocused();
+  // A button that gives its place to the list gets it back with the keyboard on it.
+  await page.getByRole("button", { name: "Tick the best three" }).click();
+  await page.getByRole("button", { name: "See them" }).press("Enter");
+  await expect(page.locator(".nx-over-side h2")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "See them" })).toBeFocused();
 });
 
 test("the weeks go by the arrows, and a press on one shows it", async ({ page }) => {
@@ -128,11 +134,11 @@ test("the weeks go by the arrows, and a press on one shows it", async ({ page })
   await line.focus();
   await page.keyboard.press("ArrowRight");
   await expect(page).toHaveURL(/week=2026-12-22/);
-  await expect(page.locator(".nx-week-of h2")).toHaveText("22 to 31 Dec");
+  await expect(page.locator(".nx-week-of h2")).toHaveText("22–31 Dec");
   await page.locator(".nx-week").nth(5).click();
-  await expect(page.locator(".nx-week-of h2")).toHaveText("15 to 21 Jan");
+  await expect(page.locator(".nx-week-of h2")).toHaveText("15–21 Jan");
   await page.reload();
-  await expect(page.locator(".nx-week-of h2")).toHaveText("15 to 21 Jan");
+  await expect(page.locator(".nx-week-of h2")).toHaveText("15–21 Jan");
 });
 
 test("a name in hand leaves only its own orders in colour, and what is ticked turns green", async ({ page }) => {

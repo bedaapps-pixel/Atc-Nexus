@@ -3,9 +3,9 @@ import { DataPage } from "hadi-ui/templates";
 import { useId, useState, type ReactNode } from "react";
 import { isOpen, to } from "../addresses";
 import { board as readBoard, type Board } from "../api/board";
-import { overview, type Critical, type LateSupplier, type Overview } from "../api/overview";
+import { overview, type Critical, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
-import { PARTS, type Part } from "../board";
+import { chosen as ordersOf, groupOf, nameOf, PARTS, type Part } from "../board";
 import { useAnswer, useLoad, useView } from "../hooks";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
@@ -46,7 +46,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const groups = [...new Set((data?.readiness ?? []).map((x) => x.group || NONE))];
   // One that these months do not have stays chosen, and the page says that it has no order.
   if (group && !groups.includes(group)) groups.push(group);
-  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? (group === NONE ? "" : group) : undefined));
+  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? groupOf(group) : undefined));
 
   const body = () => {
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
@@ -57,36 +57,33 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));
     const board = drawn.data;
     const pressed = view.open?.startsWith(OF_GROUP) ? view.open.slice(OF_GROUP.length) : null;
-    const g = board && pressed !== null ? board.groups.indexOf(pressed === NONE ? "" : pressed) : -1;
-    const behind: Behind | null = board && g >= 0 ? { title: board.groups[g] || GROUP.none, rows: board.orders.n.flatMap((_, i) => (board.orders.group[i] === g ? [i] : [])), href: to.orders({ view: "all", months: lengths(data).orders, group: pressed! }) } : null;
+    const reach = lengths(data).orders;
+    const theirs = board && pressed ? ordersOf(board, pressed) : [];
+    const behind: Behind | null = pressed && theirs.length ? { title: groupOf(pressed) || GROUP.none, rows: theirs, href: to.orders({ view: "all", months: reach, group: pressed }) } : null;
     const band = (freed: number) => (
       <>
         <Band of={data} rows={chosen} board={board} group={group} freed={freed} />
         {small && !weeks && <Readiness of={data} group={group} count={count} />}
       </>
     );
-    const given = board && { board, group, months: lengths(data).orders, view, pressed: behind, onStop };
+    const given = board && count > 0 && { board, group, months: reach, view, pressed: behind, onStop };
     return (
       // Without an order nothing in it takes the keyboard, so the page itself does: it is longer than a phone.
       <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={old || undefined}>
-        <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof lengths(data).orders !== "number")}</p>
-        {!given ? (
-          <>
-            {band(0)}
-            <section className="nx-over-box nx-over-wait">{drawn.error && !drawn.busy ? <Failed title="The orders could not be read" onRetry={drawn.again}>{drawn.error.message}</Failed> : <Loading rows={10} />}</section>
-          </>
-        ) : !count ? (
-          <>
-            {band(0)}
-            <section className="nx-over-box nx-over-wait"><Empty title={group ? CHART.emptyGroup : CHART.empty} /></section>
-          </>
-        ) : weeks ? (
-          <>
-            {band(0)}
-            <ByWeek {...given} />
-          </>
-        ) : (
+        <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
+        {given && !weeks ? (
           <ByAnswer {...given}>{band}</ByAnswer>
+        ) : (
+          <>
+            {band(0)}
+            {given ? (
+              <ByWeek {...given} />
+            ) : (
+              <section className="nx-over-box nx-over-wait">
+                {board ? <Empty title={group ? CHART.emptyGroup : CHART.empty} /> : drawn.error && !drawn.busy ? <Failed title="The orders could not be read" onRetry={drawn.again}>{drawn.error.message}</Failed> : <Loading rows={10} />}
+              </section>
+            )}
+          </>
         )}
         <div className="nx-over-below" data-all={all || undefined}>
           <Materials of={data} all={all} plant={!!group} onAll={(on) => view.set({ all: on ? "1" : null })} />
@@ -184,7 +181,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   const { pairs } = of;
   const at = { months: months.orders, group: group || undefined };
   const [ready, short] = (["ready", "short"] as const).map((state) => total(rows.filter((x) => x.state === state)));
-  const plans = (board?.plans ?? []).map((p) => ({ day: p.cutoff, n: group ? (p.ready[group === NONE ? "" : group] ?? 0) : Object.values(p.ready).reduce((a, b) => a + b, 0) }));
+  const plans = (board?.plans ?? []).map((p) => ({ day: p.cutoff, n: group ? (p.ready[groupOf(group)] ?? 0) : Object.values(p.ready).reduce((a, b) => a + b, 0) }));
   const before = plans.at(-2);
   const than = before && ready! - before.n;
   const plant = group ? ` (${WHOLE_PLANT})` : "";
@@ -345,8 +342,6 @@ function Suppliers({ of, plant }: { of: Overview; plant: boolean }) {
   const small = useMedia("(max-width: 640px)");
   const { materials: months } = lengths(of);
   const { count, rows } = of.suppliers;
-  /** Where the file names none, each purchase order or transfer is a row: its number tells them apart. */
-  const name = (s: LateSupplier) => (s.key.startsWith("supplier:") ? s.supplier : `${s.supplier}, ${s.key.slice(s.key.indexOf(":") + 1)}`);
   return (
     <Box
       id={id}
@@ -360,10 +355,10 @@ function Suppliers({ of, plant }: { of: Overview; plant: boolean }) {
         <Ranked of={id} heads={[["Supplier"], [small ? "Lines" : "Late lines", "number"], ["Oldest", "number"], ["Orders", "number", OVERDUE.wait]]}>
           {rows.map((s) => (
             <tr key={s.key}>
-              <th scope="row"><To href={to.procurement({ action: "late", months, supplier: s.key, open: s.key })} or={name(s)}>{name(s)}</To><small>{whence(s.origin, s.country)}</small></th>
+              <th scope="row"><To href={to.procurement({ action: "late", months, supplier: s.key, open: s.key })} or={nameOf(s)}>{nameOf(s)}</To><small>{whence(s.origin, s.country)}</small></th>
               <td data-kind="number"><b>{format.number(s.lines)}</b></td>
               <td data-kind="number">{format.count(s.oldest, DAYS)}</td>
-              <td data-kind="number">{s.ordersForLate ? <To href={to.orders({ months, held: s.key, kind: "confirm" })} or={format.number(s.ordersForLate)}><span className="hd-sr">{OVERDUE.waitFor(name(s))}</span>{format.number(s.ordersForLate)}</To> : 0}</td>
+              <td data-kind="number">{s.ordersForLate ? <To href={to.orders({ months, held: s.key, kind: "confirm" })} or={format.number(s.ordersForLate)}><span className="hd-sr">{OVERDUE.waitFor(nameOf(s))}</span>{format.number(s.ordersForLate)}</To> : 0}</td>
             </tr>
           ))}
         </Ranked>

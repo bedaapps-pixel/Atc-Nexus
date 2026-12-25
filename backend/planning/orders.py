@@ -10,8 +10,8 @@ from typing import Any
 
 from django.db.models import OuterRef, Subquery
 
+from engine import allocate
 from engine.model import SEVERITY, Status
-from engine.rules import rank
 from engine.steps import Kind, still_needed
 
 from . import deductions, notes, steps
@@ -52,7 +52,7 @@ def order_rows(batch: Batch, months: int, material: str = "", skip: int = 0) -> 
     found = steps.in_period(batch, months, skip)
     if material:
         found = found.filter(n__in=asking(batch, material))
-    return rows_of(batch, sorted(found, key=lambda o: (o.start or date.max, rank(o.ref) or (0, 0), o.ref)))
+    return rows_of(batch, sorted(found, key=allocate.turn))
 
 
 def rows_of(batch: Batch, found: Collection[Order]) -> list[dict[str, Any]]:
@@ -143,14 +143,19 @@ def turn(kind: str, line: str | None, n: int) -> tuple[int, int, int]:
 
 def _held(batch: Batch, orders: Collection[int]) -> dict[int, list[dict[str, Any]]]:
     """By order: one entry for each thing it waits for. Who answers for more than one has one key."""
-    materials = {m.n: m for m in Material.objects.filter(batch=batch).only("code", "name", "uom")}
-    receipts = {r.n: r for r in Receipt.objects.filter(batch=batch).only("scheduled", "overdue")}
     out: dict[int, list[dict[str, Any]]] = defaultdict(list)
     line = Need.objects.filter(batch=batch, n=OuterRef("need_n")).values("status")
     waits = Wait.objects.filter(batch=batch, order_n__in=orders).annotate(line=Subquery(line))
-    rows = waits.values_list(
-        "order_n", "n", "kind", "key", "material_n", "receipt_n", "supplier", "qty", "line", "need_n", named=True
+    rows = list(
+        waits.values_list(
+            "order_n", "n", "kind", "key", "material_n", "receipt_n", "supplier", "qty", "line", "need_n", named=True
+        )
     )
+    # Only those that are named: a page asks for five orders too.
+    asked = Material.objects.filter(batch=batch, n__in={w.material_n for w in rows})
+    materials = {m.n: m for m in asked.only("code", "name", "uom")}
+    late = Receipt.objects.filter(batch=batch, n__in={w.receipt_n for w in rows})
+    receipts = {r.n: r for r in late.only("scheduled", "overdue")}
     for w in sorted(rows, key=lambda w: turn(w.kind, w.line, w.n)):
         m, r = materials.get(w.material_n), receipts.get(w.receipt_n)
         out[w.order_n].append(
