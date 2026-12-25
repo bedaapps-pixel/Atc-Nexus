@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { forget } from "../api/call";
+import { keyOf, type Materials } from "../api/materials";
 import { holds, type OrderRow } from "../api/orders";
 import type { ActionRow, Buying } from "../api/buying";
 import { answers } from "../made/answers";
@@ -15,6 +16,7 @@ import { partsOf } from "../several";
 import { choicesOf, choose } from "../test-choose";
 import { Stockroom } from "../made/stock";
 import { UNCONFIRMED } from "../words/orders";
+import { OF_MATERIALS } from "../words/overview";
 
 const asked: { url: string; body?: string }[] = [];
 /** `instead`: other answers for some addresses, by how they begin. None: it fails. */
@@ -390,9 +392,18 @@ describe("what the page says", () => {
     const said = (await cards()).map((c) => [...c.querySelectorAll("title")].reduce((says, t) => says.replace(t.textContent, ""), c.textContent!).replace(/\d[\d,]*/g, "#"));
     expect(said).toEqual([
       "Ready Now# Ready Now of # orders# more than in the plan of # Dec #The last # plans", "Uncovered Shortage# Uncovered Shortageorders lack something that is not ordered",
-      "Purchase required# Purchase requiredmaterials are on no open delivery", "Late delivery# Late deliverymaterials are past their delivery day, orders need # of them, and of # it is not known",
+      "Purchase required# Purchase requiredmaterials need more than stock and open deliveries cover", "Late delivery# Late deliverymaterials are past their delivery day, orders need # of them, and of # it is not known",
       "Expedite delivery# Expedite deliverymaterials come after a Start", "QC hold review# QC hold reviewmaterials have stock on hold that may help",
     ]);
+  });
+  it("never says that a material to buy has no delivery: many have one that is not enough", async () => {
+    const { rows } = (await (await fetch("/api/materials?months=6")).json()) as Materials;
+    const buy = new Set(plant.buying(6).actions.filter((a) => a.action === "purchase").map(keyOf));
+    expect(rows.filter((m) => buy.has(keyOf(m)) && m.incoming.some(Boolean)).length).toBeGreaterThan(0);
+    open("/overview");
+    await flow();
+    expect((await cards())[2]!.textContent).toMatch(/need more than stock and open deliveries cover/);
+    for (const { one, other } of Object.values(OF_MATERIALS)) expect(`${one} ${other}`).not.toMatch(/no open delivery|not ordered/);
   });
   it("has no trend where only one plan is kept, nor for a range that begins later", async () => {
     serve([], { "/api/overview/board?": { ...boardOf(plant, 6, 0, 7), plans: [{ cutoff: "2026-12-20", ready: { "": 1 } }] } });
