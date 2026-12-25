@@ -1,0 +1,197 @@
+/**
+ * Answers in place of the server, for a page that is built or tested before its answers are there. Never in a release:
+ * the build stops when something of this folder gets into it (vite.config.ts).
+ */
+import { addDays } from "hadi-ui";
+import type { Batch, Data } from "../api/data";
+import type { Key } from "../api/excluded";
+import type { Reason, There } from "../api/orders";
+import { answers } from "./answers";
+import { found } from "./find";
+import { Hands } from "./hands";
+import { materialAnswers } from "./materials";
+import { LeftOut } from "./settings";
+import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
+import { monthsAfter, rangeOf, type Months } from "../range";
+import { Stockroom } from "./stock";
+import { Twice } from "./twice";
+import { Shelf } from "./views";
+
+/** What a page can meet, one or several at once: `?made=slow,reads` in the browser, `pretend("slow", "reads")` in a test. */
+export const SCENES = {
+  one: "One order that waits, so one row on every list",
+  calm: "Every order is ready: nobody to call, nothing to buy",
+  empty: "A plan without an open order",
+  noplan: "No plan yet",
+  old: "The files are nine days old",
+  reads: "Whoever is signed in only reads",
+  pending: "The steps are still worked out: 409 steps_pending, for ten seconds",
+  never: "The steps of this plan cannot be worked out: 409 steps_never",
+  stale: "Somebody publishes another plan after the first answers: 409 stale",
+  changed: "Somebody else wrote a reason just before: 409 changed, once",
+  failed: "The server fails at every list and panel",
+  slow: "Every answer takes two seconds",
+  excluded: "Two materials are excluded, one of them in no file of this plan any more",
+  another: "Somebody else excludes a material just before: 409 changed, once",
+  twice: "One small plan with orders that are written twice, and nothing decided",
+  confirm: "The same after new files: a deduction of before asks to be confirmed",
+  stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
+  nocopy: "The browser refuses to copy",
+} as const;
+export type Scene = keyof typeof SCENES;
+
+/** What the real server said of these periods, whichever are asked for. Null: whole months from that of the files on. */
+export const cutOf = (ask: URLSearchParams) => (ask.has("by") || ask.has("from") ? materialAnswers.cut[(ask.get("by") ?? "month") as keyof typeof materialAnswers.cut] : null);
+
+/** A `fetch` that answers from a made-up plant. Each one has its own, and remembers what was written. */
+export function pretend(...scenes: Scene[]): typeof fetch {
+  const is = (s: Scene) => scenes.includes(s);
+  const size = { only: is("one") ? "one" : is("empty") ? "none" : is("calm") ? "ready" : undefined } as const;
+  const leftOut = new LeftOut(size);
+  const twice = is("twice") || is("confirm") ? new Twice({ again: is("confirm"), fails: is("stays"), reads: is("reads"), another: is("another") }) : null;
+  if (is("excluded")) {
+    leftOut.byAnother({ code: "ZZ-0001", uom: "PC", why: "Left over from an old job", by: "Ann Planner", at: "2026-11-03T08:00:00Z" });
+    leftOut.byAnother({ code: "FB-1660", uom: "PC", why: "Bought by the workshop itself", by: "Omar Planner", at: "2026-12-21T08:00:00Z" });
+  }
+  /** The plant as it is judged with the list. */
+  const judge = (notes?: Plant["notes"]) => {
+    const out = leftOut.codes();
+    const plant = new Plant({ ...size, excluded: new Set(out.keys()) });
+    for (const [about, note] of notes ?? []) plant.notes.set(about, note);
+    return { plant, stock: new Stockroom(plant, out), hands: new Hands(plant), excluded: [...out.keys()].filter((code) => MATERIALS.some((m) => m.code === code)).length };
+  };
+  let { plant, stock, hands, excluded } = judge();
+  /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
+  let written = 1;
+  let judgedWith = leftOut.list().version;
+  let due: number | null = null;
+  const work = () => {
+    if (due === null || Date.now() < due) return;
+    ({ plant, stock, hands, excluded } = judge(plant.notes));
+    due = null;
+    judgedWith = leftOut.list().version;
+    written++;
+  };
+  const user = { id: is("reads") ? 2 : 1, fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
+  const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
+  const began = Date.now();
+  const shelf = new Shelf();
+  let signedIn = true;
+  let revision = 7;
+  let lists = 0;
+  let refused = false;
+
+  const batch: Batch = {
+    id: 3, state: "published", cutoff: CUTOFF, uploadedBy: "Ann Planner", uploadedAt: `${CUTOFF}T06:00:00Z`, publishedBy: "Ann Planner", publishedAt: `${CUTOFF}T06:05:00Z`, until: null, inUse: true, problems: [],
+    summary: { orders: plant.orders.length, materials: MATERIALS.length, conditions: { short: 9, risk: 4, wait: 3, check: 3, enough: 6 }, findings: { incoming_differs: 1, no_components: 3, no_start: 1 }, against: null },
+  };
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
+
+  /** What was asked, and the answer: a status with a body. */
+  const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
+    work();
+    const say = (status: number, code: string, message: string, more = {}): [number, unknown] => [status, { code, message, ...more }];
+    /** In the words of the server. */
+    const refuse = (what: keyof typeof answers.refusals): [number, unknown] => [answers.refusals[what].status, answers.refusals[what].body];
+    const count = Number(ask.get("months") ?? 6);
+    const months: Months = ask.has("from") ? rangeOf(ask.get("from")!, count) : count;
+    if (path === "/api/me") return [200, { csrf: "made", user: signedIn ? user : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", user: signedIn ? user : null }];
+    if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
+    const small = twice?.answer(path, ask, body, seen);
+    if (small) return small;
+    if (path === "/api/data") return [200, data()];
+    if (path === "/api/revision") return [200, { revision, today, steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
+    if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
+    if (path === "/api/findings") return [200, { total: 0, rows: [] }];
+
+    if (path.startsWith("/api/views")) return shelf.answer(path, ask.get("page"), body);
+
+    if (path.startsWith("/api/excluded") && !path.endsWith(".xlsx")) {
+      if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again.");
+      if (path === "/api/excluded" && !("codes" in body)) return [200, leftOut.list()];
+      if (is("reads")) return leftOut.refuse("not_allowed");
+      if (path === "/api/excluded/find") return leftOut.find(ask.get("text") ?? "", ask.get("category") ?? "");
+      const codes = body.codes as Key[];
+      if (path === "/api/excluded/look") return leftOut.look(codes);
+      if (is("another") && !refused) {
+        refused = true;
+        leftOut.byAnother({ code: "GN-0080", uom: "M", why: "Always in the store", by: "Omar Planner", at: `${TODAY}T09:00:00Z` });
+      }
+      const done = path === "/api/excluded" ? leftOut.exclude(codes, String(body.why), Number(body.version), user.fullName) : leftOut.back(codes, Number(body.version));
+      if (done[0] === 200) due = Date.now() + 1000;
+      return done;
+    }
+
+    // Everything from here on speaks of one plan.
+    const said = Number(ask.get("revision") ?? body.revision ?? revision);
+    if (is("stale") && ++lists === 3) revision++;
+    if (said !== revision) return refuse("stale");
+    if (seen !== undefined && Number(seen) !== written) return refuse("stale");
+    if (path.endsWith(".xlsx")) return [200, body];
+    if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
+    const n = Number(path.split("/").at(-1));
+    // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
+    const cut = path.startsWith("/api/materials") && !path.endsWith("/idle") ? cutOf(ask) : null;
+    if (cut) return path === "/api/materials" ? [200, { ...cut.list, revision }] : ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(cut.detail.find((d) => d.n === n)) as [number, unknown];
+    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(count) }];
+    if (/^\/api\/materials\/\d+$/.test(path)) return ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(stock.detail(n, count)) as [number, unknown];
+    if (path === "/api/shortages") return [200, { revision, months: monthsFrom(months), ...stock.shortages(count) }];
+
+    const skip = ask.has("from") ? monthsAfter(CUTOFF).findIndex((m) => m.startsWith(ask.get("from")!)) : 0;
+    if (skip < 0 || skip + count > 12) return say(400, "bad_request", "This plan reaches from Dec 2026 to Nov 2027. Choose months of these.");
+    if (is("pending") && Date.now() - began < 10_000) return refuse("steps_pending");
+    if (is("never")) return refuse("steps_never");
+    if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again.");
+    if (path === "/api/materials/idle") return [200, { revision, ...stock.idle(ask.get("q") ?? "") }];
+    if (path === "/api/orders") return [200, plant.list(months, revision, ask.get("material") ?? "")];
+    if (/^\/api\/orders\/\d+$/.test(path)) return ((o) => (o ? [200, o] : refuse("goneOrder")))(plant.one(n, revision)) as [number, unknown];
+    const letGo = /^\/api\/orders\/(\d+)\/let-go$/.exec(path);
+    if (letGo) return ((a) => (a ? [200, a] : refuse("goneOrder")))(hands.letGo(Number(letGo[1]), revision)) as [number, unknown];
+    const from = /^\/api\/orders\/(\d+)\/from\/(\d+)$/.exec(path);
+    if (from) return hands.from(Number(from[1]), Number(from[2]), ask.get("material") ?? "", ask.get("qty") ?? "", revision);
+    if (path === "/api/find") return [200, found(plant, stock, ask.get("q") ?? "", revision)];
+    // What the real server said of another plan, for the reports show what a page has and work nothing out.
+    if (path === "/api/reports") return [200, { ...answers.reports, revision }];
+    const report = /^\/api\/reports\/(\w+)$/.exec(path);
+    if (report) return ((r) => (r ? [200, { ...r, revision }] : say(404, "gone", "There is no such report.")))((answers.report as Record<string, object>)[report[1]!]) as [number, unknown];
+    if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
+    if (path === "/api/buying") return [200, plant.buying(months)];
+    if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
+    if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];
+
+    if (path.startsWith("/api/notes/")) {
+      if (is("reads")) return refuse("not_allowed");
+      const reasons = path === "/api/notes/reasons";
+      const of = (reasons ? body.orders : [{ ref: body.supplier, version: body.version }]) as { ref: string; version: number }[];
+      if (is("changed") && !refused) {
+        refused = true;
+        plant.note(of[0]!.ref, reasons ? "started" : "", "", "Omar Planner");
+      }
+      const known = reasons ? plant.list(12, revision).rows.map((r) => r.ref) : plant.buying(12).calls.map((c) => c.key);
+      const unknown = of.filter((o) => !known.includes(o.ref)).map((o) => o.ref);
+      if (unknown.length) return reasons ? say(404, "gone", `${unknown.join(", ")} ${unknown.length > 1 ? "are" : "is"} not in the plan in use, so nothing was written.`) : refuse("goneMark");
+      if (body.choice === "other" && !body.words) return say(400, "words", "Write the reason in your own words.");
+      const now = of.map((o): There & { was: number } => ({ was: o.version, ...(plant.notes.get(o.ref) ?? { about: o.ref, choice: "", words: "", by: "", at: null, version: 0 }) }));
+      const others = now.filter((o) => o.version !== o.was).map(({ about, choice, words, by, at, version }): There => ({ about, choice, words, by, at, version }));
+      if (others.length) {
+        const what = others.length > 1 ? `reasons of ${others.map((o) => o.about).join(", ")}` : `reason of ${others[0]!.about}`;
+        const message = `The ${what} changed after this page read ${others.length > 1 ? "them" : "it"}, so nothing was written. Look at what stands there now.`;
+        return say(409, "changed", reasons ? message : answers.refusals.changedMark.body.message, { notes: others });
+      }
+      const notes = of.map((o) => plant.note(o.ref, reasons ? (body.choice as Reason) : "", String(body.words ?? ""), user.fullName));
+      return [200, { notes }];
+    }
+    return say(404, "missing", "There is no made-up answer for this.");
+  };
+
+  return async (input, init) => {
+    const url = new URL(String(input), "http://made");
+    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    if (is("slow")) await new Promise((r) => setTimeout(r, 2000));
+    const [status, said] = answer(url.pathname, url.searchParams, body, (init?.headers as Record<string, string> | undefined)?.["Nexus-Written"]);
+    // A file holds what was asked for, in place of an Excel sheet.
+    const file = status === 200 && url.pathname.endsWith(".xlsx");
+    return new Response(JSON.stringify(said), { status, headers: file ? { "Content-Disposition": `attachment; filename="Made up ${url.pathname.split("/").at(-1)}"` } : {} });
+  };
+}

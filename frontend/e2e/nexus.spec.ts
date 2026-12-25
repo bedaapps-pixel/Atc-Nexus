@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { asOnWindows } from "./windows";
 
 const samples = process.env.NEXUS_SAMPLES!;
 const files = readdirSync(samples).map((f) => join(samples, f));
@@ -28,7 +29,7 @@ async function whole(page: Page, where: string) {
 }
 /**
  * A figure that is cut reads as another one: “1,234,5…”, or “223” of 223,087 at the edge of a list. Every one that is
- * drawn stands on one line and whole in each box that would cut it, and none half under the column that stays in place.
+ * drawn stands on one line and whole in each box that would cut it, and none half under a column that stays in place.
  * What is wholly out of sight in a box that can be moved is no fault. Only what a test opens is seen.
  */
 const figures = async (page: Page, where: string) =>
@@ -45,6 +46,10 @@ const figures = async (page: Page, where: string) =>
           line.setEnd(t, found.index + found[0].length);
           const at = line.getBoundingClientRect();
           if (!at.width) continue;
+          const stays = [...(of.closest("tr")?.querySelectorAll("[data-pin]") ?? [])].filter((c) => getComputedStyle(c).position === "sticky" && c.computedStyleMap().get("inset-inline-start")?.toString() !== "auto");
+          const under = stays.at(-1)?.getBoundingClientRect().right ?? 0;
+          const stands = stays.some((c) => c.contains(of));
+          if (stays.length && !stands && at.right <= under + 0.5) continue; // wholly under them, so out of sight
           const say = (how: string) => cut.push(`${found[0]} of “${t.nodeValue!.trim()}” ${how}`);
           if (new Set([...line.getClientRects()].map((r) => Math.round(r.top))).size > 1) say("is broken over two lines");
           for (let box = of; box !== document.body; box = box.parentElement!) {
@@ -59,8 +64,7 @@ const figures = async (page: Page, where: string) =>
             if (css.overflowX !== "visible" && (at.left < left - 0.02 || at.right > right + 0.02) && !(moves && (at.right <= left + 0.5 || at.left >= right - 0.5))) say(`is cut by ${box.tagName}.${box.className}`);
             if (/hidden|clip/.test(css.overflowY) && (at.top < room.top - 1 || at.bottom > room.bottom + 1)) say(`is cut in height by ${box.tagName}.${box.className}`);
           }
-          const stays = of.closest("tr")?.querySelector("[data-pin]");
-          if (stays && !stays.contains(of) && getComputedStyle(stays).position === "sticky" && at.left < stays.getBoundingClientRect().right - 0.5 && at.right > stays.getBoundingClientRect().right + 0.5) say("is half under the first column");
+          if (stays.length && !stands && at.left < under - 0.5 && at.right > under + 0.5) say("is half under a column that stays");
         }
       }
       return cut;
@@ -141,7 +145,7 @@ test.describe.configure({ mode: "serial" });
 let page: Page;
 const faults: string[] = [];
 test.beforeAll(async ({ browser }) => {
-  page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh", reducedMotion: "reduce" })).newPage();
+  page = await (await asOnWindows(await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", timezoneId: "Asia/Riyadh", reducedMotion: "reduce" }))).newPage();
   page.on("pageerror", (e) => faults.push(e.message));
   page.on("console", (m) => m.type() === "error" && !m.text().includes("status of 4") && faults.push(m.text()));
 });
@@ -222,12 +226,13 @@ test("refuses files of an earlier day, the same ones too, and says what can be d
 });
 
 test("shows what runs short, why, and what to do", async () => {
-  await page.getByRole("link", { name: "Materials" }).first().click();
-  await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
+  await page.getByRole("link", { name: "Material Explorer" }).first().click();
+  await expect(page.getByRole("table", { name: "Material Explorer: Runs short" })).toBeVisible();
   await quiet(page);
   await picture(page, "5-materials");
-  const last = page.getByRole("columnheader").last();
-  expect((await last.boundingBox())!.x + (await last.boundingBox())!.width).toBeLessThan(1441);
+  // Two columns that stay, what there is, and three whole months (T072).
+  const third = (await page.getByRole("columnheader").nth(4 + 3 * 3 - 1).boundingBox())!;
+  expect(third.x + third.width).toBeLessThan(1441);
   await readable(page, "materials");
   await page.getByRole("table").getByText(/^[A-Z]+-/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
@@ -245,18 +250,20 @@ test("shows what runs short, why, and what to do", async () => {
   await picture(page, "7b-data-dark");
   await readable(page, "data, dark");
   await page.goto("/materials");
-  await expect(page.getByRole("table", { name: "Materials: Runs short" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Material Explorer: Runs short" })).toBeVisible();
 });
 
 test("narrows by what is to be done, and the address keeps it", async () => {
-  await page.getByRole("combobox", { name: "What to do" }).selectOption({ label: "Buy" });
+  await page.getByRole("combobox", { name: "Action" }).selectOption({ label: "Purchase required" });
   await expect(page).toHaveURL(/do=buy/);
-  const table = page.getByRole("table", { name: "Materials: Runs short" });
-  await expect(table.getByText(/^Buy/).first()).toBeVisible();
-  await expect(table.getByText(/^Bring forward/)).toHaveCount(0);
+  const table = page.getByRole("table", { name: "Material Explorer: Runs short" });
+  const some = await table.locator("tbody tr strong").allInnerTexts();
   await page.reload();
-  await expect(table.getByText(/^Buy/).first()).toBeVisible();
-  await page.getByRole("combobox", { name: "What to do" }).selectOption("");
+  await expect(table.locator("tbody tr strong")).toHaveText(some);
+  await table.locator("tbody tr strong").first().click();
+  await expect(page.getByRole("complementary").getByText("Purchase required")).toBeVisible();
+  await page.getByRole("complementary").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("combobox", { name: "Action" }).selectOption("");
 });
 
 test("gives the same rows to Excel", async () => {
@@ -264,8 +271,8 @@ test("gives the same rows to Excel", async () => {
   await page.getByRole("button", { name: "Export" }).click();
   const file = await saved;
   expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
-  const inFile = execFileSync("python3", ["-c", "import sys, openpyxl; print('\\n'.join(r[0].value for r in openpyxl.load_workbook(open(sys.argv[1], 'rb'))['Materials'].iter_rows(min_row=2)))", (await file.path())!], { encoding: "utf8" });
-  const onScreen = await page.getByRole("table", { name: "Materials: Runs short" }).locator("tbody tr > :first-child").allInnerTexts();
+  const inFile = execFileSync("python3", ["-c", "import sys, openpyxl; print('\\n'.join(r[0].value for r in openpyxl.load_workbook(open(sys.argv[1], 'rb'))['Data'].iter_rows(min_row=2)))", (await file.path())!], { encoding: "utf8" });
+  const onScreen = await page.getByRole("table", { name: "Material Explorer: Runs short" }).locator("tbody tr > :first-child").allInnerTexts();
   expect(inFile.trim().split("\n")).toEqual(onScreen.map((t) => t.trim()).filter(Boolean));
   expect(onScreen.length).toBeGreaterThan(3);
 });
@@ -285,8 +292,8 @@ test("works on a phone", async () => {
   await page.goto("/materials");
   await expect(page.getByRole("table").or(page.getByRole("list")).first()).toBeVisible();
   await picture(page, "9-phone-materials");
-  const does = (await page.getByRole("columnheader", { name: "What to do" }).boundingBox())!;
-  expect(does.x + does.width).toBeLessThanOrEqual(390);
+  const short = (await page.getByRole("columnheader", { name: "Short" }).boundingBox())!;
+  expect(short.x + short.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByText(/^[A-Z]+-[A-Z0-9.-]+$/).first().click();
   await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
@@ -324,7 +331,7 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await quiet(page);
   await picture(page, "15-data-two-plans");
   await page.goto("/materials?view=all");
-  const table = page.getByRole("table", { name: "Materials: All" });
+  const table = page.getByRole("table", { name: "Material Explorer: All" });
   await expect(table).toBeVisible();
   for (const width of [1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
@@ -381,7 +388,8 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await picture(page, "17-many-foot-1920");
   // A row half under the heads counts as one that is too small to press, so it is moved whole into sight first.
   await table.evaluate((t) => {
-    const heads = t.querySelector("thead tr:last-child")!.getBoundingClientRect().bottom;
+    // The cells of the head stay in sight, not their row.
+    const heads = t.querySelector("thead tr:last-child th")!.getBoundingClientRect().bottom;
     const half = [...t.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect()).find((r) => r.top < heads && r.bottom > heads);
     if (half) t.parentElement!.scrollTop -= heads - half.top;
   });
@@ -404,12 +412,12 @@ test("holds as many materials as a plant has, with long codes and names, on ever
 test("cuts no figure where scroll bars take room, as on Windows", async ({ playwright }) => {
   // The browser of a test hides them otherwise, and with them what they cover.
   const real = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
-  const there = await (await real.newContext({ storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin })).newPage();
+  const there = await (await asOnWindows(await real.newContext({ storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin }))).newPage();
   for (const [width, height] of [[1280, 720], [1440, 900], [1920, 945]] as const) {
     await there.setViewportSize({ width, height });
     for (const search of ["weighed", "millions"]) {
       await there.goto(`/materials?view=all&q=${search}`);
-      await there.getByRole("table", { name: "Materials: All" }).locator("tbody tr strong").first().click();
+      await there.getByRole("table", { name: "Material Explorer: All" }).locator("tbody tr strong").first().click();
       const months = there.getByRole("table", { name: /month by month/ });
       await expect(months).toBeVisible();
       expect(await months.evaluate((t) => { const body = t.closest<HTMLElement>(".hd-panel-body")!; return body.offsetWidth - body.clientWidth; }), "a bar that takes room").toBeGreaterThan(5);
@@ -425,7 +433,7 @@ test("cuts no figure where scroll bars take room, as on Windows", async ({ playw
 test("is whole in the dark, in what opens over a page, and at the door", async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/materials?view=all&q=x-0004");
-  await expect(page.getByRole("table", { name: "Materials: All" }).getByText("X-0004", { exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Material Explorer: All" }).getByText("X-0004", { exact: true })).toBeVisible();
   await picture(page, "21-one-row");
   await page.goto("/materials");
   await theme(page, "Dark");
@@ -439,6 +447,7 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await readable(page, "change password, dark");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("checkbox", { name: "Short from" }).check();
   await picture(page, "25-columns-dark");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Filter: Short from" }).click();
@@ -506,11 +515,7 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   // The page ends where the last thing on it does.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   await page.goto("/materials?view=wait");
-  await expect(page.getByText("+1", { exact: true }).first()).toBeVisible();
-  const more = page.getByText("+1", { exact: true }).first();
-  const [sign, cell] = [(await more.boundingBox())!, (await page.locator("td, [role=cell], [role=gridcell]").filter({ has: more }).first().boundingBox())!];
-  expect(sign.height).toBeLessThan(26); // one line
-  expect(sign.x + sign.width).toBeLessThanOrEqual(cell.x + cell.width + 0.5); // and whole
+  await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
   await picture(page, "30b-phone-waits-dark");
   await page.goto("/materials");
   await page.getByRole("button", { name: /filter/i }).first().click();

@@ -1,0 +1,40 @@
+/** Each page is loaded when it is opened. */
+import { lazy } from "react";
+import { isOpen, MOVED } from "../addresses";
+
+/** The page did not arrive: no connection, or this window is older than the program on the server. */
+export class NotLoaded extends Error {}
+
+const FILES = {
+  "/overview": () => import("./OverviewView"),
+  "/materials": () => import("./MaterialsView"),
+  "/plan": () => import("./PlanView"),
+  "/orders": () => import("./OrdersView"),
+  "/shortages": () => import("./ShortageView"),
+  "/procurement": () => import("./BuyingView"),
+  "/reports": () => import("./ReportsView"),
+  "/data": () => import("./DataView"),
+  "/data/twice": () => import("./PairsView"),
+  "/settings": () => import("./SettingsView"),
+  "/settings/rules": () => import("./RulesView"),
+};
+const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
+
+export const OverviewView = lazy(() => arrived(FILES["/overview"]()).then((m) => ({ default: m.OverviewView })));
+export const MaterialsView = lazy(() => arrived(FILES["/materials"]()).then((m) => ({ default: m.MaterialsView })));
+export const PlanView = lazy(() => arrived(FILES["/plan"]()).then((m) => ({ default: m.PlanView })));
+export const OrdersView = lazy(() => arrived(FILES["/orders"]()).then((m) => ({ default: m.OrdersView })));
+export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) => ({ default: m.ShortageView })));
+export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
+export const ReportsView = lazy(() => arrived(FILES["/reports"]()).then((m) => ({ default: m.ReportsView })));
+export const RulesView = lazy(() => arrived(FILES["/settings/rules"]()).then((m) => ({ default: m.RulesView })));
+export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
+export const PairsView = lazy(() => arrived(FILES["/data/twice"]()).then((m) => ({ default: m.PairsView })));
+export const SettingsView = lazy(() => arrived(FILES["/settings"]()).then((m) => ({ default: m.SettingsView })));
+
+/** Fetches the page that an address leads to, before it is drawn. */
+export function fetchPage(pathname: string): void {
+  const to = pathname === "/" ? "/overview" : (MOVED[pathname] ?? pathname);
+  const file = isOpen(to) ? FILES[to as keyof typeof FILES] : undefined;
+  (file ?? FILES["/materials"])().catch(() => undefined);
+}

@@ -1,0 +1,461 @@
+import { SlidersHorizontal } from "lucide-react";
+import { Badge, Button, Combobox, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, Select, SidePanel, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
+import { DataPage } from "hadi-ui/templates";
+import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
+import { keyOf } from "../api/materials";
+import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
+import { useKept } from "../KeptViews";
+import { Bar, Code, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
+import { inList, quantity } from "../quantity";
+import { inAddress, keptIn, monthsIn } from "../range";
+import { wordsOf } from "../search";
+import { isOn } from "../switches";
+import { useWholeColumns } from "../whole";
+import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
+import { ACTIONS, FIRST } from "../words/actions";
+import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
+import { BuyPanel, RequestPanel, holdSays, requestOf, verifySays } from "./BuyPanel";
+import { SupplierPanel } from "./SupplierPanel";
+
+const DO = Object.keys(ACTIONS) as Action[];
+type By = (typeof VIEWS)[number]["id"];
+/** Its panel holds the request for all that is to be bought. Any other key is the one of a supplier, or `code|unit`. */
+const ALL_TO_BUY = "unassigned";
+/** What a filter of this page is called in the address. */
+const FILTERS = ["q", "action", "origin", "country", "supplier", "material"] as const;
+const NONE = Object.fromEntries(FILTERS.map((f) => [f, null]));
+
+export function BuyingView({ plan, active, user, onStop }: PageProps) {
+  const { format } = useHadi();
+  const toast = useToast();
+  const excel = useExcel(onStop);
+  const small = useMedia("(max-width: 900px)");
+  const view = useView();
+  const tab = VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0];
+  const months = monthsIn(view.get, plan.defaultMonths);
+  const text = view.get("q");
+  const action = DO.find((a) => a === view.get("action"));
+  const origin = (Object.keys(ORIGIN) as Origin[]).find((o) => o === view.get("origin"));
+  const [country, who, material] = [view.get("country"), view.get("supplier"), view.get("material")];
+  const list = useList("procurement", plan.revision, [tab.id, months, action, origin, country, who, material].join(" "));
+  // Asked for again when the day changes: a day to ask for that was still to come yesterday may have passed.
+  const answer = useAnswer(`${plan.revision} ${months} ${plan.today}`, () => buying(plan.revision, months), onStop);
+  const { data } = answer;
+
+  /** All that the filters leave but the one by action, so that each action says how many rows it would show. */
+  const fits = useMemo(() => {
+    const words = wordsOf(text);
+    const land = fold(country);
+    return (data?.actions ?? []).filter(
+      (r) =>
+        (!origin || r.origin === origin) && (!land || fold(r.country ?? "") === land) && (!who || r.supplierKey === who) && (!material || keyOf(r) === material) &&
+        words(r.supplier ?? NO_SUPPLIER.label, r.country ?? "", r.po ?? "", r.transfer ?? "", r.code, r.name),
+    );
+  }, [data, text, origin, country, who, material]);
+  const rows = useMemo(() => (action ? fits.filter((r) => r.action === action) : fits), [fits, action]);
+  const groups = useMemo(() => (data ? groupsOf(tab.id, rows, data.calls, data.materials) : []), [data, tab, rows]);
+  const count = (a?: Action) => (a ? fits.filter((r) => r.action === a) : fits).length;
+
+  const press = (key: string, part?: string) => {
+    if (key !== ALL_TO_BUY || part !== "copy") return view.show(key, part);
+    const toBuy = rows.filter((r) => r.action === "purchase");
+    void copy(requestOf(toBuy)).then((done) => {
+      toast(done ? `The request is copied: ${format.count(toBuy.length, MATERIALS)}.` : COPY.refused);
+      if (!done) view.show(ALL_TO_BUY);
+    });
+  };
+
+  const more = [
+    <Field key="supplier" label="Supplier">
+      <Combobox label="Supplier" placeholder="All suppliers" value={who || null} onChange={(v) => view.set({ supplier: v })} options={withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) })))} />
+    </Field>,
+    <Field key="origin" label="Purchase type">
+      <Select placeholder="All types" value={origin ?? ""} onChange={(e) => view.set({ origin: e.target.value })} options={(Object.keys(ORIGIN) as Origin[]).map((value) => ({ value, label: ORIGIN[value].label }))} />
+    </Field>,
+    <Field key="country" label="Country">
+      <Select placeholder="All countries" value={country} onChange={(e) => view.set({ country: e.target.value })} options={withChosen(country, countriesOf(data?.calls ?? [], country))} />
+    </Field>,
+    <Field key="material" label="Material">
+      <Combobox label="Material" placeholder="All materials" value={material || null} onChange={(v) => view.set({ material: v })} options={withChosen(material, materialsOf(data?.materials ?? []))} />
+    </Field>,
+  ];
+  const chosen = [who, origin, country, material].filter(Boolean).length;
+  const filters = (
+    <>
+      <SearchInput label="Search the actions" placeholder="Supplier, PO, material" value={view.typed} onChange={view.type} />
+      <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
+      {small ? (
+        more
+      ) : (
+        <Popover
+          label="Filters"
+          align="end"
+          trigger={
+            <Button icon={<SlidersHorizontal />} className={chosen ? "hd-btn-on" : undefined}>
+              Filters{chosen > 0 && <span className="hd-pagebar-on" aria-label={`${chosen} on`}>{chosen}</span>}
+            </Button>
+          }
+        >
+          <div className="nx-choose">
+            {more}
+            {chosen > 0 && <Button onClick={() => view.set({ supplier: null, origin: null, country: null, material: null })}>{NO_FILTERS}</Button>}
+          </div>
+        </Popover>
+      )}
+    </>
+  );
+  const choose = (a: string) => view.set({ action: a === "all" ? null : a });
+  const actions = small ? (
+    <Select aria-label="Action" value={action ?? "all"} onChange={(e) => choose(e.target.value)} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", label: `${a ? ACTIONS[a].label : "All"}${data ? ` (${count(a)})` : ""}` }))} />
+  ) : (
+    // The number stands after the words, and the words are the darker of the two.
+    <Segmented label="Action" value={action ?? "all"} onChange={choose} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", icon: <span>{a ? ACTIONS[a].label : "All"} </span>, label: data ? format.number(count(a)) : "…" }))} />
+  );
+
+  const write = () => {
+    const now = answer.old ? [] : groups.flatMap((g) => g.rows.map((r) => r.key));
+    const by = (data?.calls ?? []).find((c) => c.key === who);
+    const said = [tab.label, action && ACTIONS[action].label, who && (by ? nameOf(by) : labelOf(who)), origin && ORIGIN[origin].label, country, material && labelOf(material), text.trim() && `“${text.trim()}”`];
+    excel.write(now.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, now, said.filter(Boolean).join(", ")));
+  };
+
+  const absent = !data || answer.old ? [] : [
+    who && !data.calls.some((c) => c.key === who) && `the supplier “${labelOf(who)}”`,
+    country && !data.calls.some((c) => fold(c.country) === fold(country)) && `the country “${country}”`,
+    material && !data.materials.some((m) => keyOf(m) === material) && `the material “${labelOf(material)}”`,
+  ];
+  const kept = useKept({ page: "procurement", view: keptIn(view, plan.defaultMonths), absent, first: active.cutoff, onStop });
+
+  const { open } = view;
+  const call = open ? data?.calls.find((c) => c.key === open) : undefined;
+  const about = open ? data?.materials.find((m) => keyOf(m) === open) : undefined;
+  const panel = { plan, months, onStop, onClose: view.close, onFollow: view.follow };
+  return (
+    <DataPage
+      title="Procurement"
+      strip={
+        <Top
+          title="Procurement"
+          views={
+            <Views
+              label="Procurement by supplier or by material"
+              value={tab.id}
+              onChange={(v) => view.set({ view: v === "supplier" ? null : v, open: null, part: null })}
+              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
+            />
+          }
+          filters={filters}
+          on={chosen + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+          plan={plan}
+          active={active}
+          mayPublish={user.mayPublish}
+          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
+          fault={excel.fault}
+          notice={kept.notice}
+        />
+      }
+      table={
+        <Grouped
+          shows={`${tab.id} ${action} ${months}`}
+          list={list}
+          answer={answer}
+          mayPublish={user.mayPublish}
+          by={tab.id}
+          groups={groups}
+          open={open}
+          onOpen={press}
+          toolbar={<>{actions}<Bar>{filters}</Bar>{kept.button}</>}
+          empty={
+            data?.actions.length ? (
+              <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />
+            ) : (
+              <Empty title={NO_ACTION} />
+            )
+          }
+        />
+      }
+      panel={
+        !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
+          <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
+        ) : call ? (
+          <SupplierPanel key={call.key} {...panel} call={call} mayPublish={user.mayPublish} onCopied={answer.again} />
+        ) : about ? (
+          <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
+        ) : (
+          <SidePanel title={open.replace(/^(supplier|po|transfer):|\|.*$/g, "")} onClose={view.close} panelKey={open}>
+            <p>There is nothing to buy, to expedite or to ask about it in these months.</p>
+          </SidePanel>
+        )
+      }
+    />
+  );
+}
+
+// ------------------------------------------------------------------ what can be chosen
+
+type Choice = { value: string; label: string };
+/** A key of a supplier or of a material that this plan does not have. */
+const labelOf = (key: string) => key.replace(/^(supplier|po|transfer):/, "").replace("|", ", ");
+/** What the address asks for stands in the list also when this plan does not have it: a filter that is on is seen. */
+const withChosen = (value: string, all: Choice[]): Choice[] => (!value || all.some((o) => o.value === value) ? all : [{ value, label: labelOf(value) }, ...all]);
+/** Several can stand under “Supplier not named”: one for each purchase order. */
+const nameOf = (c: Call) => (c.key.startsWith("supplier:") ? c.supplier : `${c.supplier}, ${c.key.replace(/^(po|transfer):/, "")}`);
+/** Each country once, however it is written. `now`: the one that is chosen keeps its writing. */
+const countriesOf = (calls: Call[], now: string): Choice[] =>
+  [...new Map([...calls.map((c) => c.country), now].filter(Boolean).map((c) => [fold(c), c])).values()].sort((a, b) => a.localeCompare(b)).map((c) => ({ value: c, label: c }));
+const materialsOf = (all: Affecting[]): Choice[] => all.map((m) => ({ value: keyOf(m), label: `${m.code}, ${m.name}, ${m.uom}` })).sort((a, b) => a.label.localeCompare(b.label));
+
+// ------------------------------------------------------------------ the rows under their headings
+
+interface Group {
+  key: string;
+  rows: ActionRow[];
+  call?: Call;
+  material?: Affecting;
+}
+/** Both views hold the same rows. The order of the headings is the one of the server (R035, R036). */
+function groupsOf(by: By, rows: ActionRow[], calls: Call[], materials: Affecting[]): Group[] {
+  const under = new Map<string, ActionRow[]>();
+  for (const r of rows) {
+    const key = by === "material" ? keyOf(r) : (r.supplierKey ?? (r.action === "purchase" ? ALL_TO_BUY : ""));
+    const there = under.get(key);
+    if (there) there.push(r); else under.set(key, [r]);
+  }
+  const group = (key: string, more: Partial<Group> = {}): Group[] => (under.has(key) ? [{ key, rows: under.get(key)!, ...more }] : []);
+  if (by === "supplier") return [...calls.flatMap((call) => group(call.key, { call })), ...group(ALL_TO_BUY), ...group("")];
+  return materials.flatMap((material) => group(keyOf(material), { material })).map((g) => ({ ...g, rows: g.rows.toSorted((a, b) => FIRST.indexOf(a.action) - FIRST.indexOf(b.action)) }));
+}
+
+interface GroupedProps {
+  /** Which list it is. Another one is drawn anew from its top, and what was pressed to get it keeps the focus. */
+  shows: string;
+  list: ListState;
+  answer: Answered<unknown>;
+  mayPublish: boolean;
+  by: By;
+  groups: Group[];
+  open: string | null;
+  onOpen: (key: string, part?: string) => void;
+  toolbar: ReactNode;
+  empty: ReactNode;
+}
+/** The table of both views. `DataTable` has no headings between its rows, so this one is drawn here, in its look and with its states. On a phone each row is a card. */
+function Grouped({ shows, list, answer, mayPublish, by, groups, open, onOpen, toolbar, empty }: GroupedProps) {
+  const { format } = useHadi();
+  const phone = useMedia("(max-width: 640px)");
+  const zoom = useZoom({ name: "procurement", on: !phone });
+  const box = useRef<HTMLDivElement>(null);
+  const { data, error, busy, old, again, waits } = answer;
+  const tab = VIEWS.find((v) => v.id === by)!;
+  const label = `Procurement: ${tab.label}`;
+  if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
+  const reading = busy || error?.code === "stale";
+  const rows = groups.reduce((n, g) => n + g.rows.length, 0);
+  const late = groups.flatMap((g) => g.rows).filter((r) => r.action === "late");
+  const pairs = new Set(groups.flatMap((g) => g.rows.map(keyOf))).size;
+  const ofLate = (some: ActionRow[]) => [format.count(some.length, LATE_LINES), format.count(new Set(some.map(keyOf)).size, MATERIALS)] as const;
+  const unsure = late.filter((r) => r.qty === null);
+  const body = () => {
+    if (error && !reading) return <Failed title="The actions could not be read" onRetry={again}>{error.message}</Failed>;
+    if (reading && (!data || old || error)) return <Loading rows={8} label={`Loading: ${label}`} />;
+    if (!rows) return empty;
+    return (
+      <>
+        <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} />
+        <div className="hd-table-foot">
+          <span>{tab.means}{late.length > 0 && ` ${LATE_NEEDED(ofLate(late), ofLate(late.filter((r) => r.qty)), unsure.length ? ofLate(unsure) : null)}`}</span>
+          <span className="hd-end">{[by === "supplier" && groups.some((g) => g.call) && format.count(groups.filter((g) => g.call).length, SUPPLIERS), format.count(pairs, MATERIALS), format.count(rows, ACTION_ROWS)].filter(Boolean).join(", ")}</span>
+          {!phone && <ZoomControl zoom={zoom} label={label} fit={false} />}
+        </div>
+      </>
+    );
+  };
+  return (
+    <div ref={box} className="nx-list">
+      <div className="hd-table-wrap" data-fill>
+        <div className="hd-toolbar nx-actions-bar">{toolbar}</div>
+        {body()}
+      </div>
+    </div>
+  );
+}
+
+interface TableProps extends Pick<GroupedProps, "list" | "by" | "groups" | "open" | "onOpen"> {
+  label: string;
+  box: RefObject<HTMLDivElement | null>;
+  /** From `useZoom`. */
+  size: number;
+  into: (of: HTMLElement | null) => void;
+  busy: boolean;
+}
+function Table({ label, box, list, size, into, busy, by, groups, open, onOpen }: TableProps) {
+  useWholeColumns(box);
+  useSpot(box, list.spot);
+  // One ear for all the buttons, so that opening a panel draws only the rows whose mark changes.
+  const press = (e: MouseEvent<HTMLElement>) => {
+    const { opens, part } = (e.target as HTMLElement).closest<HTMLElement>("[data-opens]")?.dataset ?? {};
+    if (opens) onOpen(opens, part);
+  };
+  // What is in sight is drawn first, the rest right after it: a year of a large plant has thousands of rows.
+  const some = useMemo(() => (list.spot.get().top ? groups : head(groups)), [groups, list.spot]);
+  const drawn = useDeferredValue(groups, some);
+  return (
+    <div className="hd-scroll nx-room" ref={into} tabIndex={0} role="region" aria-label={label} aria-busy={busy || undefined}>
+      {/* The roles are said, since the parts of this table are drawn as blocks and a browser would forget them. */}
+      <table role="table" className="hd-table nx-groups" style={{ zoom: size === 1 ? undefined : size, "--cells": WIDTHS } as CSSProperties} onClick={press}>
+        <caption className="hd-sr">{label}</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader" data-pin>
+              <span className="nx-pair"><span>{COLUMNS.action}</span><span>{by === "supplier" ? COLUMNS.material : COLUMNS.supplier}</span></span>
+            </th>
+            {CELLS.map((c) => <th key={c.id} scope="col" role="columnheader" data-kind={c.kind} title={c.means}>{c.header}</th>)}
+          </tr>
+        </thead>
+        {drawn.map((g) => <Rows key={g.key} group={g} by={by} opened={g.key === open} open={open && g.rows.some((r) => opensOf(r, by) === open) ? open : null} />)}
+      </table>
+    </div>
+  );
+}
+/** The first groups, a screen of rows or a little more. */
+function head(groups: Group[]): Group[] {
+  let rows = 0;
+  return groups.filter((g) => rows < 40 && (rows += g.rows.length + 1)).map((g) => (g.rows.length > 60 ? { ...g, rows: g.rows.slice(0, 60) } : g));
+}
+
+/** What the name in a row opens: the material, or in By Material the supplier. */
+const opensOf = (r: ActionRow, by: By) => (by === "supplier" ? keyOf(r) : r.supplierKey);
+
+const Rows = memo(function Rows({ group, by, opened, open }: { group: Group; by: By; /** Its own panel is open. */ opened: boolean; /** The panel of one of its rows is. */ open: string | null }) {
+  const { format } = useHadi();
+  const id = `g-${group.key || "none"}`;
+  return (
+    <tbody role="rowgroup" aria-labelledby={id}>
+      <tr role="row" className="nx-group" data-open={opened || undefined}>
+        <td role="cell" colSpan={CELLS.length + 1}>
+          <div className="nx-head">
+            {group.material ? <MaterialHead id={id} m={group.material} rows={group.rows} /> : <SupplierHead id={id} group={group} />}
+          </div>
+        </td>
+      </tr>
+      {group.rows.map((r) => {
+        const own = by === "supplier" && (r.hold ? holdSays(format, r.hold) : r.check && verifySays(r.check));
+        return (
+          <tr role="row" key={r.key} data-open={(open && opensOf(r, by) === open) || undefined}>
+            <th scope="row" role="rowheader" data-pin>
+              <span className="nx-pair">
+                <span><Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge></span>
+                {by === "supplier" ? <MaterialOf r={r} /> : <SupplierOf r={r} />}
+              </span>
+            </th>
+            {CELLS.map((c) => {
+              // What a hold would cover, or which totals differ, stands where a delivery has its days.
+              if (own && c.id in DAYS_OF) return c.id === "due" ? <td key={c.id} role="cell" colSpan={4} className="nx-says">{own}</td> : null;
+              const shown = c.cell(r, format);
+              return (
+                <td key={c.id} role="cell" data-kind={c.kind} data-id={c.id} data-none={shown === null || undefined}>
+                  <span className="nx-of">{c.header} </span>{shown ?? "—"}
+                </td>
+              );
+            })}
+          </tr>
+        );
+      })}
+    </tbody>
+  );
+});
+const DAYS_OF = { due: 1, usable: 1, target: 1, days: 1 };
+
+function SupplierHead({ id, group }: { id: string; group: Group }) {
+  const { format } = useHadi();
+  const c = group.call;
+  if (!c) {
+    const buy = group.key === ALL_TO_BUY;
+    const said = buy ? UNASSIGNED : NO_SUPPLIER;
+    return (
+      <>
+        {buy ? <button type="button" id={id} className="hd-link" data-opens={ALL_TO_BUY}>{said.label}</button> : <b id={id}>{said.label}</b>}
+        <span className="hd-muted">{said.means}</span>
+        <span>{format.count(new Set(group.rows.map(keyOf)).size, MATERIALS)}</span>
+        {buy && <Button data-opens={ALL_TO_BUY} data-part="copy">{COPY.request}</Button>}
+      </>
+    );
+  }
+  return (
+    <>
+      <button type="button" id={id} className="hd-link" data-opens={c.key}>{nameOf(c)}</button>
+      <span>{whence(c.origin, c.country)}</span>
+      {c.dates > 0 && <b data-tone="warning">{format.count(c.dates, LATE_LINES)}, oldest {c.oldest} {c.oldest === 1 ? "day" : "days"}</b>}
+      <span title={COUNTS.wait}>{WAITS(c.orders, c.ordersForLate, format.count(c.orders, ORDERS))}</span>
+      {c.frees > 0 && <span className="hd-muted" title={COUNTS.frees}>{c.frees} can start after its answer</span>}
+      <Button data-opens={c.key} aria-label={`Message to ${nameOf(c)}`}>Message</Button>
+      {c.copied && <span className="hd-note" title={`By ${c.copied.by}`}>{COPY.done(format.dateShort(c.copied.at))}</span>}
+    </>
+  );
+}
+
+function MaterialHead({ id, m, rows }: { id: string; m: Affecting; rows: ActionRow[] }) {
+  const { format } = useHadi();
+  const hold = rows.find((r) => r.hold)?.hold;
+  const check = rows.find((r) => r.check)?.check;
+  const off = rows.find((r) => r.off)?.off;
+  return (
+    <>
+      <span className="nx-head-code"><button type="button" id={id} className="hd-link" data-opens={keyOf(m)}>{m.code}</button><Code>{m.code}</Code></span>
+      <span className="nx-one" title={m.name}>{m.name}</span>
+      <span className="hd-muted">{m.uom}</span>
+      <span>{affects(format, m)}</span>
+      {hold && <span className="hd-note">{holdSays(format, hold)}</span>}
+      {check && <span className="hd-note">{verifySays(check)}</span>}
+      {!!off && <span className="hd-note"><Taken off={off} /></span>}
+    </>
+  );
+}
+const affects = (format: Format, m: Affecting) => (m.orders === null ? "Whom it affects is not known" : m.orders ? `${format.count(m.orders, ORDERS)} affected` : "No order needs it now");
+
+const MaterialOf = ({ r }: { r: ActionRow }) => (
+  <span className="nx-two">
+    <button type="button" className="hd-link nx-one" title={r.code} data-opens={keyOf(r)} data-part={r.action}>{r.code}</button>
+    <span className="hd-note nx-one" title={r.name}>{r.name}</span>
+    {!!r.off && <span className="hd-note"><Taken off={r.off} /></span>}
+  </span>
+);
+const SupplierOf = ({ r }: { r: ActionRow }) =>
+  r.supplierKey ? (
+    <span className="nx-two">
+      <button type="button" className="hd-link nx-one" title={r.supplier!} data-opens={r.supplierKey}>{r.supplier}</button>
+      <span className="hd-note nx-one">{whence(r.origin!, r.country!)}</span>
+    </span>
+  ) : (
+    <span className="hd-muted">{r.action === "purchase" ? UNASSIGNED.label : NO_SUPPLIER.label}</span>
+  );
+
+interface Cell {
+  id: string;
+  header: string;
+  means?: string;
+  kind?: "number" | "date";
+  width: number;
+  /** `null`: this action does not have it. */
+  cell: (r: ActionRow, format: Format) => ReactNode;
+}
+const Much = ({ q, uom, strong }: { q: number; uom: string; strong?: boolean }) => (
+  <span className="nx-two" title={`${quantity(q)} ${uom}`}>{strong ? <b>{inList(q)}</b> : <span>{inList(q)}</span>}<span className="hd-note nx-one">{uom}</span></span>
+);
+/** What stands after the action and its material. Together with those they fit beside the menu on a screen of 1280. */
+const CELLS: Cell[] = [
+  { id: "po", header: COLUMNS.po, width: 106, cell: (r) => (r.po ? <Code>{r.po}</Code> : r.transfer ? <span className="nx-two"><span>No PO</span><span className="hd-note">{r.transfer}</span></span> : null) },
+  { id: "open", header: COLUMNS.open.label, means: COLUMNS.open.means, kind: "number", width: 78, cell: (r) => (r.open === null ? null : <Much q={r.open} uom={r.uom} />) },
+  { id: "qty", header: COLUMNS.qty.label, means: COLUMNS.qty.means, kind: "number", width: 80, cell: (r) => (r.qty === null ? null : <Much q={r.qty} uom={r.uom} strong />) },
+  { id: "first", header: COLUMNS.first.label, means: COLUMNS.first.means, kind: "date", width: 90, cell: (r, f) => (r.first ? f.date(r.first) : null) },
+  { id: "due", header: COLUMNS.due, kind: "date", width: 90, cell: (r, f) => (r.due ? f.date(r.due) : null) },
+  { id: "usable", header: COLUMNS.usable, kind: "date", width: 90, cell: (r, f) => (r.usable ? f.date(r.usable) : r.action === "late" ? <span className="hd-muted">Not known</span> : null) },
+  { id: "target", header: COLUMNS.target.label, means: COLUMNS.target.means, kind: "date", width: 90, cell: (r, f) => (r.target && !r.passed ? f.date(r.target) : r.action === "purchase" || r.action === "expedite" ? <span className="nx-soon">{r.passed ? COME : SOON_AS_POSSIBLE}</span> : null) },
+  {
+    id: "days", header: COLUMNS.days.label, means: COLUMNS.days.means, kind: "number", width: 92,
+    cell: (r) => (r.days !== null ? <span className="nx-two"><b data-tone="warning">{r.days} overdue</b>{r.still && <span className="hd-note" title={STILL_MEANS}>{STILL}</span>}</span> : r.daysEarlier !== null ? `${r.daysEarlier} earlier` : null),
+  },
+  { id: "orders", header: COLUMNS.orders.label, means: COLUMNS.orders.means, kind: "number", width: 68, cell: (r) => r.orders },
+];
+const WIDTHS = CELLS.map((c) => `${c.width}px`).join(" ");

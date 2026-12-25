@@ -59,35 +59,38 @@ The list was made on 23 December 2026, **after** T001 to T009 were built: piece 
 
 # The tasks of piece 2
 
-Planned on 24 December 2026, before any code. The owner's yes: the same day, 17:19 in Riyadh. T059 waits for the repairs to Materials and Data. “Release” is the merge the task goes out with; “Book” names the rules (C), scenarios (A, I) and pages (p) of the specification of 17 December 2026 that the task has to prove.
+Planned on 24 December 2026, before any code. The owner's yes: the same day, 17:19 in Riyadh. At 19:56 he said to follow the book in everything. So T053 to T066 and T068 to T072 were written again; their files keep their names and numbers, also where the page has another name now. T101 to T103 are new. T059 waits for the repairs to Materials and Data. “Release” is the merge the task goes out with; “Book” names the rules (C), scenarios (A, I) and pages (p) of the specification of 17 December 2026 that the task has to prove.
 
 | Task | What it is | After | Release | Book | State |
 |---|---|---|---|---|---|
 | [T050](T050-step-of-an-order.md) | The step of an order, and what holds it | none | 1 | C1, C2, C11, C23, C24, C30, C39, C43, C45, A7, A11, A12, A18, A30, A32, A38, A46, A50, A52; p12, p13, p14 | done |
 | [T051](T051-material-changes-hands.md) | If material changed hands: the calculation | T050 | 4 | C3, C16, C17, C18, C35, A43; p3 (nothing is moved by itself), p9, p10 | done |
 | [T052](T052-tables-of-piece-2.md) | Where the steps are kept, also for the plans that are there | T050, T073 | 1 | C3, C5, A10, I01, I02, I03; p5, p13, p23 | done |
-| [T053](T053-orders-answers.md) | The list of orders, from the server | T052 | 1 | C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40; p12, p13, p18 (MO Readiness) | planned |
-| [T054](T054-order-answers.md) | One order, from the server | T052 | 1 | C1, C4, C7, C8, C30, C33, C44, A7, A8, A13, A38, A40, A46; p10 to p14, p18 (MO Readiness) | planned |
-| [T055](T055-buying-answers.md) | Suppliers, buying and quality hold, from the server | T052 | 2 | C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p41 | planned |
-| [T056](T056-today-answers.md) | What to do first, from the server | T052 | 3 | C5, C39, A9, A46; p14, p17 (Overview) | planned |
+| [T053](T053-orders-answers.md) | MO Readiness: the list of orders, from the server | T052 | 1 | C2, C5, C10, C11, C30, C39, A9, A17, A18, A39, A40; p12, p13, p18 (MO Readiness) | planned |
+| [T054](T054-order-answers.md) | MO Readiness: one order, from the server | T052 | 1 | C1, C4, C7, C8, C30, C33, C44, A7, A8, A13, A38, A40, A46; p10 to p14, p18 (MO Readiness) | planned |
+| [T055](T055-buying-answers.md) | Procurement, from the server | T052 | 2 | C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p41 | planned |
+| [T056](T056-today-answers.md) | Overview, from the server | T052, T055 | 3 | C5, C39, A9, A46; p14, p17 (Overview) | planned |
 | [T057](T057-reasons-and-marks.md) | Why an order did not start, and which message was copied | T052 | 1 | p21 (the server decides who may, the record of changes), p22 (two people at once); the reason itself is not in the book | planned |
 | [T058](T058-lists-in-excel.md) | The new lists in Excel | T053, T055, T056, T060, T062, T063, T064, T072 | 4 | C5, C15, C46, A9, A22, A40, A53, I02, I05, I10; p20 | planned |
 | [T059](T059-frame-for-new-pages.md) | The frame for the new pages | none | 1 | p18 (navigation, visual contract), I10 | planned |
-| [T060](T060-orders-page.md) | The Orders page | T053, T057, T059 | 1 | C2, C10, C39, C45; p12, p18 (MO Readiness), I05 | planned |
+| [T060](T060-orders-page.md) | The page MO Readiness | T053, T057, T059 | 1 | C2, C10, C39, C45; p12, p18 (MO Readiness), I05 | planned |
 | [T061](T061-order-panel.md) | The panel of an order | T054, T059 | 1 | C30, C33, C45, A7, A38, A46; p12, p13, p18 (one panel) | planned |
-| [T062](T062-call-suppliers.md) | Buying: whom to call, and the message | T055, T057, T059 | 2 | C23, C24, C47, A30, A32; p14, p18 (Procurement Follow-up) | planned |
-| [T063](T063-buy-and-quality.md) | Buying: what to buy, and what quality holds | T055, T062 | 2 | C13, C14, C36, A19, A52; p14, p18 | planned |
-| [T064](T064-today-page.md) | The Today page | T056, T059 | 3 | C39, C45; p17 (Overview) | planned |
+| [T062](T062-call-suppliers.md) | Procurement: By Supplier, and the message | T055, T057, T059 | 2 | C23, C24, C47, A30, A32; p14, p18 (Procurement Follow-up) | planned |
+| [T063](T063-buy-and-quality.md) | Procurement: By Material | T055, T062 | 2 | C13, C14, C36, A19, A52; p14, p18 | planned |
+| [T064](T064-today-page.md) | The page Overview | T056, T059 | 3 | C39, C45; p17 (Overview) | planned |
 | [T065](T065-hands-in-the-panel.md) | If material changed hands: in the panel of an order | T051, T054, T061 | 4 | C35, A43; p3 | planned |
 | [T066](T066-search-and-links.md) | Search finds orders and suppliers, and the pages know each other | T060, T061, T062 | 4 | p13 (SEC item), p17, p18 (search, one panel with a way back) | planned |
 | [T067](T067-sample-of-the-plant.md) | Made-up files of the plant's size, and the time it takes | T050; the repairs' sample | 1 | p24 (made-up data), p41 | planned |
-| [T068](T068-release-orders.md) | Release 1: Orders | T050, T052, T053, T054, T057, T060, T061, T067 | 1 | The lines of the tasks it holds | planned |
-| [T069](T069-release-buying.md) | Release 2: Buying and suppliers | T055, T062, T063, T068 | 2 | The lines of the tasks it holds | planned |
-| [T070](T070-release-today.md) | Release 3: Today | T056, T064, T069 | 3 | The lines of the tasks it holds | planned |
-| [T072](T072-materials-by-the-book.md) | Materials: what the book asks and the page does not say yet | T052, T059 | own | C24, C33, C34, A41, A42; p11, p14, p17, p18, p20 | planned |
+| [T068](T068-release-orders.md) | Release 1: MO Readiness | T050, T052, T053, T054, T057, T060, T061, T067 | 1 | The lines of the tasks it holds | planned |
+| [T069](T069-release-buying.md) | Release 2: Procurement | T055, T062, T063, T068 | 2 | The lines of the tasks it holds | planned |
+| [T070](T070-release-today.md) | Release 3: Overview | T056, T064, T069, T103 | 3 | The lines of the tasks it holds | planned |
+| [T072](T072-materials-by-the-book.md) | Material Explorer, as page 17 has it | T052, T059 | own (Materials) | C24, C32, C33, C34, A41, A42; p11, p14, p17, p18, p20 | planned |
+| [T101](T101-material-plan.md) | Material Plan | T072 | own (Materials) | C19, C24, C32 to C34, C45, A42; p11, p18 (Material Plan) | planned |
+| [T102](T102-shortage-analysis.md) | Shortage Analysis | T055, T072 | own (Materials) | C5, C13, C14, C46, A9; p14, p18 (Shortage Analysis), p20 | planned |
+| [T103](T103-day-plan-and-menu.md) | The day of the files and the plan on every page, the menu, and what the app opens on | T059 | 1; opening on Overview with 3 | p17, p18 (navigation) | built, not released |
 | [T073](T073-older-day-is-refused.md) | An older day is always refused | none | own | p5; A45 | done |
 | [T100](T100-missing-quantity-is-refused.md) | A file with a missing quantity or unit is refused | none | own | p8; C1, C27, C28, C46, A40, I04 | done |
-| [T071](T071-piece-2-whole.md) | Piece 2 as a whole, and its papers | T058, T065, T066, T070, T072, T073 | 4 | Every line named in T050 to T066; p24, p40 | planned |
+| [T071](T071-piece-2-whole.md) | Piece 2 as a whole, and its papers | T058, T065, T066, T070, T072, T073, T101, T102, T103 | 4 | Every line named in T050 to T066; p24, p40 | planned |
 
 ## What can be built side by side
 
@@ -96,12 +99,13 @@ No two tasks of one row write the same file. Each answer of the server has its �
 | Step | Side by side | Then |
 |---|---|---|
 | 1 | T050 (calculation), T059 (frame), T073 (older day; before T052, both write `planning/views.py`) | T073 is a small release of its own, with its own trial |
-| 2 | T051, T052, T067; the pages T060, T061, T062, T064 are begun on made-up answers | |
-| 3 | T053, T054, T055, T056, T057, T072 (Materials) | **Release 1: Orders** (T068), as soon as T053, T054, T057, T060, T061 and T067 are there |
-| 4 | T063, T065 | **Release 2: Buying** (T069), **Release 3: Today** (T070) |
-| 5 | T058, T066 | **Release 4** (T071): Excel, material that changes hands, search |
+| 2 | T051, T052, T067; the pages T060, T061, T062, T064 are begun on made-up answers; T103 (it writes the frame, `App.tsx`) | |
+| 3 | T053, T054, T055, T057, T072 (Material Explorer) | **Release 1: MO Readiness** (T068), as soon as T053, T054, T057, T060, T061, T067 and T103 are there |
+| 4 | T056 (after T055: both read the actions from `engine/advice.py` and `planning/steps.py`), T063, T065; T101 after T072 | **Release 2: Procurement** (T069), **Release 3: Overview** (T070) |
+| 5 | T102 (after T055 and T072) | **Release of the materials**: T072, T101 and T102 together |
+| 6 | T058, T066 | **Release 4** (T071): Excel, material that changes hands, search |
 
-“After” says what a task needs to be finished; a page may be begun as soon as T059 is there. A task that is merged before its release changes nothing that anyone sees: what is not released is off (T059). T072 and T073 are seen at once, and each is tried as a release. The three reports of piece 3 read the same answers (T052) and hold up none of these.
+“After” says what a task needs to be finished; a page may be begun as soon as T059 is there. A task that is merged before its release changes nothing that anyone sees: what is not released is off (T059). T073 is seen at once and is tried as a release. T072, T101 and T102 go out together, tried as one release; they wait for no other page, but T102 needs T055. The three reports of piece 3 read the same answers (T052) and hold up none of these.
 
 # The tasks of piece 3
 
@@ -120,7 +124,7 @@ Planned on 24 December 2026; built after piece 2, as the specification has it (t
 | [T088](T088-kept-views.md) | Kept views | T084, T063 | 4 | p3, p19, p23 | planned |
 | [T089](T089-three-reports.md) | The three reports, from the server | T053, T055, T058, T083, T080 | 4 | C5, C32, C42, C46, A9, A40, I05; p14, p19 (mo, overdue, purchase), p20 | planned |
 | [T090](T090-reports-page.md) | The Reports page | T088, T089 | 4 | p18 (visual contract), p19; I10 | planned |
-| [T091](T091-rules-page.md) | How Nexus counts | T084 | 4 | C1 to C47 in words; p22 (Settings boundaries) | planned |
+| [T091](T091-rules-page.md) | How Nexus counts | T084 | 4 | C1 to C47 in words; p22 (Settings boundaries) | built, waits for T084 |
 | [T092](T092-release-periods.md) | Release 1 of piece 3: periods | T081 | 1 | The lines of the tasks it holds | planned |
 | [T093](T093-release-left-out.md) | Release 2 of piece 3: materials left out | T084, T068, T069 | 2 | The lines of the tasks it holds | planned |
 | [T094](T094-release-written-twice.md) | Release 3 of piece 3: written twice | T087 | 3 | The lines of the tasks it holds | planned |
@@ -134,6 +138,16 @@ Planned on 24 December 2026; built after piece 2, as the specification has it (t
 | 1 | T080 (ledger), beside T050 of piece 2 | |
 | 2 | T081, as soon as T059 and T072 are there; T082 after T052 | **Release 1: periods** (T092), without waiting for piece 2 |
 | 3 | T083, when T051, T055 and T056 of piece 2 and T081 are there (it changes what they judge); then T085 (both write `store.py` and `jobs.py`) | |
-| 4 | T084, after the pages Orders, Buying and Today; then T088 (both write the pages Orders and Buying) and T091 | **Release 2: left out** (T093) |
+| 4 | T084, after the pages MO Readiness, Procurement and Overview; then T088 (both write the pages MO Readiness and Procurement) and T091 | **Release 2: left out** (T093) |
 | 5 | T086 (after T084: both change the panel of a material), then T087; T089 beside them | **Release 3: written twice** (T094) |
 | 6 | T090 | **Release 4: reports, kept views, rules** (T095), then T096 |
+
+# The tasks after piece 3
+
+On 24 December 2026, 18:52 in Riyadh, the owner said to bring back both: the eight reports, and the team (`product.md`, “Piece 4 and the eight reports”). No code before he has seen a plan and a drawing.
+
+| Task | What it is | After | Release | Specification | State |
+|---|---|---|---|---|---|
+| [T104](T104-eight-reports.md) | The eight reports of page 19 | T089, T090, T096 | own | C4, C5, C36, C43; p14, p19, p20 | planned |
+| [T105](T105-the-team.md) | The team: a plan and a drawing | T096 | none | I07; p19 (rights of a report), p21, p22 | planned |
+| [T106](T106-own-range-on-overview.md) | A range of one's own on Overview, and on the lists it opens | T056, T080, T081 | own | C20, A44; p11, p17, p20 | built |

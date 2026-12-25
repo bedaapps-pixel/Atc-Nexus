@@ -1,21 +1,22 @@
 # T058 · The new lists in Excel
-State: planned. After: T053, T055, T056, T060, T062, T063, T064, T072. Feature: P030. Rules: R014, R015, R030. Batch: 2.
+State: planned. After: T053, T055, T056, T060, T062, T063, T064, T072. Feature: P030. Rules: R014, R015, R020, R030. Batch: 2.
 Release: 4. Book: C5, C15, C46, A9, A22, A40, A53, I02, I05, I10; p20.
 
 ## What
-Orders, suppliers, materials to buy, and the orders of the readiness chart: the rows and the order of the screen as an Excel file.
+MO Readiness, Procurement, and the orders of the readiness chart: the rows and the order of the screen as an Excel file. The files of Material Explorer and Shortage Analysis are T072 and T102.
 
 ## Why now
-Buying works in Excel, and a list that is sent has to say of which day it is.
+Purchasing works in Excel, and a list that is sent has to say of which day it is.
 
 ## How
-New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes and formats is taken out into functions that both use; the materials file stays the same, byte for byte but for its date. The Export button of the new pages is switched on here; until then they have none. Not here: the three reports of piece 3.
+New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes and formats is taken out into functions that both use. The Export button of the new pages is switched on here; until then they have none. Not here: the reports of page 19 (T089, T104).
 
 ## Calls
 `POST /api/orders.xlsx`, `POST /api/buying.xlsx {revision, months, view, rows, shown}` as `materials.xlsx`. The chart sends `POST /api/orders.xlsx {revision, months, view: readiness, group}` without rows: the server takes the orders of that product group itself. Without `group` it takes all of them; an empty `group` is the orders that have none.
 
 ## Done when
-- Two sheets, “Data” and “Report Notes” (p20); the state of an order in the words of page 12 beside its step, and the words of C24.
+- Two sheets, “Data” and “Report Notes” (p20). The state of an order stands in the words of page 12, and no column holds a step. An order that waits for a date has the words of C24 in a column of its own.
+- Procurement: one row for each action, with every column of the page, transfer and row too.
 - The file has the rows of the screen, in their order, and says the day of the files, the plan and the filter.
 - A name that begins with “=” is text.
 - Unknown is “unknown”, not 0 and not blank.
@@ -31,11 +32,21 @@ New file `backend/planning/lists_excel.py`. What `excel.py` has for heads, notes
 - Opened in Excel by a person: row 12 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-ok: an independent reader who did not write the plan, 24 December 2026. A second reader went through the repairs, and what was found is repaired too.
+changed on 24 December 2026 to follow the book; to be read again
 
 ## Questions
 None.
 
 ## Built
+`backend/planning/lists_excel.py`, with three calls: `orders.xlsx`, `buying.xlsx` and `plan.xlsx`. The two sheets, the notes, the check of the rows that are asked for and the line in `Event` are functions of `excel.py`, which the files of Material Explorer and Shortage Analysis use too. Every figure comes from the functions that answer the pages (`order_rows`, `actions`, `store.lines`): nothing is worked out for a file.
+
+- The green Export stands at the end of the bar of MO Readiness, Procurement, Overview and Material Plan, as on Material Explorer, behind the switch `excel`. On MO Readiness it goes to a second line where the seven views leave no room, seen at 1280.
+- `rows` are the `n` of the orders, and the `key` of each row of Procurement: a material can have several actions. A view of Procurement decides which columns stand first; the filters and the view stand under “Shown”.
+- An order has one row. The columns that begin with “What Holds It” are of the first thing that holds it; how many others there are stands beside it.
+- The chart of Overview: with `group`, with an empty one, or without. The server takes the orders itself.
+- Beyond the task, Material Plan: page 18 wants the Excel control in the same place on the operational views and names Material Plan among them. A row is a material in a month, `[n, month]`, as the list has it; of one open material its months. “Not requested” has no file: it is of page 17, and neither page 18 nor page 20 asks for one.
+- These three calls take 512 KB, since 20,000 rows of a plan are 205 KB; every other one still 128 KB (`web.py`).
+- With files of the plant's size and 12 months: 9,231 orders in about 2 seconds, 701 KB; 1,432 actions in under 1 second, 85 KB; 20,028 rows of the plan in about 2 seconds, 936 KB.
+- Read back with openpyxl, also as a browser saves it (`frontend/e2e/xlsx.spec.ts`). In Excel itself: not opened yet, row 12 of piece 2.
 
 ## Review

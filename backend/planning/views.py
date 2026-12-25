@@ -21,15 +21,14 @@ from psycopg import Cursor
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
 
-from . import steps, store
-from .excel import materials_book
+from . import deductions, jobs, steps, store
+from .excel import chosen, handed, materials_book, words_of
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
-from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
-from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
+from .models import Batch, Event, Finding, Material, SignInTry, Site, SourceFile, User
+from .periods import view_of
+from .web import Stop, active, address, body, call, let_try, months_of, note, same_plan, whole, with_steps
 
-XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 5000
-SHOWN_MOST = 300
 COMPARE = (
     "Another plan came into use after this was compared, so it was not published. Look at the new comparison first."
 )
@@ -42,6 +41,7 @@ def _me(request: HttpRequest) -> dict[str, Any]:
     return {
         "csrf": get_token(request),
         "user": {
+            "id": user.pk,  # by it a browser that several people use tells what it did for whom
             "fullName": user.shown,
             "mustChange": user.must_change,
             "mayPublish": user.may_publish,
@@ -126,7 +126,16 @@ def revision(request):
     """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
     site = Site.objects.select_related("active").get(pk=1)
     out = {"revision": site.revision, "today": timezone.localdate()}
-    return out | {"steps": steps.standing(site.active)} if site.active else out
+    if site.active is None:
+        return out
+    return out | {"steps": steps.standing(site.active)} | _judged(site, site.active)
+
+
+def _judged(site: Site, plan: Batch) -> dict[str, Any]:
+    """`written`: which writing of the plan the pages read; when it is another one they read again (D018). `judging`:
+    whether it was judged with the list of excluded materials as it is now (`steps.judging`); `due`, a deduction that
+    was approved or undone is not in its figures yet, and that says more (D019)."""
+    return {"written": plan.written, "judging": "due" if plan.due else steps.judging(plan, site.exclusions)}
 
 
 @call("GET")
@@ -148,6 +157,10 @@ def data(request):
             "tooOld": _too_old(upload, site.active) if older else None,
         },
         "otherClassification": _other_classification(site) if request.user.may_publish else None,
+        **(_judged(site, site.active) if site.active else {"written": 0, "judging": "ready"}),
+        "judgedWith": site.active.judged if site.active else 0,
+        "excluded": Material.objects.filter(batch=site.active_id, excluded=True).count(),
+        **({"takenOff": off} if site.active and (off := deductions.counted(site.active).count()) else {}),
         "published": [
             _batch(b, site)
             for b in batches.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id)).order_by(
@@ -312,9 +325,11 @@ def publish(request, pk: int):
             )
         if site.active and batch.cutoff < site.active.cutoff:
             raise Stop(409, "cutoff", _too_old(batch, site.active))
-        if batch.compared_with == site.revision:
+        # The list of excluded materials may have been changed while the version before was at work.
+        if batch.compared_with == site.revision and steps.judging(batch, site.exclusions) == "ready":
             batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
             batch.save(update_fields=["state", "published_by", "published_at"])
+            deductions.carry_on(site.active, batch)
             return _use(request, site, batch, "published")
         batch.state, batch.tries = Batch.State.WAITING, 0
         batch.save(update_fields=["state", "tries"])
@@ -338,8 +353,7 @@ def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str,
     before = site.active_id
     site.active, site.revision = batch, site.revision + 1
     site.save(update_fields=["active", "revision"])
-    # A preview that still waits speaks of the plan before this one: it is compared again.
-    Batch.objects.filter(state=Batch.State.READY).update(state=Batch.State.WAITING, tries=0)
+    jobs.compare_again()
     note(request.user.username, what, str(batch.pk), before=before, revision=site.revision)
     return {"revision": site.revision}
 
@@ -373,7 +387,7 @@ def findings(request):
     rows = Finding.objects.filter(batch=of, kind=request.GET.get("kind", "")).order_by("n")
     return {
         "total": rows.count(),
-        "rows": list(rows.values("n", "role", "row", "ref", "code", "detail")[:FINDINGS_SHOWN]),
+        "rows": list(rows.values("n", "role", "row", "ref", "code", "detail", "excluded")[:FINDINGS_SHOWN]),
     }
 
 
@@ -383,7 +397,11 @@ def findings(request):
 @call("GET")
 def materials(request):
     site = active(request.GET.get("revision"))
-    months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    months, view = months_of(request), view_of(request.GET, site.active.cutoff)
+    if view:
+        return {"revision": site.revision, "months": months_from(view.first, months)} | store.period_rows(
+            site.active, view
+        )
     return {
         "revision": site.revision,
         "months": months_from(site.active.cutoff, months),
@@ -394,31 +412,61 @@ def materials(request):
 @call("GET")
 def material(request, n: int):
     site = active(request.GET.get("revision"))
-    months = whole(request.GET.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
-    detail = store.material_detail(site.active, n, months, timezone.localdate())
+    months, view = months_of(request), view_of(request.GET, site.active.cutoff)
+    detail = store.material_detail(site.active, n, months, timezone.localdate(), view)
     if detail is None:
         raise Stop(404, "gone", "This material is not in the plan.")
     return detail
 
 
-@call("POST")
+@call("GET")
+def idle_materials(request):
+    """What nobody asks for, apart from the materials and from every total of them (p17). It was found together with the
+    steps, so it is asked for as they are."""
+    site = with_steps(request.GET.get("revision"))
+    rows = store.not_requested(site.active_id, request.GET.get("q", ""))
+    return {"revision": site.revision, "total": len(rows), "rows": rows[: store.IDLE_SHOWN]}
+
+
+@call("GET")
+def shortages(request):
+    site = active(request.GET.get("revision"))
+    months = months_of(request)
+    return {
+        "revision": site.revision,
+        "months": months_from(site.active.cutoff, months),
+    } | store.shortages(site.active_id, months)
+
+
+@call("POST", reads=True)
 def materials_excel(request):
-    """The rows on the screen, in the order they stand there, from the same figures."""
+    data = body(request)
+    site = active(data.get("revision", -1))
+    view = view_of(data, site.active.cutoff)
+    if view is None:
+        return _excel(request, "Material Explorer", "materials")
+    cut = list(store.cut(site.active, view))
+    rows, shown = chosen(data, {x.n: x for x, _ in cut}), words_of(data)
+    file = materials_book(
+        rows, site, view.count, shown, request.user, "Material Explorer", view, {x.n: series for x, series in cut}
+    )
+    return handed(request, site, "Material Explorer", "materials", len(rows), shown, file)
+
+
+@call("POST", reads=True)
+def shortages_excel(request):
+    return _excel(request, "Shortage Analysis", "shortages")
+
+
+def _excel(request: HttpRequest, report: str, target: str) -> HttpResponse:
+    """The rows on the screen, in the order they stand there, from the same figures. Both pages give the file of
+    page 20."""
     data = body(request)
     site = active(data.get("revision", -1))
     months = whole(data.get("months"), "months", 1, MAX_MONTHS)
-    wanted = data.get("rows")
-    by_n = {x.n: x for x in store.lines(site.active_id, months)}
-    good = isinstance(wanted, list) and all(type(n) is int and n in by_n for n in wanted)
-    if not good or len(set(wanted)) != len(wanted):
-        raise Stop(400, "bad_request", "The list of materials could not be read.")
-    shown = str(data.get("shown", ""))
-    shown = shown if len(shown) <= SHOWN_MOST else shown[: SHOWN_MOST - 1] + "…"
-    content = materials_book([by_n[n] for n in wanted], site, months, shown, request.user)
-    note(request.user.username, "exported", "materials", revision=site.revision, rows=len(wanted), shown=shown)
-    response = HttpResponse(content, content_type=XLSX)
-    response["Content-Disposition"] = f'attachment; filename="Nexus materials {site.active.cutoff}.xlsx"'
-    return response
+    rows, shown = chosen(data, {x.n: x for x in store.lines(site.active_id, months)}), words_of(data)
+    file = materials_book(rows, site, months, shown, request.user, report)
+    return handed(request, site, report, target, len(rows), shown, file)
 
 
 # ------------------------------------------------------------------ the rest

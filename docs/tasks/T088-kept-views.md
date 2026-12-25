@@ -9,7 +9,7 @@ Columns, their order and width, filters, grouping, periods and order of rows, ke
 Today a view is kept in one browser and is gone in the next.
 
 ## How
-`planning/kept.py`, `frontend/src/kept.ts`, one part for Materials, Orders, Buying and Reports, on the state of `DataTable`. What is kept in the browser today is taken over once. One view of a page can be the one it opens with.
+`planning/kept.py`, `frontend/src/kept.ts`, one part for Material Explorer, MO Readiness, Procurement and Reports, on the state of `DataTable`. What is kept in the browser today is taken over once. One view of a page can be the one it opens with.
 
 ## Calls
 `GET /api/views?page=` · `POST /api/views {page, name, state, version}` · `POST /api/views/open {page, id, version}`, which makes it the one the page opens with, or none when `id` is empty · `POST /api/views/delete {id, version}`. A view of somebody else is 404.
@@ -32,5 +32,29 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+On 25 December 2026: `planning/kept.py`; `KeptViews.tsx`, `kept.ts`, `words/kept.ts`. No table changed: `KeptView` is there since T082.
+- The button “Views” stands on Material Explorer, Material Plan, MO Readiness, Shortage Analysis, Procurement and each report. The button of the table itself, which kept views in one browser, is hidden on these pages. Procurement has no table that can be set up, so its views hold its filters and months only.
+- What a browser had kept before the server did is copied: whoever signs in there gets a copy of their own, once. See “A browser that several people use”.
+- A view is checked by the page when it is read. A column that is gone is left out and the page says which; a category or supplier that the plan does not have stays as a filter in sight, with no rows.
+- The view that opens the page is used only when the address holds no choice: never over a link with choices, nor over the page that Back returns to.
+- A name has 60 letters at most and is there once for a person and a page, whatever its capitals and spaces; 30 views on a page; what a view may hold is a list of names for each page, and the server refuses the rest.
+- That a name is there once, and that one view at most opens the page, is held by a lock on the person's row while it is written, not by the database.
+- Everybody who can sign in may keep views. Nothing of it stands in `Event`: it is nobody else's.
+
+### Repaired after an independent reader, 25 December 2026
+
+- **A browser that several people use.** What the version before kept in a browser was seen by everybody who opened Nexus there, and nobody knows whose it was. So each person who signs in there gets a copy of all of it, and from then on a copy is theirs alone: “Only you see yours” is true of the list. The browser's own is not touched, so the version before still has it after a way back. Which ones somebody has is remembered in the browser by the number of the person (`/api/me` says it now), with what was in them: a view that was deleted on the server does not come back, and one that was changed in the version before comes as a new one. A second browser with views of its own brings its own once.
+- What does not arrive (no answer, a fault, the version before, 30 views already) is said in the box with the words of the server, and is tried again each time the box is opened; “Leave them out” ends that. A browser that can remember nothing takes nothing over. Two windows at once: the second meets the same view under the same name, and counts it as there.
+- Columns that are gone are left out quietly while taking over. Elsewhere one is named only when its heading is known; otherwise “a column that is not there any more”.
+- Two windows with one view: “changed” and “Keep the changes” compare with the view as this window chose it. Did another window change it, the box says so before anything is kept, with “Show it as it is now”, “Keep what you see in its place” and a new name. That a view opens the page is no change of it.
+- The step in the history of the browser holds which view is on, what it held, and how its table stands: Back and a reload find the name, the sort and “Keep the changes”, also after a reload elsewhere. It is read only for the person who was signed in.
+- While a view is on, its columns are lent to the table; the person's own are not written over, and come back with “Without a view”, on every opening without one, and for a new view that starts from them. When the view in use is deleted the page stays as it is seen, so that it can be kept under another name.
+- The list stands by name with 2 before 10, says how many there are, shows a shade where there is more, and begins at the one in use. The focus stays in it after deleting. A name that is cut is read whole on hover and by a screen reader. Beside the house stands “Open with it” or “Opens the page”.
+- A view with a range that the plan in use does not have (T106) opens without its period, and the page says which one it was and which months the plan has.
+- Not done: a view has no “Rename”; and the notice repeats the name of the view when several things of it are gone.
+
+Run on 25 December for the repairs: `kept.test.tsx` (62), all page tests (730), `test_kept.py` and `test_server.py`, the browser specs of the six pages; the box on about 4,800 orders at 1440, 1280 and 390, light and dark, with 30 views.
+
+Run before: `test_kept.py`, `kept.test.tsx` (34), `e2e/reports.spec.ts`. “Another computer” is a second session in the test.
 
 ## Review

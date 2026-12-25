@@ -17,7 +17,7 @@ from engine.steps import Kind, alone, step, supplier_key, waits
 from engine.steps import Wait as Held
 
 from . import bulk
-from .models import STEP_TABLES, Batch, Idle, Order, Part, Receipt, Wait
+from .models import KEPT_WITH_PLAN, STEP_TABLES, Batch, Excluded, Idle, Order, Part, Receipt, Site, Wait
 
 # The version of the calculation. One more whenever `engine` gives other steps than before: the worker then works out
 # those of the published plans again, and `Event` and the notes of every Excel file say so (p23). Compare `Take` in
@@ -26,7 +26,12 @@ from .models import STEP_TABLES, Batch, Idle, Order, Part, Receipt, Wait
 RULES = 1
 CANNOT = -1  # it cannot be done from the files kept with the plan. A version that can says so: 0 again, in a migration
 
+Material = tuple[str, str]  # a whole code with its unit
+
 Waits = dict[int, list[Held]]
+
+# The components that affect an order: some is missing, comes after the Start, or hangs on a late delivery (p14).
+AFFECTED = Q(uncovered__gt=0) | Q(late__gt=0) | Q(from_overdue__gt=0)
 
 
 # ------------------------------------------------------------------ writing
@@ -35,10 +40,17 @@ Waits = dict[int, list[Held]]
 class Found:
     """What the orders of a plan wait for, ready to be written."""
 
-    def __init__(self, plan: Plan, stock: Iterable[Stock], places: dict[tuple[str, str], int]):
+    def __init__(
+        self,
+        plan: Plan,
+        stock: Iterable[Stock],
+        places: dict[Material, int],
+        excluded: frozenset[Material] = frozenset(),
+    ):
         self.plan, self.stock, self.places = plan, stock, places
         self.codes = {code for code, _ in places}
         self.waits: Waits = waits(plan)
+        self.excluded: frozenset[Material] = excluded
 
     def of(self, r: OrderResult) -> tuple[str, str, int]:
         """`step`, `alone` and `held` of an order."""
@@ -57,7 +69,7 @@ class Found:
         bulk.copy(
             Idle,
             (
-                (batch.pk, n, s.code, s.uom, s.name, s.on_hand, s.held)
+                (batch.pk, n, s.code, s.uom, s.name, s.on_hand, s.held, (s.code, s.uom) in self.excluded)
                 for n, s in enumerate((s for s in self.stock if not self._asked(s)), start=1)
             ),
         )
@@ -81,15 +93,44 @@ class Found:
         return (s.code, s.uom) in self.places if s.uom else s.code in self.codes
 
 
+# ------------------------------------------------------------------ the list of excluded materials
+
+
+def excluded() -> tuple[int, frozenset[Material]]:
+    """The list as it is now, with its state (R044). The state is read first: whoever changes the list in between is
+    found by it afterwards."""
+    state = Site.objects.values_list("exclusions", flat=True).get(pk=1)
+    return state, frozenset(Excluded.objects.values_list("code", "uom"))
+
+
+def judging(batch: Batch, exclusions: int) -> str:
+    """Whether the plan was judged with the list of now: `ready`; `pending`, the worker is at it; `never`, it could not
+    be done, so it stands as it was."""
+    if batch.judged == exclusions and not _unjudged(exclusions).filter(pk=batch.pk).exists():
+        return "ready"
+    return "never" if CANNOT in (batch.rules, batch.judged) else "pending"
+
+
+def _unjudged(exclusions: int) -> QuerySet[Batch]:
+    """Plans that were judged with another list than this one. Also those that the version before wrote again after
+    that: it knows no list, and leaves `left_out` empty. Before the first exclusion there is nothing to judge."""
+    if not exclusions:
+        return Batch.objects.none()
+    blank = Order.objects.filter(batch=OuterRef("pk"), left_out=None)
+    return Batch.objects.exclude(judged=CANNOT).filter(~Q(judged=exclusions) | Exists(blank))
+
+
 # ------------------------------------------------------------------ are they there?
 
 
 def behind() -> QuerySet[Batch]:
     """Published plans whose steps have to be worked out: from an older calculation, or written by the version before
-    this one, which knows no steps. Never those that cannot be."""
+    this one, which knows no steps; those that were judged with another list of excluded materials than the one of now
+    (D018); and those whose deductions were changed (D019). Never those that cannot be."""
     lacking = Order.objects.filter(batch=OuterRef("pk"), step="")
     published = Batch.objects.filter(state=Batch.State.PUBLISHED).exclude(rules=CANNOT)
-    return published.filter(Q(rules__lt=RULES) | Exists(lacking))
+    unjudged = _unjudged(Site.objects.values_list("exclusions", flat=True).get(pk=1))
+    return published.filter(Q(rules__lt=RULES) | Q(due=True) | Exists(lacking) | Q(pk__in=unjudged.values("pk")))
 
 
 def standing(batch: Batch) -> str:
@@ -104,7 +145,7 @@ def standing(batch: Batch) -> str:
 def sweep() -> None:
     """Rows whose plan is gone: the version before deleted it and did not know them, or it went while they were
     written."""
-    for table in STEP_TABLES:
+    for table in (*STEP_TABLES, *KEPT_WITH_PLAN):
         table.objects.exclude(batch_id__in=Batch.objects.values("pk")).delete()
 
 
@@ -121,28 +162,44 @@ class Answer:
     supplier: str = ""  # empty: the file does not name one, or it is no supplier who answers
     material_n: int | None = None  # what has to be bought or checked
     orders: dict[int, date | None] = field(default_factory=dict)  # who waits for it, and the Start of each
+    own: set[int] = field(default_factory=set)  # those of them that wait with a component of their own, not of a part
+    unsure: set[int] = field(default_factory=set)  # those that count on a late delivery without a confirmed date (C24)
     frees: set[int] = field(default_factory=set)  # those of them that nothing else holds (R024)
     deliveries: set[int] = field(default_factory=set)  # to ask about: every late one, and those to bring forward (R027)
     waited: set[int] = field(default_factory=set)  # those of them that orders wait for
 
 
-def answers(batch: Batch, months: int) -> dict[str, Answer]:
-    """By key, for the orders of these months: those that start before their end, and those without a start.
+def in_period(batch: Batch, months: int, skip: int = 0) -> QuerySet[Order]:
+    """The orders of these months: those that start before their end, and those without a start, which are in every
+    period.
 
-    A late delivery has no day, so it is in every period, also when nobody waits for it. A fault in the files is among
+    `skip`: so many months lie between that of the files and the first of these (p17). An order that starts before the
+    first one is not among them then."""
+    firsts = months_from(batch.cutoff, skip + months)
+    dated = Q(start__lt=next_month(firsts[-1]))
+    if skip:
+        dated &= Q(start__gte=firsts[skip])
+    return Order.objects.filter(batch=batch).filter(Q(start=None) | dated)
+
+
+def answers(batch: Batch, months: int, skip: int = 0) -> dict[str, Answer]:
+    """By key, for the orders of these months (`in_period`).
+
+    A late delivery has no day, so it is in every period, also when nobody waits for it; one of an excluded material is
+    in none (R042). A fault in the files is among
     the answers and frees nothing: a page that does not want it leaves out the kinds `check` and `start`.
     """
-    until = next_month(months_from(batch.cutoff, months)[-1])
-    orders = Order.objects.filter(batch=batch).filter(Q(start=None) | Q(start__lt=until)).exclude(held=0)
+    orders = in_period(batch, months, skip).exclude(held=0)
     shown = {n: (start, alone) for n, start, alone in orders.values_list("n", "start", "alone")}
     out: dict[str, Answer] = {}
-    for r in Receipt.objects.filter(batch=batch, overdue=True, counted=True).only("n", "supplier", "po", "ref"):
+    late = Receipt.objects.filter(batch=batch, overdue=True, counted=True, excluded=False)
+    for r in late.only("n", "supplier", "po", "ref"):
         a = out.setdefault(key := supplier_key(r), Answer(key, supplier=r.supplier))
         a.kinds.add(Kind.CONFIRM.value)
         a.deliveries.add(r.n)
     rows = Wait.objects.filter(batch=batch).order_by("n")
-    for order, kind, key, supplier, material, receipt in rows.values_list(
-        "order_n", "kind", "key", "supplier", "material_n", "receipt_n"
+    for order, via, kind, key, supplier, material, receipt in rows.values_list(
+        "order_n", "via_n", "kind", "key", "supplier", "material_n", "receipt_n"
     ):
         if order not in shown:
             continue
@@ -150,6 +207,10 @@ def answers(batch: Batch, months: int) -> dict[str, Answer]:
         a.kinds.add(kind)
         start, only = shown[order]
         a.orders[order] = start
+        if via == order:
+            a.own.add(order)
+        if kind == Kind.CONFIRM:
+            a.unsure.add(order)
         if only == key:
             a.frees.add(order)
         if receipt is None:

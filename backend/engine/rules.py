@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 from decimal import Decimal
+from enum import StrEnum
 
 OPEN_STATES = frozenset({"Confirmed", "In Progress", "To Close"})  # C10
 CLOSED_STATES = frozenset({"Draft", "Done", "Cancelled"})
@@ -71,6 +72,24 @@ def months_from(cutoff: date, count: int) -> list[date]:
 
 def month_end(first: date) -> date:
     return next_month(first) - timedelta(days=1)
+
+
+class By(StrEnum):
+    """How the months of a view are cut."""
+
+    MONTH = "month"
+    HALF = "half"
+    WEEK = "week"
+
+
+# The days on which a period begins (R040). In every month the same, so the last week has seven to ten days.
+_BEGINS = {By.MONTH: (1,), By.HALF: (1, 16), By.WEEK: (1, 8, 15, 22)}
+
+
+def days_of(month: date, by: By) -> list[tuple[date, date]]:
+    """The periods of a month: the first and the last day of each."""
+    firsts = [month.replace(day=n) for n in _BEGINS[by]]
+    return list(zip(firsts, [d - timedelta(days=1) for d in firsts[1:]] + [month_end(month)], strict=True))
 
 
 def rank(ref: str) -> tuple[int, int] | None:
