@@ -111,6 +111,38 @@ describe("Earlier plans", () => {
     expect(within(await table()).queryByRole("columnheader", { name: new RegExp(HEADS.before) })).toBeNull();
   });
 
+  it("falls back to all that is short where the plan has nothing of the chosen kind, and finds it again", async () => {
+    open("/shortages?view=plans&moved=new");
+    await table(MOVE.new.label);
+    fireEvent.change(await slider(), { target: { value: "0" } });
+    expect(await rows()).toHaveLength(said.plans[0]!.short);
+    fireEvent.change(await slider(), { target: { value: String(last()) } });
+    expect(await table(MOVE.new.label)).toBeTruthy();
+  });
+
+  it("asks again while the orders of a plan are still being judged, and does not keep that answer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const plant = serve();
+      let judged = false;
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+        const answer = await plant(url, init);
+        if (judged || !url.startsWith("/api/shortages/plans?")) return answer;
+        const of = (await answer.json()) as Plans;
+        return Response.json({ ...of, plans: of.plans.map((p, i) => (i < last() ? { ...p, orders: null } : p)) });
+      }));
+      open(`/shortages?view=plans&plan=${encodeURIComponent(said.plans[3]!.publishedAt)}`);
+      await slider();
+      const { short, all } = said.plans[3]!.orders!;
+      expect(screen.queryByText(new RegExp(`^${short} of ${all} orders`))).toBeNull();
+      judged = true;
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(await screen.findByText(new RegExp(`^${short} of ${all} orders`))).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("plays from the oldest plan to the one in use, and stops there", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

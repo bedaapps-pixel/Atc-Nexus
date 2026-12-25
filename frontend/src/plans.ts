@@ -2,7 +2,7 @@
  * How the shortages moved from one plan to the next (T142, R085). The quantities are those of Shortage Analysis in each
  * plan; here two of them are only held against each other, by code and unit.
  */
-import type { Plans, PlansRow } from "./api/plans";
+import type { KeptPlan, Plans, PlansRow } from "./api/plans";
 
 /** `open`: something is missing, and the plan before did not know how much. `unknown`: this one does not. */
 export type Move = "new" | "worse" | "same" | "better" | "solved" | "open" | "unknown";
@@ -35,5 +35,13 @@ export function stepsOf({ plans, rows }: Pick<Plans, "plans" | "rows">): Step[] 
     const moves = rows.map((r) => moveOf(r, at));
     const many = (is: Move) => moves.reduce((n, m) => n + Number(m === is), 0);
     return { fresh: many("new"), solved: many("solved") };
+  });
+}
+/** The plans by the day of their files. Those of one day are told apart by when they were published, and no two have one name. */
+export function namesOf(plans: KeptPlan[], day: (cutoff: string) => string, time: (at: string) => string): string[] {
+  const all = plans.map((p) => (plans.filter((x) => x.cutoff === p.cutoff).length > 1 ? `${day(p.cutoff)}, ${time(p.publishedAt)}` : day(p.cutoff)));
+  return all.map((name, i) => {
+    const before = all.slice(0, i).filter((x) => x === name).length;
+    return before ? `${name} (${before + 1})` : name;
   });
 }

@@ -1,7 +1,7 @@
 /** How the shortages moved from plan to plan (R085), on rows as small as they get. */
 import { describe, expect, it } from "vitest";
 import type { KeptPlan, PlansRow } from "./api/plans";
-import { lasts, moveOf, stepsOf, type Move } from "./plans";
+import { lasts, moveOf, namesOf, stepsOf, type Move } from "./plans";
 
 const row = (...shortage: (number | null)[]): PlansRow => ({ code: "A", uom: "KG", name: "", category: "", shortage, orders: shortage.map(() => 0) });
 const plan = (day: string): KeptPlan => ({ cutoff: day, publishedAt: `${day}T06:00:00Z`, short: 0, unknown: 0, orders: null });
@@ -40,4 +40,10 @@ it("counts what each plan brought, and nothing of what is not known", () => {
     { fresh: 1, solved: 1 },
     { fresh: 0, solved: 2 },
   ]);
+});
+
+it("names each plan by the day of its files, and those of one day so that no two are alike", () => {
+  const at = (cutoff: string, publishedAt: string): KeptPlan => ({ ...plan(cutoff), publishedAt });
+  const plans = [at("1 Dec", "06:00"), at("2 Dec", "07:00"), at("2 Dec", "09:30"), at("2 Dec", "09:30")];
+  expect(namesOf(plans, (d) => d, (t) => t)).toEqual(["1 Dec", "2 Dec, 07:00", "2 Dec, 09:30", "2 Dec, 09:30 (2)"]);
 });

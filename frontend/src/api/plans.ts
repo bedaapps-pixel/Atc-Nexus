@@ -1,6 +1,6 @@
 /** The shortages of the plans that are kept (T142): what “Earlier plans” on Shortage Analysis, and the large screen, ask for. */
 import { asked } from "../range";
-import { download, once, query } from "./call";
+import { download, forget, once, query } from "./call";
 
 /** One plan that is kept. Each counts as many months, from its own day of files on (R069). */
 export interface KeptPlan {
@@ -48,7 +48,15 @@ export interface MaterialPlans {
   plans: (PlanOf | null)[];
 }
 
-export const plansOf = (revision: number, months: number) => once<Plans>(`/api/shortages/plans?${query({ revision, ...asked(months) })}`, revision);
+/** An answer in which the orders of a plan are still being judged is not kept: they are known a minute later, and nothing would tell. */
+export const plansOf = (revision: number, months: number) => {
+  const url = `/api/shortages/plans?${query({ revision, ...asked(months) })}`;
+  return once<Plans>(url, revision).then((said) => {
+    if (waitsIn(said)) forget(url);
+    return said;
+  });
+};
+export const waitsIn = ({ plans }: Plans) => plans.some((p) => !p.orders);
 export const materialPlans = (revision: number, months: number, { code, uom }: { code: string; uom: string }) => once<MaterialPlans>(`/api/shortages/plans/material?${query({ revision, ...asked(months), code, uom })}`, revision);
 /** The rows as they stand on the page, each with its shortage in every plan. */
 export const plansExcel = (revision: number, months: number, rows: [code: string, uom: string][], shown: string) =>

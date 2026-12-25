@@ -33,6 +33,7 @@
   gap: 24px;
 }
 .nx-wall h1 {
+  flex: none;
   font-size: 52px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -55,9 +56,15 @@
 .nx-wall-page > header > p {
   display: flex;
   align-items: baseline;
-  gap: 36px;
+  gap: 28px;
+  min-inline-size: 0;
   margin-inline-start: auto;
   color: var(--hd-muted);
+  white-space: nowrap;
+}
+.nx-wall-page > header > p > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .nx-wall time {
   color: var(--hd-text);
@@ -523,7 +530,8 @@
   flex-wrap: wrap;
 }
 .nx-wall[data-narrow] .nx-wall-page > header > p {
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 6px 18px;
   margin: 0;
 }
 .nx-wall[data-narrow] .nx-wall-bar {
@@ -534,6 +542,7 @@
   display: flex;
 }
 .nx-wall[data-narrow] h1 {
+  flex: 1;
   font-size: 40px;
 }
 .nx-wall[data-narrow] :is(.nx-wall-stand, .nx-wall-weeks, .nx-wall-over) {
@@ -588,6 +597,10 @@
   max-inline-size: none;
   padding: 0;
   border: 0;
+}
+.nx-wall[data-narrow] .nx-wall-list tbody th b {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .nx-wall[data-narrow] [data-head]::before {
   content: attr(data-head) ": ";

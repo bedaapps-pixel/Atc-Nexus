@@ -90,7 +90,7 @@ describe("the large screen", () => {
     expect(kept()).toEqual({ off: ["weeks"], every: 10, theme: "light" });
     await pass(60);
     expect(page()).toBe(PAGES.stand.label); // nobody loses the page while they set it up
-    key("Escape");
+    fireEvent.keyDown(box.getByRole("checkbox", { name: new RegExp(`^${PAGES.weeks.label}`) }), { key: "Escape" });
     expect(screen.queryByRole("region", { name: SCREEN.setUp })).toBeNull();
     await pass(10.1);
     expect(page()).toBe(PAGES.critical.label);
@@ -151,6 +151,39 @@ describe("the large screen", () => {
     await pass(31);
     await waitFor(() => expect(screen.queryByText(SAYS.failed)).toBeNull());
     expect(screen.getByRole("main").textContent).toContain(SAYS.fresh);
+  });
+
+  it.each([["who it is", /api\/me/], ["the plan", /api\/data/]])("opens by itself when Nexus did not answer at first: %s", async (_, address) => {
+    broken = address;
+    render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: ["/screen"] })} />);
+    expect(await screen.findByRole("button", { name: /Try again|Retry/ })).toBeTruthy();
+    await pass(31);
+    expect(screen.queryByRole("toolbar", { name: SCREEN.title })).toBeNull();
+    broken = undefined;
+    await pass(31);
+    expect(await screen.findByRole("toolbar", { name: SCREEN.title })).toBeTruthy();
+  });
+
+  it("holds Ready Now against no older plan while that answer is of another period or is missing", async () => {
+    broken = /overview\/board/;
+    await open();
+    press(SCREEN.pause);
+    expect(await screen.findByText(/^stock covers all/)).toBeTruthy();
+    expect(screen.queryByText(/than in the plan of/)).toBeNull();
+    broken = undefined;
+    await pass(31);
+    expect(await screen.findByText(/than in the plan of/)).toBeTruthy();
+  });
+
+  it("says of which months it is, and of which the materials are where those are others", async () => {
+    await open("/screen?months=1");
+    const main = () => screen.getByRole("main").textContent;
+    expect(await screen.findByText("December 2026")).toBeTruthy();
+    await waitFor(() => expect(main()).toContain(`(${SAYS.until("February 2027")})`));
+    fireEvent.click(screen.getByRole("button", { name: PAGES.critical.label }));
+    expect(screen.getByText("December 2026 to February 2027")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: PAGES.plans.label }));
+    expect(screen.getByText(SCREEN.each(1))).toBeTruthy();
   });
 
   it("shows nothing but itself, and is not there before it is released", async () => {

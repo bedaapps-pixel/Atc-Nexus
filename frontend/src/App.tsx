@@ -91,8 +91,13 @@ export function App() {
 /** What a fault of a page leaves as it was, and what it does not: files that were only chosen are in this window alone. */
 const SAFE = "The plan and every file that was sent are safe. Files that were chosen on Data and not sent yet have to be chosen once more.";
 
+/** Nobody stands beside a television to press a button. It begins again once Nexus answers: before that the browser would show a page of its own, and stay there. */
+function BeginsAgain() {
+  useWhileSeen(() => void me().then(() => location.reload(), () => undefined), 30_000);
+  return null;
+}
 /** A page, or the panel beside it, that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
-class Arrives extends Component<{ children: ReactNode; title?: string }, { fault: unknown }> {
+class Arrives extends Component<{ children: ReactNode; title?: string; alone?: boolean }, { fault: unknown }> {
   state: { fault: unknown } = { fault: null };
   static getDerivedStateFromError = (fault: unknown) => ({ fault });
   render() {
@@ -101,6 +106,7 @@ class Arrives extends Component<{ children: ReactNode; title?: string }, { fault
     if (!(fault instanceof NotLoaded)) throw fault;
     return (
       <div className="nx-scroll">
+        {this.props.alone && <BeginsAgain />}
         <Failed title={this.props.title ?? "This page did not open"} onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. {SAFE}</Failed>
       </div>
     );
@@ -120,6 +126,7 @@ class Fence extends Component<{ children: ReactNode }, { broken: boolean; number
     return (
       <StopPage kind="failed" actions={<Button variant="main" onClick={() => location.assign("/")}>Open Nexus again</Button>}>
         {SAFE}{number && ` ${TELL(number)}`}
+        {location.pathname === to.screen() && <BeginsAgain />}
       </StopPage>
     );
   }
@@ -145,6 +152,8 @@ function Door({ theme, onTheme, own, size, onSize, onPerson }: DoorProps) {
   const { busy, fault, act } = useAct();
   const ask = useEffectEvent(() => void act(me, setUser));
   useEffect(() => ask(), []);
+  // Nexus was away for a moment, such as while a release goes out: a television would stand there until somebody comes.
+  useWhileSeen(() => void act(me, setUser), user === undefined && fault ? 30_000 : null);
 
   if (user === undefined)
     return fault ? (
@@ -240,6 +249,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   };
   const plan = useLoad("data", () => get<Data>("/api/data"), whoIsIt);
   const { again } = plan;
+  useWhileSeen(again, !plan.data && plan.error && !plan.busy ? 30_000 : null);
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
   /** Asked for from the menu. The first time it comes by itself, on the page that everybody lands on. */
@@ -359,7 +369,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   if (plan.data && active && pathname === to.screen() && isOpen(to.screen()))
     return (
       <Written value={plan.data.written}>
-        <Arrives><Suspense fallback={null}><ScreenView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /></Suspense></Arrives>
+        <Arrives alone><Suspense fallback={null}><ScreenView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /></Suspense></Arrives>
       </Written>
     );
   return (

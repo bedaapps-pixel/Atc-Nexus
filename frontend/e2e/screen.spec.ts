@@ -19,7 +19,7 @@ const whole = (page: Page, scrolls: boolean) =>
     const out: string[] = [];
     const wall = document.querySelector(".nx-wall-page")!.getBoundingClientRect();
     const foot = document.querySelector(".nx-wall-page > footer")!.getBoundingClientRect().top;
-    const body = [...document.querySelectorAll<HTMLElement>(".nx-wall-body *")].filter((e) => !e.closest(".hd-sr"));
+    const body = [...document.querySelectorAll<HTMLElement>(".nx-wall-body *, .nx-wall-page > header > :is(h1, p), .nx-wall-page > header > p *")].filter((e) => !e.closest(".hd-sr"));
     for (const e of body) {
       const at = e.getBoundingClientRect();
       if (!at.width) continue;
@@ -50,7 +50,7 @@ for (const { name, of } of WALLS)
   test.describe(name, () => {
     test.use(of);
     for (const theme of ["dark", "light"])
-      for (const at of ["/screen?made=", "/screen?made=&months=12", "/screen?made=&group=Power+transformers", "/screen?made=long"])
+      for (const at of ["/screen?made=", "/screen?made=&months=12", "/screen?made=&months=1&group=Power+transformers", "/screen?made=long"])
         test(`every page stands whole, ${theme}, ${at.split("made=")[1]!.replace("&", "") || "as it begins"}`, async ({ page }) => {
           await begin(page, { theme }, at);
           for (const [i, page_] of NAMES.entries()) {

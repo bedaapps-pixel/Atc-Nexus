@@ -5,12 +5,12 @@ import { useEffect, useEffectEvent, useId, useMemo, useState } from "react";
 import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import { keyOf } from "../api/materials";
-import { materialPlans, plansExcel, plansOf, type Plans, type PlansRow } from "../api/plans";
+import { materialPlans, plansExcel, plansOf, waitsIn, type Plans, type PlansRow } from "../api/plans";
 import { Chooser } from "../Chooser";
-import { dims, useAnswer, useList, useLoad, useView } from "../hooks";
+import { dims, useAnswer, useList, useLoad, useView, useWhileSeen } from "../hooks";
 import { Bar, List, monthsOf, Named, Period, To, Top, useExcel, Views, type PageProps } from "../parts";
-import { lasts, MOVES, moveOf, stepsOf, type Move, type Step } from "../plans";
-import { clock } from "../moment";
+import { lasts, MOVES, moveOf, namesOf, stepsOf, type Move, type Step } from "../plans";
+import { hour } from "../moment";
 import { Plot } from "../Plot";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
@@ -32,13 +32,14 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
   const phone = useMedia("(max-width: 640px)");
   const months = monthsOf(get("months"), plan);
   const [text, category] = [get("q"), get("category")];
-  const tab = Object.hasOwn(MOVE, get("moved")) ? (get("moved") as Move) : "";
+  const wanted = Object.hasOwn(MOVE, get("moved")) ? (get("moved") as Move) : "";
   const answer = useAnswer(`${plan.revision} ${months}`, () => plansOf(plan.revision, months), onStop);
   const { data } = answer;
   const last = (data?.plans.length ?? 1) - 1;
   const said = data?.plans.findIndex((p) => p.publishedAt === get("plan")) ?? -1;
   const at = said < 0 ? last : said;
-  const list = useList("plans", plan.revision, JSON.stringify([months, text, category, tab, at]));
+  // The orders of a plan are still judged with the list of excluded materials of now.
+  useWhileSeen(() => { if (!answer.busy) answer.again(); }, data && waitsIn(data) ? 30_000 : null);
 
   const steps = useMemo(() => (data ? stepsOf(data) : []), [data]);
   /** What the filters leave, with what the most orders wait for on top. */
@@ -54,11 +55,15 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
     }
     return by;
   }, [fits, at]);
+  const moves = [...(at ? MOVES : []), ...(["open", "unknown"] as const).filter((m) => (at || m === "unknown") && of[m].length > 0)];
+  // The oldest plan has no plan before it, and another one nothing that is not known: what was chosen counts again where it is there.
+  const tab = wanted && (!data || moves.includes(wanted)) ? wanted : "";
+  const list = useList("plans", plan.revision, JSON.stringify([months, text, category, tab, at]));
   const rows = of[tab];
   const columns = useMemo(() => (data ? columnsOf(data, at, phone, format.dateShort) : []), [data, at, phone, format]);
   const goTo = (i: number) => set({ plan: i === last ? null : (data?.plans[i]?.publishedAt ?? null) });
 
-  const day = data && format.date(data.plans[at]!.cutoff);
+  const day = data && namesOf(data.plans, format.date, hour)[at]!;
   const shows = [day && STRIP.of(day), tab ? MOVE[tab].label : TABS.all, category && `Category ${category}`, text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean).join(", ");
   const write = () => {
     const now = shown(rows, columns, list.state).rows;
@@ -74,7 +79,6 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
   );
   const clear = () => set({ q: null, category: null });
   const alone = data?.plans.length === 1;
-  const moves = [...(at ? MOVES : []), ...(["open", "unknown"] as const).filter((m) => (at || m === "unknown") && of[m].length > 0)];
   const opened = view.open ? data?.rows.find((r) => keyOf(r) === view.open) : undefined;
   return (
     <DataPage
@@ -164,7 +168,7 @@ function Strip({ data: { plans }, steps, at: there, onAt, small }: StripProps) {
   return (
     <section className="nx-strip" aria-labelledby={id}>
       <div className="nx-strip-says">
-        <p className="hd-note">{STRIP.of(format.date(now.cutoff))}{at === last && `, ${STRIP.inUse}`}</p>
+        <p className="hd-note">{STRIP.of(namesOf(plans, format.date, hour)[at]!)}{at === last && `, ${STRIP.inUse}`}</p>
         <h2 id={id} aria-live={plays ? "off" : "polite"}><strong>{n(now.short)}</strong> {STRIP.short(now.short === 1)}</h2>
         <Than plans={plans} at={at} />
         <p className="hd-note">{[now.orders && STRIP.orders(n(now.orders.short), n(now.orders.all)), now.unknown > 0 && STRIP.unknown(n(now.unknown), now.unknown === 1)].filter(Boolean).map((x) => `${x}.`).join(" ")}</p>
@@ -235,8 +239,7 @@ function OverPlans({ of, data, months, at, onAt, onStop, onClose }: PanelProps) 
   const { format } = useHadi();
   const loaded = useLoad(`${data.revision} ${months} ${keyOf(of)}`, () => materialPlans(data.revision, months, of), onStop);
   const { data: found, error, busy, again } = loaded;
-  // A day that two plans have is told apart, since each name of the chart is there once.
-  const days = data.plans.map((p, i) => (data.plans.findIndex((x) => x.cutoff === p.cutoff) === i ? format.dateShort(p.cutoff) : `${format.dateShort(p.cutoff)}, ${clock.format(new Date(p.publishedAt))}`));
+  const days = namesOf(data.plans, format.dateShort, hour);
   return (
     <SidePanel title={of.code} sub={of.name} onClose={onClose} panelKey={keyOf(of)}>
       <Plot title={PANEL.chart} labels={days} unit={of.uom} series={[{ name: HEADS.shortage, values: of.shortage, as: "bar", look: "less" }]} sees={at} onOpen={onAt} />

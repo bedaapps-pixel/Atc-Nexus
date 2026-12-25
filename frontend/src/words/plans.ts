@@ -33,7 +33,8 @@ export const STRIP = {
   earlier: "Earlier plan",
   later: "Later plan",
   key: { still: "Short before too", fresh: "New", solved: "Solved" },
-  says: (day: string, short: string, fresh: string, solved: string) => `${day}: ${short} short, ${fresh} new, ${solved} solved`,
+  /** `brought` is left out for the oldest plan: there is none to hold it against. */
+  says: (day: string, short: string, brought?: { fresh: string; solved: string }) => `${day}: ${short} short${brought ? `, ${brought.fresh} new, ${brought.solved} solved` : ""}`,
 };
 export const TABS = { all: "All short" };
 export const HEADS = { shortage: "Shortage", before: "Plan before", change: "Change", all: "Over the plans", lasts: "Short for", orders: "Affected orders", now: "In use now", state: "Against the plan before" };

@@ -28,6 +28,7 @@ export const SCREEN = {
   whole: "Fill the screen",
   one: "One page has to stay.",
   files: (day: string) => `Files of ${day}`,
+  each: (months: number) => `${months === 1 ? "one month" : `${months} months`} each`,
   old: (days: string) => `${days} old`,
 };
 export const SAYS = {
@@ -47,6 +48,7 @@ export const SAYS = {
   oldest: "Oldest",
   wait: "Orders that wait",
   more: (n: string, what: string) => `and ${n} more ${what}`,
+  until: (month: string) => `to ${month}`,
   fresh: "New in this plan",
   noFresh: "Nothing new is short",
   noLate: "No delivery is late",

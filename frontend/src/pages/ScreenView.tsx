@@ -1,4 +1,4 @@
-import { Badge, Button, daysBetween, HadiProvider, IconButton, Link, Loading, Segmented, useHadi } from "hadi-ui";
+import { Badge, Button, daysBetween, HadiProvider, type Format, IconButton, Link, Loading, Segmented, useHadi } from "hadi-ui";
 import { ChevronLeft, ChevronRight, Maximize2, Pause, Play, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -37,15 +37,16 @@ const USUAL = 20;
 const [WIDE, HIGH] = [1920, 1080];
 /** After so long without a move of the mouse the buttons go. */
 const REST = 3500;
+const spanOf = (months: string[], format: Format) => [...new Set([format.month(months[0]), format.month(months.at(-1))])].join(" to ");
 const ids = Object.keys(PAGES) as PageId[];
-/** Out of which answer a page is drawn, and whether it is of the whole plant also when a product group is chosen. */
-const SHOWS: Record<PageId, { from: "main" | "orders" | "history"; plant?: true }> = {
-  stand: { from: "main" },
-  weeks: { from: "orders" },
-  critical: { from: "main", plant: true },
-  suppliers: { from: "main", plant: true },
-  groups: { from: "main", plant: true },
-  plans: { from: "history", plant: true },
+/** Out of which answer a page is drawn, of which months it is (for one month of orders the materials are those of three), and whether it is of the whole plant also when a product group is chosen. */
+const SHOWS: Record<PageId, { from: "main" | "orders" | "history"; of: "orders" | "materials" | "each"; plant?: true }> = {
+  stand: { from: "main", of: "orders" },
+  weeks: { from: "orders", of: "orders" },
+  critical: { from: "main", of: "materials", plant: true },
+  suppliers: { from: "main", of: "materials", plant: true },
+  groups: { from: "main", of: "orders", plant: true },
+  plans: { from: "history", of: "each", plant: true },
 };
 
 /** The first page for a television or a meeting (T143): the same figures, a few on each page, and the pages turn by themselves. */
@@ -104,13 +105,16 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     void go(to.overview({ months: months === plan.defaultMonths ? undefined : months, group: group || undefined }));
   };
-  useLeaves(leave);
+  /** Escape: first the settings, then the screen. */
+  const ends = () => (setsUp ? setSetsUp(false) : leave());
+  useLeaves(ends);
   useAwake();
   const [seen, wake] = useResting(setsUp);
 
   const key = useEffectEvent((e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.("input, [role=radiogroup]")) return;
-    if (e.key === "Escape") return setsUp ? setSetsUp(false) : leave();
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape") return ends();
+    if ((e.target as HTMLElement).closest?.("input, [role=radiogroup]")) return;
     if (e.key === " " && (e.target as HTMLElement).closest?.("button")) return;
     const does = { ArrowRight: () => step(1), PageDown: () => step(1), ArrowLeft: () => step(-1), PageUp: () => step(-1), " ": () => setStands((s) => !s) }[e.key];
     if (!does) return;
@@ -124,7 +128,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
   }, []);
   const days = daysBetween(active.cutoff, plan.today);
   const drawn: Record<PageId, ReactNode> = {
-    stand: main.data && <Stand of={main.data} board={orders.data} group={group} />,
+    stand: main.data && <Stand of={main.data} board={orders.old ? null : orders.data} group={group} />,
     weeks: orders.data && <Weeks board={orders.data} group={group} today={plan.today} />,
     critical: main.data && <Critical of={main.data} />,
     suppliers: main.data && <Late of={main.data} />,
@@ -133,13 +137,14 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
   };
   const reads = { main, orders, history }[SHOWS[page].from];
   return (
-    <div ref={box} className="nx-wall" data-rests={!seen || undefined} data-narrow={narrow || undefined} onPointerMove={wake} onPointerDown={wake} onFocus={wake}>
+    <div ref={box} className="nx-wall" data-rests={!seen || undefined} data-narrow={narrow || undefined} onPointerMove={wake} onPointerDown={wake} onFocus={wake} onBlur={wake}>
       <div className="nx-wall-page" style={{ zoom: scale, inlineSize: w / scale, blockSize: narrow ? undefined : h / scale }}>
         <header>
           <Mark size={64} moves="lives" />
           <h1 aria-live={stands ? "polite" : "off"}>{PAGES[page].label}</h1>
           <p>
             {group && <span>{SHOWS[page].plant ? WHOLE_PLANT : groupOf(group) || GROUP.none}</span>}
+            {main.data && <span>{SHOWS[page].of === "each" ? SCREEN.each(months) : spanOf(main.data.months[SHOWS[page].of], format)}</span>}
             <span data-tone={days > plan.staleAfter ? "warning" : undefined}>{SCREEN.files(format.date(active.cutoff))}{days > plan.staleAfter && `, ${SCREEN.old(format.count(days, DAYS))}`}</span>
             <Clock />
           </p>
@@ -276,7 +281,9 @@ function Stand({ of, board, group }: { of: Overview; board: Board | null; group:
   const before = plans.at(-2);
   const than = before && ready - before.n;
   const { pairs } = of;
-  const plant = group ? ` (${WHOLE_PLANT})` : "";
+  const { orders, materials } = of.months;
+  const besides = [group && WHOLE_PLANT, orders.at(-1) !== materials.at(-1) && SAYS.until(format.month(materials.at(-1)))].filter(Boolean).join(", ");
+  const plant = besides && ` (${besides})`;
   const others: { id: string; part: Part; name: string; n: number; says: string }[] = [
     { id: "short", part: "short", name: STATE.short.label, n: short, says: OF_SHORT(short === 1) },
     ...(["purchase", "late", "expedite", "hold"] as const).map((id) => ({ id, part: ({ purchase: "short", late: "late", expedite: "covered", hold: "none" } as const)[id], name: ACTIONS[id].label, n: pairs[id], says: `${OF_MATERIALS[id][pairs[id] === 1 ? "one" : "other"]}${plant}` })),
@@ -477,6 +484,7 @@ function Groups({ of }: { of: Overview }) {
         ))}
       </ul>
       <ul className="nx-key">{there.map((p) => <li key={p} data-part={p}><i aria-hidden />{PART[p].label}</li>)}</ul>
+      {groups.length > here.length && <p>{SAYS.more(format.number(groups.length - here.length), groups.length - here.length === 1 ? "product group" : "product groups")}</p>}
     </div>
   );
 }

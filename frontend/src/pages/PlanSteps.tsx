@@ -2,7 +2,8 @@ import { useHadi } from "hadi-ui";
 import { useRef } from "react";
 import type { KeptPlan } from "../api/plans";
 import { useRoom } from "../hooks";
-import type { Step } from "../plans";
+import { hour } from "../moment";
+import { namesOf, type Step } from "../plans";
 import { STRIP } from "../words/plans";
 
 interface Props {
@@ -29,7 +30,8 @@ export function PlanSteps({ plans, steps, at, onAt, height, letters = 12 }: Prop
   const one = room / (up + down);
   const zero = TOP + up * one;
   const mid = (i: number) => step * (i + 0.5);
-  const says = (i: number) => STRIP.says(format.date(plans[i]!.cutoff), format.number(plans[i]!.short), format.number(steps[i]!.fresh), format.number(steps[i]!.solved));
+  const names = namesOf(plans, format.date, hour);
+  const says = (i: number) => STRIP.says(names[i]!, format.number(plans[i]!.short), i ? { fresh: format.number(steps[i]!.fresh), solved: format.number(steps[i]!.solved) } : undefined);
   // Days that have no room beside each other are left out, and that of the chosen plan never is.
   const every = Math.ceil((letters * 4.2) / step);
   const named = (i: number) => i === at || (Math.abs(i - at) >= every && (n - 1 - i) % every === 0);
