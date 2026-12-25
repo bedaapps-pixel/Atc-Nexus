@@ -196,11 +196,11 @@ test.describe("at a desk", () => {
     await expect(piece(page, /^Last opened/)).toHaveAttribute("aria-disabled", "true");
     await pressPiece(page, /^Show/);
     await pressPiece(page, /^12 months/);
-    await expect(page.getByLabel("Period")).toHaveValue("12"); // the page is there, not its address alone
+    await expect(page.getByRole("combobox", { name: "Period" })).toHaveText("12 months"); // the page is there, not its address alone
     await open();
     await pressPiece(page, /^Show/);
     await pressPiece(page, /^6 months/);
-    await expect(page.getByLabel("Period")).toHaveValue("6");
+    await expect(page.getByRole("combobox", { name: "Period" })).toHaveText("6 months");
     await expect(page).toHaveURL(/\/shortages$/);
     await open();
     await pressPiece(page, /^Show/);

@@ -18,7 +18,10 @@ test("the mark in the menu lives all the time, open and folded, and stronger und
 });
 test("what stands over the opening goes by itself and is never in the way", async ({ page }) => {
   await page.goto("/overview");
-  await page.getByRole("link", { name: "Material Explorer" }).click({ timeout: 900 });
+  // From the moment the menu is there, and not from the first byte: a slow machine needs longer than that to begin.
+  const link = page.getByRole("link", { name: "Material Explorer" });
+  await link.waitFor();
+  await link.click({ timeout: 900 });
   await expect(page.locator(".nx-curtain")).toBeHidden({ timeout: 3000 });
 });
 

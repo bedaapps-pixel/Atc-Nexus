@@ -113,10 +113,15 @@
   justify-content: space-between;
   padding-inline: 4px 6px;
 }
+/* Who is signed in, and under it the ring and the bell side by side: three lines would take the room of an entry. */
 .hd-side[data-narrow] .nx-foot {
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 2px;
   padding: 0;
+}
+.hd-side[data-narrow] .nx-foot > :first-child {
+  margin-inline: 20%;
 }
 .nx-who {
   display: grid;

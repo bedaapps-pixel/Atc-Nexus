@@ -16,6 +16,7 @@ from planning import steps, store
 from planning.models import Batch, Order, Receipt, Site, Wait
 from tests.make import day, fixture, line, order, receipt, receipt_row, ref, stock
 from tests.test_buying import NOV, bushing, c, clock, keep, use  # noqa: F401
+from tests.test_left_out import bolts, exclude
 from tests.test_server import fresh, person, publish  # noqa: F401
 from tests.test_steps import by, family, made_up
 
@@ -330,6 +331,16 @@ def test_a036_a_range_of_ones_own_by_month_opens_the_same_rows_p17(c):
             of = [x["status"] for x in asked(c, "orders", **alone)["rows"] if x["start"]]
             assert states == Counter(of), (seed, month)
             assert n == sum("short" in x["conditions"] for x in asked(c, "materials", **alone)["rows"]), (seed, month)
+
+
+def test_a036_an_excluded_material_is_below_zero_in_no_month(c):
+    """It still lacks what it lacks, and neither the chart nor the list it opens counts it."""
+    publish(c, bolts())
+    before = asked(c)["below"]
+    exclude(c, ("FB-1700", "PC"))
+    left = next(x for x in asked(c, "materials")["rows"] if x["code"] == "FB-1700")
+    assert left["conditions"] == ["excluded"] and left["balances"][0] < 0
+    assert asked(c)["below"] == [n - 1 for n in before]
 
 
 def test_t056_without_an_open_order_it_is_empty_and_no_fault(c):

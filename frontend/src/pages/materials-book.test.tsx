@@ -82,6 +82,27 @@ describe("the list", () => {
       cleanup();
     }
   });
+  it("says of an action what it leaves in the category that is chosen", async () => {
+    const server = book();
+    const rows = list.rows.map((r, i) => (i % 2 ? { ...r, category: "Raw Material / Oil" } : r));
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => (/^\/api\/materials(\?|$)/.test(url) ? Promise.resolve(new Response(JSON.stringify({ ...list, rows, revision: 7 }))) : server(url, init))));
+    open("/materials?view=all");
+    await screen.findByRole("table");
+    const actions = async () => {
+      await userEvent.click(screen.getByRole("combobox", { name: "Action" }));
+      const many = screen.getAllByRole("option").slice(1).map((o) => [o.dataset.value!, Number(o.querySelector("b")!.textContent)] as const);
+      await userEvent.keyboard("{Escape}");
+      return many;
+    };
+    const alone = Object.fromEntries(await actions());
+    await choose(screen.getByRole("combobox", { name: "Category" }), "Raw Material / Oil");
+    const now = await actions();
+    expect(now.some(([action, n]) => n < alone[action]!)).toBe(true);
+    for (const [action, n] of now) {
+      await choose(screen.getByRole("combobox", { name: "Action" }), action);
+      await waitFor(() => expect([action, document.querySelectorAll(".nx-list tbody tr:has(button strong)").length]).toEqual([action, n]));
+    }
+  });
   it("T072: names the actions as page 14 does, and asks Verify Supply only where two totals differ", async () => {
     open("/materials?view=all");
     await rowOf("RM-01");

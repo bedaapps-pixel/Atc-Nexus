@@ -287,7 +287,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && bell}
       foot={
-        <Account bell={!small && <>{isOn("ring") && <span ref={setFoot} />}{bell}</>}><Menu
+        <Account bell={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),

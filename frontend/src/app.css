@@ -1429,6 +1429,10 @@ a.nx-over-bar:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--hd-space-4) var(--hd-space-6);
   }
+  /* As high as the box beside it, with its own lines together at the top. */
+  .nx-form-page > * {
+    align-content: start;
+  }
   .nx-form-page > :is(.hd-notice, button) {
     grid-column: 1 / -1;
   }
@@ -1713,6 +1717,17 @@ a.nx-over-bar:hover {
 }
 
 /* ---------- Notices (T124): the bell beside the account, and the list ---------- */
+/* The button of the ring comes a moment after the page: its place beside the bell is kept, so nothing there moves. */
+.nx-foot-ring {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+  margin-inline-start: auto;
+}
+.hd-side[data-narrow] .nx-foot-ring {
+  margin-inline-start: 0;
+}
 .nx-notices {
   display: grid;
   gap: 14px;
@@ -2043,6 +2058,10 @@ a.nx-over-bar:hover {
   outline: 1px solid var(--hd-bg);
 }
 @media print {
+  /* A dark screen writes in white, and the paper is white too. */
+  [data-look="rest"] {
+    --fill: black;
+  }
   .nx-plot {
     break-inside: avoid;
   }

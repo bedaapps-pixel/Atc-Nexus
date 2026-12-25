@@ -40,6 +40,7 @@ for (const { name, of } of SCREENS)
 test("the menu keeps its width and its height with the bell in it, narrow and wide", async ({ page }) => {
   await page.goto("/reports");
   await still(page);
+  await expect(page.locator(".nx-foot").getByRole("button", { name: "Actions" })).toBeVisible();
   for (const press of ["Make the menu wide", "Make the menu narrow"]) {
     const [bell, account] = await Promise.all([page.getByRole("button", { name: "Notifications: 2" }).boundingBox(), page.getByRole("button", { name: /^Account of/ }).boundingBox()]);
     if (press === "Make the menu wide") expect(account!.y + account!.height).toBeLessThanOrEqual(bell!.y); // narrow: one under the other
