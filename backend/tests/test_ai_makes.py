@@ -8,8 +8,10 @@ import uuid
 import zipfile
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
+import typst
 from django.utils import timezone
 from openpyxl import load_workbook
 
@@ -365,6 +367,27 @@ def test_no_name_leaves_with_a_set_up(two):
     assert Paper.objects.get().title == "All of RM-01"
     said = does(d, "my_reports", report="f1") + does(d, "my_reports", report="")  # `does` looks for the names
     assert "where code is M1" in said and "All of M1" in said
+
+
+@pytest.mark.parametrize("wide", [True, False])
+def test_the_decisions_find_their_place_wherever_they_begin(two, monkeypatch, wide):
+    """On the first page, or all of them on the next one: a place that never settles splits them and spoils the numbers
+    of the pages."""
+    sent, set_ = [], paper_pdf._set
+    monkeypatch.setattr(paper_pdf, "_set", lambda page: sent.append(page) or set_(page))
+    d = desk()
+    does(d, "my_reports", report="")
+    does(d, "make_again", report="R1", files=["pdf"])
+    of = json.loads(sent[0]) | {"wide": wide}
+    assert of["decide"]
+    here = Path(paper_pdf.__file__).parent
+    page = {"main.typ": (here / "paper.typ").read_bytes(), "mark.svg": (here / "mark.svg").read_bytes()}
+    fonts = typst.Fonts(include_system_fonts=False, include_embedded_fonts=True, font_paths=[str(here / "fonts")])
+    for lines in range(0, 40, 2):
+        said = of | {"words": of["below"][:1] * lines, "decide": (of["decide"] * 9)[:9]}
+        given = page | {"paper.json": json.dumps(said).encode()}
+        warned = typst.compile_with_warnings(given, format="pdf", font_paths=fonts, sys_inputs={"close": "n"})[1]
+        assert [x.message for x in warned] == [], lines
 
 
 def test_the_report_of_nexus_itself(c, two):

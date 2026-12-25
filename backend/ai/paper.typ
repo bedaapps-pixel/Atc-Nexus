@@ -84,7 +84,7 @@
 #let lying(x) = layout(size => {
   let left = calc.min(size.width * 0.42, x.names * 1pt)
   let beside = if x.bars.len() > 0 { x.bars.first().of } else { 1 }
-  let thick = if beside > 1 { 9pt } else { 15pt }
+  let thick = if beside > 1 { 9pt } else if of.wide and x.labels.len() > 6 { 12pt } else { 15pt }
   let wide = size.width - left - 44pt
   for (i, label) in x.labels.enumerate() {
     block(above: 0pt, below: 4.5pt, height: thick * beside, width: 100%, breakable: false, {
@@ -134,20 +134,20 @@
 
 // ------------------------------------------------------------- the first page
 
-#block(width: 100%, fill: deep, outset: (x: side, top: above-page), inset: (bottom: 11mm), above: 0pt, below: 8mm, {
+#block(width: 100%, fill: deep, outset: (x: side, top: above-page), inset: (bottom: if of.wide { 8mm } else { 11mm }), above: 0pt, below: if of.wide { 7mm } else { 8mm }, {
   set text(fill: white)
   v(-12mm)
   grid(columns: (1fr, auto), align: horizon, named((mark: 20pt, size: 11pt)), text(9.5pt, of.day))
   v(if of.wide { 6mm } else { 12mm })
   let long = of.headline.text.len()
-  block(width: if of.wide { 78% } else { 86% }, {
+  block(width: if of.wide { 100% } else { 86% }, {
     set par(leading: 0.42em)
     words(of.headline, size: if long < 60 { 29pt } else if long < 90 { 24pt } else { 20pt }, weight: 600)
   })
   v(4mm)
   for x in of.below {
     v(2.2mm)
-    block(width: 80%, above: 0pt, below: 0pt, words(x, size: 11pt, fill: rgb(of.looks.ON_DEEP)))
+    block(width: if of.wide { 100% } else { 80% }, above: 0pt, below: 0pt, words(x, size: 11pt, fill: rgb(of.looks.ON_DEEP)))
   }
 })
 
@@ -198,12 +198,14 @@
   if x.many != "" { align(right)[#text(13pt, weight: 600, x.many) #text(9pt, soft, x.waits)] },
 ))
 // As many as the page still has room for; when that is hardly any, they begin the next one.
+// The room is measured from a mark of its own: this block itself moves with the new page, and would then find room.
 #if of.decide.len() > 0 {
+  [#block(height: 0pt, above: 0pt, below: 0pt)<before-decide>]
   context {
     let rows = of.decide.enumerate().map(((i, x)) => decision(i, x))
-    let wide = page.width - 2 * side
+    let wide = if of.wide { 297mm } else { 210mm } - 2 * side  // page.width is that of a page that stands
     let head = block(above: 0pt, below: 6pt, text(12pt, weight: 600)[Decide first])
-    let room = high-page - 17mm - here().position().y - 26pt
+    let room = high-page - 17mm - locate(<before-decide>).position().y - 26pt
     let fits(room) = {
       let (n, used) = (0, 0pt)
       for x in rows {
@@ -214,7 +216,7 @@
       n
     }
     let n = calc.min(fits(room), if of.wide { 6 } else { 9 })
-    if n < calc.min(3, rows.len()) {
+    if n < calc.min(2, rows.len()) {
       pagebreak(weak: true)
       n = calc.min(rows.len(), 9)
     }
