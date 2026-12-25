@@ -663,6 +663,11 @@ a.nx-over-card:hover {
   block-size: 16px;
   color: var(--tone);
 }
+/* The first and the last month of a range of one's own, beside the periods; under them where there is no room. */
+.nx-over-own {
+  display: inline-flex;
+  gap: var(--hd-space-2);
+}
 .nx-over-first {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

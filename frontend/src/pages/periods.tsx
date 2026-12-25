@@ -3,12 +3,11 @@ import { Select, type Format } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { By, Cut, Missed, Span } from "../api/materials";
 import { MONTHS } from "../parts";
+import { countOf, monthsAfter, rangeOf, REACH, type Months } from "../range";
 import { quantity } from "../quantity";
 import { BY, NO_DATE } from "../words/periods";
 
 const COUNTS = [1, 2, ...MONTHS];
-/** A plan has the twelve months from that of its files on. */
-const REACH = 12;
 
 /** What the address asks for, as far as the plan reaches. */
 export interface View {
@@ -21,8 +20,8 @@ export interface View {
   counts: number[];
   /** What the server is asked for beside the number of months. Null: whole months from that of the files on, as every other page shows them. */
   cut: Cut | null;
-  /** The months another page needs to show the same orders, counted from the month of the files. */
-  reach: number;
+  /** What a link to another page takes along: the same range; or as many whole months as hold the same orders. */
+  reach: Months;
   /** The address asks for more months than are left. */
   short: boolean;
 }
@@ -32,22 +31,15 @@ export function viewOf(get: (name: string) => string, plan: Data, active: Batch)
   const by = (["half", "week"] as const).find((b) => b === get("by")) ?? "month";
   const skip = Math.max(0, every.findIndex((m) => m.slice(0, 7) === get("from")));
   const left = REACH - skip;
-  const asked = COUNTS.find((c) => String(c) === get("months")) ?? plan.defaultMonths;
+  const asked = countOf(get("months")) ?? plan.defaultMonths;
   const count = Math.min(asked, left);
   return {
     by, skip, count, every,
     counts: [...new Set([...COUNTS.filter((c) => c < left), left, count])].sort((a, b) => a - b),
     cut: skip || by !== "month" ? { ...(skip && { from: every[skip]!.slice(0, 7) }), ...(by !== "month" && { by }) } : null,
-    reach: [1, ...MONTHS].find((m) => m >= skip + count) ?? REACH,
+    reach: skip ? rangeOf(every[skip]!, count) : ([1, ...MONTHS].find((m) => m >= count) ?? REACH),
     short: asked > left,
   };
-}
-function monthsAfter(day: string): string[] {
-  const [year, month] = day.split("-").map(Number) as [number, number];
-  return Array.from({ length: REACH }, (_, i) => {
-    const at = month - 1 + i;
-    return `${year + Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}-01`;
-  });
 }
 
 /** `set` puts the choice into the address. What a plan opens with is left out of it. */

@@ -6,8 +6,9 @@ import { to } from "../addresses";
 import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
+import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked } from "../table";
@@ -17,7 +18,7 @@ import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
 import { REASON } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
-import { DELIVERY, DIFFER, DOUBT, LINES_UNREAD, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
+import { BEGINS, DELIVERY, DIFFER, DOUBT, LINES_UNREAD, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
 import { Older, TakenOnce, monthOf, overdue } from "./MaterialPanel";
 
 /**
@@ -26,11 +27,19 @@ import { Older, TakenOnce, monthOf, overdue } from "./MaterialPanel";
  */
 export function PlanView({ plan, active, user, onStop }: PageProps) {
   const { get, set, typed, type, open, show } = useView();
-  const months = monthsOf(get("months"), plan);
+  const { format } = useHadi();
+  const wanted = monthsIn(get, plan.defaultMonths);
+  // A range that begins later cannot be shown here, so the months go on to its end, and the page says so.
+  const months = reaching(wanted, active.cutoff);
+  /** What a kept view has of the address: the months that are shown, never where they were asked from. */
+  const kept = {
+    get: (name: string) => (name === "months" && typeof wanted !== "number" ? String(months) : get(name)),
+    set: (change: Record<string, string | null>) => set("months" in change ? { from: null, ...change } : change),
+  };
   const text = get("q");
   const answer = useAnswer(`${plan.revision} ${months}`, () => materials(plan.revision, months), onStop);
   const { data, error, busy, again } = answer;
-  const period = <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />;
+  const period = <Period months={months} plan={plan} onChange={(m) => set(inAddress(m))} />;
   const filters = open ? undefined : (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
@@ -66,11 +75,12 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
           mayPublish={user.mayPublish}
           excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
+          notice={typeof wanted !== "number" && <Notice tone="neutral">{BEGINS(spanOf(wanted, format), spanOf(rangeOf(active.cutoff, months), format))}</Notice>}
         />
       }
       table={
         !open ? (
-          <Every ref={every} view={{ get, set }} onStop={onStop} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
+          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
         ) : (
           <div className="nx-page nx-scroll">
             {error && !busy ? (

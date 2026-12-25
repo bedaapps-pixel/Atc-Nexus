@@ -6,8 +6,9 @@ import { OF_MATERIAL } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Day, Do, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Day, Do, List, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
+import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { shown } from "../table";
@@ -62,7 +63,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const [written, setWritten] = useState(0);
 
   const tab = VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0]!;
-  const months = monthsOf(view.get("months"), plan);
+  const months = monthsIn(view.get, plan.defaultMonths);
   const text = view.get("q");
   const [start, held, kind, group, odoo, material] = [view.get("start"), view.get("held"), view.get("kind"), view.get("group"), view.get("odoo"), view.get("material")];
   const [alone, unconfirmed] = [!!view.get("alone"), !!view.get("unconfirmed")];
@@ -117,7 +118,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     odoo && !all.some((r) => r.state === odoo) && `the state “${odoo}” in Odoo`,
   ];
   // On a phone the list has one column, and what a view says of the others stays as it is.
-  const kept = useKept({ page: "orders", view, table: list, columns: phone ? null : columns, absent, onStop });
+  const kept = useKept({ page: "orders", view: keptIn(view, plan.defaultMonths), table: list, columns: phone ? null : columns, absent, onStop });
 
   const sets = (name: string) => (e: { target: { value: string } }) => view.set({ [name]: e.target.value });
   const more = (
@@ -136,7 +137,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const filters = (
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
-      <Period months={months} plan={plan} onChange={(m) => view.set({ months: m })} />
+      <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
       <Select className="nx-pick nx-start" aria-label="Start" placeholder={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format)} />
       <span className="nx-held" data-on={!!held || undefined}>
         <Field label="What holds it" hideLabel>

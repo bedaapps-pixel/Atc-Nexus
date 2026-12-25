@@ -6,6 +6,7 @@ import { letGo, move, type Change, type Giver, type LetGo, type Stand, type Take
 import { bring, useAnswer } from "../hooks";
 import { Excluded, To } from "../parts";
 import { quantity } from "../quantity";
+import type { Months } from "../range";
 import { DAYS } from "../words";
 import { HANDS, OTHER_ORDERS, waitsFor } from "../words/hands";
 import { STATE } from "../words/orders";
@@ -15,7 +16,7 @@ interface Props {
   n: number;
   revision: number;
   /** The months of the list, which the links keep. */
-  months: number;
+  months: Months;
   open: boolean;
   /** Written into the address, so that Back finds it open. */
   onOpen: (open: boolean) => void;

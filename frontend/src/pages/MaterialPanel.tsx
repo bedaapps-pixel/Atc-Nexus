@@ -12,6 +12,7 @@ import { TAKEN } from "../words/data";
 import { DO, LATE, REASON, doing } from "../words/materials";
 import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
+import type { Months as Reach } from "../range";
 import { MissedOn, keyIn, named, type View } from "./periods";
 
 /** A figure of the list that was pressed. */
@@ -104,7 +105,7 @@ export function MaterialPanel({ n, view, revision, at, mayPublish, onStop, onClo
 }
 
 /** What makes the figure that was pressed: its sum, and the orders or deliveries in it (p17). */
-function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Speak; period: number }) {
+function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Speak; period: Reach }) {
   const { format } = useHadi();
   const i = m.months.findIndex((t) => keyIn(t) === at.month);
   const t = m.months[i];
@@ -164,7 +165,7 @@ function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Spe
 export const overdue = (month: string, format: Format) => `Overdue ${format.month(month)}`;
 
 /** Orders with what each has or needs. Of many the first ten, and the others behind a press. */
-function Rows({ of, uom, period }: { of: { key: number; ref: string; sec: string; start: string; qty: number }[]; uom: string; period: number }) {
+function Rows({ of, uom, period }: { of: { key: number; ref: string; sec: string; start: string; qty: number }[]; uom: string; period: Reach }) {
   const { format } = useHadi();
   const row = (o: (typeof of)[number]) => (
     <li key={o.key}>
@@ -217,7 +218,7 @@ const SEE_FIRST: Record<string, string> = {
 /** The order of every page (`FIRST` in words/actions.ts): data, then what is missing, then what comes late. */
 const TURN: ActionKind[] = ["check", "buy", "advance", "confirm", "hold"];
 /** Each action with whom, how much and by when, so that nobody has to look for it. */
-function WhatToDo({ m, period }: { m: MaterialDetail; period: number }) {
+function WhatToDo({ m, period }: { m: MaterialDetail; period: Reach }) {
   const { format } = useHadi();
   if (!m.actions.length) return null;
   const u = m.uom;
@@ -285,7 +286,7 @@ function WhatToDo({ m, period }: { m: MaterialDetail; period: number }) {
 /** Its tables are 358 wide, the room of a phone of 390, or 328, that of one of 360. Both hold −9,999,999.99 whole, and the first one also in the letters of the system. */
 const useNarrow = () => useMedia("(max-width: 389px)");
 
-function Months({ m, as, period }: { m: MaterialDetail; as: Speak; period: number }) {
+function Months({ m, as, period }: { m: MaterialDetail; as: Speak; period: Reach }) {
   const { format } = useHadi();
   const narrow = useNarrow();
   const whole = as.by === "month";
@@ -390,7 +391,7 @@ function Opening({ m }: { m: MaterialDetail }) {
 }
 
 /** What of its need was written twice and counts once, with both orders, the proof and who approved it (R046). */
-export function TakenOnce({ m, months }: { m: MaterialDetail; months: number }) {
+export function TakenOnce({ m, months }: { m: MaterialDetail; months: Reach }) {
   const { format } = useHadi();
   if (!m.twice?.length) return null;
   const all = m.twice.reduce((sum, t) => sum + t.qty, 0);
@@ -409,7 +410,7 @@ export function TakenOnce({ m, months }: { m: MaterialDetail; months: number }) 
   );
 }
 
-function Deliveries({ m, period }: { m: MaterialDetail; period: number }) {
+function Deliveries({ m, period }: { m: MaterialDetail; period: Reach }) {
   const counted = m.receipts.filter((r) => r.counted);
   const rest = m.receipts.filter((r) => !r.counted);
   const differs = !m.disputed && !m.fault && m.control !== null && Math.abs(m.control - m.received) > 0.001;
@@ -433,7 +434,7 @@ function Deliveries({ m, period }: { m: MaterialDetail; period: number }) {
   );
 }
 
-function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: number }) {
+function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: Reach }) {
   const { format } = useHadi();
   const ordered = r.po || r.ref;
   // What it gives, so that the parts add up to what is open.
@@ -470,7 +471,7 @@ function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: num
   );
 }
 
-function Needs({ m, period }: { m: MaterialDetail; period: number }) {
+function Needs({ m, period }: { m: MaterialDetail; period: Reach }) {
   const { format } = useHadi();
   // Those that MO Readiness shows as held by it.
   const waits = !m.excluded && m.needs.some((n) => ["data", "short", "late"].includes(n.status));

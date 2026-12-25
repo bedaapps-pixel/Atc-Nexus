@@ -6,8 +6,9 @@ import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type 
 import { keyOf } from "../api/materials";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, Period, Taken, Top, Views, Waits, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
+import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { useWholeColumns } from "../whole";
@@ -32,7 +33,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const small = useMedia("(max-width: 900px)");
   const view = useView();
   const tab = VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0];
-  const months = monthsOf(view.get("months"), plan);
+  const months = monthsIn(view.get, plan.defaultMonths);
   const text = view.get("q");
   const action = DO.find((a) => a === view.get("action"));
   const origin = (Object.keys(ORIGIN) as Origin[]).find((o) => o === view.get("origin"));
@@ -83,7 +84,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const filters = (
     <>
       <SearchInput label="Search the actions" placeholder="Supplier, PO, material" value={view.typed} onChange={view.type} />
-      <Period months={months} plan={plan} onChange={(m) => view.set({ months: m })} />
+      <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
       {small ? (
         more
       ) : (
@@ -124,7 +125,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     country && !data.calls.some((c) => fold(c.country) === fold(country)) && `the country “${country}”`,
     material && !data.materials.some((m) => keyOf(m) === material) && `the material “${labelOf(material)}”`,
   ];
-  const kept = useKept({ page: "procurement", view, absent, onStop });
+  const kept = useKept({ page: "procurement", view: keptIn(view, plan.defaultMonths), absent, onStop });
 
   const { open } = view;
   const call = open ? data?.calls.find((c) => c.key === open) : undefined;

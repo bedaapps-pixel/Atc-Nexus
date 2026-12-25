@@ -1,4 +1,5 @@
 /** What MO Readiness and the panel of an order ask for (T053, T054, T057; p12, p18). */
+import { asked, type Months } from "../range";
 import { ApiError, download, forget, get, once, query, read, send } from "./call";
 
 /** The five states of page 12 in their order, the most severe first, and `none`: no material lines. */
@@ -199,10 +200,10 @@ export interface OrderDetail {
 /** Others write reasons too, so it is asked for again after two minutes. */
 const FRESH = 120_000;
 
-export const orders = (revision: number, months: number) => once<Orders>(`/api/orders?${query({ revision, months })}`, revision, FRESH);
+export const orders = (revision: number, months: Months) => once<Orders>(`/api/orders?${query({ revision, ...asked(months) })}`, revision, FRESH);
 /** The orders that ask for one code, also through a part. Only this filter asks the server: an order has many components. */
-export const ordersWith = (material: string, revision: number, months: number) =>
-  once<Orders>(`/api/orders?${query({ revision, months, material })}`, revision, FRESH);
+export const ordersWith = (material: string, revision: number, months: Months) =>
+  once<Orders>(`/api/orders?${query({ revision, ...asked(months), material })}`, revision, FRESH);
 export const order = (n: number, revision: number) => get<OrderDetail>(`/api/orders/${n}?revision=${revision}`);
 
 /**
@@ -223,8 +224,8 @@ export const versionOf = (note: { version: number } | null) => note?.version ?? 
 /** After a refusal with `changed`: what stands there now, for each that changed. A version of 0: nothing. */
 export const notesThere = (e: ApiError): There[] => (e.body as { notes?: There[] }).notes ?? [];
 
-export const ordersExcel = (revision: number, months: number, view: string, rows: number[], shown: string) =>
-  download("/api/orders.xlsx", { revision, months, view, rows, shown }, "Nexus MO Readiness.xlsx");
+export const ordersExcel = (revision: number, months: Months, view: string, rows: number[], shown: string) =>
+  download("/api/orders.xlsx", { revision, ...asked(months), view, rows, shown }, "Nexus MO Readiness.xlsx");
 /** Without a group all of them. An empty one: the orders that have none. */
-export const readinessExcel = (revision: number, months: number, group?: string) =>
-  download("/api/orders.xlsx", { revision, months, view: "readiness", ...(group === undefined ? {} : { group }) }, "Nexus Readiness Chart.xlsx");
+export const readinessExcel = (revision: number, months: Months, group?: string) =>
+  download("/api/orders.xlsx", { revision, ...asked(months), view: "readiness", ...(group === undefined ? {} : { group }) }, "Nexus Readiness Chart.xlsx");

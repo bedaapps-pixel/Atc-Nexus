@@ -5,6 +5,7 @@ import { order, type Check, type Named, type OrderDetail, type OrderLine, type T
 import { bring, useAnswer, useOpened } from "../hooks";
 import { Code, Excluded, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
+import type { Months } from "../range";
 import { isOn } from "../switches";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { TAKEN } from "../words/data";
@@ -21,7 +22,7 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   part: string;
   onPart: (part: string) => void;
   /** The months of the list, which the links keep. */
-  months: number;
+  months: Months;
   onClose: () => void;
   /** Opens another order here, by its number: Back returns to this one. */
   onFollow: (ref: string) => void;
@@ -81,7 +82,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
 }
 
 /** Those of its materials that hold nothing, since they are excluded (R042, R043). */
-function LeftOut({ data: { order: o, lines }, months }: { data: OrderDetail; months: number }) {
+function LeftOut({ data: { order: o, lines }, months }: { data: OrderDetail; months: Months }) {
   const those = [...new Map(lines.filter((l) => l.excluded && l.code).map((l) => [`${l.code}|${l.uom}`, l])).values()];
   return (
     <p>
@@ -115,7 +116,7 @@ function Reason({ data: { order: o, note }, may, onReason }: { data: OrderDetail
 
 interface Shown {
   data: OrderDetail;
-  months: number;
+  months: Months;
   format: Format;
 }
 /** All that holds it, what holds it most first, each with whom to ask, how much and by when. */

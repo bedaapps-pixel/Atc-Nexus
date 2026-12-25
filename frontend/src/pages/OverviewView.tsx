@@ -8,12 +8,13 @@ import { readinessExcel, type State } from "../api/orders";
 import { useAnswer, useView } from "../hooks";
 import { Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
+import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS, type Tone } from "../words";
 import { ACTIONS, FIRST, TO_DO } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
-import { CHART, COVERS, CRITICAL, HEADS, NEEDED, OF_MATERIALS, OF_ORDERS, OVERDUE, span, SPANS } from "../words/overview";
+import { CHART, COVERS, CRITICAL, HEADS, NEEDED, OF_MATERIALS, OF_ORDERS, OUTSIDE, OVERDUE, OWN, span, SPANS } from "../words/overview";
 
 const STATES = Object.keys(STATE) as State[];
 
@@ -22,7 +23,9 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const view = useView();
   const { format } = useHadi();
   const excel = useExcel(onStop);
-  const months = SPANS.find((m) => String(m) === view.get("months")) ?? plan.defaultMonths;
+  const own = !!view.get("from");
+  // Without a first month of its own only the three periods of the page. A link with another number opens the usual one.
+  const months: Months = own ? monthsIn(view.get, plan.defaultMonths) : (SPANS.find((m) => m === countOf(view.get("months"))) ?? plan.defaultMonths);
   const group = view.get("group");
   const all = !!view.get("all");
   const { data, error, busy, old, again, waits } = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
@@ -33,12 +36,14 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
 
   const body = () => {
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
+    if (error?.code === "bad_request" && own && !busy)
+      return <div className="nx-scroll"><Empty title={OUTSIDE} action={<Button onClick={() => view.set({ from: null, months: null })}>{span(plan.defaultMonths, "")}</Button>}>{error.message}</Empty></div>;
     if (error && error.code !== "stale" && !busy) return <div className="nx-scroll"><Failed title="The overview could not be read" onRetry={again}>{error.message}</Failed></div>;
     if (!data) return <div className="nx-scroll"><Loading rows={12} /></div>;
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));
     return (
       <div className="nx-scroll nx-over" aria-busy={busy} data-old={old || undefined}>
-        <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials)}</p>
+        <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof lengths(data).orders !== "number")}</p>
         <Cards of={data} />
         <div className="nx-over-first">
           <Readiness of={data} group={group} count={count} onGroup={(g) => view.set({ group: g || null })} />
@@ -55,12 +60,15 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
         <Top
           title="Overview"
           views={
-            <Segmented
-              label="Period"
-              value={String(months)}
-              onChange={(m) => view.set({ months: Number(m) === plan.defaultMonths ? null : m })}
-              options={SPANS.map((m) => ({ value: String(m), label: span(m, format.month(active.cutoff).split(" ")[0]!) }))}
-            />
+            <>
+              <Segmented
+                label="Period"
+                value={own ? OWN.id : String(months)}
+                onChange={(m) => view.set(m === OWN.id ? { from: active.cutoff.slice(0, 7), months: String(months) } : { from: null, months: Number(m) === plan.defaultMonths ? null : m })}
+                options={[...SPANS.map((m) => ({ value: String(m), label: span(m, format.month(active.cutoff).split(" ")[0]!) })), { value: OWN.id, label: OWN.label }]}
+              />
+              {own && <Own of={months} cutoff={active.cutoff} onChange={(from, count) => view.set({ from, months: String(count) })} />}
+            </>
           }
           plan={plan}
           active={active}
@@ -74,7 +82,29 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   );
 }
 
-const lengths = (of: Overview) => ({ orders: of.months.orders.length, materials: of.months.materials.length });
+/** The months of the figures, for the pages they open: the numbers of these, or the same range where it begins later. */
+const lengths = ({ cutoff, months }: Overview): Record<"orders" | "materials", Months> => {
+  const of = (all: string[]) => (all[0]!.slice(0, 7) > cutoff.slice(0, 7) ? rangeOf(all[0]!, all.length) : all.length);
+  return { orders: of(months.orders), materials: of(months.materials) };
+};
+
+/** The first and the last month of a range of one's own (p17), out of those the plan has. */
+function Own({ of, cutoff, onChange }: { of: Months; cutoff: string; onChange: (from: string, count: number) => void }) {
+  const { format } = useHadi();
+  const every = monthsAfter(cutoff);
+  const { from, months: count } = asked(of);
+  // Not there: an address from before, whose month the plan does not have. Nothing is chosen then, and the page says why.
+  const first = every.findIndex((m) => m.slice(0, 7) === from);
+  const last = first < 0 ? -1 : first + count - 1;
+  const month = (m: string) => `${format.monthShort(m)} ${m.slice(0, 4)}`;
+  const choose = (a: number, b: number) => onChange(every[a]!.slice(0, 7), Math.max(a, b) - a + 1);
+  return (
+    <span className="nx-over-own">
+      <Select className="nx-pick" aria-label={OWN.first} placeholder={first < 0 ? OWN.first : undefined} value={first < 0 ? "" : String(first)} onChange={(e) => e.target.value && choose(Number(e.target.value), last < 0 ? 0 : Math.min(last, every.length - 1))} options={every.map((m, i) => ({ value: String(i), label: OWN.from(month(m)) }))} />
+      <Select className="nx-pick" aria-label={OWN.last} placeholder={every[last] ? undefined : OWN.last} value={every[last] ? String(last) : ""} onChange={(e) => e.target.value && choose(Math.max(0, first), Number(e.target.value))} options={every.flatMap((m, i) => (i < first ? [] : [{ value: String(i), label: OWN.to(month(m)) }]))} />
+    </span>
+  );
+}
 
 /** What can be pressed as one whole. Nothing behind it, or its page not released: the same without a link. */
 const Way = ({ href, className, tone, words, children }: { href: string | null; className: string; tone?: Tone; words?: string; children: ReactNode }) => {

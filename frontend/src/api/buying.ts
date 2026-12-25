@@ -1,5 +1,6 @@
 /** What the page Procurement and its panels ask for (T055, T057). */
 import { download, forget, get, once, query, read, send } from "./call";
+import { asked, type Months } from "../range";
 import type { Written } from "./orders";
 
 export type Origin = "local" | "import" | "unknown";
@@ -193,9 +194,9 @@ export interface BuyDetail {
 }
 
 /** Others copy messages too, so it is asked for again after two minutes. */
-export const buying = (revision: number, months: number) => once<Buying>(`/api/buying?${query({ revision, months })}`, revision, 120_000);
-export const supplier = (key: string, revision: number, months: number) => get<SupplierDetail>(`/api/buying/supplier?${query({ key, revision, months })}`);
-export const toBuy = (n: number, revision: number, months: number) => get<BuyDetail>(`/api/buying/material/${n}?${query({ revision, months })}`);
+export const buying = (revision: number, months: Months) => once<Buying>(`/api/buying?${query({ revision, ...asked(months) })}`, revision, 120_000);
+export const supplier = (key: string, revision: number, months: Months) => get<SupplierDetail>(`/api/buying/supplier?${query({ key, revision, ...asked(months) })}`);
+export const toBuy = (n: number, revision: number, months: Months) => get<BuyDetail>(`/api/buying/material/${n}?${query({ revision, ...asked(months) })}`);
 
 /** The mark that the message to a supplier was copied. Only whoever may publish leaves one. `changed`: see `notesThere`. */
 export async function markCopied(key: string, version: number): Promise<Written[]> {
@@ -207,5 +208,5 @@ export async function markCopied(key: string, version: number): Promise<Written[
 }
 
 /** `rows`: the `key` of each row, in the order of the screen. */
-export const buyingExcel = (revision: number, months: number, view: string, rows: string[], shown: string) =>
-  download("/api/buying.xlsx", { revision, months, view, rows, shown }, "Nexus Procurement.xlsx");
+export const buyingExcel = (revision: number, months: Months, view: string, rows: string[], shown: string) =>
+  download("/api/buying.xlsx", { revision, ...asked(months), view, rows, shown }, "Nexus Procurement.xlsx");

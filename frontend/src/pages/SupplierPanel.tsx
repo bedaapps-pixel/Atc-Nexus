@@ -6,11 +6,12 @@ import { to } from "../addresses";
 import { useAct, useAnswer, useOpened } from "../hooks";
 import { Code, CopyText, Excluded, To, type PageProps } from "../parts";
 import { quantity } from "../quantity";
+import type { Months } from "../range";
 import { DAYS, ORDERS } from "../words";
 import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS, source, whence } from "../words/buying";
 
 export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
-  months: number;
+  months: Months;
   onClose: () => void;
   /** To another panel of this page: Back returns to this one. */
   onFollow: (key: string) => void;
@@ -67,10 +68,10 @@ export function SupplierPanel({ call, plan, months, mayPublish, onStop, onClose,
 /** Late ones stand together: those of more than 60 days first, as in the message. */
 const partOf = (d: Delivery): keyof typeof DELIVERY => (d.passed ? "passed" : d.kind === "still" || d.kind === "date" ? "late" : d.kind);
 
-const Deliveries = ({ of, ...rest }: { of: Delivery[]; months: number; onFollow: (key: string) => void }) => (
+const Deliveries = ({ of, ...rest }: { of: Delivery[]; months: Months; onFollow: (key: string) => void }) => (
   <ul className="hd-lines nx-lines nx-asked">{of.map((d) => <Line key={d.row} d={d} {...rest} />)}</ul>
 );
-function Line({ d, months, onFollow }: { d: Delivery; months: number; onFollow: (key: string) => void }) {
+function Line({ d, months, onFollow }: { d: Delivery; months: Months; onFollow: (key: string) => void }) {
   const { format } = useHadi();
   const part = partOf(d);
   return (
@@ -96,7 +97,7 @@ function Line({ d, months, onFollow }: { d: Delivery; months: number; onFollow: 
   );
 }
 /** The orders it goes to, in their turn. Drawn when somebody asks: a supplier can have hundreds of deliveries. */
-function Serves({ d, months }: { d: Delivery; months: number }) {
+function Serves({ d, months }: { d: Delivery; months: Months }) {
   const { format } = useHadi();
   const [seen, setSeen] = useOpened(`orders of ${d.row}`);
   return (
@@ -118,7 +119,7 @@ const needs = (d: Delivery) => {
   return d.needed < d.open ? `Orders need ${quantity(d.needed)} ${d.uom} of it.` : "Orders need all of it.";
 };
 /** The orders that wait, the earliest start first, and what else holds each. With `uom` also how much each needs. */
-export function OrdersThatWait({ label, rows, months, uom }: { label: string; rows: (Waiting & { qty?: number })[]; months: number; uom?: string }) {
+export function OrdersThatWait({ label, rows, months, uom }: { label: string; rows: (Waiting & { qty?: number })[]; months: Months; uom?: string }) {
   const { format } = useHadi();
   const columns: Column<Waiting & { qty?: number }>[] = [
     {

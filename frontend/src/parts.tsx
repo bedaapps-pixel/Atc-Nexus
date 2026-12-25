@@ -8,6 +8,7 @@ import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
 import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
+import { asked, countOf, lastOf, type Months } from "./range";
 import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
 import { CONDITION, DAYS, EXCLUDED, ORDERS } from "./words";
@@ -138,17 +139,29 @@ export const Views = ({ tabs, ...rest }: { label: string; value: string; onChang
 
 export const MONTHS = [3, 6, 9, 12];
 /** The months of the address, or those a plan opens with. */
-export const monthsOf = (there: string, plan: Data) => [1, ...MONTHS].find((m) => String(m) === there) ?? plan.defaultMonths;
-/** `null`: the months a plan opens with, so the address leaves them out. One month is a choice only where Overview led to it (p17). */
-export const Period = ({ months, plan, onChange }: { months: number; plan: Data; onChange: (months: string | null) => void }) => (
-  <Select
-    className="nx-pick"
-    aria-label="Period"
-    value={String(months)}
-    onChange={(e) => onChange(Number(e.target.value) === plan.defaultMonths ? null : e.target.value)}
-    options={(months === 1 ? [1, ...MONTHS] : MONTHS).map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))}
-  />
-);
+export const monthsOf = (there: string, plan: Data) => countOf(there) ?? plan.defaultMonths;
+/** “Jan to Mar 2027” */
+export function spanOf(months: Months, format: Format): string {
+  const { from = "", months: count } = asked(months);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(from)) return "Other months";
+  const [first, last] = [`${from}-01`, lastOf(`${from}-01`, count)];
+  const [year, then] = [first.slice(0, 4), last.slice(0, 4)];
+  return first === last ? `${format.monthShort(first)} ${year}` : `${format.monthShort(first)}${year === then ? "" : ` ${year}`} to ${format.monthShort(last)} ${then}`;
+}
+/** `null`: the months a plan opens with, so the address leaves them out. Any other number, and a range of one's own, is a choice only where a link led to it, such as one of Overview (p17). */
+export function Period<Of extends Months>({ months, plan, onChange }: { months: Of; plan: Data; onChange: (months: string | null) => void }) {
+  const { format } = useHadi();
+  const counts = typeof months === "number" ? [...new Set([...MONTHS, months])].sort((a, b) => a - b) : MONTHS;
+  return (
+    <Select
+      className="nx-pick"
+      aria-label="Period"
+      value={String(months)}
+      onChange={(e) => onChange(Number(e.target.value) === plan.defaultMonths ? null : e.target.value)}
+      options={[...(typeof months === "number" ? [] : [{ value: months as string, label: spanOf(months, format) }]), ...counts.map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))]}
+    />
+  );
+}
 
 interface ExcelProps {
   onWrite: () => void;

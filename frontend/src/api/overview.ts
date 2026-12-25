@@ -1,4 +1,5 @@
 /** What the page Overview asks for (T056): the counts of page 17. Each one is the number of rows of the list it opens. */
+import { asked, type Months } from "../range";
 import type { Action, Origin } from "./buying";
 import { once, query } from "./call";
 import type { ToDo } from "./materials";
@@ -66,5 +67,5 @@ export interface Overview {
 }
 
 /** `all`: every critical material, in place of the first ten. */
-export const overview = (revision: number, months: number, all = false) =>
-  once<Overview>(`/api/overview?${query({ revision, months, critical: all ? "all" : undefined })}`, revision, 120_000);
+export const overview = (revision: number, months: Months, all = false) =>
+  once<Overview>(`/api/overview?${query({ revision, ...asked(months), critical: all ? "all" : undefined })}`, revision, 120_000);

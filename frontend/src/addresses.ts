@@ -1,13 +1,14 @@
 /** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
 import type { Action, Origin } from "./api/buying";
 import type { Kind, State } from "./api/orders";
+import { asked, type Months } from "./range";
 import { isOn, type Switch } from "./switches";
 import type { START } from "./words/orders";
 
 export interface OrdersAt {
   /** `all` when it is left out, else a name of `VIEWS` in words/orders: a state of page 12. */
   view?: State | "all";
-  months?: number;
+  months?: Months;
   q?: string;
   start?: keyof typeof START;
   /** The `key` of an answer: only those it holds. With `kind` only where that is what it holds them by, such as `confirm`: the orders beside a supplier on Overview. `holds` in api/orders asks both. */
@@ -28,7 +29,7 @@ export interface OrdersAt {
 export interface ProcurementAt {
   /** `supplier` when it is left out. */
   view?: "supplier" | "material";
-  months?: number;
+  months?: Months;
   q?: string;
   action?: Action;
   origin?: Origin;
@@ -51,7 +52,7 @@ type Of = { code: string; uom: string };
 export const OF_MATERIAL = "material:";
 
 const address = (page: string, of: object) => {
-  const said = Object.entries(of).flatMap(([k, v]): [string, string][] => (v === undefined || v === "" || v === false ? [] : [[k, v === true ? "1" : String(v)]]));
+  const said = Object.entries(of).flatMap(([k, v]): [string, string][] => (v === undefined || v === "" || v === false ? [] : k === "months" ? Object.entries(asked(v as Months)).map(([name, part]) => [name, String(part)]) : [[k, v === true ? "1" : String(v)]]));
   return said.length ? `${page}?${new URLSearchParams(said)}` : page;
 };
 
@@ -59,18 +60,18 @@ export const to = {
   overview: (of: { months?: number; group?: string } = {}) => address("/overview", of),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
-  order: (ref: string, months?: number) => address("/orders", { view: "all", months, open: ref }),
+  order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),
   procurement: (of: ProcurementAt = {}) => address("/procurement", of),
-  supplier: (key: string, months?: number) => address("/procurement", { months, open: key }),
-  material: (of: Of, months?: number) => address("/materials", { view: "all", months, open: `${of.code}|${of.uom}` }),
+  supplier: (key: string, months?: Months) => address("/procurement", { months, open: key }),
+  material: (of: Of, months?: Months) => address("/materials", { view: "all", months, open: `${of.code}|${of.uom}` }),
   /** What is in stock and no open order asks for, found by its code and opened. */
   idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
   /** The orders that wait for a material, whatever is asked about it. */
-  waiting: (of: Of, months?: number) => address("/orders", { months, held: `${OF_MATERIAL}${of.code}|${of.uom}` }),
+  waiting: (of: Of, months?: Months) => address("/orders", { months, held: `${OF_MATERIAL}${of.code}|${of.uom}` }),
   /** Material Plan: one material, or the list of all of them. */
-  plan: (of?: Of, months?: number) => address("/plan", { months, open: of && `${of.code}|${of.uom}` }),
+  plan: (of?: Of, months?: Months) => address("/plan", { months, open: of && `${of.code}|${of.uom}` }),
   /** Why a material is short, from a list that names it: Material Plan (T101), and the panel of Material Explorer until that page is released. */
-  short: (of: Of, months?: number) => (isOn("plan") ? to.plan(of, months) : to.material(of, months)),
+  short: (of: Of, months?: Months) => (isOn("plan") ? to.plan(of, months) : to.material(of, months)),
   shortages: (of: ShortagesAt = {}) => address("/shortages", of),
   /** One report; without a name the first of them. */
   reports: (of: { report?: string; months?: number } = {}) => address("/reports", of),

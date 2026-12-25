@@ -3,6 +3,7 @@ import type { ApiError } from "./api/call";
 import { find, LEAST, type Found, type Named, type Some, type Source } from "./api/find";
 import { materials, type Condition } from "./api/materials";
 import { isOpen, to } from "./addresses";
+import type { Months } from "./range";
 import { isOn } from "./switches";
 import { BRINGS, FIND, IDLE_ROW, NAMED } from "./words/find";
 import { STATE } from "./words/orders";
@@ -44,7 +45,7 @@ type Material = Sorted & { n: number; uom: string; conditions: Condition[] };
 const nameOf = (r: Material, all: Material[]) => `${r.code}  ${r.name}${all.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}${r.conditions.includes("excluded") ? FIND.excluded : ""}`;
 
 /** `shown`: the months of the page the person is on; the search keeps them. `months`: those a page opens with. */
-export async function search(text: string, revision: number, months: number, shown?: number): Promise<Hit[]> {
+export async function search(text: string, revision: number, months: number, shown?: Months): Promise<Hit[]> {
   if (isOn("find")) return everything(text.trim(), revision, months, shown);
   const { rows } = await materials(revision, months).catch((e: ApiError) => ({ rows: e.message }));
   if (typeof rows === "string") return [{ id: "fault", label: FIND.materialsFailed(rows), group: FIND.materials }];
@@ -66,7 +67,7 @@ interface Kind {
   exact: boolean;
 }
 
-async function everything(text: string, revision: number, months: number, shown?: number): Promise<Hit[]> {
+async function everything(text: string, revision: number, months: number, shown?: Months): Promise<Hit[]> {
   if (text.length < LEAST) return [];
   const [ours, theirs] = await Promise.all([
     materials(revision, months).then(({ rows }) => rows, (e: ApiError) => e.message),
@@ -91,7 +92,7 @@ const isExact = (text: string) => {
   return (name: string) => fold(name) === typed;
 };
 /** What was typed whole first, then what begins with it, then what has it in its own name, then those whose category does. */
-function ofMaterials(rows: Material[], text: string, shown?: number): Kind {
+function ofMaterials(rows: Material[], text: string, shown?: Months): Kind {
   const [exact, typed] = [isExact(text), fold(text)];
   const rank = (r: Material) => (exact(r.code) ? 0 : fold(r.code).startsWith(typed) ? 1 : 2);
   const all = nearest(text, rows).sort((a, b) => rank(a) - rank(b));
@@ -100,10 +101,10 @@ function ofMaterials(rows: Material[], text: string, shown?: number): Kind {
 }
 
 /** The other kinds, each in the order of the server. A link leads to where the thing is seen, in months that hold it. */
-function fromServer(f: Found, text: string, months: number, shown?: number): Kind[] {
+function fromServer(f: Found, text: string, months: number, shown?: Months): Kind[] {
   const exact = isExact(text);
-  /** The months of the page the person is on, or the fewest that hold it. */
-  const wide = (needed: number) => ((shown ?? months) >= needed ? shown : PERIODS.find((m) => m >= needed));
+  /** The months of the page the person is on, or the fewest that hold it: whether a range of one's own does is not known here. */
+  const wide = (needed: number) => (typeof shown !== "string" && (shown ?? months) >= needed ? shown : PERIODS.find((m) => m >= needed));
   const kind = <T>(label: string, some: Some<T>, name: (r: T) => string, says: (r: T) => string, href: (r: T) => string | undefined): Kind => ({
     label,
     total: some.total,

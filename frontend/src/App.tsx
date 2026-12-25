@@ -16,6 +16,7 @@ import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewVie
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
+import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
 import { TOLD } from "./words/data";
 
@@ -224,7 +225,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
 
   const find = async (text: string): Promise<Command[]> => {
     if (!revision || !defaultMonths) return [];
-    const months = Number(new URLSearchParams(search).get("months")) || undefined;
+    const at = new URLSearchParams(search);
+    const months = at.has("months") || at.has("from") ? monthsIn((name) => at.get(name) ?? "", defaultMonths) : undefined;
     const found = await searchFor(text, revision, defaultMonths, months);
     return found.map(({ href, ...hit }) => ({ ...hit, run: () => { if (href) void go(href); } }));
   };

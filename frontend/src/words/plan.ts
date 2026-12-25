@@ -27,3 +27,5 @@ export const ONLY_LATE = "No delivery with a day comes in these months. What is 
 export const LIST = "One row for each material and month. 0 is none, — is not known.";
 export const MONTHS = { one: "month", other: "months" };
 export const ROWS = { one: "row", other: "rows" };
+/** Over the page, where a link asked for a range that begins later (T106). */
+export const BEGINS = (asked: string, shown: string) => `You came from ${asked}. Material Plan always begins with the month of the files, so it shows ${shown}: its figures and its orders are of all these months.`;
