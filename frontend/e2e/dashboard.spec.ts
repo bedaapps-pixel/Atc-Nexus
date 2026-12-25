@@ -71,6 +71,9 @@ test.describe("on a narrow page", () => {
       await expect(flow.locator(".nx-flow-room")).toHaveCount(drawn ? 1 : 0);
       await expect(flow.getByRole("button", { name: "Show as a table" })).toHaveCount(drawn ? 1 : 0);
     }
+    // The window is pulled while it is drawn: on the way nothing is drawn less than nothing wide (made.ts hears the browser complain).
+    for (const width of [420, 1440, 390]) await page.setViewportSize({ width, height: 900 });
+    await expect(flow.locator("table")).toHaveCount(1);
   });
 });
 

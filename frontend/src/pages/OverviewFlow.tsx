@@ -239,7 +239,7 @@ export function FlowChart({ flow, freed, words, open, onOpen, title, least = 0 }
             {nodes.map((n) => {
               const [name, under] = words(n);
               const [count, green, two] = [n.rows.length, free(n.rows) / n.rows.length, n.column === 2 && under && n.h > 34];
-              const [left, width] = [n.column ? n.x - 4 : 0, [LEFT + BAR, Math.min(250, w - RIGHT - n.x - 12), RIGHT + BAR][n.column]!];
+              const [left, width] = [n.column ? n.x - 4 : 0, [LEFT + BAR, Math.max(0, Math.min(250, w - RIGHT - n.x - 12)), RIGHT + BAR][n.column]!];
               const said = n.column === 1 && near ? PART[n.part!].short : cut(name, n.column === 1 ? 34 : 24);
               const number = <tspan className="nx-n">{format.number(count)}</tspan>;
               // Its name begins with the very words that are seen, so that it is found by saying them; then what was cut.
