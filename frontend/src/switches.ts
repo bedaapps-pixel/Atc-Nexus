@@ -34,6 +34,8 @@ const RELEASED = {
   morning: true,
   /** “Rescue plan”, in the panel of an order. */
   rescue: true,
+  /** “Read their reply”, in the panel of a supplier, and what they promised. */
+  reply: true,
 };
 export type Switch = keyof typeof RELEASED;
 

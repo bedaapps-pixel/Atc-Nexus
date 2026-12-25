@@ -184,7 +184,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
         !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
           <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
         ) : call ? (
-          <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} onCopied={answer.again} />
+          <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} mayRead={may(user, "assistant") && isOn("assistant")} onCopied={answer.again} />
         ) : about ? (
           <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
         ) : (

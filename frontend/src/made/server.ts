@@ -3,6 +3,7 @@
  * the build stops when something of this folder gets into it (vite.config.ts).
  */
 import { rescue } from "./rescue";
+import { Replies } from "./replies";
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
@@ -75,6 +76,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   };
   const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"));
   let { plant, stock, hands, excluded } = judge();
+  const replies = new Replies(() => plant, is("ai_fails"));
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
   let written = 1;
   let judgedWith = leftOut.list().version;
@@ -159,6 +161,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (of) shelf.taken[`report-${of}`] = `${TODAY}T10:00:00Z`;
       return [200, body];
     }
+    if (path.startsWith("/api/replies") || path.startsWith("/api/promises")) return replies.answer(path, ask, body, revision) ?? say(404, "missing", "There is no made-up answer for this.");
     if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
     const n = Number(path.split("/").at(-1));
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
@@ -220,7 +223,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
 
   return async (input, init) => {
     const url = new URL(String(input), "http://made");
-    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : init?.body instanceof FormData ? Object.fromEntries(init.body) : {};
     if (is("slow")) await new Promise((r) => setTimeout(r, 2000));
     const [status, said] = answer(url.pathname, url.searchParams, body, (init?.headers as Record<string, string> | undefined)?.["Nexus-Written"]);
     // A file holds what was asked for, in place of an Excel sheet.
