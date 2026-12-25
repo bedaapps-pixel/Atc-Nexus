@@ -1,5 +1,7 @@
 # The server, publishing, backup, the way back
 
+What to do, step by step, for whoever looks after the server: [`running.md`](running.md). Here stands how it works and why.
+
 The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس”.
 
 ## How a version comes to the server

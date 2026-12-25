@@ -75,10 +75,10 @@ export const LATER = {
   rights: "Who may do what",
   add: "New account",
   make: "Make the account",
-  saveRights: "Save the rights",
-  password: "New temporary password",
+  saveRights: "Save the changes",
+  password: "Give a new temporary password",
   close: "Close the account",
-  reopen: "Open it again",
+  reopen: "Open the account again",
 };
 
 export const GUIDE = {
@@ -86,7 +86,7 @@ export const GUIDE = {
   contents: "What do you want to do?",
   everyone: "For everyone",
   admin: "For a Super Admin",
-  says: "Words in bold stand on the pages just as they are written here.",
+  says: "Words in bold stand on the pages just as they are written here. In a list, press the underlined word of a row to open it.",
   /** For whoever does not have every right. */
   less: "Only what your account may do stands here. A Super Admin gives further rights.",
 };
@@ -108,7 +108,7 @@ export const EVERYONE: Topic[] = [
     title: "See why an order cannot start",
     steps: [
       step`Open ${at.orders} and type the number of the order in the search. From any other page ${w(ACCOUNT.search)} in the menu of your account finds it too, or Ctrl and K.`,
-      step`Press the order. Its state stands on top, with the day on which it can start.`,
+      step`Press its underlined name. Its state stands on top, with the day on which it can start.`,
       step`Read ${w(WHAT_TO_DO)}. Each line is one thing that holds the order: how much, by when, and who has to answer.`,
       step`Is it urgent? Under ${w(HANDS.title)} press ${w(HANDS.open)}. It shows which orders have the material now. Nothing is moved by that.`,
       only("reasons", step`Is everything there, and it still did not start? Press ${w(ASK_WHY.other)} and choose the reason. For several orders, tick them and press ${w(SAY_WHY(ANY))}.`),
@@ -155,7 +155,7 @@ export const EVERYONE: Topic[] = [
     right: "deduct",
     steps: [
       step`Open ${at.data}, then ${at.twice}. Look for ${w(DECIDED.look.label)}.`,
-      step`Press the pair. It shows an order and a reservation of the same sales line side by side.`,
+      step`Press its sales line. It shows an order and a reservation of the same sales line side by side.`,
       step`Is it one need? Write under ${w(PANEL.takeOff)} how much is written twice, and under ${w(PANEL.proof)} who confirmed it.`,
       step`Read what would change. Then press ${w(PANEL.button.ready)}.`,
       step`Are they two needs? Press ${w(PANEL.twoNeeds)}. Both go on counting.`,
