@@ -228,7 +228,7 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
         given = data.get("ask")
         if not isinstance(given, dict):
             raise Stop(400, "bad_request", "The list of rows could not be read.")
-        _one_at_a_time()
+        one_at_a_time()
         long = r.long(source, _ask(r, given))
         told = [*_under_headings(r, there, long.ask.group, long.groups), *told]
         if long.said:
@@ -256,13 +256,13 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
                    count=count, beside=beside)  # fmt: skip
 
 
-def _one_at_a_time() -> None:
+def one_at_a_time() -> None:
     """A file of a hundred thousand rows takes a processor for some seconds. Whoever asks for a second one meanwhile is
     asked to wait, so that the pages of everybody else go on. The database holds the lock until this answer is done."""
     with connection.cursor() as c:
         c.execute("SELECT pg_try_advisory_xact_lock(%s)", [LONG_FILE])
         if not c.fetchone()[0]:
-            raise Stop(429, "wait", "Another large file is being written just now. Try again in half a minute.")
+            raise Stop(429, "wait", "Another large list is being read just now. Try again in half a minute.")
 
 
 def _under_headings(r: Report, columns: Sequence[Col], group: str, many: Mapping[str, int]) -> list[tuple[str, str]]:

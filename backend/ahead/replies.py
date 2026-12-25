@@ -23,7 +23,8 @@ from engine.hands import Change, Promised, come_on
 from engine.model import Status
 from planning.buying import quantity
 from planning.hands import sheet
-from planning.models import Batch, Order, User
+from planning.kept import mine
+from planning.models import Batch, Order
 from planning.store import number
 from planning.web import UNREADABLE, Stop, active, body, call, note, readable, speaks_of, with_steps
 from team import left_out
@@ -82,7 +83,7 @@ def send(request: HttpRequest) -> dict[str, Any]:
         raise Stop(400, "words", f"A reply has {PIECES_MOST} lines at most. Keep only what is about deliveries.")
     try:
         with transaction.atomic():
-            User.objects.select_for_update(no_key=True).get(pk=user.pk)
+            mine(user)
             if Reply.objects.filter(user=user, state__in=("waiting", "working")).exists():
                 raise Stop(409, "busy", "Your last reply is still being read.")
             reply = Reply.objects.create(

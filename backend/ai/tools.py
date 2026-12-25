@@ -115,7 +115,7 @@ class Desk:
     @cached_property
     def _given(self) -> Names:
         """Those of this conversation, whatever plan they came from."""
-        letters = {kind: letter for letter, kind in KINDS.items() if kind != "report"}
+        letters = {kind: letter for letter, kind in KINDS.items() if kind not in ("report", "page")}
         return of_kept([letters[x["kind"]], x["label"]] for x in self.ledger.names.values() if x["kind"] in letters)
 
     @cached_property
@@ -310,10 +310,10 @@ def _order(desk: Desk, ref: str) -> str:
         raise Refused("This order is not in the plan.")
     detail = {k: v for k, v in detail.items() if k in ("order", "todo", "lines", "noStart", "parts", "partOf")}
     meaning = (
-        "The panel of one order. todo: what holds it and what to ask for, the most severe first (buy: nobody ordered "
-        "it; confirm: a late delivery without a new day; advance: a delivery that comes too late; check: data to be "
-        "put right in Odoo); by: the last day it may arrive. lines: its materials, with what covers each: stock, "
-        "overdue deliveries, dated deliveries, and what is missing. What is 0 or no is left out."
+        "The panel of one order. todo: what holds it and what to ask for, the most severe first (buy: stock and open "
+        "deliveries do not cover it; confirm: a late delivery without a new day; advance: a delivery that comes too "
+        "late; check: data to be put right in Odoo); by: the last day it may arrive. lines: its materials, with what "
+        "covers each: stock, overdue deliveries, dated deliveries, and what is missing. What is 0 or no is left out."
     )
     desk.looks_at = desk.ledger.name("O", ref)
     return f"{meaning}\n" + "\n".join(_said(desk, detail, "", ref))
@@ -366,7 +366,10 @@ def _figure(desk: Desk, value: Any, of: str, unit: str) -> str:
 
 
 def told_whole(desk: Desk, places: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
-    """A material goes out as its symbol alone. The person reads its description too, and its link needs the unit."""
+    """A material goes out as its symbol alone. The person reads its description too, and its link needs the unit. An
+    order has its state, for the sign beside it."""
+    refs = [x["label"] for x in places.values() if x.get("kind") == "order"]
+    states = dict(Order.objects.filter(batch=desk.batch, ref__in=refs).values_list("ref", "status")) if refs else {}
     codes = [x["label"] for x in places.values() if x.get("kind") == "material"]
     found: dict[str, list[tuple[str, str]]] = {}
     for table in (Material, Idle):
@@ -382,6 +385,8 @@ def told_whole(desk: Desk, places: Mapping[str, Mapping[str, Any]]) -> dict[str,
             whole["uom"] = there[0][1]
         elif units:  # counted in two of them: the person chooses, whichever was spoken of first
             whole.pop("uom", None)
+        if x.get("kind") == "order" and x["label"] in states:
+            whole["state"] = states[x["label"]]
         out[symbol] = whole
     return out
 
@@ -458,7 +463,12 @@ def in_time(found: Found, labels: str) -> Found:
 
 
 def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, Any]:
-    found = desk.ask(query)
+    return drawn(desk.ask(query), given)
+
+
+def drawn(found: Found, given: Mapping[str, Any], most: int = POINTS_MOST) -> dict[str, Any]:
+    """`most`: so many points it may have."""
+    query = found.query
     at = {c.id: i for i, c in enumerate(found.columns)}
     split = given.get("split", "")
     if strange := [x for x in (given["labels"], *given["values"], *filter(None, [split])) if x not in at]:
@@ -478,8 +488,8 @@ def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, An
         labels = [row[at[given["labels"]]] for row in found.rows]
         series = [{"id": x, "name": found.columns[at[x]].head, "look": _look(found.columns[at[x]]),
                    "values": [_point(row[at[x]]) for row in found.rows]} for x in given["values"]]  # fmt: skip
-    if len(labels) > POINTS_MOST:
-        raise Refused(f"A chart has {POINTS_MOST} points at most. Ask for fewer rows, with a limit or by groups.")
+    if len(labels) > most:
+        raise Refused(f"A chart has {most} points at most. Ask for fewer rows, with a limit or by groups.")
     if given["kind"] in PARTS_OF_ALL and any(v is not None and v < 0 for x in series for v in x["values"]):
         raise Refused(f"A {given['kind']} chart shows parts of a whole, and one of these is below 0. Draw bars.")
     # One series over the states of Nexus wears their colours.

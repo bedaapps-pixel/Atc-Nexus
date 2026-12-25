@@ -1,0 +1,197 @@
+/* Ask AI at work on the page (src/run): its hand, the ring around what it presses, its bar, and the card of its steps. */
+.nx-run-hand {
+  position: fixed;
+  z-index: calc(var(--hd-z-toast) + 2);
+  inset: 0 auto auto 0;
+  display: flex;
+  align-items: flex-start;
+  transform: translate(var(--x), var(--y));
+  transition: transform 560ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  pointer-events: none;
+}
+.nx-run-hand > svg {
+  inline-size: 26px;
+  block-size: 26px;
+  fill: var(--hd-action);
+  stroke: var(--hd-surface);
+  stroke-width: 1.5;
+  transform-origin: 0 0;
+  transition: scale 120ms;
+}
+.nx-run-hand[data-down] > svg {
+  scale: 0.78;
+}
+.nx-run-hand > b {
+  margin: 18px 0 0 -4px;
+  padding: 2px 9px;
+  border-radius: var(--hd-radius-badge);
+  background: var(--hd-action);
+  color: var(--hd-on-action);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nx-run-halo {
+  position: fixed;
+  z-index: calc(var(--hd-z-toast) + 1);
+  inset: 0 auto auto 0;
+  inline-size: calc(var(--w) + 10px);
+  block-size: calc(var(--h) + 10px);
+  transform: translate(calc(var(--x) - 5px), calc(var(--y) - 5px));
+  border: 2px solid var(--hd-brand);
+  border-radius: 12px;
+  /* hadi-ok: a shadow, for which the library lends no token */
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--hd-brand) 22%, transparent);
+  transition: transform 560ms cubic-bezier(0.3, 0.7, 0.2, 1), inline-size 560ms, block-size 560ms;
+  pointer-events: none;
+}
+/* The one button that is left to the person. */
+[data-run-waits="exclude"] #hd-main aside form button[type="submit"],
+[data-run-waits]:not([data-run-waits="exclude"]) .hd-dialog .hd-btn-main {
+  outline: 2px solid var(--hd-brand);
+  outline-offset: 3px;
+  animation: nx-run-beat 1.4s ease-in-out infinite;
+}
+@keyframes nx-run-beat {
+  50% {
+    outline-offset: 6px;
+  }
+}
+/* While it has the page, the page wears the moving frame of the box to ask in. */
+#hd-main {
+  anchor-name: --nx-run-page;
+}
+[data-run] #hd-main::after {
+  content: "";
+  position: fixed;
+  position-anchor: --nx-run-page;
+  z-index: calc(var(--hd-z-panel) + 4);
+  inset: 0;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  border: 3px solid transparent;
+  background: conic-gradient(from var(--nx-turn), var(--nx-ai-colours)) border-box;
+  /* hadi-ok: no colour is seen of it, it only cuts out */
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  animation: nx-turn 6s linear infinite;
+  pointer-events: none;
+}
+/* What is at the end of a list or a form can still be moved to above the bar, and what a page says for a moment stands over it. */
+.nx-run-bar {
+  anchor-name: --nx-run-bar;
+}
+:root:has(.nx-run-bar) :is(.nx-list .hd-scroll, .nx-scroll, .hd-panel-body) {
+  padding-block-end: 130px;
+}
+:root:has(.nx-run-bar) .hd-toasts {
+  inset-block-end: 170px;
+  inset-block-end: calc(anchor(--nx-run-bar top) + 8px);
+}
+.nx-run-bar .nx-macro-steps > i[data-now] {
+  background: color-mix(in srgb, var(--hd-action) 45%, var(--hd-track));
+}
+:root:has(.nx-run-bar) .nx-ring-button {
+  visibility: hidden;
+}
+.nx-run-key {
+  margin-inline-start: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--hd-border);
+  border-radius: 5px;
+  color: var(--hd-muted);
+  font: inherit;
+  font-size: 11px;
+}
+.nx-run-head {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+.nx-run-head > svg {
+  inline-size: 18px;
+  color: var(--hd-brand);
+}
+.nx-run-head > .hd-note {
+  margin-inline-start: auto;
+}
+.nx-run-steps {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-run-steps > li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--hd-space-2);
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.nx-run-steps > li :is(svg, .hd-spin) {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: 3px;
+}
+.nx-run-steps > li[data-is="done"] > svg {
+  color: var(--hd-brand);
+}
+.nx-run-steps > li:is([data-is="later"], [data-is="passed"]) {
+  color: var(--hd-muted);
+}
+.nx-run-steps > li:is([data-is="now"], [data-is="waits"], [data-is="paused"]) {
+  background: var(--hd-quiet);
+  font-weight: 600;
+}
+.nx-run-steps span {
+  overflow-wrap: anywhere;
+}
+.nx-run-steps small {
+  display: block;
+  color: var(--hd-soft);
+  font-weight: 400;
+}
+.nx-run-end {
+  margin: 0;
+}
+@media (min-width: 1280px) {
+  .nx-run-bar[data-beside] {
+    inset-inline: 88px var(--nx-beside);
+    max-inline-size: calc(100vw - 110px - var(--nx-beside));
+  }
+}
+@media (max-width: 640px) {
+  :root:has(.nx-run-bar) #hd-main {
+    padding-block-end: 160px;
+  }
+  .nx-run-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: stretch;
+    inset-block-end: 12px;
+  }
+  .nx-run-bar > .nx-macro-steps,
+  .nx-run-bar > .nx-macro-ways:has(> :nth-child(2)) {
+    grid-column: 1 / -1;
+  }
+  .nx-run-bar > .nx-macro-steps > i {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-run-hand,
+  .nx-run-halo {
+    transition: none;
+  }
+  [data-run] #hd-main::after,
+  [data-run-waits] button {
+    animation: none !important;
+  }
+}
+@media print {
+  .nx-run-hand,
+  .nx-run-halo,
+  [data-run] #hd-main::after {
+    display: none;
+  }
+}

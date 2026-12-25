@@ -13,6 +13,8 @@ import { pretend, type Scene } from "../made/server";
 import { TICKS } from "../words/ticks";
 import { ACTIONS } from "../words/actions";
 import { ACTIVITY } from "../words/activity";
+import { LENGTH, SHARE as SHARE_ANSWER, TALKS } from "../words/ai";
+import { AI } from "../words/ask";
 import { COPY, UNASSIGNED, VIEWS } from "../words/buying";
 import { DECIDED, PAIRS, PANEL, UPLOAD } from "../words/data";
 import { FAULTS } from "../words/faults";
@@ -28,8 +30,10 @@ import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "../words/overview";
 import { MOVE, STRIP, VIEW as SHORTAGES_OF } from "../words/plans";
 import { REPLY } from "../words/reply";
 import { RESCUE } from "../words/rescue";
+import { MINE as BOARD, SHARE, SLICE } from "../words/dashboard";
 import { SCREEN } from "../words/screen";
 import { TITLE as RULES } from "../words/rules";
+import { RUN } from "../words/run";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { VOICE } from "../words/voice";
@@ -103,6 +107,25 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     },
     press: [ASK.send],
   },
+  {
+    it: "a chat, and its answer",
+    go: async () => {
+      open("/overview");
+      await press(like(ASK.open));
+      await userEvent.type(await screen.findByRole("textbox", { name: /question/i }), "Which suppliers hold the most orders?{Enter}");
+      await canPress(SHARE_ANSWER.title);
+    },
+    press: [AI.name, TALKS.open, TALKS.fresh, TALKS.full, LENGTH.detailed, SHARE_ANSWER.title],
+  },
+  {
+    it: "Ask AI while it works on a page",
+    go: async () => {
+      open("/overview");
+      await press(like(ASK.open));
+      await userEvent.type(await screen.findByRole("textbox", { name: /question/i }), "Open the orders that wait and take them as Excel{Enter}");
+    },
+    press: [RUN.stop],
+  },
   { it: "what comes to me", go: () => open("/reports/mine"), press: [ASK.mine, ASK.now, ASK.time] },
   { it: "when it comes", go: async () => { open("/reports/mine"); await press(like(ASK.time)); }, press: [ASK.asked] },
   { it: "the settings of the assistant", go: () => open("/settings/assistant"), press: [ASK.save], stands: [ASK.month, ASK.day, ASK.who] },
@@ -125,6 +148,9 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.explains, ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu, SIZE.title] },
   { it: "the tour", go: async () => { open("/overview"); await press(/^Account of/); await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu })); }, stands: [TOUR.skip] },
   { it: "the story of a page", go: () => open("/overview"), press: [STORY.open] },
+  { it: "Overview, once more", go: () => open("/overview"), stands: [WAYS.mine] },
+  { it: "My dashboard", go: async () => { open("/overview?view=mine"); await press(/^Put in ?Ready Now/); }, press: [BOARD.arrange, BOARD.undo, SHARE.press] },
+  { it: "My dashboard, while it is arranged", go: async () => { open("/overview?view=mine"); await press(/^Put in ?Ready Now/); await press(BOARD.arrange); }, press: [BOARD.done, SLICE.add] },
   {
     it: "the panel of an order that waits",
     go: () => open(to.order(ORDERS.find((r) => r.status === "short")!.ref)),

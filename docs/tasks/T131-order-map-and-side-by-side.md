@@ -1,5 +1,5 @@
 # T131 · The map of an order, and two of a kind side by side
-State: built. After: T061, T063, T129. Rules: R024, R035, R040. Promises: P080, P081.
+State: done. After: T061, T063, T129. Rules: R024, R035, R040. Promises: P080, P081.
 Release: a joint one.
 
 ## What

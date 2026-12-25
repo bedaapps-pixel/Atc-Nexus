@@ -19,7 +19,7 @@ LISTED = re.compile(r"^(\s*)\d{1,2}[.)]\s", re.M)  # the numbers of a list are n
 LINK = re.compile(r"\]\(|\w://|\bwww\.", re.I)
 DIGIT = re.compile(r"\d")  # of every writing: also the Arabic ones
 KINDS = {"M": "material", "O": "order", "S": "supplier", "P": "po", "T": "transfer", "K": "sec", "U": "person",
-         "R": "report"}  # fmt: skip
+         "R": "report", "G": "page"}  # fmt: skip
 
 
 def plain(value: Any) -> str | int | float | None:

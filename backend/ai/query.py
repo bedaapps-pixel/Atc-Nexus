@@ -117,16 +117,44 @@ def source_of(site: Site, query: Query) -> Source:
     return Source(site.active, months, skip)
 
 
-def run(query: Query, source: Source) -> Found:
-    table = TABLES.get(query.table)
-    if table is None:
-        raise Refused(f"There is no table “{query.table}”. There are: {', '.join(TABLES)}.")
-    tests = [_test(table, *x) for x in query.where]
+def run(query: Query, source: Source, among: Iterable[Row] | None = None) -> Found:
+    """`among`: the rows that are asked, where something stands over the question, such as a slicer of a dashboard."""
+    table = table_of(query)
+    fits = test_of(query)
     try:
-        rows = [x for x in table.rows(source) if all(test(x) for test in tests)]
+        # One after the other: those of a long report together would take more memory than there is.
+        rows = [x for x in (table.rows(source) if among is None else among) if fits(x)]
     except NoneBefore as e:
         raise Refused(str(e)) from None
     return _together(query, table, rows) if query.by or query.measures else _listed(query, table, rows)
+
+
+def test_of(query: Query) -> Callable[[Row], bool]:
+    """Whether a row is one of those that are asked for."""
+    tests = [_test(table_of(query), *x) for x in query.where]
+    return lambda x: all(test(x) for test in tests)
+
+
+def rows_of(table: Table, source: Source) -> list[Row]:
+    try:
+        return [*table.rows(source)]
+    except NoneBefore as e:
+        raise Refused(str(e)) from None
+
+
+def table_of(query: Query) -> Table:
+    table = TABLES.get(query.table)
+    if table is None:
+        raise Refused(f"There is no table “{query.table}”. There are: {', '.join(TABLES)}.")
+    return table
+
+
+def sound(query: Query) -> list[Out]:
+    """The columns that come back, or why it cannot be asked: also without a plan to ask it of. It reads no row."""
+    table = table_of(query)
+    for x in query.where:
+        _test(table, *x)
+    return (_together if query.by or query.measures else _listed)(query, table, []).columns
 
 
 def called_otherwise(query: Query, source: Source, said: Callable[[str], str]) -> None:
@@ -172,16 +200,17 @@ def _test(table: Table, name: str, op: str, values: Sequence[str]) -> Callable[[
     if f.kind == "text":
         if op not in ("is", "is_not", "contains"):
             raise Refused(f"“{name}” is a text: it can only be compared with is, is_not and contains.")
-        said = [typed(v) for v in values]
+        said = {typed(v) for v in values}
         if op == "contains":
-            return lambda x: any(v in typed(_text(f.of(x))) for v in said)
+            return lambda x: _has(typed(_text(f.of(x))), said)
         return lambda x: (typed(_text(f.of(x))) in said) == (op == "is")
     if op == "contains":
         raise Refused(f"“{name}” is no text: “contains” cannot be asked of it.")
     wanted = [_value(f, v) for v in values]
     if op in ("is", "is_not"):
+        there = frozenset(wanted)
         # What nobody knows is neither the same nor another one.
-        return lambda x: _there(v := f.of(x)) and ((v in wanted) == (op == "is"))
+        return lambda x: _there(v := f.of(x)) and ((v in there) == (op == "is"))
     if len(wanted) != 1:
         raise Refused(f"“{op}” compares with one value.")
     edge, before = wanted[0], op in ("below", "at_most")
@@ -194,6 +223,10 @@ def _test(table: Table, name: str, op: str, values: Sequence[str]) -> Callable[[
 
 def _there(value: Any) -> bool:
     return value is not UNKNOWN and value is not None and value != ""
+
+
+def _has(text: str, said: Iterable[str]) -> bool:
+    return any(v in text for v in said)
 
 
 def _text(value: Any) -> str:
@@ -358,7 +391,7 @@ def _measure(how: str, f: Field | None, rows: Sequence[Row]) -> Any:
 def in_words(query: Query) -> str:
     """Which rows they are, for the notes of a file and for the source under an answer. With the real names: it is read
     in Nexus alone."""
-    table = TABLES[query.table]
+    table = table_of(query)
     said = [f"{table.by_id[f].head} {SAYS[op]} {' or '.join(values)}".strip() for f, op, values in query.where]
     if query.limit:
         by = query.sort.split("_", 1)[-1] if query.by or query.measures else query.sort

@@ -3,49 +3,30 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { createFormat, HadiProvider } from "hadi-ui";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { beneath, filled, placeOf, sourceOf } from "./ai";
+import { describe, expect, it, vi } from "vitest";
+import { beneath, filled, sourceOf } from "./ai";
+import { placeOf } from "./place";
 import type { Answered, Asked, Drawn, Put, Regular } from "./api/ai";
-import { forget } from "./api/call";
-import { App } from "./App";
-import { Beneath } from "./AskShows";
+import { Beneath, FirstStep } from "./AskShows";
 import type { Look } from "./Plot";
 import { aiAnswers } from "./made/ai";
-import { pretend, type Scene } from "./made/server";
-import { AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
+import type { Scene } from "./made/server";
+import { asked, askTests, open, panel, posted, say, serve } from "./test-ask";
+import { AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, TALKS, WHEN, WHY } from "./words/ai";
 import { AI } from "./words/ask";
 import { saysOfNotice } from "./words/notices";
 import { OFF } from "./words/ring";
 
 const format = createFormat("en-GB", "latn");
-let asked: { url: string; body?: Record<string, unknown> }[] = [];
-const serve = (...scenes: Scene[]) => {
-  const answer = pretend(...scenes);
-  vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
-    asked.push({ url, body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
-    return answer(url, init);
-  }));
-};
-const open = (at: string) => {
-  const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: [at] });
-  render(<RouterProvider router={router} />);
-  return router;
-};
-const posted = (url: string) => asked.filter((a) => a.url === url && a.body).map((a) => a.body!);
-beforeEach(() => {
-  vi.stubEnv("VITE_ON", "all");
-  forget();
-  localStorage.clear();
-  asked = [];
-});
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+askTests();
 
 describe("an answer", () => {
   const [english, arabic, chart] = aiAnswers.answers.map((x) => x.answer as unknown as Answered);
   it("has the figures of Nexus and a link on every name", () => {
     const said = filled(english!, format);
     expect(said).toContain("[PB-0030](/materials?view=all&open=PB-0030%7CKG) (Name of PB-0030): 595 KG are missing");
-    expect(said).toContain("[Norrvik Steel](/procurement?open=supplier%3ANorrvik+Steel). The delivery of 11 Nov 2026 is 20 days late");
+    expect(said).toContain("= Late by | 20 days | [BL-0010](/materials?view=all&open=BL-0010%7CPC), no new day");
+    expect(said).toContain("comes from [Norrvik Steel](/procurement?open=supplier%3ANorrvik+Steel). The delivery of 11 Nov 2026 is late");
     expect(said).not.toContain("[[");
   });
   it("keeps a link in bold words a link", () => {
@@ -55,7 +36,7 @@ describe("an answer", () => {
     expect(filled(arabic!, format)).toContain("ناقص منه \u2066595 KG\u2069");
   });
   it("draws its chart below the words", () => {
-    expect(filled(chart!, format)).toBe("[PB-0030](/materials?view=all&open=PB-0030%7CKG) stays below zero from the first month on.");
+    expect(filled(chart!, format)).toMatch(/^\[PB-0030\]\(\/materials\?view=all&open=PB-0030%7CKG\) stays below zero from the first month on\.\n\n\| Month/);
     expect(beneath(chart!).map((x) => x.symbol)).toEqual(["c1"]);
   });
   it.each<[Put, string]>([
@@ -66,6 +47,8 @@ describe("an answer", () => {
     [{ kind: "date", value: null, unit: "", of: "" }, AI.notKnown],
     [{ kind: "person", label: "Omar" }, "Omar"],
     [{ kind: "report", label: "متابعة 7" }, "[متابعة 7](/reports/mine)"],
+    [{ kind: "page", label: "Data: Written twice?", href: "/data/twice" }, "[Data: Written twice?](/data/twice)"],
+    [{ kind: "page", label: "Print a list", href: "/guide#print" }, "[Print a list](/guide#print)"],
     [{ kind: "sec", label: "A[1]|*b*" }, "[A(1)/b](/orders?view=all&q=A%5B1%5D%7C*b*)"],
     [{ kind: "material", label: "X-1" }, "[X-1](/materials?view=all&q=X-1)"],
     [{ kind: "month", value: "Before Dec 2026", unit: "", of: "" }, "Before Dec 2026"],
@@ -80,6 +63,8 @@ describe("an answer", () => {
     expect(placeOf("/procurement", "?view=material&open=GL-0100%7CPC")).toEqual({ place: { page: "procurement", kind: "material", id: "GL-0100|PC" }, label: "GL-0100" });
     expect(placeOf("/shortages", "", { kind: "supplier", key: "supplier:Norrvik Steel" })).toEqual({ place: { page: "shortages", kind: "supplier", id: "supplier:Norrvik Steel" }, label: "Norrvik Steel" });
     expect(placeOf("/settings", "?open=add")).toEqual({ place: { page: "settings" }, label: null });
+    expect(placeOf("/data/twice", "")).toEqual({ place: { page: "data/twice" }, label: null });
+    expect(placeOf("/reports/late", "?months=3")).toEqual({ place: { page: "reports/late" }, label: null });
   });
 });
 
@@ -103,9 +88,6 @@ describe("a chart under the words", () => {
   });
 });
 
-const panel = () => screen.findByRole("complementary", { name: AI.name });
-const say = async (words: string) => userEvent.type(within(await panel()).getByRole("textbox"), `${words}{Enter}`);
-
 describe("the panel", () => {
   it("opens and closes with Ctrl and I, asks about what is open, and shows the answer", async () => {
     serve();
@@ -126,6 +108,28 @@ describe("the panel", () => {
     await userEvent.keyboard("{Control>}i{/Control}");
     await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
   }, 40_000);
+
+  it("explains the page and leads to the guide, and on a phone makes room for what is opened", async () => {
+    serve();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const router = open("/data/twice");
+    await userEvent.click(await screen.findByRole("button", { name: AI.name }));
+    await say("What is this page for?");
+    const link = await within(await panel()).findByRole("link", { name: "See why an order cannot start" }, { timeout: 9000 });
+    expect(posted("/api/ai/ask")[0]).toMatchObject({ place: { page: "data/twice" } });
+    await userEvent.click(link);
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: "/guide", hash: "#order" }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
+  });
+  it("makes room on a phone also for a link to the page that is open already", async () => {
+    serve();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    open("/orders");
+    await userEvent.click(await screen.findByRole("button", { name: AI.name }));
+    await say("What is this page for?");
+    await userEvent.click(await within(await panel()).findByRole("link", { name: "MO Readiness" }, { timeout: 9000 }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
+  });
   it("opens from the ring about what the pointer was on, until another page is open", async () => {
     serve();
     const router = open("/orders?view=late");
@@ -165,18 +169,36 @@ describe("the panel", () => {
     await waitFor(() => expect(posted("/api/ai/stop")).toHaveLength(1));
     expect(await within(await panel()).findByRole("button", { name: "Send" })).toBeTruthy();
   });
-  it("a new conversation stops what is still being answered", async () => {
+  it("a new chat leaves the one before to be answered, and it is found in the list", async () => {
     serve();
     open("/overview");
     await userEvent.click(await screen.findByRole("button", { name: AI.open }));
     await say("What?");
     const side = within(await panel());
     await side.findByRole("button", { name: "Stop" });
-    await userEvent.click(side.getByRole("button", { name: /new/i }));
-    await waitFor(() => expect(posted("/api/ai/stop")).toHaveLength(1));
+    await userEvent.click(side.getByRole("button", { name: TALKS.fresh }));
     expect(side.queryByText("What?")).toBeNull();
     expect(await side.findByRole("button", { name: "Send" })).toBeTruthy();
+    await userEvent.click(side.getByRole("button", { name: TALKS.open }));
+    await userEvent.click(await side.findByRole("button", { name: /^What\?/ }));
+    expect((await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 })).length).toBeGreaterThan(0);
+    expect(posted("/api/ai/stop")).toEqual([]);
   });
+  it("a chat that is open already stays as it is when it is pressed in the list", async () => {
+    serve();
+    open("/overview");
+    await userEvent.click(await screen.findByRole("button", { name: AI.open }));
+    await say("What?");
+    const side = within(await panel());
+    await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
+    // The next question is on its way for good.
+    const answers = fetch;
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => (url === "/api/ai/ask" ? new Promise(() => undefined) : answers(url, init))));
+    await say("And then?");
+    await userEvent.click(side.getByRole("button", { name: TALKS.open }));
+    await userEvent.click(await side.findByRole("button", { name: /^What\?/ }));
+    expect(await side.findByText("And then?")).toBeTruthy();
+  }, 15000);
   it("says why there is no answer, and asks the same again", async () => {
     serve("ai_fails");
     open("/overview");
@@ -235,7 +257,7 @@ describe("its settings", () => {
     await userEvent.type(month, "80");
     await userEvent.click(screen.getAllByRole("checkbox", { name: AI_SETTINGS.none })[1]!);
     await userEvent.click(save());
-    expect(await screen.findByText("$0.08 of $80.00")).toBeTruthy();
+    expect(await screen.findByText(`$${aiAnswers.settings.month.spent.toFixed(2)} of $80.00`)).toBeTruthy();
     expect(posted("/api/ai/settings")).toEqual([{ version: 1, month: 80, day: null }]);
   });
   it("shows what somebody else set meanwhile", async () => {
@@ -309,27 +331,26 @@ describe("what stands under an answer", () => {
       await userEvent.click(step.getByRole("button", { name: SHOWS.step.rescue }));
       await waitFor(() => expect(router.state.location.search).toBe("?view=all&open=P%2FMO%2F26013&part=rescue"));
     }, 20_000);
-    const under = (open: unknown, rescue = "") => {
-      const answer = { text: "[[n1]]", places: { n1: { what: "step", title: "Do it", open, rescue } }, about: [] } as unknown as Answered;
-      const { container } = render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <Beneath of={{ key: "k", did: {} } as Asked} all={beneath(answer)} onPress={vi.fn()} /> }])} />);
-      return within(container).queryAllByRole("button").map((b) => b.textContent);
+    const step = (open: unknown, rescue = "") => {
+      const of = { what: "step", title: "Do it", open, rescue } as unknown as Parameters<typeof FirstStep>[0]["of"];
+      const router = createMemoryRouter([{ path: "*", element: <FirstStep of={of} /> }]);
+      const { container } = render(<RouterProvider router={router} />);
+      return { router, buttons: within(container).queryAllByRole("button").map((b) => b.textContent) };
     };
     it.each([
       [{ kind: "material", key: "PB-1|KG", do: "purchase" }, [SHOWS.step.purchase]],
       [{ kind: "material", key: "PB-1|KG", do: "verify" }, [SHOWS.step.verify]],
       [{ kind: "order", key: "MO/1" }, [SHOWS.step.order]],
       [null, []],
-    ])("opens what belongs to %o", (what, buttons) => expect(under(what)).toEqual(buttons));
+    ])("opens what belongs to %o", (what, buttons) => expect(step(what).buttons).toEqual(buttons));
     it("opens a page that looks as far as the step", async () => {
-      const answer = { text: "[[n1]]", places: { n1: { what: "step", title: "Do it", open: { kind: "supplier", key: "supplier:A", months: 14 }, rescue: "" } }, about: [] } as unknown as Answered;
-      const router = createMemoryRouter([{ path: "*", element: <Beneath of={{ key: "k", did: {} } as Asked} all={beneath(answer)} onPress={vi.fn()} /> }]);
-      render(<RouterProvider router={router} />);
+      const { router } = step({ kind: "supplier", key: "supplier:A", months: 14 });
       await userEvent.click(screen.getByRole("button", { name: SHOWS.step.supplier }));
       expect(new URLSearchParams(router.state.location.search).get("months")).toBe("14");
     });
     it("leaves the rescue plan out where that is not switched on yet", () => {
       vi.stubEnv("VITE_ON", "procurement,orders");
-      expect(under({ kind: "supplier", key: "supplier:A" }, "MO/1")).toEqual([SHOWS.step.supplier]);
+      expect(step({ kind: "supplier", key: "supplier:A" }, "MO/1").buttons).toEqual([SHOWS.step.supplier]);
     });
   });
 });

@@ -50,7 +50,7 @@ export function why(s: AskStep, day: Day, days: (n: number) => string): string {
 }
 function cause(s: AskStep, day: Day, days: (n: number) => string): string {
   const it = s.po || "The delivery";
-  if (s.do === "buy") return `Nobody has ordered it.${s.held ? ` ${quantity(s.held)} ${s.uom} of it is on quality hold: ask quality before buying.` : ""}`;
+  if (s.do === "buy") return `Not enough of it is ordered.${s.held ? ` ${quantity(s.held)} ${s.uom} of it is on quality hold: ask quality before buying.` : ""}`;
   if (s.do === "call") return `${it} is ${days(s.days ?? 0)} late and has no new day.${s.still ? " Ask first whether it is still coming." : ""}`;
   return s.come ? `${it}: ${COME.charAt(0).toLowerCase()}${COME.slice(1)}` : `${it} is due ${day(s.due!)}, too late for this order.`;
 }

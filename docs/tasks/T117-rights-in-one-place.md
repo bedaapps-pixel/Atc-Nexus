@@ -103,6 +103,11 @@ To the owner: the table of rights (question 1 of the plan). The task does not wa
 | GET `/api/ring` | signed in | `read` | every account, its own ring |
 | POST `/api/ring` | signed in | `read` | every account, its own ring |
 | POST `/api/me/own` | signed in | `read` | every account, its own settings |
+| GET `/api/dashboard` | signed in | `read` | every account, its own dashboard |
+| POST `/api/dashboard` | signed in | `read` | every account, its own dashboard |
+| POST `/api/dashboard/show` | signed in | `read` | every account, its own dashboard |
+| POST `/api/dashboard/look` | signed in | `read` | every account |
+| GET `/api/dashboard/7` | signed in | `read` | whoever it is shown to |
 | GET `/api/health` | nobody asks who it is | open | everyone |
 | GET `/api/… (anything else)` | nobody asks who it is | open | everyone |
 

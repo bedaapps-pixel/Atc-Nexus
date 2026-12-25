@@ -5,6 +5,8 @@ export interface Step {
   label: string;
   /** A page of Nexus with what was chosen there. */
   href: string;
+  /** It takes the list there as Excel. */
+  do?: "excel";
 }
 export interface Macro {
   id: string;
@@ -25,7 +27,7 @@ export const ring = () => get<Ring>("/api/ring");
 /** With `changed`: the ring as it is now. */
 export const ringThere = (e: ApiError): Ring | undefined => (e.body as { ring?: Ring }).ring;
 /** What a ring says, whatever turn the server gives the names in it. */
-const said = ({ places, macros }: Ring) => JSON.stringify([places, macros.map((m) => [m.id, m.label, m.steps.map((s) => [s.label, s.href])])]);
+const said = ({ places, macros }: Ring) => JSON.stringify([places, macros.map((m) => [m.id, m.label, m.steps.map((s) => [s.label, s.href, s.do])])]);
 /** Pressed again after the answer was lost on its way: what stands there already is this very ring, so it is kept. */
 export const keepRing = (of: Ring) =>
   send("/api/ring", of).then(read<Ring>).catch((e: ApiError) => {

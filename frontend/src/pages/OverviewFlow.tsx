@@ -1,10 +1,10 @@
-import { Button, Empty, Tooltip, useHadi, useMedia } from "hadi-ui";
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Button, Empty, Tooltip, useHadi } from "hadi-ui";
+import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { to } from "../addresses";
 import type { Board } from "../api/board";
 import type { ApiError } from "../api/call";
 import { answersOf, chosen, count, flowOf, freedBy, gains, NAMED, nameOf, PARTS, thingOf, type Answer, type Flow, type FlowNode, type NodeId, type Part, type Ribbon } from "../board";
-import { useRoom, type useView } from "../hooks";
+import { useRoom, useWindow, type useView } from "../hooks";
 import { To } from "../parts";
 import type { Months } from "../range";
 import { ANSWERS, ORDERS } from "../words";
@@ -32,7 +32,7 @@ const AND = "\n";
 /** First view (T129): when the orders start, where they stand, whose answer they wait for, and what an answer would free. `onFreed` hears how many. */
 export function ByAnswer({ board, group, months, view, pressed, onStop, children }: ViewProps & { children: (freed: number) => ReactNode }) {
   const { format } = useHadi();
-  const small = useMedia("(max-width: 900px)");
+  const small = useWindow("(max-width: 900px)");
   const rows = useMemo(() => chosen(board, group), [board, group]);
   const found = useMemo(() => answersOf(board, rows), [board, rows]);
   const flow = useMemo(() => flowOf(board, rows, found), [board, rows, found]);
@@ -79,7 +79,7 @@ export const who = (a: Pick<Answer, "who">) => (a.who.material ? FLOW.buy(nameOf
 const asks = ({ who: { material, kinds } }: Pick<Answer, "who">) => material?.name ?? TODO[kinds.includes("confirm") ? "confirm" : "advance"].label;
 
 /** The name of a node, and what has to happen under it. */
-function named({ id, part, who: one }: FlowNode, single: number, cutoff: string, month: (day: string) => string): [string, string] {
+export function named({ id, part, who: one }: FlowNode, single: number, cutoff: string, month: (day: string) => string): [string, string] {
   const [kind, of] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
   if (kind === "state") return [PART[part!].label, PART[part!].means];
   if (one) return [who({ who: one }), asks({ who: one })];
@@ -89,7 +89,7 @@ function named({ id, part, who: one }: FlowNode, single: number, cutoff: string,
 
 
 /** The list of MO Readiness that holds the very orders of a node. None: no filter there is the same. */
-function listOf({ id, part }: FlowNode, cutoff: string, months: Months, group: string): string | undefined {
+export function listOf({ id, part }: FlowNode, cutoff: string, months: Months, group: string): string | undefined {
   const at = { months, group: group || undefined };
   const of = id.slice(id.indexOf(":") + 1);
   if (part) return part === "fix" ? undefined : to.orders({ ...at, ...(part === "confirm" ? { view: "data", unconfirmed: true } : { view: part }) });
@@ -183,14 +183,21 @@ interface ChartProps {
   open: string | null;
   onOpen: (id: NodeId) => void;
   title: string;
+  /** What it needs at least for its names to stand beside each other: with less room it is a table. */
+  least?: number;
 }
-function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
+export function FlowChart({ flow, freed, words, open, onOpen, title, least = 0 }: ChartProps) {
   const id = useId();
   const { format, t } = useHadi();
-  const [table, setTable] = useState(false);
+  const whole = useRef<HTMLElement>(null);
+  const tight = useRoom(whole, { w: 1100, h: 560 }).w < least;
+  const [pressedTable, setTable] = useState(false);
+  const table = pressedTable || tight;
   const [over, setOver] = useState<NodeId | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const { w, h } = useRoom(box, { w: 1100, h: 560 }, table || !flow.ribbons.length);
+  const room = useRoom(box, { w: 1100, h: 560 }, table || !flow.ribbons.length);
+  // Never lower than its names one under the other: a low card is scrolled, or the last ones would be cut off.
+  const [w, h] = [room.w, Math.max(room.h, HEAD + 4 + Math.max(...flow.columns.map((c) => c.length)) * (ROOM + GAP))];
   const { nodes, ribbons } = useMemo(() => place(flow, w, h), [flow, w, h]);
   const free = useMemo(() => among(freed), [freed]);
   const at = nodes.find((n) => n.id === (over ?? open));
@@ -203,17 +210,17 @@ function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
     e.currentTarget.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   };
   return (
-    <section className="nx-over-box nx-flow" aria-labelledby={id}>
+    <section className="nx-over-box nx-flow" aria-labelledby={id} ref={whole}>
       <header>
         <h2 id={id}>{title}</h2>
-        <span className="hd-end"><Button variant="quiet" onClick={() => setTable(!table)}>{table ? t.showChart : t.showTable}</Button></span>
+        {!tight && <span className="hd-end"><Button variant="quiet" onClick={() => setTable(!table)}>{table ? t.showChart : t.showTable}</Button></span>}
       </header>
       {!nodes.length ? (
         <Empty title={WHAT_IF.empty} />
       ) : table ? (
         <Matrix flow={flow} words={words} freed={freed} label={title} />
       ) : (
-        <div className="nx-flow-room" ref={box}>
+        <div className="nx-flow-room" ref={box} style={{ "--nx-shape": w / h } as CSSProperties}>
           <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="group" aria-label={title} onPointerLeave={() => setOver(null)}>
             {FLOW.columns.map((name, i) => <text key={name} className="nx-says" x={i ? nodes.find((n) => n.column === i)!.x + (i === 2 ? BAR : 0) : 0} y={12}>{name}</text>)}
             <g className="nx-ribbons" data-at={at ? "" : undefined}>
@@ -232,7 +239,7 @@ function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
             {nodes.map((n) => {
               const [name, under] = words(n);
               const [count, green, two] = [n.rows.length, free(n.rows) / n.rows.length, n.column === 2 && under && n.h > 34];
-              const [left, width] = [n.column ? n.x - 4 : 0, [LEFT + BAR, Math.min(250, w - RIGHT - n.x - 12), RIGHT + BAR][n.column]!];
+              const [left, width] = [n.column ? n.x - 4 : 0, [LEFT + BAR, Math.max(0, Math.min(250, w - RIGHT - n.x - 12)), RIGHT + BAR][n.column]!];
               const said = n.column === 1 && near ? PART[n.part!].short : cut(name, n.column === 1 ? 34 : 24);
               const number = <tspan className="nx-n">{format.number(count)}</tspan>;
               // Its name begins with the very words that are seen, so that it is found by saying them; then what was cut.

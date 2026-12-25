@@ -1,5 +1,5 @@
 # T143 · The first page on a television
-State: built. After: T129, T142. Rules: R035, R040, R069, R085. Promise: P086.
+State: done. After: T129, T142. Rules: R035, R040, R069, R085. Promise: P086.
 Release: a joint one, with T131, T140, T141, T142 and the wheel into the time (A146).
 
 ## What

@@ -168,7 +168,7 @@ class _Tell:
 
     def buy(self, code: str, uom: str, qty: Any, by: date | None, *, held: float = 0) -> str:
         what, much = self.material(code, uom), self.figure(qty, f"To buy, {code}", uom)
-        said = f"Buy {much} of {what}, needed here {self.until(by, code)}: nobody has ordered it."
+        said = f"Buy {much} of {what}, needed here {self.until(by, code)}: not enough of it is ordered."
         if held:
             much = self.figure(held, f"On quality hold, {code}", uom)
             said += f" {much} of it is on quality hold, so ask quality before buying."

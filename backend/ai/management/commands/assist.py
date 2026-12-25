@@ -15,9 +15,9 @@ from django.db import DatabaseError, close_old_connections, connection, transact
 from django.utils import timezone
 
 from ahead import reading
-from ai import provider, regular
+from ai import provider, regular, talks
 from ai.asker import answer
-from ai.models import KEPT_FOR, LEFT_ALONE, Ask, Paper, Setting, Talk
+from ai.models import KEPT_FOR, LEFT_ALONE, Ask, Paper, Setting
 from team import faults
 
 log = logging.getLogger("nexus.ai")
@@ -42,8 +42,7 @@ def clean_up() -> None:
     now = timezone.now()
     lost = Ask.objects.filter(state=Ask.State.WORKING, began_at__lt=now - LEFT_ALONE)
     lost.update(state=Ask.State.FAILED, why="away", doing="", done_at=now)
-    Ask.objects.filter(at__lt=now - KEPT_FOR).delete()
-    Talk.objects.filter(at__lt=now - KEPT_FOR, asks=None).delete()
+    talks.clean_up()
     Paper.objects.filter(at__lt=now - KEPT_FOR).delete()
     reading.clean_up()
 

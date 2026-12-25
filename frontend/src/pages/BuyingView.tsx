@@ -11,7 +11,7 @@ import { ColumnsButton, Pull, seen, type Head } from "../Columns";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
 import { SidePanel, withSteps } from "../Panel";
-import { Bar, Code, Excel, outside, Period, Taken, Top, Views, Waits, useExcel, type ExcelProps, type PageProps } from "../parts";
+import { Bar, Code, Excel, outside, Period, Taken, Top, Views, Waits, useExcel, useListOffer, type ExcelProps, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { useOffer } from "../ring/offers";
@@ -258,7 +258,7 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
           <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
         ) : (
           <SidePanel title={open.replace(/^(supplier|po|transfer):|\|.*$/g, "")} onClose={view.close} panelKey={open}>
-            <p>There is nothing to buy, to expedite or to ask about it in these months.</p>
+            <p data-gone>There is nothing to buy, to expedite or to ask about it in these months.</p>
           </SidePanel>
         ),
         open,
@@ -342,14 +342,14 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
   const phone = useMedia("(max-width: 640px)");
   const zoom = useZoom({ name: "procurement", on: !phone });
   const box = useRef<HTMLDivElement>(null);
-  const { data, error, busy, old, again, waits } = answer;
+  const { error, again, waits } = answer;
   const full = useFullList(!waits);
   useTells(box, (key, column) => byRow(groups.flatMap((g) => g.rows), (r) => r.key, (r) => ofAction(r, column, format))(key, column));
   const tab = VIEWS.find((v) => v.id === by)!;
   const label = `Procurement: ${tab.label}`;
-  if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
-  const reading = busy || error?.code === "stale";
   const rows = groups.reduce((n, g) => n + g.rows.length, 0);
+  const { reading, first } = useListOffer(answer, instead, { count: () => rows, says: () => format.count(rows, ACTION_ROWS) }); // its order is that of the server
+  if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
   const late = groups.flatMap((g) => g.rows).filter((r) => r.action === "late");
   const pairs = new Set(groups.flatMap((g) => g.rows.map(keyOf))).size;
   const ofLate = (some: ActionRow[]) => [format.count(some.length, LATE_LINES), format.count(new Set(some.map(keyOf)).size, MATERIALS)] as const;
@@ -357,7 +357,7 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
   const body = () => {
     if (instead) return instead;
     if (error && !reading) return <Failed title="The actions could not be read" onRetry={again}>{error.message}</Failed>;
-    if (reading && (!data || old || error)) return <Loading rows={8} label={`Loading: ${label}`} />;
+    if (first) return <Loading rows={8} label={`Loading: ${label}`} />;
     return (
       <>
         {!rows ? empty : <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} ticks={ticks} onTick={onTick} phone={phone} />}

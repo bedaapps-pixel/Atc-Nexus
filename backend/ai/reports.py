@@ -378,7 +378,7 @@ BRIEF: dict[str, Any] = {
     "files": [papers.EXCEL, papers.PDF],
     "paper": papers.AS_FITS,
     "headline": "[[k1]] of [[k2]] open orders cannot start on their day as things stand",
-    "below": "[[k3]] wait for material that nobody has ordered, [[k4]] for deliveries that come after the "
+    "below": "[[k3]] wait for material that nobody has ordered enough of, [[k4]] for deliveries that come after the "
     "start, and [[k5]] for a new delivery day or for data to be put right in Odoo, whatever else they lack.",
     "words": "",
     "figures": [
@@ -460,7 +460,7 @@ MEETING: dict[str, Any] = {
                _q("readiness", by=("month", "state"), measures=_COUNT, sort="month", down=False), "", table=False,
                chart={"kind": "lying_stacked", "labels": "month", "values": ["count"], "split": "state"},
                says="[[k5]] of [[k2]] open orders cannot start now",
-               points=[{"head": "Nobody has ordered it", "words": "[[k10]] of them wait for something to be bought."},
+               points=[{"head": "Not enough is ordered", "words": "[[k10]] of them wait for something to be bought."},
                        {"head": "The delivery is late", "words": "[[k11]] of them wait for its new date."},
                        {"head": "One answer is enough", "words": "[[k3]] of them wait for one thing only."}]),
         _shown("Which materials hold the most orders",

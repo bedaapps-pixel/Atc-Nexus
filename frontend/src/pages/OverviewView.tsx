@@ -1,22 +1,24 @@
-import { Badge, Button, Empty, Failed, IconButton, Link, Loading, Segmented, Tooltip, useHadi, useMedia } from "hadi-ui";
+import { Badge, Button, Empty, Failed, IconButton, Loading, Segmented, useHadi, useMedia } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { MonitorPlay } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { lazy, useId, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { isOpen, to } from "../addresses";
+import { to } from "../addresses";
 import { board as readBoard, type Board } from "../api/board";
 import { overview, type Critical, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { chosen as ordersOf, groupOf, groupsOf, nameOf, PARTS, readyOver, type Part } from "../board";
-import { dims, useAnswer, useLoad, useView, useWhileSeen } from "../hooks";
+import { dims, useAnswer, useLoad, useView, useWhileSeen, useWindow } from "../hooks";
 import { Morning, useMorning } from "../Morning";
-import { Excel, outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
+import { Excel, outside, Taken, To, Top, useExcel, Waits, Way, type PageProps } from "../parts";
+import { arrived } from ".";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, spanOf, type Months } from "../range";
 import { fillScreen } from "../screen";
 import { among, partsOf } from "../several";
 import { isOn } from "../switches";
+import { Trend } from "../Trend";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ofGroup, ofPairs, ofReady, ofShortOrders } from "../tells/overview";
 import { telling } from "../tells/told";
@@ -29,6 +31,8 @@ import { ByAnswer } from "./OverviewFlow";
 import type { Behind } from "./OverviewOrders";
 import { ByWeek } from "./OverviewWeeks";
 
+/** With its drawings and its look it is as much again as the two other views, and is read by whoever opens it. */
+const MyDashboard = lazy(() => arrived(import("./MyDashboard")).then((m) => ({ default: m.MyDashboard })));
 const STATES = Object.keys(STATE) as State[];
 /** Before the name of a product group that was pressed, in the address. */
 const OF_GROUP = "group:";
@@ -39,17 +43,21 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const go = useNavigate();
   const { format } = useHadi();
   const excel = useExcel(onStop);
-  const small = useMedia("(max-width: 900px)");
+  const small = useWindow("(max-width: 900px)");
   const own = !!view.get("from");
   // Without a first month of its own only the three periods of the page. A link with another number opens the usual one.
   const months: Months = own ? monthsIn(view.get, plan.defaultMonths) : (SPANS.find((m) => m === countOf(view.get("months"))) ?? plan.defaultMonths);
-  const group = view.get("group");
+  // My dashboard has a slicer for it.
+  const group = view.get("view") === "mine" ? "" : view.get("group");
   const all = !!view.get("all");
-  const weeks = view.get("view") === "weeks";
+  const way = view.get("view") in WAYS ? (view.get("view") as keyof typeof WAYS) : "answers";
+  const [weeks, mine] = [way === "weeks", way === "mine"];
   const answer = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
   const { data, error, busy, again, waits } = answer;
   // The figures come first; what the drawing is made of comes beside them.
-  const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
+  const [needed, setNeeded] = useState(false);
+  if (!mine && !needed) setNeeded(true); // on My dashboard only two of the cards are drawn of it
+  const drawn = useLoad(waits || !needed ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
   // Older plans are still judged. What is in sight stays, also when nobody answers, until all of them are there.
   useWhileSeen(() => void readBoard(plan.revision, months).then((b) => { if (!b.pending) drawn.again(); }, () => undefined), drawn.data?.pending ? 30_000 : null);
   const summary = useMorning(plan.revision, onStop);
@@ -72,6 +80,13 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     // Of other months than the figures, and nothing better comes: then it is said, and not drawn.
     const failed = drawn.error && !drawn.busy ? drawn.error : null;
     const board = failed ? null : drawn.data;
+    const covers = COVERS(orders!, orders === materials ? undefined : materials, typeof lengths(data).orders !== "number");
+    if (mine)
+      return (
+        <div className="nx-scroll nx-over" aria-busy={busy || drawn.busy} data-old={dims(answer) || undefined}>
+          <MyDashboard plan={plan.revision} reach={lengths(data)} data={data} board={drawn} onBoard={() => setNeeded(true)} note={covers} view={view} onStop={onStop} />
+        </div>
+      );
     const pressed = view.open?.startsWith(OF_GROUP) ? view.open.slice(OF_GROUP.length) : null;
     const reach = lengths(data).orders;
     const theirs = board && pressed ? ordersOf(board, pressed) : [];
@@ -88,7 +103,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
       <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={dims(answer) || dims(drawn) || undefined}>
         <Morning of={summary} />
         <div className="nx-first">
-          <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
+          <p className="hd-note">{covers}</p>
           {isOn("excel") && <Excel onWrite={write} busy={excel.busy} />}
         </div>
         {given && !weeks ? (
@@ -121,7 +136,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
           title="Overview"
           views={
             <>
-              <Segmented label="View" value={weeks ? "weeks" : "answers"} onChange={(v) => view.set({ view: v === "weeks" ? v : null, open: null })} options={Object.entries(WAYS).map(([value, label]) => ({ value, label }))} />
+              <Segmented label="View" value={way} onChange={(v) => view.set({ view: v === "answers" ? null : v, open: null })} options={Object.entries(WAYS).map(([value, label]) => ({ value, label }))} />
               <Segmented
                 label="Period"
                 value={own ? OWN.id : String(months)}
@@ -129,7 +144,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
                 options={[...SPANS.map((m) => ({ value: String(m), label: span(m, format.month(active.cutoff).split(" ")[0]!) })), { value: OWN.id, label: OWN.label }]}
               />
               {own && <Own of={months} cutoff={active.cutoff} onChange={(from, count) => view.set({ from, months: String(count) })} />}
-              <Chooser
+              {!mine && <Chooser
                 className="nx-group-pick"
                 label={GROUP_PICK}
                 several={GROUP.several}
@@ -137,8 +152,8 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
                 onChange={(g) => view.set({ group: g || null, open: null })}
                 all={GROUP.all}
                 options={groups.map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))}
-              />
-              {isOn("screen") && typeof months === "number" && !small && (
+              />}
+              {!mine && isOn("screen") && typeof months === "number" && !small && (
                 <IconButton variant="quiet" icon={<MonitorPlay />} label={SCREEN.button} title={SCREEN.opens} onClick={() => { fillScreen(); void go(to.screen({ months: months === plan.defaultMonths ? undefined : months, group: group || undefined })); }} />
               )}
             </>
@@ -183,13 +198,6 @@ function Own({ of, cutoff, onChange }: { of: Months; cutoff: string; onChange: (
   );
 }
 
-/** What can be pressed as one whole. Nothing behind it, or its page not released: the same without a link. */
-const Way = ({ href, className, words, children }: { href: string | null; className: string; words?: string; children: ReactNode }) => {
-  if (!href || !isOpen(href)) return <span className={className}>{children}</span>;
-  const link = <Link className={className} href={href}>{children}</Link>;
-  return words ? <Tooltip words={words}>{link}</Tooltip> : link;
-};
-
 // ------------------------------------------------------------------ the six figures
 
 type Rows = Overview["readiness"];
@@ -230,7 +238,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
             {freed ? <b className="nx-more-ready">{BAND.would(format.number(freed))}</b> : than === undefined ? BAND.first(ready!) : than === 0 ? BAND.same(format.date(before!.day)) : BAND[than > 0 ? "more" : "fewer"](format.number(Math.abs(than)), format.date(before!.day))}
           </p>
         </div>
-        {plans.length > 1 && <Trend plans={plans} />}
+        {plans.length > 1 && <Trend of={plans} />}
       </div>
       <ul>
         {[{ id: "short", part: "short" as Part, name: STATE.short.label, n: short!, says: OF_SHORT(short === 1), href: to.orders({ ...at, view: "short" }) }, ...materials].map((c) => (
@@ -242,28 +250,6 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
         ))}
       </ul>
     </section>
-  );
-}
-/** Ready Now in the plans that are kept, the one in use last. Each has the same number of months, from its own day on. */
-function Trend({ plans }: { plans: { day: string; n: number }[] }) {
-  const { format } = useHadi();
-  const [w, h] = [190, 58];
-  const each = plans.map((p) => p.n);
-  const [low, high] = [Math.min(...each) * 0.9, Math.max(...each)];
-  const x = (i: number) => 6 + (i / (plans.length - 1)) * (w - 12);
-  const y = (n: number) => h - 6 - ((n - low) / (high - low || 1)) * (h - 14);
-  const line = each.map((n, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join("");
-  const says = plans.map((p) => `${format.date(p.day)}: ${format.number(p.n)}`);
-  return (
-    <figure className="nx-trend">
-      <svg viewBox={`0 0 ${w} ${h}`} width={w} role="img" aria-label={BAND.trend(says)}>
-        <path d={`${line}L${x(plans.length - 1)} ${h}L${x(0)} ${h}Z`} data-area />
-        <path d={line} />
-        <circle cx={x(plans.length - 1)} cy={y(each.at(-1)!)} r={4.5} />
-        {says.map((s, i) => <rect key={i} x={x(i) - w / plans.length / 2} width={w / plans.length} y={0} height={h} fill="transparent"><title>{s}</title></rect>)}
-      </svg>
-      <figcaption className="hd-note">{BAND.plans(plans.length)}</figcaption>
-    </figure>
   );
 }
 

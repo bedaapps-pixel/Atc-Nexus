@@ -125,6 +125,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
               toolbar={<><Bar clear={clear}>{filters}</Bar>{add}</>}
               columns={columnsOf(format, tab.id === "done", open !== null)}
               rows={rows}
+              total={data?.total}
               rowKey={(t) => String(t.id)}
               leads={leads}
               noun={TASK_ROWS}

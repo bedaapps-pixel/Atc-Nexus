@@ -14,20 +14,22 @@ from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from django.utils.http import content_disposition_header
 
+from planning import kept
 from planning.excel import XLSX
 from planning.models import Site, User
-from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of
+from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
 from team.accounts import GONE, ROLES, changing, key_of, photos, profile_of, rights_changed, touched
 from team.models import Grant
 from team.rights import GIVEN, RIGHTS, YES, may, rights_of, role
 
-from . import makes, money, regular
+from . import makes, money, regular, steps, talks
 from .models import Ask, Paper, Regular, Setting, Spent, Talk
 from .papers import FILES, file_name
 from .unnamed import Unnamed
 
 QUESTION_MOST = 2000  # letters
 GOES_ON = timedelta(hours=8)  # so long the panel opens with the last conversation
+OPEN_MOST = 2  # questions of one person at once, each in a conversation of its own: three are answered at a time
 SHOWN_MOST = 30  # questions of one conversation
 PAPERS_SHOWN = 100
 KINDS = ("order", "material", "supplier")
@@ -85,7 +87,10 @@ def _mine(user: User, key: uuid.UUID) -> Talk:
 def _talk(of: Talk) -> dict[str, Any]:
     asks = [*of.asks.order_by("-pk")[:SHOWN_MOST]][::-1]
     unnamed = Unnamed(but="\n".join(x.question for x in asks))
-    return {"key": of.key, "asks": [_ask(x, unnamed) for x in asks]}
+    return {
+        "key": of.key, "title": talks.title_of(of, unnamed),
+        "asks": [_ask(x, unnamed) for x in asks],
+    }  # fmt: skip
 
 
 def _ask(x: Ask, unnamed: Unnamed) -> dict[str, Any]:
@@ -100,7 +105,7 @@ def _shown(x: Ask, unnamed: Unnamed) -> dict[str, Any] | None:
     if not x.answer:
         return x.answer
     places = {k: {n: v for n, v in p.items() if n != "give"} for k, p in x.answer["places"].items()}
-    return unnamed.of(x.answer | {"places": places})
+    return unnamed.of(x.answer | {"places": places, "next": unnamed.questions(x.answer.get("next", []))})
 
 
 @call("POST", right="assistant")
@@ -118,26 +123,33 @@ def ask(request: HttpRequest) -> dict[str, Any]:
         raise Stop(409, why, CLOSED[why])
     try:
         with transaction.atomic():
-            User.objects.select_for_update(no_key=True).get(pk=user.pk)  # two at once are asked one after the other
-            if Ask.objects.filter(talk__user=user, state__in=Ask.OPEN).exists():
-                raise Stop(409, "busy", "Your last question is still being answered.")
+            kept.mine(user)  # two at once are asked one after the other
             of = _mine(user, key_of(data, "talk")) if data.get("talk") else Talk.objects.create(user=user)
-            Ask.objects.create(talk=of, key=key, question=question.strip(), place=place)
+            open_ = [*Ask.objects.filter(talk__user=user, state__in=Ask.OPEN).values_list("talk", flat=True)]
+            if of.pk in open_:
+                raise Stop(409, "busy", "Your last question is still being answered.")
+            if len(open_) >= OPEN_MOST:
+                raise Stop(409, "busy", "Two of your chats are still being answered. Wait for one, or stop it.")
+            Ask.objects.create(
+                talk=of, key=key, question=question.strip(), place=place, detailed=data.get("detailed") is True
+            )
+            of = talks.asked(of, question, place)
             money.add(user, asks=1)
     except IntegrityError:  # the key of a question of somebody else
         raise Stop(400, "bad_request", UNREADABLE) from None
     return _talk(of)
 
 
-def _place(given: Any) -> dict[str, str]:
-    """The page, and the thing that is open there. It is only a hint, so what cannot be read is left out."""
+def _place(given: Any) -> dict[str, Any]:
+    """The page, and the thing that is open there; `board`: they look at their own dashboard. It is only a hint, so what
+    cannot be read is left out."""
     if not isinstance(given, dict):
         return {}
     said = {k: v for k in ("page", "kind", "id") if isinstance(v := given.get(k), str) and readable(v) and len(v) < 400}
     if said.get("kind") not in KINDS:
         said.pop("kind", None)
         said.pop("id", None)
-    return said
+    return said | ({"board": True} if given.get("board") is True else {})
 
 
 @call("POST", right="assistant")
@@ -168,6 +180,17 @@ def do(request: HttpRequest) -> dict[str, Any]:
     if not isinstance(symbol, str) or not isinstance(yes, bool):
         raise Stop(400, "bad_request", UNREADABLE)
     makes.carry_out(request.user, x, symbol, yes)
+    return _talk(x.talk)
+
+
+@call("POST", right="assistant")
+def ran(request: HttpRequest) -> dict[str, Any]:
+    """The page says that it begins to carry out the steps of an answer, and how far it came."""
+    x, data = _of_mine(request), body(request)
+    symbol, how, again = data.get("symbol"), data.get("how"), data.get("again", False)
+    if not isinstance(symbol, str) or how not in steps.RAN or not isinstance(again, bool):
+        raise Stop(400, "bad_request", UNREADABLE)
+    steps.ran(x, symbol, how, whole(data.get("steps", 0), "steps", 0, 100), again)
     return _talk(x.talk)
 
 

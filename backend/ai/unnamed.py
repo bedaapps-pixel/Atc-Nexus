@@ -37,11 +37,28 @@ class Unnamed:
             return [self.of(x) for x in value]
         if not isinstance(value, dict) or value.get("act") in LISTS:
             return value
+        if value.get("what") == "run":
+            return self._steps(value)
         if value.get("kind") == "material" and self.codes.fullmatch(value.get("label", "")):
             return {"value": SAID, "kind": "text", "unit": "", "of": ""}  # nothing to press: no page has it
         if value.get("what") == "step" and self._leads_to(value.get("open") or {}):
             value = value | {"open": None}
         return {k: self.of(v) for k, v in value.items()}
+
+    def _steps(self, run: dict[str, Any]) -> dict[str, Any]:
+        """Steps on the pages: those that lead to such a material are not carried out any more."""
+        if any(x.get("form") in LISTS for x in run["steps"]):
+            return run
+        said = {k: self.of(v) for k, v in run.items()}
+        return run if said == run else said | {"over": True}
+
+    def things(self, there: list[dict[str, str]]) -> list[dict[str, str]]:
+        """Orders, materials and suppliers as the pages name them, without such a material."""
+        return there if self.codes is None else [x for x in there if not self._leads_to({"key": x["id"], **x})]
+
+    def questions(self, there: list[str]) -> list[str]:
+        """What may be asked next: one that would name it is not offered."""
+        return [x for x in there if self.of(x) == x]
 
     def _leads_to(self, page: dict[str, Any]) -> bool:
         return page.get("kind") == "material" and bool(self.codes.fullmatch(page["key"].rpartition("|")[0]))

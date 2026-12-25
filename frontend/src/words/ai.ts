@@ -18,20 +18,23 @@ export const WHY: Record<string, string> = {
   fault: "Nexus could not do that. Try again.",
 };
 /** First questions, for what stands on the page. A press puts them in the box, and sends nothing. */
+/** Whoever does not understand a page can begin here. */
+export const PAGE_ASKS = "What is this page for?";
 export const FIRST: Record<string, string[]> = {
-  overview: ["What needs me today?", "Which suppliers hold the most orders?", "What has to be bought first?", "Make me slides for the planning meeting."],
-  orders: ["Which orders can start now?", "Why do the late orders wait?", "Which one answer frees the most orders?", "What changed since the last files?"],
-  materials: ["What runs short first?", "What is on quality hold and needed?", "Which materials have data to be put right?", "Send me what is short as Excel every day at seven."],
-  plan: ["Which materials go below zero next month?", "What arrives this month?"],
-  shortages: ["Which shortages stop the most orders?", "What has nobody ordered yet?", "Tell me when something new runs short.", "Make me an Excel and a PDF of what is short."],
-  procurement: ["Whom do I call first?", "Which deliveries are late, and by how much?", "Draw the late lines of each supplier."],
+  overview: ["What needs me today?", "Which suppliers hold the most orders?", "What has to be bought first?", "Make me slides for the planning meeting.", PAGE_ASKS],
+  /** My dashboard. */
+  board: ["Put late delivery lines by supplier here.", "Add a table of what the orders wait for: order, material, supplier, delivery due.", "Add a slicer by product group.", "What needs me today?", PAGE_ASKS],
+  orders: ["Which orders can start now?", "Why do the late orders wait?", "Which one answer frees the most orders?", "What changed since the last files?", "Open what starts in the next 30 days and take it as Excel.", PAGE_ASKS],
+  materials: ["What runs short first?", "What is on quality hold and needed?", "Which materials have data to be put right?", "Send me what is short as Excel every day at seven.", PAGE_ASKS],
+  plan: ["Which materials go below zero next month?", "What arrives this month?", PAGE_ASKS],
+  shortages: ["Which shortages stop the most orders?", "What do we still have to order?", "Tell me when something new runs short.", "Make me an Excel and a PDF of what is short.", PAGE_ASKS],
+  procurement: ["Whom do I call first?", "Which deliveries are late, and by how much?", "Draw the late lines of each supplier.", PAGE_ASKS],
   order: ["Why does this order wait?", "What has to arrive first, and by when?", "What if it starts a week later?"],
   material: ["Why is this short?", "Which orders wait for it?", "When does it run out?"],
-  supplier: ["What is late here?", "Which orders wait for this supplier?", "Write them a message about what is late."],
+  supplier: ["What is late here?", "Which orders wait for this supplier?", "Write them a message about what is late.", "Give me a task to call them."],
 };
-export const OTHER_PAGES = FIRST.overview!;
+export const OTHER_PAGES = [PAGE_ASKS, "What needs me today?", "What has to be bought first?"];
 /** What stands under an answer. */
-export const FILE = { excel: "Excel", pdf: "PDF", powerpoint: "PowerPoint" };
 export const SHOWS = {
   take: (title: string, kind: string) => `Take ${title} as ${kind}`,
   rows: (n: number, format: Format) => format.count(n, { one: "row", other: "rows" }),
@@ -54,6 +57,60 @@ export const SHOWS = {
   list: "Excluded materials",
   regular: "Everything that comes to me",
   view: (name: string) => `“${name}” stands with your views of that page.`,
+};
+
+/** The conversations of a person, and what stands around an answer. */
+export const TALKS = {
+  open: "Chats",
+  title: "Your chats",
+  fresh: "New chat",
+  full: "Full screen",
+  beside: "Beside the page",
+  back: "Back to the chat",
+  search: "Search your chats",
+  none: "No chat yet",
+  noneMeans: "Each chat stands here under its subject. One that is not pinned goes 30 days after it was last used.",
+  noneFits: "No chat has these words",
+  failed: "Your chats could not be read",
+  writing: "Writing the answer",
+  noAnswer: "No answer",
+  groups: { pinned: "Pinned", shared: "Shared with you", today: "Today", yesterday: "Yesterday", earlier: "Earlier" },
+  about: (what: string) => `About ${what}`,
+  found: (n: number) => `${n} found`,
+  more: (title: string) => `More for ${title}`,
+  pin: "Pin",
+  unpin: "Unpin",
+  pinned: "The chat is pinned. It stays until you unpin it.",
+  unpinned: "The chat is not pinned any more. It stays for 30 days.",
+  rename: "Rename",
+  renameTitle: "Rename the chat",
+  name: "Name",
+  nameMost: 70,
+  noName: "Write a name.",
+  save: "Save the name",
+  remove: "Delete",
+  removeAsks: (title: string) => `Delete “${title}”?`,
+  removeMeans: "The chat and its answers are gone for good, also for colleagues you shared an answer with. Files, reports, alerts and tasks made from it stay.",
+  removeIt: "Delete the chat",
+  removed: "The chat is deleted.",
+};
+export const LENGTH = { label: "How long the answers are", short: "Short", detailed: "Detailed" };
+/** Around an answer. */
+export const AROUND = {
+  next: "Ask next",
+  page: { one: "page", other: "pages" },
+  share: "Share this answer",
+};
+export const SHARE = {
+  title: "Share this answer",
+  means: "They see this question and this answer alone. Your files, and what waits for your press, stay with you.",
+  who: "Who sees it",
+  failed: "Your colleagues could not be read",
+  nobody: "Nobody else may use Ask AI yet, so there is nobody to share with. A Super Admin opens it for them in Settings.",
+  save: (n: number) => (n === 0 ? "Share" : n === 1 ? "Share with 1 person" : `Share with ${n} people`),
+  stop: "Stop sharing it",
+  done: (n: number) => (n === 0 ? "Nobody sees this answer any more." : n === 1 ? "One person sees this answer." : `${n} people see this answer.`),
+  from: (who: string) => `${who} shared this answer with you.`,
 };
 
 /** The page of what comes to a person by itself. */

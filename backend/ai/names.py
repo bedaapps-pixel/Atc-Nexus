@@ -216,6 +216,16 @@ def of_kept(names: Iterable[Sequence[str]]) -> Names:
     return out
 
 
+def of_card(names: Iterable[Sequence[str]]) -> Names:
+    """What a card of a dashboard was filtered by, months ago perhaps, and a supplier also by its first word: the title
+    of the card can call it so."""
+    names = [*names]
+    out = of_kept(names)
+    begins = [(name, w) for letter, name in names if letter == "S" for w in _begins(name)]
+    _parts(out, "S", [(name, w) for name, w in begins if len(_key(w)) >= FIRST_LEAST and _key(w) not in _own_words()])
+    return out
+
+
 def _parts(out: Names, letter: str, some: Iterable[tuple[str, str]], *, loud: bool = False) -> None:
     """“Northwind” for “Northwind Trading Co.”. Where several have that word it is hidden as well, and stands for none
     of them: it is asked for as it was typed."""

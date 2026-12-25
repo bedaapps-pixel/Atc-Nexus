@@ -3,7 +3,7 @@ import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
-it.each(["app.css", "menu.css", "strip.css", "map.css", "compare.css", "dates.css", "plans.css", "screen.css"])("closes every rule of %s, and none stands inside another by mistake", (file) => {
+it.each(["app.css", "ask.css", "menu.css", "strip.css", "dashboard.css", "map.css", "compare.css", "dates.css", "plans.css", "screen.css"])("closes every rule of %s, and none stands inside another by mistake", (file) => {
   const css = readFileSync(join(import.meta.dirname, file), "utf8");
   let open: string[] = [];
   const inside: string[] = [];
@@ -29,7 +29,7 @@ it("no rule stands under a name that another part of the app has taken", () => {
 });
 
 /** A page brings its rules along when it is opened, and they stay: the strip of an order once folded up the older plans that way. These say more of the same thing in another file. */
-const SHARED = [".nx-list", ".nx-over-box", ".nx-pick", ".nx-which"];
+const SHARED = [".nx-list", ".nx-over-box", ".nx-pick", ".nx-plot", ".nx-scroll", ".nx-which"];
 
 it("no two files give rules to one name", () => {
   const files = new Map<string, Set<string>>();
@@ -37,4 +37,14 @@ it("no two files give rules to one name", () => {
     for (const [, name] of readFileSync(file, "utf8").matchAll(/^\s*(\.nx-[\w-]+)/gm)) files.set(name!, (files.get(name!) ?? new Set()).add(file));
   expect(files.size).toBeGreaterThan(300);
   expect([...files].filter(([, of]) => of.size > 1).map(([name]) => name).sort()).toEqual(SHARED);
+});
+
+it("no rule asks for a colour that is not there", () => {
+  // The colours of the library stand on .hd-root: whatever takes one over it, on :root, is thrown away whole by the browser, without a word.
+  const ours = globSync("src/**/*.css").map((f) => readFileSync(f, "utf8")).join("\n");
+  const library = readFileSync("node_modules/hadi-ui/dist/styles.css", "utf8");
+  for (const [, rules] of ours.matchAll(/^:root \{([^}]*)\}/gm)) expect(rules).not.toContain("var(--hd-");
+  const used = new Set([...ours.matchAll(/var\((--hd-[\w-]+)\)/g)].map((m) => m[1]!));
+  expect(used.size).toBeGreaterThan(20);
+  expect([...used].filter((name) => !new RegExp(`${name}\\s*:`).test(library + ours)).sort()).toEqual([]);
 });

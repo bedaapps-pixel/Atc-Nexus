@@ -157,6 +157,32 @@ class Notice(models.Model):
         indexes = [models.Index(fields=["to", "id"], condition=models.Q(seen_at=None), name="notice_unread")]  # noqa: RUF012
 
 
+class Dashboard(OfPerson):
+    """The dashboard one person made (T132): which cards stand where, and which slicers stand over them. It holds no
+    figure and no plan: each card is worked out afresh, with the rights of whoever looks."""
+
+    rows = models.JSONField(default=list)
+    slicers = models.JSONField(default=list)
+    version = models.PositiveIntegerField(default=1)
+    at = models.DateTimeField(default=timezone.now)
+    # What stood there before each of the last changes of Ask AI, the newest last, so that Undo has it whenever its
+    # person comes to the page. Empty again as soon as they change something there.
+    past = models.JSONField(default=list)
+    # Cards that were taken off, or ask something else by now, and that the page cannot bring back by itself (R042).
+    aside = models.JSONField(default=list)
+
+
+class DashboardShown(models.Model):
+    """Its owner shows it to this person, who only looks. When it is shown no more the row goes."""
+
+    dashboard = models.ForeignKey(Dashboard, on_delete=models.CASCADE, related_name="shown")
+    to = account()
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["dashboard", "to"], name="one_showing")]  # noqa: RUF012
+
+
 class Fault(models.Model):
     """A fault of Nexus itself, counted (R065). Its number is what the person is told."""
 

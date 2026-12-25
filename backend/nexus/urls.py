@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 
 from ahead import likely, morning, odd, replies, rescue
+from ai import cards, talks
 from ai import views as ai
 from planning import (
     arrivals,
@@ -24,7 +25,7 @@ from planning import (
     views,
 )
 from planning.web import asks, every_one_asks
-from team import accounts, activity, bell, errors, own, tasks
+from team import accounts, activity, bell, dashboards, errors, own, tasks
 
 # Each view names the right it asks for (`right=` of `planning.web.call`), or `asks` names it here.
 urlpatterns = [
@@ -102,6 +103,10 @@ urlpatterns = [
     path("api/views/reports", kept.of_reports),
     path("api/views/delete", kept.remove),
     path("api/ring", ring.either),
+    path("api/dashboard", dashboards.either),
+    path("api/dashboard/show", dashboards.show),
+    path("api/dashboard/look", cards.look),
+    path("api/dashboard/<int:owner>", dashboards.of_another),
     path("api/accounts", accounts.either),
     path("api/accounts/<int:pk>", accounts.edit),
     path("api/accounts/<int:pk>/password", accounts.give_password),
@@ -130,12 +135,18 @@ urlpatterns = [
     path("api/ai/stop", ai.stop),
     path("api/ai/rate", ai.rate),
     path("api/ai/do", ai.do),
+    path("api/ai/ran", ai.ran),
     path("api/ai/mine", ai.mine),
     path("api/ai/regulars/<int:pk>", ai.change_regular),
     path("api/ai/papers/<uuid:key>.xlsx", ai.paper_excel),
     path("api/ai/papers/<uuid:key>.pdf", ai.paper_pdf),
     path("api/ai/papers/<uuid:key>.pptx", ai.paper_powerpoint),
+    path("api/ai/talks", talks.listed),
     path("api/ai/talks/<uuid:key>", ai.talk),
+    path("api/ai/talks/<uuid:key>/change", talks.change),
+    path("api/ai/answers/<uuid:key>/people", talks.colleagues),
+    path("api/ai/answers/<uuid:key>/share", talks.share),
+    path("api/ai/answers/<uuid:key>", talks.shared),
     path("api/ai/settings", ai.either),
     path("api/ai/voice", ai.set_voice),
     path("api/ai/people/<int:pk>", ai.switch),

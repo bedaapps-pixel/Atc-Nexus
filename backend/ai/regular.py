@@ -20,6 +20,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from planning.kept import mine
 from planning.models import Site, User
 from planning.steps import standing
 from planning.web import Stop
@@ -83,7 +84,7 @@ def make(
     """A report under a name that the person has already takes the place of that one."""
     days, at = when_of(days, hour)
     with transaction.atomic():
-        User.objects.select_for_update(no_key=True).get(pk=user.pk)
+        mine(user)
         if there := Regular.objects.filter(key=key, user=user).first():
             return there
         same = Regular.objects.select_for_update().filter(user=user, kind=kind, title=title)

@@ -1,6 +1,7 @@
 import { Button, Empty, Facts, SearchInput, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
+import { AskedAbout } from "../AskedAbout";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { may } from "../api/session";
@@ -199,6 +200,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               label={`Material Explorer: ${IDLE.label}`}
               columns={idleColumns(phone, narrow, wide, (r) => show(keyOf(r)))}
               rows={nobody.data?.rows ?? []}
+              total={nobody.data?.total}
               rowKey={keyOf}
               leads={to.idle}
               empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
@@ -248,7 +250,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} onPart={(p) => set({ open, part: p })} />
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
-              <p>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
+              <p data-gone>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
             </SidePanel>
           )
         ) : null),
@@ -267,6 +269,7 @@ function Unasked({ of: m, mayExclude, onClose }: { of: IdleMaterial; mayExclude:
       <Status tone="neutral">{IDLE.label}</Status>
       <p>{IDLE.means}</p>
       <Facts items={[{ label: `On hand, in ${m.uom}`, value: quantity(m.onHand) }, { label: "On quality hold", value: quantity(m.held) }]} />
+      <AskedAbout kind="material" id={keyOf(m)} />
       <TasksAbout about={{ kind: "material", key: keyOf(m), label: m.code }} />
       {mayExclude && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>

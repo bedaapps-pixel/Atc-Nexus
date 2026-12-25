@@ -1,10 +1,9 @@
 /** From what the server keeps of a conversation to what is drawn of it: every figure and every name is put in here. */
 import type { Format } from "hadi-ui";
-import { opened, to, type Thing } from "./addresses";
-import type { Answered, Asked, Drawn, From, Place, Put, Shown } from "./api/ai";
+import { isOpen as isReleased, to } from "./addresses";
+import type { Answered, Drawn, From, Put, Shown } from "./api/ai";
 import { quantity } from "./quantity";
 import { rangeOf } from "./range";
-import { nameOf } from "./ring/things";
 import { AI } from "./words/ask";
 
 const SYMBOL = /\[\[\s*([a-zA-Z]{1,2}\d+)(\.name)?\s*\]\]/g;
@@ -33,6 +32,8 @@ function pageOf(x: Extract<Put, { label: string }>): string | null {
       return to.orders({ view: "all", q: x.label });
     case "report":
       return to.mine();
+    case "page":
+      return isReleased(x.href) ? x.href : null;
     case "person":
       return null;
   }
@@ -75,6 +76,81 @@ export const beneath = ({ text, places }: Pick<Answered, "text" | "places">): { 
     return of && (isDrawn(of) || isShown(of)) ? [{ symbol, of }] : [];
   });
 
+/** One figure of an answer, in its card. */
+export interface Figure {
+  label: string;
+  value: string;
+  note: string;
+}
+/** What follows the figures, in the order of the answer: words under their own head, or a table. */
+export type Piece = { head: string; words: string } | { cells: { text: string; figure: boolean }[][] };
+/** An answer in the order in which it is shown. The words are Markdown; of the first step `words` says it and `head` is “First step” in its language. */
+export interface Parts {
+  says: string;
+  figures: Figure[];
+  pieces: Piece[];
+  step: { head: string; words: string } | null;
+}
+const FIGURE = /^=\s*([^|]+)\|([^|]+)(?:\|(.*))?$/;
+const FIRST_STEP = /^(First step|أول خطوة)\s*:\s*(.*)$/;
+const HEAD = /^[^:|[\]]{1,60}:$/;
+const RULE = /^\|[\s:|-]+\|?$/;
+const LIST = /^(?:[-*•]|\d{1,2}[.)])\s/;
+const cellsOf = (line: string) => line.replace(/^\||\|$/g, "").split("|").map((x) => x.trim());
+
+/** The provider writes the parts one behind the other (backend/ai/prompt.py). What it writes in no such form stays words, so nothing is lost. */
+export function partsOf({ text, places }: Pick<Answered, "text" | "places">, format: Format): Parts {
+  const put = (said: string) => filled({ text: said, places }, format);
+  const thin = (said: string) => said.replaceAll("**", "").trim();
+  const out: Parts = { says: "", figures: [], pieces: [], step: null };
+  let says: string[] | null = [];
+  let words: { head: string; lines: string[] } | null = null;
+  let table: string[] = [];
+  const ends = () => {
+    const said = put(words?.lines.join("\n") ?? "");
+    if (said) out.pieces.push({ head: words!.head, words: said });
+    if (table.length)
+      out.pieces.push({ cells: table.filter((line) => !RULE.test(line)).map((line) => cellsOf(line).map((x) => ({ text: put(x), figure: /^\[\[a\d+\]\]$/.test(x) && (places[x.slice(2, -2)] as { kind?: string } | undefined)?.kind === "number" }))) });
+    words = null;
+    table = [];
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const [of, step] = [FIGURE.exec(line), FIRST_STEP.exec(thin(line))];
+    const head = HEAD.test(thin(line)) && !(says && !says.length); // the first line is the answer, whatever it ends with
+    const apart = of || step || line.startsWith("|") || head || LIST.test(line);
+    if (says && line && !apart) { says.push(line); continue; }
+    if (says && !line && !says.length) continue;
+    if (says) { out.says = put(says.join("\n")); says = null; }
+    if (of) { ends(); out.figures.push({ label: thin(put(of[1]!)), value: thin(put(of[2]!)), note: put(of[3] ?? "") }); }
+    else if (step) { ends(); out.step = { head: step[1]!, words: put(step[2]!).replace(/^\p{Ll}/u, (x) => x.toUpperCase()) }; } // it stands as a line of its own
+    else if (line.startsWith("|")) { if (words) ends(); table.push(line); }
+    else if (head) { ends(); words = { head: thin(line).slice(0, -1), lines: [] }; }
+    else if (!line && table.length) ends(); // another one can follow
+    else if (line || words) {
+      if (table.length) ends();
+      (words ??= { head: "", lines: [] }).lines.push(raw);
+    }
+  }
+  if (says) out.says = put(says.join("\n"));
+  ends();
+  return out;
+}
+/** Words without the signs that only draw them: a name without its address, no stars. */
+export const bare = (markdown: string) => markdown.replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").replace(/[\u2066-\u2069*`]/g, "");
+/** The words of an answer to copy or to read aloud: whole, without the signs that only draw it. */
+export function plainOf(of: Pick<Answered, "text" | "places">, format: Format): string {
+  const { says, figures, pieces, step } = partsOf(of, format);
+  return bare([
+    says,
+    figures.map((x) => `${x.label}: ${x.value}${x.note && ` ${x.note}`}`).join("\n"),
+    ...pieces.map((x) => ("cells" in x ? x.cells.map((row) => row.map((c) => c.text).join(" | ")).join("\n") : [x.head && `${x.head}:`, x.words].filter(Boolean).join("\n"))),
+    step && `${step.head}: ${step.words}`,
+  ].filter(Boolean).join("\n\n"));
+}
+/** Whether an answer reads from right to left. */
+export const isArabic = (said: string) => ARABIC.test(said);
+
 /** The page the figures were read on, for the same months. */
 export function sourceOf({ table, page, shown, months, start }: From) {
   if (table === "order") return { label: shown, note: "", href: to.order(shown) };
@@ -84,15 +160,3 @@ export function sourceOf({ table, page, shown, months, start }: From) {
 
 /** Behind “You: ” an Arabic question would be read from the left. */
 export const question = (said: string) => (ARABIC.test(said) ? `\u2067${said}\u2069` : said);
-
-export const isOpen = (x: Asked | undefined) => x?.state === "waiting" || x?.state === "working";
-
-/**
- * What a question is about: the page, and the order, material or supplier that was pointed at, else the one whose panel
- * is open. `label`: what the person knows it by.
- */
-export function placeOf(pathname: string, search: string, pointed?: Thing): { place: Place; label: string | null } {
-  const page = pathname.split("/")[1] ?? "";
-  const of = pointed ?? opened(pathname + search);
-  return of ? { place: { page, kind: of.kind, id: of.key }, label: nameOf(of) } : { place: { page }, label: null };
-}

@@ -1,5 +1,6 @@
 /** Speech into words and back. Nexus itself hears nothing and keeps nothing: the browser turns the sound into words, at
  *  its maker, and the words land in the box, where the person reads them before they are sent. */
+import { bare, isArabic } from "./ai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { NOT_HEARD } from "./words/voice";
 
@@ -147,19 +148,16 @@ export function useListening(onWords: (words: string) => void): Listening {
 
 // ------------------------------------------------------------------ an answer aloud
 
-const ARABIC = /[\u0600-\u06ff]/;
 /** An answer without the signs of its text: a name without its address, no stars, no dashes before a line. */
 export const spoken = (markdown: string): string[] =>
-  markdown
-    .replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1")
-    .replace(/[\u2066-\u2069*`]/g, "")
+  bare(markdown)
     .split("\n")
     .map((line) => tidy(line.replace(/^\s*(?:[-•]|#+)\s+/, "")))
     .filter(Boolean);
 
 /** Only a voice that is on the device: one of the browser's maker would send the answer away, with its names. */
 export function voiceFor(text: string, voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-  const tongue = ARABIC.test(text) ? "ar" : "en";
+  const tongue = isArabic(text) ? "ar" : "en";
   const fits = voices.filter((v) => v.localService && v.lang.toLowerCase().startsWith(tongue));
   return fits.find((v) => /^(ar.eg|en.us)$/i.test(v.lang)) ?? fits[0] ?? null;
 }

@@ -67,7 +67,7 @@ export const GENERAL = {
   last: { label: "Last opened", says: (name: string) => `Back to ${name}` },
   late: { label: "Late deliveries", says: `${PAGE.procurement}, only what is late` },
   ready: { label: "Ready orders", says: `${PAGE.orders}, only what can start now` },
-  buy: { label: "To buy", says: `${PAGE.procurement}, only what nobody has ordered` },
+  buy: { label: "To buy", says: `${PAGE.procurement}, only what stock and open deliveries do not cover` },
   readiness: { label: "Readiness", says: `${PAGE.overview}, how many orders are ready` },
 };
 
@@ -77,7 +77,7 @@ export const MACROS = {
   steps: (labels: string[]) => `${labels.length} ${labels.length === 1 ? "step" : "steps"}: ${labels.join(", ")}`,
   morning: { label: "My morning", steps: ["Late deliveries to ask about", "Orders that can start", "What to buy"] },
   round: { label: "Supplier round", says: "From supplier to supplier, those with the most late deliveries first, five at most", step: (who: string, late: string) => `${who}, ${late} late`, none: "No supplier has a late delivery.", reads: "Nexus looks up who is late" },
-  meeting: { label: "Before the meeting", steps: ["Where the plant stands", "Orders with nothing ordered", "What runs short"] },
+  meeting: { label: "Before the meeting", steps: ["Where the plant stands", "Orders with an uncovered shortage", "What runs short"] },
   add: { label: "New macro", says: "Go from page to page and keep each one as a step", full: (most: number) => `You have ${most}. Delete one under Choose my ring first` },
   choose: { label: "Choose my ring", says: "Which actions stand in your ring, and your macros" },
   /** The bar while one runs. */
@@ -87,6 +87,7 @@ export const MACROS = {
   next: "Next",
   done: "Done",
   stop: "Stop",
+  went: "The page is another one by now, so no file was taken.",
   ended: (name: string) => `${name} is done.`,
   /** The bar while one is made. */
   making: "New macro",

@@ -1,0 +1,21 @@
+{
+  "charts": [
+    { "says": "names", "chart": { "labels": ["a", "b"], "labelKind": "text", "series": [{ "values": [1, 2] }] }, "kinds": ["bars", "lying", "table"] },
+    { "says": "parts of a whole", "chart": { "labels": ["a", "b"], "labelKind": "text", "whole": true, "series": [{ "values": [1, 2] }] }, "kinds": ["bars", "lying", "ring", "table"] },
+    { "says": "a whole of nothing", "chart": { "labels": ["a", "b"], "labelKind": "text", "whole": true, "series": [{ "values": [0, null] }] }, "kinds": ["bars", "lying", "table"] },
+    { "says": "a whole with something below 0", "chart": { "labels": ["a", "b"], "labelKind": "text", "whole": true, "series": [{ "values": [1, -2] }] }, "kinds": ["bars", "lying", "table"] },
+    { "says": "more parts than a ring shows", "chart": { "labels": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"], "labelKind": "text", "whole": true, "series": [{ "values": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }] }, "kinds": ["bars", "lying", "table"] },
+    { "says": "months", "chart": { "labels": ["2027-01-01", "2027-02-01"], "labelKind": "month", "series": [{ "values": [1, null] }] }, "kinds": ["bars", "lying", "line", "area", "table"] },
+    { "says": "days with something below 0", "chart": { "labels": ["2027-01-01"], "labelKind": "date", "series": [{ "values": [-1] }] }, "kinds": ["bars", "lying", "line", "table"] },
+    { "says": "colours that are parts", "chart": { "labels": ["a"], "labelKind": "text", "parts": true, "series": [{ "values": [1] }, { "values": [2] }] }, "kinds": ["stacked", "line", "table"] },
+    { "says": "one colour that is a part", "chart": { "labels": ["a"], "labelKind": "text", "parts": true, "series": [{ "values": [1] }] }, "kinds": ["stacked", "line", "table"] },
+    { "says": "parts with something below 0", "chart": { "labels": ["a"], "labelKind": "text", "parts": true, "series": [{ "values": [1] }, { "values": [-2] }] }, "kinds": ["bars", "line", "table"] },
+    { "says": "colours that are no parts", "chart": { "labels": ["a", "b"], "labelKind": "text", "series": [{ "values": [1, 2] }, { "values": [3, 4] }] }, "kinds": ["bars", "line", "table"] }
+  ],
+  "drawnThere": {
+    "answers": ["bars", "lying", "table"],
+    "todo": ["bars", "lying", "table"],
+    "critical": ["bars", "lying", "table"],
+    "below": ["bars", "lying", "line", "area", "table"]
+  }
+}

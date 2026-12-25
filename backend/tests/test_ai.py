@@ -331,12 +331,18 @@ def test_without_its_container_or_a_plan_it_says_so_and_everything_else_works(c,
 
 
 def test_a_second_press_is_the_same_question_and_another_waits(c, here):
+    """One in each conversation, and two of one person at once: the third would take the place of somebody else."""
     key = str(uuid.uuid4())
     one = post(c, "/api/ai/ask", key=key, question="What?").json()
     assert post(c, "/api/ai/ask", key=key, question="What?").json() == one and Ask.objects.count() == 1
-    r = post(c, "/api/ai/ask", key=str(uuid.uuid4()), question="And?")
-    assert (r.status_code, r.json()["code"]) == (409, "busy")
-    assert Spent.objects.get().asks == 1
+
+    def another(**more):
+        r = post(c, "/api/ai/ask", key=str(uuid.uuid4()), question="And?", **more)
+        return r.status_code, r.json().get("code")
+
+    assert another(talk=one["key"]) == (409, "busy")
+    assert another() == (200, None) and another() == (409, "busy")
+    assert Talk.objects.count() == 2 == Spent.objects.get().asks
 
 
 def test_nobody_reads_or_stops_what_somebody_else_asked(c, here):
@@ -401,7 +407,7 @@ def test_what_a_stopped_container_left_is_closed_and_old_words_go(c, here):
     assert (Ask.objects.get().state, Ask.objects.get().why) == ("failed", "away")
     old = timezone.now() - KEPT_FOR - timedelta(days=1)
     Ask.objects.update(at=old)
-    Talk.objects.update(at=old)
+    Talk.objects.update(at=old, last_at=old)
     clean_up()
     assert not Ask.objects.exists() and not Talk.objects.exists() and Spent.objects.get().asks == 1
 

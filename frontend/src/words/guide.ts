@@ -7,7 +7,7 @@ import type { Right } from "../api/session";
 import { CLEAR, CONDITION, GROUPS, LINE, ROLE, type Tone } from "../words";
 import { ACTIONS, TO_DO } from "./actions";
 import { ACTIVITY } from "./activity";
-import { AI_SETTINGS, MINE, SHOWS, WHEN } from "./ai";
+import { AI_SETTINGS, LENGTH, MINE, SHARE as SHARE_ANSWER, SHOWS, TALKS, WHEN } from "./ai";
 import { AI } from "./ask";
 import { VOICE } from "./voice";
 import { COPY, UNASSIGNED, VIEWS } from "./buying";
@@ -25,8 +25,10 @@ import { NOTICES } from "./notices";
 import { TICKS } from "./ticks";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
 import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "./overview";
+import { MINE as BOARD, SHARE, SLICE } from "./dashboard";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
+import { RUN } from "./run";
 import { BACK, FORM, LIST } from "./settings";
 import { SCREEN } from "./screen";
 import { MOVE, STRIP, VIEW as SHORTAGES_OF } from "./plans";
@@ -134,6 +136,17 @@ export const EVERYONE: Topic[] = [
       step`Go through ${w(CRITICAL.label)}. The one that holds the most orders stands first. Press its code to see its months.`,
       step`Go through ${w(OVERDUE.label)}. Press a name to open the message to that supplier.`,
       step`Then open ${w(TEAM.tasks)} and look at ${w(TEAM.mine)}: what waits for you.`,
+    ],
+  },
+  {
+    id: "dashboard",
+    title: "Make a dashboard of your own",
+    steps: [
+      step`Open ${at.overview} and press ${w(WAYS.mine)}. Press a card to put it there: a figure, a chart or a table.`,
+      step`Press ${w(BOARD.arrange)}. Pull a card to where you want it, pull the line between two cards to share the width, and press ${w(BOARD.done)}. ${w(BOARD.undo)} takes the last step back.`,
+      step`While you arrange, ${w(SLICE.add)} puts a choice over all cards, such as the supplier. A card that it does not touch says so beside its title.`,
+      only("assistant", step`Or say it to ${w(AI.name)}: put late deliveries by supplier on my dashboard, make it a table, put it on top, take the slicer off. It is done at once, and ${w(BOARD.undo)} takes it back.`),
+      step`Press ${w(SHARE.press)} and tick who may look at it. They change nothing, and see what their own rights give.`,
     ],
   },
   {
@@ -283,6 +296,9 @@ export const EVERYONE: Topic[] = [
       step`Ask in Arabic or English, as you would ask a colleague: which orders wait for this supplier, what runs short first, what if this order starts a week later.`,
       step`Every figure in the answer comes from Nexus, and an underlined name opens its page. What Nexus does not know, the answer says it does not know.`,
       step`Ask for a chart in the same way: late deliveries of each supplier as bars, or the balance of a material over the months as a line.`,
+      step`Ask it to do something on a page: open the orders that a supplier holds, sort them, and take the list as Excel. It does it before your eyes, and ${w(RUN.stop)} ends it. What changes something for others waits for your press.`,
+      step`Each subject can have a chat of its own: ${w(TALKS.fresh)} begins one, and ${w(TALKS.open)} has them all. ${w(TALKS.full)} gives it the whole window, and ${w(LENGTH.detailed)} longer answers.`,
+      step`${w(SHARE_ANSWER.title)} under an answer gives it to a colleague. They see that answer alone.`,
       step`Is there a microphone in the box? Then the question can be spoken: press it, choose the language, speak, and press ${w(VOICE.finish)}. The words land in the box. Read them before you send them. ${w(VOICE.read)} under an answer reads it to you.`,
       step`It can also write a message to a supplier, prepare a task or tell you when something runs short. Nothing of that happens before you press the button under the answer.`,
     ],

@@ -17,6 +17,7 @@ import type { Right } from "../api/session";
 import { answers } from "./answers";
 import { Assistant } from "./assistant";
 import { boardOf, weekOf, weeksIn } from "./board";
+import { Boards } from "./dashboard";
 import { found } from "./find";
 import { Hands } from "./hands";
 import { part } from "./parts";
@@ -54,12 +55,14 @@ export const SCENES = {
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
   files: "New files of your own wait to be published, and four things in them look odd",
+  talks: "There are chats with the assistant from before, and an answer that a colleague shared",
   ai_off: "The assistant has no key: it says that it is not there",
   ai_day: "The limit of the day is reached",
   ai_fails: "The provider does not answer",
   mine: "My upload is worked out and waits for me to publish it",
   voice: "Questions to the assistant can be spoken",
   learning: "Nexus has read one plan, and no delivery has come yet",
+  board: "My dashboard has cards already, and all slicers",
   nocopy: "The browser refuses to copy",
   alone: "The plan in use is the first one: there is none before it",
   long: "A plant with thousands of orders and long names",
@@ -88,7 +91,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     for (const [about, note] of notes ?? []) plant.notes.set(about, note);
     return { plant, stock: new Stockroom(plant), hands: new Hands(plant), excluded: [...out].filter((code) => MATERIALS.some((m) => m.code === code)).length };
   };
-  const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"), is("voice"));
+  const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"), is("voice"), is("talks"), () => revision, () => boards.asked());
   let { plant, stock, hands, excluded } = judge();
   const replies = new Replies(() => plant, is("ai_fails"));
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
@@ -110,6 +113,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const large = <T,>(said: T): T =>
     is("long") ? (JSON.parse(JSON.stringify(said), (k, v: unknown) => (k === "name" && typeof v === "string" ? `${v}, galvanised, with washer and spring ring to the drawing of the customer` : k === "orders" && typeof v === "number" ? v * 137 : v)) as T) : said;
   const own: Own = is("first") ? {} : { tour: 1 };
+  const boards = new Boards(is("board"), is("calm"));
   let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;
   let revision = 7;
@@ -149,7 +153,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, who()];
     if (path.startsWith("/api/ai")) {
       if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
-      return is("reads") ? refuse("not_allowed") : (assistant.answer(path, body) ?? say(404, "missing", "There is no made-up answer for this."));
+      return is("reads") ? refuse("not_allowed") : (assistant.answer(path, ask, body) ?? say(404, "missing", "There is no made-up answer for this."));
     }
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
     if (/^\/api\/(accounts|activity|faults|people|tasks|notices|me\/)/.test(path)) {
@@ -171,6 +175,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (version !== ring.version) return say(409, "changed", "Your ring was changed in another window, so nothing was saved. You see it as it is now.", { ring });
       return [200, (ring = { places: places!, macros: macros!, version: version + 1 })];
     }
+    if (path.startsWith("/api/dashboard")) return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : boards.answer(path, body, plant, body.from ? rangeOf(body.from as string, body.months as number) : ((body.months as number | undefined) ?? 6), revision);
     if (path.startsWith("/api/views")) return shelf.answer(path, ask.get("page"), body);
 
     if (path.startsWith("/api/excluded") && !path.endsWith(".xlsx")) {

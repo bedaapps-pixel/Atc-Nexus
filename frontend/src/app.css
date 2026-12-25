@@ -178,10 +178,10 @@ body {
 @media (min-width: 901px) {
   /* Overview has more to choose from than fits in one line of a small desk: it goes on in the next, and Export stays
      where it is. None is cut, and none of their words is broken. */
-  .hd-pagebar-views:has(> .nx-group-pick) {
+  .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) {
     flex-wrap: wrap;
   }
-  .hd-pagebar-views:has(> .nx-group-pick) > * {
+  .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) > * {
     flex: none;
     white-space: nowrap;
   }
@@ -262,12 +262,15 @@ body {
 }
 /* The assistant stands beside every page, and its edge beside it. The sizes are those of `AssistantGrip` (Panel.tsx). */
 @media (min-width: 968px) {
-  .hd-root .hd-shell > .hd-assistant {
-    inline-size: clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px));
+  .hd-shell {
+    --nx-beside: clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px));
+  }
+  .hd-root .hd-shell > .hd-assistant:not([data-full]) {
+    inline-size: var(--nx-beside);
   }
   .hd-shell > .nx-grip {
     position: fixed;
-    inset-inline: auto calc(clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px)) - 6px);
+    inset-inline: auto calc(var(--nx-beside) - 6px);
     z-index: calc(var(--hd-z-panel) + 6);
   }
 }
@@ -2000,6 +2003,11 @@ a.nx-over-bar:hover {
     inline-size: 100%;
     block-size: auto;
   }
+  /* The flow stands on the first sheet, under the figures, whatever shape its room on the screen had. */
+  .nx-flow-room {
+    inline-size: min(100% - 32px, 120mm / var(--nx-paper, 0.62) * var(--nx-shape));
+    margin-inline: auto;
+  }
   /* The weeks are never higher than a sheet, and their names as much smaller as the drawing they belong to. */
   .nx-hz {
     inline-size: min(100% - 32px, 165mm / var(--nx-paper, 0.62) * var(--nx-shape));
@@ -2015,7 +2023,7 @@ a.nx-over-bar:hover {
     inline-size: calc(100% * var(--nx-side));
     block-size: auto;
   }
-  :is(.nx-stack, .nx-key, .nx-meter, .nx-over-side li) i,
+  :is(.nx-stack, .nx-key, .nx-meter, .nx-over-side li, .nx-over-track) i,
   :is(.nx-flow-room, .nx-hz, .nx-trend) * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -2814,10 +2822,15 @@ a.nx-over-bar:hover {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.nx-notices li > a:hover {
+.nx-notices li > button {
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.nx-notices li > :is(a, button):hover {
   background: var(--hd-quiet);
 }
-.nx-notices li > a:focus-visible {
+.nx-notices li > :is(a, button):focus-visible {
   outline: 2px solid var(--hd-action);
   outline-offset: -3px;
   border-radius: 10px;
@@ -2964,11 +2977,14 @@ a.nx-over-bar:hover {
     --nx-turn: 360deg;
   }
 }
+.hd-root {
+  --nx-ai-colours: var(--hd-brand), #35b6a5, #5f8dff, #b07cff, #ef7fb0, #f0a848, var(--hd-brand);
+}
 .hd-assistant .hd-askbox {
   border: 2px solid transparent;
   background:
     linear-gradient(var(--hd-surface), var(--hd-surface)) padding-box,
-    conic-gradient(from var(--nx-turn), var(--hd-brand), #35b6a5, #5f8dff, #b07cff, #ef7fb0, #f0a848, var(--hd-brand)) border-box;
+    conic-gradient(from var(--nx-turn), var(--nx-ai-colours)) border-box;
   animation: nx-turn 8s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3104,9 +3120,6 @@ a.nx-over-bar:hover {
 }
 .nx-listen-stop svg {
   fill: currentColor;
-}
-.nx-aloud {
-  justify-self: start;
 }
 /* Its settings, over the whole width. */
 .nx-ai,
@@ -3680,6 +3693,15 @@ th:has(> .nx-time-axis) .hd-clip {
 }
 .nx-plot rect[data-look] {
   rx: 2px;
+}
+.nx-plot .nx-plot-n {
+  fill: var(--hd-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.nx-plot-area {
+  fill: var(--fill);
+  opacity: 0.14;
 }
 .nx-plot-line {
   fill: none;
