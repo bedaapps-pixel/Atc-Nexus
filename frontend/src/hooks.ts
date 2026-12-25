@@ -1,5 +1,6 @@
 import { emptyState, useStored, type Column, type TableState } from "hadi-ui";
 import { createContext, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
@@ -721,7 +722,10 @@ export function useStep<T>(name: string, begin: () => T): [T, (next: T) => void]
   const { key } = useLocation();
   const [now, setNow] = useState(() => ({ name, value: (left.get(key)?.[name] as T | undefined) ?? begin() }));
   if (now.name !== name) setNow({ name, value: begin() });
-  return [now.value, (value) => { setNow({ name, value }); left.set(key, Object.assign(left.get(key) ?? {}, { [name]: value })); }];
+  // An opened panel is a new step on the same page: what stands there is of that step too.
+  const { value } = now;
+  useEffect(() => write(left, key, Object.assign(left.get(key) ?? {}, { [name]: value })), [key, name, value]);
+  return [value, (next) => setNow({ name, value: next })];
 }
 /** What was opened in a panel, by its name there: Back finds it open. */
 export const useOpened = (name: string): [boolean, (open: boolean) => void] => useStep(name, () => false);
@@ -768,4 +772,19 @@ export function useSettled<T>(now: T, pause = PAUSE): T {
     return () => clearTimeout(timer);
   }, [now, settled, pause]);
   return settled;
+}
+
+/** Whether it is being printed: what is drawn for paper alone is there before the sheet is laid out. */
+export function usePaper(): boolean {
+  const [paper, setPaper] = useState(false);
+  useEffect(() => {
+    const [on, off] = [() => flushSync(() => setPaper(true)), () => setPaper(false)];
+    addEventListener("beforeprint", on);
+    addEventListener("afterprint", off);
+    return () => {
+      removeEventListener("beforeprint", on);
+      removeEventListener("afterprint", off);
+    };
+  }, []);
+  return paper;
 }

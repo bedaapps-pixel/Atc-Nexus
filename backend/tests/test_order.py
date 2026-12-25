@@ -78,7 +78,7 @@ def test_p41_p14_the_example_of_page_41():
         {
             "row": n, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 7, "stock": 2, "overdue": 0,
             "dated": 5, "late": 5, "missing": 0, "last": "2026-12-07", "noDay": False,
-            "holds": True, "check": None,
+            "holds": True, "status": "late", "check": None,
         }
     ]  # fmt: skip
     assert d["todo"] == [
@@ -691,3 +691,78 @@ def test_t054_the_plans_beside_it_say_nothing_and_no_line_asks_the_database(djan
     post(c, f"/api/plans/{batch.pk}/use", revision=2)
     n = Order.objects.get(batch=batch, ref="P/MO/1").n
     assert c.get(f"/api/orders/{n}").json() == before | {"revision": 3}
+
+
+# ------------------------------------------------------------ the map of an order
+
+
+def test_t131_the_map_is_the_answer_of_the_order_with_what_each_delivery_gives(today):
+    """Page 16 again: 4 of the 20 come from the delivery of the 15th, too late for the 10th."""
+    today(day(8))
+    lines = [order_row("P/MO/1", day(8), 40), order_row("P/MO/2", day(10), 20), order_row("P/MO/4", day(30), 8)]
+    lots = [receipt_row("IN/1", day(15), 8)]
+    c = person()
+    publish(c, fixture(orders=lines, receipts=lots, **stocks(RM_01=(56, 8))), cutoff="2026-12-08")
+    for ref, qty, holds in (("P/MO/2", 4, True), ("P/MO/4", 4, False)):
+        d = look(c, ref)
+        r = c.get(f"/api/orders/{d['order']['n']}/map").json()
+        given, ties = r.pop("gives"), r.pop("ties")
+        assert (r, ties) == (d, [])
+        assert given == [
+            {
+                "row": d["lines"][0]["row"], "key": VENDOR, "supplier": "Test Vendor", "transfer": "IN/1", "po": "PO-01",
+                "due": "2026-12-15", "usable": "2026-12-16", "days": None, "qty": qty, "late": holds, "waits": holds,
+            }
+        ]  # fmt: skip
+    one_ = Order.objects.get(ref="P/MO/1").n
+    assert c.get(f"/api/orders/{one_}/map").json()["gives"] == []  # all of it is there
+    assert c.get("/api/orders/9999/map").status_code == 404
+
+
+def test_t131_what_deliveries_give_adds_up_to_the_shares_of_every_component():
+    c = person()
+    publish(c, fixture(**panel()))
+    for n in Order.objects.values_list("n", flat=True):
+        d = c.get(f"/api/orders/{n}/map").json()
+        given = Counter()
+        for g in d["gives"]:
+            given[g["row"], g["days"] is not None] += g["qty"]
+        for line in d["lines"]:
+            if line["overdue"] is not None:
+                assert (given[line["row"], True], given[line["row"], False]) == (line["overdue"], line["dated"])
+
+
+def test_t131_a_delivery_after_the_start_is_late_also_where_nobody_is_asked_for_an_earlier_day(today):
+    """The two files disagree (C43), so there is a check and no "bring it forward": it comes too late all the same."""
+    today(day(8))
+    c = person()
+    lots = [receipt_row("IN/1", day(15), 8)]
+    lines = [order_row("P/MO/1", day(10), 4), order_row("P/MO/2", day(30), 4)]
+    publish(c, fixture(orders=lines, receipts=lots, **stocks(RM_01=(0, 5))), cutoff="2026-12-08")
+    for ref, late in (("P/MO/1", True), ("P/MO/2", False)):
+        d = c.get(f"/api/orders/{Order.objects.get(ref=ref).n}/map").json()
+        assert {t["kind"] for t in d["todo"]} == {"check"}
+        assert [(g["usable"], g["late"], g["waits"]) for g in d["gives"]] == [("2026-12-16", late, False)]
+
+
+def test_t131_a_delivery_is_late_when_it_comes_after_the_start_of_any_order_above_the_part():
+    """The order starts on the 12th, its part on the 8th and the part of that on the 20th: steel of the 11th is too late."""
+    c = person()
+    files = panel()
+    leg = dict(code="STEEL", source="P/MO/2", kind="Semi-FG / Frame", product="[FR-2] Leg")
+    files["orders"][2] = order_row("P/MO/3", day(20), 5, **leg)
+    files["receipts"] = [receipt_row("IN/1", day(10), 5, code="STEEL")]
+    publish(c, fixture(**files))
+    for ref in ("P/MO/1", "P/MO/2"):
+        d = c.get(f"/api/orders/{Order.objects.get(ref=ref).n}/map").json()
+        assert [(g["usable"], g["late"]) for g in d["gives"]] == [("2026-12-11", True)]
+
+
+def test_t131_the_map_says_which_order_each_part_is_made_for():
+    c = person()
+    publish(c, fixture(**panel()))
+    n = dict(Order.objects.values_list("ref", "n"))
+    d = c.get(f"/api/orders/{n['P/MO/1']}/map").json()
+    parents = dict(Part.objects.values_list("child_n", "parent_n"))
+    ref = {v: k for k, v in n.items()}
+    assert d["ties"] == [{"ref": p["ref"], "to": ref[parents[p["n"]]]} for p in d["parts"]] and d["ties"]

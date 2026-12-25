@@ -351,10 +351,15 @@ describe("why an order did not start", () => {
     made("reads");
     open("/orders?view=ready");
     await table();
-    await userEvent.click(screen.getAllByRole("checkbox")[1]!);
-    expect(screen.getByText("1 chosen")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^(Say why|Still needed)/ })).toBeNull();
     expect(screen.getByText("Waits for a part or a machine")).toBeTruthy();
+    const ticks = (await table()).querySelectorAll<HTMLElement>("tbody input[type=checkbox]");
+    await userEvent.click(ticks[0]!);
+    expect(screen.getByText("1 chosen")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Compare the two" })).toBeNull();
+    await userEvent.click(ticks[1]!);
+    expect(screen.getByRole("link", { name: "Compare the two" }).getAttribute("href")).toMatch(/^\/orders\/compare\?.*a=.+&b=.+/);
+    expect(screen.queryByRole("button", { name: /^(Say why|Still needed)/ })).toBeNull();
   });
 });
 

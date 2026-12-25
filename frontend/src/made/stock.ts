@@ -3,8 +3,10 @@
  * where it comes from is what the made-up orders say; here it is only added up, so that a panel, a list and an order
  * say one figure. Like the plant it speaks as the server does: answers.test.ts holds it against materials.ts.
  */
-import type { Action, Condition, IdleMaterials, MaterialDetail, MaterialHead, MaterialRow, NeedLine, ReceiptLine, Served, ShortageRow, Shortages } from "../api/materials";
+import { addDays } from "hadi-ui";
+import type { Action, By, Condition, IdleMaterials, MaterialDetail, MaterialHead, MaterialRow, MonthLine, NeedLine, ReceiptLine, Served, ShortageRow, Shortages } from "../api/materials";
 import type { OrderRow } from "../api/orders";
+import { monthOf, monthsAfter } from "../range";
 import { wordsOf } from "../search";
 import { CUTOFF, DELIVERIES, differs, lastDay, lateBy, MATERIALS, MONTHS_FROM, monthsFrom, type Brought, type Material, type Plant, round, SUPPLIERS, TWO, usableOn } from "./plant";
 
@@ -16,6 +18,14 @@ export const IDLE = [
 ];
 /** Asked for by an order without a Start alone, so that nobody knows what it needs. */
 const BLIND = "PW-0001";
+/** The periods of a month as the book cuts it, and each day of it. */
+export function spansIn(month: string, by: By): { first: string; last: string }[] {
+  const end = addDays(monthsAfter(month)[1]!, -1);
+  const day = (n: number) => `${month.slice(0, 8)}${String(n).padStart(2, "0")}`;
+  const days = Number(end.slice(8));
+  const begins = { month: [1], half: [1, 16], week: [1, 8, 15, 22], day: Array.from({ length: days }, (_, i) => i + 1) }[by];
+  return begins.map((n, i) => ({ first: day(n), last: day((begins[i + 1] ?? days + 1) - 1) }));
+}
 const sum = (of: (number | null)[]) => (of.includes(null) ? null : round((of as number[]).reduce((a, b) => a + b, 0)));
 
 interface Asked {
@@ -57,6 +67,29 @@ export class Stockroom {
   };
   detail = (n: number, months: number): MaterialDetail | null => (this.asked.has(MATERIALS[n - 1]!) ? this.of(MATERIALS[n - 1]!, months).detail : null);
 
+  /** One material in a finer cut, from a month on: each figure is counted out of its orders and deliveries. */
+  near(n: number, first: string, months: number, by: By): MonthLine[] | null {
+    const all = this.detail(n, 12);
+    if (!all) return null;
+    const known = all.months[0]!.closing !== null;
+    const until = (day: string, credited: boolean) =>
+      round((all.opening ?? 0) + sum(all.receipts.filter((r) => r.counted && (r.overdue ? credited : r.usable! <= day)).map((r) => r.qty))! - sum(all.needs.filter((x) => x.start <= day).map((x) => x.qty))!);
+    let before: number | null = null;
+    return monthsAfter(first).slice(0, months).flatMap((month): { first: string; last: string | null }[] => [...spansIn(month, by), ...(month === MONTHS_FROM ? [{ first: month, last: null }] : [])]).map(({ first: from, last }): MonthLine => {
+      const older = from === MONTHS_FROM && last !== null;
+      const end = last ?? addDays(monthsAfter(from)[1]!, -1);
+      const credited = last === null || monthOf(from) !== MONTHS_FROM;
+      const needs = last === null ? [] : all.needs.filter((x) => (older || x.start >= from) && x.start <= last);
+      const comes = last === null ? [] : all.receipts.filter((r) => r.counted && !r.overdue && r.usable! >= from && r.usable! <= last);
+      const [demand, dated, credit] = [sum(needs.map((x) => x.qty))!, sum(comes.map((r) => r.qty))!, last === null ? sum(all.receipts.filter((r) => r.counted && r.overdue).map((r) => r.qty))! : 0];
+      const closing = known ? until(end, credited) : null;
+      const opening = known ? (before ?? round(closing! + demand - dated - credit)) : null;
+      before = closing;
+      const hangs = closing !== null && credited && closing >= 0 && closing < (sum(all.receipts.filter((r) => r.counted && r.overdue).map((r) => r.qty)) ?? 0);
+      return { first: from, opening, demand: known ? demand : null, backlog: older ? sum(needs.filter((x) => x.start < from).map((x) => x.qty))! : 0, fromStock: known ? sum(needs.map((x) => x.fromStock)) : null, incoming: round(dated + credit), dated, credit, nextMonth: 0, gap: known ? sum(needs.map((x) => x.uncovered)) : null, closing, hangs, last, missed: null };
+    });
+  }
+
   idle(text: string): Omit<IdleMaterials, "revision"> {
     const rows = IDLE.filter((m) => !this.plant.excluded.has(m.code) && wordsOf(text)(m.code, m.name));
     return { total: rows.length, rows };
@@ -83,7 +116,6 @@ export class Stockroom {
     const needs = all.filter((a) => a.row.start! < until).sort((a, b) => a.row.start!.localeCompare(b.row.start!) || a.row.n - b.row.n);
     const blind = m.code === BLIND;
     const known = !m.fault || differs(m);
-    const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
     const counted = (day: string) => (day < MONTHS_FROM ? MONTHS_FROM : monthOf(day));
     /** What is still missing at the end of a month: what nothing covers, and what comes on a known day after it. */
     const missing = (a: Asked, first: string) =>

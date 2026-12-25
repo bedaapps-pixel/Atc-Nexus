@@ -95,3 +95,8 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A092 | Reader of the text sizes: Overview printed while the screen has larger letters takes six sheets in place of five, and columns on paper differ a little in width. No figure is lost | 2026-12-25 | later: harmless, P072 |
 | A101 | Reader of the second batch, harmless: a story tells of the whole list, and says so when a filter is on, but not when only a tick in the head of a column narrows it | 2026-12-25 | later: harmless |
 | A100 | The whole application as fast as it can be | 2026-12-25 | `planning/once.py`, `/api/start`, `ahead.ts`; measured before and after in the pull request, no figure and no look changed |
+| A130 | A drawing that joins an order to its materials and their suppliers, with the piece that is stuck lit | 2026-12-25 | P080, T131; pictures agreed by the owner on 25 December |
+| A131 | Two orders, two materials or two suppliers on one page | 2026-12-25 | P081, T131; pictures agreed by the owner on 25 December |
+| A140 | Each order a strip over the dates, with the day each missing material comes: who will be late is seen, and why | 2026-12-25 | P082, T140; pictures agreed by the owner on 25 December |
+| A141 | Materials in rows, weeks in columns, red where something is missing: when the trouble comes is seen at once | 2026-12-25 | P083, T141; pictures agreed by the owner on 25 December |
+| A142 | In the charts with dates the wheel goes into the time and not only closer: months, half months, weeks, days, each worked out anew; one press leads back | 2026-12-25 | in the release of the evening of 25 December; the look agreed by the owner that day, from a film and pictures |

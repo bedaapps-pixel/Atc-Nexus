@@ -1,8 +1,10 @@
 import { Button, useHadi } from "hadi-ui";
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useRoom } from "./hooks";
+import { useTurns, Where, type Nearer } from "./nearer";
 import { inList, quantity } from "./quantity";
+import { monthOf } from "./range";
 
 /**
  * What a colour says. `need` grey, `comes` blue, `unsure` amber, `rest` that of the words, `less` red. Those of the states of
@@ -39,6 +41,20 @@ interface Props {
   grow?: boolean;
   /** Stands over the whole width of a page of two columns. */
   whole?: boolean;
+  /** The labels are periods, and one goes into them (nearer.tsx). */
+  time?: Time;
+}
+export interface Time {
+  near: Nearer;
+  /** The first day of a label. */
+  dayOf: (at: number) => string;
+  /** Another one for each step that is drawn: the figures of a step come after the press. */
+  drawn: string;
+  busy: boolean;
+  /** The day that the button goes to, when none in sight was pointed at. */
+  at: string;
+  /** The day that the drawing begins at. */
+  start?: string;
 }
 /** As wide as a finger, however many there are: then they move in their own frame. */
 const FINGER = 44;
@@ -66,7 +82,7 @@ export function ticksOf(low: number, high: number, least = 0): number[] {
  * writes figures in another way than our tables, and presses many periods into the width of a panel. It draws what it is
  * given and works out nothing; the same figures stand as a table, in the words of every other page.
  */
-export function Plot({ title, labels, series, unit, onOpen, names, note, height: least = 190, grow, whole }: Props) {
+export function Plot({ title, labels, series, unit, onOpen, names, note, height: least = 190, grow, whole, time }: Props) {
   const { t } = useHadi();
   const id = useId();
   const [table, setTable] = useState(false);
@@ -112,6 +128,44 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
     const half = l.length * 4;
     return mid(i) < half ? { x: 0, textAnchor: "start" as const } : mid(i) + half > width ? { x: width, textAnchor: "end" as const } : { x: mid(i), textAnchor: "middle" as const };
   };
+  // Into the month under the pointer, and it stays there: `from` is its place, for the movement.
+  const [from, setFrom] = useState(0.5);
+  /** Told on the way down: the step is taken before the key comes up here again. */
+  const byKey = useRef(false);
+  const pointed = useRef(time?.start ?? "");
+  /** Where the next label began: what was pointed at reaches so far. */
+  const until = useRef("");
+  /** The label that holds the day pointed at, in this cut; −1: the day is not in sight. */
+  const held = () => labels.findLastIndex((_, i) => !!time && monthOf(time.dayOf(i)) === monthOf(pointed.current) && time.dayOf(i) <= pointed.current);
+  const monthAt = (x: number | null) => {
+    const left = svg.current?.getBoundingClientRect().left ?? 0;
+    const i = x === null ? Math.min(at ?? stop, labels.length - 1) : Math.floor((x - left) / step);
+    if (!time || i < 0 || i >= labels.length) return undefined;
+    setFrom((i + 0.5) / labels.length);
+    until.current = labels[i + 1] === undefined ? `${time.dayOf(i).slice(0, 7)}-99` : time.dayOf(i + 1);
+    return monthOf((pointed.current = time.dayOf(i)));
+  };
+  useTurns(frame, time?.near, monthAt, { busy: time?.busy, again: table });
+  const drawn = time?.drawn;
+  const [last, setLast] = useState(drawn);
+  if (last !== drawn) {
+    setLast(drawn);
+    setAt(null);
+    setStop(0);
+  }
+  const settle = useEffectEvent(() => {
+    const i = Math.max(0, held());
+    const beyond = labels.findIndex((_, k) => k > i && !!time && time.dayOf(k) >= until.current);
+    const all = (beyond < 0 ? labels.length : beyond) - i;
+    // What was pointed at stands in the middle; and where it is wider than the frame, from its beginning.
+    if (frame.current) frame.current.scrollLeft = i * step - Math.max(0, (frame.current.clientWidth - all * step) / 2);
+    // What the keyboard stood on is gone with the step before.
+    if (byKey.current) svg.current?.querySelectorAll<SVGRectElement>(".hd-hit")[i]?.focus();
+    byKey.current = false;
+  });
+  useLayoutEffect(() => {
+    if (drawn) settle();
+  }, [drawn]);
   const one = (i: number) => series.map((s) => `${s.name} ${quantity(s.values[i])}${unit && s.values[i] !== null ? ` ${unit}` : ""}`).join(", ");
 
   const go = (e: KeyboardEvent, i: number) => {
@@ -150,8 +204,8 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
               {/* It takes the room of the longest one: the others are placed. */}
               {ticks.map((v) => <li key={`room ${v}`} data-room>{inList(v)}</li>)}
             </ol>}
-            <div className="nx-plot-frame" ref={frame} onScroll={(e) => setSeen(e.currentTarget.scrollLeft)}>
-              <svg ref={svg} viewBox={`${-edge} 0 ${width + edge} ${height}`} width={width + edge} height={height} data-paper={paper || undefined} role="group" aria-label={title}>
+            <div className="nx-plot-frame" ref={frame} data-time={time && true} aria-busy={time?.busy || undefined} onKeyDownCapture={(e) => { byKey.current = ["+", "=", "-", "−"].includes(e.key); }} onScroll={(e) => setSeen(e.currentTarget.scrollLeft)}>
+              <svg key={drawn} ref={svg} data-turned={time?.near.turned ?? undefined} style={{ "--from": `${from * 100}%` } as CSSProperties} viewBox={`${-edge} 0 ${width + edge} ${height}`} width={width + edge} height={height} data-paper={paper || undefined} role="group" aria-label={title}>
                 <defs>
                   <clipPath id={`${id}over`}><rect x={0} y={0} width={width} height={y(0)} /></clipPath>
                   <clipPath id={`${id}under`}><rect x={0} y={y(0)} width={width} height={height} /></clipPath>
@@ -200,6 +254,8 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
           </div>
         </>
       )}
+      {/* Under the drawing: what stands beside the pointer covers what is over it. */}
+      {time && <Where near={time.near} month={() => monthOf(held() < 0 ? time.at : pointed.current)} />}
       {note && <p className="hd-note">{note}</p>}
     </figure>
   );

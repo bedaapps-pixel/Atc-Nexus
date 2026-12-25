@@ -62,10 +62,13 @@ export function ofNode(name: string, under: string, n: number, stand: { part: Pa
 }
 
 /** The name of a lane of that view, with the figure under it. `all`: over all weeks, those without a day too. */
-export function ofLane(lane: keyof typeof LANE, n: number, all: { parts: { part: Part; n: number }[][]; late: number; dated: number; due: number; able: number }, format: Format): Told {
+export function ofLane(lane: keyof typeof LANE, n: number, all: { parts: { part: Part; n: number }[][]; late: number; dated: number; due: number; able: number }, format: Format, step: "week" | "day" = "week"): Told {
+  // One month by day has the same lanes: only their step has another name.
+  const { counts, rule, ...means } = LANE[lane];
+  const named = (s: string) => (step === "day" ? s.replaceAll("week", "day") : s);
   const by = byPart(PARTS.map((part) => ({ part, n: all.parts.reduce((sum, week) => sum + (week.find((x) => x.part === part)?.n ?? 0), 0) })));
   return {
-    sign: lane === "deliveries" ? "supplier" : lane === "below" ? "shortage" : "order", title: WEEKS.lanes[lane][0], value: { text: format.number(n), tone: n && (lane === "due" || lane === "below") ? "danger" : undefined }, ...LANE[lane],
+    sign: lane === "deliveries" ? "supplier" : lane === "below" ? "shortage" : "order", title: WEEKS.lanes[lane][0], value: { text: format.number(n), tone: n && (lane === "due" || lane === "below") ? "danger" : undefined }, ...means, counts: counts && named(counts), rule: rule && named(rule),
     shares: lane === "starts" && by.length ? [{ label: "Where they stand", of: by }] : lane === "deliveries" ? [{ of: [{ label: CARD.incoming, qty: all.dated, look: "comes" }, { label: CARD.late, qty: all.late, look: "unsure" }] }] : lane === "due" ? [{ label: "Due by the end", of: [{ label: "Able to start", qty: all.able, look: "good" }, { label: "Lack material", qty: n, look: "less" }] }] : undefined,
   };
 }
