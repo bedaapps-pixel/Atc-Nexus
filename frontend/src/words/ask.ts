@@ -2,7 +2,7 @@
 export const AI = {
   name: "Ask AI",
   open: "Ask AI (Ctrl and I)",
-  first: "Ask about orders, materials and suppliers, in Arabic or English. It reads the plan in use, makes charts, Excel and PDF, and changes nothing without your press.",
+  first: "Ask about orders, materials and suppliers, in Arabic or English. It reads the plan in use, makes charts, Excel, PDF and PowerPoint, and changes nothing without your press.",
   files: (cutoff: string) => `Files of ${cutoff}`,
   older: (cutoff: string) => `Files of ${cutoff}, no longer the plan in use`,
   notKnown: "not known",

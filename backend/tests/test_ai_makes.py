@@ -95,7 +95,7 @@ def kept(d: Desk, symbol: str) -> dict:
 SHORT = {"table": "materials", "columns": ["code", "state", "shortage"]}
 PART = {
     "title": "Materials", "about": "", "set": "d1", "front": False, "table": True, "columns": [], "under": "",
-    "rows": 0, "chart": "none", "labels": "", "values": [], "split": "",
+    "rows": 0, "chart": "none", "labels": "", "values": [], "split": "", "says": "", "points": [], "cards": False,
 }  # fmt: skip
 REPORT = {
     "title": "Missing", "dated": False, "files": ["excel"], "paper": "as_fits", "headline": "", "below": "",

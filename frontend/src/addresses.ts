@@ -97,7 +97,7 @@ export const to = {
   mine: () => "/reports/mine",
   /** The page of a table that the assistant reads, for the same months. */
   table: (table: string, months?: Months) =>
-    table === "materials" || table === "changed_materials" ? to.materials({ months }) : table === "changed_orders" ? to.orders({ view: "all", months }) : to.report(table, { months }),
+    table === "materials" || table === "changed_materials" ? to.materials({ months }) : table === "suppliers" ? to.procurement({ months }) : table === "changed_orders" ? to.orders({ view: "all", months }) : to.report(table, { months }),
   /** A page as a kept view names it. */
   kept: (page: string) => (page.startsWith("report-") ? to.report(page.slice("report-".length)) : `/${page}`),
   tasks: (of: TasksAt = {}) => address("/tasks", of),

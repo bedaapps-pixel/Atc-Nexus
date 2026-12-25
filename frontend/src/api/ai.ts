@@ -9,7 +9,8 @@ export type Put =
   | { kind: "material" | "order" | "supplier" | "po" | "transfer" | "sec" | "person" | "report"; label: string; name?: string; uom?: string }
   | Drawn
   | Shown;
-export type FileKind = "excel" | "pdf";
+export type FileKind = "excel" | "pdf" | "powerpoint";
+const ENDS: Record<FileKind, string> = { excel: "xlsx", pdf: "pdf", powerpoint: "pptx" };
 /** What stands under the words: a file that was made, something that waits for a press, a page to open, a message to copy. */
 export type Shown =
   | { what: "paper"; paper: string; title: string; files: FileKind[]; rows: number; parts: string[] }
@@ -107,7 +108,7 @@ export const stop = (key: string) => post<Talked>("/api/ai/stop", { key });
 export const rate = (key: string, good: boolean) => post<Talked>("/api/ai/rate", { key, good });
 /** The press under a proposal: carried out, or laid aside. A second press does nothing more. */
 export const carryOut = (key: string, symbol: string, yes: boolean) => post<Talked>("/api/ai/do", { key, symbol, yes });
-export const takePaper = (paper: string, of: FileKind) => download(`/api/ai/papers/${paper}.${of === "excel" ? "xlsx" : "pdf"}`, null, `Nexus.${of === "excel" ? "xlsx" : "pdf"}`);
+export const takePaper = (paper: string, of: FileKind) => download(`/api/ai/papers/${paper}.${ENDS[of]}`, null, `Nexus.${ENDS[of]}`);
 
 /** A report or an alert that comes by itself. */
 export interface Regular {
