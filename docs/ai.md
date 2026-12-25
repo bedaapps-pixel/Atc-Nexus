@@ -31,6 +31,16 @@ A report can also be a PowerPoint file (`powerpoint` among its `files`), from th
 
 `backend/ai/paper_slides.py` writes the slides and `slide_frame.py` what is around them, without a library: python-pptx brings Pillow along, which had an open fault on 25 December 2026. The charts are PowerPoint's own, with their figures in a small workbook inside. Table `suppliers` of the assistant has the rows of Procurement by supplier, with how many orders one answer would free.
 
+## What looks ahead
+
+These parts are in `backend/ahead`. Only the reading of a reply asks the provider, and only that costs anything. None of them changes a state, a quantity or a day of the plan, or anything in Odoo.
+
+- **This morning** (`morning.py`): three sentences above the first page.
+- **Rescue plan** (`rescue.py`): the steps that bring one order to its day. A material is taken only from an order that waits for something else in any case, whose state gets no worse and whose day no later.
+- **What looks odd** (`odd.py`): new files held against the plan in use before they are published. It warns and stops nobody.
+- **Their reply** (`replies.py`, `reading.py`, `said.py`): the reply goes out with its names masked, and what comes back is held against the words again before a person keeps it. A promise stands beside its delivery, and the plan counts with the files until these say so themselves.
+- **Likely late** (`history.py`, `likely.py`): the worker reads each published plan once and keeps the days of every delivery line, since only the last ten plans are kept. A supplier's usual lateness is the middle one of the last 40 deliveries that can be dated, and needs ten. A line that left the files counts as delivered unless the files called it cancelled.
+
 ## Speaking
 
 A Super Admin opens it under Settings, Ask AI (`voice` in `ai_setting`, `POST /api/ai/voice`); until then there is no microphone, and the pages are sent with `microphone=()`. The provider of the assistant takes no sound, so the browser itself turns speech into words, at its maker, with every name in it. The owner agreed to Google and Apple on 25 December 2026, so `recognition()` in `frontend/src/voice.ts` gives the microphone only to Chrome and to Safari; any other browser shows none. The words land in the box, and the person sends them. An answer is read aloud only by a voice that is on the device: one that is not would send the answer away.

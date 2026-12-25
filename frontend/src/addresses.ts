@@ -29,7 +29,7 @@ export interface OrdersAt {
 }
 export interface ProcurementAt {
   /** `supplier` when it is left out. */
-  view?: "supplier" | "material";
+  view?: "supplier" | "material" | "likely";
   months?: Months;
   q?: string;
   action?: Action;

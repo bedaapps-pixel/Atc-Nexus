@@ -11,6 +11,11 @@ import { AI_SETTINGS, MINE, SHOWS, WHEN } from "./ai";
 import { AI } from "./ask";
 import { VOICE } from "./voice";
 import { COPY, UNASSIGNED, VIEWS } from "./buying";
+import { HABITS, LIKELY } from "./likely";
+import { MORNING } from "./morning";
+import { ODD } from "./odd";
+import { REPLY } from "./reply";
+import { RESCUE } from "./rescue";
 import { DECIDED, PAIRS, PANEL, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
 import { HANDS } from "./hands";
@@ -114,6 +119,7 @@ export const EVERYONE: Topic[] = [
     title: "Begin the day",
     steps: [
       step`Open ${at.overview}. The line at the top says of which day the files are. When they are too old, it has the colour of a warning.`,
+      step`Read the lines above the numbers. ${w(MORNING.changed)} is since the files of before, ${w(MORNING.worst)} is the material that holds the most orders, and ${w(MORNING.start)} says whose answer frees the most. An underlined word opens what it speaks of.`,
       step`Look at the numbers under ${w(HEADS.orders)} and ${w(HEADS.materials)}. Press one: it opens the orders or materials that it counts.`,
       step`Go through ${w(CRITICAL.label)}. The one that holds the most orders stands first. Press its code to see its months.`,
       step`Go through ${w(OVERDUE.label)}. Press a name to open the message to that supplier.`,
@@ -127,6 +133,7 @@ export const EVERYONE: Topic[] = [
       step`Open ${at.orders} and type the number of the order in the search. From any other page ${w(ACCOUNT.search)} in the menu of your account finds it too, or Ctrl and K.`,
       step`Press its underlined name. Its state stands on top, with the day on which it can start.`,
       step`Read ${w(WHAT_TO_DO)}. Each line is one thing that holds the order: how much, by when, and who has to answer.`,
+      step`Press ${w(RESCUE.open)} to see how it can still start on its day: which material another order can hand over because it waits for something else in any case, whom to call, what to buy, and by when. Nexus moves nothing and sends nothing.`,
       step`Is it urgent? Under ${w(HANDS.title)} press ${w(HANDS.open)}. It shows which orders have the material now. Nothing is moved by that.`,
       only("reasons", step`Is everything there, and it still did not start? Press ${w(ASK_WHY.other)} and choose the reason. For several orders, tick them and press ${w(SAY_WHY(ANY))}.`),
     ],
@@ -140,7 +147,18 @@ export const EVERYONE: Topic[] = [
       step`Press ${w(COPY.message)}. It has every delivery that you have to ask about.`,
       step`Paste it into a mail of your own and send it. Nexus sends nothing.`,
       only("reasons", step`The day on which you copied it now stands beside the supplier, so nobody asks twice.`),
+      only("assistant", step`Did they write back? Open the supplier again and press ${w(REPLY.open)}. Paste what they wrote or give the file. Nexus shows which delivery comes when, beside their own words. Compare each line before you keep it.`),
       step`Write the new day into Odoo when the supplier has answered. Nexus counts with it from the next files on.`,
+    ],
+  },
+  {
+    id: "likely",
+    title: "See which deliveries are likely to be late",
+    steps: [
+      step`Open ${at.procurement} and choose ${w(LIKELY.tab)}. It has the deliveries that an order needs and whose day is still to come.`,
+      step`Beside the day a delivery says stands the day it likely comes, by how late its supplier usually was. Press the number under ${w(LIKELY.risk)} to see the orders that would then have to wait.`,
+      step`${w(HABITS.title)} shows the deliveries that came. Nexus says nothing of a supplier before it has seen ten of them, so the first weeks many are not known yet.`,
+      step`It is a guess from the past. No order, no state and no quantity changes by it. Call those first who put the most orders at risk.`,
     ],
   },
   {
@@ -218,6 +236,7 @@ export const EVERYONE: Topic[] = [
       step`Open ${at.data} and put them all under ${w(UPLOAD.files)}.`,
       step`Choose the ${w(UPLOAD.day)}. It decides what is late, so take the real one.`,
       step`Press ${w(UPLOAD.check)}. It takes about a minute, and you can go on working.`,
+      step`Look at ${w(ODD.what)}: a stock that is ten times what it was, another unit, a delivery that moved by a year. Is it as it should be? Press ${w(ODD.right)}. It warns you and stops nothing.`,
       step`Look at what changes and at what was found in the files. Is something wrong? Press ${w(UPLOAD.drop)}, put it right in Odoo and begin again.`,
       step`Press ${w(UPLOAD.publish(ANY))}. Everybody sees the new plan within a minute. Until you press it, nobody sees anything of it.`,
       step`A plan that turned out wrong is not lost: a Super Admin can bring the one before back.`,

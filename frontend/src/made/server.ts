@@ -2,6 +2,7 @@
  * Answers in place of the server, for a page that is built or tested before its answers are there. Never in a release:
  * the build stops when something of this folder gets into it (vite.config.ts).
  */
+import { likely } from "./likely";
 import { rescue } from "./rescue";
 import { OddFiles } from "./odd";
 import { Replies } from "./replies";
@@ -52,6 +53,7 @@ export const SCENES = {
   ai_day: "The limit of the day is reached",
   ai_fails: "The provider does not answer",
   voice: "Questions to the assistant can be spoken",
+  learning: "Nexus has read one plan, and no delivery has come yet",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -202,6 +204,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
     if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
     if (path === "/api/morning") return [200, plant.morning(revision)];
+    if (path === "/api/likely") return [200, likely(plant, revision, !is("learning"))];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];

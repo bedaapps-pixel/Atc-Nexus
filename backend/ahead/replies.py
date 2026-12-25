@@ -177,7 +177,7 @@ def _effect(batch: Batch, changes: Sequence[Change]) -> dict[str, Any]:
         "gets": [
             {
                 "n": c.order.row, "ref": c.order.ref, "sec": secs[c.order.row], "product": products[c.order.row],
-                "start": c.order.start, "status": c.after.status.value,
+                "start": c.order.start,
                 "ready": max(c.after.ready, today) if c.after.status is Status.READY else c.after.ready,
                 "onTime": c.after.ready <= c.order.start,
                 "waited": sorted({w.need.component.code for w in c.before.waits if w.need}),
