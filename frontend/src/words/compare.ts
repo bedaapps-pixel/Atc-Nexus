@@ -41,7 +41,7 @@ export const FACT = {
   hold: "On quality hold",
   demand: "Demand",
   incoming: "Incoming",
-  undated: "Of it late, no date",
+  undated: "Late, no new date",
   waiting: "Orders affected",
   first: "The first of them starts",
   from: "Suppliers",

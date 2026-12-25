@@ -47,6 +47,7 @@ const stock = new Stockroom(plant);
 const pairs = {
   orders: [answers.orders, list],
   order: [answers.order, list.rows.map((r) => plant.one(r.n, 1))],
+  map: [answers.map, list.rows.map((r) => (({ gives, ties }) => ({ gives, ties }))(plant.map(r.n, 1)!))],
   buying: [answers.buying, buying],
   supplier: [Object.values(answers.supplier), buying.calls.map((c) => plant.supplier(c.key, 6))],
   toBuy: [Object.values(answers.toBuy), toBuy],

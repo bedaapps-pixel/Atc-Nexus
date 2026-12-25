@@ -1,6 +1,6 @@
 /* The drawing of an order (MapView.tsx): its pieces stand where order-map.ts puts them, over the lines that join them. */
 .nx-map-name {
-  font-size: 15px;
+  font-size: calc(15px * var(--nx-wider, 1));
   font-weight: 650;
   white-space: nowrap;
 }
@@ -9,7 +9,9 @@
   inline-size: auto;
   max-inline-size: min(460px, 38vw);
 }
+/* Both pages go by the room they have, as Overview does. */
 .nx-map-page {
+  container: over / inline-size;
   display: grid;
   align-content: stretch;
 }
@@ -32,7 +34,7 @@
   position: absolute;
   inset-block-start: 4px;
   color: var(--hd-muted);
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
 }
 
 /* A piece. The edge at its side has the colour of what it is, and what holds the order is lit. */
@@ -50,7 +52,7 @@
   background: var(--hd-surface);
   color: var(--hd-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--hd-fs-table);
   line-height: 1.35;
   text-align: start;
   cursor: pointer;
@@ -78,7 +80,7 @@
 }
 .nx-piece small {
   color: var(--hd-muted);
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
 }
 .nx-map-top {
   display: flex;
@@ -99,7 +101,7 @@
   padding-block: 12px;
 }
 .nx-piece[data-is="root"] > b {
-  font-size: 16px;
+  font-size: var(--hd-fs-heading);
 }
 .nx-piece[data-is="rest"] {
   border-style: dashed;
@@ -180,7 +182,7 @@
   padding: 0 16px 14px;
   list-style: none;
   color: var(--hd-muted);
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
 }
 .nx-map-key li {
   display: flex;
@@ -200,7 +202,7 @@
 }
 .nx-map-says h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--hd-fs-table);
 }
 .nx-map-ways {
   display: grid;
@@ -208,7 +210,7 @@
   gap: 6px;
 }
 
-@media (min-width: 1251px) {
+@container over (min-width: 1131px) {
   /* As high as the drawing, and what is longer moves in it. */
   .nx-map-side {
     max-block-size: 0;
@@ -260,6 +262,13 @@
 .nx-map-tree .nx-piece {
   inline-size: 100%;
   min-block-size: 44px;
+}
+@container over (max-width: 868px) {
+  .nx-map-ways a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
 }
 .nx-map-tree .nx-map-side {
   margin-block-start: 8px;

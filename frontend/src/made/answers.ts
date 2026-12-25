@@ -2008,6 +2008,113 @@ export const answers = {
       "revision": 1,
     },
   ],
+  "map": [
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {
+      "gives": [
+        {"row": 38, "key": "supplier:Norrvik Steel", "supplier": "Norrvik Steel", "transfer": "IN/13", "po": "PO-07", "due": "2026-12-05", "usable": "2026-12-06", "days": null, "qty": 2, "waits": true},
+        {"row": 39, "key": "supplier:Norrvik Steel", "supplier": "Norrvik Steel", "transfer": "IN/14", "po": "PO-07", "due": "2026-09-14", "usable": null, "days": 78, "qty": 2, "waits": true},
+      ],
+      "ties": [],
+    },
+    {
+      "gives": [
+        {"row": 44, "key": "supplier:Hexley Gauges", "supplier": "Hexley Gauges", "transfer": "IN/15", "po": "PO-01", "due": "2026-12-02", "usable": "2026-12-03", "days": null, "qty": 2, "waits": true},
+      ],
+      "ties": [],
+    },
+    {
+      "gives": [
+        {"row": 7, "key": "supplier:Hexley Gauges", "supplier": "Hexley Gauges", "transfer": "IN/3", "po": "PO-01", "due": "2026-12-09", "usable": "2026-12-10", "days": null, "qty": 8, "waits": true},
+        {"row": 8, "key": "supplier:Dune Wire Works", "supplier": "Dune Wire Works", "transfer": "IN/2", "po": "PO-02", "due": "2026-11-20", "usable": null, "days": 11, "qty": 3, "waits": true},
+      ],
+      "ties": [],
+    },
+    {
+      "gives": [
+        {"row": 30, "key": "supplier:Norrvik Steel", "supplier": "Norrvik Steel", "transfer": "IN/6", "po": "PO-04", "due": "2026-12-08", "usable": "2026-12-09", "days": null, "qty": 5, "waits": false},
+      ],
+      "ties": [{"ref": "P/MO/00026", "to": "P/MO/00025"}],
+    },
+    {
+      "gives": [{"row": 34, "key": "po:PO-05", "supplier": "", "transfer": "IN/8", "po": "PO-05", "due": "2026-11-25", "usable": null, "days": 6, "qty": 4, "waits": true}],
+      "ties": [],
+    },
+    {
+      "gives": [{"row": 35, "key": "transfer:IN/9", "supplier": "", "transfer": "IN/9", "po": "", "due": "2026-12-25", "usable": "2027-01-01", "days": null, "qty": 4, "waits": true}],
+      "ties": [],
+    },
+    {
+      "gives": [
+        {"row": 28, "key": "supplier:Dune Wire Works", "supplier": "Dune Wire Works", "transfer": "IN/5", "po": "PO-03", "due": "2026-11-10", "usable": null, "days": 21, "qty": 5, "waits": true},
+      ],
+      "ties": [],
+    },
+    {
+      "gives": [
+        {"row": 30, "key": "supplier:Norrvik Steel", "supplier": "Norrvik Steel", "transfer": "IN/6", "po": "PO-04", "due": "2026-12-08", "usable": "2026-12-09", "days": null, "qty": 5, "waits": false},
+      ],
+      "ties": [],
+    },
+    {
+      "gives": [
+        {"row": 40, "key": "supplier:Norrvik Steel", "supplier": "Norrvik Steel", "transfer": "IN/12", "po": "PO-04", "due": "2026-12-20", "usable": "2026-12-21", "days": null, "qty": 4, "waits": true},
+      ],
+      "ties": [],
+    },
+    {
+      "gives": [
+        {"row": 6, "key": "supplier:Hexley Gauges", "supplier": "Hexley Gauges", "transfer": "IN/1", "po": "PO-01", "due": "2026-09-15", "usable": null, "days": 77, "qty": 6, "waits": true},
+      ],
+      "ties": [],
+    },
+    {
+      "gives": [
+        {"row": 28, "key": "supplier:Dune Wire Works", "supplier": "Dune Wire Works", "transfer": "IN/5", "po": "PO-03", "due": "2026-11-10", "usable": null, "days": 21, "qty": 5, "waits": true},
+      ],
+      "ties": [{"ref": "P/MO/00024", "to": "P/MO/00023"}],
+    },
+    {
+      "gives": [
+        {"row": 28, "key": "supplier:Dune Wire Works", "supplier": "Dune Wire Works", "transfer": "IN/5", "po": "PO-03", "due": "2026-11-10", "usable": null, "days": 21, "qty": 5, "waits": true},
+      ],
+      "ties": [{"ref": "P/MO/00023", "to": "P/MO/00022"}, {"ref": "P/MO/00024", "to": "P/MO/00023"}],
+    },
+    {"gives": [], "ties": [{"ref": "P/MO/00036", "to": "P/MO/00035"}]},
+    {"gives": [], "ties": []},
+    {
+      "gives": [
+        {"row": 9, "key": "supplier:Dune Wire Works", "supplier": "Dune Wire Works", "transfer": "IN/4", "po": "PO-03", "due": "2026-12-10", "usable": "2026-12-11", "days": null, "qty": 5, "waits": false},
+      ],
+      "ties": [],
+    },
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {
+      "gives": [
+        {"row": 18, "key": "supplier:Norrvik Steel", "supplier": "Norrvik Steel", "transfer": "IN/7", "po": "PO-04", "due": "2026-12-25", "usable": "2027-01-01", "days": null, "qty": 5, "waits": false},
+      ],
+      "ties": [],
+    },
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+    {"gives": [], "ties": []},
+  ],
   "buying": {
     "actions": [
       {"key": "late:15", "action": "late", "n": null, "code": "IDLE", "uom": "KG", "name": "Test wire", "qty": 0, "orders": 0, "first": null, "supplier": "Juniper Pallets", "supplierKey": "supplier:Juniper Pallets", "country": "", "origin": "unknown", "po": "PO-06", "transfer": "IN/10", "row": 15, "open": 3, "due": "2026-11-01", "usable": null, "target": null, "daysEarlier": null, "days": 30, "request": null, "still": false, "passed": false, "hold": null, "check": null},

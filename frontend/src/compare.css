@@ -1,5 +1,6 @@
 /* Two of a kind side by side (CompareView.tsx): the name of each fact in the middle, and a figure of each on both sides of it. */
 .nx-vs-page {
+  container: over / inline-size;
   display: grid;
   grid-auto-rows: max-content;
   gap: 14px;
@@ -10,7 +11,7 @@
 }
 .nx-vs-heads {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) calc(190px * var(--nx-wider, 1)) minmax(0, 1fr);
   align-items: start;
   justify-items: center;
   padding-inline: 16px;
@@ -47,7 +48,7 @@
   padding: 11px 16px;
   border-radius: var(--hd-radius-control);
   background: var(--hd-quiet);
-  font-size: 15px;
+  font-size: calc(15px * var(--nx-wider, 1));
   font-weight: 600;
   text-align: center;
   text-wrap: balance;
@@ -59,7 +60,7 @@
   justify-content: center;
   gap: 6px;
   padding-block-end: 0;
-  font-size: 13px;
+  font-size: var(--hd-fs-table);
 }
 .nx-vs-hints button {
   min-block-size: 28px;
@@ -92,11 +93,11 @@
   vertical-align: middle;
 }
 .nx-vs-names {
-  inline-size: 190px;
+  inline-size: calc(190px * var(--nx-wider, 1));
 }
 .nx-vs-facts tbody th {
   color: var(--hd-muted);
-  font-size: 13px;
+  font-size: var(--hd-fs-table);
   font-weight: 500;
   text-align: center;
 }
@@ -169,7 +170,7 @@
   border-radius: 99px;
   background: var(--hd-brand-tint);
   color: var(--hd-link);
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
   font-weight: 600;
 }
 .nx-vs-long {
@@ -244,7 +245,7 @@
   block-size: 10px;
   border-radius: 3px;
 }
-@media (max-width: 900px) {
+@container over (max-width: 868px) {
   .nx-vs-heads {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
@@ -256,7 +257,10 @@
   [data-side="a"] > :is(.nx-vs-state, .nx-vs-ways) {
     justify-content: start;
   }
-  .nx-vs-hints button {
+  :is(.nx-vs-hints button, .nx-vs-ways a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
     min-block-size: 44px;
   }
   .nx-vs-two {

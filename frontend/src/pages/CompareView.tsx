@@ -130,6 +130,7 @@ function Facing({ kind, a, b, choices, hints, verdict, facts, onPick, onSwap, no
       )}
       <p className="nx-vs-verdict" aria-live="polite">{verdict}</p>
       {note && <p className="hd-note">{note}</p>}
+      {/* hadi-ok: no list: the name of each row stands between its two figures */}
       <table className="nx-vs-facts">
         <caption className="hd-sr">{SAYS.title}: {a.name}, {b.name}</caption>
         <colgroup><col /><col className="nx-vs-names" /><col /></colgroup>

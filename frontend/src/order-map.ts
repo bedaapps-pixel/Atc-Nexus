@@ -278,12 +278,13 @@ export interface Box {
   h: number;
 }
 /** The height of each piece, what stands between two, the head over the columns, and the least room between them. */
-export const HIGH = { who: 58, thing: 74, rest: 44, part: 62, root: 158 };
-const [GAP, HEAD, ACROSS] = [12, 30, 48];
+const HIGH = { who: 58, thing: 74, rest: 44, part: 62, root: 158 };
+const [GAP, HEAD, ACROSS] = [12, 30, 32];
+const grown = (of: typeof HIGH, by: number) => Object.fromEntries(Object.entries(of).map(([k, h]) => [k, h * by])) as typeof HIGH;
 /** What is lit shines over its edge. */
 const EDGE = 8;
 /** The least widths, from who gives to the order. */
-const WIDE = { who: 168, thing: 214, part: 158, root: 196 };
+const WIDE = { who: 152, thing: 196, part: 126, root: 184 };
 
 /** What stands in a column: its name comes from here. */
 export type Column = "who" | "thing" | "part" | "root";
@@ -293,11 +294,12 @@ export interface Placed {
   w: number;
   h: number;
 }
-/** A column for each kind that is there, and one for each step of parts. It is as wide as its room, and wider only where that is too narrow to be read. */
-export function placed(d: Drawing, room: { w: number; h: number }): Placed {
+/** A column for each kind that is there, and one for each step of parts. It is as wide as its room, and wider only where that is too narrow to be read. `wider`: by how much the letters are larger than at first. */
+export function placed(d: Drawing, room: { w: number; h: number }, wider = 1): Placed {
+  const size = grown(HIGH, wider);
   const deep = Math.max(0, ...d.orders.map((o) => o.depth));
   const kinds: Column[] = [...(d.whos.length ? (["who"] as const) : []), ...(d.things.length || d.rest ? (["thing"] as const) : []), ...Array.from({ length: deep }, () => "part" as const), "root"];
-  const least = kinds.map((k) => WIDE[k]);
+  const least = kinds.map((k) => WIDE[k] * wider);
   const pieces = least.reduce((a, b) => a + b, 0);
   const w = Math.max(room.w, pieces + ACROSS * (least.length - 1) + 2 * EDGE);
   // Half of what is left makes the pieces wider, half the way between them.
@@ -307,10 +309,10 @@ export function placed(d: Drawing, room: { w: number; h: number }): Placed {
   const columns = widths.map((wide, i) => ({ is: kinds[i]!, x: EDGE + widths.slice(0, i).reduce((a, b) => a + b, 0) + between * i, w: wide }));
   const of = (is: Column) => columns.findIndex((c) => c.is === is);
 
-  const column = [...d.things.map((t) => ({ id: t.id, h: HIGH.thing })), ...(d.rest ? [{ id: REST, h: HIGH.rest }] : [])];
+  const column = [...d.things.map((t) => ({ id: t.id, h: size.thing })), ...(d.rest ? [{ id: REST, h: size.rest }] : [])];
   const levels = Array.from({ length: deep }, (_, i) => d.orders.filter((o) => o.depth === deep - i));
   const tall = (of: number[]) => of.reduce((a, b) => a + b + GAP, -GAP);
-  const need = Math.max(tall(column.map((c) => c.h)), tall(d.whos.map(() => HIGH.who)), HIGH.root, ...levels.map((l) => tall(l.map(() => HIGH.part))));
+  const need = Math.max(tall(column.map((c) => c.h)), tall(d.whos.map(() => size.who)), size.root, ...levels.map((l) => tall(l.map(() => size.part))));
   const h = Math.max(room.h, need + HEAD + EDGE);
   const boxes = new Map<string, Box>();
 
@@ -336,12 +338,12 @@ export function placed(d: Drawing, room: { w: number; h: number }): Placed {
     sorted.forEach((o, k) => boxes.set(o.id, { id: o.id, x: columns[i]!.x, y: ys[k]!, w: columns[i]!.w, h: high }));
   };
   const giving = (id: string) => d.ties.filter((e) => e.to === id).map((e) => e.from);
-  settle(d.whos.map((o) => ({ id: o.id, at: middle(d.ties.filter((e) => e.from === o.id).map((e) => e.to)) })), HIGH.who, 0);
-  levels.forEach((level, i) => settle(level.map((o) => ({ id: o.id, at: middle(giving(o.id)) })), HIGH.part, of("part") + i));
+  settle(d.whos.map((o) => ({ id: o.id, at: middle(d.ties.filter((e) => e.from === o.id).map((e) => e.to)) })), size.who, 0);
+  levels.forEach((level, i) => settle(level.map((o) => ({ id: o.id, at: middle(giving(o.id)) })), size.part, of("part") + i));
   const root = d.orders.find((o) => o.depth === 0)!;
   // Of a drawing that is longer than the window it stands where the first ones are, so that it is seen at once.
   const holding = d.ties.filter((e) => e.to === root.id && e.holds).map((e) => e.from);
-  settle([{ id: root.id, at: Math.min(middle(holding.length ? holding : giving(root.id)), Math.max(room.h, 400) / 2 + HEAD) }], HIGH.root, least.length - 1);
+  settle([{ id: root.id, at: Math.min(middle(holding.length ? holding : giving(root.id)), Math.max(room.h, 400) / 2 + HEAD) }], size.root, least.length - 1);
   return { boxes, columns, w, h };
 }
 const curve = (x0: number, y0: number, x1: number, y1: number) => `C${(x0 + x1) / 2} ${y0} ${(x0 + x1) / 2} ${y1} ${x1} ${y1}`;

@@ -331,7 +331,7 @@ describe("why an order did not start", () => {
     await userEvent.click(ticks[0]!);
     expect(screen.getByText("Tick two to compare them")).toBeTruthy();
     await userEvent.click(ticks[1]!);
-    expect(screen.getByRole("link", { name: "Compare the two" }).getAttribute("href")).toMatch(/^\/orders\/compare\?a=.+&b=.+/);
+    expect(screen.getByRole("link", { name: "Compare the two" }).getAttribute("href")).toMatch(/^\/orders\/compare\?.*a=.+&b=.+/);
     expect(screen.queryByRole("button", { name: /^(Say why|Still needed)/ })).toBeNull();
   });
 });

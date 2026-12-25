@@ -1,12 +1,12 @@
 import { ChevronLeft } from "lucide-react";
 import { Button, Empty, Facts, Failed, Link as HadiLink, Loading, Status, useHadi, useMedia, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { use, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigationType } from "react-router";
 import { to } from "../addresses";
 import { orderMap, orderRow, orders, type Give, type OrderMap, type OrderRow } from "../api/orders";
 import { Chooser } from "../Chooser";
-import { useAnswer, useRoom, useStep, useView } from "../hooks";
+import { useAnswer, useRoom, useStep, useView, Wider } from "../hooks";
 import "../map.css";
 import { drawingOf, pathOf, placed, REST, todoOf, treeOf, wayOf, type Box, type Branch, type Drawing, type Made, type Thing, type Who } from "../order-map";
 import { ago, Excluded, outside, Period, To, Top, Waits, type PageProps } from "../parts";
@@ -25,7 +25,6 @@ export const orderChoice = (r: OrderRow) => ({ value: r.ref, label: [r.sec, r.re
 /** One order drawn: who gives what for it, and where it is stuck (T130). */
 export function MapView({ plan, active, user, onStop }: PageProps) {
   const view = useView();
-  const small = useMedia("(max-width: 900px)");
   const { revision } = plan;
   const months = monthsIn(view.get, plan.defaultMonths);
   const list = useAnswer(`${revision} ${months}`, () => orders(revision, months), onStop);
@@ -49,7 +48,7 @@ export function MapView({ plan, active, user, onStop }: PageProps) {
     if (list.data && !list.old && !ref) return <div className="nx-scroll"><Empty title={MAP.none.title}>{MAP.none.means}</Empty></div>;
     if (ref && list.data && !row && !found.busy && !found.old && found.data === null && !list.busy) return <div className="nx-scroll"><Empty title={MAP.gone.title(ref)}>{MAP.gone.means}</Empty></div>;
     if (!drawn.data || !row || drawn.old) return <div className="nx-scroll"><Loading rows={12} /></div>;
-    return <div className="nx-scroll nx-map-page" tabIndex={0} role="group" aria-label={MAP.title}><Drawn key={ref} data={drawn.data} months={months} view={view} small={small} cutoff={active.cutoff} /></div>;
+    return <div className="nx-scroll nx-map-page" tabIndex={0} role="group" aria-label={MAP.title}><Drawn key={ref} data={drawn.data} months={months} view={view} cutoff={active.cutoff} /></div>;
   };
   const choices = rows.map(orderChoice);
   if (ref && row && !inRows) choices.unshift(orderChoice(row));
@@ -76,8 +75,13 @@ interface Shown {
   data: OrderMap;
   months: Months;
 }
-function Drawn({ data, months, view, small, cutoff }: Shown & { view: ReturnType<typeof useView>; small: boolean; cutoff: string }) {
+/** Narrower than this it is a tree: the same as in map.css. The assistant beside it takes of its room too. */
+const NARROW = 868;
+function Drawn({ data, months, view, cutoff }: Shown & { view: ReturnType<typeof useView>; cutoff: string }) {
   const id = useId();
+  const main = useRef<HTMLDivElement>(null);
+  const phone = useMedia("(max-width: 900px)");
+  const small = useRoom(main, { w: phone ? 0 : NARROW + 1, h: 0 }).w <= NARROW;
   const { format, t } = useHadi();
   const [all, setAll] = useStep(`all of ${data.order.ref}`, () => false);
   const [table, setTable] = useStep(`table of ${data.order.ref}`, () => false);
@@ -90,7 +94,7 @@ function Drawn({ data, months, view, small, cutoff }: Shown & { view: ReturnType
   const title = holding ? MAP.held(format.number(holding), holding === 1, format.number(data.lines.length)) : data.todo.length ? MAP.itself : MAP.free;
   const detail = <Detail d={d} data={data} open={open} months={months} onClose={view.close} cutoff={cutoff} />;
   return (
-    <div className="nx-over-main nx-map-main">
+    <div ref={main} className="nx-over-main nx-map-main">
       <section className="nx-over-box nx-map-box" aria-labelledby={id}>
         <header>
           <h2 id={id}>{title}</h2>
@@ -203,7 +207,8 @@ function Piece({ d, data, id, is, on, dim, style, onPress, onSeen }: PieceProps)
 function Chart({ d, data, open, onPress, label }: PiecesProps & { label: string }) {
   const box = useRef<HTMLDivElement>(null);
   const room = useRoom(box, { w: 1000, h: 600 });
-  const { boxes, columns, w, h } = useMemo(() => placed(d, room), [d, room]);
+  const by = use(Wider);
+  const { boxes, columns, w, h } = useMemo(() => placed(d, room, by), [d, room, by]);
   const [over, setOver] = useState<string | null>(null);
   const at = over ?? open;
   const lit = useMemo(() => (at && boxes.has(at) ? pathOf(at, d.ties) : null), [at, d, boxes]);
