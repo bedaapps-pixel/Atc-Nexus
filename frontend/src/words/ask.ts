@@ -1,3 +1,5 @@
+import type { Format } from "hadi-ui";
+
 /** The words of the assistant that every page needs. What stands in its panel and on its pages comes with them (words/ai.ts). */
 export const AI = {
   name: "Ask AI",
@@ -5,5 +7,9 @@ export const AI = {
   first: "Ask about orders, materials and suppliers, in Arabic or English. It reads the plan in use, makes charts, Excel, PDF and PowerPoint, and changes nothing without your press.",
   files: (cutoff: string) => `Files of ${cutoff}`,
   older: (cutoff: string) => `Files of ${cutoff}, no longer the plan in use`,
+  /** Its panel did not arrive. */
+  away: "Ask AI did not open",
   notKnown: "not known",
+  /** Behind a total, as in the files that are made. */
+  without: (rows: number, format: Format) => `(without ${format.number(rows)} ${rows === 1 ? "row that is" : "rows that are"} not known)`,
 };

@@ -27,6 +27,8 @@ from .tables import NAMELESS, TABLES, Field, Row, Table
 
 ROWS_MOST = 5000  # in a file or a chart; the provider reads far fewer
 CHOICES_MOST = 40
+SHOWN = 8  # columns, when nobody says which
+NUMBER_MOST = 10**12  # nothing of a factory is as large, and a longer one only takes time
 OPS = ("is", "is_not", "contains", "above", "at_least", "below", "at_most", "known", "not_known")
 HOWS = ("count", "different", "sum", "average", "min", "max")
 SAYS = {"is": "is", "is_not": "is not", "contains": "contains", "above": "above", "at_least": "at least",
@@ -59,7 +61,7 @@ class Out:
 class Without:
     """A total, and how many rows are not in it, since nobody knows their figure."""
 
-    value: Decimal | None
+    value: Any
     rows: int
 
 
@@ -127,23 +129,23 @@ def run(query: Query, source: Source) -> Found:
     return _together(query, table, rows) if query.by or query.measures else _listed(query, table, rows)
 
 
-def called_otherwise(query: Query, source: Source) -> None:
+def called_otherwise(query: Query, source: Source, said: Callable[[str], str]) -> None:
     """Of a question that nothing fits: perhaps since the word is another one in Nexus. A set-up that was kept is not
-    asked this: there a state that nothing is in today is simply 0."""
+    asked this: there a state that nothing is in today is simply 0. `said`: a word of a file as it may go out."""
     table = TABLES[query.table]
     names = {
         name for name, op, _ in query.where if op == "is" and (f := table.by_id[name]).kind == "text" and not f.hides
     }
     seen: dict[str, set[str]] = {name: set() for name in names}
     for x in table.rows(source) if names else ():
-        for name, said in seen.items():
-            if len(said) <= CHOICES_MOST and isinstance(value := table.by_id[name].of(x), str):
-                said.add(value)
+        for name, words in seen.items():
+            if len(words) <= CHOICES_MOST and isinstance(value := table.by_id[name].of(x), str):
+                words.add(value)
     for name, op, values in query.where:
         if op == "is" and 0 < len(seen.get(name, ())) <= CHOICES_MOST:
             there = {typed(x): table.by_id[name].sent(x) for x in seen[name]}
             if not any(typed(v) in there for v in values):
-                raise Refused(f"No “{name}” is called that. There are: {'; '.join(sorted(there.values()))}.")
+                raise Refused(f"No “{name}” is called that. There are: {'; '.join(map(said, sorted(there.values())))}.")
 
 
 def field_of(table: Table, name: str) -> Field:
@@ -156,6 +158,8 @@ def field_of(table: Table, name: str) -> Field:
 
 
 def _test(table: Table, name: str, op: str, values: Sequence[str]) -> Callable[[Row], bool]:
+    """A word in a column of days (“as soon as possible”, “Before Dec 2026”) is earlier than every day, as `in_order`
+    has it."""
     f = field_of(table, name)
     if op == "known":
         return lambda x: f.of(x) not in (None, "", UNKNOWN)
@@ -180,13 +184,12 @@ def _test(table: Table, name: str, op: str, values: Sequence[str]) -> Callable[[
         return lambda x: _there(v := f.of(x)) and ((v in wanted) == (op == "is"))
     if len(wanted) != 1:
         raise Refused(f"“{op}” compares with one value.")
-    edge = wanted[0]
+    edge, before = wanted[0], op in ("below", "at_most")
     compare = {
         "above": lambda v: v > edge, "at_least": lambda v: v >= edge,
         "below": lambda v: v < edge, "at_most": lambda v: v <= edge,
     }[op]  # fmt: skip
-    # A column of days can say in words that the day has passed (“as soon as possible”).
-    return lambda x: _there(v := f.of(x)) and not isinstance(v, str) and compare(v)
+    return lambda x: _there(v := f.of(x)) and (before if isinstance(v, str) else compare(v))
 
 
 def _there(value: Any) -> bool:
@@ -198,12 +201,12 @@ def _text(value: Any) -> str:
 
 
 def number_of(said: str) -> Decimal:
-    """As a person writes it, with commas or without. A `ValueError`: it is none."""
+    """As a person writes it, with commas or without. A `ValueError`: it is none, or a senseless one."""
     try:
         number = Decimal(said.replace(",", ""))
     except InvalidOperation:
         raise ValueError(said) from None
-    if not number.is_finite():
+    if not number.is_finite() or abs(number) >= NUMBER_MOST:
         raise ValueError(said)
     return number
 
@@ -226,7 +229,7 @@ def _value(f: Field, said: str) -> Any:
 
 
 def _listed(query: Query, table: Table, rows: list[Row]) -> Found:
-    fields = [field_of(table, name) for name in query.show or [f.id for f in table.fields][:8]]
+    fields = [field_of(table, name) for name in query.show or [f.id for f in table.fields][:SHOWN]]
     if UNIT in table.by_id and any(f.adds for f in fields) and UNIT not in [f.id for f in fields]:
         fields.append(table.by_id[UNIT])
     columns = [Out(f.id, f.head, f.kind, f, unit=f.counts or "") for f in fields]
@@ -234,8 +237,12 @@ def _listed(query: Query, table: Table, rows: list[Row]) -> Found:
         f = field_of(table, query.sort)
         rows = in_order(rows, f.of, query.down)
     total = len(rows)
-    out = [[f.of(x) for f in fields] for x in rows[: query.limit or ROWS_MOST]]
+    out = [[f.of(x) for f in fields] for x in rows[: _most(query)]]
     return Found(table, columns, out, total, query, total)
+
+
+def _most(query: Query) -> int:
+    return min(query.limit or ROWS_MOST, ROWS_MOST)
 
 
 def in_order[T](rows: Iterable[T], of: Callable[[T], Any], down: bool) -> list[T]:
@@ -282,7 +289,7 @@ def _together(query: Query, table: Table, rows: list[Row]) -> Found:
         out = in_order(out, lambda x: x[0], False)
     elif by:
         out.sort(key=lambda x: rank(x[0]) if isinstance(x[0], str) else 0)
-    return Found(table, columns, out[: query.limit or ROWS_MOST], len(out), query, len(rows))
+    return Found(table, columns, out[: _most(query)], len(out), query, len(rows))
 
 
 def bare(value: Any) -> Any:
@@ -333,13 +340,15 @@ def _measure(how: str, f: Field | None, rows: Sequence[Row]) -> Any:
     values = [f.of(x) for x in rows]
     if how == "different":
         return Decimal(len({v for v in values if _there(v) and v not in NAMELESS}))
-    there = [v for v in values if _there(v) and not isinstance(v, str)]
+    there = [v for v in values if _there(v) and not (f.kind == "number" and isinstance(v, str))]
     unknown = sum(v is UNKNOWN for v in values)
     if not there:
         return UNKNOWN if unknown else (Decimal(0) if how == "sum" else None)
     if f.kind == "number":
         there = [Decimal(str(v)) for v in there]
-    found = {"sum": sum, "min": min, "max": max, "average": lambda x: sum(x) / len(x)}[how](there)
+        found = {"sum": sum, "min": min, "max": max, "average": lambda x: sum(x) / len(x)}[how](there)
+    else:
+        found = in_order(there, lambda v: v, down=how == "max")[0]
     return Without(found, unknown) if unknown else found
 
 

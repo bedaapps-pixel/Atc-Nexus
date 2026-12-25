@@ -1,15 +1,18 @@
 """What Nexus does by itself at its hour: reports and alerts (`models.Regular`). It runs in the container of the
 assistant, needs no key and costs nothing; and it asks each time whether the person may still have it.
 
-What came of it last: `sent`; `quiet`, nothing new to tell; `no_plan`; `not_allowed`; `failed`.
+What came of it last: `making`, it is being done; `sent`; `quiet`, nothing new to tell; `no_plan`; `not_allowed`;
+`failed`.
 """
 
 from __future__ import annotations
 
 import hashlib
 import logging
+from collections import Counter
 from collections.abc import Mapping, Sequence
-from datetime import date, datetime, time, timedelta
+from dataclasses import replace
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -24,9 +27,9 @@ from team import faults, notices
 from team.rights import may
 
 from . import papers
-from .ledger import Ledger, plain
+from .ledger import Ledger
 from .models import Regular
-from .query import UNIT, Found, Query, Refused, bare, in_words
+from .query import ROWS_MOST, SHOWN, Found, Query, Refused, bare, in_words
 from .tables import TABLES
 from .tools import Desk
 
@@ -34,6 +37,7 @@ log = logging.getLogger("nexus.ai")
 MINE_MOST = 30  # of one person
 SEEN_MOST = 5000
 NAMED_MOST = 3
+DONE_WITHIN = timedelta(minutes=15)  # whatever is still `making` after that was stopped in the middle
 COMPARES = {"above": "above", "below": "below"}
 GONE = "This is not there any more: it was removed in another window."
 OTHER = "This was changed in another window. Look at it as it is now."
@@ -95,7 +99,7 @@ def make(
         if before:
             of.pk, of.version, of.last_at, of.last = before.pk, before.version + 1, before.last_at, before.last
         if kind == Regular.Kind.ALERT and site.active:
-            of.seen = [x for x, _ in _fitting(Desk(user, site, Ledger()), recipe)][:SEEN_MOST]
+            of.seen = [x for x, _ in fitting(Desk(user, site, Ledger()), recipe)][:SEEN_MOST]
         of.save()
         return of
 
@@ -120,6 +124,10 @@ def soon(user: User, pk: int, version: int) -> None:
         of = _mine(user, pk, version)
         if of.kind != Regular.Kind.REPORT or not of.on:
             raise Stop(409, "off", "This is turned off. Turn it on first.")
+        if _making(of):  # a second press while it is made: that one is on its way
+            return
+        if papers.many_today(user):
+            raise Stop(409, "many", papers.MANY)
         of.next_at = timezone.now()
         of.save(update_fields=["next_at"])
 
@@ -138,12 +146,18 @@ def _mine(user: User, pk: int, version: int) -> Regular:
     return of
 
 
+def _making(of: Regular) -> bool:
+    now = timezone.now()
+    waits = of.on and of.next_at is not None and of.next_at <= now
+    return waits or (of.last == "making" and of.last_at is not None and of.last_at > now - DONE_WITHIN)
+
+
 def said_of(of: Regular) -> dict[str, Any]:
+    making = _making(of)
     out = {
         "id": of.pk, "kind": of.kind, "title": of.title, "days": of.days, "on": of.on, "version": of.version,
         "hour": of.hour and f"{of.hour:%H:%M}", "next": of.next_at if of.on else None, "lastAt": of.last_at,
-        "last": of.last, "asked": of.asked,
-        "making": of.on and of.next_at is not None and of.next_at <= timezone.now(),
+        "last": of.last if of.last != "making" else "" if making else "failed", "asked": of.asked, "making": making,
     }  # fmt: skip
     if of.kind == Regular.Kind.REPORT:
         return out | {"files": of.recipe["files"], "what": ", ".join(x["title"] for x in of.recipe["parts"])}
@@ -160,14 +174,23 @@ def condition_in_words(recipe: Mapping[str, Any]) -> str:
     return f"{TABLES[query.table].page}: {shown}"
 
 
-def _fitting(desk: Desk, recipe: Mapping[str, Any]) -> list[tuple[str, str]]:
+def fitting(desk: Desk, recipe: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The rows that the alert is about, each with what tells it from the others and what a person calls it."""
-    found = desk.ask(Query.of(recipe["query"]))
+    query = Query.of(recipe["query"])
+    table, grouped = TABLES[query.table], bool(query.by or query.measures)
+    if not grouped:  # whatever columns are shown, those that tell the rows apart are read
+        shown = query.show or tuple(f.id for f in table.fields[:SHOWN])
+        query = replace(query, show=tuple(dict.fromkeys((*shown, *table.tells))))
+    found = desk.ask(query)
+    if len(found.rows) == ROWS_MOST < found.total:
+        raise Refused(f"An alert looks at {ROWS_MOST:,} rows at most, and here are more. Filter the set.")
+    tells = [i for i, c in enumerate(found.columns) if (not c.how if grouped else c.id in table.tells)]
     at = found.at(recipe["column"])
     if recipe["column"] and at is None:
         raise Refused("The alert asks for a column that is not there any more.")
     edge = Decimal(recipe["value"]) if recipe["column"] else None
     out = []
+    same: Counter[tuple[str, ...]] = Counter()
     for row in found.rows:
         if at is not None:
             value = bare(row[at])
@@ -175,20 +198,18 @@ def _fitting(desk: Desk, recipe: Mapping[str, Any]) -> list[tuple[str, str]]:
                 continue
             if not (value > edge if recipe["op"] == "above" else value < edge):
                 continue
-        out.append(_called(found, row))
+        names = tuple(papers.shown(row[i], found.columns[i].kind) for i in tells)
+        same[names] += 1  # two lines of one delivery bear the same: one more of them is news
+        of_plan = str(desk.site.revision) if table.compares else ""
+        key = hashlib.sha256("\n".join((*names, str(same[names]), of_plan)).encode()).hexdigest()[:16]
+        out.append((key, _label(found, row, tells)))
     return out
 
 
-def _called(found: Found, row: Sequence[Any]) -> tuple[str, str]:
-    names = []
-    for c, v in zip(found.columns, row, strict=True):
-        tells = c.field and not c.how and (c.field.hides or found.query.by or c.id == UNIT)
-        if tells and isinstance(v, str):
-            names.append(v)
-    if not names and found.query.by:
-        names = [str(plain(v)) for v in row if isinstance(v, date)]
-    label = next(iter(names), "")
-    return hashlib.sha256("\n".join(names).encode()).hexdigest()[:16], label
+def _label(found: Found, row: Sequence[Any], tells: Sequence[int]) -> str:
+    """By a name, and where none stands there by the first thing that tells it: a state, a month."""
+    named = [i for i in tells if found.columns[i].field and found.columns[i].field.hides]
+    return next((said for i in (*named, *tells) if (said := papers.shown(row[i], found.columns[i].kind))), "")
 
 
 # ------------------------------------------------------------------ one round
@@ -215,7 +236,7 @@ def _take() -> Regular | None:
         of = waiting.select_related("user").order_by("next_at", "pk").first()
         if of:
             of.next_at, of.revision, of.last_at = next_after(of.days, of.hour, now), site.revision, now
-            of.last = "failed"  # until something came of it
+            of.last = "making"
             of.save(update_fields=["next_at", "revision", "last_at", "last"])
         return of
 
@@ -241,13 +262,13 @@ def _done(of: Regular) -> str:
     if site.active is None or standing(site.active) != "ready":
         return "no_plan"
     if of.kind == Regular.Kind.REPORT:
-        paper = papers.make(site, user, of.recipe)
+        paper = papers.make(site, user, papers.of_now(of.recipe, site.active.cutoff))
         notices.from_nexus(
             user, notices.PAPER, timezone.now(), title=of.title, paper=str(paper.key), files=of.recipe["files"],
             rows=paper.rows, cutoff=site.active.cutoff.isoformat(),
         )  # fmt: skip
         return "sent"
-    rows = _fitting(Desk(user, site, Ledger()), of.recipe)
+    rows = fitting(Desk(user, site, Ledger()), papers.of_now(of.recipe, site.active.cutoff))
     before = {*of.seen}
     new = [(key, label) for key, label in rows if key not in before]
     Regular.objects.filter(pk=of.pk).update(seen=[key for key, _ in rows][:SEEN_MOST])

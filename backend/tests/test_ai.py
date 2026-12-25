@@ -18,15 +18,15 @@ from django.utils import timezone
 from ai import money, provider
 from ai.asker import answer
 from ai.ledger import Ledger
-from ai.management.commands.assist import LEFT_ALONE, clean_up, take
+from ai.management.commands.assist import LEFT_ALONE, Assistant, clean_up, take
 from ai.models import KEPT_FOR, Ask, Setting, Spent, Talk
-from ai.names import hidden
+from ai.names import Names, _of_plan, hidden, of_people, of_plan
 from ai.offered import DO, TOOLS, carried_out
 from ai.prompt import SYSTEM
 from ai.provider import Away, Reply
 from ai.tables import NEVER, TABLES, _sent
 from ai.tools import Desk, _said
-from planning.models import Batch, Event, Site, User
+from planning.models import Batch, Event, Receipt, Site, User
 from planning.reports import REPORTS
 from planning.reports.frame import Col, of
 from planning.search import typed
@@ -230,7 +230,7 @@ def test_an_answer_that_broke_its_form_is_asked_for_once_more(c, here):
 
 def test_a_question_that_goes_on_looking_ends(c, here):
     made = Made(*[table("materials")] * 20)
-    assert ask(c, made=made)["asks"][-1]["why"] == "steps" and len(made.sent) == 10
+    assert ask(c, made=made)["asks"][-1]["why"] == "steps" and len(made.sent) == 9
     assert "last thing you could look up" in made.sent[-1]
 
 
@@ -406,6 +406,15 @@ def test_what_a_stopped_container_left_is_closed_and_old_words_go(c, here):
     assert not Ask.objects.exists() and not Talk.objects.exists() and Spent.objects.get().asks == 1
 
 
+def test_a_question_that_is_cut_off_is_said_to_be_at_once(c, here):
+    ask(c)
+    here_now = Assistant(None)
+    here_now.has.add(take().pk)
+    here_now.stop.set()
+    here_now.run()
+    assert [*Ask.objects.values_list("state", "why")] == [("failed", "away")]
+
+
 def test_a_key_that_is_wrong_and_a_balance_that_is_used_up_are_told_apart():
     why = provider._why
     assert [why(s, "") for s in (401, 403, 402, 429, 500, 529)] == ["key", "key", "credit", "away", "away", "away"]
@@ -443,15 +452,138 @@ def test_the_words_it_works_by_name_every_table_and_nothing_of_the_plant():
 
 
 def test_a_name_is_hidden_however_it_is_typed(c, here):
-    batch, ledger = Batch.objects.get(), Ledger()
+    batch, ledger = [of_plan(Batch.objects.get())], Ledger()
     said = hidden(
         f"ليه {SECRET_ORDER.lower()}، و«{SECRET_CODE}» من hidden متأخر 250؟ والـ{SECRET_CODE}ده؟", batch, ledger
     )
     assert said == "ليه O1، و«M1» من S1 متأخر 250؟ والـM1ده؟"
     joined = f"buy:{SECRET_CODE}|M, supplier:{SECRET_SUPPLIER}, {SECRET_CODE}/RM-0148 of ref={SECRET_ORDER}: 2.5/250"
-    assert hidden(joined, batch, ledger) == "buy:M1|M, supplier:S1., M1/M2 of ref=O1: 2.5/250"
+    assert hidden(joined, batch, ledger) == "buy:M1|M, supplier:S1, M1/M2 of ref=O1: 2.5/250"
     assert hidden(f"Ask {SECRET_SUPPLIER}", batch, ledger).startswith("Ask S1")
     assert "trading" not in hidden(f"Ask {SECRET_SUPPLIER} today", batch, ledger).casefold()
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "{},", "({})", "[{}]", "{}'s", "{}’s", "{}?", "{}–{}", "{}—{}", "{}-supplied", "→{}←", "{}\u200b", "\u200f{}",
+        "{}\u00a0x", "“{}”", "{}\\n", "<{}>", "{}_{}", "~{}~", "لـ{}،", "ال{}", "%{}%", "{}\t{}",
+    ],
+)  # fmt: skip
+def test_whatever_stands_around_a_name_it_is_hidden(c, here, said):
+    known = [of_plan(Batch.objects.get())]
+    for name in (SECRET_CODE, SECRET_ORDER, SECRET_SUPPLIER.rstrip("."), "Hidden", SECRET_CODE.replace("-", "‑")):
+        out = hidden(said.replace("{}", name), known, Ledger())
+        assert name.casefold() not in out.casefold() and any(x in out for x in ("M1", "O1", "S1")), (name, out)
+
+
+def test_names_with_signs_of_their_own_and_parts_of_names():
+    of = Names()
+    for letter, name in (("M", "RM-01+"), ("M", "RM-01"), ("M", "(X9)"), ("S", "شركة النور")):
+        of.add(letter, name)
+    ledger = Ledger()
+    assert hidden("RM-01+ is not RM-01, and (x9) من لشركة النور", [of], ledger) == "M1 is not M2, and M3 من لS1"
+    assert [x["label"] for x in ledger.names.values()] == ["RM-01+", "RM-01", "(X9)", "شركة النور"]
+
+
+def test_people_are_hidden_by_any_word_of_their_name_also_when_they_left(c, here):
+    for name, full, open_ in (("a", "Mona Ali Hassan", True), ("b", "Omar Hassan", True), ("d", "Rami Adel", False)):
+        User.objects.create_user(name, password=PASSWORD, first_name=full, is_active=open_)
+    ledger = Ledger()
+    said = hidden("Ask Ali, Hassan and Adel what the planning says of Omar Hassan's order", [of_people()], ledger)
+    assert said == "Ask U1, U2 and U3 what the planning says of U4's order"
+    assert ledger.names["U1"]["label"] == "Mona Ali Hassan" and ledger.names["U3"]["label"] == "Rami Adel"
+    assert ledger.names["U2"] == {"kind": "person", "label": "Hassan", "part": True}
+
+
+@pytest.mark.parametrize(
+    ("said", "goes_out"),
+    [
+        ("ما المواد الناقصة على الطلب؟", None), ("Shortages in May 2027, and which one is late", None),
+        ("أي شركة متأخرة؟", None), ("What comes from Egypt?", None),
+        ("للنجار ولمحمد والنجار", "للU1 ولU2 وU1"), ("ولشركة النور للتجارة، وللنور", "ولS1، وللS1"),
+        ("RM-\u061c0147 and Mu\u0308ller", "M1 and U1"), ("RM-0147-B, RM-0147-RM-0148.", "M1, M2-M3."),
+        ("RM-0147. Then", "M1. Then"),
+    ],
+)  # fmt: skip
+def test_an_everyday_word_is_no_name_and_a_name_is_none_of_them(c, said, goes_out):
+    day = CUTOFF + timedelta(days=4)
+    use(
+        [order(SECRET_ORDER, CUTOFF + timedelta(days=3), line(8, SECRET_CODE), line(2, "RM-0148"))],
+        [stock(0, 0, 9, SECRET_CODE)],
+        [by(receipt(4, day, SECRET_CODE), "شركة النور للتجارة"), by(receipt(3, day, SECRET_CODE), "Egypt Cables")],
+    )
+    Receipt.objects.update(country="Egypt")
+    for i, full in enumerate(("علي النجار", "محمد حسن", "May Adel", "Eng One", "Anna M\u00fcller")):
+        User.objects.create_user(f"u{i}", password=PASSWORD, first_name=full)
+    _of_plan.cache_clear()
+    ledger = Ledger()
+    assert hidden(said, [of_plan(Batch.objects.get()), of_people()], ledger) == (goes_out or said)
+    if "-B" in said:
+        assert ledger.names["M1"]["label"] == "RM-0147-B"
+
+
+def test_a_supplier_whose_first_word_another_has_too_is_hidden_and_asked_for(c):
+    day = CUTOFF + timedelta(days=4)
+    use([order(SECRET_ORDER, CUTOFF + timedelta(days=3), line(8, SECRET_CODE))], [stock(0, 0, 9, SECRET_CODE)],
+        [by(receipt(4, day, SECRET_CODE), "Northwind Trading"), by(receipt(3, day, SECRET_CODE), "Northwind Metals"),
+         by(receipt(2, day, SECRET_CODE), "ABX Works")])  # fmt: skip
+    is_there()
+    where = [{"column": "supplier", "op": "is", "values": ["S1"]}]
+    made = Made(table("meeting", where=where), calls("find", text="S1"), says("Two."))
+    ask(c, "What does northwind bring, and ABX? Not an abx", made)
+    assert "What does S1 bring, and S2? Not an abx" in made.sent[0]
+    assert "Several are called" in made.sent[1] and "Suppliers: a1=2" in made.sent[2]
+    assert not any("orthwind" in x for x in made.sent)
+
+
+@pytest.mark.parametrize(
+    "link", ["[here](https://e.example/?q=[[S1]])", "https://e.example", "www.e.example", "![](x)"]
+)
+def test_an_answer_leads_nobody_out_of_nexus(c, here, link):
+    x = ask(c, made=Made(says(f"Look at {link}"), says(link), says(link)))["asks"][-1]
+    assert (x["state"], x["why"], x["answer"]) == ("failed", "unsure", None)
+
+
+@pytest.mark.parametrize("said", ["[[M1]]([[a1]])", "[[M1]](high voltage)"])
+def test_what_only_looks_like_a_link_is_shown(c, here, said):
+    assert ask(c, made=Made(table("materials"), says(said)))["asks"][-1]["state"] == "done"
+
+
+def test_a_conversation_begins_anew_under_other_instructions_and_after_a_fault(c, here, monkeypatch):
+    """The provider refuses one that was begun with others, and it would for ever."""
+    first = ask(c, made=Made(says("Fine.")))
+    monkeypatch.setattr("ai.asker.SYSTEM", SYSTEM + "\nOne rule more.")
+    made = Made(says("New."), ValueError(), says("And new."))
+    ask(c, "Now?", made, talk=first["key"])
+    ask(c, "Broken?", made, talk=first["key"])
+    ask(c, "Again?", made, talk=first["key"])
+    assert "What is short?" not in made.sent[0]
+    assert "Now?" in made.sent[1] and "Now?" not in made.sent[2]
+
+
+def test_every_question_says_which_day_it_is(c, here, monkeypatch):
+    first = ask(c, made=Made(says("Fine.")))
+    monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: CUTOFF + timedelta(days=1))
+    made = Made(says("Fine."))
+    ask(c, "And tomorrow?", made, talk=first["key"])
+    assert str(CUTOFF + timedelta(days=1)) in made.sent[0]
+
+
+def test_a_question_ends_when_it_costs_too_much(c, here):
+    dear = replace(table("materials"), used=provider.Used(written=70_000))  # 70 cents
+    made = Made(dear, says("With what I have."))
+    x = ask(c, made=made)["asks"][-1]
+    assert x["state"] == "done" and "last thing you could look up" in made.sent[1]
+    by_hand = replace(says("There are 5."), used=dear.used)
+    for goes_on in (dear, by_hand):
+        made = Made(goes_on, goes_on, goes_on)
+        assert ask(c, made=made)["asks"][-1]["why"] == "steps" and len(made.sent) == 2
+
+
+def test_the_instructions_ask_for_the_first_step():
+    """The owner's wish of 25 December 2026: whoever asks is led to the right action."""
+    assert "“First step:”" in SYSTEM and "أول خطوة:" in SYSTEM and "Never choose a step by your own judgement" in SYSTEM
 
 
 @pytest.mark.parametrize("why, says", [("", ""), ("key", "does not take"), ("away", "did not answer")])

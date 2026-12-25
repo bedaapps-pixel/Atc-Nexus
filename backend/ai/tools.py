@@ -21,9 +21,10 @@ from planning.order import order_detail
 from planning.reports.frame import Source
 from planning.search import typed, wanted
 
-from .ledger import Ledger, bare_symbol, lines_of, plain
+from .changes import NoneBefore, before
+from .ledger import KINDS, Ledger, bare_symbol, lines_of, plain
 from .looks import OF_WORD, of_field, rank
-from .names import ARABIC, hidden
+from .names import ARABIC, Names, hidden, of_kept, of_people, of_plan
 from .query import (
     HOWS,
     OPS,
@@ -48,6 +49,7 @@ FOUND_MOST = 8  # of each kind
 POINTS_MOST = 24  # of a chart
 SERIES_MOST = 6  # of one that is split
 CHARTS = ("bars", "stacked", "line")
+PERIODS_MOST = 6  # different ones for one question: each is a whole reading of the plan, and stays in memory
 
 
 @dataclass
@@ -59,6 +61,7 @@ class Desk:
     ledger: Ledger
     sources: dict[tuple[int, str], Source] = field(default_factory=dict)
     answers: dict[Query, Found] = field(default_factory=dict)
+    learnt: list[Names] = field(default_factory=list)  # of set-ups that were read
     looks_at: str = ""  # the symbol of the order whose panel is read: its figures come from there
 
     @property
@@ -69,6 +72,8 @@ class Desk:
         """The rows of a page are worked out once for each period, however often they are asked for."""
         key = query.months, query.start
         if key not in self.sources:
+            if len(self.sources) >= PERIODS_MOST:
+                raise Refused(f"One question reads the plan for {PERIODS_MOST} different periods at most.")
             self.sources[key] = source_of(self.site, query)
         return self.sources[key]
 
@@ -79,12 +84,39 @@ class Desk:
         return self.answers[query]
 
     def said(self, text: str) -> str:
-        """What a file says, in which a code or a supplier can stand, too."""
-        return self.ledger.text(hidden(text, self.batch, self.ledger, people=False))
+        """What a file says, in which a code or a supplier can stand, too. It names no account."""
+        return self.ledger.text(hidden(text, self._files, self.ledger))
 
     def known(self, text: str) -> str:
-        """Words of a set-up that the person gave once, with a symbol for every name, people too."""
-        return hidden(text, self.batch, self.ledger)
+        """What a person wrote, now or in a set-up, with a symbol for every name, people too."""
+        return hidden(text, self.names, self.ledger)
+
+    def learns(self, names: Sequence[Sequence[str]]) -> None:
+        """Names that a set-up was kept with: the plan may not have them any more."""
+        if names:
+            self.learnt.append(of_kept(names))
+
+    @property
+    def names(self) -> list[Names]:
+        return [*self._files, self._people, self._given, *self.learnt]
+
+    @cached_property
+    def _files(self) -> list[Names]:
+        """Of the plan before as well: what is gone since then is still spoken of."""
+        try:
+            return [of_plan(self.batch), of_plan(before(self.batch))]
+        except NoneBefore:
+            return [of_plan(self.batch)]
+
+    @cached_property
+    def _people(self) -> Names:
+        return of_people()
+
+    @cached_property
+    def _given(self) -> Names:
+        """Those of this conversation, whatever plan they came from."""
+        letters = {kind: letter for letter, kind in KINDS.items() if kind != "report"}
+        return of_kept([letters[x["kind"]], x["label"]] for x in self.ledger.names.values() if x["kind"] in letters)
 
     @cached_property
     def today(self) -> date:
@@ -146,7 +178,7 @@ def ask_table(desk: Desk, given: Mapping[str, Any]) -> str:
     query = query_of(desk, given)
     found = desk.ask(query)
     if not found.fits:
-        called_otherwise(query, desk.source(query))
+        called_otherwise(query, desk.source(query), desk.said)
     return told(desk, found)
 
 
@@ -176,10 +208,16 @@ def query_of(desk: Desk, given: Mapping[str, Any]) -> Query:
 def _real(desk: Desk, said: str) -> str:
     """The name behind a symbol. A word in its place is what the person typed, or what the provider made up."""
     if there := desk.ledger.named(said):
-        return there["label"]
+        return _whole(there, said)["label"]
     if said in NAMELESS:
         return said
     raise Refused(f"“{said}” is no symbol that was given. Use find first, and filter by the symbol it gives.")
+
+
+def _whole(there: dict[str, Any], symbol: str) -> dict[str, Any]:
+    if there.get("part"):
+        raise Refused(f"Several are called “{symbol}”. Use find with it, and take the one that is meant.")
+    return there
 
 
 def find(desk: Desk, given: Mapping[str, Any]) -> str:
@@ -231,6 +269,7 @@ def look_at(desk: Desk, given: Mapping[str, Any]) -> str:
     there = desk.ledger.named(given["symbol"])
     if there is None:
         raise Refused(f"“{given['symbol']}” is no symbol that was given. Use find first.")
+    _whole(there, given["symbol"])
     if there["kind"] == "order":
         return _order(desk, there["label"])
     looks = {
@@ -337,10 +376,13 @@ def told_whole(desk: Desk, places: Mapping[str, Mapping[str, Any]]) -> dict[str,
     out = {}
     for symbol, x in places.items():
         there = found.get(x["label"], []) if x.get("kind") == "material" else []
-        more = {"name": there[0][0]} if there else {}
-        if len({uom for _, uom in there}) == 1:  # of one that is counted in two units the person chooses
-            more["uom"] = there[0][1]
-        out[symbol] = more | {**x}
+        whole = {"name": there[0][0]} | x if there else {**x}
+        units = {uom for _, uom in there}
+        if len(units) == 1:
+            whole["uom"] = there[0][1]
+        elif units:  # counted in two of them: the person chooses, whichever was spoken of first
+            whole.pop("uom", None)
+        out[symbol] = whole
     return out
 
 
@@ -354,26 +396,27 @@ def work_out(desk: Desk, given: Mapping[str, Any]) -> str:
     if missing := [x for x, f in zip(symbols, figures, strict=True) if f is None]:
         raise Refused(f"These figures were never given: {', '.join(missing)}.")
     kinds, units = {f["kind"] for f in figures}, {f["unit"] for f in figures}
+    without = sum(f.get("without", 0) for f in figures)  # what is made of a total that is not complete is not either
     if how == "days_between":
         if len(figures) != 2 or kinds != {"date"}:
             raise Refused("days_between takes two days.")
         first, then = (date.fromisoformat(f["value"]) for f in figures)
-        return desk.ledger.figure((then - first).days, "number", _of(how, figures), "days")
+        return desk.ledger.figure((then - first).days, "number", _of(how, figures), "days", without=without)
     if kinds != {"number"}:
         raise Refused(f"{how} takes numbers.")
     if len(units) > 1:
         raise Refused(f"These are in different units ({', '.join(sorted(units))}), and are never put together.")
     values, unit = [Decimal(str(f["value"])) for f in figures], units.pop()
     if how == "sum":
-        return desk.ledger.figure(sum(values), "number", _of(how, figures), unit)
+        return desk.ledger.figure(sum(values), "number", _of(how, figures), unit, without=without)
     if len(values) != 2:
         raise Refused(f"{how} takes two figures.")
     a, b = values
     if how == "difference":
-        return desk.ledger.figure(a - b, "number", _of(how, figures), unit)
+        return desk.ledger.figure(a - b, "number", _of(how, figures), unit, without=without)
     if b == 0:
         raise Refused("The second figure is 0, so there is no share of it.")
-    return desk.ledger.figure(round(a / b * 100, 1), "number", _of(how, figures), "%")
+    return desk.ledger.figure(round(a / b * 100, 1), "number", _of(how, figures), "%", without=without)
 
 
 def _of(how: str, figures: Sequence[Mapping[str, Any]]) -> str:
@@ -439,6 +482,7 @@ def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, An
         raise Refused(f"A chart has {POINTS_MOST} points at most. Ask for fewer rows, with a limit or by groups.")
     # One series over the states of Nexus wears their colours.
     looks = [OF_WORD.get(x, "") if isinstance(x, str) else "" for x in labels]
+    without = sum(v.rows for row in found.rows for x in given["values"] if isinstance(v := row[at[x]], Without))
     return {
         "title": given["title"],
         "kind": given["kind"],
@@ -448,8 +492,17 @@ def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, An
         "labelKind": label.kind,
         "looks": looks if len(series) == 1 and all(looks) else None,
         "series": series,
-        "about": in_words(query),
-    }
+        "about": ". ".join(x for x in (in_words(query), not_drawn(without)) if x),
+    } | ({"without": without} if without else {})
+
+
+def not_drawn(rows: int) -> str:
+    """Under a chart whose totals are not complete."""
+    return (
+        f"Not in the chart: {rows:,} {'row whose figure is' if rows == 1 else 'rows whose figures are'} not known"
+        if rows
+        else ""
+    )
 
 
 def _split(

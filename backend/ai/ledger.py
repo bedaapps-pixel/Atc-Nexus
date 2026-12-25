@@ -15,6 +15,8 @@ from typing import Any
 
 SYMBOL = re.compile(r"\[\[\s*([a-zA-Z]{1,2}\d+)(\.name)?\s*\]\]")
 LISTED = re.compile(r"^(\s*)\d{1,2}[.)]\s", re.M)  # the numbers of a list are no figures
+# Neither the words of a file nor the provider may lead a person out of Nexus, with real names in the address.
+LINK = re.compile(r"\]\(|\w://|\bwww\.", re.I)
 DIGIT = re.compile(r"\d")  # of every writing: also the Arabic ones
 KINDS = {"M": "material", "O": "order", "S": "supplier", "P": "po", "T": "transfer", "K": "sec", "U": "person",
          "R": "report"}  # fmt: skip
@@ -118,6 +120,8 @@ class Ledger:
         if found := DIGIT.search(rest):
             near = rest[max(0, found.start() - 20) : found.end() + 20].strip()
             out.append(f"A figure is written by hand near “{near}”. Every figure and every day stands as its symbol.")
+        if LINK.search(SYMBOL.sub(" ", said)):
+            out.append("An answer holds no link and no address of a page. Nexus puts one on every symbol by itself.")
         if "[[" in SYMBOL.sub(" ", said):
             out.append("A symbol is not written as [[a1]].")
         return out

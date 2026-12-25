@@ -55,6 +55,8 @@ class Assistant:
         self.make = make  # None: there is no key, so nobody can ask
         self.stop = threading.Event()
         self.said = self.cleaned = float("-inf")
+        self.has: set[int] = set()  # questions that are being answered here
+        self.reads: set[int] = set()  # and replies that are being read
 
     def say_so(self) -> None:
         """The pages offer the assistant only while this is said."""
@@ -89,9 +91,11 @@ class Assistant:
 
         def one() -> bool:
             if ask := take():
+                self.has.add(ask.pk)
                 answer(ask, of)
+                self.has.discard(ask.pk)
                 return True
-            return reading.one(of)
+            return reading.one(of, self.reads)
 
         self.goes_on(one, 1)
 
@@ -115,6 +119,10 @@ class Assistant:
         until = time.monotonic() + LEAVE_WITHIN
         for t in threads:
             t.join(max(0, until - time.monotonic()))
+        # Whoever asked reads at once that it was cut off, and can ask again.
+        left = Ask.objects.filter(pk__in=[*self.has], state=Ask.State.WORKING)
+        left.update(state=Ask.State.FAILED, why="away", doing="", done_at=timezone.now())
+        reading.cut_off(self.reads)
 
 
 class Command(BaseCommand):

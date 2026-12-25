@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
@@ -31,16 +31,23 @@ from .looks import of_figure
 from .models import Paper
 from .query import UNIT, Found, Out, Query, Refused, Without, bare, in_words
 from .tables import TABLES
-from .tools import Desk, chart_of, in_time, unit_of
+from .tools import Desk, chart_of, in_time, not_drawn, unit_of
 
 EXCEL, PDF, SLIDES = "excel", "pdf", "powerpoint"
 FILES = (EXCEL, PDF, SLIDES)
 AS_FITS, SHEETS = "as_fits", ("as_fits", "portrait", "landscape")
 ROWS_MOST = 1000  # of one part on paper, when somebody asks for all of them
+DAY_MOST = 100  # files of one person within a day
+MANY = f"{DAY_MOST} files were made for this person within a day, and more are made tomorrow."
 ALL = "all"  # the column that adds up the others
 DECIDED_MOST = 30  # rows of what to do first that are worked out; a page shows as many as it has room for
 KEY = re.compile(r"\[\[\s*k(\d+)\s*\]\]")
 _NOT_IN_A_FILE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+def left_out(rows: int) -> str:
+    """Behind a total that is not complete, wherever it stands in words."""
+    return f" (without {rows:,} {'row that is' if rows == 1 else 'rows that are'} not known)" if rows else ""
 
 
 def of_one(unit: str) -> str:
@@ -62,7 +69,8 @@ class Figure:
     def said(self) -> str:
         if self.value is None:
             return "none"
-        return f"{shown(self.value, self.kind)} {of_one(self.unit) if self.value == 1 else self.unit}".strip()
+        unit = of_one(self.unit) if self.value == 1 else self.unit
+        return f"{shown(self.value, self.kind)} {unit}".strip() + left_out(self.without)
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,7 +267,7 @@ def _section(desk: Desk, part: Mapping[str, Any]) -> Section:
         columns, rows, under = _chosen(*_known_apart(found), part)
     return Section(
         title=part["title"],
-        about=part["about"],
+        about=" ".join(x for x in (part["about"], not_drawn(drawn.get("without", 0)) if drawn else "") if x),
         shown=in_words(query) or f"every {found.table.noun[0]}",
         period=f"{first:%b %Y}" if first == last else f"{first:%b %Y} to {last:%b %Y}",
         noun=("row", "rows") if query.by or query.measures else found.table.noun,
@@ -383,6 +391,22 @@ def _sums(columns: Sequence[Out], rows: Sequence[Sequence[Any]]) -> dict[int, De
 # ------------------------------------------------------------------ making one
 
 
+def of_now(recipe: Mapping[str, Any], cutoff: date) -> dict[str, Any]:
+    """The set-up of a report or an alert that was kept, on a later day: a first month that has passed since is no month
+    of the plan any more, and the period begins with that of the files, as long as before."""
+    now = f"{cutoff:%Y-%m}"
+
+    def moved(value: Any) -> Any:
+        if isinstance(value, list):
+            return [moved(x) for x in value]
+        if not isinstance(value, Mapping):
+            return value
+        passed = "table" in value and "months" in value and "" < (value.get("start") or "") < now
+        return {k: "" if passed and k == "start" else moved(v) for k, v in value.items()}
+
+    return moved(recipe)
+
+
 def make(site: Site, user: User, recipe: Mapping[str, Any], desk: Desk | None = None) -> Paper:
     """Worked out and kept, for this person alone."""
     from . import paper_excel, paper_pdf, paper_slides
@@ -400,6 +424,11 @@ def make(site: Site, user: User, recipe: Mapping[str, Any], desk: Desk | None = 
         pdf=paper_pdf.draw(of) if PDF in recipe["files"] else None,
         powerpoint=paper_slides.draw(of) if SLIDES in recipe["files"] else None,
     )
+
+
+def many_today(user: User) -> bool:
+    """Each takes some seconds and some space, and a press is quickly done."""
+    return Paper.objects.filter(user=user, at__gt=timezone.now() - timedelta(days=1)).count() >= DAY_MOST
 
 
 def file_name(paper: Paper) -> str:

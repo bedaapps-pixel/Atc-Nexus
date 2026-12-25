@@ -41,6 +41,13 @@ STILL = {
     "projection": dict.fromkeys(("onHand", "held", "opening", "closing"), "month"),
     "meeting": dict.fromkeys(("open", "qty"), "action"),
 }
+# What tells a row from every other one, so that an alert knows which it has told of. A date is none: it moves.
+_LINE = ("po", "transfer", "code", "uom")
+TELLS = {
+    "readiness": ("ref",), "requirements": ("ref", "code", "uom"), "projection": ("code", "uom", "month"),
+    "meeting": (*_LINE, "action"), "late": _LINE, "expedite": _LINE, "changed_orders": ("ref",),
+    "suppliers": ("supplier", "country"),
+}  # fmt: skip
 NOT_ALWAYS = {"carried", "older", "off"}  # columns of Shortage Analysis that only some periods have
 
 
@@ -72,6 +79,16 @@ class Table:
     noun: tuple[str, str]
     rows: Callable[[Source], Iterable[Row]]
     fields: tuple[Field, ...]
+
+    @property
+    def tells(self) -> tuple[str, ...]:
+        """The columns that tell its rows apart."""
+        return TELLS.get(self.id, ("code", "uom"))
+
+    @property
+    def compares(self) -> bool:
+        """Its rows are those of one change of the plan, and the next plan has others, also under the same name."""
+        return self.id.startswith("changed_")
 
     @cached_property
     def by_id(self) -> dict[str, Field]:

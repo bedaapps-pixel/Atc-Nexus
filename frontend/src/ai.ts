@@ -37,7 +37,9 @@ function pageOf(x: Extract<Put, { label: string }>): string | null {
   }
 }
 
-export function figure({ value, kind, unit }: { value: number | string | null; kind: string; unit: string }, format: Format): string {
+/** `without`: so many rows are not in a total, since nobody knows their figure. */
+export function figure({ value, kind, unit, without }: { value: number | string | null; kind: string; unit: string; without?: number }, format: Format): string {
+  if (without) return `${figure({ value, kind, unit }, format)} ${AI.without(without, format)}`;
   if (value === null) return AI.notKnown;
   if (kind === "date") return format.date(String(value));
   if (kind === "month") return format.month(String(value));

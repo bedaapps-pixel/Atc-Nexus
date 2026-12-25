@@ -25,7 +25,7 @@ from team.rights import may
 
 from . import papers, regular
 from .ledger import SYMBOL
-from .models import Ask, Regular
+from .models import Ask, Regular, Talk
 from .names import ARABIC
 from .papers import number
 from .query import Query, Refused, in_words, number_of, run
@@ -59,6 +59,7 @@ def filled(desk: Desk, said: str) -> str:
         else:
             value = number(x["value"]) if isinstance(x["value"], (int, float)) else str(x["value"] or "not known")
             text = f"{value}{'' if x['unit'] == '%' else ' '}{x['unit']}".strip()
+            text += papers.left_out(x.get("without", 0))
         return f"\u2066{text}\u2069" if arabic else text  # it reads from left to right inside Arabic
 
     return SYMBOL.sub(put, said).replace("**", "")
@@ -77,7 +78,8 @@ def _title(desk: Desk, said: str) -> str:
 def lay(desk: Desk, act: str, title: str, says: Sequence[tuple[str, str]], give: Mapping[str, Any]) -> str:
     symbol = desk.ledger.show("p", {
         "what": "proposal", "act": act, "title": title, "says": [{"field": k, "after": v} for k, v in says if v],
-        "give": dict(give),
+        # `laid`: this very laying down, so that the same one said twice is told from an equal one of another day.
+        "give": {**give, "laid": uuid.uuid4().hex},
     })  # fmt: skip
     return WAITS.format(symbol, symbol)
 
@@ -107,9 +109,11 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
         if edge is None:
             raise Refused("An alert on a column needs above or below, and a number.")
         recipe |= {"op": given["op"], "value": str(edge), "head": found.columns[at].head}
+    regular.fitting(desk, recipe)  # refused now, with the reason, and not on the day it looks
     title = _title(desk, given["title"])
     says = [("Tells you of", regular.condition_in_words(recipe)), ("Looks", "After every new plan"),
-            ("Tells", "Only what was not there the time before")]  # fmt: skip
+            ("Tells", "What has changed, each time" if TABLES[query.table].compares else
+             "Only what was not there the time before")]  # fmt: skip
     return lay(desk, "alert", title, says, {"recipe": recipe})
 
 
@@ -238,18 +242,32 @@ def write_message(desk: Desk, given: Mapping[str, Any]) -> str:
 
 
 def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
-    """Once: a second press finds what became of the first."""
+    """Once: a second press finds what became of the first, also under another answer that lays the same before them
+    again."""
     with transaction.atomic():
+        Talk.objects.select_for_update(no_key=True).only("pk").get(pk=ask.talk_id)
         ask = Ask.objects.select_for_update().get(pk=ask.pk)
         put = ((ask.answer or {}).get("places") or {}).get(symbol)
         if not put or put.get("what") != "proposal":
             raise Stop(404, "gone", "This proposal is not there any more.")
         if symbol in ask.did:
             return
-        done = _ACTS[put["act"]](user, put, uuid.uuid5(ask.key, symbol)) if yes else {"no": True}
-        at = timezone.now().isoformat(timespec="milliseconds").replace("+00:00", "Z")  # as every other moment goes out
-        ask.did = ask.did | {symbol: done | {"at": at}}
+        if (done := _done_before(ask, symbol, put)) is None:
+            done = _ACTS[put["act"]](user, put, uuid.uuid5(ask.key, symbol)) if yes else {"no": True}
+            at = timezone.now().isoformat(timespec="milliseconds").replace("+00:00", "Z")  # as other moments go out
+            done |= {"at": at}
+        ask.did = ask.did | {symbol: done}
         ask.save(update_fields=["did"])
+
+
+def _done_before(ask: Ask, symbol: str, put: Mapping[str, Any]) -> dict[str, Any] | None:
+    """What became of the very same proposal under another answer of this conversation. One that was laid aside there
+    can still be wanted here; and an equal one that was laid down anew is another one (`laid`)."""
+    others = Ask.objects.filter(talk=ask.talk_id, did__has_key=symbol).exclude(pk=ask.pk)
+    for did, places in others.values_list("did", "answer__places"):
+        if (places or {}).get(symbol) == put and not did[symbol].get("no"):
+            return did[symbol]
+    return None
 
 
 def _task(user: User, put: Mapping[str, Any], key: uuid.UUID) -> dict[str, Any]:

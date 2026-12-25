@@ -22,7 +22,7 @@ from django.utils import timezone
 from ai import money, provider
 from ai.ledger import Ledger
 from ai.models import Setting
-from ai.names import hidden
+from ai.names import Names, hidden, of_people, of_plan
 from engine.steps import supplier_key
 from planning.models import Batch, Receipt, Site
 from planning.store import number
@@ -152,11 +152,18 @@ def clean_up() -> None:
     Reply.objects.filter(at__lt=now - KEPT_FOR).delete()
 
 
-def one(of: provider.Provider) -> bool:
-    """Reads the next one. False: none waits."""
+def one(of: provider.Provider, has: set[int]) -> bool:
+    """Reads the next one, which is among `has` for so long. False: none waits."""
     if reply := take():
+        has.add(reply.pk)
         read(reply, of)
+        has.discard(reply.pk)
     return reply is not None
+
+
+def cut_off(has: set[int]) -> None:
+    """Whoever sent one reads at once that it was left, and can send it again."""
+    Reply.objects.filter(pk__in=[*has], state=Reply.State.WORKING).update(state=Reply.State.FAILED, why="away")
 
 
 def read(reply: Reply, of: provider.Provider) -> None:
@@ -191,9 +198,11 @@ def _read(reply: Reply, of: provider.Provider) -> tuple[list[dict[str, Any]], in
     if not there:
         raise Ended("gone")
     ledger = Ledger()
-    pieces = [_masked(x, site.active, ledger) for x in reply.pieces]
+    of_files = of_plan(site.active)
+    known = [of_files, of_people()]
+    pieces = [_masked(x, known, ledger) for x in reply.pieces]
     lines = dict(zip((f"D{i + 1}" for i in range(LINES_MOST)), _likely(there, reply.pieces), strict=False))
-    asked = _asked(lines, pieces, site.active, ledger)
+    asked = _asked(lines, pieces, of_files, ledger)
     for again in range(2):
         most = Setting.now().month_most
         if most is not None and money.spent_in_month() >= most:
@@ -217,15 +226,15 @@ def _likely(there: Mapping[str, Open], pieces: Sequence[str]) -> list[Open]:
     return sorted(there.values(), key=lambda x: (not (x.po and x.po in said), x.code not in said))
 
 
-def _masked(said: str, batch: Batch, ledger: Ledger) -> str:
+def _masked(said: str, known: Sequence[Names], ledger: Ledger) -> str:
     said = _PHONE.sub("(a telephone number)", _LINK.sub("(a link)", _MAIL.sub("(an e-mail address)", said)))
-    return hidden(said, batch, ledger)
+    return hidden(said, known, ledger)
 
 
-def _asked(lines: Mapping[str, Open], pieces: Sequence[str], batch: Batch, ledger: Ledger) -> str:
+def _asked(lines: Mapping[str, Open], pieces: Sequence[str], of_files: Names, ledger: Ledger) -> str:
     rows = [
         f"{n} | {ledger.name('P', x.po) if x.po else 'no purchase order'} | {ledger.name('M', x.code, uom=x.uom)} | "
-        f"{ledger.text(hidden(x.name, batch, ledger, people=False))} | {number(x.qty):g} {x.uom} | {x.due}"
+        f"{ledger.text(hidden(x.name, [of_files], ledger))} | {number(x.qty):g} {x.uom} | {x.due}"
         for n, x in lines.items()
     ]
     words = [f"{i + 1}. {x}" for i, x in enumerate(pieces)]
