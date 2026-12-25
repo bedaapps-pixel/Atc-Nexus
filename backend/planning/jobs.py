@@ -9,7 +9,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.db import DatabaseError, connection, transaction
-from django.db.models import Case, F, Model, When
+from django.db.models import Case, F, Model, QuerySet, When
 from django.utils import timezone
 
 from engine import workbooks
@@ -27,7 +27,7 @@ log = logging.getLogger("nexus.work")
 PREVIEW_LASTS = timedelta(hours=1)  # p5
 PUBLICATIONS_KEPT = 10  # p5
 TRIES = 2
-PLAN_CHANGES = ("published", "used_again")  # the events after which another plan is in use
+PLAN_CHANGES = ("published", "used_again")  # read through plan_changes()
 FILLING = 2052  # the lock of whoever fills in steps: any number that nothing else uses
 TRIES_AGAIN = 3  # for a plan that is published: its files are not sent again by themselves, so once more
 
@@ -305,11 +305,16 @@ def _end(batch: Batch, state: str, problems: list[str]) -> None:
     Batch.objects.filter(pk=batch.pk).update(state=state, problems=problems)
 
 
+def plan_changes() -> QuerySet[Event]:
+    """The lines after which another plan was in use, the newest first. One that was refused changed nothing (R062)."""
+    return Event.objects.filter(what__in=PLAN_CHANGES, result=Event.Result.DONE).order_by("-pk")
+
+
 def kept_plans(active: int | None) -> list[int]:
     """The last ten, the plan in use, and the one that was in use before it: whoever changed the plan can take that
     step back."""
     published = Batch.objects.filter(state=Batch.State.PUBLISHED).order_by("-published_at")
-    change = Event.objects.filter(what__in=PLAN_CHANGES).order_by("-pk").first()
+    change = plan_changes().first()
     before = change and change.detail.get("before")
     return [p for p in (*published.values_list("pk", flat=True)[:PUBLICATIONS_KEPT], active, before) if p]
 

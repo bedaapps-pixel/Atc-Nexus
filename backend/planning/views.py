@@ -26,8 +26,8 @@ from team.turns import glance
 
 from . import deductions, door, jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
-from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
-from .models import Batch, Event, Finding, Material, SignInTry, Site, SourceFile, User
+from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
+from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
 from .periods import view_of
 from .web import (
     Stop,
@@ -360,7 +360,7 @@ def _other_classification(site: Site) -> date | None:
     if site.active is None:
         return None
     left = []  # since the last publication
-    for what, detail in Event.objects.filter(what__in=PLAN_CHANGES).order_by("-pk").values_list("what", "detail"):
+    for what, detail in plan_changes().values_list("what", "detail"):
         if what != "used_again":
             break
         left.append(detail["before"])
