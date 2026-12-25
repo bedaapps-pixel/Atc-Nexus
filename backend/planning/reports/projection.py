@@ -56,6 +56,7 @@ PROJECTION = Report(
     name="Projection",
     one="One material in one unit in one month",
     page="Material Explorer",
+    whom="Whoever draws the months or compares them",
     noun=("month of a material", "months of materials"),
     rows=_rows,
     key=lambda x: f"{x['n']}|{x['i']}",

@@ -37,7 +37,21 @@ def c():
 def get(c, path, **asked):
     r = c.get(f"/api/{path}", asked)
     assert r.status_code == 200, r.json()
-    return r.json()
+    return unpacked(r.json())
+
+
+def unpacked(said):
+    """The rows of a report with their texts in them, as the page reads them (`report` in frontend/src/api/reports.ts)."""
+    if "texts" in said:
+        texts = said.pop("texts")
+        assert len(set(texts)) == len(texts)
+        kinds = [x["kind"] for x in said["columns"]]
+        for x in said["rows"]:
+            x["opens"], x["asks"] = texts[x["opens"]], x.get("asks", [])
+            x["cells"] = [
+                v if k == "number" or v in ("", None) else texts[v] for k, v in zip(kinds, x["cells"], strict=True)
+            ]
+    return said
 
 
 def rows_of(c, name, months=6):
@@ -143,7 +157,8 @@ def in_time(what, most=5):
 
 
 def test_t089_c5_every_figure_is_that_of_its_page_on_the_plant_sized_sample_and_in_time(c, tmp_path):
-    """A plan of the plant's size: rows and file each in under 5 seconds, also when nobody asked before."""
+    """A plan of the plant's size: rows and file each in under 5 seconds, also when nobody asked before. The file of a
+    long one in under 30 (T111)."""
     when = date(2030, 1, 15)
     write(tmp_path, when, plant())
     inputs = read_batch([Upload(f.name, f.read_bytes()) for f in sorted(tmp_path.iterdir())], when).inputs
@@ -154,8 +169,9 @@ def test_t089_c5_every_figure_is_that_of_its_page_on_the_plant_sized_sample_and_
         said = in_time(lambda r=r: get(c, f"reports/{r.id}", months=12))
         lines.cache_clear()
         asked = {"months": 12, "rows": [x["key"] for x in said["rows"]], "columns": [x["id"] for x in said["columns"]]}
-        asked |= {"revision": said["revision"], "group": r.groups[0].id, "shown": "All"}
-        answer = in_time(lambda r=r, asked=asked: post(c, f"/api/reports/{r.id}.xlsx", **asked))
+        asked |= {"revision": said["revision"], "group": r.groups[0].id, "ask": {}, "shown": "All"}
+        write_it = lambda r=r, asked=asked: post(c, f"/api/reports/{r.id}.xlsx", **asked)  # noqa: E731
+        answer = in_time(write_it, 30 if r.long else 5)
         assert answer.status_code == 200, answer.content[:200]
     seen = held_against_its_page(c, 12)
     assert seen["buy"] > 50 and seen["late"] > 50 and seen["ready"] > 500, seen

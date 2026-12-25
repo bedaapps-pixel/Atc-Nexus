@@ -178,3 +178,39 @@ def test_t088_the_pages_know_the_same_names_as_the_server():
     assert there == {k: v for k, v in kept.PAGES.items() if not k.startswith("report-")}
     assert all(len(p) <= KeptView._meta.get_field("page").max_length for p in kept.PAGES)
     assert {f"report-{r.id}" for r in REPORTS} < set(kept.PAGES)
+
+
+def test_t114_a_view_gets_another_name_and_what_two_windows_and_two_names_make_of_it(c):
+    keep(c, name="Second")
+    (one, two) = keep(c, name="First")["views"]
+    call_it = lambda **asked: post(c, "/api/views/rename", **asked)  # noqa: E731
+    left = said(call_it(id=one["id"], version=1, name="  Third   call "), 200)["views"]
+    assert [(x["name"], x["version"], x["state"]) for x in left] == [("Second", 1, state()), ("Third call", 2, state())]
+    assert said(call_it(id=one["id"], version=1, name="Late"), 409)["views"] == left  # another window was faster
+    taken = said(call_it(id=one["id"], version=2, name="SECOND"), 409)
+    assert "“Second” already" in taken["message"] and taken["views"] == left
+    assert said(call_it(id=one["id"], version=2, name="third CALL"), 200)["views"][1]["name"] == "third CALL"
+    for name in ("", "  ", "x" * 61, 5, None):
+        assert said(call_it(id=one["id"], version=3, name=name), 400)["code"] == "name"
+    reader = person("reader", publish=False)
+    assert said(post(reader, "/api/views/rename", id=two["id"], version=1, name="Mine"), 404)["code"] == "gone"
+    assert [x["name"] for x in views(c)] == ["Second", "third CALL"]
+
+
+def test_t114_the_list_of_reports_has_ones_own_views_and_when_one_took_each_file(c):
+    use([order("MO/1", day(3), 5)], [stock(0)])
+    of = lambda who: said(who.get("/api/views/reports"), 200)  # noqa: E731
+    assert of(c) == {"views": {f"report-{r.id}": [] for r in REPORTS}, "taken": {}}
+    keep(c, name="Steel", page="report-late")
+    keep(c, name="Not a report", page="orders")
+    revision = c.get("/api/revision").json()["revision"]
+    for _ in range(2):
+        asked = {"revision": revision, "months": 6, "rows": [], "columns": ["supplier"]}
+        assert post(c, "/api/reports/late.xlsx", **asked).status_code == 200
+    mine = of(c)
+    assert [x["name"] for x in mine["views"]["report-late"]] == ["Steel"]
+    assert mine["views"]["report-late"] == views(c, "report-late") and not mine["views"]["report-buy"]
+    last = Event.objects.filter(what="exported").latest("at")
+    assert mine["taken"].keys() == {"report-late"} and mine["taken"]["report-late"][:19] == last.at.isoformat()[:19]
+    reader = person("reader", publish=False)  # of others nothing is said
+    assert of(reader)["taken"] == {} and not of(reader)["views"]["report-late"]

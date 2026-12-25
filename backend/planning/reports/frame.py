@@ -4,17 +4,17 @@ plan and the same months. It only says which of them, in which columns, and how 
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from functools import cached_property
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from engine.months import View
 
 from ..buying import Do, actions, calls
-from ..excel import Column, material_sheet
+from ..excel import Column, Sheet, material_sheet
 from ..models import Batch, Receipt
 from ..orders import order_rows
 from ..periods import firsts_of
@@ -107,6 +107,7 @@ class Col:
     means: str = ""
     hidden: bool = False  # until somebody chooses it: the others then stand side by side on a screen of 1440
     under: Under | None = None
+    sorts: bool = True  # False: the rows cannot be put in the order of this one
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,13 +131,55 @@ class Group:
 
 
 @dataclass(frozen=True, slots=True)
+class Ask:
+    """Which rows of a long report, and in which order: what stands on its page in place of a list of their keys."""
+
+    text: str = ""
+    chosen: Mapping[str, str] = field(default_factory=dict)  # by the name of a filter
+    sort: Sequence[tuple[str, bool]] = ()  # columns, and whether the largest comes first
+    group: str = ""
+
+
+class Long(Protocol):
+    """The rows of a report that are too many for a browser (T111). The server searches, filters, sorts and counts them
+    as the page does with every other one, and gives them out in parts. In the file they are written row by row."""
+
+    ask: Ask
+
+    @property
+    def every(self) -> int:
+        """How many there are in these months, whatever is asked for."""
+
+    @property
+    def count(self) -> int:
+        """How many of them are asked for."""
+
+    @property
+    def choices(self) -> Mapping[str, Sequence[str]]:
+        """What each filter can say."""
+
+    @property
+    def groups(self) -> Mapping[str, int]:
+        """How many rows stand under each heading, in the order of the headings."""
+
+    def part(self, first: int, most: int) -> list[Row]: ...
+    def all(self) -> Iterator[Row]: ...
+    def beside(self) -> Sheet:
+        """What the file has on a sheet of its own."""
+
+    @property
+    def said(self) -> str:
+        """What is not here, in a sentence; empty when nothing is."""
+
+
+@dataclass(frozen=True, slots=True)
 class Report:
     id: str
     name: str
     one: str  # what a row is
     page: str  # where its figures stand
     noun: tuple[str, str]
-    rows: Callable[[Source], Sequence[Row]]
+    rows: Callable[[Source], Sequence[Row]] | None  # None: it is a `long` one
     key: Callable[[Row], int | str]
     opens: Literal["material", "supplier", "order", "action"]  # what a row leads to
     target: Callable[[Row], str]  # the key of that, as the addresses of the pages have it
@@ -149,9 +192,18 @@ class Report:
     later: tuple[tuple[str, str], ...] = ()  # in place of its notes, where the months begin later than the files
     ends: bool = False  # it looks at one month end, which can be chosen (R052)
     by_month: Callable[[Source], tuple[Col, ...]] | None = None  # all its columns, where they follow the months
+    long: Callable[[Source, Ask], Long] | None = None
+    detail: Callable[[Row], Any] | None = None  # what is opened under a row of a long one
+    whom: str = ""  # who has a use for it, in the list of the reports
+    many: Callable[[Source], int] | None = None  # how many rows it has, where that is known without making them
 
     def shown(self, source: Source) -> tuple[Col, ...]:
         return self.by_month(source) if self.by_month else self.columns
+
+    def count(self, source: Source) -> int:
+        if self.long:
+            return self.long(source, Ask()).every
+        return self.many(source) if self.many else len(self.rows(source))
 
 
 # ------------------------------------------------------------------ the columns that several have

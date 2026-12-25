@@ -29,10 +29,9 @@ from tools.sample import plant, write
 
 pytestmark = pytest.mark.django_db
 FIRSTS = months_from(CUTOFF, 12)
-# Page 19, in its order. Requirements comes with T111: then it is no longer left out here.
+# Page 19, in its order.
 EIGHT = ["Monthly shortages", "MO readiness", "Requirements", "Projection", "Procurement meeting", "Overdue incoming",
          "Expedite delivery", "Purchase review"]  # fmt: skip
-TO_COME = {"Requirements"}
 
 
 @pytest.fixture
@@ -92,13 +91,15 @@ def workbook(c, name, asked, **more):
         "rows": [x["key"] for x in r["rows"]],
         "columns": [x["id"] for x in r["columns"]],
     }
+    if r["long"]:  # it says what it asks for, and not which rows it got
+        data["ask"] = {"by": more.pop("group", None)}
     return opened(post(c, f"/api/reports/{name}.xlsx", **(data | asked | more)))
 
 
 def opened(answer):
     assert answer.status_code == 200, answer.content[:300]
     book = openpyxl.load_workbook(io.BytesIO(answer.content))
-    assert book.sheetnames == ["Data", "Report Notes"]  # p20
+    assert book.sheetnames in (["Data", "Report Notes"], ["Data", "Sources", "Report Notes"])  # p20
     heads, *rows = book["Data"].values
     return heads, rows, {k: v for k, v in book["Report Notes"].values if k}
 
@@ -181,7 +182,7 @@ def test_t110_p19_the_list_names_the_reports_in_the_order_of_the_book_each_with_
     small()
     for asked in ({"months": 6}, {"months": 2, "from": "2027-02"}):
         said = get(c, "reports", **asked)
-        assert [x["name"] for x in said["reports"]] == [x for x in EIGHT if x not in TO_COME]
+        assert [x["name"] for x in said["reports"]] == EIGHT
         views = {x["id"]: [v["name"] for v in x["views"]] for x in said["reports"] if x["views"]}
         assert views == {"meeting": ["QC hold impact", "Verify supply"]}  # beside the eight, and none of them (p19)
         for x in [*said["reports"], *(v for one in said["reports"] for v in one["views"])]:
@@ -227,7 +228,7 @@ def test_t110_t080_a_period_that_begins_later_is_that_of_every_page(c):
     # Nobody who starts earlier asks for it in these months.
     assert [x["ref"] for x in table(c, "readiness", **asked)] == ["MO/3"]
     heads, _, notes = workbook(c, "readiness", asked)
-    assert notes["Scope"] == LATER and notes["Period"] == "Feb 2027 to Mar 2027" and heads[0] == "Order"
+    assert notes["Scope"] == LATER and notes["Period"] == "Feb 2027 to Mar 2027" and heads[0] == "SEC item"
     assert "Carried In" in workbook(c, "shortages", asked)[2]
     for bad in ({"from": "2026-11"}, {"from": "2027-12"}, {"from": "no"}, {"months": 12, "from": "2027-02"}):
         for path in ("reports", "reports/shortages"):

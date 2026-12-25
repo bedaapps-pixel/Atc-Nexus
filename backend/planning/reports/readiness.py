@@ -9,6 +9,7 @@ from engine.model import Status
 
 from ..excel import known
 from ..lists_excel import LATER, NO_GROUP, NO_SEC, STATE, WHY
+from ..steps import in_period
 from .frame import BY_GROUP, BY_SEC, Col, Filter, Group, Report, Row, Under, last, of
 
 
@@ -49,8 +50,10 @@ READINESS = Report(
     name="MO readiness",
     one="One open order",
     page="MO Readiness",
+    whom="Production, before the week begins",
     noun=("order", "orders"),
     rows=lambda s: s.orders,
+    many=lambda s: in_period(s.batch, s.months, s.skip).count(),
     key=of("n"),
     opens="order",
     target=of("ref"),

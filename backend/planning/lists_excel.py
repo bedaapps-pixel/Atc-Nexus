@@ -20,11 +20,13 @@ from .excel import (
     UNCONFIRMED,
     UNKNOWN,
     Column,
+    Sheet,
     about,
     chosen,
     exceptions,
     handed,
     known,
+    long_workbook,
     period_of,
     words_of,
     workbook,
@@ -375,12 +377,23 @@ def written(
     target: str,
     shown: str,
     cells: Sequence[Cell],
-    rows: Sequence[Any],
+    rows: Iterable[Any],
     notes: Iterable[tuple[str, str]],
     skip: int = 0,
+    *,
+    count: int | None = None,
+    beside: Sheet | None = None,
 ) -> HttpResponse:
+    """`beside`: a sheet of its own after the rows, of which there are too many to hold them (`long_workbook`); then
+    `count` says how many."""
+    if count is None:
+        count = len(rows)
     view = View(firsts_of(site.active.cutoff, 1, skip)[0], months)
     period = period_of(site.active, months, view)
-    told = [*about(report, site, months, shown, len(rows), request.user, view), *notes]
-    file = workbook(report, site, [column for column, _ in cells], [[of(x) for _, of in cells] for x in rows], told)
-    return handed(request, site, report, target, len(rows), shown, file, period=period)
+    told = [*about(report, site, months, shown, count, request.user, view), *notes]
+    columns, said = [column for column, _ in cells], ([of(x) for _, of in cells] for x in rows)
+    if beside is None:
+        file = workbook(report, site, columns, list(said), told)
+    else:
+        file = long_workbook(report, site, [Sheet("Data", columns, said, count), beside], told)
+    return handed(request, site, report, target, count, shown, file, period=period)

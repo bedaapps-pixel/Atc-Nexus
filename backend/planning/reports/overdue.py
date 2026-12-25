@@ -30,6 +30,7 @@ LATE = Report(
     name="Overdue incoming",
     one="One delivery line whose day has passed",
     page="Procurement, Late delivery",
+    whom="Purchasing, to ask for new dates",
     noun=("delivery line", "delivery lines"),
     rows=lambda s: s.under(Do.LATE),
     key=of("key"),

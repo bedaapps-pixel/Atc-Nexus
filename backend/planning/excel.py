@@ -4,11 +4,15 @@ the other lists (`lists_excel`) have in common with it."""
 from __future__ import annotations
 
 import io
+import re
+import zipfile
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from itertools import islice
 from typing import Any
+from xml.sax.saxutils import escape
 
 import xlsxwriter
 from django.http import HttpRequest, HttpResponse
@@ -95,6 +99,15 @@ class Column:
     id: str = ""  # where a report shows it too (`reports/shortages.py`)
 
 
+@dataclass(slots=True)
+class Sheet:
+    name: str
+    columns: Sequence[Column]
+    rows: Iterable[Sequence[Any]]
+    count: int
+    stay: int = 2  # so many columns stand still when the sheet is moved
+
+
 def workbook(
     report: str,
     site: Site,
@@ -103,10 +116,17 @@ def workbook(
     notes: Iterable[tuple[str, str]],
     stay: int = 2,
 ) -> bytes:
-    """The two sheets of page 20. The first `stay` columns stand still when the sheet is moved.
+    """The two sheets of page 20.
 
     A cell holds what it is: a text, a quantity, a day. None: it does not have this. `UNKNOWN`: it has, and nobody
     knows it."""
+    return _bound(report, site, [Sheet("Data", columns, rows, len(rows), stay)], notes)
+
+
+def _bound(
+    report: str, site: Site, sheets: Sequence[Sheet], notes: Iterable[tuple[str, str]], *, sample: bool = False
+) -> bytes:
+    """`sample`: in place of the rows, one cell of each kind that there is (`long_workbook`)."""
     out = io.BytesIO()
     book = xlsxwriter.Workbook(out, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
     head = book.add_format({"bold": True, "text_wrap": True, "valign": "top", "bg_color": "#E4EFE8", "bottom": 1})
@@ -116,26 +136,30 @@ def workbook(
     grey = book.add_format({"font_color": "#8A6100", "align": "right"})
     bold = book.add_format({"bold": True})
 
-    sheet = book.add_worksheet("Data")
-    for c, column in enumerate(columns):
-        sheet.write_string(0, c, column.head, head)
-        sheet.set_column(c, c, column.width)
-    for r, row in enumerate(rows, start=1):
-        for c, (column, value) in enumerate(zip(columns, row, strict=True)):
-            if value is None or value == "":
-                continue
-            if value is UNKNOWN:
-                sheet.write_string(r, c, "unknown", grey)
-            elif isinstance(value, str):
-                sheet.write_string(r, c, value, text)
-            elif isinstance(value, date):
-                sheet.write_datetime(r, c, value, month if column.month else day)
-            else:
-                sheet.write_number(r, c, float(value), whole if value == int(value) else part)
-    sheet.freeze_panes(1, stay)
-    sheet.set_row(0, 48)
-    if rows:
-        sheet.autofilter(0, 0, len(rows), len(columns) - 1)
+    for of in sheets:
+        sheet = book.add_worksheet(of.name)
+        for c, column in enumerate(of.columns):
+            sheet.write_string(0, c, column.head, head)
+            sheet.set_column(c, c, column.width)
+        if sample:
+            for c, style in enumerate((text, whole, part, month, day, grey)):
+                sheet.write_blank(1, c, None, style)
+        for r, row in enumerate(() if sample else of.rows, start=1):
+            for c, (column, value) in enumerate(zip(of.columns, row, strict=True)):
+                if value is None or value == "":
+                    continue
+                if value is UNKNOWN:
+                    sheet.write_string(r, c, "unknown", grey)
+                elif isinstance(value, str):
+                    sheet.write_string(r, c, value, text)
+                elif isinstance(value, date):
+                    sheet.write_datetime(r, c, value, month if column.month else day)
+                else:
+                    sheet.write_number(r, c, float(value), whole if value == int(value) else part)
+        sheet.freeze_panes(1, of.stay)
+        sheet.set_row(0, 48)
+        if of.count:
+            sheet.autofilter(0, 0, of.count, len(of.columns) - 1)
 
     said = book.add_worksheet("Report Notes")
     for r, (name, value) in enumerate(notes):
@@ -146,6 +170,71 @@ def workbook(
     book.set_properties({"title": f"Nexus {report}", "comments": f"Revision {site.revision}"})
     book.close()
     return out.getvalue()
+
+
+# ------------------------------------------------------------------ a file with more rows than fit in memory
+
+_ROW_2 = re.compile(r'<row r="2".*?</row>', re.S)
+_NO_XML = re.compile("[\x00-\x08\x0b\x0c\x0d\x0e-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
+_BEGIN = date(1899, 12, 30)  # from which Excel counts its days
+_TOGETHER = 500  # rows
+
+
+def long_workbook(report: str, site: Site, sheets: Sequence[Sheet], notes: Iterable[tuple[str, str]]) -> bytes:
+    """The same as `workbook`, for a hundred thousand rows and more. The library would hold every cell, or write each
+    sheet out in full beside itself: more than the application has, in memory or in `/tmp`. So it makes the file without
+    the rows, and they are written into it here, one after the other and compressed at once. Nothing but the finished
+    file is held."""
+    empty = zipfile.ZipFile(io.BytesIO(_bound(report, site, sheets, notes, sample=True)))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as book:
+        for part in empty.namelist():
+            inside = empty.read(part)
+            of = next((s for i, s in enumerate(sheets, start=1) if part == f"xl/worksheets/sheet{i}.xml"), None)
+            if of is None:
+                book.writestr(part, inside)
+                continue
+            xml = inside.decode()
+            sample = _ROW_2.search(xml)
+            styles = re.findall(r' s="(\d+)"', sample[0])
+            before = re.sub(r'(<dimension ref="A1:)[^"]+', rf"\g<1>{_named(len(of.columns) - 1)}{of.count + 1}",
+                            xml[: sample.start()])  # fmt: skip
+            with book.open(part, "w", force_zip64=True) as to:
+                to.write(before.encode())
+                rows = _in_xml(of, styles)
+                while some := "".join(islice(rows, _TOGETHER)):
+                    to.write(some.encode())
+                to.write(xml[sample.end() :].encode())
+    return out.getvalue()
+
+
+def _named(column: int) -> str:
+    """0 is A, 26 is AA."""
+    return (_named(column // 26 - 1) if column > 25 else "") + chr(65 + column % 26)
+
+
+def _in_xml(of: Sheet, styles: Sequence[str]) -> Iterator[str]:
+    """Each row as a sheet of Excel has it, its cells as `_bound` writes them."""
+    text, whole, part, month, day, grey = styles
+    columns = [(_named(c), month if column.month else day) for c, column in enumerate(of.columns)]
+    for r, row in enumerate(of.rows, start=2):
+        cells = []
+        for (name, dated), value in zip(columns, row, strict=True):
+            if value is None or value == "":
+                continue
+            if value is UNKNOWN:
+                cells.append(f'<c r="{name}{r}" s="{grey}" t="inlineStr"><is><t>unknown</t></is></c>')
+            elif isinstance(value, str):
+                said = escape(_NO_XML.sub(lambda m: f"_x{ord(m[0]):04X}_", value))
+                cells.append(
+                    f'<c r="{name}{r}" s="{text}" t="inlineStr"><is><t xml:space="preserve">{said}</t></is></c>'
+                )
+            elif isinstance(value, date):
+                cells.append(f'<c r="{name}{r}" s="{dated}"><v>{(value - _BEGIN).days}</v></c>')
+            else:
+                style = whole if value == int(value) else part
+                cells.append(f'<c r="{name}{r}" s="{style}"><v>{float(value):.16G}</v></c>')
+        yield f'<row r="{r}">{"".join(cells)}</row>'
 
 
 def period_of(batch: Batch, months: int, view: View | None = None) -> str:

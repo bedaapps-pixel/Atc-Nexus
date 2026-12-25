@@ -84,6 +84,8 @@ ADDRESSES = {
     ("POST", "/api/views"): (SIGNED_IN, "read"),
     ("POST", "/api/views/open"): (SIGNED_IN, "read"),
     ("POST", "/api/views/delete"): (SIGNED_IN, "read"),
+    ("POST", "/api/views/rename"): (SIGNED_IN, "read"),
+    ("GET", "/api/views/reports"): (SIGNED_IN, "read"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
 }

@@ -36,6 +36,7 @@ BUY = Report(
     name="Purchase review",
     one="One material in one unit that nobody has ordered",
     page="Procurement, Purchase required",
+    whom="Purchasing, to place the orders",
     noun=("material", "materials"),
     rows=lambda s: s.under(Do.PURCHASE),
     key=of("key"),

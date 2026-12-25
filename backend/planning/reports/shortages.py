@@ -74,6 +74,7 @@ SHORTAGES = Report(
     name="Monthly shortages",
     one="One material in one unit that needs something, its months side by side",
     page="Shortage Analysis",
+    whom="The weekly planning meeting",
     noun=("material", "materials"),
     rows=lambda s: s.sheet[1],
     key=of("n"),

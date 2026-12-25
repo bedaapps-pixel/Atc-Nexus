@@ -69,6 +69,8 @@ urlpatterns = [
     path("api/reports/<str:name>", asks("read", reports.report)),
     path("api/views", kept.either),
     path("api/views/open", kept.open_with),
+    path("api/views/rename", kept.call_it),
+    path("api/views/reports", kept.of_reports),
     path("api/views/delete", kept.remove),
     path("api/health", views.health),
     re_path(r"^api/(?P<rest>.*)$", views.unknown),

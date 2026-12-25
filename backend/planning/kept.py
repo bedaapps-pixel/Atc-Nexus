@@ -10,10 +10,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Max
 from django.http import HttpRequest
 from django.utils import timezone
 
-from .models import KeptView, User
+from .models import Event, KeptView, User
 from .reports import REPORTS
 from .search import fold
 from .web import UNREADABLE, Stop, body, call, one_address, readable, whole
@@ -115,6 +116,19 @@ def opens(user: User, page: str, pk: int | None, version: int) -> None:
             KeptView.objects.filter(pk=chosen.pk).update(opens=True, version=chosen.version + 1)
 
 
+def rename(user: User, pk: int, name: str, version: int) -> str:
+    with transaction.atomic():
+        _mine(user)
+        view = _one(user, None, pk, version)
+        others = KeptView.objects.filter(user=user, page=view.page).exclude(pk=pk)
+        if there := next((x for x in others if _same(x.name) == _same(name)), None):
+            words = f"There is a view “{there.name}” already. Choose another name."
+            raise _stop(user, view.page, 409, "changed", words)
+        view.name, view.version = name, version + 1
+        view.save(update_fields=["name", "version"])
+    return view.page
+
+
 def delete(user: User, pk: int, version: int) -> str:
     with transaction.atomic():
         _mine(user)
@@ -176,6 +190,12 @@ def _page(given: Any) -> str:
     return given
 
 
+def _name(given: Any) -> str:
+    if not isinstance(given, str) or not (name := " ".join(given.split())) or len(name) > NAME_MOST:
+        raise Stop(400, "name", f"Give the view a name of {NAME_MOST} letters at most.")
+    return name
+
+
 def _number(data: Mapping[str, Any], name: str, least: int) -> int:
     if type(given := data.get(name)) is not int:
         raise Stop(400, "bad_request", UNREADABLE)
@@ -194,9 +214,7 @@ def _list(request: HttpRequest) -> dict[str, Any]:
 @call("POST", right="read")
 def _keep(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
-    page, name = _page(data.get("page")), data.get("name")
-    if not isinstance(name, str) or not (name := " ".join(name.split())) or len(name) > NAME_MOST:
-        raise Stop(400, "name", f"Give the view a name of {NAME_MOST} letters at most.")
+    page, name = _page(data.get("page")), _name(data.get("name"))
     if not _is_state(page, data.get("state")):
         raise Stop(400, "bad_request", "This view could not be read, so it was not kept.")
     keep(request.user, page, name, data["state"], _number(data, "version", 0))
@@ -213,6 +231,22 @@ def open_with(request: HttpRequest) -> dict[str, Any]:
     pk = None if data.get("id") in (None, "") else _number(data, "id", 1)
     opens(request.user, page, pk, _number(data, "version", 1) if pk is not None else 0)
     return {"views": views_of(request.user, page)}
+
+
+@call("POST", right="read")
+def call_it(request: HttpRequest) -> dict[str, Any]:
+    data = body(request)
+    page = rename(request.user, _number(data, "id", 1), _name(data.get("name")), _number(data, "version", 1))
+    return {"views": views_of(request.user, page)}
+
+
+@call("GET", right="read")
+def of_reports(request: HttpRequest) -> dict[str, Any]:
+    """For the list of the reports: the kept views of each of them, and when this person took its file last (T114)."""
+    mine = {f"report-{r.id}": views_of(request.user, f"report-{r.id}") for r in REPORTS}
+    files = Event.objects.filter(who=request.user.username, what="exported", target__in=mine)
+    taken = dict(files.values_list("target").annotate(at=Max("at")))
+    return {"views": mine, "taken": taken}
 
 
 @call("POST", right="read")
