@@ -15,8 +15,9 @@ import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, partsOf } from "../several";
 import { shown, ticked, ticksIn, unticked } from "../table";
-import { Ticks } from "../Ticks";
+import { Ticks, toBuy, useOneTask } from "../Ticks";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
+import { DATA_ISSUE } from "../words/actions";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
 import { MaterialPanel, partOf } from "./MaterialPanel";
@@ -104,6 +105,21 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   };
   /** The ticked ones, in the order of the list. */
   const inOrder = (of: Row[]) => { const on = new Set(of); return shown(rows, columns, list.state).rows.filter((r) => on.has(r)); };
+  const { onGive, form } = useOneTask(MATERIALS);
+  const over = (of: Row[], clear: () => void) => {
+    const these = inOrder(of);
+    return (
+      <Ticks
+        sums={[
+          { label: "On Hand", parts: these.map((r) => ({ qty: r.onHand, uom: r.uom })) },
+          { ...DO.buy, parts: these.flatMap((r) => toBuy(r.uom, r.actions.find((a) => a.kind === "buy"), r.actions.some((a) => a.kind === "check"))) },
+        ]}
+        onExcel={() => excel.write(these.length, MATERIALS, () => materialsExcel(plan.revision, months, these.map((r) => r.n), TICKS.only(format.count(these.length, MATERIALS), "Material Explorer"), cut ?? {}))}
+        busy={excel.busy}
+        onTask={these[0] && onGive && (() => onGive(these[0]!.code, these.map((r) => [`${r.code} ${r.name}`, r.onHand !== null && `on hand ${quantity(r.onHand)} ${r.uom}`, ...r.actions.map((a) => (a.kind === "check" && !r.disputed ? DATA_ISSUE : DO[a.kind].label)), r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", ")), clear))}
+      />
+    );
+  };
 
   useOffer("months", idle ? undefined : { at: range.reach, show: (m) => set(inAddress(m)) });
   const filters = (
@@ -125,118 +141,109 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const later = !!first && first !== range.every[0];
   const shared = { mayPublish: user.mayPublish, toolbar: <><Bar clear={clear}>{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
   return (
-    <DataPage
-      title="Material Explorer"
-      strip={
-        <Top
-          title="Material Explorer"
-          views={
-            <Views
-              label="Materials by what they need"
-              value={view}
-              onChange={(v) => set({ view: v === "short" ? null : v, open: null, part: null })}
-              tabs={[
-                ...TABS.map((t) => ({ value: t.id, label: t.label, count: data ? found.filter((r) => has(r, t.of)).length : null })),
-                { value: "idle", label: IDLE.label, count: nobody.data && !nobody.old ? nobody.data.total : nobody.busy ? null : undefined },
-              ]}
-            />
-          }
-          shows={words}
-          ticks={ticked(columns, list.state, format.monthShort)}
-          months={idle ? undefined : months}
-          on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
-          clear={clear}
-          filters={filters}
-          plan={plan}
-          active={active}
-          mayPublish={user.mayPublish}
-          excel={idle ? undefined : { onWrite: write, busy: excel.busy }}
-          fault={excel.fault}
-          notice={kept.notice}
-        />
-      }
-      table={
-        <div className="nx-tight">
-          {idle ? (
-            <List
-              key={view}
-              {...shared}
-              list={{ ...idleTable, name: "idle", spot: list.spot }}
-              answer={nobody}
-              failed="What is in stock could not be read"
-              label={`Material Explorer: ${IDLE.label}`}
-              columns={idleColumns(phone, narrow, wide, (r) => show(keyOf(r)))}
-              rows={nobody.data?.rows ?? []}
-              rowKey={keyOf}
-              leads={to.idle}
-              empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
-              note={nobody.data && nobody.data.total > nobody.data.rows.length ? `${IDLE.means} The first ${nobody.data.rows.length} of ${format.number(nobody.data.total)}, by code: search for the others.` : IDLE.means}
-            />
-          ) : (
-            <List
-              key={view}
-              {...shared}
-              list={list}
-              answer={answer}
-              failed="The materials could not be read"
-              label={`Material Explorer: ${tab.label}`}
-              columns={columns}
-              rows={rows}
-              rowKey={keyOf}
-              leads={to.material}
-              bulk={phone ? undefined : (of, clear) => (
-                <Ticks
-                  many={format.count(of.length, MATERIALS)}
-                  sums={[
-                    { label: "On Hand", parts: of.map((r) => ({ qty: r.onHand, uom: r.uom })) },
-                    { ...DO.buy, parts: of.flatMap((r) => r.actions.filter((a) => a.kind === "buy").map((a) => ({ qty: a.qty, uom: r.uom }))) },
-                  ]}
-                  onExcel={() => excel.write(of.length, MATERIALS, () => materialsExcel(plan.revision, months, inOrder(of).map((r) => r.n), TICKS.only(format.count(of.length, MATERIALS), "Material Explorer"), cut ?? {}))}
-                  busy={excel.busy}
-                  lines={inOrder(of).map((r) => [`${r.code} ${r.name}`, `on hand ${quantity(r.onHand)} ${r.uom}`, ...r.actions.map((a) => DO[a.kind].label), r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", "))}
-                  clear={clear}
-                />
-              )}
-              empty={
-                !text && !category && !todo ? (
-                  <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
-                ) : (
-                  <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>{NO_FILTERS}</Button>} />
-                )
-              }
-              note={
-                <>
-                  {tab.means} {PRESS}
-                  {later && ` ${CARRIED_MEANS(format.month(range.every[range.skip - 1]))}`}
-                  {!whole && ` ${JUDGED}`}
-                  {!whole && !later && ` “${NO_DATE}”: ${NO_DATE_MEANS}`}
-                  {range.short && ` ${REACHES(format.month(range.every.at(-1)))}`}
-                  {whole && rows.some((r) => r.older) && <span className="nx-old nx-legend">under Demand: {OLDER(format.month(first))}</span>}
-                  {rows.some((r) => r.credit) && <> <span className="nx-old nx-legend">under {later ? CARRIED : whole ? "Incoming" : NO_DATE}: {LATE}</span></>}
-                </>
-              }
-            />
-          )}
-        </div>
-      }
-      panel={withSteps(
-        open &&
-        (unasked && !opened ? (
-          <Unasked of={unasked} mayExclude={may(user, "leave_out")} onClose={close} />
-        ) : data && !busy && !error ? (
-          opened ? (
-            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} onPart={(p) => set({ open, part: p })} />
-          ) : nobody.busy ? null : (
-            <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
-              <p>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
-            </SidePanel>
-          )
-        ) : null),
-        open,
-        () => (idle ? shown(nobody.data?.rows ?? [], idleColumns(phone, narrow, wide, () => undefined), idleTable.state).rows : shown(rows, columns, list.state).rows).map(keyOf),
-        (key) => show(key),
-      )}
-    />
+    <>
+      <DataPage
+        title="Material Explorer"
+        strip={
+          <Top
+            title="Material Explorer"
+            views={
+              <Views
+                label="Materials by what they need"
+                value={view}
+                onChange={(v) => set({ view: v === "short" ? null : v, open: null, part: null })}
+                tabs={[
+                  ...TABS.map((t) => ({ value: t.id, label: t.label, count: data ? found.filter((r) => has(r, t.of)).length : null })),
+                  { value: "idle", label: IDLE.label, count: nobody.data && !nobody.old ? nobody.data.total : nobody.busy ? null : undefined },
+                ]}
+              />
+            }
+            shows={words}
+            ticks={ticked(columns, list.state, format.monthShort)}
+            months={idle ? undefined : months}
+            on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
+            clear={clear}
+            filters={filters}
+            plan={plan}
+            active={active}
+            mayPublish={user.mayPublish}
+            excel={idle ? undefined : { onWrite: write, busy: excel.busy }}
+            fault={excel.fault}
+            notice={kept.notice}
+          />
+        }
+        table={
+          <div className="nx-tight">
+            {idle ? (
+              <List
+                key={view}
+                {...shared}
+                list={{ ...idleTable, name: "idle", spot: list.spot }}
+                answer={nobody}
+                failed="What is in stock could not be read"
+                label={`Material Explorer: ${IDLE.label}`}
+                columns={idleColumns(phone, narrow, wide, (r) => show(keyOf(r)))}
+                rows={nobody.data?.rows ?? []}
+                rowKey={keyOf}
+                leads={to.idle}
+                empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
+                note={nobody.data && nobody.data.total > nobody.data.rows.length ? `${IDLE.means} The first ${nobody.data.rows.length} of ${format.number(nobody.data.total)}, by code: search for the others.` : IDLE.means}
+              />
+            ) : (
+              <List
+                key={view}
+                {...shared}
+                list={list}
+                answer={answer}
+                failed="The materials could not be read"
+                label={`Material Explorer: ${tab.label}`}
+                columns={columns}
+                rows={rows}
+                rowKey={keyOf}
+                leads={to.material}
+                bulk={phone ? undefined : over}
+                empty={
+                  !text && !category && !todo ? (
+                    <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
+                  ) : (
+                    <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>{NO_FILTERS}</Button>} />
+                  )
+                }
+                note={
+                  <>
+                    {tab.means} {PRESS}
+                    {later && ` ${CARRIED_MEANS(format.month(range.every[range.skip - 1]))}`}
+                    {!whole && ` ${JUDGED}`}
+                    {!whole && !later && ` “${NO_DATE}”: ${NO_DATE_MEANS}`}
+                    {range.short && ` ${REACHES(format.month(range.every.at(-1)))}`}
+                    {whole && rows.some((r) => r.older) && <span className="nx-old nx-legend">under Demand: {OLDER(format.month(first))}</span>}
+                    {rows.some((r) => r.credit) && <> <span className="nx-old nx-legend">under {later ? CARRIED : whole ? "Incoming" : NO_DATE}: {LATE}</span></>}
+                  </>
+                }
+              />
+            )}
+          </div>
+        }
+        panel={withSteps(
+          open &&
+          (unasked && !opened ? (
+            <Unasked of={unasked} mayExclude={may(user, "leave_out")} onClose={close} />
+          ) : data && !busy && !error ? (
+            opened ? (
+              <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} onPart={(p) => set({ open, part: p })} />
+            ) : nobody.busy ? null : (
+              <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
+                <p>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
+              </SidePanel>
+            )
+          ) : null),
+          open,
+          () => (idle ? shown(nobody.data?.rows ?? [], idleColumns(phone, narrow, wide, () => undefined), idleTable.state).rows : shown(rows, columns, list.state).rows).map(keyOf),
+          (key) => show(key),
+        )}
+      />
+      {form}
+    </>
   );
 }
 

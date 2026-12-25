@@ -771,7 +771,8 @@ body {
   background: var(--hd-brand-tint);
 }
 @media print {
-  .nx-groups .hd-box {
+  .nx-groups .hd-box,
+  .hd-table:has(thead .hd-box) :is(.hd-lead:has(.hd-box), col:first-child) {
     display: none;
   }
   .nx-pair:has(> .hd-box) {
@@ -792,6 +793,7 @@ body {
   align-items: baseline;
   gap: 0 var(--hd-space-3);
 }
+.nx-adds,
 .nx-sums dt {
   color: var(--hd-muted);
   font-size: var(--hd-fs-note);

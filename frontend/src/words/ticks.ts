@@ -7,11 +7,13 @@ export const TICKS = {
   unknown: (n: string) => `${n} not known`,
   none: "None",
   /** The first box of the task. */
-  title: (of: string) => `Follow up ${of}`,
+  title: (first: string, others: string) => `Follow up ${first}${others && ` and ${others}`}`,
+  /** `noun`: what the rows are, such as “more orders”. */
+  others: ({ one, other }: { one: string; other: string }) => ({ one: `more ${one}`, other: `more ${other}` }),
   /** At the end of a list that is longer than the words of a task can be. */
   more: (n: string) => `and ${n} more`,
   /** What an Excel file says it holds. */
-  only: (of: string, page: string) => `Only ${of} that ${page} had ticked`,
+  only: (of: string, page: string) => `Only the ${of} ticked in ${page}`,
   tick: (what: string) => `Tick ${what}`,
   all: "Tick all rows",
   chosen: (n: string) => `${n} chosen`,

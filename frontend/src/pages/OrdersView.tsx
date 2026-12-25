@@ -17,7 +17,7 @@ import { wordsOf } from "../search";
 import { among, either, joined, partsOf } from "../several";
 import { isOn } from "../switches";
 import { shown } from "../table";
-import { Ticks } from "../Ticks";
+import { Ticks, useOneTask } from "../Ticks";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { TAKEN } from "../words/data";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
@@ -184,7 +184,20 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   };
   /** The ticked ones, in the order of the list. */
   const inOrder = (of: OrderRow[]) => { const on = new Set(of.map((r) => r.ref)); return shown(rows, columns, list.state).rows.filter((r) => on.has(r.ref)); };
-  const writeThese = (of: OrderRow[]) => excel.write(of.length, ORDERS, () => ordersExcel(revision, months, tab.id, inOrder(of).map((r) => r.n), TICKS.only(format.count(of.length, ORDERS), "MO Readiness")));
+  const { onGive, form } = useOneTask(ORDERS);
+  const over = (of: OrderRow[], clear: () => void) => {
+    const these = inOrder(of);
+    return (
+      <Ticks
+        sums={[{ label: "Quantity", parts: these }]}
+        onExcel={() => excel.write(these.length, ORDERS, () => ordersExcel(revision, months, tab.id, these.map((r) => r.n), TICKS.only(format.count(these.length, ORDERS), "MO Readiness")))}
+        busy={excel.busy}
+        onTask={these[0] && onGive && (() => onGive(these[0]!.ref, these.map((r) => [r.ref, r.product, r.qty !== null && `${quantity(r.qty)} ${r.uom}`, r.start && `start ${format.date(r.start)}`, STATE[r.status].label].filter(Boolean).join(", ")), clear))}
+      >
+        {may(user, "reasons") && <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button>}
+      </Ticks>
+    );
+  };
   const reread = () => {
     setWritten((n) => n + 1);
     answer.again();
@@ -253,18 +266,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
-            bulk={phone ? undefined : (of, clear) => (
-              <Ticks
-                many={format.count(of.length, ORDERS)}
-                sums={[{ label: "Quantity", parts: of }]}
-                onExcel={() => writeThese(of)}
-                busy={excel.busy}
-                lines={inOrder(of).map((r) => [r.ref, r.product, r.qty === null ? "" : `${quantity(r.qty)} ${r.uom}`, r.start && `start ${format.date(r.start)}`, STATE[r.status].label].filter(Boolean).join(", "))}
-                clear={clear}
-              >
-                {may(user, "reasons") && <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button>}
-              </Ticks>
-            )}
+            bulk={phone ? undefined : over}
             empty={
               chosen ? (
                 <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
@@ -290,6 +292,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           (ref) => view.show(ref),
         )}
       />
+      {form}
       {asking && <ReasonDialog orders={asking.orders} onStop={(e) => { if (e.code === "changed") answer.again(); onStop(e); }} onClose={() => setAsking(null)} onWritten={afterWriting} />}
     </>
   );

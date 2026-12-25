@@ -13,7 +13,7 @@ import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, joined, known, partsOf } from "../several";
 import { shown, ticked, ticksIn, unticked } from "../table";
-import { Ticks } from "../Ticks";
+import { Ticks, toBuy, useOneTask } from "../Ticks";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
@@ -65,6 +65,22 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
 
   /** The ticked ones, in the order of the list. */
   const inOrder = (of: ShortageRow[]) => { const on = new Set(of); return shown(rows, columns, list.state).rows.filter((r) => on.has(r)); };
+  const { onGive, form } = useOneTask(MATERIALS);
+  const over = (of: ShortageRow[], clear: () => void) => {
+    const these = inOrder(of);
+    return (
+      <Ticks
+        sums={[
+          { label: "Demand", parts: these.map((r) => ({ qty: r.demand, uom: r.uom })) },
+          { label: "Shortage", parts: these.map((r) => ({ qty: r.shortage, uom: r.uom })) },
+          { ...TO_DO.purchase, parts: these.flatMap((r) => toBuy(r.uom, r.actions.find((a) => a.kind === "purchase"), r.actions.some((a) => a.kind === "data" || a.kind === "verify"))) },
+        ]}
+        onExcel={() => excel.write(these.length, MATERIALS, () => shortagesExcel(plan.revision, months, these.map((r) => r.n), TICKS.only(format.count(these.length, MATERIALS), "Shortage Analysis")))}
+        busy={excel.busy}
+        onTask={these[0] && onGive && (() => onGive(these[0]!.code, these.map((r) => [`${r.code} ${r.name}`, r.shortage !== null && `shortage ${quantity(r.shortage)} ${r.uom}`, ...inTurn(r.actions).map((a) => TO_DO[a.kind].label), r.first && `first affected start ${format.date(r.first)}`].filter(Boolean).join(", ")), clear))}
+      />
+    );
+  };
   const absent = !data ? [] : [
     ...partsOf(category).map((c) => !all.some((r) => r.category === c) && `the category “${c}”`),
     ...partsOf(group).map((g) => !data.asks.some((a) => (a.group || NONE) === g) && `the product group “${named(g, GROUP.none)}”`),
@@ -87,90 +103,80 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   );
   const unasked = data && !filtered ? data.lateUnasked : 0;
   return (
-    <DataPage
-      title="Shortage Analysis"
-      strip={
-        <>
-          <Top
-            title="Shortage Analysis"
-            views={
-              <p>
-                {data && !answer.busy && !answer.error && (
-                  <>
-                    <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
-                  </>
-                )}
-              </p>
-            }
-            filters={filters}
-            shows={shows}
-            months={months}
-            on={filtered + (months === plan.defaultMonths ? 0 : 1)}
-            clear={off}
-            plan={plan}
-            active={active}
-            mayPublish={user.mayPublish}
-            excel={{ onWrite: write, busy: excel.busy }}
-            fault={excel.fault}
-            notice={kept.notice}
-          />
-          {(group || sec) && (
-            <Notice tone="warning" action={<Button onClick={() => set({ group: null, sec: null })}>{NO_FILTERS}</Button>}>
-              <b>Plant-wide quantities.</b> {plantWide(group, sec)}
-            </Notice>
-          )}
-        </>
-      }
-      table={
-        <div className="nx-tight">
-          <List
-            list={list}
-            answer={answer}
-            failed="The shortages could not be read"
-            mayPublish={user.mayPublish}
-            label="Shortage Analysis"
-            toolbar={<><Bar clear={off}>{filters}</Bar>{kept.button}</>}
-            columns={columns}
-            rows={rows}
-            rowKey={keyOf}
-            leads={to.short}
-            noun={MATERIALS}
-            onOpen={(r) => void go(to.short(r, months))}
-            bulk={phone ? undefined : (of, clear) => (
-              <Ticks
-                many={format.count(of.length, MATERIALS)}
-                sums={[
-                  { label: "Demand", parts: of.map((r) => ({ qty: r.demand, uom: r.uom })) },
-                  { label: "Shortage", parts: of.map((r) => ({ qty: r.shortage, uom: r.uom })) },
-                  { ...TO_DO.purchase, parts: of.flatMap((r) => r.actions.filter((a) => a.kind === "purchase").map((a) => ({ qty: a.qty, uom: r.uom }))) },
-                ]}
-                onExcel={() => excel.write(of.length, MATERIALS, () => shortagesExcel(plan.revision, months, inOrder(of).map((r) => r.n), TICKS.only(format.count(of.length, MATERIALS), "Shortage Analysis")))}
-                busy={excel.busy}
-                lines={inOrder(of).map((r) => [`${r.code} ${r.name}`, r.shortage !== null && `shortage ${quantity(r.shortage)} ${r.uom}`, ...inTurn(r.actions).map((a) => TO_DO[a.kind].label), r.first && `first affected start ${format.date(r.first)}`].filter(Boolean).join(", "))}
-                clear={clear}
-              />
+    <>
+      <DataPage
+        title="Shortage Analysis"
+        strip={
+          <>
+            <Top
+              title="Shortage Analysis"
+              views={
+                <p>
+                  {data && !answer.busy && !answer.error && (
+                    <>
+                      <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
+                    </>
+                  )}
+                </p>
+              }
+              filters={filters}
+              shows={shows}
+              months={months}
+              on={filtered + (months === plan.defaultMonths ? 0 : 1)}
+              clear={off}
+              plan={plan}
+              active={active}
+              mayPublish={user.mayPublish}
+              excel={{ onWrite: write, busy: excel.busy }}
+              fault={excel.fault}
+              notice={kept.notice}
+            />
+            {(group || sec) && (
+              <Notice tone="warning" action={<Button onClick={() => set({ group: null, sec: null })}>{NO_FILTERS}</Button>}>
+                <b>Plant-wide quantities.</b> {plantWide(group, sec)}
+              </Notice>
             )}
-            note={
-              <>
-                {SHORTAGE}
-                {unasked > 0 && <> No open order asks for {format.count(unasked, MATERIALS)} with a late delivery: <To href={to.procurement({ view: "material", action: "late", months })} or="Procurement">Procurement</To> has {unasked === 1 ? "it" : "them"}.</>}
-              </>
-            }
-            empty={
-              filtered ? (
-                <Empty title="No material fits" action={<Button onClick={off.onClear}>{NO_FILTERS}</Button>}>
-                  Here stands what needs something. A material that has enough is in <To href={to.materials({ q: text, months })} or="Material Explorer">Material Explorer</To>.
-                </Empty>
-              ) : data?.rows.length ? (
-                <Empty title={`Nothing is missing, late or to be checked in ${months} months`}>Every open order has its materials in stock or gets them in time.</Empty>
-              ) : (
-                <Empty title="No open order asks for a material">So there is nothing to analyse in this plan.</Empty>
-              )
-            }
-          />
-        </div>
-      }
-    />
+          </>
+        }
+        table={
+          <div className="nx-tight">
+            <List
+              list={list}
+              answer={answer}
+              failed="The shortages could not be read"
+              mayPublish={user.mayPublish}
+              label="Shortage Analysis"
+              toolbar={<><Bar clear={off}>{filters}</Bar>{kept.button}</>}
+              columns={columns}
+              rows={rows}
+              rowKey={keyOf}
+              leads={to.short}
+              noun={MATERIALS}
+              onOpen={(r) => void go(to.short(r, months))}
+              bulk={phone ? undefined : over}
+              note={
+                <>
+                  {SHORTAGE}
+                  {unasked > 0 && <> No open order asks for {format.count(unasked, MATERIALS)} with a late delivery: <To href={to.procurement({ view: "material", action: "late", months })} or="Procurement">Procurement</To> has {unasked === 1 ? "it" : "them"}.</>}
+                </>
+              }
+              empty={
+                filtered ? (
+                  <Empty title="No material fits" action={<Button onClick={off.onClear}>{NO_FILTERS}</Button>}>
+                    Here stands what needs something. A material that has enough is in <To href={to.materials({ q: text, months })} or="Material Explorer">Material Explorer</To>.
+                  </Empty>
+                ) : data?.rows.length ? (
+                  <Empty title={`Nothing is missing, late or to be checked in ${months} months`}>Every open order has its materials in stock or gets them in time.</Empty>
+                ) : (
+                  <Empty title="No open order asks for a material">So there is nothing to analyse in this plan.</Empty>
+                )
+              }
+            />
+          </div>
+        }
+      />
+      {form}
+    </>
   );
 }
 

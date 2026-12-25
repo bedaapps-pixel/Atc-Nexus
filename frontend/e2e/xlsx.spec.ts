@@ -114,7 +114,7 @@ test("ticked rows: the file has these alone, and their sums are those of the bar
     await tick([3, 0, 1]);
     const [file, notes] = await written(page, name, undefined, "Export these");
     expect(file, at).toHaveLength(3);
-    expect(notes.Shown).toMatch(/^Only 3 (orders|materials) that .* had ticked$/);
+    expect(notes.Shown).toMatch(/^Only the 3 (orders|materials) ticked in /);
     expect(known((await bar())[label]), at).toEqual(sum(file, column));
   }
   await page.goto("/procurement?months=6");
@@ -139,7 +139,7 @@ test("one task about ticked orders names each of them, and is open in the list o
   await expect(form).toBeHidden();
   await expect(page.locator(".hd-bulk")).toHaveCount(0);
   await page.goto("/tasks");
-  await page.getByRole("button", { name: "Follow up 2 orders" }).first().click();
+  await page.getByRole("button", { name: /^Follow up .* and 1 more order$/ }).first().click();
   for (const ref of refs) await expect(page.getByRole("complementary")).toContainText(ref);
 });
 

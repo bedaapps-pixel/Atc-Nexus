@@ -68,3 +68,16 @@ test("the space bar ticks, and the focus stays in the list", async ({ page }) =>
   await expect(page.locator(".hd-bulk strong")).toHaveText("1 chosen");
   await expect(box(page).nth(1)).toBeFocused();
 });
+
+test("on paper the other lists have no ticks either, and their columns stand under their heads", async ({ page }) => {
+  for (const at of ["/shortages", "/materials"]) {
+    await page.goto(at);
+    await tick(page, 1);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".hd-table .hd-box").filter({ visible: true })).toHaveCount(0);
+    const [head, cell] = await page.locator(".hd-table").first().evaluate((t) => [t.querySelector("thead th:not(.hd-lead)")!, t.querySelector("tbody tr:has(.hd-box) > :not(.hd-lead)")!].map((e) => { const { left, width } = e.getBoundingClientRect(); return [left, width]; }));
+    expect(cell).toEqual(head);
+    expect(head![1]).toBeGreaterThan(80); // the code keeps its own width, not that of the ticks
+    await page.emulateMedia({ media: "screen" });
+  }
+});

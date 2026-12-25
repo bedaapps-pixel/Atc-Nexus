@@ -17,7 +17,7 @@ import { inAddress, keptIn, monthsIn } from "../range";
 import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { useFollow } from "../steps";
-import { Ticks, type Sum } from "../Ticks";
+import { Ticks, useOneTask, type Sum } from "../Ticks";
 import { among, either, joined, known, partsOf } from "../several";
 import { isOn } from "../switches";
 import { useEdge } from "../edge";
@@ -66,10 +66,18 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   }, [data, text, origin, country, who, material]);
   const rows = useMemo(() => (action ? fits.filter((r) => r.action === action) : fits), [fits, action]);
   const groups = useMemo(() => (data ? groupsOf(tab.id, rows, data.calls, data.materials) : []), [data, tab, rows]);
-  const [ticks, setTicks] = useState(NO_TICKS);
-  const onTick = useCallback((keys: string[], on: boolean) => setTicks((now) => { const next = new Set(now); for (const k of keys) if (on) next.add(k); else next.delete(k); return next; }), []);
-  /** The ticked ones that are in sight, in the order of the list. */
-  const picked = useMemo(() => (ticks.size ? groups.flatMap((g) => g.rows.filter((r) => ticks.has(r.key))) : []), [groups, ticks]);
+  // A key names a row of the file, so in another plan it is another delivery: ticks hold inside one revision only.
+  const [ticked, setTicked] = useState({ revision: plan.revision, keys: NO_TICKS });
+  const ticks = ticked.revision === plan.revision ? ticked.keys : NO_TICKS;
+  const onTick = useCallback((keys: string[], on: boolean) => setTicked((was) => {
+    const next = new Set(was.revision === plan.revision ? was.keys : NO_TICKS);
+    for (const k of keys) if (on) next.add(k); else next.delete(k);
+    return { revision: plan.revision, keys: next };
+  }), [plan.revision]);
+  const untick = () => setTicked({ revision: plan.revision, keys: NO_TICKS });
+  /** The ticked ones that are in sight, in the order of the list. None while other rows are read. */
+  const picked = useMemo(() => (ticks.size && !answer.old ? groups.flatMap((g) => g.rows.filter((r) => ticks.has(r.key))) : []), [groups, ticks, answer.old]);
+  const { onGive, form } = useOneTask(ACTION_ROWS);
   const count = (a?: Action) => (a ? fits.filter((r) => r.action === a) : fits).length;
 
   const press = (key: string, part?: string) => {
@@ -152,86 +160,86 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const about = open ? data?.materials.find((m) => keyOf(m) === open) : undefined;
   const panel = { plan, months, onStop, onClose: view.close, onFollow: view.follow };
   return (
-    <DataPage
-      title="Procurement"
-      strip={
-        <Top
-          title="Procurement"
-          views={
-            <Views
-              label="Procurement by supplier or by material"
-              value={tab.id}
-              onChange={(v) => view.set({ view: v === "supplier" ? null : v, open: null, part: null })}
-              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
-            />
-          }
-          filters={filters}
-          shows={shows}
-          months={months}
-          on={chosen + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
-          clear={clear}
-          plan={plan}
-          active={active}
-          mayPublish={user.mayPublish}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
-          fault={excel.fault}
-          notice={kept.notice}
-        />
-      }
-      table={
-        <Grouped
-          shows={`${tab.id} ${action} ${months}`}
-          list={list}
-          answer={answer}
-          instead={outside(months, plan, active, answer, view.set)}
-          mayPublish={user.mayPublish}
-          by={tab.id}
-          groups={groups}
-          open={open}
-          onOpen={press}
-          ticks={phone ? null : ticks}
-          onTick={onTick}
-          bulk={!phone && picked.length > 0 && (
-            <div className="hd-bulk" role="region" aria-label={TICKS.chosen(format.number(picked.length))}>
-              <strong>{TICKS.chosen(format.number(picked.length))}</strong>
+    <>
+      <DataPage
+        title="Procurement"
+        strip={
+          <Top
+            title="Procurement"
+            views={
+              <Views
+                label="Procurement by supplier or by material"
+                value={tab.id}
+                onChange={(v) => view.set({ view: v === "supplier" ? null : v, open: null, part: null })}
+                tabs={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
+              />
+            }
+            filters={filters}
+            shows={shows}
+            months={months}
+            on={chosen + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+            clear={clear}
+            plan={plan}
+            active={active}
+            mayPublish={user.mayPublish}
+            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
+            fault={excel.fault}
+            notice={kept.notice}
+          />
+        }
+        table={
+          <Grouped
+            shows={`${tab.id} ${action} ${months}`}
+            list={list}
+            answer={answer}
+            instead={outside(months, plan, active, answer, view.set)}
+            mayPublish={user.mayPublish}
+            by={tab.id}
+            groups={groups}
+            open={open}
+            onOpen={press}
+            ticks={phone ? null : ticks}
+            onTick={onTick}
+            chosen={phone ? 0 : picked.length}
+            onClear={untick}
+            bulk={
               <Ticks
-                many={format.count(picked.length, ACTION_ROWS)}
+                adds={COLUMNS.qty.label}
                 sums={sumsOf(picked)}
                 onExcel={() => excel.write(picked.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, picked.map((r) => r.key), TICKS.only(format.count(picked.length, ACTION_ROWS), "Procurement")))}
                 busy={excel.busy}
-                lines={picked.map((r) => [ACTIONS[r.action].label, `${r.code} ${r.name}`, r.qty !== null && `${quantity(r.qty)} ${r.uom}`, r.supplierKey && r.supplier, r.po, r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", "))}
-                clear={() => setTicks(NO_TICKS)}
+                onTask={picked[0] && onGive && (() => onGive(picked[0]!.code, picked.map((r) => [ACTIONS[r.action].label, `${r.code} ${r.name}`, r.qty !== null && `${COLUMNS.qty.label.toLowerCase()} ${quantity(r.qty)} ${r.uom}`, r.open !== null && `open ${quantity(r.open)} ${r.uom}`, r.supplierKey && r.supplier, r.po, r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", ")), untick))}
               />
-              <Button variant="quiet" onClick={() => setTicks(NO_TICKS)}>{TICKS.clear}</Button>
-            </div>
-          )}
-          toolbar={<>{actions}<Bar clear={clear}>{filters}</Bar>{kept.button}</>}
-          empty={
-            data?.actions.length ? (
-              <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />
-            ) : (
-              <Empty title={NO_ACTION} />
-            )
-          }
-        />
-      }
-      panel={withSteps(
-        !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
-          <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
-        ) : call ? (
-          <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} onCopied={answer.again} />
-        ) : about ? (
-          <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
-        ) : (
-          <SidePanel title={open.replace(/^(supplier|po|transfer):|\|.*$/g, "")} onClose={view.close} panelKey={open}>
-            <p>There is nothing to buy, to expedite or to ask about it in these months.</p>
-          </SidePanel>
-        ),
-        open,
-        () => besides(groups, tab.id, open),
-        (key) => view.show(key),
-      )}
-    />
+            }
+            toolbar={<>{actions}<Bar clear={clear}>{filters}</Bar>{kept.button}</>}
+            empty={
+              data?.actions.length ? (
+                <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />
+              ) : (
+                <Empty title={NO_ACTION} />
+              )
+            }
+          />
+        }
+        panel={withSteps(
+          !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
+            <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
+          ) : call ? (
+            <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} onCopied={answer.again} />
+          ) : about ? (
+            <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
+          ) : (
+            <SidePanel title={open.replace(/^(supplier|po|transfer):|\|.*$/g, "")} onClose={view.close} panelKey={open}>
+              <p>There is nothing to buy, to expedite or to ask about it in these months.</p>
+            </SidePanel>
+          ),
+          open,
+          () => besides(groups, tab.id, open),
+          (key) => view.show(key),
+        )}
+      />
+      {form}
+    </>
   );
 }
 
@@ -294,13 +302,15 @@ interface GroupedProps {
   /** The keys of the ticked rows. Null: on a phone nothing is ticked. */
   ticks: ReadonlySet<string> | null;
   onTick: (keys: string[], on: boolean) => void;
-  /** What stands over the rows while some are ticked. */
+  /** How many are ticked and in sight, and what stands over the rows for them. */
+  chosen: number;
   bulk: ReactNode;
+  onClear: () => void;
   toolbar: ReactNode;
   empty: ReactNode;
 }
 /** The table of both views. `DataTable` has no headings between its rows, so this one is drawn here, in its look and with its states. On a phone each row is a card. */
-function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, ticks, onTick, bulk, toolbar, empty }: GroupedProps) {
+function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, ticks, onTick, chosen, bulk, onClear, toolbar, empty }: GroupedProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const zoom = useZoom({ name: "procurement", on: !phone });
@@ -336,7 +346,15 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
     <div ref={box} className="nx-list">
       <div className="hd-table-wrap" data-fill>
         <div className="hd-toolbar nx-actions-bar">{toolbar}{full}{!phone && <div className="hd-end hd-row"><ColumnsButton state={list.state} onState={list.onState} heads={CELLS} stays={`${COLUMNS.action}, ${by === "supplier" ? COLUMNS.material : COLUMNS.supplier}`} /></div>}</div>
-        {bulk}
+        <span className="hd-sr" aria-live="polite">{chosen > 0 && TICKS.chosen(format.number(chosen))}</span>
+        {chosen > 0 && (
+          <div className="hd-bulk" role="region" aria-label={TICKS.chosen(format.number(chosen))}>
+            <strong>{TICKS.chosen(format.number(chosen))}</strong>
+            {bulk}
+            {/* The bar goes away with its button, so the focus goes back to the list. */}
+            <Button variant="quiet" onClick={() => { onClear(); box.current?.querySelector<HTMLElement>("thead .hd-box")?.focus(); }}>{TICKS.clear}</Button>
+          </div>
+        )}
         {body()}
       </div>
     </div>
@@ -432,7 +450,7 @@ const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick 
           <tr role="row" key={r.key} data-open={(open && opensOf(r, by) === open) || undefined} data-ticked={ticks?.has(r.key) || undefined}>
             <th scope="row" role="rowheader" data-pin>
               <span className="nx-pair">
-                {ticks && <Box label={TICKS.tick(`${ACTIONS[r.action].label}, ${r.code}`)} keys={() => [r.key]} on={ticks.has(r.key) ? 1 : 0} of={1} onTick={onTick} />}
+                {ticks && <Box label={TICKS.tick(nameOfRow(r, by, format))} keys={() => [r.key]} on={ticks.has(r.key) ? 1 : 0} of={1} onTick={onTick} />}
                 <span><Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge></span>
                 {by === "supplier" ? <MaterialOf r={r} says={span.from < 0 && own} /> : <SupplierOf r={r} />}
               </span>
@@ -456,6 +474,8 @@ const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick 
     </tbody>
   );
 });
+/** One material can be late twice, also in one PO: the day tells them apart. */
+const nameOfRow = (r: ActionRow, by: By, format: Format) => [ACTIONS[r.action].label, r.code, by === "material" && r.supplierKey && r.supplier, r.po || r.transfer, r.due && format.date(r.due)].filter(Boolean).join(", ");
 /** What a heading says, in words. */
 const headOf = (g: Group) => g.call ? nameOf(g.call) : g.material?.code ?? (g.key === ALL_TO_BUY ? UNASSIGNED : NO_SUPPLIER).label;
 const DAYS_OF = { due: 1, usable: 1, target: 1, days: 1 };
