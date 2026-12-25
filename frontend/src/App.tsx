@@ -15,7 +15,6 @@ import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
 import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, useWhileSeen, Wider, Written, type Begins } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
-import { placeOf } from "./ai";
 import { OpenAsk, useAsk } from "./ask";
 import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
@@ -30,6 +29,7 @@ import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
 import { NoPlan, type PageProps } from "./parts";
+import { placeOf } from "./place";
 import { NexusRing } from "./ring";
 import type { PlayerProps } from "./run/Player";
 import { monthsIn } from "./range";
@@ -356,7 +356,6 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const mayAsk = may(user, "assistant") && isOn("assistant");
   const asking = useAsk(mayAsk, stop);
   const { open: asks, onOpen: openAsk } = asking;
-  const forPages = mayAsk && isOn("adds") ? { ask: (question?: string) => { openAsk(true); if (question) asking.send(question, { page: "overview", board: true }); }, busy: asking.busy } : undefined;
   useEffect(() => {
     if (!mayAsk) return;
     const keys = (e: KeyboardEvent) => {
@@ -438,7 +437,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         {active && explains && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
         {mayAsk && active && (asking.open || asking.talk) && (
           <Suspense>
-            <Player asking={asking} revision={plan.data.revision} months={plan.data.defaultMonths} title={title} small={small} onTask={() => void ask()} onStop={stop} />
+            <Player asking={asking} revision={plan.data.revision} months={plan.data.defaultMonths} title={title} small={small} over={over} onTask={() => void ask()} onStop={stop} />
           </Suspense>
         )}
         <OpenAsk value={mayAsk ? {
@@ -449,6 +448,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
             else asking.send(question, placeOf(pathname, search).place);
           },
           show: asking.show,
+          busy: asking.busy,
           turn: asking.turn,
           onStop: stop,
         } : null}>
@@ -467,7 +467,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
                     ) : !view ? (
                       <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
                     ) : active ? (
-                      opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} asks={forPages} />)
+                      opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)
                     ) : (
                       begins(view.begins, user, <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />)
                     )

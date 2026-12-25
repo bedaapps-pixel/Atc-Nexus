@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from copy import deepcopy
 from typing import Any
@@ -60,21 +60,26 @@ def asks(what: Any) -> bool:
 # ------------------------------------------------------------------ reading
 
 
-def _without_excluded(value: Any) -> Any:
-    """An excluded material is nowhere (R042), also where a card of before asks for it or is called after it."""
+def _names_left() -> Callable[[Any], Any]:
+    """An excluded material is nowhere (R042), also where a card of before asks for it or is called after it. The list
+    is read once, for everything that is said with it."""
     from ai.unnamed import Unnamed  # what Ask AI said before is read the same way
 
-    return Unnamed().of(value)
+    return Unnamed().of
+
+
+def _without_excluded(value: Any) -> Any:
+    return _names_left()(value)
 
 
 def _as_kept(rows: list[Row], before: list[Row]) -> list[Row]:
     """The page sends back what it was given: a card whose words were changed on the way out (`_without_excluded`) keeps
     its own, for the day on which the material counts again."""
-    there = {c["id"]: c for r in before for c in r["cards"]}
+    there, left = {c["id"]: c for r in before for c in r["cards"]}, _names_left()
 
     def own_words(card: Card) -> Card:
         was = there.get(card["id"], {})
-        return card | {k: was[k] for k in ("of", "title") if was and card[k] == _without_excluded(was[k])}
+        return card | {k: was[k] for k in ("of", "title") if was and card[k] == left(was[k])}
 
     return [r | {"cards": [own_words(c) for c in r["cards"]]} for r in rows]
 

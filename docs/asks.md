@@ -100,3 +100,4 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A161 | The assistant knows what each page, column, state and button is, and says how a thing is done | 2026-12-25 | this change, “What it knows of Nexus itself” in `ai.md` |
 | A162 | The assistant works on the pages before the eyes of the person, who can stop it | 2026-12-25 | this change, “On the page” in `ai.md`; drawing agreed by the owner on 25 December |
 | A163 | Seen while joining A160 to A162, harmless: a step filters by one choice, also where the list of the page takes several | 2026-12-25 | later |
+| A164 | Seen while simplifying A160 to A163, harmless: while an answer is written the panel reads the whole chat every 1.2 seconds, of which the last question alone would do; two cards over the long list of requirements read it once each | 2026-12-25 | later |

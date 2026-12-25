@@ -502,7 +502,6 @@ export const aiAnswers = {
   "waiting": {
     "key": "00000000-0000-4000-8000-000000000019",
     "title": "What needs me today?",
-    "pinned": false,
     "asks": [
       {"key": "00000000-0000-4000-8000-000000000020", "question": "What needs me today?", "at": "2026-12-21T06:22:00Z", "state": "waiting", "doing": "", "answer": null, "why": "", "good": null, "did": {}},
     ],
@@ -510,7 +509,6 @@ export const aiAnswers = {
   "failed": {
     "key": "00000000-0000-4000-8000-000000000019",
     "title": "What needs me today?",
-    "pinned": false,
     "asks": [
       {"key": "00000000-0000-4000-8000-000000000020", "question": "What needs me today?", "at": "2026-12-21T06:22:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
     ],
@@ -560,7 +558,6 @@ export const aiAnswers = {
     "talk": {
       "key": "00000000-0000-4000-8000-000000000019",
       "title": "What needs me today?",
-      "pinned": false,
       "asks": [
         {"key": "00000000-0000-4000-8000-000000000020", "question": "What needs me today?", "at": "2026-12-21T06:22:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],
@@ -573,7 +570,6 @@ export const aiAnswers = {
     "talk": {
       "key": "00000000-0000-4000-8000-000000000019",
       "title": "What needs me today?",
-      "pinned": false,
       "asks": [
         {"key": "00000000-0000-4000-8000-000000000020", "question": "What needs me today?", "at": "2026-12-21T06:22:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],

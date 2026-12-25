@@ -26,13 +26,6 @@ import { TAKEN } from "./words/data";
 import { EXPORT } from "./words/menu";
 import { OUTSIDE } from "./words/periods";
 
-/** What Ask AI gives to a page. */
-export interface Asks {
-  /** Opens it, with a question or without one. */
-  ask: (question?: string) => void;
-  /** It answers. What it changes on a page is read when it is done. */
-  busy: boolean;
-}
 /** What the frame gives to a page. It is opened only when there is a plan. */
 export interface PageProps {
   plan: Data;
@@ -43,8 +36,6 @@ export interface PageProps {
   onStop: (e: ApiError) => void;
   /** Something that every page counts with was changed here, such as the list of excluded materials: the frame reads the plan again. */
   onChange: () => void;
-  /** Left out: this person does not have Ask AI. */
-  asks?: Asks;
 }
 
 /** From here down a panel takes the place of the list, and the filters wait behind their button. */

@@ -1,12 +1,12 @@
 /** The list of a person's conversations with the assistant: found by words, pinned and named, and the answers that were shared with them. */
 import { EllipsisVertical, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { Empty, Failed, Field, IconButton, Loading, Menu, SearchInput, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
-import { useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { changeTalk, talks, type About, type SharedRow, type TalkRow } from "./api/ai";
 import type { ApiError } from "./api/call";
 import type { Asking } from "./ask";
 import { groupOf, whenOf } from "./days";
-import { useAct, useLoad, useSettled, useWhileSeen } from "./hooks";
+import { useAct, useFew, useLoad, useSettled, useWhileSeen } from "./hooks";
 import { Form } from "./pages/GiveTask";
 import { TALKS } from "./words/ai";
 import { AI } from "./words/ask";
@@ -29,19 +29,17 @@ export function groupsOf(rows: TalkRow[], open: { of: About; label: string } | n
 }
 
 export function Talks({ asking, open, onShown, onStop }: { asking: Asking; /** What stands on the page. */ open: { of: About; label: string } | null; /** One was chosen. */ onShown: () => void; onStop: (e: ApiError) => void }) {
-  const { format } = useHadi();
   const toast = useToast();
-  const [find, setFind] = useState("");
+  /** Settled: each letter alone draws only its box. */
+  const [words, setWords] = useState("");
   const [naming, setNaming] = useState<TalkRow | null>(null);
-  const [all, setAll] = useState(false);
   const [confirm, dialog] = useConfirm();
-  const words = useSettled(find.trim());
   const { data, error, busy, again } = useLoad(`talks ${words} ${asking.turn}`, () => talks(words), onStop);
   useWhileSeen(again, data?.talks.some((x) => x.open) ? EVERY : null);
 
   const shows = (what: Parameters<Asking["show"]>[0]) => { asking.show(what); onShown(); };
   const pin = (x: TalkRow) => void changeTalk(x.key, { pinned: !x.pinned }).then(
-    () => { asking.named(x.key, { pinned: !x.pinned }); toast(x.pinned ? TALKS.unpinned : TALKS.pinned); again(); },
+    () => { toast(x.pinned ? TALKS.unpinned : TALKS.pinned); again(); },
     (e: ApiError) => { toast(e.message); onStop(e); },
   );
   const remove = async (x: TalkRow) => {
@@ -54,7 +52,7 @@ export function Talks({ asking, open, onShown, onStop }: { asking: Asking; /** W
     });
   };
   const line = (x: TalkRow) => (
-    <Row key={x.key} title={x.title} says={x.open ? TALKS.writing : x.says || TALKS.noAnswer} runs={x.open} at={x.at} when={whenOf(x.at, format)} now={asking.talk?.key === x.key} onOpen={() => shows({ talk: x.key })}>
+    <Row key={x.key} title={x.title} says={x.open ? TALKS.writing : x.says || TALKS.noAnswer} runs={x.open} at={x.at} now={asking.talk?.key === x.key} onOpen={() => shows({ talk: x.key })}>
       <Menu
         align="end"
         trigger={<IconButton label={TALKS.more(x.title)} icon={<EllipsisVertical />} />}
@@ -66,14 +64,15 @@ export function Talks({ asking, open, onShown, onStop }: { asking: Asking; /** W
       />
     </Row>
   );
-  const theirs = (x: SharedRow) => <Row key={x.key} title={x.title} says={AI.from(x.by)} at={x.at} when={whenOf(x.at, format)} now={asking.shared?.ask.key === x.key} onOpen={() => shows({ answer: x.key })} />;
+  const theirs = (x: SharedRow) => <Row key={x.key} title={x.title} says={AI.from(x.by)} at={x.at} now={asking.shared?.ask.key === x.key} onOpen={() => shows({ answer: x.key })} />;
 
   const { first, days } = groupsOf(data?.talks ?? [], words ? null : open);
   const shared = data?.shared ?? [];
+  const few = useFew(shared, FEW);
   const none = data && !data.talks.length && !shared.length;
   return (
     <>
-      <div className="nx-talks-find"><SearchInput value={find} onChange={setFind} label={TALKS.search} placeholder={TALKS.search} /></div>
+      <Find onFind={setWords} />
       <div className="nx-talks" aria-busy={busy || undefined}>
         {!data ? error && !busy ? <Failed title={TALKS.failed} onRetry={again}>{error.message}</Failed> : <Loading rows={6} />
         : none ? <Empty title={words ? TALKS.noneFits : TALKS.none}>{!words && TALKS.noneMeans}</Empty>
@@ -82,8 +81,8 @@ export function Talks({ asking, open, onShown, onStop }: { asking: Asking; /** W
           <>
             {first.map((g) => <Part key={g.title} title={g.title}>{g.rows.map(line)}</Part>)}
             {shared.length > 0 && (
-              <Part title={TALKS.groups.shared} end={!all && shared.length > FEW && <button type="button" className="hd-link" onClick={() => setAll(true)}>{AI.others(shared.length - FEW)}</button>}>
-                {(all ? shared : shared.slice(0, FEW)).map(theirs)}
+              <Part title={TALKS.groups.shared} end={few.left > 0 && <button type="button" className="hd-link" onClick={few.more}>{AI.others(few.left)}</button>}>
+                {few.some.map(theirs)}
               </Part>
             )}
             {days.map((g) => <Part key={g.title} title={g.title}>{g.rows.map(line)}</Part>)}
@@ -91,21 +90,30 @@ export function Talks({ asking, open, onShown, onStop }: { asking: Asking; /** W
         )}
       </div>
       {dialog}
-      {naming && <Rename of={naming} onStop={onStop} onClose={() => setNaming(null)} onDone={(title) => { asking.named(naming.key, { title }); setNaming(null); again(); }} />}
+      {naming && <Rename of={naming} onStop={onStop} onClose={() => setNaming(null)} onDone={(title) => { asking.named(naming.key, title); setNaming(null); again(); }} />}
     </>
   );
 }
 
+function Find({ onFind }: { onFind: (words: string) => void }) {
+  const [find, setFind] = useState("");
+  const words = useSettled(find.trim());
+  const found = useEffectEvent(() => onFind(words));
+  useEffect(() => found(), [words]);
+  return <div className="nx-talks-find"><SearchInput value={find} onChange={setFind} label={TALKS.search} placeholder={TALKS.search} /></div>;
+}
+
 const Part = ({ title, end, children }: { title: string; end?: ReactNode; children: ReactNode }) => <section><h3 dir="auto">{title}</h3><ul>{children}</ul>{end}</section>;
 
-function Row({ title, says, runs, at, when, now, onOpen, children }: { title: string; says: string; runs?: boolean; at: string; when: string; now: boolean; onOpen: () => void; children?: ReactNode }) {
+function Row({ title, says, runs, at, now, onOpen, children }: { title: string; says: string; runs?: boolean; at: string; now: boolean; onOpen: () => void; children?: ReactNode }) {
+  const { format } = useHadi();
   return (
     <li data-now={now || undefined}>
       <button type="button" aria-current={now || undefined} onClick={onOpen}>
         <strong dir="auto">{title}</strong>
         <span className="hd-note" dir="auto">{runs && <span className="hd-spin" aria-hidden />}{says}</span>
       </button>
-      <time className="hd-note" dateTime={at}>{when}</time>
+      <time className="hd-note" dateTime={at}>{whenOf(at, format)}</time>
       {children}
     </li>
   );

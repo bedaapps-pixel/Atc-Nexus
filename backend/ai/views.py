@@ -14,6 +14,7 @@ from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from django.utils.http import content_disposition_header
 
+from planning import kept
 from planning.excel import XLSX
 from planning.models import Site, User
 from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
@@ -87,7 +88,7 @@ def _talk(of: Talk) -> dict[str, Any]:
     asks = [*of.asks.order_by("-pk")[:SHOWN_MOST]][::-1]
     unnamed = Unnamed(but="\n".join(x.question for x in asks))
     return {
-        "key": of.key, "title": talks.title_of(of, unnamed), "pinned": of.pinned_at is not None,
+        "key": of.key, "title": talks.title_of(of, unnamed),
         "asks": [_ask(x, unnamed) for x in asks],
     }  # fmt: skip
 
@@ -122,24 +123,21 @@ def ask(request: HttpRequest) -> dict[str, Any]:
         raise Stop(409, why, CLOSED[why])
     try:
         with transaction.atomic():
-            User.objects.select_for_update(no_key=True).get(pk=user.pk)  # two at once are asked one after the other
+            kept.mine(user)  # two at once are asked one after the other
             of = _mine(user, key_of(data, "talk")) if data.get("talk") else Talk.objects.create(user=user)
             open_ = [*Ask.objects.filter(talk__user=user, state__in=Ask.OPEN).values_list("talk", flat=True)]
             if of.pk in open_:
                 raise Stop(409, "busy", "Your last question is still being answered.")
             if len(open_) >= OPEN_MOST:
                 raise Stop(409, "busy", "Two of your chats are still being answered. Wait for one, or stop it.")
-            Ask.objects.create(talk=of, key=key, question=question.strip(), place=place | _length(data))
+            Ask.objects.create(
+                talk=of, key=key, question=question.strip(), place=place, detailed=data.get("detailed") is True
+            )
             of = talks.asked(of, question, place)
             money.add(user, asks=1)
     except IntegrityError:  # the key of a question of somebody else
         raise Stop(400, "bad_request", UNREADABLE) from None
     return _talk(of)
-
-
-def _length(data: dict[str, Any]) -> dict[str, str]:
-    """Whether this person wants it in detail: said with each question, since it can change between two of them."""
-    return {"length": "detailed"} if data.get("detailed") is True else {}
 
 
 def _place(given: Any) -> dict[str, Any]:

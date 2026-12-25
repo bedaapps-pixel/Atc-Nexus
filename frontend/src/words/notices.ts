@@ -3,7 +3,7 @@ import type { Format } from "hadi-ui";
 import { to } from "../addresses";
 import type { Changed, Notice } from "../api/notices";
 import { conditionSaid } from "../words";
-import { FILE } from "./ai";
+import { FILE } from "./files";
 import { STATE } from "./orders";
 
 export const NOTICES = {
@@ -38,8 +38,8 @@ function nowSays(of: Changed): string {
   return of.now === "late" ? `${of.label} is late now` : `${of.label} has another day`;
 }
 
-/** `href`: where it leads. Empty: it opens the panel of the assistant, over whatever page is there. */
-export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href: string } {
+/** `href`: where it leads. `answer`: in place of a page it opens the panel of the assistant with that answer. */
+export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href: string; answer?: string } {
   const by = n.by.fullName;
   const href = to.tasks({ open: n.task?.id });
   if (n.kind === "given" || n.kind === "handed")
@@ -49,7 +49,7 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
   if (n.kind === "shown") return { title: `${by} shows you their dashboard`, body: "You look at it with your own rights, and it stays theirs to change.", href: to.dashboard(n.by.id) };
   if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
-  if (n.kind === "shared") return { title: `${by} shared an answer of Ask AI with you`, body: n.of.title, href: "" };
+  if (n.kind === "shared") return { title: `${by} shared an answer of Ask AI with you`, body: n.of.title, href: "", answer: n.of.ask };
   if (n.kind === "paper") return { title: `“${n.of.title}” is ready`, body: `${n.of.files.map((f) => FILE[f]).join(" and ")}, from the files of ${format.date(n.of.cutoff)}.`, href: to.mine() };
   if (n.kind === "alert") {
     const rest = n.of.new - n.of.names.length;

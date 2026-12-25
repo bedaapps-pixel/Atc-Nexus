@@ -224,8 +224,8 @@ def test_a_colleague_sees_that_answer_alone_without_what_belongs_to_whoever_aske
     x = ask(c, "Second?", Made(table("materials"), task, says("[[a1]] are short.\n\n[[p1]]\n\nNext: What else?")))
     key = x["asks"][0]["key"]
     assert "p1" in x["asks"][0]["answer"]["places"]
-    r = share(c, key, pk("sara"))
-    assert r.status_code == 200 and [p["has"] for p in r.json()["people"]] == [True]
+    assert share(c, key, pk("sara")).status_code == 200
+    assert [p["has"] for p in c.get(f"/api/ai/answers/{key}/people").json()["people"]] == [True]
 
     row = talks(colleague)["shared"][0]
     assert (row["key"], row["title"], row["by"]) == (key, "Second?", "Pat") and talks(colleague)["talks"] == []

@@ -3,13 +3,15 @@ import { Button, IconButton, Notice, Segmented, useHadi, useMedia } from "hadi-u
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocation } from "react-router";
-import { partsOf, placeOf, question } from "./ai";
+import { bare, partsOf, question } from "./ai";
 import type { Asked } from "./api/ai";
 import type { ApiError } from "./api/call";
 import type { Asking } from "./ask";
 import { AskReply, NotSaid } from "./AskReply";
 import { AskShare } from "./AskShare";
 import { Talks } from "./AskTalks";
+import { typeIn } from "./hooks";
+import { placeOf } from "./place";
 import { isOn } from "./switches";
 import { AssistantGrip } from "./Panel";
 import { Microphone } from "./Voice";
@@ -108,7 +110,7 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
             {!full && <Button className="nx-chat-list" variant="quiet" icon={<MessagesSquare />} onClick={() => setListed(true)}>{TALKS.open}</Button>}
             {some && !full && !shared && <IconButton label={TALKS.fresh} icon={<SquarePen />} onClick={begins} />}
           </>}
-          {!small && <IconButton className="nx-chat-full" label={full ? TALKS.beside : TALKS.full} icon={full ? <Minimize2 /> : <Maximize2 />} onClick={() => asking.onFull(!full)} />}
+          {!small && <IconButton label={full ? TALKS.beside : TALKS.full} icon={full ? <Minimize2 /> : <Maximize2 />} onClick={() => asking.onFull(!full)} />}
           <IconButton label={inside ? TALKS.back : t.close} icon={<X />} onClick={() => (inside ? toChat() : asking.onOpen(false))} />
         </header>
         {inside && list}
@@ -118,7 +120,7 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
             {!some && !asking.coming && (
               <div className="hd-assistant-first">
                 <p>{t.askAbout}</p>
-                {!asking.closed && <Chips label={t.suggestions} all={(FIRST[sees?.kind ?? (sees?.board ? "board" : page)] ?? OTHER_PAGES).filter((x) => sees || x !== PAGE_ASKS)} onPress={(q) => fill(box.current, q)} />}
+                {!asking.closed && <Chips label={t.suggestions} all={(FIRST[sees?.kind ?? (sees?.board ? "board" : page)] ?? OTHER_PAGES).filter((x) => sees || x !== PAGE_ASKS)} onPress={(q) => typeIn(box.current, q)} />}
               </div>
             )}
             {shared && <Notice>{SHARE.from(shared.by)}</Notice>}
@@ -158,7 +160,7 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
         </div>
       </div>
       {voice && !asking.closed && !shared && <Microphone />}
-      {sharing?.answer && <AskShare answer={sharing.key} says={partsOf(sharing.answer, format).says.replace(/\[([^\]]+)\]\([^)\s]+\)|\*/g, "$1")} onClose={() => setSharing(null)} onStop={onStop} />}
+      {sharing?.answer && <AskShare answer={sharing.key} says={bare(partsOf(sharing.answer, format).says)} onClose={() => setSharing(null)} onStop={onStop} />}
     </aside>
     </>
   );
@@ -191,14 +193,6 @@ function Log({ turns, of, children }: { /** Changes with whatever is new. */ tur
       {away && <Button className="hd-assistant-down" icon={<ArrowDown />} onClick={down}>{t.latest}</Button>}
     </div>
   );
-}
-
-/** Puts words in the box as if they were typed, so that they can be changed before they are sent. */
-function fill(box: HTMLTextAreaElement | null, words: string) {
-  if (!box) return;
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, words);
-  box.dispatchEvent(new Event("input", { bubbles: true }));
-  box.focus();
 }
 
 function Box({ ref, busy, sees, detailed, onDetailed, onSend, onStop }: { ref: React.RefObject<HTMLTextAreaElement | null>; busy: boolean; sees: { label: string; onRemove: () => void } | null; detailed: boolean; onDetailed: (detailed: boolean) => void; onSend: (question: string) => void; onStop: () => void }) {

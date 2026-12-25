@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db import connection
 from django.utils import timezone
 
+from ai import unnamed
 from ai.query import Query
 from planning.models import Event
 from planning.web import Stop
@@ -301,3 +302,12 @@ def test_a_slicer_comes_and_goes(c):
         assert dashboards.of(me)["slicers"] == left
     with pytest.raises(Stop):
         dashboards.slicer(me, "colour", True)
+
+
+def test_a_save_reads_the_excluded_materials_once_for_all_its_cards(c, monkeypatch):
+    many = [row(card(f"a{i}", 6), card(f"b{i}", 6)) for i in range(5)]
+    keep(c, many)
+    read_, made = unnamed.Unnamed.__init__, []
+    monkeypatch.setattr(unnamed.Unnamed, "__init__", lambda self, but="": made.append(1) or read_(self, but))
+    keep(c, many[::-1], version=1)
+    assert len(made) == 2  # what comes in, and what goes back out

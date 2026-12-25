@@ -2,10 +2,10 @@
 import { useStored } from "hadi-ui";
 import { createContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Thing } from "./addresses";
-import { isOpen } from "./ai";
 import { ask, carryOut, opening, rate, sharedAnswer, stop, talk as read, tellRan, type Closed, type Place, type Ran, type SharedAnswer, type Talked } from "./api/ai";
 import { ApiError } from "./api/call";
 import { useWhileSeen } from "./hooks";
+import { isOpen } from "./place";
 
 const EVERY = 1200;
 /** After these the box is closed, and says why. */
@@ -17,6 +17,8 @@ export interface FromPage {
   ask: (question?: string) => void;
   /** Opens the panel with this conversation, or with an answer that somebody shared. */
   show: (what: { talk: string } | { answer: string }) => void;
+  /** It answers. What it changes on a page is read when it is done. */
+  busy: boolean;
   /** Changes with every answer, so a list of conversations knows that it is old. */
   turn: string;
   onStop: (e: ApiError) => void;
@@ -48,13 +50,13 @@ export interface Asking {
   /** Opens the panel, about this one. Null: about the page. */
   about: (of: Thing | null, at: string) => void;
   talk: Talked | null;
-  /** The key of the conversation or of the answer that is on its way. */
-  coming: string;
+  /** Another conversation, or an answer that somebody shared, is on its way. */
+  coming: boolean;
   /** In place of a conversation: an answer that somebody shared with this person. */
   shared: SharedAnswer | null;
   show: (what: { talk: string } | { answer: string }) => void;
   /** The name of the conversation that is open was changed. */
-  named: (key: string, to: Partial<Pick<Talked, "title" | "pinned">>) => void;
+  named: (key: string, title: string) => void;
   /** This conversation was removed. */
   gone: (key: string) => void;
   /** Changes with every answer. */
@@ -88,7 +90,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const [pointed, setPointed] = useState<Pointed | null>(null);
   const [talk, setTalk] = useState<Talked | null>(null);
   const [shared, setShared] = useState<SharedAnswer | null>(null);
-  const [coming, setComing] = useState("");
+  const [coming, setComing] = useState(false);
   const [closed, setClosed] = useState("");
   const [voice, setVoice] = useState(false);
   const [sending, setSending] = useState<Sending | null>(null);
@@ -107,11 +109,10 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   };
   /** Each time the panel is opened: the limit of the month may be another one by now. The conversation of this window stays, and so does an empty one that the person began. */
   const begins = () => {
-    const at = view.current;
     opening().then((now) => {
       setClosed(now.words);
       setVoice(now.voice);
-      if (at === 0 && view.current === 0) setTalk((before) => before ?? now.talk);
+      if (view.current === 0) setTalk((before) => before ?? now.talk);
     }, stopped);
   };
   const first = useEffectEvent(begins);
@@ -142,7 +143,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     mine.current.clear();
     setSending(null);
     setShared(null);
-    setComing("");
+    setComing(false);
     return view.current;
   };
   const carry = (one: Sending, of?: string) => {
@@ -167,12 +168,12 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     setOpen(true);
     if (talk?.key === key) return;
     setTalk(null);
-    setComing(key);
+    setComing(true);
     const shows = <T,>(coming: Promise<T>, then: (now: T) => void) =>
-      coming.then((now) => { if (at === view.current) { then(now); setComing(""); } }, (e: unknown) => {
+      coming.then((now) => { if (at === view.current) { then(now); setComing(false); } }, (e: unknown) => {
         const { message } = stopped(e);
         if (at !== view.current) return;
-        setComing("");
+        setComing(false);
         setSending({ key, question: "", place: null, fault: message });
       });
     if ("talk" in what) void shows(read(key), setTalk);
@@ -192,7 +193,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     coming,
     shared,
     show,
-    named: (key, to) => setTalk((before) => (before?.key === key ? { ...before, ...to } : before)),
+    named: (key, title) => setTalk((before) => (before?.key === key ? { ...before, title } : before)),
     gone: (key) => { if (talk?.key === key) { turns(); setTalk(null); } },
     turn: `${talk?.key} ${talk?.asks.length} ${last?.state}`,
     sending,
@@ -204,7 +205,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     send,
     // The same press once more when the server did not hear it, else the same question anew.
     again: (key, place) => {
-      if (sending?.key === key) return sending.question ? carry(sending, talk?.key) : turns();
+      if (sending?.key === key) return carry(sending, talk?.key);
       const of = talk?.asks.find((x) => x.key === key);
       if (of) send(of.question, place);
     },

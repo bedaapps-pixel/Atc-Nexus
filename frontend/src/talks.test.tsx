@@ -1,4 +1,6 @@
 /** The conversations with Ask AI: an answer in its parts, the list of chats, the whole window, sharing, and the chats of a thing. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFormat } from "hadi-ui";
@@ -48,6 +50,19 @@ describe("an answer in its parts", () => {
     expect(figures).toEqual([{ label: "Late by", value: "12 days", note: "the oldest" }, { label: "Orders", value: "3", note: "" }]);
     expect(pieces).toEqual([{ head: "Why", words: "- One\n- Two" }]);
     expect(step).toEqual({ head: "First step", words: "Ask the supplier." });
+  });
+  it("reads the signs that the instructions of the provider tell it to write", () => {
+    const told = readFileSync(join(import.meta.dirname, "../../backend/ai/prompt.py"), "utf8").replace(/\\\n/g, "");
+    const quoted = (as: RegExp) => { const found = as.exec(told); expect(found, String(as)).not.toBeNull(); return found!.slice(1); };
+    const [figure] = quoted(/each “(= [^”]+)”/);
+    const reasons = quoted(/a line “([^”]+:)” \(“([^”]+:)” in Arabic\)/);
+    const steps = quoted(/begins with “([^”]+:)” \(“([^”]+:)” in Arabic\)/);
+    steps.forEach((step, i) => {
+      const { figures, pieces, step: is } = parts(`It waits.\n\n${figure}\n\n${reasons[i]}\n- One\n\n**${step} ask.**`);
+      expect(figures).toEqual([{ label: "what it is", value: "12 days", note: "a few words more" }]);
+      expect(pieces).toEqual([{ head: reasons[i]!.slice(0, -1), words: "- One" }]);
+      expect(is).toEqual({ head: step.slice(0, -1), words: "Ask." });
+    });
   });
   it("does the same with an Arabic one", () => {
     const { figures, pieces, step } = parts("الأمر واقف.\n\n= متأخر | [[a1]]\n\nالسبب:\n- واحد\n\n**أول خطوة: كلّم المورد.**");

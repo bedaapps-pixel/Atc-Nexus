@@ -12,7 +12,8 @@ import { Chooser } from "../Chooser";
 import { add, cardsOf, CARDS_MOST, change, heighten, SLICERS, step, takeOff, wider, type Card, type Kind, type Row, type Slicer } from "../dashboard";
 import { useAct, useLoad, useRoom, Written, type Loaded, type useView } from "../hooks";
 import { readKept, useKeeping } from "../keeping";
-import type { Asks } from "../parts";
+import { OpenAsk } from "../ask";
+import { isOn } from "../switches";
 import { joined, partsOf } from "../several";
 import { MINE, NO_START, READY, SHARE, SLICE, SLICER, THEIRS } from "../words/dashboard";
 import { DashboardCard, type Doing } from "./DashboardCard";
@@ -31,7 +32,6 @@ interface Props {
   /** Which months, in words. */
   note: string;
   view: ReturnType<typeof useView>;
-  asks?: Asks;
   onStop: (e: ApiError) => void;
 }
 /** Narrower than this the cards stand under each other: a phone, or the page beside Ask AI. */
@@ -40,8 +40,12 @@ const NARROW = 720;
 const nameOf = (id: Slicer) => `by-${id}`;
 const GALLERY = Object.keys(READY);
 
+/** Null: this person does not have Ask AI, or it puts nothing here. */
+const useAsks = () => { const from = use(OpenAsk); return isOn("adds") ? from : null; };
+
 export function MyDashboard(props: Props) {
-  const { view, asks, onStop } = props;
+  const { view, onStop } = props;
+  const asks = useAsks();
   const whose = Number(view.get("of")) || null;
   // Read again when Ask AI is done: it may have put something here, or taken it off.
   const read = useLoad(`dashboard ${!!asks?.busy}`, readKept, onStop);
@@ -87,7 +91,8 @@ function Theirs({ whose, others, onCopy, ...props }: Props & { whose: number; ot
 }
 
 function Own({ keeping, others, ...props }: Props & { keeping: ReturnType<typeof useKeeping>; others: ReactNode }) {
-  const { asks, note, plan, reach } = props;
+  const { note, plan, reach } = props;
+  const asks = useAsks();
   const { rows, slicers, undo, fault, mine } = keeping;
   const toast = useToast();
   const [arrange, setArrange] = useState(false);

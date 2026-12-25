@@ -52,7 +52,7 @@ export class Assistant {
     }
     if (kind === "answers") {
       if (does === "people") return [200, { people: this.people }];
-      if (does === "share") return (this.people = this.people.map((p) => ({ ...p, has: (body.to as number[]).includes(p.id) }))), [200, { people: this.people }];
+      if (does === "share") return (this.people = this.people.map((p) => ({ ...p, has: (body.to as number[]).includes(p.id) }))), [200, {}];
       return key === real.shared.one.ask.key ? [200, real.shared.one] : [404, { code: "gone", message: "This answer is not shared with you any more." }];
     }
     const of = this.talks.find((t) => t.asks.some((x) => x.key === body.key));
@@ -79,7 +79,7 @@ export class Assistant {
     const last = this.talks.find((t) => t.asks.length && !this.before);
     return { why: closed.why, words: closed.words, voice: this.settings.voice, talk: last ? this.talk(last) : null };
   }
-  private talk = ({ key, title, pinned, asks }: Kept): Talked => ({ key, title, pinned, asks: structuredClone(asks) });
+  private talk = ({ key, title, asks }: Kept): Talked => ({ key, title, asks: structuredClone(asks) });
   private list(ask: URLSearchParams) {
     const [find, kind, id] = [(ask.get("find") ?? "").toLowerCase(), ask.get("kind"), ask.get("id")];
     const fits = (x: Kept) => (!id || x.about.some((a) => a.kind === kind && a.id === id)) && `${x.title} ${x.asks.map((a) => a.question).join(" ")}`.toLowerCase().includes(find);

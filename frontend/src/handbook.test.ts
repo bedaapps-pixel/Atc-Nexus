@@ -17,6 +17,7 @@ if (process.env.WRITE_ANSWERS) writeFileSync(FILE, written);
 /** Files of words that say nothing of their own about how Nexus is used, with the reason. */
 const LEFT_OUT: Record<string, string> = {
   "chooser.ts": "The words inside a list of choices",
+  "files.ts": "What three kinds of files are called; that Ask AI makes them stands among the tasks",
   "find.ts": "What the search says; what it does stands under the pages",
   "stories.ts": "Told with the figures of the plan in use; what a story is stands under the pages",
 };

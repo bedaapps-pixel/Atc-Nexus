@@ -236,9 +236,14 @@ class Look:
         self._work += work
 
     def ask(self, query: Query) -> tuple[Found, int]:
-        """The answer, and how many rows there are without the filters of the card. The same is worked out once."""
+        """The answer, and how many rows there are without the filters of the card. The same is worked out once, also
+        when Ask AI has it from the question before."""
         if query not in self._answers:
             table = table_of(query)
+            known = None if self.picked else self.desk.answers.get(query)
+            if known and table.many and known.fits <= LONG_MOST:
+                self._answers[query] = known, table.many(self.desk.source(query))
+                return self._answers[query]
             if table.many:
                 rows, every = self._few(query, table)
             else:
@@ -252,9 +257,12 @@ class Look:
         """Of a long report the rows that are asked for: all of them are read one after the other, never kept, and by
         one person at a time."""
         source = self.desk.source(query)
-        self.spend(table.many(source) * (READ + _work_of(query)))
+        there, only = table.many(source), _only(table, self.picked)[0]
+        too_many = Refused(f"More than {LONG_MOST:,} {table.noun[1]} fit. Ask this card for fewer.")
+        if there > LONG_MOST and not only and not query.where:
+            raise too_many  # without reading one of them
+        self.spend(there * (READ + _work_of(query)))
         self._turn()
-        only, _ = _only(table, self.picked)
         fits, few, every = test_of(query), [], 0
         for x in table.rows(source):
             if only and not only(x):
@@ -263,7 +271,7 @@ class Look:
             if fits(x):
                 few.append(x)
                 if len(few) > LONG_MOST:
-                    raise Refused(f"More than {LONG_MOST:,} {table.noun[1]} fit. Ask this card for fewer.")
+                    raise too_many
         return few, every
 
     def _turn(self) -> None:

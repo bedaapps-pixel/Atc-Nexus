@@ -17,7 +17,8 @@ import { PAGE } from "./menu";
 import { PART } from "./overview";
 import { EVERYWHERE, PAGES, type About } from "./pages";
 import { GENERAL, MATERIAL, ORDER, SUPPLIER } from "./ring";
-import { COUNTS, LINE_MEANS, TITLE, TODO_MEANS } from "./rules";
+import { COUNTS } from "./counts";
+import { LINE_MEANS, TITLE, TODO_MEANS } from "./rules";
 import { FIGURE, HEAD, PERIOD, type Meant } from "./tells";
 import { ACCOUNTS, ROLES, RIGHTS } from "./team";
 

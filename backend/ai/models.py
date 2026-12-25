@@ -92,6 +92,7 @@ class Ask(models.Model):
     key = models.UUIDField(unique=True)  # of the press that sent it: two of them are one question
     question = models.TextField()
     place = models.JSONField(default=dict)  # the page it was asked on, and the thing that was open there
+    detailed = models.BooleanField(default=False)  # as the person chose: it can change between two questions
     at = models.DateTimeField(default=timezone.now)
     state = models.CharField(max_length=7, choices=State, default=State.WAITING)
     began_at = models.DateTimeField(null=True)

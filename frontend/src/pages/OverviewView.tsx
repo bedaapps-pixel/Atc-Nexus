@@ -34,7 +34,7 @@ const STATES = Object.keys(STATE) as State[];
 const OF_GROUP = "group:";
 
 /** The first page: where the orders and materials stand, whose answer frees the most, and what each week brings (p17, T129). */
-export function OverviewView({ plan, active, user, asks, onStop }: PageProps) {
+export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const view = useView();
   const { format } = useHadi();
   const excel = useExcel(onStop);
@@ -79,7 +79,7 @@ export function OverviewView({ plan, active, user, asks, onStop }: PageProps) {
     if (mine)
       return (
         <div className="nx-scroll nx-over" aria-busy={busy || drawn.busy} data-old={dims(answer) || undefined}>
-          <MyDashboard plan={plan.revision} reach={lengths(data)} data={data} board={drawn} onBoard={() => setNeeded(true)} note={covers} view={view} asks={asks} onStop={onStop} />
+          <MyDashboard plan={plan.revision} reach={lengths(data)} data={data} board={drawn} onBoard={() => setNeeded(true)} note={covers} view={view} onStop={onStop} />
         </div>
       );
     const pressed = view.open?.startsWith(OF_GROUP) ? view.open.slice(OF_GROUP.length) : null;

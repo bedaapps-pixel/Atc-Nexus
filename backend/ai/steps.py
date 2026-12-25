@@ -32,16 +32,16 @@ from team.rights import may
 
 from . import makes
 from .ledger import SYMBOL, bare_symbol, plain
+from .makes import NONE_THERE
 from .models import Ask
 from .papers import shown as day_in_words
 from .query import Query, Refused
 from .tables import NAMELESS, TABLES
-from .tools import Desk, a_list, a_text, a_tool, an_object, in_english, set_of
+from .tools import Desk, a_list, a_text, a_tool, an_object, set_of
 
 MOST = 10  # steps
 SEARCH_MOST, ONES_MOST = 100, 50  # letters; materials or orders of one form
 NAMED = 3  # codes in a step
-NONE_THERE = "-"  # in an address: those without a product group or a SEC item
 YES = "yes"
 
 # ------------------------------------------------------------------ what a page lets one choose
@@ -638,7 +638,7 @@ class _Walk:
         self.wait(f"Write it for {said}", "reason")
 
     def _said(self, words: str, most: int) -> str:
-        said = " ".join(makes.filled(self.desk, in_english(words)).split())
+        said = makes.line_of(self.desk, words)
         if len(said) > most:
             raise Refused(f"“words” has {most} letters at most here.")
         return said

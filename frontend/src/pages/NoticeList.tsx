@@ -33,7 +33,7 @@ export function NoticeList({ of, onMore }: { of: ReturnType<typeof useNotices>; 
 function One({ n, onOpen }: { n: Notice; onOpen: () => void }) {
   const { format } = useHadi();
   const ask = use(OpenAsk);
-  const { title, body, href } = saysOfNotice(n, format);
+  const { title, body, href, answer } = saysOfNotice(n, format);
   const says = (
     <>
       <span className="nx-notice-head">
@@ -43,6 +43,6 @@ function One({ n, onOpen }: { n: Notice; onOpen: () => void }) {
       {body && <span className="hd-note">{body}</span>}
     </>
   );
-  if (n.kind === "shared") return <button type="button" onClick={() => { onOpen(); ask?.show({ answer: n.of.ask }); }}>{says}</button>;
+  if (answer) return <button type="button" onClick={() => { onOpen(); ask?.show({ answer }); }}>{says}</button>;
   return <Link to={href} onClick={onOpen}>{says}</Link>;
 }

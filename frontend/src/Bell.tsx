@@ -73,7 +73,7 @@ export function Bell({ mine, onAnswer, ...props }: Told & OnAnswer & { /** Wheth
           ) : (
             <ul>
               {notes.map((n) => {
-                const { title, body, href } = saysOfNotice(n, format);
+                const { title, body, href, answer } = saysOfNotice(n, format);
                 const press = () => { if (!n.read) open(n.id); close(); };
                 const says = (
                   <>
@@ -84,7 +84,7 @@ export function Bell({ mine, onAnswer, ...props }: Told & OnAnswer & { /** Wheth
                 );
                 return (
                   <li key={n.id} data-new={!n.read || undefined}>
-                    {n.kind === "shared" ? <button type="button" onClick={() => { press(); onAnswer?.(n.of.ask); }}>{says}</button> : <Link href={href} onClick={press}>{says}</Link>}
+                    {answer ? <button type="button" onClick={() => { press(); onAnswer?.(answer); }}>{says}</button> : <Link href={href} onClick={press}>{says}</Link>}
                   </li>
                 );
               })}

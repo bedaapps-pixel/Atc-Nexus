@@ -13,7 +13,8 @@ import { CopyText } from "./parts";
 import { Plot } from "./Plot";
 import { RunCard } from "./run/RunCard";
 import { isOn } from "./switches";
-import { FILE, SHOWS } from "./words/ai";
+import { SHOWS } from "./words/ai";
+import { FILE } from "./words/files";
 
 type Of<What extends Shown["what"]> = Extract<Shown, { what: What }>;
 

@@ -6,7 +6,7 @@ it is looked up for each request, so a right that is taken away ends with the ne
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
@@ -89,6 +89,12 @@ def may(user: User, right: str) -> bool:
     sign-in, and a session of it is nobody's."""
     has = RIGHTS[known(right)][role(user)]
     return has == YES or (has == GIVEN and Grant.objects.filter(user=user, right=right).exists())
+
+
+def who_may(users: Iterable[User], right: str) -> list[User]:
+    """Those of them who may do that, asked for once."""
+    roles, given = RIGHTS[known(right)], {*Grant.objects.filter(right=right).values_list("user", flat=True)}
+    return [u for u in users if roles[role(u)] == YES or (roles[role(u)] == GIVEN and u.pk in given)]
 
 
 def rights_of(user: User) -> list[str]:

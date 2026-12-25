@@ -1,12 +1,13 @@
 """My dashboard by words (T132): what the assistant puts on the page of whoever asks, and that it is theirs alone."""
 
+import json
 import re
 from pathlib import Path
 
 import pytest
 
 from ai import cards
-from ai.boards import ARE, DOES, FIRST, SLICES, kind_of
+from ai.boards import ARE, DOES, FIRST, HOLDS, SLICES, kinds_of
 from ai.offered import TOOLS
 from ai.query import Query
 from planning.models import Material, User
@@ -72,6 +73,18 @@ def test_a_card_of_ones_own_follows_a_set_and_can_be_changed_by_words(two):
     changes(d, change("slicer_off", slicer="supplier"), change("to_end", card=pk), change("take_off", card=pk))
     now = dashboards.of(d.user)
     assert [y["kind"] for y in there()] == ["list", "figure"] and now["slicers"] == []
+
+
+def test_a_long_list_that_was_just_asked_is_not_read_again_for_its_card(two, monkeypatch):
+    def read():
+        raise AssertionError
+
+    d = desk()
+    rows(d, "requirements", group_by=["state"], measures=[{"how": "count", "column": ""}])
+    monkeypatch.setattr(cards, "one_at_a_time", read)
+    changes(d, change("put", set="d1", labels="state", values=["count"], title="Lines by state"))
+    changes(d, change("draw_as", card=there()[0]["id"], kind="lying"))
+    assert there()[0]["kind"] == "lying"
 
 
 def test_another_question_in_the_same_place(two):
@@ -140,14 +153,30 @@ def test_it_looks_at_the_page_without_a_name_going_out(c, two):
 def test_the_ready_cards_are_told_and_drawn_as_the_page_does():
     page = (Path(__file__).parents[2] / "frontend/src/words/dashboard.ts").read_text()
     assert {*ARE} == {*cards.READY, *cards.DRAWN_THERE}
-    assert dict(re.findall(r'^  (\w+): \{ kind: "(\w+)"', page, re.M)) == {k: kind_of(k) for k in ARE}
-    assert {*FIRST} < {*ARE} and {*SLICES} == {*dashboards.SLICERS}
+    assert dict(re.findall(r'^  (\w+): \{ kind: "(\w+)"', page, re.M)) == FIRST
+    assert {*FIRST} == {*ARE} and {*SLICES} == {*dashboards.SLICERS}
     for name, says_ in SLICES.items():
         assert f'{name}: {{ label: "{says_}"' in page
     [tool] = [x for x in TOOLS if x["name"] == "change_dashboard"]
     fields = tool["input_schema"]["properties"]["changes"]["items"]["properties"]
     assert {*fields["kind"]["enum"]} == {"", *dashboards.KINDS} - {"flow"} and fields["do"]["enum"] == [*DOES]
     assert {*fields} == {*EMPTY, "do"}
+
+
+def test_a_chart_is_drawn_as_the_page_offers_it():
+    """The same cases are read by frontend/src/cards.test.ts."""
+    cases = json.loads((Path(__file__).parent / "drawn_as.json").read_text())
+    for x in cases["charts"]:
+        assert kinds_of(x["chart"]) == x["kinds"], x["says"]
+    assert {k: kinds_of(x) for k, x in HOLDS.items()} == cases["drawnThere"]
+
+
+def test_a_card_that_the_page_works_out_is_drawn_only_as_the_page_can(two):
+    d = desk()
+    assert "cannot be drawn as ring" in refused(d, change("put", ready="todo", kind="ring"))
+    changes(d, change("put", ready="starts", kind="bars"), change("put", ready="answers", kind="table"))
+    assert [y["kind"] for y in there()] == ["stacked", "table"]
+    assert "drawn as stacked" in changes(d, change("draw_as", card=there()[0]["id"], kind="bars"))
 
 
 def test_the_things_orders_wait_for_open_as_the_orders_page_filters_them(two):

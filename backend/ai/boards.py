@@ -12,7 +12,7 @@ from planning.web import Stop
 from team import dashboards
 
 from .cards import DRAWN_THERE, READY, Look
-from .makes import title_of
+from .makes import state_of, title_of
 from .query import Query, Refused, in_words
 from .tools import CHARTS, SPLIT, Desk, a_list, a_text, a_tool, an_object, set_of
 from .unnamed import Unnamed
@@ -30,14 +30,15 @@ ARE = {
     "waits": "What the orders wait for, a list", "buy": "Materials to buy, a list",
 }  # fmt: skip
 # How each is drawn when nothing is said, and as what else it can be drawn (`kindsOf` in frontend/src/cards.ts).
-FIGURES, LISTS = ("ready", "short", "late_lines"), ("waits", "buy")
-FIRST = {"starts": "stacked", "late": "lying", "groups": "ring", "answers": "lying", "todo": "bars", "below": "area",
-         "critical": "table", "flow": "flow"}  # fmt: skip
+FIRST = {"ready": "figure", "short": "figure", "late_lines": "figure", "starts": "stacked", "late": "lying",
+         "groups": "ring", "answers": "lying", "todo": "bars", "below": "area", "critical": "table", "flow": "flow",
+         "waits": "list", "buy": "list"}  # fmt: skip
+# Those that the page works out itself say here what they hold, as `DRAWN` there does. How many answers there are is not
+# known here, so a ring of them is left to the page.
+_PLAIN: dict[str, Any] = {"labels": [""], "labelKind": "text", "series": [{"values": [1]}]}
+HOLDS = {"answers": _PLAIN, "todo": _PLAIN, "critical": _PLAIN,
+         "below": _PLAIN | {"labelKind": "date"}}  # fmt: skip
 SLICES = {"supplier": "Supplier", "group": "Product group", "state": "State", "month": "Month of Start"}
-
-
-def kind_of(ready: str) -> str:
-    return "figure" if ready in FIGURES else "list" if ready in LISTS else FIRST[ready]
 
 
 def _sort_of(kind: str) -> str:
@@ -68,9 +69,9 @@ def _put(desk: Desk, x: Mapping[str, Any]) -> str:
     ready = x["ready"]
     if ready and ready not in ARE:
         raise Refused(f"There is no ready card “{ready}”. There are: {', '.join(ARE)}.")
-    kind = x["kind"] or (kind_of(ready) if ready else "")
-    if ready and _sort_of(kind) != _sort_of(kind_of(ready)):
-        raise Refused(f"This ready card is a {_sort_of(kind_of(ready))}. For another one ask a table and put that set.")
+    kind = x["kind"] or (FIRST[ready] if ready else "")
+    if ready and _sort_of(kind) != _sort_of(FIRST[ready]):
+        raise Refused(f"This ready card is a {_sort_of(FIRST[ready])}. For another one ask a table and put that set.")
     title = title_of(desk, x["title"]) if x["title"] or not ready else ""  # a ready one has its own on the page
     asked: Any = ready or _asked(desk, x)
     there = next((c for c in _cards(desk) if c["of"] == asked and _sort_of(c["kind"]) == _sort_of(kind)), None)
@@ -88,24 +89,31 @@ def _asked(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
 def _shows(desk: Desk, asked: Any, kind: str) -> str:
     """How it is drawn: as asked, or without a word on it as the page would. Refused in words when it cannot be, such as
     a figure that is three numbers."""
-    if isinstance(asked, str) and asked in DRAWN_THERE:
+    if kind == "flow":
         return kind
-    said = Look(desk, DEFAULT_MONTHS, "", {}, True, DEFAULT_MONTHS).card(asked, kind or "bars")
-    if "refused" in said:
-        raise Refused(said["refused"])
-    there = _kinds(said["chart"]) if "chart" in said else [kind or "bars"]
+    if isinstance(asked, str) and asked in HOLDS:
+        there = kinds_of(HOLDS[asked])
+    else:
+        said = Look(desk, DEFAULT_MONTHS, "", {}, True, DEFAULT_MONTHS).card(asked, kind or "bars")
+        if "refused" in said:
+            raise Refused(said["refused"])
+        there = kinds_of(said["chart"]) if "chart" in said else [kind or "bars"]
+    if kind == "bars" and "stacked" in there:
+        kind = "stacked"  # the parts of a bar stand on each other
     if kind and kind not in there:
         raise Refused(f"What is in it cannot be drawn as {kind}. It can be: {', '.join(there)}.")
     return kind or there[0]
 
 
-def _kinds(chart: Mapping[str, Any]) -> list[str]:
-    """As the page offers them (`kindsOf` in frontend/src/cards.ts); it draws the first where another one is asked."""
-    above = all(v is None or v >= 0 for s in chart["series"] for v in s["values"])
+def kinds_of(chart: Mapping[str, Any]) -> list[str]:
+    """As the page offers them (`kindsOf` in frontend/src/cards.ts); it draws the first where another one is asked. Both
+    are held against tests/drawn_as.json."""
+    values = [v for s in chart["series"] for v in s["values"]]
+    above = all(v is None or v >= 0 for v in values)
     if len(chart["series"]) > 1 or chart.get("parts"):
-        return ["stacked", "line", "table", "bars"] if chart.get("parts") and above else ["bars", "line", "table"]
+        return ["stacked" if chart.get("parts") and above else "bars", "line", "table"]
     in_time = chart["labelKind"] in ("date", "month")
-    ring = chart.get("whole") and above and len(chart["labels"]) <= PARTS_MOST
+    ring = chart.get("whole") and above and any(values) and len(chart["labels"]) <= PARTS_MOST
     return ["bars", "lying", *(["line"] if in_time else []), *(["area"] if in_time and above else []),
             *(["ring"] if ring else []), "table"]  # fmt: skip
 
@@ -131,15 +139,14 @@ def _draw_as(desk: Desk, x: Mapping[str, Any]) -> str:
     if not x["kind"] or _sort_of(x["kind"]) != _sort_of(card["kind"]):
         raise Refused("A chart becomes another chart or a table, never a figure, a list or the flow. For that put "
                       "another card there, and take this one off.")  # fmt: skip
-    _shows(desk, card["of"], x["kind"])
-    dashboards.change(desk.user, card["id"], {"kind": x["kind"]})
-    return f"It is drawn as {x['kind']} now"
+    kind = _shows(desk, card["of"], x["kind"])
+    dashboards.change(desk.user, card["id"], {"kind": kind})
+    return f"It is drawn as {kind} now"
 
 
 def _ask_other(desk: Desk, x: Mapping[str, Any]) -> str:
     card, asked = _is(desk, x), _asked(desk, x)
-    kind = x["kind"] or card["kind"]
-    _shows(desk, asked, kind)
+    kind = _shows(desk, asked, x["kind"] or card["kind"])
     title = title_of(desk, x["title"])
     dashboards.change(desk.user, card["id"], {"of": asked, "kind": kind, "title": title})
     return f"The card shows {title} now"
@@ -185,8 +192,7 @@ def change_dashboard(desk: Desk, given: Mapping[str, Any]) -> str:
             why = str(e) if isinstance(e, Refused) else e.body["message"]
             before = f"Done before it: {'; '.join(done)}. Do not do that again. " if done else ""
             raise Refused(f"{before}{x['do']}: {why}") from None
-    state = {"at": {"view": "mine"}, "table": {"sort": [], "order": [], "filters": {}, "hidden": {}, "widths": {}},
-             "heads": {}}  # fmt: skip
+    state = state_of({"view": "mine"})
     page = {"what": "page", "title": "My dashboard", "page": "overview", "state": state, "left": []}
     symbol = desk.ledger.show("w", page)
     return (f"{desk.ledger.text(desk.known('; '.join(done)))}. This is done, on their own page. Say it in one "

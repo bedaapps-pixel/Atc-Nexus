@@ -1,10 +1,10 @@
 import { MessagesSquare } from "lucide-react";
 import { Section, useHadi } from "hadi-ui";
-import { use, useState, type ReactNode } from "react";
+import { use, type ReactNode } from "react";
 import { talksAbout, type About } from "./api/ai";
 import { OpenAsk, type FromPage } from "./ask";
 import { whenOf } from "./days";
-import { useLoad } from "./hooks";
+import { useFew, useLoad } from "./hooks";
 import { AI } from "./words/ask";
 
 /** So many stand there at once. The others come after a press. */
@@ -19,11 +19,11 @@ export function AskedAbout({ kind, id }: About) {
 function Asked({ of, ask }: { of: About; ask: FromPage }) {
   const { format } = useHadi();
   const { data } = useLoad(`asked ${of.kind} ${of.id} ${ask.turn}`, () => talksAbout(of), ask.onStop);
-  const [every, setEvery] = useState(false);
   const rows = [
     ...(data?.talks ?? []).map((x) => ({ ...x, open: () => ask.show({ talk: x.key }) })),
     ...(data?.shared ?? []).map((x) => ({ ...x, says: AI.from(x.by), open: () => ask.show({ answer: x.key }) })),
   ];
+  const { some, left, more } = useFew(rows, FEW);
   if (!rows.length) return null;
   const line = (x: (typeof rows)[number]): ReactNode => (
     <li key={x.key}>
@@ -36,8 +36,8 @@ function Asked({ of, ask }: { of: About; ask: FromPage }) {
   );
   return (
     <Section title={AI.before} level={3}>
-      <ul className="nx-asked-about">{(every ? rows : rows.slice(0, FEW)).map(line)}</ul>
-      {!every && rows.length > FEW && <button type="button" className="hd-link" onClick={() => setEvery(true)}>{AI.others(rows.length - FEW)}</button>}
+      <ul className="nx-asked-about">{some.map(line)}</ul>
+      {left > 0 && <button type="button" className="hd-link" onClick={more}>{AI.others(left)}</button>}
     </Section>
   );
 }

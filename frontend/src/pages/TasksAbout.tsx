@@ -4,7 +4,7 @@ import { createContext, use, useState, type ReactNode } from "react";
 import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import { tasksAbout, type AboutKey } from "../api/tasks";
-import { useLoad, useOpened, type Loaded } from "../hooks";
+import { useFew, useLoad, useOpened, type Loaded } from "../hooks";
 import { To } from "../parts";
 import { ABOUT, days, FORM, TASKS } from "../words/tasks";
 import { GiveTask } from "./GiveTask";
@@ -45,14 +45,14 @@ const FEW = 5;
 /** With whom each is and for how long. When they do not come it says so in a line, and a task can be given all the same. */
 function Open({ found: { data, error, busy } }: Pick<Part, "found">) {
   const { format } = useHadi();
-  const [every, setEvery] = useState(false);
+  const { some, left, more } = useFew(data?.rows ?? [], FEW);
   if (!data) return error && !busy ? <p className="hd-note">{ABOUT.failed}</p> : null;
   const { rows, done } = data;
   return (
     <>
       {rows.length > 0 && (
         <ul className="hd-lines nx-lines">
-          {(every ? rows : rows.slice(0, FEW)).map((t) => (
+          {some.map((t) => (
             <li key={t.id}>
               <span className="nx-task-name"><To href={to.tasks({ view: "team", open: t.id })}>{t.title}</To></span>
               <span className="hd-note">
@@ -63,7 +63,7 @@ function Open({ found: { data, error, busy } }: Pick<Part, "found">) {
           ))}
         </ul>
       )}
-      {!every && rows.length > FEW && <button type="button" className="hd-link" onClick={() => setEvery(true)}>{ABOUT.others(rows.length - FEW)}</button>}
+      {left > 0 && <button type="button" className="hd-link" onClick={more}>{ABOUT.others(left)}</button>}
       {(!rows.length || done > 0) && <p className="hd-note">{[!rows.length && ABOUT.none, done > 0 && ABOUT.done(done)].filter(Boolean).join(" ")}</p>}
     </>
   );

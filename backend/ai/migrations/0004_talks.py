@@ -41,6 +41,11 @@ class Migration(migrations.Migration):
             ],
         ),
         migrations.AddField(
+            model_name="ask",
+            name="detailed",
+            field=models.BooleanField(default=False),
+        ),
+        migrations.AddField(
             model_name="talk",
             name="about",
             field=models.JSONField(default=list),

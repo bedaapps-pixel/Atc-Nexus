@@ -131,7 +131,6 @@ export interface Asked {
 export interface Talked {
   key: string;
   title: string;
-  pinned: boolean;
   asks: Asked[];
 }
 /** What a conversation speaks of, as the pages name it. */
@@ -196,7 +195,7 @@ export const talksAbout = ({ kind, id }: About) => get<Talks>(`/api/ai/talks?${q
 export const changeTalk = (key: string, to: { title: string } | { pinned: boolean } | { remove: true }) => post<{ key: string }>(`/api/ai/talks/${key}/change`, to);
 export const colleagues = (key: string) => get<{ people: Colleague[] }>(`/api/ai/answers/${key}/people`);
 /** `to`: everybody who has it from now on. */
-export const shareAnswer = (key: string, to: number[]) => post<{ people: Colleague[] }>(`/api/ai/answers/${key}/share`, { to });
+export const shareAnswer = (key: string, to: number[]) => post(`/api/ai/answers/${key}/share`, { to });
 export const sharedAnswer = (key: string) => get<SharedAnswer>(`/api/ai/answers/${key}`);
 /** `key`: `crypto.randomUUID()` of the press, so that one that comes twice is one question. */
 export const ask = (key: string, question: string, place: Place | null, detailed: boolean, of?: string) => post<Talked>("/api/ai/ask", { key, question, place, detailed, talk: of });

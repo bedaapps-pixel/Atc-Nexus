@@ -1,10 +1,9 @@
 /** From what the server keeps of a conversation to what is drawn of it: every figure and every name is put in here. */
 import type { Format } from "hadi-ui";
-import { isOpen as isReleased, opened, to, type Thing } from "./addresses";
-import type { Answered, Asked, Drawn, From, Place, Put, Shown } from "./api/ai";
+import { isOpen as isReleased, to } from "./addresses";
+import type { Answered, Drawn, From, Put, Shown } from "./api/ai";
 import { quantity } from "./quantity";
 import { rangeOf } from "./range";
-import { nameOf } from "./ring/things";
 import { AI } from "./words/ask";
 
 const SYMBOL = /\[\[\s*([a-zA-Z]{1,2}\d+)(\.name)?\s*\]\]/g;
@@ -102,7 +101,7 @@ const cellsOf = (line: string) => line.replace(/^\||\|$/g, "").split("|").map((x
 /** The provider writes the parts one behind the other (backend/ai/prompt.py). What it writes in no such form stays words, so nothing is lost. */
 export function partsOf({ text, places }: Pick<Answered, "text" | "places">, format: Format): Parts {
   const put = (said: string) => filled({ text: said, places }, format);
-  const bare = (said: string) => said.replaceAll("**", "").trim();
+  const thin = (said: string) => said.replaceAll("**", "").trim();
   const out: Parts = { says: "", figures: [], pieces: [], step: null };
   let says: string[] | null = [];
   let words: { head: string; lines: string[] } | null = null;
@@ -117,16 +116,16 @@ export function partsOf({ text, places }: Pick<Answered, "text" | "places">, for
   };
   for (const raw of text.split("\n")) {
     const line = raw.trim();
-    const [of, step] = [FIGURE.exec(line), FIRST_STEP.exec(bare(line))];
-    const head = HEAD.test(bare(line)) && !(says && !says.length); // the first line is the answer, whatever it ends with
+    const [of, step] = [FIGURE.exec(line), FIRST_STEP.exec(thin(line))];
+    const head = HEAD.test(thin(line)) && !(says && !says.length); // the first line is the answer, whatever it ends with
     const apart = of || step || line.startsWith("|") || head || LIST.test(line);
     if (says && line && !apart) { says.push(line); continue; }
     if (says && !line && !says.length) continue;
     if (says) { out.says = put(says.join("\n")); says = null; }
-    if (of) { ends(); out.figures.push({ label: bare(put(of[1]!)), value: bare(put(of[2]!)), note: put(of[3] ?? "") }); }
+    if (of) { ends(); out.figures.push({ label: thin(put(of[1]!)), value: thin(put(of[2]!)), note: put(of[3] ?? "") }); }
     else if (step) { ends(); out.step = { head: step[1]!, words: put(step[2]!).replace(/^\p{Ll}/u, (x) => x.toUpperCase()) }; } // it stands as a line of its own
     else if (line.startsWith("|")) { if (words) ends(); table.push(line); }
-    else if (head) { ends(); words = { head: bare(line).slice(0, -1), lines: [] }; }
+    else if (head) { ends(); words = { head: thin(line).slice(0, -1), lines: [] }; }
     else if (line || words) {
       if (table.length) ends();
       (words ??= { head: "", lines: [] }).lines.push(raw);
@@ -136,15 +135,17 @@ export function partsOf({ text, places }: Pick<Answered, "text" | "places">, for
   ends();
   return out;
 }
+/** Words without the signs that only draw them: a name without its address, no stars. */
+export const bare = (markdown: string) => markdown.replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").replace(/[\u2066-\u2069*`]/g, "");
 /** The words of an answer to copy or to read aloud: whole, without the signs that only draw it. */
 export function plainOf(of: Pick<Answered, "text" | "places">, format: Format): string {
   const { says, figures, pieces, step } = partsOf(of, format);
-  return [
+  return bare([
     says,
     figures.map((x) => `${x.label}: ${x.value}${x.note && ` ${x.note}`}`).join("\n"),
     ...pieces.map((x) => ("cells" in x ? x.cells.map((row) => row.map((c) => c.text).join(" | ")).join("\n") : [x.head && `${x.head}:`, x.words].filter(Boolean).join("\n"))),
     step && `${step.head}: ${step.words}`,
-  ].filter(Boolean).join("\n\n").replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").replace(/[*`\u2066\u2069]/g, "");
+  ].filter(Boolean).join("\n\n"));
 }
 /** Whether an answer reads from right to left. */
 export const isArabic = (said: string) => ARABIC.test(said);
@@ -158,17 +159,3 @@ export function sourceOf({ table, page, shown, months, start }: From) {
 
 /** Behind “You: ” an Arabic question would be read from the left. */
 export const question = (said: string) => (ARABIC.test(said) ? `\u2067${said}\u2069` : said);
-
-export const isOpen = (x: Asked | undefined) => x?.state === "waiting" || x?.state === "working";
-
-/**
- * What a question is about: the page by its address without the first stroke, and the order, material or supplier that was pointed at, else the one whose panel
- * is open. `label`: what the person knows it by.
- */
-export function placeOf(pathname: string, search: string, pointed?: Thing): { place: Place; label: string | null } {
-  const page = pathname.slice(1);
-  const of = pointed ?? opened(pathname + search);
-  const at = new URLSearchParams(search);
-  const board = pathname === to.overview() && at.get("view") === "mine" && !at.has("of") ? { board: true as const } : {};
-  return of ? { place: { page, kind: of.kind, id: of.key }, label: nameOf(of) } : { place: { page, ...board }, label: null };
-}

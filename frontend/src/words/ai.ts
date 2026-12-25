@@ -35,7 +35,6 @@ export const FIRST: Record<string, string[]> = {
 };
 export const OTHER_PAGES = [PAGE_ASKS, "What needs me today?", "What has to be bought first?"];
 /** What stands under an answer. */
-export const FILE = { excel: "Excel", pdf: "PDF", powerpoint: "PowerPoint" };
 export const SHOWS = {
   take: (title: string, kind: string) => `Take ${title} as ${kind}`,
   rows: (n: number, format: Format) => format.count(n, { one: "row", other: "rows" }),
@@ -112,7 +111,6 @@ export const SHARE = {
   stop: "Stop sharing it",
   done: (n: number) => (n === 0 ? "Nobody sees this answer any more." : n === 1 ? "One person sees this answer." : `${n} people see this answer.`),
   from: (who: string) => `${who} shared this answer with you.`,
-  gone: "This answer is not shared with you any more.",
 };
 
 /** The page of what comes to a person by itself. */

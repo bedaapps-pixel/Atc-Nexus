@@ -156,8 +156,8 @@
 }
 @media (min-width: 1280px) {
   .nx-run-bar[data-beside] {
-    inset-inline: 88px 400px;
-    max-inline-size: calc(100vw - 510px);
+    inset-inline: 88px var(--nx-beside);
+    max-inline-size: calc(100vw - 110px - var(--nx-beside));
   }
 }
 @media (max-width: 640px) {

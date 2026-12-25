@@ -759,3 +759,17 @@ export function useSettled<T>(now: T, pause = PAUSE): T {
   }, [now, settled, pause]);
   return settled;
 }
+
+/** Puts words in a box as if they were typed, so that they can be changed before they are sent. */
+export function typeIn(box: HTMLTextAreaElement | null, words: string) {
+  if (!box) return;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, words);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  box.focus();
+}
+
+/** The first of some rows, and all of them after a press. `left`: so many are not shown. */
+export function useFew<T>(rows: T[], most: number): { some: T[]; left: number; more: () => void } {
+  const [every, setEvery] = useState(false);
+  return { some: every ? rows : rows.slice(0, most), left: every ? 0 : Math.max(0, rows.length - most), more: () => setEvery(true) };
+}

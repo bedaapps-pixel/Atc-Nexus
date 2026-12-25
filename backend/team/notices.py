@@ -56,9 +56,9 @@ def day(of: date | None) -> str | None:
     return of and of.isoformat()
 
 
-def short(words: str) -> str:
+def short(words: str, most: int = WORDS_MOST) -> str:
     text = " ".join(words.split())
-    return text if len(text) <= WORDS_MOST else f"{text[: WORDS_MOST - 1].rstrip()}…"
+    return text if len(text) <= most else f"{text[: most - 1].rstrip()}…"
 
 
 def unread(user: User) -> dict[str, int | None]:

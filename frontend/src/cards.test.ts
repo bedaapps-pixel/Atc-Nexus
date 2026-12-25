@@ -1,4 +1,6 @@
 /** What the cards of a dashboard make of the server's answers (T132), and that a way is there only where its page lists the very rows that were counted. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createFormat } from "hadi-ui";
 import { describe, expect, it } from "vitest";
 import type { Look, Shown } from "./api/dashboard";
@@ -10,6 +12,10 @@ import { Stockroom } from "./made/stock";
 import { answersOf } from "./board";
 import { READY } from "./words/dashboard";
 
+interface Cases {
+  charts: { says: string; chart: { labels: string[]; labelKind: string; whole?: boolean; parts?: boolean; series: { values: (number | null)[] }[] }; kinds: string[] }[];
+  drawnThere: Record<string, string[]>;
+}
 const plant = new Plant();
 const known = (picked: Known["picked"] = {}): Known => ({
   months: 6, materials: 6, cutoff: CUTOFF, picked, format: createFormat("en-GB", "latn"), overview: plant.overview(6, 1), board: { data: boardOf(plant, 6, 0, 1) }, weeks: { data: weeksIn(new Stockroom(plant), 6, 0, 1) },
@@ -98,6 +104,11 @@ it("the ways to draw it fit what it holds", () => {
   expect(kindsOf({ ...whole, series: [whole.series[0]!, whole.series[0]!] })).toEqual(["bars", "line", "table"]); // two that are no parts
   expect(kindsOf(chart(["a", "b"], [1, 2], false))).toContain("area");
   expect(kindsOf({ ...chart(["a"], [1]), parts: true })).toEqual(["stacked", "line", "table"]);
+  // The same cases as at the server (test_ai_boards.py), which says what a card can be drawn as before Ask AI puts it here.
+  const cases = JSON.parse(readFileSync(join(import.meta.dirname, "../../backend/tests/drawn_as.json"), "utf8")) as Cases;
+  for (const { says, chart: { labels, labelKind, series, ...of }, kinds } of cases.charts)
+    expect(kindsOf({ labels, names: labelKind === "text", unit: "", noun: "", series: series.map((s) => ({ name: "a", values: s.values, look: "good", as: "bar" })), ...of }), says).toEqual(kinds);
+  for (const [name, kinds] of Object.entries(cases.drawnThere)) expect(kindsOf(piece(name).chart!), name).toEqual(expect.arrayContaining(kinds));
   expect(shares([1, 3])).toEqual([[0, 0.25], [0.25, 1]]);
   expect(shares([0, 0])).toEqual([[0, 0], [0, 0]]);
 });

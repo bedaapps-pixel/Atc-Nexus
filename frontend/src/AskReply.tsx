@@ -2,11 +2,12 @@
 import { Check, ChevronDown, Copy, RotateCcw, Share2, ThumbsDown, ThumbsUp } from "lucide-react";
 import { IconButton, Link, Notice, Button, RichText, Status, useHadi } from "hadi-ui";
 import { useState, type ReactNode } from "react";
-import { beneath, isArabic, isOpen, partsOf, plainOf, sourceOf, type Piece } from "./ai";
+import { beneath, isArabic, partsOf, plainOf, sourceOf, type Piece } from "./ai";
 import type { Answered, Asked } from "./api/ai";
 import type { Asking } from "./ask";
 import { Beneath, FirstStep } from "./AskShows";
 import { copy } from "./hooks";
+import { isOpen } from "./place";
 import { ReadAloud } from "./Voice";
 import { AROUND, WHY } from "./words/ai";
 import { AI } from "./words/ask";
@@ -47,9 +48,10 @@ function Said({ of, answer, revision, voice, onPress, onAgain, onRate, onShare }
   const { format } = useHadi();
   const { says, figures, pieces, step } = partsOf(answer, format);
   const shown = beneath(answer);
-  const drawn = shown.filter((x) => !("what" in x.of));
-  const runs = shown.filter((x) => "what" in x.of && x.of.what === "run");
-  const made = shown.filter((x) => "what" in x.of && x.of.what !== "step" && x.of.what !== "run");
+  const kind = ({ of: x }: (typeof shown)[number]) => ("what" in x ? x.what : "drawn");
+  const drawn = shown.filter((x) => kind(x) === "drawn");
+  const runs = shown.filter((x) => kind(x) === "run");
+  const made = shown.filter((x) => !["drawn", "run", "step"].includes(kind(x)));
   const ways = shown.flatMap(({ symbol, of: x }) => ("what" in x && x.what === "step" ? [<FirstStep key={symbol} of={x} />] : []));
   const tables = pieces.filter((x) => "cells" in x);
   const words = pieces.filter((x) => "words" in x);

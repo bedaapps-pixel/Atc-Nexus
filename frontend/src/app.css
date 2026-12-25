@@ -262,12 +262,15 @@ body {
 }
 /* The assistant stands beside every page, and its edge beside it. The sizes are those of `AssistantGrip` (Panel.tsx). */
 @media (min-width: 968px) {
-  .hd-root .hd-shell > .hd-assistant {
-    inline-size: clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px));
+  .hd-shell {
+    --nx-beside: clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px));
+  }
+  .hd-root .hd-shell > .hd-assistant:not([data-full]) {
+    inline-size: var(--nx-beside);
   }
   .hd-shell > .nx-grip {
     position: fixed;
-    inset-inline: auto calc(clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px)) - 6px);
+    inset-inline: auto calc(var(--nx-beside) - 6px);
     z-index: calc(var(--hd-z-panel) + 6);
   }
 }

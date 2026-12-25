@@ -3,7 +3,7 @@
  * person would lead, with their own rights, and stops at once when they say so or press on the page themselves. What
  * would change something for others is filled in, and the last press is theirs.
  */
-import { Button, useMedia } from "hadi-ui";
+import { Button } from "hadi-ui";
 import { CircleStop, MousePointer2, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
@@ -33,6 +33,8 @@ export interface PlayerProps {
   title: string;
   /** Without the menu beside the page, and with fingers in place of a mouse. */
   small: boolean;
+  /** The panel of the assistant lies over the page, so it is closed while the page is worked on. */
+  over: boolean;
   /** A task was given. */
   onTask: () => void;
   onStop: (e: ApiError) => void;
@@ -42,20 +44,16 @@ interface Spot { x: number; y: number; w: number; h: number; down: boolean }
 const PAGE = "#hd-main, .hd-side, .hd-smallbar, .hd-bottom, .hd-topbar";
 const BAR = ".nx-run-bar";
 
-/** So far the panel of the assistant lies over the page (hadi-ui), so it is closed while the page is worked on. */
-const OVER = "(max-width: 1279px)";
-
 let plays = 0;
 
 interface Filled { step: RunStep; orders: Asked[]; done: (came: Outcome) => void }
 
-export function Player({ asking, revision, months, title, small, onTask, onStop }: PlayerProps) {
+export function Player({ asking, revision, months, title, small, over, onTask, onStop }: PlayerProps) {
   const run = useRun();
   const go = useNavigate();
   const at = useLocation();
   const how = useNavigationType();
   const here = at.pathname + at.search;
-  const over = useMedia(OVER);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [form, setForm] = useState<Filled | null>(null);
 

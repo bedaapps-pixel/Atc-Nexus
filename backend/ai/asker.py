@@ -136,12 +136,13 @@ def _asked(ask: Ask, provider: Provider) -> dict[str, Any]:
         said=messages, ledger=ledger.kept() | {MADE_FOR: made_for}, revision=site.revision
     )
     reply = taken_apart(said)
+    named = told_whole(desk, ledger.places(f"{reply.title}\n{reply.words}"))
     return {
         "text": reply.words,
-        "places": told_whole(desk, ledger.places(reply.words)),
+        "places": {symbol: named[symbol] for symbol in ledger.places(reply.words)},
         "about": [_about(ledger, x) for x in ledger.used(reply.words)],
         "plan": {"revision": site.revision, "cutoff": site.active.cutoff.isoformat()},
-        "next": talks.answered(desk, talk.pk, reply),
+        "next": talks.answered(desk, talk.pk, reply, named),
     }
 
 
@@ -223,7 +224,7 @@ def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
         around.append(f"{thing} is open there: “this” means it.")
     if ask.place.get("board"):
         around.append(ON_BOARD)
-    around.append(IN_DETAIL if ask.place.get("length") else IN_SHORT)
+    around.append(IN_DETAIL if ask.detailed else IN_SHORT)
     if ask.talk.title_by == Talk.TitleBy.QUESTION:
         around.append(NO_TITLE)
     said = desk.known(ask.question)

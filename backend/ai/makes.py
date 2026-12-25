@@ -70,8 +70,13 @@ def filled(desk: Desk, said: str) -> str:
     return SYMBOL.sub(put, said).replace("**", "")
 
 
+def line_of(desk: Desk, said: str) -> str:
+    """Words for a page: in English, in one line, with the names that a person reads."""
+    return " ".join(filled(desk, in_english(said)).split())
+
+
 def title_of(desk: Desk, said: str) -> str:
-    title = " ".join(filled(desk, in_english(said)).split())
+    title = line_of(desk, said)
     if not title or len(title) > TITLE_MOST:
         raise Refused(f"A title has 1 to {TITLE_MOST} letters.")
     return title
@@ -186,7 +191,7 @@ def propose_exclude(desk: Desk, given: Mapping[str, Any]) -> str:
         there |= {(code, uom): name for code, uom, name in rows.values_list("code", "uom", "name") if code}
     if {code for code, _ in there} != {*codes}:
         raise Refused("One of these materials is not in the plan in use. Use find first.")
-    why = " ".join(filled(desk, in_english(given["why"])).split())
+    why = line_of(desk, given["why"])
     if not why:
         raise Refused("The list keeps a reason. Ask the person for it in one short question.")
     if len(why) > excluded.WHY_MOST:
@@ -264,15 +269,19 @@ def _moved(moved: Sequence[Mapping[str, Any]]) -> list[tuple[str, str]]:
     return out
 
 
+def state_of(at: Mapping[str, str], sort: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
+    """A page as it opens, as a kept view has it (`planning/kept.py`)."""
+    table = {"sort": [*sort], "order": [], "filters": {}, "hidden": {}, "widths": {}}
+    return {"at": {**at}, "table": table, "heads": {}}
+
+
 def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
     """A page of Nexus with the filters of a set. What a page cannot filter by is said, and never passed over."""
     query = set_of(desk, given["set"])
     page, at, left = page_of(desk, query)
-    table = {"sort": [], "order": [], "filters": {}, "hidden": {}, "widths": {}}
     shown = {f.id for f in TABLES[query.table].fields}
-    if query.sort in shown and page.startswith("report-"):
-        table["sort"] = [{"id": query.sort, "desc": query.down}]
-    state = {"at": at, "table": table, "heads": {}}
+    sorts = query.sort in shown and page.startswith("report-")
+    state = state_of(at, [{"id": query.sort, "desc": query.down}] if sorts else [])
     title, save = title_of(desk, given["title"]), given["save"]
     symbol = desk.ledger.show("w", {"what": "page", "title": title, "page": page, "state": state, "left": left})
     said = f"{symbol} opens the page. Put [[{symbol}]] on a line of its own."
@@ -284,6 +293,7 @@ def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
     return said
 
 
+NONE_THERE = "-"  # in an address: those without a product group or a SEC item
 _PAGES = {"changed_orders": "orders", "changed_materials": "materials", "materials": "materials",
           "suppliers": "procurement", "waits": "orders"}  # fmt: skip
 
@@ -325,9 +335,11 @@ def _of_wait(desk: Desk, query: Query, name: str, said: str) -> dict[str, str]:
     if name == "state":
         view = next((state for state, words in STATE.items() if words == value), "")
         return {"view": view} if view else {}
-    if not value or value in NAMELESS or value == NO_GROUP:
+    if not value or value in NAMELESS:
         return {}
-    return {"held": f"supplier:{value}"} if name == "supplier" else {"group": value}
+    if name == "supplier":
+        return {"held": f"supplier:{value}"}
+    return {"group": NONE_THERE if value == NO_GROUP else value}
 
 
 def _as_there(desk: Desk, query: Query, name: str, said: str) -> str:

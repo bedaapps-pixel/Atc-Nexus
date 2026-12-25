@@ -8,7 +8,8 @@ import { useLoad } from "../hooks";
 import { CONDITION, GROUPS, LINE, type Tone } from "../words";
 import { TO_DO } from "../words/actions";
 import { STATE, TODO, UNCONFIRMED } from "../words/orders";
-import { COUNTS, FIXED, LINE_MEANS, TITLE, TODO_MEANS } from "../words/rules";
+import { COUNTS } from "../words/counts";
+import { FIXED, LINE_MEANS, TITLE, TODO_MEANS } from "../words/rules";
 import { SettingsTabs } from "./SettingsTabs";
 
 /** The fixed rules, to read (P050): the figures are those of the calculation, the names and colours those of the pages. */

@@ -15,18 +15,21 @@ from django.db.models import Exists, OuterRef, Q
 from django.http import HttpRequest
 from django.utils import timezone
 
+from planning import kept
 from planning.models import User
 from planning.web import UNREADABLE, Stop, body, call, note, readable
 from team import notices
 from team.accounts import photos
-from team.rights import may
+from team.notices import short
+from team.rights import who_may
+from team.tasks import person_of
 
 from .ledger import SYMBOL
 from .makes import filled
 from .models import KEPT_FOR, Ask, Share, Talk
 from .query import Refused
 from .reply import NEXT_LETTERS, TITLE_MOST, Reply
-from .tools import Desk, told_whole
+from .tools import Desk
 from .unnamed import Unnamed
 
 LISTED_MOST = 200
@@ -35,17 +38,12 @@ WORDS_MOST = 20_000  # letters it is found by
 SAYS_MOST = 200
 SHARED_MOST = 50  # people, with one press
 FIND_MOST = 100  # letters
-HIDDEN = ("paper", "proposal", "run")  # what stands under an answer and belongs to whoever asked
+SHOWN = ("page", "message", "step")  # of what stands under an answer; the rest belongs to whoever asked for it
 
 GONE = "This conversation is not there any more."
 
 
 # ------------------------------------------------------------------ what is written down while it goes on
-
-
-def short(said: str, most: int) -> str:
-    said = " ".join(said.split())
-    return said if len(said) <= most else f"{said[: most - 1].rstrip()}…"
 
 
 def asked(of: Talk, question: str, place: Mapping[str, str]) -> Talk:
@@ -60,9 +58,9 @@ def asked(of: Talk, question: str, place: Mapping[str, str]) -> Talk:
     return of
 
 
-def answered(desk: Desk, talk_id: int, reply: Reply) -> list[str]:
-    """What the answer says of its conversation, and what may be asked next in the words that a person reads."""
-    named = told_whole(desk, desk.ledger.places(f"{reply.title}\n{reply.words}"))
+def answered(desk: Desk, talk_id: int, reply: Reply, named: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """What the answer says of its conversation, and what may be asked next in the words that a person reads. `named`:
+    what stands in the place of each symbol of its title and its words."""
     names = [x for x in named.values() if "label" in x]
     first = next((x for x in reply.words.split("\n") if x.strip()), "")
     title = _filled(desk, reply.title)
@@ -132,15 +130,18 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     open_ = Ask.objects.filter(talk=OuterRef("pk"), state__in=Ask.OPEN)
     # Pinned ones first, so that none of them falls behind the end of the list.
     rows = mine.annotate(open=Exists(open_)).order_by("pinned_at", "-last_at", "-pk")
-    heavy = ("ask__talk__said", "ask__talk__ledger")
-    shares = Share.objects.filter(to=user).select_related("ask__talk__user").defer(*heavy)
+    by = [f"ask__talk__user__{x}" for x in ("username", "first_name", "last_name")]
+    shares = (
+        Share.objects.filter(to=user).select_related("ask__talk__user").only("at", "ask__key", "ask__question", *by)
+    )
     if of:
         shares = shares.filter(ask__talk__about__contains=[{"kind": kind, "id": of}])
     for word in find.split():
         shares = shares.filter(Q(ask__talk__title__icontains=word) | Q(ask__question__icontains=word))
-    unnamed = Unnamed()
+    talks = [*rows.defer("said", "ledger", "words")[:LISTED_MOST]]
+    unnamed = Unnamed() if talks else None  # most panels ask for the chats of a thing that has none
     return {
-        "talks": [_row(x, unnamed) for x in rows.defer("said", "ledger", "words")[:LISTED_MOST]],
+        "talks": [_row(x, unnamed) for x in talks],
         "shared": [_shared(x) for x in shares.order_by("-pk")[:LISTED_MOST]],
     }
 
@@ -169,7 +170,7 @@ def change(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     """
     data, user = body(request), request.user
     with transaction.atomic():
-        User.objects.select_for_update(no_key=True).get(pk=user.pk)  # no question comes into it meanwhile
+        kept.mine(user)  # no question comes into it meanwhile
         of = Talk.objects.select_for_update().defer("said", "ledger", "words").filter(key=key, user=user).first()
         if of is None:
             raise Stop(404, "gone", GONE)
@@ -195,7 +196,7 @@ def change(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
 
 def for_others(answer: Mapping[str, Any], unnamed: Unnamed) -> dict[str, Any]:
     """The answer as somebody else sees it."""
-    places = {k: v for k, v in answer["places"].items() if v.get("what") not in HIDDEN}
+    places = {k: v for k, v in answer["places"].items() if "what" not in v or v["what"] in SHOWN}
     text = SYMBOL.sub(lambda m: m[0] if m[1] in places else "", answer["text"])
     return unnamed.of({**answer, "text": text, "places": places, "next": []})
 
@@ -203,21 +204,14 @@ def for_others(answer: Mapping[str, Any], unnamed: Unnamed) -> dict[str, Any]:
 def _may_get(user: User) -> list[User]:
     """Who may ask the assistant may see an answer of it, and nobody else: sharing opens it to no one."""
     others = User.objects.filter(is_active=True).exclude(pk=user.pk)
-    return sorted((u for u in others if may(u, "assistant")), key=lambda u: (u.shown.casefold(), u.pk))
+    return sorted(who_may(others, "assistant"), key=lambda u: (u.shown.casefold(), u.pk))
 
 
 @call("GET", right="assistant")
 def colleagues(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
-    return _who_has(request.user, _to_share(request.user, key))
-
-
-def _who_has(user: User, ask: Ask) -> dict[str, Any]:
+    user, ask = request.user, _to_share(request.user, key)
     has, pictures = {*Share.objects.filter(ask=ask).values_list("to_id", flat=True)}, photos()
-    return {
-        "people": [
-            {"id": u.pk, "fullName": u.shown, "photo": pictures.get(u.pk), "has": u.pk in has} for u in _may_get(user)
-        ]
-    }
+    return {"people": [person_of(u, pictures) | {"has": u.pk in has} for u in _may_get(user)]}
 
 
 def _to_share(user: User, key: uuid.UUID) -> Ask:
@@ -246,7 +240,7 @@ def share(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
         notices.tell(new, user, notices.SHARED, now, title=title, ask=str(ask.key))
         if new:
             note(user.username, "answer_shared", title, to=[u.shown for u in new])
-    return _who_has(user, ask)
+    return {}
 
 
 @call("GET", right="assistant")
@@ -265,6 +259,6 @@ def shared(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
 def clean_up() -> None:
     """The words go after 30 days. A pinned conversation stays whole; once it is let go it has 30 days from then."""
     before = timezone.now() - KEPT_FOR
-    kept = Q(talk__pinned_at__isnull=False) | Q(talk__let_go_at__gte=before)
-    Ask.objects.filter(at__lt=before).exclude(kept).delete()
+    stays = Q(talk__pinned_at__isnull=False) | Q(talk__let_go_at__gte=before)
+    Ask.objects.filter(at__lt=before).exclude(stays).delete()
     Talk.objects.filter(at__lt=before, asks=None).delete()
