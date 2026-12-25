@@ -23,21 +23,21 @@ afterEach(() => {
 });
 
 it("reads what the account holds, and what this browser had where the account holds nothing yet", () => {
-  localStorage.setItem("hadi.menu.narrow", "true");
+  localStorage.setItem("hadi.panel.open", "true");
   localStorage.setItem("hadi.zoom.orders", "90");
   localStorage.setItem("hadi.broken", "{");
   const own = live({ "zoom.orders": 110 });
-  expect(["zoom.orders", "menu.narrow", "broken", "nothing"].map((name) => own.read(name))).toEqual([110, true, undefined, undefined]);
+  expect(["zoom.orders", "panel.open", "broken", "nothing"].map((name) => own.read(name))).toEqual([110, true, undefined, undefined]);
 });
 
 it("sends once when the hand rests, and only what changed", async () => {
   const own = live({ "zoom.orders": 110 });
   for (const px of [120, 140, 160]) own.write("table.orders", { widths: { ref: px } });
-  own.write("menu.narrow", true);
+  own.write("panel.open", true);
   expect(own.read("table.orders")).toEqual({ widths: { ref: 160 } });
   expect(sent).toEqual([]);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(sent).toEqual([{ "table.orders": { widths: { ref: 160 } }, "menu.narrow": true }]);
+  expect(sent).toEqual([{ "table.orders": { widths: { ref: 160 } }, "panel.open": true }]);
   await vi.advanceTimersByTimeAsync(5000);
   expect(sent).toHaveLength(1);
 });
@@ -119,4 +119,10 @@ it("takes only a size that is one, and widens the columns as much as the letters
   expect(sizeOf({ text: "larger", room: "comfortable" })).toEqual({ text: "larger", room: "comfortable" });
   for (const wrong of [undefined, null, "large", 3, { text: "huge", room: 1 }]) expect(sizeOf(wrong)).toEqual(USUAL);
   expect((["normal", "large", "larger"] as const).map((text) => Math.round(13 * wider({ ...USUAL, text })))).toEqual([13, 15, 17]);
+});
+
+it("a menu that was left wide is narrow, whether the account or this browser kept it", () => {
+  localStorage.setItem("hadi.menu.narrow", "false");
+  expect(storeOf({ "menu.narrow": false }).read("menu.narrow")).toBeUndefined();
+  expect(storeOf({}).read("menu.narrow")).toBeUndefined();
 });
