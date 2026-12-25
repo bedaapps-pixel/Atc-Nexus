@@ -66,7 +66,8 @@ def state(request: HttpRequest) -> dict[str, Any]:
         .defer(*LARGE)
         .first()
     )
-    return {"why": why, "words": CLOSED.get(why, ""), "talk": _talk(last.talk) if last else None}
+    return {"why": why, "words": CLOSED.get(why, ""), "voice": Setting.now().voice,
+            "talk": _talk(last.talk) if last else None}  # fmt: skip
 
 
 @call("GET", right="assistant")
@@ -248,6 +249,14 @@ def paper_pdf(request: HttpRequest, key: uuid.UUID) -> HttpResponse:
     return _paper(request, key, "pdf", "application/pdf", "pdf")
 
 
+SLIDES = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+
+@call("GET", right="export", act="exported")
+def paper_powerpoint(request: HttpRequest, key: uuid.UUID) -> HttpResponse:
+    return _paper(request, key, "powerpoint", SLIDES, "pptx")
+
+
 # ------------------------------------------------------------------ its settings, for a Super Admin
 
 
@@ -277,6 +286,7 @@ def _settings() -> dict[str, Any]:
         "version": of.version,
         "month": money.month_of_settings(of) | {"asks": asks},
         "day": of.day_most,
+        "voice": of.voice,
         "there": of.there,
         "trouble": of.trouble if of.has_key else "none",
         "rated": {
@@ -316,6 +326,22 @@ def set_limits(request: HttpRequest) -> dict[str, Any]:
 
 
 either = one_address(settings, set_limits)
+
+
+@call("POST", right="accounts", act="ai_voice")
+def set_voice(request: HttpRequest) -> dict[str, Any]:
+    """Opens speaking for everybody who may ask, or closes it."""
+    on = body(request).get("on")
+    if not isinstance(on, bool):
+        raise Stop(400, "bad_request", UNREADABLE)
+    speaks_of(request, "Ask AI")
+    with changing(request.user):
+        of = Setting.objects.select_for_update().get(pk=Setting.now().pk)
+        if of.voice != on:  # the limits stand in a form of their own, so their version stays
+            of.voice = on
+            of.save(update_fields=["voice"])
+            note(request.user.username, "ai_voice", "Ask AI", on=on)
+    return _settings()
 
 
 def _dollars(given: Any) -> Decimal | None:

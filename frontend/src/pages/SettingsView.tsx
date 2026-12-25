@@ -1,13 +1,13 @@
 import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, SidePanel, Status, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key, type Look } from "../api/excluded";
 import { keyOf } from "../api/materials";
 import type { State } from "../api/orders";
 import { may, type User } from "../api/session";
 import { Chooser } from "../Chooser";
-import { useAct, useAnswer, useList, useView } from "../hooks";
+import { useAct, useAnswer, useList, useSettled, useView } from "../hooks";
 import { Bar, List, OrderName, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
@@ -176,16 +176,12 @@ interface PanelProps {
 function ExcludePanel({ plan, list: now, pick, onStop, onThere, onDone, onClose }: PanelProps) {
   const { format } = useHadi();
   const [text, setText] = useState(pick.split("|")[0]!);
-  const [asked, setAsked] = useState(text);
+  const asked = useSettled(text, PAUSE);
   const [category, setCategory] = useState("");
   const [picked, setPicked] = useState<ReadonlyMap<string, Tick>>(new Map());
   const [why, setWhy] = useState("");
   const [missing, setMissing] = useState("");
   const box = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => setAsked(text), PAUSE);
-    return () => clearTimeout(timer);
-  }, [text]);
 
   const there = useMemo(() => new Set(now.rows.map(keyOf)), [now]);
   const waiting = useRef(pick);

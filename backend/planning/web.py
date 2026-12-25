@@ -351,6 +351,9 @@ CSP = (
 )
 
 
+POLICY = "camera=(), microphone=(), geolocation=()"  # the page alone opens the microphone, once speaking is open
+
+
 class Headers:
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]):
         self.get_response = get_response
@@ -358,5 +361,5 @@ class Headers:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         response = self.get_response(request)
         response.headers.setdefault("Content-Security-Policy", CSP)
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault("Permissions-Policy", POLICY)
         return response

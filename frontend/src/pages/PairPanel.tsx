@@ -5,7 +5,7 @@ import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import type { Data } from "../api/data";
 import { PROOF_MOST, approve, both, look, pair, pairThere, undo, type Couple, type Figures, type Off, type PairDetail, type PairLook, type Side, type Two } from "../api/pairs";
-import { useAct, useAnswer } from "../hooks";
+import { useAct, useAnswer, useSettled } from "../hooks";
 import { To, ToOrder } from "../parts";
 import { exactly, inList, quantity } from "../quantity";
 import { DONE, LOOK, OTHERS, PANEL, UNDO } from "../words/data";
@@ -238,11 +238,7 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
   };
   const fine = off.length > 0 && !couples.some(wrong);
   const key = fine ? JSON.stringify(off) : "";
-  const [asked, setAsked] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setAsked(key), key ? PAUSE : 0);
-    return () => clearTimeout(timer);
-  }, [key]);
+  const asked = useSettled(key, key ? PAUSE : 0);
   const looked = useAnswer(asked && `${revision} ${asked}`, () => look(revision, p.pair, JSON.parse(asked) as Off[]), onStop);
   // Only what was worked out of these very quantities is approved.
   const sees = !!key && key === asked && !looked.busy && !looked.old && !looked.error && !!looked.data;

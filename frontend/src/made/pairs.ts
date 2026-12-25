@@ -2181,7 +2181,7 @@ export const pairAnswers = {
           "problems": [],
           "summary": {
             "orders": 7,
-            "against": {"cutoff": "2026-12-01", "conditions": {"risk": 0, "wait": 0, "check": 0, "short": 2, "enough": 1}, "newlyShort": 1, "noLongerShort": 0},
+            "against": {"upTo": null, "cutoff": "2026-12-01", "conditions": {"risk": 0, "wait": 0, "check": 0, "short": 2, "enough": 1}, "newlyShort": 1, "noLongerShort": 0},
             "findings": {"bom_none": 9},
             "materials": 3,
             "conditions": {"risk": 0, "wait": 0, "check": 0, "short": 3, "enough": 0},

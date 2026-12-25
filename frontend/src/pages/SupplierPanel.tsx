@@ -3,11 +3,14 @@ import { useState } from "react";
 import { markCopied, supplier, type Call, type Delivery, type Waiting } from "../api/buying";
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
-import { useAct, useAnswer, useOpened } from "../hooks";
+import { promises, type PromisedDay } from "../api/reply";
+import { useAct, useAnswer, useLoad, useOpened } from "../hooks";
 import { Code, CopyText, SmallTable, To, ToOrder, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS, ORDERS } from "../words";
+import { isOn } from "../switches";
+import { Promised, TheirReplies, type PromisedProps } from "./Promised";
 import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS, source, whence } from "../words/buying";
 
@@ -19,7 +22,7 @@ export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
 }
 
 /** One supplier: the message, the deliveries it speaks of, and the orders that wait for the answer. */
-export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, onFollow, onCopied }: PanelProps & { call: Call; /** That it was copied is written down, for everyone. */ mayMark: boolean; onCopied: () => void }) {
+export function SupplierPanel({ call, plan, months, mayMark, mayRead, onStop, onClose, onFollow, onCopied }: PanelProps & { call: Call; /** That it was copied, and what they promised, is written down for everyone. */ mayMark: boolean; /** Their reply can be read by the AI. */ mayRead: boolean; onCopied: () => void }) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${months} ${call.key} ${plan.today}`, () => supplier(call.key, plan.revision, months), onStop);
   const { fault, act } = useAct(onStop);
@@ -30,6 +33,8 @@ export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, on
     const version = Math.max(left, versionOf(call.copied));
     void act(() => markCopied(call.key, version), (notes) => setLeft(notes[0]!.version)).then(onCopied);
   };
+  const told = useLoad(isOn("reply") ? `${plan.revision} ${call.key} promises` : null, () => promises(call.key), onStop);
+  const more = { months, onFollow, promises: told.data?.promises ?? [], mayMark, onBack: told.again, onStop };
   const of = (part: keyof typeof DELIVERY) => (data?.deliveries ?? []).filter((d) => partOf(d) === part);
   return (
     <SidePanel title={call.supplier} sub={whence(call.origin, call.country)} onClose={onClose} panelKey={call.key}>
@@ -48,16 +53,17 @@ export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, on
             {call.copied && <p className="hd-note">{COPY.done(format.dateShort(call.copied.at))} by {call.copied.by}</p>}
             {fault && <Notice tone="warning">{fault}</Notice>}
           </Section>
+          {mayRead && isOn("reply") && <TheirReplies supplier={call.key} replies={told.data?.replies ?? []} />}
           <TasksAbout about={{ kind: "supplier", key: call.key, label: call.key.slice(call.key.indexOf(":") + 1) }} />
           {(["late", "passed", "earlier"] as const).map((part) => {
             const some = of(part);
             return some.length > 0 && (
               <Section key={part} title={`${DELIVERY[part].title} (${some.length})`} note={DELIVERY[part].means} level={3}>
-                <Deliveries of={some} months={months} onFollow={onFollow} />
+                <Deliveries of={some} {...more} />
               </Section>
             );
           })}
-          {of("other").length > 0 && <Fold title={DELIVERY.other.title} count={of("other").length}><Deliveries of={of("other")} months={months} onFollow={onFollow} /></Fold>}
+          {of("other").length > 0 && <Fold title={DELIVERY.other.title} count={of("other").length}><Deliveries of={of("other")} {...more} /></Fold>}
           <Section title={`Orders that wait (${data.orders.length})`} level={3} end={data.orders.length > 0 && <To href={to.orders({ months, held: call.key })}>Open them in MO Readiness</To>}>
             {data.orders.length > 0 && <OrdersThatWait label={`Orders that wait for ${call.supplier}`} rows={data.orders} months={months} />}
           </Section>
@@ -70,10 +76,18 @@ export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, on
 /** Late ones stand together: those of more than 60 days first, as in the message. */
 const partOf = (d: Delivery): keyof typeof DELIVERY => (d.passed ? "passed" : d.kind === "still" || d.kind === "date" ? "late" : d.kind);
 
-const Deliveries = ({ of, ...rest }: { of: Delivery[]; months: Months; onFollow: (key: string) => void }) => (
-  <ul className="hd-lines nx-lines nx-asked">{of.map((d) => <Line key={d.row} d={d} {...rest} />)}</ul>
+interface More extends Pick<PromisedProps, "mayMark" | "onBack" | "onStop"> {
+  months: Months;
+  onFollow: (key: string) => void;
+  /** Of all deliveries of this supplier. */
+  promises: PromisedDay[];
+}
+const Deliveries = ({ of, ...rest }: More & { of: Delivery[] }) => (
+  <ul className="hd-lines nx-lines nx-asked">{of.map((d, i) => <Line key={d.row} d={d} {...rest} promises={of.findIndex((x) => keyOf(x) === keyOf(d)) === i ? rest.promises : []} />)}</ul>
 );
-function Line({ d, months, onFollow }: { d: Delivery; months: Months; onFollow: (key: string) => void }) {
+/** A purchase order can have a material in several rows. What was promised is about all of them, so the first one says it. */
+const keyOf = (d: Delivery) => `${d.po || d.transfer}|${d.material}|${d.uom}`;
+function Line({ d, months, onFollow, promises, ...about }: More & { d: Delivery }) {
   const { format } = useHadi();
   const part = partOf(d);
   return (
@@ -88,6 +102,7 @@ function Line({ d, months, onFollow }: { d: Delivery; months: Months; onFollow: 
       ) : (
         <Status tone={part === "other" ? "success" : "info"}>Due {format.date(d.due)}{d.usable && `, usable from ${format.date(d.usable)}`}</Status>
       )}
+      <Promised of={promises.filter((p) => p.delivery === keyOf(d))} {...about} />
       {d.kind === "still" && <span title={STILL_MEANS}><b data-tone="warning">{STILL}</b></span>}
       {part === "passed" && <span>{COME}</span>}
       {part === "earlier" && <span>Ask for it {d.target ? <>by <b>{format.date(d.target)}</b>, {format.count(d.daysEarlier!, DAYS)} earlier</> : <b>{SOON_AS_POSSIBLE}</b>}</span>}
