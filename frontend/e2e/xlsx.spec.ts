@@ -17,9 +17,9 @@ test.beforeEach(async ({ page }) => {
   test.skip(there.includes(false), "The pages are not switched on in this Nexus");
 });
 
-async function written(page: Page, name: string, has = ["Data", "Report Notes"]): Promise<[Row[], Record<string, string>]> {
+async function written(page: Page, name: string, has = ["Data", "Report Notes"], button = "Export"): Promise<[Row[], Record<string, string>]> {
   const saved = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: button, exact: true }).click();
   const file = await saved;
   expect(file.suggestedFilename()).toMatch(new RegExp(`^Nexus ${name} \\d{4}-\\d\\d-\\d\\d\\.xlsx$`));
   const path = test.info().outputPath("file.xlsx");
@@ -31,7 +31,7 @@ async function written(page: Page, name: string, has = ["Data", "Report Notes"])
 }
 const ask = async <T>(page: Page, url: string) => (await (await page.request.get(url)).json()) as T;
 /** The first cell of each row in sight, or another one. */
-const cells = async (page: Page, table: string, nth = 1) => (await page.getByRole("table", { name: table }).locator(`tbody tr > :nth-child(${nth})`).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+const cells = async (page: Page, table: string, nth = 1) => (await page.getByRole("table", { name: table }).locator(`tbody tr > :nth-child(${nth} of :not(.hd-lead))`).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
 
 test("MO Readiness: the rows of the view as they are sorted, with the filter in the notes", async ({ page }) => {
   await page.goto("/orders?months=6&view=short");
@@ -89,6 +89,58 @@ test("Procurement: the actions of the page in their order, and a filter changes 
     const seen = await lines.allTextContents();
     if (!at.startsWith("view")) for (const [i, r] of file.entries()) expect(seen[i], `${at}, row ${i + 1}`).toContain(String(r["Material Code"]));
   }
+});
+
+test("ticked rows: the file has these alone, and their sums are those of the bar, each unit by itself", async ({ page }) => {
+  /** Under each name of the bar, what stands there for each unit. */
+  const bar = async () => Object.fromEntries(await page.locator(".nx-sums > div").evaluateAll((all) => all.map((d) => [d.querySelector("dt")!.textContent, [...d.querySelectorAll("dd")].map((x) => x.textContent)])));
+  const sum = (rows: Row[], column: string) => {
+    const by = new Map<string, number>();
+    for (const r of rows) if (typeof r[column] === "number") by.set(String(r.UoM), (by.get(String(r.UoM)) ?? 0) + r[column]);
+    return [...by].sort(([a], [b]) => a.localeCompare(b)).map(([uom, qty]) => `${qty.toLocaleString("en", { maximumFractionDigits: 2 }).replace("-", "−")} ${uom}`);
+  };
+  const known = (of: string[] | undefined) => (of ?? []).filter((t) => !/not known$|^None$/.test(t));
+  const tick = async (which: number[]) => {
+    const boxes = page.locator("tbody tr:not(.nx-group) .hd-box");
+    await expect(boxes.nth(Math.max(...which))).toBeVisible();
+    for (const i of which) await boxes.nth(i).check();
+  };
+  for (const [at, name, column, label] of [
+    ["/orders?months=6&view=all", "MO Readiness", "Quantity", "Quantity"],
+    ["/materials?months=6&view=all", "Material Explorer", "On Hand", "On Hand"],
+    ["/shortages?months=6", "Shortage Analysis", "Shortage of the Period", "Shortage"],
+  ] as const) {
+    await page.goto(at);
+    await tick([3, 0, 1]);
+    const [file, notes] = await written(page, name, undefined, "Export these");
+    expect(file, at).toHaveLength(3);
+    expect(notes.Shown).toMatch(/^Only 3 (orders|materials) that .* had ticked$/);
+    expect(known((await bar())[label]), at).toEqual(sum(file, column));
+  }
+  await page.goto("/procurement?months=6");
+  await tick([4, 0, 2, 1]);
+  const [file] = await written(page, "Procurement", undefined, "Export these");
+  expect(file).toHaveLength(4);
+  const said = await bar();
+  expect(Object.keys(said).sort()).toEqual([...new Set(file.map((r) => String(r.Action)))].sort());
+  for (const [action, sums] of Object.entries(said)) expect(known(sums), action).toEqual(sum(file.filter((r) => r.Action === action), "Action Quantity"));
+});
+
+test("one task about ticked orders names each of them, and is open in the list of tasks", async ({ page }) => {
+  await page.goto("/orders?months=6&view=all");
+  const boxes = page.locator("tbody .hd-box");
+  for (const i of [0, 1]) await boxes.nth(i).check();
+  const refs = (await page.locator("tbody tr:has(.hd-box:checked) > th").allInnerTexts()).map((t) => /\S*MO\S+/.exec(t)![0]);
+  await page.getByRole("button", { name: "One task for these" }).click();
+  const form = page.getByRole("dialog", { name: "Give a task" });
+  await form.getByRole("combobox", { name: "Who does it" }).click();
+  await page.getByRole("option", { name: /\(you\)/ }).click();
+  await form.getByRole("button", { name: "Give the task" }).click();
+  await expect(form).toBeHidden();
+  await expect(page.locator(".hd-bulk")).toHaveCount(0);
+  await page.goto("/tasks");
+  await page.getByRole("button", { name: "Follow up 2 orders" }).first().click();
+  for (const ref of refs) await expect(page.getByRole("complementary")).toContainText(ref);
 });
 
 test("Material Plan: a row for each material and month, as the list has them, and the months of one", async ({ page }) => {
