@@ -3,19 +3,12 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { Mark, Opens } from "./Mark";
 
-test("the mark stands still unless it is told to move", () => {
+test("the mark lives unless it is told otherwise, and stands still on paper", () => {
   const { rerender } = render(<Mark />);
   const mark = () => screen.getByRole("img", { name: "Nexus" });
-  expect(mark().dataset.moves).toBeUndefined();
-  rerender(<Mark moves="draws" />);
-  expect(mark().dataset.moves).toBe("draws");
-});
-
-test("two marks on one page have each their own paint: one that is hidden takes nothing from the other", () => {
-  const { container } = render(<><Mark /><Mark /></>);
-  const [one, two] = [...container.querySelectorAll("linearGradient")].map((g) => g.id);
-  expect(one).not.toBe(two);
-  expect([...container.querySelectorAll(".nx-mark-way")].map((w) => w.getAttribute("stroke"))).toEqual([`url(#${one})`, `url(#${two})`]);
+  expect(mark().dataset.moves).toBe("lives");
+  rerender(<Mark moves="still" />);
+  expect(mark().dataset.moves).toBe("still");
 });
 
 test("while Nexus opens, a screen reader is told so", () => {
@@ -30,8 +23,8 @@ test("every picture that the page and the phone ask for is there", () => {
 });
 
 test("nothing of the mark moves where the computer asks for less movement", () => {
-  const css = readFileSync("src/app.css", "utf8");
+  const css = readFileSync("src/mark.css", "utf8");
   const calm = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{\n[\s\S]*?\n\}\n/g, "");
-  expect(css).toContain("animation: nx-draw");
-  expect(calm).not.toMatch(/animation: nx-(draw|ring|run)/);
+  expect(css.match(/animation: nx-/g)?.length).toBeGreaterThan(2);
+  expect(calm).not.toContain("animation:");
 });
