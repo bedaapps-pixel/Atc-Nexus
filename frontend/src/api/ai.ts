@@ -1,4 +1,5 @@
 /** The assistant: a conversation, and its settings. The page asks again and again until the answer is there. */
+import type { Look } from "../Plot";
 import type { Role } from "./accounts";
 import { download, get, read, send } from "./call";
 import type { KeptState } from "./views";
@@ -19,11 +20,11 @@ export type Shown =
   | { what: "page"; title: string; page: string; state: KeptState; left: string[] }
   | { what: "message"; title: string; to: string; text: string }
   | Step;
-/** The first step that Nexus chose (ahead/first.py). `open`: whose message, request or fault it is. `rescue`: the order whose rescue plan it begins; else empty. */
+/** The first step that Nexus chose (ahead/first.py). `open`: whose message, request or fault it is. `rescue`: the order whose rescue plan it begins; else empty. `months`: how far the page has to look to have it. */
 export interface Step {
   what: "step";
   title: string;
-  open: { kind: "supplier" | "order"; key: string } | { kind: "material"; key: string; do: "purchase" | "hold" | "verify" } | null;
+  open: ({ kind: "supplier" | "order"; key: string } | { kind: "material"; key: string; do: "purchase" | "hold" | "verify" }) & { months: number } | null;
   rescue: string;
 }
 /** What became of a proposal. `no`: it was laid aside. */
@@ -41,9 +42,9 @@ export interface Drawn {
   labels: (string | number | null)[];
   labelKind: "text" | "number" | "date" | "month";
   /** `id`: the column. `look`: what a colour says, by the meaning of the column; `looks` of a drawing: of each label. */
-  series: { id?: string; name: string; values: (number | null)[]; look?: string }[];
+  series: { id?: string; name: string; values: (number | null)[]; look?: Look | "" }[];
   by?: string;
-  looks?: (string | null)[] | null;
+  looks?: Look[] | null;
   about: string;
   /** The rows it was drawn from: a symbol. */
   set: string;

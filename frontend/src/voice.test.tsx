@@ -122,6 +122,19 @@ describe("the microphone", () => {
     await userEvent.click(side.getByRole("button", { name: VOICE.speak }));
     expect(last().lang).toBe("en-US");
   });
+  it("keeps what was said before the language was changed", async () => {
+    const side = await open("voice");
+    await userEvent.click(await side.findByRole("button", { name: VOICE.speak }));
+    act(() => last().onresult?.({ results: [said(true, "الأوامر"), said(false, "المتأخرة")] }));
+    await userEvent.click(within(side.getByRole("dialog")).getByText("English"));
+    expect(side.getByRole("dialog").textContent).toContain("الأوامر المتأخرة");
+    act(() => last().onresult?.({ results: [said(true, "of Norrvik Steel")] }));
+    await userEvent.click(side.getByRole("button", { name: VOICE.finish }));
+    expect(side.getByRole<HTMLTextAreaElement>("textbox").value).toBe("الأوامر المتأخرة of Norrvik Steel");
+    // The next question begins with nothing of it.
+    await userEvent.click(side.getByRole("button", { name: VOICE.speak }));
+    expect(side.getByRole("dialog").textContent).toContain(VOICE.begin);
+  });
   it("says why nothing was heard", async () => {
     const side = await open("voice");
     await userEvent.click(await side.findByRole("button", { name: VOICE.speak }));

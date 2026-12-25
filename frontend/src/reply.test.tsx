@@ -134,6 +134,26 @@ it("stands beside the delivery, and can be taken back", async () => {
   expect(screen.getByText("Promised: 73.36 KG on 22 Jan 2027")).toBeTruthy();
 });
 
+it("says of a kept reply when nothing of it is open any more", async () => {
+  await there();
+  await screen.findByRole("heading", { name: /a day to start/ });
+  const made = globalThis.fetch;
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => (url.endsWith("/effect") ? Response.json({ revision: 1, rows: 0, gets: [], still: 0, earlier: 0, later: 0 }) : made(url, init)));
+  await press("Keep 2 promises");
+  expect(await screen.findByText(REPLY.effectOver)).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: /a day to start/ })).toBeNull();
+});
+
+it("says which day stands again before a promise is taken back", () => {
+  const day = (iso: string) => iso;
+  expect(PROMISED.backMeans(day, "2027-01-22", ["2027-01-04"])).toContain("2027-01-22 is not shown any more. What they promised before stands again: 2027-01-04. Who");
+  expect(PROMISED.backMeans(day, "2027-01-22", [])).toContain("not shown any more. Who");
+});
+
+it("has words for every reason that nothing was read", () => {
+  for (const why of ["declined", "long", "month", "away", "off", "no_plan", "not_allowed", "key", "credit"]) expect(UNREAD[why], why).toBeTruthy();
+});
+
 it("says why it was not read, and when nothing is in it", async () => {
   await there(undefined, ["ai_fails"]);
   expect(screen.getByText(UNREAD.declined!)).toBeTruthy();
@@ -158,6 +178,6 @@ it("is not offered to whoever may not ask the AI", async () => {
 
 it("says in one line what else changes", () => {
   const o = { n: 1, ref: "a", sec: "", product: "", start: "", ready: "", waited: [] };
-  expect(also({ revision: 1, gets: [{ ...o, onTime: true }, { ...o, onTime: false }], still: 1, earlier: 2, later: 0 })).toBe("1 on their planned day, 1 later. 2 more would start earlier than now. 1 more is helped by it and still waits for something else.");
-  expect(also({ revision: 1, gets: [], still: 0, earlier: 0, later: 0 })).toBe("");
+  expect(also({ revision: 1, rows: 1, gets: [{ ...o, onTime: true }, { ...o, onTime: false }], still: 1, earlier: 2, later: 0 })).toBe("1 on their planned day, 1 later. 2 more would start earlier than now. 1 more is helped by it and still waits for something else.");
+  expect(also({ revision: 1, rows: 1, gets: [], still: 0, earlier: 0, later: 0 })).toBe("");
 });

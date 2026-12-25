@@ -1,14 +1,15 @@
 /** Ask AI: what is made of an answer, the panel beside the pages, and its settings. The answers are those of the server (made/ai.ts). */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createFormat } from "hadi-ui";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createFormat, HadiProvider } from "hadi-ui";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { beneath, filled, placeOf, sourceOf } from "./ai";
-import type { Answered, Asked, Put, Regular } from "./api/ai";
+import type { Answered, Asked, Drawn, Put, Regular } from "./api/ai";
 import { forget } from "./api/call";
 import { App } from "./App";
 import { Beneath } from "./AskShows";
+import type { Look } from "./Plot";
 import { aiAnswers } from "./made/ai";
 import { pretend, type Scene } from "./made/server";
 import { AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
@@ -67,6 +68,7 @@ describe("an answer", () => {
     [{ kind: "report", label: "متابعة 7" }, "[متابعة 7](/reports/mine)"],
     [{ kind: "sec", label: "A[1]|*b*" }, "[A(1)/b](/orders?view=all&q=A%5B1%5D%7C*b*)"],
     [{ kind: "material", label: "X-1" }, "[X-1](/materials?view=all&q=X-1)"],
+    [{ kind: "month", value: "Before Dec 2026", unit: "", of: "" }, "Before Dec 2026"],
   ])("puts in %o", (put, said) => expect(filled({ text: "[[ a1 ]]", places: { a1: put } }, format)).toBe(said));
   it("shows nothing for a symbol that nobody gave", () => expect(filled({ text: "It is [[a9]].", places: {} }, format)).toBe("It is ."));
   it("leads to where its figures stand", () => {
@@ -78,6 +80,26 @@ describe("an answer", () => {
     expect(placeOf("/procurement", "?view=material&open=GL-0100%7CPC")).toEqual({ place: { page: "procurement", kind: "material", id: "GL-0100|PC" }, label: "GL-0100" });
     expect(placeOf("/shortages", "", { kind: "supplier", key: "supplier:Norrvik Steel" })).toEqual({ place: { page: "shortages", kind: "supplier", id: "supplier:Norrvik Steel" }, label: "Norrvik Steel" });
     expect(placeOf("/settings", "?open=add")).toEqual({ place: { page: "settings" }, label: null });
+  });
+});
+
+describe("a chart under the words", () => {
+  const draw = (more: Partial<Drawn>) => {
+    const of = { title: "Orders by start", kind: "stacked", unit: "", labels: ["Before Dec 2026", "2026-12-01", "Not known"], labelKind: "month", about: "", set: "", series: [], ...more } as Drawn;
+    return render(<MemoryRouter><HadiProvider locale="en-GB"><Beneath of={{} as Asked} all={[{ symbol: "c1", of }]} onPress={() => Promise.resolve()} /></HadiProvider></MemoryRouter>).container;
+  };
+  const colours = (of: HTMLElement) => [...of.querySelectorAll(".hd-legend i")].map((i) => i.getAttribute("data-look"));
+  const three = (...looks: (Look | "")[]) => looks.map((look, i) => ({ name: `S${i}`, look, values: [1, 2, 3] }));
+  it("says what is no month as it is", () => {
+    draw({ series: three("less", "good") });
+    expect(screen.getAllByRole("img").map((x) => x.getAttribute("aria-label")!.split(":")[0])).toEqual(["Before Dec 2026", "Dec", "Not known"]);
+  });
+  it("gives a state its colour, and none a colour of a state when one has no meaning", () => {
+    expect(colours(draw({ series: three("less", "check", "need") }))).toEqual(["less", "check", "need"]);
+    cleanup();
+    expect(colours(draw({ series: three("less", "") }))).toEqual(["plain0", "plain1"]);
+    cleanup();
+    expect(colours(draw({ series: three("less", "less") }))).toEqual(["plain0", "plain1"]);
   });
 });
 
@@ -120,7 +142,7 @@ describe("the panel", () => {
     await ask(second!);
     await say("Why?");
     await waitFor(() => expect(posted("/api/ai/ask")[0]).toMatchObject({ place: { page: "orders", kind: "order", id: ref(second!) } }));
-    await side.findByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
+    await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
     await router.navigate("/shortages");
     await say("And here?");
     await waitFor(() => expect(posted("/api/ai/ask")[1]!.place).toEqual({ page: "shortages" }));
@@ -272,7 +294,7 @@ describe("what stands under an answer", () => {
       const { side, router } = await asks("Why does it wait?");
       const step = within(await side.findByRole("group", { name: "Call Norrvik Steel" }, long));
       await userEvent.click(step.getByRole("button", { name: SHOWS.step.supplier }));
-      await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/procurement?open=supplier%3ANorrvik+Steel"));
+      await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/procurement?months=6&open=supplier%3ANorrvik+Steel"));
       await userEvent.click(step.getByRole("button", { name: SHOWS.step.rescue }));
       await waitFor(() => expect(router.state.location.search).toBe("?view=all&open=P%2FMO%2F26013&part=rescue"));
     }, 20_000);
@@ -287,6 +309,13 @@ describe("what stands under an answer", () => {
       [{ kind: "order", key: "MO/1" }, [SHOWS.step.order]],
       [null, []],
     ])("opens what belongs to %o", (what, buttons) => expect(under(what)).toEqual(buttons));
+    it("opens a page that looks as far as the step", async () => {
+      const answer = { text: "[[n1]]", places: { n1: { what: "step", title: "Do it", open: { kind: "supplier", key: "supplier:A", months: 14 }, rescue: "" } }, about: [] } as unknown as Answered;
+      const router = createMemoryRouter([{ path: "*", element: <Beneath of={{ key: "k", did: {} } as Asked} all={beneath(answer)} onPress={vi.fn()} /> }]);
+      render(<RouterProvider router={router} />);
+      await userEvent.click(screen.getByRole("button", { name: SHOWS.step.supplier }));
+      expect(new URLSearchParams(router.state.location.search).get("months")).toBe("14");
+    });
     it("leaves the rescue plan out where that is not switched on yet", () => {
       vi.stubEnv("VITE_ON", "procurement,orders");
       expect(under({ kind: "supplier", key: "supplier:A" }, "MO/1")).toEqual([SHOWS.step.supplier]);

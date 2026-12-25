@@ -335,7 +335,7 @@ echo "ok: a full disk changes nothing, and the version comes when there is room"
 # Which changes need the trial with real containers (try-gap.sh): all but those that surely cannot touch a release.
 git clone --quiet "$AWAY/origin" "$AWAY/touches" 2>/dev/null
 cd "$AWAY/touches"
-cp "$HERE/touches-release.sh" scripts/; mkdir -p docs frontend/src backend/engine; echo 1 | tee docs/a.md frontend/src/a.tsx backend/engine/a.py >b.txt; git add -A; git commit --quiet -m before
+cp "$HERE/touches-release.sh" scripts/; mkdir -p docs frontend/src backend/engine; echo 1 | tee docs/a.md frontend/src/a.tsx frontend/index.html backend/engine/a.py >b.txt; git add -A; git commit --quiet -m before
 touches() { # yes or no, what is played, files
   local before said; before=$(git rev-parse HEAD); mkdir -p "$(dirname "$3")"
   for f in "${@:3}"; do echo more >>"$f"; done
@@ -343,9 +343,9 @@ touches() { # yes or no, what is played, files
   said=$(scripts/touches-release.sh "$before" | tail -1)
   [ "$said" = "$1" ] || { echo "FAILED: $2: said $said"; exit 1; }
 }
-touches no "papers, pages and the calculation" docs/a.md frontend/src/a.tsx backend/engine/a.py
+touches no "papers, pages and the calculation" docs/a.md frontend/src/a.tsx frontend/index.html backend/engine/a.py
 for f in compose.yaml compose.traefik.yaml Dockerfile .dockerignore .env.example .github/workflows/ci.yml scripts/release.sh scripts/try-gap.sh scripts/server/install.sh \
-  backend/requirements.txt frontend/package-lock.json frontend/vite.config.ts frontend/index.html backend/planning/models.py backend/planning/jobs.py backend/planning/migrations/0003_x.py backend/nexus/settings.py backend/planning/views.py "a new one ü.txt"; do touches yes "$f" "$f" docs/a.md; done
+  backend/requirements.txt frontend/package-lock.json frontend/vite.config.ts backend/planning/models.py backend/planning/jobs.py backend/planning/migrations/0003_x.py backend/nexus/settings.py backend/planning/views.py "a new one ü.txt"; do touches yes "$f" "$f" docs/a.md; done
 B=$(git rev-parse HEAD); git mv scripts/release.sh docs/release.sh; git commit --quiet -m moved
 [ "$(scripts/touches-release.sh "$B" | tail -1)" = yes ] || { echo "FAILED: a script that was moved among the papers"; exit 1; }
 for none in "" 0123456789012345678901234567890123456789; do

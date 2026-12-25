@@ -35,7 +35,7 @@ export function whatIsOdd(x: OddRow, say: Say): string {
   switch (x.kind) {
     case "stock": return `${much(x.times!, "the stock", say)}`;
     case "zero": return "no stock at all any more";
-    case "need": return `${much(x.times!, "the need", say)}, most of it in ${x.ref}`;
+    case "need": return `${much(x.times!, "the need", say)}${!x.ref ? "" : x.perhaps === "finished" ? `, most of it because ${x.ref} is not in them` : `, most of it in ${x.ref}`}`;
     case "one_need": return `${x.ref} asks for ${x.times! >= 1 ? `${often(x.times!, say)} as much` : `${part(x.times!, say)} of what it did`}`;
     case "unit": return `${x.file === "stock" ? "the stock is counted" : "the orders ask for it"} in another unit`;
     case "moved": return `the delivery moved ${say.days(Math.abs(x.times!))} ${x.times! > 0 ? "later" : "earlier"}`;
@@ -53,12 +53,18 @@ export const PERHAPS: Record<Exclude<OddRow["perhaps"], "">, string> = {
   year: "The wrong year?",
   swapped: "Day and month changed places?",
   filter: "Exported with a filter on?",
+  changed: "The order was changed?",
+  new_order: "A new order?",
+  finished: "Finished or cancelled?",
+  all_changed: "Many orders were changed?",
+  new_orders: "New orders?",
+  orders_done: "Orders finished?",
 };
 /** Where nothing points to a slip. */
 export const PERHAPS_NOT: Record<OddRow["kind"], string> = {
   stock: "Counted anew?",
   zero: "Used up?",
-  need: "New orders?",
+  need: "The orders were changed?",
   one_need: "The order was changed?",
   unit: "Changed in Odoo on purpose?",
   moved: "A new promise?",
@@ -70,7 +76,7 @@ export function askWhy(x: OddRow, was: string, now: string): string {
   switch (x.kind) {
     case "stock":
     case "zero": return `In the plan in use the stock of ${x.code} is ${was}. New files that are not published yet say ${now}. What in the plan could explain that, such as a delivery that was due or orders that used it?`;
-    case "need": return `In the plan in use the orders ask for ${was} of ${x.code}. New files that are not published yet say ${now}, and ${x.ref} changed the most. What does the plan say of that order and of who else asks for it?`;
+    case "need": return `In the plan in use the orders ask for ${was} of ${x.code}. New files that are not published yet say ${now}${!x.ref ? "" : x.perhaps === "finished" ? `, most of it because ${x.ref} is not in them` : x.perhaps === "new_order" ? `, most of it for ${x.ref}, which is new in them` : `, and ${x.ref} changed the most`}. ${x.ref && x.perhaps !== "new_order" ? "What does the plan say of that order and of who else asks for it?" : "Which orders of the plan ask for it, and for how much each?"}`;
     case "one_need": return `In the plan in use ${x.ref} asks for ${was} of ${x.code}. New files that are not published yet say ${now}. How much of it do similar orders ask for?`;
     case "unit": return `${x.code} is counted in ${was} in the plan in use, and in ${now} in new files that are not published yet. Which orders and deliveries of it does that touch?`;
     case "moved": return `In the plan in use the delivery of ${x.code}${x.po ? ` on ${x.po}` : ""} is due ${was}. New files that are not published yet say ${now}. Which orders count on it, and what if it comes that late?`;

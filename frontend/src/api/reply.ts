@@ -51,6 +51,8 @@ export interface Row {
 }
 export interface Effect {
   revision: number;
+  /** So many lines were counted. Of a kept reply only those that still stand: not taken back, and not in the files yet. */
+  rows: number;
   /** The orders that have no day to start now and would get one. */
   gets: { n: number; ref: string; sec: string; product: string; start: string; ready: string; onTime: boolean; waited: string[] }[];
   /** Those that would still wait, and those whose day would be another one. */
@@ -69,6 +71,8 @@ export interface PromisedDay {
   at: string;
   /** Its day has come, and the files do not have it. */
   passed: boolean;
+  /** The days of an earlier promise that stand again when this one is taken back. */
+  again: string[];
 }
 export interface Promises {
   promises: PromisedDay[];

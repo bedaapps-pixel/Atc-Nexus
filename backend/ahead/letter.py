@@ -78,12 +78,13 @@ def _html(said: str) -> str:
 
 def _mail(data: bytes) -> tuple[str, list[str]]:
     mail = message_from_bytes(data, policy=policy.default)
-    part = mail.get_body(preferencelist=("plain", "html"))
-    if part is None:
-        raise Unreadable("empty")
-    said = part.get_content()
     named = [x.get_filename() or x.get_content_type() for x in mail.iter_attachments()]
-    return (_html(said) if part.get_content_type() == "text/html" else said), named
+    for kind in ("plain", "html"):  # some programs send the first one blank
+        if part := mail.get_body(preferencelist=(kind,)):
+            said = _html(part.get_content()) if kind == "html" else part.get_content()
+            if said.strip():
+                return said, named
+    raise Unreadable("empty")
 
 
 def _cell(x: object) -> str:
@@ -109,7 +110,7 @@ def _book(data: bytes) -> tuple[str, list[str]]:
 
 
 def _pdf(data: bytes) -> tuple[str, list[str]]:
-    from pypdf import PdfReader
+    from pypdf import PdfReader  # with `cryptography`, for one that is encrypted
 
     of = PdfReader(io.BytesIO(data))
     if of.is_encrypted and not of.decrypt(""):

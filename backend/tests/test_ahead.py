@@ -8,7 +8,7 @@ from ahead import history, morning
 from ahead.models import Learned, Line
 from engine.model import Inputs
 from planning.management.commands.work import Worker
-from planning.models import Batch, Event, Order, Site
+from planning.models import Batch, Event, Order, Receipt, Site
 from tests.make import CUTOFF, line, order, receipt, stock
 from tests.test_buying import keep, use
 from tests.test_server import fresh, person  # noqa: F401
@@ -66,6 +66,17 @@ def test_a_line_that_comes_back_was_never_delivered(c):
     files(6, lot(5))
     x = Line.objects.get()
     assert (x.left, x.first_seen, x.last_seen, x.moves) == (None, CUTOFF, on(6), [])
+
+
+def test_a_line_whose_day_is_left_out_is_still_to_come(c):
+    files(0, lot(5), lot(9))
+    batch = keep(Inputs(on(3), [order("MO/1", on(50), 1)], [stock(0)], [lot(5), lot(9)]))
+    Receipt.objects.filter(batch=batch, scheduled=on(9)).update(scheduled=None)
+    history.learn()
+    assert [(x.left, x.last_seen, x.due) for x in Line.objects.order_by("due")] == [
+        (None, on(3), on(5)),
+        (None, on(3), on(9)),
+    ]
 
 
 def test_two_equal_lines_are_told_apart_by_their_day_and_then_by_their_turn(c):
@@ -179,6 +190,18 @@ def test_the_three_sentences(c):
     assert sum(r["status"] == "ready" for r in rows) == x["ready"]
     assert c.get("/api/overview?months=6").json()["critical"]["rows"][0]["orders"] == x["worst"]["orders"]
     assert Site.objects.get().active_id == second.pk
+
+
+def test_a_new_month_makes_nothing_newly_short(c):
+    """The files of the next month look one month further, and see a shortage that was there before."""
+    far = CUTOFF.replace(year=CUTOFF.year + (CUTOFF.month + 6 > 12), month=(CUTOFF.month + 5) % 12 + 1, day=15)
+    use([order("MO/1", far, 5)], [stock(0)])
+    first = Site.objects.get().active_id
+    after = (CUTOFF.replace(day=1) + timedelta(days=32)).replace(day=3)
+    keep(Inputs(after, [order("MO/1", far, 5)], [stock(0)], []))
+    Event.objects.create(who="planner", what="published", detail={"before": first})
+    x = said(c)
+    assert (x["short"], x["before"]["newlyShort"]) == (1, 0)
 
 
 def test_nothing_holds_anything(c):

@@ -123,7 +123,8 @@ def _with_names(desk: Desk, recipe: Mapping[str, Any]) -> dict[str, Any]:
     """The names in its words are kept beside them. A later plan may not have them any more, and they would go out."""
     words = [*_named_by_person(recipe), *(recipe[k] for k in ("headline", "below", "words"))]
     for x in recipe["parts"]:
-        words += [x["says"], *(y for p in x["points"] for y in (p["head"], p["words"]))]
+        # One that was kept before there were slides has neither.
+        words += [x.get("says", ""), *(y for p in x.get("points", ()) for y in (p["head"], p["words"]))]
     asked = [x["query"] for x in (*recipe["figures"], *recipe["parts"])] + [recipe["decide"] or {}]
     words += [v for q in asked for _, _, values in q.get("where", ()) for v in values]
     return {**recipe, "names": in_words(words, desk.names)}
@@ -195,9 +196,6 @@ def _on_slide(desk: Desk, x: Mapping[str, Any], drawn: bool, figures: int) -> di
 
 
 def _drawable(chart: Mapping[str, Any]) -> None:
-    values = [v for x in chart["series"] for v in x["values"] if v is not None]
-    if chart["kind"] in ("ring", "area", "stacked", "lying_stacked") and any(v < 0 for v in values):
-        raise Refused(f"A {chart['kind']} chart shows parts of a whole, and one of these is below 0. Draw bars.")
     if chart["kind"] == "ring" and (len(chart["series"]) != 1 or len(chart["labels"]) > RING_MOST):
         raise Refused(f"A ring has one column of values and {RING_MOST} parts at most. Draw bars, or ask for fewer.")
 
@@ -380,8 +378,8 @@ BRIEF: dict[str, Any] = {
     "files": [papers.EXCEL, papers.PDF],
     "paper": papers.AS_FITS,
     "headline": "[[k1]] of [[k2]] open orders cannot start on their day as things stand",
-    "below": "[[k3]] wait for material that nobody has ordered, [[k4]] for deliveries that are late or come after the "
-    "start, and [[k5]] for a new delivery day or for data to be put right in Odoo.",
+    "below": "[[k3]] wait for material that nobody has ordered, [[k4]] for deliveries that come after the "
+    "start, and [[k5]] for a new delivery day or for data to be put right in Odoo, whatever else they lack.",
     "words": "",
     "figures": [
         {"query": query, "column": column, "label": label, "show": bool(label)}
@@ -450,7 +448,7 @@ MEETING: dict[str, Any] = {
             (_q("late"), "", "deliveries are past their day"),
             (_CALL, "supplier", ""),
             (_CALL, "frees", ""),
-            (_q("readiness", ("state", "is", (_NONE,))), "", ""),
+            (_q("readiness", ("unbought", "is", ("Yes",))), "", ""),
             (_q("readiness", ("undated", "is", ("Yes",))), "", ""),
             (_HOLDS, "name", ""),
             (_HOLDS, "orders", ""),

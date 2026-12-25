@@ -12,7 +12,7 @@ export interface OddRow {
   file: "orders" | "stock" | "receipts";
   /** In the file. Null: not one row alone, or not known. */
   row: number | null;
-  /** The order that changed the most, or the transfer. */
+  /** The order that is most of the change, or the transfer. Empty with `need`: it is not one order alone. */
   ref: string;
   po: string;
   /** A quantity; with `unit` the unit, with `moved` the day; with `left` how many usually leave. */
@@ -22,7 +22,8 @@ export interface OddRow {
   wasUom: string;
   /** How many times as much, below 1 a part of it; with `moved` by how many days. */
   times: number | null;
-  perhaps: "" | "digit" | "digit_less" | "unit" | "converted" | "used" | "missing" | "year" | "swapped" | "filter";
+  /** `finished`: the order of `ref` is not in the new files. */
+  perhaps: "" | "digit" | "digit_less" | "unit" | "converted" | "used" | "missing" | "year" | "swapped" | "filter" | "changed" | "new_order" | "finished" | "all_changed" | "new_orders" | "orders_done";
   orders: number;
   /** Somebody looked at it. */
   right: { by: string; at: string } | null;

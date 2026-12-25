@@ -7,6 +7,7 @@ import "hadi-ui/fonts.css";
 import "hadi-ui/styles.css";
 import "../app.css";
 import "../mark.css";
+import "../menu.css";
 import { to } from "../addresses";
 import { look } from "../look";
 import { Code, CopyText, Day, Do, Excel, NoPlan, Period, PlanLine, To, Views, Waits } from "../parts";

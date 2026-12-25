@@ -218,6 +218,14 @@ const FIGURES: { head: string; of: (l: OrderLine) => number | null }[] = [
   { head: "Dated", of: (l) => l.dated },
   { head: "Missing", of: (l) => l.missing },
 ];
+/** In the colours of the states of page 12 that they lead to. Missing raises no alert where the material is excluded (R042). */
+const FROM = (l: OrderLine) => [["good", l.stock], ["unsure", l.overdue], ["ahead", l.dated], [l.excluded ? "need" : "less", l.missing]] as const;
+const SAID = [["good", "In stock"], ["unsure", "Late"], ["ahead", "Dated"], ["less", "Missing"]] as const;
+/** The figures under it as one bar. Where one is not known there is none. */
+const From = ({ l }: { l: OrderLine }) =>
+  !l.need || FROM(l).some(([, q]) => q === null) ? null : (
+    <span className="nx-made-of" aria-hidden>{FROM(l).map(([look, q]) => q! > 0 && <i key={look} data-look={look} style={{ flexGrow: q! / l.need!, flexBasis: 0 }} />)}</span>
+  );
 /** What holds it, and the rest on demand (p18). The name stands over the figures, so that seven digits have their room. */
 function Materials({ data, months, format }: Shown) {
   const [every, setEvery] = useOpened(`all of ${data.order.ref}`);
@@ -233,6 +241,7 @@ function Materials({ data, months, format }: Shown) {
       end={more && <button type="button" className="hd-link" aria-expanded={every} onClick={() => setEvery(!every)}>{every ? "Show only what holds it" : "Show all materials"}</button>}
     >
       {unknown}
+      {lines.some((l) => l.need) && <ul className="hd-legend nx-made-of-legend" aria-hidden>{SAID.map(([look, name]) => <li key={look}><i data-look={look} />{name}</li>)}</ul>}
       {lines.length > 0 && (
         <table className="hd-table nx-shares">
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
@@ -254,6 +263,7 @@ function Materials({ data, months, format }: Shown) {
                       asksIn(l.row),
                     ].filter(Boolean).join(". ")}
                   </small>
+                  <From l={l} />
                 </th>
               </tr>
               <tr>

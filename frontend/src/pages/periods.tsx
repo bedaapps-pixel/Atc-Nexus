@@ -1,7 +1,8 @@
 /** Which periods Material Explorer shows (T081): by month, half month or week, from which month on, and how many months. The choice stands in the address. */
-import { Select, type Format } from "hadi-ui";
+import { type Format } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { By, Cut, Missed, Span } from "../api/materials";
+import { Chooser } from "../Chooser";
 import { MONTHS } from "../parts";
 import { countOf, monthsAfter, rangeOf, REACH, type Months } from "../range";
 import { quantity } from "../quantity";
@@ -47,9 +48,9 @@ export function Periods({ of, plan, format, set }: { of: View; plan: Data; forma
   const month = (m: string) => `${format.monthShort(m)} ${m.slice(0, 4)}`;
   return (
     <>
-      <Select className="nx-pick" aria-label="Cut the months" value={of.by} onChange={(e) => set({ by: e.target.value === "month" ? null : e.target.value })} options={(["month", "half", "week"] as const).map((b) => ({ value: b, label: BY[b].label }))} />
-      <Select className="nx-pick" aria-label="First month" value={String(of.skip)} onChange={(e) => set({ from: e.target.value === "0" ? null : of.every[Number(e.target.value)]!.slice(0, 7) })} options={of.every.map((m, i) => ({ value: String(i), label: `From ${month(m)}` }))} />
-      <Select className="nx-pick" aria-label="Period" value={String(of.count)} onChange={(e) => set({ months: Number(e.target.value) === plan.defaultMonths ? null : e.target.value })} options={of.counts.map((c) => ({ value: String(c), label: c === 1 ? "1 month" : `${c} months` }))} />
+      <Chooser label="Cut the months" value={of.by} onChange={(v) => set({ by: v === "month" ? null : v })} options={(["month", "half", "week"] as const).map((b) => ({ value: b, label: BY[b].label }))} />
+      <Chooser label="First month" value={String(of.skip)} onChange={(v) => set({ from: v === "0" ? null : of.every[Number(v)]!.slice(0, 7) })} options={of.every.map((m, i) => ({ value: String(i), label: `From ${month(m)}` }))} />
+      <Chooser label="Period" value={String(of.count)} onChange={(v) => set({ months: Number(v) === plan.defaultMonths ? null : v })} options={of.counts.map((c) => ({ value: String(c), label: c === 1 ? "1 month" : `${c} months` }))} />
     </>
   );
 }

@@ -123,10 +123,10 @@ jobs:
         with: { name: pictures, path: "frontend/pictures/\nfrontend/test-results/", retention-days: 3 }
 
   # The specs of every page, also of one that is not released yet, beside `whole`, which walks through the image as it is released.
-  # Nine minutes in one job and near its end, so in three parts side by side; each brings up a Nexus of its own.
+  # In four parts side by side, for one machine of GitHub is half as fast again as another; each brings up a Nexus of its own.
   every-page:
     name: "${{ format('{0}every-page-{1}', needs.which.outputs.waits, matrix.part) }}"
-    strategy: { fail-fast: false, matrix: { part: [1, 2, 3] } }
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4] } }
     needs: which
     if: "!cancelled() && needs.which.outputs.heavy != 'no'"
     runs-on: ubuntu-latest
@@ -157,7 +157,7 @@ jobs:
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8010/api/health
       # The specs of the pages run side by side against made-up answers, and nexus.spec.ts on the running Nexus (playwright.config.ts).
       - working-directory: frontend
-        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 10m npx playwright test --shard ${{ matrix.part }}/3
+        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 10m npx playwright test --shard ${{ matrix.part }}/4
       - if: always()
         run: tail -n 100 "$RUNNER_TEMP/nexus.log" "$RUNNER_TEMP/work.log"
       - if: failure()

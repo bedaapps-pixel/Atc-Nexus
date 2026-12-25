@@ -40,7 +40,7 @@ export const aheadAnswers = """
 def asked(monkeypatch):
     counted_anew()
     monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: CUTOFF)
-    monkeypatch.setattr(make, "_row", count(2))  # the rows, whatever ran before
+    monkeypatch.setattr(make, "_row", count(1001))  # whatever ran, or was counted on loading, before
     c = signed_in("ann", is_superuser=True, first_name="Ann Planner")
     out = {}
 
@@ -66,7 +66,10 @@ def asked(monkeypatch):
     out["likely"] = said(c.get("/api/likely"))
 
     use(test_odd.ORDERS, test_odd.STOCKS, test_odd.COMES)
-    orders = [order("MO/1", test_odd.on(20), line(9000, test_odd.STEEL)), test_odd.ORDERS[1]]
+    orders = [  # rows of their own: those of `test_odd` were counted when it was loaded
+        order("MO/1", test_odd.on(20), line(9000, test_odd.STEEL)),
+        order("MO/2", test_odd.on(30), line(200, test_odd.STEEL), line(4, test_odd.BOARD)),
+    ]
     new = test_odd.waits(orders, [stock(5000, code=test_odd.STEEL), stock(0, code=test_odd.BOARD)])
     path = f"/api/uploads/{new.pk}/odd"
     first = said(c.get(path))

@@ -22,7 +22,7 @@ interface Props {
   /** The row of the order in this plan. */
   n: number;
   revision: number;
-  /** The months of the list, which the links keep. */
+  /** The months of the list, which the links keep where they hold the start of the order. */
   months: Months;
   /** Back to the panel of the order. `part`: where it begins there. */
   onBack: (part?: string) => void;
@@ -46,6 +46,8 @@ export function RescuePanel(p: Props) {
       </SidePanel>
     );
   const { order: o, steps } = data;
+  // The list may look less far than the start of this order, and then the pages behind the steps would not have them.
+  const months = typeof p.months === "number" && p.months >= data.months ? p.months : data.months;
   return (
     <SidePanel
       title={<>{RESCUE.title} {o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>}
@@ -63,7 +65,7 @@ export function RescuePanel(p: Props) {
       {steps.length ? (
         <div className="nx-rescue">
           <Ends of={data} />
-          <ol>{steps.map((s, i) => <One key={`${s.do} ${s.code} ${i}`} s={s} turn={i + 1} order={o.ref} {...p} />)}</ol>
+          <ol>{steps.map((s, i) => <One key={`${s.do} ${s.code} ${i}`} s={s} turn={i + 1} order={o.ref} {...p} months={months} />)}</ol>
           <p className="hd-note">{steps.some((s) => s.do !== "move" && s.do !== "check") ? RESCUE.note : RESCUE.noteMoves}</p>
         </div>
       ) : (

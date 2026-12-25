@@ -46,7 +46,7 @@ export function Microphone() {
     <>
       {createPortal(<IconButton label={VOICE.speak} icon={<Mic />} onClick={() => { setLanded(false); begin(tongue); }} />, box)}
       {(why || landed) && !on && createPortal(<p className="nx-heard" role="status">{why ? NOT_HEARD[why] : VOICE.check}</p>, foot)}
-      {on && createPortal(<Sheet of={listening} tongue={tongue} onTongue={(to) => { setTongue(to); begin(to); }} onAway={() => { listening.drop(); field()?.focus(); }} />, panel)}
+      {on && createPortal(<Sheet of={listening} tongue={tongue} onTongue={(to) => { setTongue(to); begin(to, true); }} onAway={() => { listening.drop(); field()?.focus(); }} />, panel)}
     </>
   );
 }

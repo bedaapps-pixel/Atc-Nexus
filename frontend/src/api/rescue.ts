@@ -48,6 +48,8 @@ export interface AskStep extends About {
   come: boolean;
   /** So much of it is on quality hold, with `buy`: a release comes before a purchase. */
   held: number;
+  /** The days that the supplier promised for it and that the files do not have yet. */
+  promised: string[];
   /** How many other orders the same answer helps. */
   others: number;
 }
@@ -55,6 +57,8 @@ export type Step = CheckStep | MoveStep | AskStep;
 export interface Rescue {
   revision: number;
   order: { n: number; ref: string; sec: string; product: string; start: string | null; status: State; ready: string | null };
+  /** So many months hold its start: a page that shows fewer does not have its rows. */
+  months: number;
   /** How many things hold it now. */
   held: number;
   steps: Step[];

@@ -19,7 +19,7 @@ import { ADMIN, ASK, COLOURS, EVERYONE, GUIDE, TEAM, TONES, type Topic } from ".
 import { HANDS } from "../words/hands";
 import { KEPT } from "../words/kept";
 import { HABITS, LIKELY } from "../words/likely";
-import { ACCOUNT, EXPORT, PAGE } from "../words/menu";
+import { ACCOUNT, EXPORT, PAGE, SHORT } from "../words/menu";
 import { MORNING } from "../words/morning";
 import { ODD } from "../words/odd";
 import { ASK_WHY, SAY_WHY, WHAT_TO_DO } from "../words/orders";
@@ -84,7 +84,8 @@ const ORDERS = new Plant().list(6, 7).rows;
 const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, inUse: false, ...more });
 /** Where each word is, and what has to be done to get there. */
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
-  { it: "the menu", go: () => open("/overview"), press: Object.values(PAGE) },
+  { it: "the narrow menu", go: () => open("/overview"), press: [SHORT.orders] },
+  { it: "the menu", go: async () => { open("/overview"); await press("Make the menu wide"); }, press: Object.values(PAGE) },
   { it: "Ask AI at the foot of the menu", go: () => open("/overview"), press: [ASK.open] },
   {
     it: "an answer with a report",

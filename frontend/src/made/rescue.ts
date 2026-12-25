@@ -4,6 +4,7 @@ import { TODAY, type Plant } from "./plant";
 import type { Hands } from "./hands";
 
 const DO = { confirm: "call", advance: "earlier", buy: "buy" } as const;
+const MONTHS = 6;
 const TURN = ["check", "move", "call", "earlier", "buy"];
 
 export function rescue(plant: Plant, hands: Hands, n: number, revision: number): Rescue | null {
@@ -23,13 +24,13 @@ export function rescue(plant: Plant, hands: Hands, n: number, revision: number):
       } satisfies MoveStep;
     }
     const others = plant.orders.filter((x) => x.row.n !== n && x.waits.some((w) => w.key === key && w.material?.code === code)).length;
-    return { do: DO[t.kind], key, code, uom, name, qty: t.qty!, by: t.by, supplier: t.supplier, po: t.delivery?.po ?? "", due: t.delivery?.due ?? null, days: t.days, still: t.still, come: t.come, held: t.kind === "buy" ? (t.held ?? 0) : 0, others } satisfies AskStep;
+    return { do: DO[t.kind], key, code, uom, name, qty: t.qty!, by: t.by, supplier: t.supplier, po: t.delivery?.po ?? "", due: t.delivery?.due ?? null, days: t.days, still: t.still, come: t.come, promised: [], held: t.kind === "buy" ? (t.held ?? 0) : 0, others } satisfies AskStep;
   }).toSorted((a, b) => TURN.indexOf(a.do) - TURN.indexOf(b.do));
   const asked = steps.filter((s) => s.do !== "check" && s.do !== "move");
   const why = steps.some((s) => s.do === "check") || !o.start ? "check" : asked.some((s) => !s.by) ? "late" : "";
   const days = asked.map((s) => s.by!).sort();
   return {
-    revision, order: { n: o.n, ref: o.ref, sec: o.sec, product: o.product, start: o.start, status: o.status, ready: o.ready }, held: todo.length, steps,
+    revision, order: { n: o.n, ref: o.ref, sec: o.sec, product: o.product, start: o.start, status: o.status, ready: o.ready }, held: todo.length, months: MONTHS, steps,
     then: why ? { day: null, by: null, why } : { day: asked.length || o.start! > TODAY ? o.start : TODAY, by: days[0] ?? null, why },
   };
 }

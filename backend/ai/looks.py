@@ -14,9 +14,17 @@ PLAIN = ("#1A8150", "#3F6FB5", "#D08A16", "#A0489A")
 PARTS = (*PLAIN, "#5E8C9B", "#8A938E")  # of a ring, whose parts carry their names
 # Behind a word in a table, and the word on it.
 TINTS = {"less": ("#FDECEB", "#8F1E18"), "unsure": ("#FDF0D3", "#6E4100"), "comes": ("#E6EFFC", "#1D4F93"),
-         "good": ("#E2F4EA", "#0F5A37"), "check": ("#F0EBFC", "#4F3696")}  # fmt: skip
+         "good": ("#E2F4EA", "#0F5A37"), "check": ("#F0EBFC", "#4F3696"),
+         "need": ("#E9EEEB", "#46534B")}  # fmt: skip
 # Large figures, and the head of a group.
-INKS = {"less": "#B3261E", "unsure": "#8A5300", "comes": "#1D4F93", "good": "#1A8150", "check": "#4F3696"}
+INKS = {
+    "less": "#B3261E",
+    "unsure": "#8A5300",
+    "comes": "#1D4F93",
+    "good": "#1A8150",
+    "check": "#4F3696",
+    "need": "#46534B",
+}
 
 _OF_FIELD = {
     "demand": "need", "incoming": "comes", "dated": "comes", "deliveries": "comes", "open": "comes",
@@ -29,11 +37,12 @@ OF_WORD = {
     "Data Issue": "check", "Runs short": "less", "Waits for a delivery": "unsure", "To check": "check",
     "Enough": "good", "Purchase required": "less", "Expedite delivery": "unsure", "Late delivery": "unsure",
     "QC hold review": "comes", "Verify Supply": "check", "Worse": "less", "Better": "good", "New": "comes",
+    "More missing": "less", "Less missing": "good", "No material lines": "need",
 }  # fmt: skip
 # What the rows of a table are, when they are counted.
 _OF_TABLE = {"buy": "less", "shortages": "less", "late": "unsure", "expedite": "unsure", "hold": "check",
              "verify": "check"}  # fmt: skip
-_ORDER = ("good", "comes", "unsure", "less", "check")  # of the states side by side: from covered to not covered
+_ORDER = ("good", "comes", "unsure", "less", "check", "need")  # of the states side by side: from covered to not covered
 
 
 def of_figure(table: str, words: Sequence[str], column: str) -> str:

@@ -1,9 +1,11 @@
 """The first step under an answer of the assistant: chosen by Nexus, said without a name, with its button."""
 
 from datetime import timedelta
+from uuid import UUID
 
 import pytest
 
+from ahead.models import Promise
 from ahead.morning import MONTHS, start_of
 from ahead.rescue import plan_for
 from ai.ledger import Ledger
@@ -63,7 +65,7 @@ def test_an_order_begins_with_the_first_step_of_its_rescue_plan(d):
     first = plan_for(d.batch, n, CUTOFF)["steps"][0]
     assert (first["do"], first["code"]) == ("call", STEEL)
     assert shown == {
-        "what": "step", "title": f"Call {NORRVIK}", "open": {"kind": "supplier", "key": f"supplier:{NORRVIK}"},
+        "what": "step", "title": f"Call {NORRVIK}", "open": {"kind": "supplier", "key": f"supplier:{NORRVIK}", "months": 6},
         "rescue": "MO/2",
     }  # fmt: skip
     assert "=4000 of M1" in said and "=33 late" in said and "[[n1]]" in said
@@ -79,9 +81,11 @@ def test_no_name_goes_out_with_it(d):
 
 def test_a_material_and_a_supplier_begin_with_their_first_row_of_procurement(d):
     said, shown = step(d, d.ledger.name("M", BOARD))
-    assert shown["open"] == {"kind": "material", "key": f"{BOARD}|KG", "do": "purchase"} and "=50 of" in said
+    assert (
+        shown["open"] == {"kind": "material", "key": f"{BOARD}|KG", "do": "purchase", "months": 6} and "=50 of" in said
+    )
     said, shown = step(d, d.ledger.name("S", NORRVIK))
-    assert shown["open"] == {"kind": "supplier", "key": f"supplier:{NORRVIK}"} and shown["rescue"] == ""
+    assert shown["open"] == {"kind": "supplier", "key": f"supplier:{NORRVIK}", "months": 6} and shown["rescue"] == ""
     assert step(d, d.ledger.name("P", "P02988"))[1]["open"]["kind"] == "supplier"
     said, shown = step(d, d.ledger.name("M", HELD))
     assert shown["open"]["do"] == "hold" and "on hold" in said
@@ -125,7 +129,22 @@ def test_a_plan_in_which_only_the_files_are_wrong():
     use([order("MO/1", None, line(3, STEEL))], [stock(9, code=STEEL)], [])
     d = desk()
     said, shown = step(d, "plan")
-    assert shown["open"] == {"kind": "order", "key": "MO/1"} and "Odoo" in said
+    assert shown["open"] == {"kind": "order", "key": "MO/1", "months": 6} and "Odoo" in said
+
+
+def test_a_fault_is_said_as_the_panel_of_the_order_says_it():
+    use([order("MO/1", on(9), line(3, STEEL))], [stock(9, code="ELSE")], [])
+    d = desk()
+    said, shown = step(d, d.ledger.name("O", "MO/1"))
+    assert "not in the stock file" in said and "a Start" not in said and STEEL not in said
+    assert shown["open"]["kind"] == "order"
+
+
+def test_a_supplier_who_promised_is_asked_whether_that_holds(d):
+    Promise.objects.create(set=UUID(int=1), supplier=f"supplier:{NORRVIK}", po="P02988", code=STEEL, uom="KG", qty=7000,
+                           day=on(8), words="x", by=User.objects.get())  # fmt: skip
+    for of in (d.ledger.name("O", "MO/2"), d.ledger.name("S", NORRVIK)):
+        assert "They promised it for" in step(d, of)[0] and str(on(8)) in step(d, of)[0]
 
 
 def test_two_totals_that_differ_come_before_everything():
@@ -136,4 +155,4 @@ def test_two_totals_that_differ_come_before_everything():
     )
     d = desk()
     _, shown = step(d, d.ledger.name("M", TWO))
-    assert shown["open"] == {"kind": "material", "key": f"{TWO}|KG", "do": "verify"}
+    assert shown["open"] == {"kind": "material", "key": f"{TWO}|KG", "do": "verify", "months": 6}

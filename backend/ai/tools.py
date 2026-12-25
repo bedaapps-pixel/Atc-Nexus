@@ -21,10 +21,9 @@ from planning.order import order_detail
 from planning.reports.frame import Source
 from planning.search import typed, wanted
 
-from .changes import NoneBefore, before
 from .ledger import KINDS, Ledger, bare_symbol, lines_of, plain
 from .looks import OF_WORD, of_field, rank
-from .names import ARABIC, Names, hidden, of_kept, of_people, of_plan
+from .names import ARABIC, Names, hidden, of_files, of_kept, of_people
 from .query import (
     HOWS,
     OPS,
@@ -46,6 +45,7 @@ from .tables import IN_BRACKETS, NAMELESS, TABLES
 READ_MOST = 25  # rows of an answer that go out
 LOOKED_MOST = 12  # of one table, where a thing is looked at in several
 FOUND_MOST = 8  # of each kind
+PARTS_OF_ALL = ("ring", "area", "stacked", "lying_stacked")  # charts
 POINTS_MOST = 24  # of a chart
 SERIES_MOST = 6  # of one that is split
 CHARTS = ("bars", "stacked", "line")
@@ -102,11 +102,7 @@ class Desk:
 
     @cached_property
     def _files(self) -> list[Names]:
-        """Of the plan before as well: what is gone since then is still spoken of."""
-        try:
-            return [of_plan(self.batch), of_plan(before(self.batch))]
-        except NoneBefore:
-            return [of_plan(self.batch)]
+        return of_files(self.batch)
 
     @cached_property
     def _people(self) -> Names:
@@ -480,6 +476,8 @@ def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, An
                    "values": [_point(row[at[x]]) for row in found.rows]} for x in given["values"]]  # fmt: skip
     if len(labels) > POINTS_MOST:
         raise Refused(f"A chart has {POINTS_MOST} points at most. Ask for fewer rows, with a limit or by groups.")
+    if given["kind"] in PARTS_OF_ALL and any(v is not None and v < 0 for x in series for v in x["values"]):
+        raise Refused(f"A {given['kind']} chart shows parts of a whole, and one of these is below 0. Draw bars.")
     # One series over the states of Nexus wears their colours.
     looks = [OF_WORD.get(x, "") if isinstance(x, str) else "" for x in labels]
     without = sum(v.rows for row in found.rows for x in given["values"] if isinstance(v := row[at[x]], Without))

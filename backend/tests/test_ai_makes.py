@@ -8,13 +8,16 @@ import uuid
 import zipfile
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
+import typst
 from django.utils import timezone
 from openpyxl import load_workbook
 
 from ai import paper_pdf, papers, regular, reports
 from ai.asker import answer
+from ai.changes import _of_material
 from ai.ledger import Ledger
 from ai.management.commands.assist import clean_up, take
 from ai.models import KEPT_FOR, Ask, Paper, Regular, Talk
@@ -286,6 +289,24 @@ def test_time_runs_from_left_to_right_in_a_chart(two):
     assert len(labels) == 6 and labels == sorted(labels)
 
 
+def test_what_is_below_zero_is_no_part_of_a_whole(two):
+    """Neither in the conversation nor in a file: the bars would lie over each other."""
+    d = desk()
+    does(d, "find", text="RM-01")
+    rows(d, "projection", columns=["month", "demand", "closing"], sort_by="month")
+    chart = {"set": "d1", "title": "Balance", "labels": "month", "values": ["demand", "closing"], "split": ""}
+    with pytest.raises(AssertionError, match="below 0"):
+        does(d, "draw", **chart, kind="stacked")
+
+
+def test_more_of_the_same_state_has_a_word_of_its_own():
+    of = lambda state: {"state": state}  # noqa: E731
+    said = [_of_material(of(a), of(b), more) for a, b, more in (
+        ("Runs short", "Runs short", 5), ("Runs short", "Runs short", -5), ("Enough", "Runs short", 5),
+        ("Runs short", "Enough", -5), ("Runs short", "Runs short", None))]  # fmt: skip
+    assert said == ["More missing", "Less missing", "Worse", "Better", "Another day"]
+
+
 @pytest.mark.parametrize("down", [True, False])
 def test_the_figures_of_a_split_chart_stand_beside_their_own_month(c, clock, down):
     """Sorted either way, the sheet and the chart say the same of every month."""
@@ -346,6 +367,27 @@ def test_no_name_leaves_with_a_set_up(two):
     assert Paper.objects.get().title == "All of RM-01"
     said = does(d, "my_reports", report="f1") + does(d, "my_reports", report="")  # `does` looks for the names
     assert "where code is M1" in said and "All of M1" in said
+
+
+@pytest.mark.parametrize("wide", [True, False])
+def test_the_decisions_find_their_place_wherever_they_begin(two, monkeypatch, wide):
+    """On the first page, or all of them on the next one: a place that never settles splits them and spoils the numbers
+    of the pages."""
+    sent, set_ = [], paper_pdf._set
+    monkeypatch.setattr(paper_pdf, "_set", lambda page: sent.append(page) or set_(page))
+    d = desk()
+    does(d, "my_reports", report="")
+    does(d, "make_again", report="R1", files=["pdf"])
+    of = json.loads(sent[0]) | {"wide": wide}
+    assert of["decide"]
+    here = Path(paper_pdf.__file__).parent
+    page = {"main.typ": (here / "paper.typ").read_bytes(), "mark.svg": (here / "mark.svg").read_bytes()}
+    fonts = typst.Fonts(include_system_fonts=False, include_embedded_fonts=True, font_paths=[str(here / "fonts")])
+    for lines in range(0, 40, 2):
+        said = of | {"words": of["below"][:1] * lines, "decide": (of["decide"] * 9)[:9]}
+        given = page | {"paper.json": json.dumps(said).encode()}
+        warned = typst.compile_with_warnings(given, format="pdf", font_paths=fonts, sys_inputs={"close": "n"})[1]
+        assert [x.message for x in warned] == [], lines
 
 
 def test_the_report_of_nexus_itself(c, two):
@@ -786,6 +828,18 @@ def test_a_first_month_that_has_passed_does_not_end_a_report(c, two, clock):
     assert [x["query"]["start"] for x in (*kept_for["figures"], *kept_for["parts"])] == ["", ""]
     assert kept_for["parts"][0]["query"]["months"] == 3
     assert papers.of_now(recipe, date(2026, 12, 30)) == recipe
+
+
+def test_a_report_from_before_there_were_slides_is_kept_under_another_name(two):
+    d = desk()
+    rows(d, "materials")
+    does(d, "make_report", **REPORT)
+    paper = Paper.objects.get()
+    for x in paper.recipe["parts"]:
+        del x["says"], x["points"], x["cards"]
+    paper.save(update_fields=["recipe"])
+    does(d, "propose_report", **KEEP | {"keep_as": "Every Monday"})
+    assert d.ledger.shown["p1"]["title"] == "Every Monday"
 
 
 def test_a_name_that_is_gone_from_the_plan_does_not_leave_with_a_kept_report(c, two):

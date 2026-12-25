@@ -7,6 +7,18 @@
 
 The pages of piece 2 stand below. All are made of Hadi's parts (`hadi-ui`, vendored). What stands between the parts is `frontend/src/app.css`, and the look (colours, corners, type) is `frontend/src/look.ts`.
 
+## The width of a page
+
+What a page holds reaches from its one edge to the other, on every page: the owner's rule of 25 December 2026. No block has a width of its own, and nothing stands at one side with empty room beside it.
+
+- One list or table: it takes the whole width by itself.
+- Several short blocks: `.nx-pairs` puts as many side by side as have 620px, and those of the last row share it. The order of reading stays, from the start of a row to its end.
+- A form on a page (`.nx-form-page`): two boxes in a row. In a panel or a question it keeps one.
+- Two cards side by side end at the same height, and the shorter one is filled with more of its own rows, not with nothing.
+- Below 1,100px each of these is one column again.
+
+`e2e/fills.spec.ts` opens every page at 1440, 1920 and 2560 and fails when something ends before the far edge. A new page is added to its list.
+
 ## Material Explorer
 
 The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2”.
@@ -14,6 +26,8 @@ The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2
 - Four views by what a material needs: runs short, waits for a delivery, to check, all. A material can stand in more than one. The fifth, not requested, is what nobody asks for, and in none of them.
 - What to do is a filter and stands in the panel, under the names of page 14.
 - Code and description stand still. For each month demand, incoming and balance, red below zero; under the first demand, in amber, what of it is older. A press on one opens what makes it. In the list a figure of four digits or more goes without its decimals; the panel has the exact one, whole up to −9,999,999.99 on a screen of 360 and more. A shortage is never hidden by rounding: “> −0.01”.
+- The panel and Material Plan have one chart (`BalanceChart.tsx`): demand and incoming as bars, what is late and has no date apart in amber, and the balance as a line over them, red below zero. They are the figures of the table beside it and no others. Its title says at the end of which month the balance is first below zero. A press on a month opens what makes its balance. Where a balance is not known there is no chart.
+- Charts are drawn by `Plot.tsx`, on the card and in the colours of Hadi: its own chart has no line over bars, writes a figure in another way than the tables, and gives fifty weeks five points each. Each period is as wide as a finger; where there are more than fit, they move in their frame and the axis stays. On paper all periods stand side by side over the width of the sheet. `Plot.tsx` goes when the Chart of Hadi has all this: they have taken it on (25 December 2026), for the second version from now, with no date.
 - A list that is wider than its room is moved freely and stays where the hand leaves it. Where more lies behind the far edge, or under the columns that stay, a fade of one width stands (`edge.ts`): “223” there would read as a balance and is 223,087. Until 25 December 2026 a cut column was covered while the list rested, and the list was pulled to the start of a column: the edge seemed to shrink and grow, and the owner asked for it to stand still.
 - Each list fills the window by “Full screen” at the end of its bar, on a phone at the end of the line of Filters, and comes back by “Normal size” or Escape (`full.tsx`). Escape first closes what is open: a menu, a question, a panel, and empties the search. The menu, the views and Export are not drawn meanwhile. Filters, order, place, ticks and the panel stay. Another page stands in its frame again. Tables of a few lines inside a page have no such button.
 - Under a finger the edge of a heading does not change the width of a column, so that a swipe that begins there moves the list.
@@ -23,6 +37,10 @@ The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2
 ## Data
 
 Upload, preview, publish; what was found in the files, and before publishing what was found in the new ones beside it; the other plans. Before publishing the day of the new files stands large, with its weekday and “9 days before today”, beside the day of the plan in use, and the button says it too: “Publish the plan of Wed 16 Dec 2026”. An earlier day than the one in use is refused, with the way out; a preview whose day became the earlier one says so and has no button to publish. After going back to an earlier plan the page says when the plan that was left has another classification. A count stands at Data in the menu while an upload waits. Dropping an upload and using an earlier plan ask first.
+
+## Before the menu
+
+Signing in and the first password stand over a line that builds a transformer: on a desk the way in takes the far side and the picture the rest, on a phone the picture stands above. It is one page, light or dark as the rest. The picture comes by itself after the form can be used; without it the mark stands there. Where the computer asks for less movement it is a still. The owner saw the film and the pictures and said yes on 25 December 2026.
 
 ## The words
 
@@ -48,6 +66,8 @@ He chose the look on 23 December from three, on a preview with his own figures: 
 Drawn twice on 24 December 2026, before any code, with made-up rows (239 orders, 35 materials, 9 suppliers) worked out by the real calculation. No picture shows a name or a figure of the plant. The first drawings had a step in place of the state, and three tabs under Buying. At 19:56 the owner said to follow the book in everything. The drawings below do; those in `docs/shots/plan-2/` are kept because the paper of the checks names them, and they no longer show what is built.
 
 The menu: Overview, Material Explorer, Material Plan, MO Readiness, Shortage Analysis, Procurement, Reports (piece 3), Data. The app opens on Overview. A page that is not released is not in the menu.
+
+Each entry has a sign of its own (`Models.tsx`): the transformer, a reel of copper wire, months that go down until a delivery comes, the core with its coils, crates with one missing, a crate on the hook, the rating plate, a job card, the four files, the tap changer. They are drawn from the same boxes and drums in one light, stand still, and their colours say no state. The open page is a tab that runs into the page. Data and Settings stand at the foot. Narrow, each entry is one word on one line (`SHORT`), as high as the next, and its title is the whole name. The menu holds eleven entries at 1280×720 without being moved.
 
 ## The work and the decisions
 
@@ -87,12 +107,19 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 | Material Explorer | The first month that runs short, then the most orders | A code in one unit |
 | Shortage Analysis | As the critical materials | A code in one unit |
 
+## The charts of Overview and of an order
+
+- Overview has rows that fill the page: the states beside the orders by month, the overdue suppliers beside the materials below zero, the critical materials over the whole width. A chart grows to the height of the card beside it, so that no card ends above another. With fewer than five late suppliers, no material below zero, or one month alone, what stood beside takes the whole width.
+- Both charts count what is worked out already. The orders have the states and the colours of the bars beside them; what is from before the files stands in the first month, and an order without a Start in no bar, which the chart says. A material counts in each month that ends below zero. A press on a month opens those rows: the orders of that month, or what runs short in it.
+- Late lines have a bar beside their number, against those of the first supplier. On a phone the number stands alone.
+- In the panel of an order each material has one bar over its figures: in stock green, late amber, dated blue, missing red (grey where the material is excluded). Where a figure is not known there is no bar.
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |
 |---|---|---|---|
-| Where we stand | Six cards and the chart of the states | The numbers on the views | The numbers on the actions |
-| What needs a look | Critical materials, overdue suppliers | A start that has passed; more than 30 days: “Still needed?” | Days overdue; more than 60 days: “still coming?” |
+| Where we stand | Six cards, the chart of the states, and beside it the same orders by the month they start in | The numbers on the views | The numbers on the actions |
+| What needs a look | Overdue suppliers, how many materials are below zero at the end of each month, critical materials | A start that has passed; more than 30 days: “Still needed?” | Days overdue; more than 60 days: “still coming?” |
 | The work | Opens the rows behind a card, a bar, a name | Orders, the earliest start first | Suppliers with the most late lines first |
 | Why | One press further | The panel: what holds it first, then all materials, the parts orders | The panel: the lines, the orders that wait, transfer and row |
 | What to do | The action beside each critical material | “Buy”, “Ask for a new date”, “Say why” | Copy the message or the request |
@@ -111,6 +138,7 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - A panel stands beside the table and covers nothing. On a phone it takes the place of the list, with the way back on top.
 - The filters stand in the bar of the table. There are two lines above the first row, on every page the same: views, then what narrows the rows and the buttons of the table.
 - The top line has at its right end the quiet line “Files of 20 Dec 2026 · plan 12”, amber with the days when the data is old (P011), and the green Export. The line is as high on every page, 48, and never two: Export stands 16 from the end and 8 from the top on all of them, whatever is beside it (p18). Where there is no room the line of the plan takes two lines first, then the views move in their own strip, with a shade at its edge and the one that is on in sight. On a phone both stand over the views, so there too they are always at one place.
+- Whatever is chosen from a list is chosen in `Chooser` (`frontend/src/Chooser.tsx`), never in the list of the device. A filter that is on is green, with a button that takes it off; from nine choices on it has a search box; beside a choice stands how many rows it leaves, with all else that is chosen above the table; on a phone it is a sheet from below. The button is as wide as its widest choice, up to its limit, so nothing beside it moves.
 - The filters take two lines at most from 1280 on, with everything chosen too. Views and Columns stay side by side. `e2e/places.spec.ts` holds all of this over every page.
 - A list that filters by product group or SEC item without changing its quantities says so in a line over the table.
 - Columns keep the width that their longest figure needs. With the menu open at 1440 Procurement, MO Readiness and Shortage Analysis show every column, and Material Explorer two fixed columns and three whole months, up to −9,999,999. What is further right comes by moving the list; no figure is cut in the middle.

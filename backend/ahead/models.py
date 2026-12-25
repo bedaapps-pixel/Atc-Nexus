@@ -96,6 +96,7 @@ class Promise(models.Model):
     qty = quantity()
     day = models.DateField()
     words = models.TextField()  # the sentence it was read in
+    had = models.JSONField(default=list)  # the transfers that had this day in the files already, when it was kept
     by = account()
     at = models.DateTimeField(default=timezone.now)
     back_by = account(null=True)  # taken back

@@ -17,6 +17,7 @@ from functools import lru_cache
 from planning.models import Batch, Idle, Material, Order, Receipt, User
 from planning.search import typed
 
+from .changes import NoneBefore, before
 from .ledger import KINDS, Ledger
 from .tables import NAMELESS, TABLES
 
@@ -46,6 +47,7 @@ _BEGINS_NOTHING = frozenset({"al", "el", "the", "company", "messrs", *(typed(x) 
 _UNSEEN = re.compile("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]")
 # Behind a code, without a space: “RM-01-B” is another thing than “RM-01”.
 _LONGER = re.compile(r"(?:-(?:[A-Z0-9]{1,4}|[a-z]|[0-9]{1,4}[a-z])|\.[0-9]{1,4})(?![^\W_])")
+_CUT = re.compile(r"(?<=[^\W_][-/])\n")  # inside a word, where a line was too short for it
 _CODES = {"M", "O", "P", "T"}
 _SAME = str.maketrans("‐‑‒–—−’‘ʼ٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "------'''01234567890123456789")
 
@@ -61,7 +63,7 @@ class Names:
     of: dict[str, Name] = field(default_factory=dict)
     longest: dict[str, int] = field(default_factory=dict)  # by its first word: how many words a name has at most
     loud: set[str] = field(default_factory=set)  # they count only in capitals
-    strict: set[str] = field(default_factory=set)  # everyday words that are a whole name: only letter for letter
+    strict: set[str] = field(default_factory=set)  # everyday words that are the whole name of a person
     # By the key: names with signs around it, what stands before it and after it. “RM-01+” is not “RM-01”.
     signed: dict[str, list[tuple[str, str, Name]]] = field(default_factory=dict)
 
@@ -84,14 +86,14 @@ class Names:
         self.longest[first] = max(self.longest.get(first, 0), len(words))
         if loud:
             self.loud.add(key)
-        if key in _EVERYDAY:
+        if letter == "U" and key in _EVERYDAY:
             self.strict.add(key)
 
     def has(self, key: str, text: str) -> bool:
         if key not in self.of or (key in self.loud and not text.isupper()):
             return False
-        # “على” is a word, and “علي” may be somebody.
-        return key not in self.strict or text == _even(self.of[key][1])
+        # “على” is a word, and “علي” may be somebody. So may “MARK”, and “mark” is a word.
+        return key not in self.strict or text.isupper() or text == _even(self.of[key][1])
 
     def at(self, said: str, begin: int, end: int, key: str) -> tuple[int, int, Name]:
         """What stands there, with its signs where they are typed."""
@@ -122,6 +124,14 @@ def _is_name(key: str) -> bool:
 
 
 # ------------------------------------------------------------------ which there are
+
+
+def of_files(batch: Batch) -> list[Names]:
+    """Of this plan and of the one before: what is gone since then is still spoken of."""
+    try:
+        return [of_plan(batch), of_plan(before(batch))]
+    except NoneBefore:
+        return [of_plan(batch)]
 
 
 def of_plan(batch: Batch) -> Names:
@@ -160,12 +170,17 @@ def _own_words() -> frozenset[str]:
 
 
 def _begins(name: str) -> list[str]:
-    """What a supplier is called by: its first word, and with an “Al” before it both."""
-    words = [w for w in name.split() if _key(w)]
-    i = next((i for i, w in enumerate(words) if _key(w) not in _BEGINS_NOTHING), None)
-    if i is None:
-        return []
-    return [words[i], " ".join(words[: i + 1])] if i else [words[0]]
+    """What a supplier is called by: its first word, and with an “Al” before it both. “Al-Fanar” is “Al Fanar” too."""
+    out = []
+    for said in dict.fromkeys((name, _even(name).replace("-", " "))):
+        words = [w for w in said.split() if _key(w)]
+        i = next((i for i, w in enumerate(words) if _key(w) not in _BEGINS_NOTHING), None)
+        if i is None:
+            continue
+        out.append(words[i])
+        if i and not (_key(words[0]) == "the" and _key(words[i]) in _EVERYDAY):  # “the best” is no name
+            out.append(" ".join(words[: i + 1]))
+    return [*dict.fromkeys(out)]
 
 
 def of_people() -> Names:
@@ -175,12 +190,17 @@ def of_people() -> Names:
     for name, _ in people:
         if _key(name) in _EVERYDAY or _key(name) not in _own_words():  # “Orders” names nobody
             out.add("U", name)
-    words = [(name, w, here) for name, here in people for w in name.split()]
+    words = [(name, w, here) for name, here in people for w in _of_person(name)]
     words = [x for x in words if len(_key(x[1])) >= PERSON_LEAST and _key(x[1]) not in _own_words()]
     here = [(name, w) for name, w, there in words if there]
     _parts(out, "U", here)
     _parts(out, "U", [(name, w) for name, w, there in words if not there])
     return out
+
+
+def _of_person(name: str) -> list[str]:
+    """“Abdel-Rahman” is a word of the name, and so is “Rahman”."""
+    return [*dict.fromkeys([*name.split(), *_even(name).replace("-", " ").split()])]
 
 
 def of_kept(names: Iterable[Sequence[str]]) -> Names:
@@ -211,6 +231,21 @@ def hidden(said: str, known: Sequence[Names], ledger: Ledger) -> str:
         out += [said[at:begin], ledger.name(letter, name, part=part)]
         at = end
     return "".join([*out, said[at:]])
+
+
+def hidden_lines(lines: Sequence[str], known: Sequence[Names], ledger: Ledger) -> list[str]:
+    """Of words that a mail or a PDF broke into lines. A name that goes over the end of one is found all the same, also
+    one that was cut behind its dash (“P/2026-” and “0012”). Its symbol stands where it begins."""
+    said = _seen("\n".join(lines))
+    whole = said.translate(_SAME)
+    cuts = {m.start() for m in _CUT.finditer(whole)}
+    where = [i for i in range(len(whole)) if i not in cuts]
+    out, at = [], 0
+    for begin, end, (letter, name, part) in _found("".join(whole[i] for i in where), known):
+        begin, end = where[begin], where[end - 1] + 1
+        out += [said[at:begin], ledger.name(letter, name, part=part), "\n" * said.count("\n", begin, end)]
+        at = end
+    return "".join([*out, said[at:]]).split("\n")
 
 
 def in_words(said: Iterable[str], known: Sequence[Names]) -> list[list[str]]:

@@ -205,7 +205,7 @@ function Lines({ data, revision, mayKeep, mayPublish, onStop, onKept, onOther }:
           )}
         </section>
       </div>
-      {data.found.length > 0 && <Helps of={data.key} revision={revision} rows={rows} mayPublish={mayPublish} onStop={onStop} />}
+      {data.found.length > 0 && <Helps of={data.key} revision={revision} kept={!!data.kept} rows={rows} mayPublish={mayPublish} onStop={onStop} />}
     </>
   );
 }
@@ -224,11 +224,11 @@ function Two({ days, onChoose }: { days: string[]; onChoose: (day: string) => vo
 /** Not every digit that is typed is asked about. */
 const STILL_FOR = 500;
 /** Which orders would get a day to start if the supplier kept these days. It is worked out and written nowhere. */
-function Helps({ of, revision, rows, mayPublish, onStop }: { of: string; revision: number; rows: Row[]; mayPublish: boolean; onStop: PageProps["onStop"] }) {
+function Helps({ of, revision, kept, rows, mayPublish, onStop }: { of: string; revision: number; kept: boolean; rows: Row[]; mayPublish: boolean; onStop: PageProps["onStop"] }) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const asks = useSettled(JSON.stringify(rows), STILL_FOR);
-  const { data, error, busy, waits, again } = useAnswer(asks === "[]" ? null : `${of} ${revision} ${asks}`, () => effectOf(of, revision, JSON.parse(asks) as Row[]), onStop);
+  const { data, error, busy, waits, again } = useAnswer(asks === "[]" ? null : `${of} ${revision} ${kept} ${asks}`, () => effectOf(of, revision, JSON.parse(asks) as Row[]), onStop);
   type Order = Effect["gets"][number];
   const columns: Column<Order>[] = [
     { id: "order", header: REPLY.orders.order, value: (o) => o.sec || o.ref, cell: (o) => <ToOrder of={o} />, width: 170, pinned: !phone },
@@ -248,6 +248,8 @@ function Helps({ of, revision, rows, mayPublish, onStop }: { of: string; revisio
         <Failed title={REPLY.effectFailed} onRetry={again}>{error.message}</Failed>
       ) : !data ? (
         <Loading rows={4} />
+      ) : !data.rows ? (
+        <p className="hd-note">{REPLY.effectOver}</p>
       ) : (
         <Section title={REPLY.effect(data.gets.length)} note={also(data)}>
           {data.gets.length > 0 && <DataTable label={REPLY.effect(data.gets.length)} columns={columns.map((c) => ({ ...c, filterable: false }))} rows={data.gets} rowKey={(o) => String(o.n)} noun={ORDERS} pageSize={25} zoom={false} />}

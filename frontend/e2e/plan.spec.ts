@@ -68,7 +68,7 @@ test("one press leads here from Material Explorer, and back returns to the same 
 
 test("the keyboard finds a material, goes to the next, and the address keeps it", async ({ page }) => {
   await page.goto(ONE);
-  const choose = page.getByRole("button", { name: "Material", exact: true });
+  const choose = page.getByRole("combobox", { name: "Material", exact: true });
   await choose.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("combobox", { name: "Search: Material" })).toBeFocused();

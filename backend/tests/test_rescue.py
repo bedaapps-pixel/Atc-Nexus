@@ -1,13 +1,15 @@
 """The rescue plan of one order: each step against the plan it comes from, and the day it leads to."""
 
 from datetime import timedelta
+from uuid import UUID
 
 import pytest
 
+from ahead.models import Promise
 from engine.hands import gather
 from engine.model import ZERO
 from planning.hands import sheet
-from planning.models import Order
+from planning.models import Order, User
 from planning.order import order_detail
 from tests.make import CUTOFF, line, order, receipt, stock
 from tests.test_buying import use
@@ -84,6 +86,18 @@ def test_each_step_and_the_day_they_lead_to(c):
     assert {(t["material"], t["qty"], t["by"]) for t in todo if t["material"] != "CU"} == {
         (s["code"], s["qty"], on(19)) for s in x["steps"][1:]
     }
+
+
+def test_a_call_says_what_the_supplier_promised_already_and_how_far_its_page_looks(c):
+    batch = a_hard_one()
+    ann = User.objects.get()
+    for code, set_ in (("TAPE", 1), ("ELSE", 2)):
+        Promise.objects.create(set=UUID(int=set_), supplier="supplier:Slow Tapes", po="PO-7", code=code, uom="KG",
+                               qty=10, day=on(12), words="x", by=ann)  # fmt: skip
+    x = asked(c, "MO/9")
+    assert [s.get("promised") for s in x["steps"]] == [None, [str(on(12))], [], []] and x["months"] == 6
+    Order.objects.filter(batch=batch, ref="MO/9").update(start=on(250))
+    assert 9 <= asked(c, "MO/9")["months"] <= 10
 
 
 def test_the_giver_gets_it_back_from_a_delivery(c):

@@ -167,21 +167,42 @@ def _stock(was: _Files, new: _Files) -> Iterable[dict[str, Any]]:
 
 
 def _needs(was: _Files, new: _Files) -> Iterable[dict[str, Any]]:
-    """All that is asked for of a material, with the order that changed the most. Where only one order asks for so much
-    more or less of it, that order."""
+    """All that is asked for of a material, with the one order that is most of the change, when there is one: only then
+    can it be a digit. Where only one order asks for so much more or less of it, that order."""
     for name, now in new.needs.items():
         before = was.needs.get(name)
         if not before:
             continue
         a, b = sum(before.values()), sum(now.values())
         if far(a, b):
-            ref = max(now, key=lambda r: (abs(now[r] - before.get(r, Decimal(0))), r))
-            yield _row("need", name, new, a, b, file="orders", ref=ref, row=new.rows[name, ref], **_of_ratio(a, b))
+            ref = _most_of_it(before, now)
+            of = _of_ratio(a, b) | {"perhaps": _why(before, now, ref), "ref": ref, "row": new.rows.get((name, ref))}
+            yield _row("need", name, new, a, b, file="orders", **of)
             continue
         for ref in now.keys() & before.keys():
             if far(before[ref], now[ref]):
                 yield _row("one_need", name, new, before[ref], now[ref], file="orders", ref=ref, orders=1,
                            row=new.rows[name, ref], **_of_ratio(before[ref], now[ref]))  # fmt: skip
+
+
+def _most_of_it(before: Mapping[str, Decimal], now: Mapping[str, Decimal]) -> str:
+    """The order that is more than half of the change, also one that is gone. Empty: it is not one alone."""
+    more = {ref: now.get(ref, Decimal(0)) - before.get(ref, Decimal(0)) for ref in now.keys() | before.keys()}
+    ref, all_ = max(more, key=lambda ref: (abs(more[ref]), ref)), sum(more.values())
+    return ref if more[ref] * all_ > 0 and abs(more[ref]) * 2 > abs(all_) else ""
+
+
+def _why(before: Mapping[str, Decimal], now: Mapping[str, Decimal], ref: str) -> str:
+    if ref and ref not in now:
+        return "finished"
+    if ref and ref not in before:
+        return "new_order"
+    if ref:
+        return _of_ratio(before[ref], now[ref])["perhaps"] or "changed"
+    a, b = sum(before.values()), sum(now.values())
+    if now.keys() == before.keys():
+        return _of_ratio(a, b)["perhaps"] or "all_changed"
+    return "new_orders" if b > a else "orders_done"
 
 
 def _units(was: _Files, new: _Files) -> Iterable[dict[str, Any]]:

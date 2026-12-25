@@ -8,7 +8,7 @@ open fault nobody has mended yet."""
 from __future__ import annotations
 
 import io
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -197,6 +197,10 @@ def _part(x: Section, of: Content) -> Slide:
         out.chart(x.title, (0.5, 1.6, 8.6 if x.points or x.about else 12.3, 5.2), _chart(x.chart))
         points = [_line([Run(p.head, 20, True)], after=2) + _line([Run(p.words, 16)], after=20) for p in x.points]
         out.words("Words", (9.35, 1.75, 3.38, 4.9), [*points, *([_line([Run(x.about, 14)])] if x.about else [])])
+        labels = x.chart["labels"]
+        if _bars_of(x.chart) < len(labels):
+            said = f"The first {_bars_of(x.chart)} of {len(labels):,} are drawn. All of them are {_elsewhere(of)}."
+            out.words("Under it", (EDGE, 6.88, ACROSS, 0.3), [_line([Run(said, 12)])])
     elif not (x.cards and _cards(out, x)):
         _rows(out, x, of)
     return out
@@ -207,6 +211,10 @@ def _none(out: Slide, x: Section) -> Slide:
     return out
 
 
+def _elsewhere(of: Content) -> str:
+    return "in the Excel file" if EXCEL in of.files else "in Nexus"
+
+
 def _said(value: Any, kind: str) -> str:
     said = " ".join(shown(value, kind).split())
     return f"{said[: CELL_MOST - 1].rstrip()}…" if len(said) > CELL_MOST else said
@@ -214,8 +222,9 @@ def _said(value: Any, kind: str) -> str:
 
 def _rows(out: Slide, x: Section, of: Content) -> None:
     most = min(x.most or TABLE_ROWS, TABLE_ROWS)
-    columns, rows = x.columns[:COLUMNS_MOST], x.rows[:most]
-    texts = [[_said(row[i], c.kind) for i, c in enumerate(columns)] for row in rows]
+    places, rows = _places(x.columns), x.rows[:most]
+    columns = [x.columns[i] for i in places]
+    texts = [[_said(row[i], x.columns[i].kind) for i in places] for row in rows]
     need = [3 + max(len(c.head) * 0.7, 6, *(len(t[i]) for t in texts)) for i, c in enumerate(columns)]
     wide = [ACROSS * min(n, 34) / sum(min(n, 34) for n in need) for n in need]
     right = ["r" if c.kind == "number" else "l" for c in columns]
@@ -230,11 +239,23 @@ def _rows(out: Slide, x: Section, of: Content) -> None:
     ]  # fmt: skip
     out.table(x.title, (EDGE, 1.65), wide, [head, *body])
     left = x.total - len(rows)
-    rest = f"{x.many(left)} more, in the Excel file." if EXCEL in of.files else f"{x.many(left)} more, in Nexus."
-    under = [y for y in (x.about, rest if left > 0 else "") if y]
+    cut = len(x.columns) - len(columns)
+    more = [x.many(left) if left > 0 else "", f"{cut} {'column' if cut == 1 else 'columns'}" if cut else ""]
+    rest = " and ".join(y for y in more if y)
+    under = [y for y in (x.about, f"{rest} more, {_elsewhere(of)}." if rest else "") if y]
     if under:
         end = 1.65 + sum(y.high for y in (head, *body)) + 0.12
         out.words("Under it", (EDGE, end, ACROSS, 0.5), [_line([Run(" ".join(under), 14)])])
+
+
+def _places(columns: Sequence[Out]) -> list[int]:
+    """The first ones, as many as can be read. A quantity never stands without its unit."""
+    out = [*range(min(len(columns), COLUMNS_MOST))]
+    unit = next((i for i, c in enumerate(columns) if c.id == UNIT), None)
+    if unit is not None and unit not in out and any(columns[i].quantity for i in out):
+        out.remove(next((i for i in reversed(out) if not columns[i].quantity), out[-1]))
+        out.append(unit)
+    return out
 
 
 def _cards(out: Slide, x: Section) -> bool:
@@ -294,24 +315,40 @@ def _why(x: Decision) -> str:
 # ------------------------------------------------------------------ a chart
 
 
+def _bars_of(of: Mapping[str, Any]) -> int:
+    """How many of its names are drawn: of lying bars no more than anybody reads from the back of a room."""
+    labels = [label_of(x, of["labelKind"]) for x in of["labels"]]
+    lying = lies(of, labels, [x["values"] for x in of["series"]])
+    return min(len(labels), BARS_MOST) if lying else len(labels)
+
+
+def _format(values: Iterable[Sequence[Any]]) -> str:
+    """With as many decimals as they need, two at most: 0.4 is not nothing."""
+    known = [Decimal(str(v)) for x in values for v in x if v is not None and v is not UNKNOWN]
+    need = next((n for n in (0, 1) if all(v == round(v, n) for v in known)), 2)
+    return "#,##0" + ("." + "0" * need if need else "")
+
+
 def _chart(of: dict[str, Any]) -> tuple[str, bytes]:
     series, kind = of["series"], of["kind"]
     labels = [label_of(x, of["labelKind"]) for x in of["labels"]]
     values = [x["values"] for x in series]
     lying = lies(of, labels, values)
-    if lying and len(labels) > BARS_MOST:  # more names than anybody reads from the back of a room
-        labels, values = labels[:BARS_MOST], [x[:BARS_MOST] for x in values]
+    drawn = _bars_of(of)
+    labels, values = labels[:drawn], [x[:drawn] for x in values]
+    code = _format(values)
     names = [x["name"] for x in series]
     tones, stacked = colours([x["look"] for x in series]), kind in ("stacked", "lying_stacked")
     if kind == "ring":
-        inside = _ring(names[0], labels, values[0], of.get("looks"))
+        inside = _ring(names[0], labels, values[0], of.get("looks"), code)
     else:
         # A part of a bar that is too thin for its figure has none; the figures inside have it.
         high = max((sum(v or 0 for v in some) for some in zip(*values, strict=True)), default=0)
         hides = max(0.0, high * 0.04) if stacked else None
-        each = "".join(_series(i, x, labels, v, tone, kind, hides, of.get("looks") if len(names) == 1 else None)
+        looks = of.get("looks") if len(names) == 1 else None
+        each = "".join(_series(i, x, labels, v, tone, kind, hides, looks, code)
                        for i, (x, v, tone) in enumerate(zip(names, values, tones, strict=True)))  # fmt: skip
-        inside = _plot(kind, each, lying=lying, stacked=stacked, figures=len(names) > 1)
+        inside = _plot(kind, each, lying=lying, stacked=stacked, figures=len(names) > 1, code=code)
     legend = ""
     if len(series) > 1 or kind == "ring":
         place = "r" if kind == "ring" else "b"
@@ -352,11 +389,11 @@ def _letter(i: int) -> str:
     return chr(ord("A") + i)
 
 
-def _numbers(i: int, values: Sequence[float | None]) -> str:
+def _numbers(i: int, values: Sequence[float | None], code: str) -> str:
     points = "".join(f'<c:pt idx="{n}"><c:v>{v}</c:v></c:pt>' for n, v in enumerate(values) if v is not None)
     column = _letter(i + 1)
     return (f"<c:val><c:numRef><c:f>Figures!${column}$2:${column}${len(values) + 1}</c:f><c:numCache>"
-            f'<c:formatCode>#,##0</c:formatCode><c:ptCount val="{len(values)}"/>{points}</c:numCache></c:numRef>'
+            f'<c:formatCode>{code}</c:formatCode><c:ptCount val="{len(values)}"/>{points}</c:numCache></c:numRef>'
             "</c:val>")  # fmt: skip
 
 
@@ -370,9 +407,9 @@ def _shows(place: str, code: str, font: str) -> str:
 
 
 def _series(i: int, name: str, labels: Sequence[str], values: Sequence[Any], tone: str, kind: str,
-            hides: float | None, looks: Sequence[str] | None) -> str:  # fmt: skip
+            hides: float | None, looks: Sequence[str] | None, code: str) -> str:  # fmt: skip
     head = f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/>{_texts(f"Figures!${_letter(i + 1)}$1", [name], "tx")}'
-    end = _texts(f"Figures!$A$2:$A${len(labels) + 1}", labels, "cat") + _numbers(i, values)
+    end = _texts(f"Figures!$A$2:$A${len(labels) + 1}", labels, "cat") + _numbers(i, values, code)
     if kind == "line":
         look = f'<c:spPr><a:ln w="34925" cap="rnd">{_fill(tone)}<a:round/></a:ln></c:spPr>'
         dot = f'<c:marker><c:symbol val="circle"/><c:size val="6"/><c:spPr>{_fill(tone)}</c:spPr></c:marker>'
@@ -386,13 +423,13 @@ def _series(i: int, name: str, labels: Sequence[str], values: Sequence[Any], ton
         for n, x in enumerate((looks or [])[: len(labels)])
     )
     if hides is None:
-        said = _shows("outEnd", "#,##0", _font(12, bold=True))
+        said = _shows("outEnd", code, _font(12, bold=True))
     else:
-        said = _shows("ctr", f"[>{hides:.4f}]#,##0;;", _font(12, "#FFFFFF"))
+        said = _shows("ctr", f"[>{hides:.4f}]{code};;", _font(12, "#FFFFFF"))
     return f'{head}{look}<c:invertIfNegative val="0"/>{points}{said}{end}</c:ser>'
 
 
-def _plot(kind: str, series: str, *, lying: bool, stacked: bool, figures: bool) -> str:
+def _plot(kind: str, series: str, *, lying: bool, stacked: bool, figures: bool, code: str) -> str:
     axes = '<c:axId val="1001"/><c:axId val="1002"/>'
     if kind == "line":
         drawn = ('<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>'
@@ -418,20 +455,20 @@ def _plot(kind: str, series: str, *, lying: bool, stacked: bool, figures: bool) 
         '<c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="1"/></c:catAx>'
         '<c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling>'
         f'<c:delete val="{int(bare)}"/><c:axPos val="{"t" if lying else "l"}"/>{grid}'
-        f'<c:numFmt formatCode="#,##0" sourceLinked="0"/>'
+        f'<c:numFmt formatCode="{code}" sourceLinked="0"/>'
         f'<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>{none}{_font(12)}'
         '<c:crossAx val="1001"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>'
     )
 
 
-def _ring(name: str, labels: Sequence[str], values: Sequence[Any], looks: Sequence[str] | None) -> str:
+def _ring(name: str, labels: Sequence[str], values: Sequence[Any], looks: Sequence[str] | None, code: str) -> str:
     tones = colours(looks or [""] * len(labels))
     points = "".join(f'<c:dPt><c:idx val="{i}"/><c:bubble3D val="0"/><c:spPr>{_fill(x)}</c:spPr></c:dPt>'
                      for i, x in enumerate(tones))  # fmt: skip
     return (
         '<c:doughnutChart><c:varyColors val="1"/><c:ser><c:idx val="0"/><c:order val="0"/>'
-        f"{_texts('Figures!$B$1', [name], 'tx')}{points}{_shows('', '#,##0', _font(14, '#FFFFFF', bold=True))}"
-        f"{_texts(f'Figures!$A$2:$A${len(labels) + 1}', labels, 'cat')}{_numbers(0, values)}</c:ser>"
+        f"{_texts('Figures!$B$1', [name], 'tx')}{points}{_shows('', code, _font(14, '#FFFFFF', bold=True))}"
+        f"{_texts(f'Figures!$A$2:$A${len(labels) + 1}', labels, 'cat')}{_numbers(0, values, code)}</c:ser>"
         '<c:firstSliceAng val="0"/><c:holeSize val="58"/></c:doughnutChart>'
     )
 

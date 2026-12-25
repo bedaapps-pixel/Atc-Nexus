@@ -132,11 +132,13 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
   const shown = period?.at ?? defaultMonths;
   /** What the page lends is asked for here, while the ring is open or a choice is made: it knows it by then. */
   const page = (): AroundPage => {
+    const open = opened(address);
     const other = shown === REACH ? defaultMonths : REACH;
     return {
       go: (href) => void go(href),
       here: here.pathname,
       pages, theme, onTheme, onSearch, ring,
+      stands: open ? nameOf(open) : "",
       onAsk: onAsk && (() => onAsk(null, address)),
       months: period && { other, show: () => period.show(other === defaultMonths ? null : String(other)) },
       full: offered("full"),

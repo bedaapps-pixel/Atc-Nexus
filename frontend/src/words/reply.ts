@@ -61,6 +61,7 @@ export const REPLY = {
 
   effect: (n: number) => (n === 0 ? "If they keep these days, no other order gets a day to start" : `If they keep these days, ${n === 1 ? "1 order gets" : `${n} orders get`} a day to start`),
   effectNone: "Tick a line with a day to see which orders it helps.",
+  effectOver: "Nothing of it is open any more: these promises were taken back, or the files have their days.",
   effectFailed: "What these days change could not be worked out",
   orders: { order: "Order", product: "Product", waits: "Waited for", start: "Planned start", ready: "Could start", state: "Against the plan" },
   onDay: "On its day",
@@ -95,7 +96,12 @@ export const UNREAD: Record<string, string> = {
   declined: "The AI did not want to read these words. Read them yourself.",
   long: "It is too long to be read at once. Paste only the part about the deliveries.",
   month: "The assistant has reached its limit for this month.",
-  away: "The assistant was started again meanwhile. Send the reply again.",
+  away: "The assistant could not be reached, or was started again meanwhile. Send the reply again.",
+  off: "The assistant does not run at the moment, so nobody reads it. Send it again later.",
+  no_plan: "There is no plan yet, so there is nothing to hold it against.",
+  not_allowed: "The assistant is not open for your account any more.",
+  key: "The assistant does not work at the moment. A Super Admin finds the reason in its settings.",
+  credit: "The assistant does not work at the moment. A Super Admin finds the reason in its settings.",
 };
 export const UNREAD_ELSE = "Something went wrong while it was read. Send it again.";
 
@@ -105,6 +111,7 @@ export const PROMISED = {
   by: (by: string, when: string) => `Kept by ${by}, ${when}`,
   back: "Take it back",
   backAsks: "Take this promise back?",
-  backMeans: (day: Day, on: string) => `It goes from the delivery, and ${day(on)} is not shown any more. Who kept it and who took it back stays written down.`,
+  /** `again`: the days of the promise before it. */
+  backMeans: (day: Day, on: string, again: string[]) => `It goes from the delivery, and ${day(on)} is not shown any more.${again.length ? ` What they promised before stands again: ${again.map(day).join(" and ")}.` : ""} Who kept it and who took it back stays written down.`,
   backDone: "The promise is taken back.",
 };
