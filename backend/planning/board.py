@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 from typing import Any
 
-from django.db.models import Count
+from django.db.models import Count, QuerySet
 
 from engine import allocate
 from engine.advice import Action, Condition
@@ -97,14 +97,29 @@ def _said(weeks: Sequence[Week]) -> list[dict[str, date | None]]:
 # ------------------------------------------------------------------ the orders
 
 
+def _in_turn(batch: Batch, months: int, skip: int, *more: str) -> list[Any]:
+    """The orders of the period as MO Readiness has them. The page lays the days of a month beside the rest of each
+    order by its place alone, so both answers count them here."""
+    return sorted(
+        in_period(batch, months, skip).values_list("start", "ref", "n", "ready", *more, named=True), key=allocate.turn
+    )
+
+
+def _place(o: Any, spans: Sequence[Week], cutoff: date) -> tuple[int, int]:
+    """Where its Start stands, and the end by which it can start. A Start after them all is one more than the last."""
+    after = o.start and o.start > spans[-1].last
+    # Nothing is there before the day on which it is known.
+    ready = 0 if o.ready and o.ready <= cutoff else week_in(spans, o.ready)
+    return len(spans) if after else week_in(spans, o.start), ready
+
+
 @call("GET", right="read")
 def board(request):
     """Every order of the period as a few numbers, the earliest Start first and those without one last, so that a page
     can count them by whatever is chosen on it. A plan has some ten thousand: their names are asked for apart."""
     site, months, skip, weeks = _site(request)
     batch = site.active
-    found = in_period(batch, months, skip).values_list("start", "ref", "n", "ready", "status", "group", named=True)
-    found = sorted(found, key=allocate.turn)  # as MO Readiness
+    found = _in_turn(batch, months, skip, "status", "group")
     held, faults, dates, answers = _waits(batch, {o.n for o in found}, months, skip)
     at = {key: i for i, key in enumerate(answers)}
     groups = sorted({o.group for o in found}, key=lambda g: (not g, g))
@@ -113,9 +128,7 @@ def board(request):
     rows = [
         (
             o.n,
-            week_in(weeks, o.start),
-            # Nothing is there before the day on which it is known.
-            0 if o.ready and o.ready <= batch.cutoff else week_in(weeks, o.ready),
+            *_place(o, weeks, batch.cutoff),
             states.index(o.status),
             groups.index(o.group),
             sets.setdefault(tuple(sorted(at[key] for key in held[o.n])), len(sets)),
@@ -212,7 +225,9 @@ def weeks(request):
     site, months, skip, every, month = _site_near(request)
     batch = site.active
     below = _below(batch, months, skip, month)
-    came = Counter(week_in(every, x.usable) for x in _dated(batch, every))
+    came: Counter[int] = Counter()
+    for day, count in _dated(batch, every).values_list("usable").annotate(Count("n")).order_by():
+        came[week_in(every, day)] += count
     return {
         "revision": site.revision,
         "weeks": _said(every),
@@ -225,14 +240,9 @@ def weeks(request):
 
 
 def _placed(batch: Batch, months: int, skip: int, days: Sequence[Week]) -> dict[str, list[int]]:
-    """Of each order of the board, in its turn there: the day of its Start and the one by which it can start. A Start
-    after these days is one more than the last of them."""
-    found = in_period(batch, months, skip).values_list("start", "ref", "n", "ready", named=True)
-    found = sorted(found, key=allocate.turn)
-    return {
-        "week": [len(days) if o.start and o.start > days[-1].last else week_in(days, o.start) for o in found],
-        "ready": [0 if o.ready and o.ready <= batch.cutoff else week_in(days, o.ready) for o in found],
-    }
+    """Of each order of the board, in its turn there: the day of its Start and the one by which it can start."""
+    places = [_place(o, days, batch.cutoff) for o in _in_turn(batch, months, skip)]
+    return {"week": [week for week, _ in places], "ready": [ready for _, ready in places]}
 
 
 @call("GET", right="read")
@@ -266,11 +276,11 @@ def week(request):
     }
 
 
-def _dated(batch: Batch, every: Sequence[Week]) -> list[Receipt]:
+def _dated(batch: Batch, every: Sequence[Week]) -> QuerySet[Receipt]:
     """The deliveries that can be used in one of these weeks, which follow each other. A line of 0 brings nothing."""
     first = every[0].first or date.min
     counted = Receipt.objects.filter(batch=batch, counted=True, excluded=False, overdue=False)
-    return list(counted.filter(usable__gte=first, usable__lte=every[-1].last).exclude(qty=0))
+    return counted.filter(usable__gte=first, usable__lte=every[-1].last).exclude(qty=0)
 
 
 Below = dict[Week, dict[int, Any]]
@@ -282,7 +292,7 @@ def _below(batch: Batch, months: int, skip: int, month: date | None = None) -> B
     return _balances(batch.pk, months, skip, batch.written, month)
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)  # by week, and the months that somebody steps through
 def _balances(batch_id: int, months: int, skip: int, written: int, month: date | None) -> Below:
     """The rows of a plan stay as they are until it is `written` again. By week it takes seconds to add them up."""
     batch = Batch.objects.get(pk=batch_id)

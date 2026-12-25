@@ -1170,16 +1170,13 @@ a.nx-band-n:hover strong {
 .nx-over-box > .nx-where {
   padding-inline: 16px;
 }
-.nx-hz-note {
-  padding-inline: 16px;
-}
 .nx-hz.hd-scroll {
   min-block-size: 480px;
   overflow: auto;
 }
 /* A browser frames a drawing also when it is pressed with the mouse. */
 .nx-hz > svg:focus:not(:focus-visible) {
-  outline: 0;
+  outline: 0; /* hadi-ok: only after a press of the mouse; the keyboard keeps its frame */
 }
 .nx-hz > svg:focus-visible {
   border-radius: 8px;
@@ -2829,17 +2826,14 @@ a.nx-over-bar:hover {
   opacity: 0.55;
   transition: opacity 0.15s 0.15s;
 }
-[data-time] > svg[data-turned],
-[data-time] > svg > g[data-turned] {
+[data-time] [data-turned] {
   transform-origin: var(--from, 50%) 50%;
   animation: nx-into 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-[data-time] > svg[data-turned="out"],
-[data-time] > svg > g[data-turned="out"] {
+[data-time] [data-turned="out"] {
   animation-name: nx-out;
 }
-[data-time] > svg[data-turned="aside"],
-[data-time] > svg > g[data-turned="aside"] {
+[data-time] [data-turned="aside"] {
   animation-name: nx-aside;
 }
 @keyframes nx-into {
@@ -2861,8 +2855,7 @@ a.nx-over-bar:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-time] > svg,
-  [data-time] > svg[data-turned],
-  [data-time] > svg > g[data-turned] {
+  [data-time] [data-turned] {
     transition: none;
     animation: none;
   }

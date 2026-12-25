@@ -332,6 +332,33 @@ describe("week by week", () => {
     await userEvent.click(screen.getByRole("button", { name: "Back out" }));
     expect(await screen.findByRole("heading", { name: "1–7 Mar" })).toBeTruthy();
   });
+  it("asks for a day, and not for a week, as long as the days are still in sight on the way out", async () => {
+    let come = () => {};
+    const late = new Promise<void>((go) => { come = go; });
+    const answer = pretend();
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      asked.push({ url, body: undefined });
+      if (/\/weeks\?/.test(url) && !url.includes("near=")) await late;
+      return answer(url, init);
+    });
+    open("/overview?view=weeks&near=2027-02.1.day&week=2027-02-26");
+    await screen.findByRole("slider", { name: "Day" });
+    await waitFor(() => expect(asked.some(({ url }) => /\/week\?.*at=26&near=2027-02/.test(url))).toBe(true));
+    asked.length = 0;
+    await userEvent.click(screen.getByRole("button", { name: "Back out" }));
+    await new Promise((go) => setTimeout(go, 700));
+    expect(screen.getByRole("heading", { name: "26 Feb" })).toBeTruthy();
+    expect(asked.filter(({ url }) => /\/week\?/.test(url) && !url.includes("near="))).toEqual([]);
+    come();
+    expect(await screen.findByRole("slider", { name: "Week" })).toBeTruthy();
+  });
+  it("lays no weeks of one period beside the orders of another", async () => {
+    serve([], { "/api/overview/weeks?": weeksIn(stock, 3, 0, 7) });
+    open("/overview?view=weeks");
+    await waitFor(() => expect(asked.some(({ url }) => url.startsWith("/api/overview/weeks?"))).toBe(true));
+    await new Promise((go) => setTimeout(go, 300));
+    expect(screen.queryByRole("slider", { name: "Week" })).toBeNull();
+  });
   it("says that the days could not be read, and the way out stays", async () => {
     serve([], { "/api/overview/weeks?revision=7&months=6&near=": null });
     open("/overview?view=weeks&near=2027-02.1.day");

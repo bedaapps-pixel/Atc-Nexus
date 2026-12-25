@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { useRoom } from "./hooks";
 import { useTurns, Where, type Nearer } from "./nearer";
 import { inList, quantity } from "./quantity";
+import { monthOf } from "./range";
 
 /**
  * What a colour says. `need` grey, `comes` blue, `unsure` amber, `rest` that of the words, `less` red. Those of the states of
@@ -129,20 +130,20 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
   };
   // Into the month under the pointer, and it stays there: `from` is its place, for the movement.
   const [from, setFrom] = useState(0.5);
+  /** Told on the way down: the step is taken before the key comes up here again. */
   const byKey = useRef(false);
   const pointed = useRef(time?.start ?? "");
   /** Where the next label began: what was pointed at reaches so far. */
   const until = useRef("");
-  const month = (day: string) => `${day.slice(0, 7)}-01`;
   /** The label that holds the day pointed at, in this cut; −1: the day is not in sight. */
-  const held = () => labels.findLastIndex((_, i) => !!time && month(time.dayOf(i)) === month(pointed.current) && time.dayOf(i) <= pointed.current);
+  const held = () => labels.findLastIndex((_, i) => !!time && monthOf(time.dayOf(i)) === monthOf(pointed.current) && time.dayOf(i) <= pointed.current);
   const monthAt = (x: number | null) => {
     const left = svg.current?.getBoundingClientRect().left ?? 0;
     const i = x === null ? Math.min(at ?? stop, labels.length - 1) : Math.floor((x - left) / step);
     if (!time || i < 0 || i >= labels.length) return undefined;
     setFrom((i + 0.5) / labels.length);
     until.current = labels[i + 1] === undefined ? `${time.dayOf(i).slice(0, 7)}-99` : time.dayOf(i + 1);
-    return month((pointed.current = time.dayOf(i)));
+    return monthOf((pointed.current = time.dayOf(i)));
   };
   useTurns(frame, time?.near, monthAt, { busy: time?.busy, again: table });
   const drawn = time?.drawn;
@@ -168,7 +169,6 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
   const one = (i: number) => series.map((s) => `${s.name} ${quantity(s.values[i])}${unit && s.values[i] !== null ? ` ${unit}` : ""}`).join(", ");
 
   const go = (e: KeyboardEvent, i: number) => {
-    byKey.current = ["+", "=", "-", "−"].includes(e.key);
     const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: labels.length - 1 }[e.key];
     if (next !== undefined && labels[next] !== undefined) {
       e.preventDefault();
@@ -204,7 +204,7 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
               {/* It takes the room of the longest one: the others are placed. */}
               {ticks.map((v) => <li key={`room ${v}`} data-room>{inList(v)}</li>)}
             </ol>}
-            <div className="nx-plot-frame" ref={frame} data-time={time && true} aria-busy={time?.busy || undefined} onScroll={(e) => setSeen(e.currentTarget.scrollLeft)}>
+            <div className="nx-plot-frame" ref={frame} data-time={time && true} aria-busy={time?.busy || undefined} onKeyDownCapture={(e) => { byKey.current = ["+", "=", "-", "−"].includes(e.key); }} onScroll={(e) => setSeen(e.currentTarget.scrollLeft)}>
               <svg key={drawn} ref={svg} data-turned={time?.near.turned ?? undefined} style={{ "--from": `${from * 100}%` } as CSSProperties} viewBox={`${-edge} 0 ${width + edge} ${height}`} width={width + edge} height={height} data-paper={paper || undefined} role="group" aria-label={title}>
                 <defs>
                   <clipPath id={`${id}over`}><rect x={0} y={0} width={width} height={y(0)} /></clipPath>
@@ -255,7 +255,7 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
         </>
       )}
       {/* Under the drawing: what stands beside the pointer covers what is over it. */}
-      {time && <Where near={time.near} month={() => month(held() < 0 ? time.at : pointed.current)} />}
+      {time && <Where near={time.near} month={() => monthOf(held() < 0 ? time.at : pointed.current)} />}
       {note && <p className="hd-note">{note}</p>}
     </figure>
   );

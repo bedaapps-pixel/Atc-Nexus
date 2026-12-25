@@ -106,6 +106,16 @@ describe("the chart of a material", () => {
     expect(days.filter((of) => of[2] === "40")).toHaveLength(1);
     expect(within(await chart()).getByRole("button", { name: /^No date yet: / })).toBeTruthy();
   });
+  it("leaves out a day of a month that the period does not hold, and asks for nothing of it", async () => {
+    const asked: string[] = [];
+    const answer = book();
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (asked.push(url), answer(url, init)));
+    open("/materials?view=all&open=RM-01|KG&part=balance:2026-11-09:day");
+    await chart();
+    expect(screen.queryByRole("heading", { name: /^Balance at/ })).toBeNull();
+    expect(screen.queryByText("The period could not be read")).toBeNull();
+    expect(asked.filter((url) => url.includes("/near"))).toEqual([]);
+  });
   it("keeps the step before in sight where the next one cannot be read, and asks again", async () => {
     let fails = true;
     const answer = book();
@@ -114,6 +124,11 @@ describe("the chart of a material", () => {
     await userEvent.click(within(await chart()).getByRole("button", { name: "Closer: into this time" }));
     expect((await screen.findByText(/could not be read/)).closest("figure")).toBe(await chart());
     expect(await said()).toHaveLength(6);
+    // The whole is there: on the way back nothing is wrong any more.
+    await userEvent.click(within(await chart()).getByRole("button", { name: "All 6 months" }));
+    expect(screen.queryByText(/could not be read/)).toBeNull();
+    await userEvent.click(within(await chart()).getByRole("button", { name: "Closer: into this time" }));
+    await screen.findByText(/could not be read/);
     fails = false;
     await userEvent.click(within(await chart()).getByRole("button", { name: "Try again" }));
     await waitFor(async () => expect((await said()).length).toBeGreaterThan(6));

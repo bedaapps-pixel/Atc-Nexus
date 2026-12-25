@@ -1,17 +1,17 @@
-import { Button, useHadi, useMedia } from "hadi-ui";
+import { Button, useHadi } from "hadi-ui";
 import { useState } from "react";
 import type { ApiError } from "../api/call";
 import { materialNear, type By, type MaterialDetail, type MonthLine } from "../api/materials";
 import { useLoad } from "../hooks";
-import { spanOf, useNearer } from "../nearer";
+import { spanOf, useHint, useNearer } from "../nearer";
 import { Plot } from "../Plot";
-import { sightAt, written, type Sight } from "../sight";
+import { sightAt, wholeOf, written, type Sight } from "../sight";
 import { CHART } from "../words/materials";
-import { BY, NEAR } from "../words/periods";
+import { BY } from "../words/periods";
 import { keyIn, named } from "./periods";
 
 /** A period in the address of the panel. In a finer cut than that of the page its name says which. */
-export const partIn = (t: MonthLine, by?: By) => `balance:${keyIn(t)}${by ? `:${by}` : ""}`;
+const partKey = (t: MonthLine, by?: By) => `balance:${keyIn(t)}${by ? `:${by}` : ""}`;
 /** What a material is asked for in this cut. */
 export const nearOf = (n: number, revision: number, { first, months, by }: Sight) => materialNear(n, revision, months, { from: first.slice(0, 7), by });
 
@@ -33,16 +33,16 @@ interface Props {
  */
 export function BalanceChart({ m, revision, at, onStop, onOpen }: Props) {
   const { format } = useHadi();
-  const touch = useMedia("(hover: none)");
-  const every = [...new Set(m.months.map((t) => `${t.first.slice(0, 7)}-01`))];
-  const whole: Sight = { first: every[0]!, months: every.length, by: m.by ?? "month" };
+  const whole = wholeOf(m.months.map((t) => t.first), m.by ?? "month");
   const near = useNearer(whole, { start: at ? sightAt(whole, at.day, at.by) : undefined });
+  const way = useHint(near);
   const inside = near.path.length > 1;
   const load = useLoad(inside ? `${revision} ${m.n} ${written(near.now)}` : null, () => nearOf(m.n, revision, near.now), onStop);
-  const got = !inside ? { sight: whole, months: m.months } : load.data && !load.old ? { sight: near.now, months: load.data.months } : null;
+  const own = { sight: whole, months: m.months };
+  const got = !inside ? own : load.data && !load.old ? { sight: near.now, months: load.data.months } : null;
   // Until the figures of a step are there, those of the one before stay.
-  const [shown, setShown] = useState(got ?? { sight: whole, months: m.months });
-  if (got && (got.months !== shown.months || written(got.sight) !== written(shown.sight))) setShown(got);
+  const [shown, setShown] = useState(own);
+  if (got && got.months !== shown.months) setShown(got);
   const { sight, months } = got ?? shown;
   const by = sight.by;
   // Nothing is known of it, and the page says why.
@@ -50,7 +50,6 @@ export function BalanceChart({ m, revision, at, onStop, onOpen }: Props) {
   // The day in the title stays on one line.
   const short = months.find((t) => t.closing! < 0);
   const late = months.some((t) => t.credit);
-  const way = near.deeper ? (touch ? NEAR.fingers : NEAR.wheel) : touch ? NEAR.fingersOut : NEAR.wheelOut;
   return (
     <Plot
       title={short ? CHART.short(named(short, by, format, true).replaceAll(" ", "\u00a0").replace("–", "\u2060–\u2060")) : CHART.enough(BY[by].one, inside ? spanOf(sight, format) : undefined)}
@@ -63,11 +62,11 @@ export function BalanceChart({ m, revision, at, onStop, onOpen }: Props) {
         { name: CHART.balance, as: "line", look: "rest", alarm: !m.excluded, values: months.map((t) => t.closing) },
       ]}
       unit={m.uom}
-      onOpen={(i) => onOpen(partIn(months[i]!, sight.by === whole.by ? undefined : by))}
+      onOpen={(i) => onOpen(partKey(months[i]!, sight.by === whole.by ? undefined : by))}
       time={{ near, drawn: written(sight), busy: load.busy, at: (short ?? months[0]!).first, start: at?.day, dayOf: (i) => dayOf(months[i]!) }}
       note={
         <>
-          {load.error && !load.busy && <span role="alert">{CHART.unread} <Button variant="quiet" onClick={load.again}>Try again</Button> </span>}
+          {inside && load.error && !load.busy && <span role="alert">{CHART.unread} <Button variant="quiet" onClick={load.again}>Try again</Button> </span>}
           {months.some((t) => t.hangs) && `${CHART.hangs} `}{way} {CHART.press(BY[by].one)}
         </>
       }

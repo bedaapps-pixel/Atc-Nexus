@@ -275,10 +275,10 @@ def test_t129_the_number_of_questions_to_the_database_does_not_grow(c):
         assert count(2, page, **what) == count(30, page, **what), page
 
 
-# ------------------------------------------------------------ one month by day (A047)
+# ------------------------------------------------------------ one month by day (A090)
 
 
-def test_a047_a_month_by_day_says_what_its_weeks_say(c):
+def test_a090_a_month_by_day_says_what_its_weeks_say(c):
     """Every line and every bar of the days, added up, is the one of the weeks; and each day against Material Explorer."""
     seen = Counter()
     for seed in range(1500, 1560):
@@ -325,7 +325,7 @@ def test_a047_a_month_by_day_says_what_its_weeks_say(c):
     assert min(seen[k] for k in ("below", "comes", "starts", "materials")) >= 25, seen
 
 
-def test_a047_only_a_month_that_is_asked_for_is_looked_at_from_near(c):
+def test_a090_only_a_month_that_is_asked_for_is_looked_at_from_near(c):
     use([order("MO/1", day(5), 1)], [stock(5)], cutoff=day(16))
     ask = lambda page: c.get(f"/api/overview/{page}").status_code  # noqa: E731
     assert ask("weeks?months=3&near=2026-12") == ask("week?months=3&near=2027-02&at=28") == 200

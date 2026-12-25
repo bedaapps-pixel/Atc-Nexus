@@ -6,7 +6,7 @@
 import { addDays } from "hadi-ui";
 import type { Action, By, Condition, ExcludedBy, IdleMaterials, MaterialDetail, MaterialHead, MaterialRow, MonthLine, NeedLine, ReceiptLine, Served, ShortageRow, Shortages } from "../api/materials";
 import type { OrderRow } from "../api/orders";
-import { monthsAfter } from "../range";
+import { monthOf, monthsAfter } from "../range";
 import { wordsOf } from "../search";
 import { CUTOFF, DELIVERIES, differs, lastDay, lateBy, MATERIALS, MONTHS_FROM, monthsFrom, type Brought, type Material, type Plant, round, SUPPLIERS, TWO, usableOn } from "./plant";
 
@@ -18,7 +18,6 @@ export const IDLE = [
 ];
 /** Asked for by an order without a Start alone, so that nobody knows what it needs. */
 const BLIND = "PW-0001";
-const month1 = (day: string) => `${day.slice(0, 7)}-01`;
 /** The periods of a month as the book cuts it, and each day of it. */
 export function spansIn(month: string, by: By): { first: string; last: string }[] {
   const end = addDays(monthsAfter(month)[1]!, -1);
@@ -80,7 +79,7 @@ export class Stockroom {
     return monthsAfter(first).slice(0, months).flatMap((month): { first: string; last: string | null }[] => [...spansIn(month, by), ...(month === MONTHS_FROM ? [{ first: month, last: null }] : [])]).map(({ first: from, last }): MonthLine => {
       const older = from === MONTHS_FROM && last !== null;
       const end = last ?? addDays(monthsAfter(from)[1]!, -1);
-      const credited = last === null || month1(from) !== MONTHS_FROM;
+      const credited = last === null || monthOf(from) !== MONTHS_FROM;
       const needs = last === null ? [] : all.needs.filter((x) => (older || x.start >= from) && x.start <= last);
       const comes = last === null ? [] : all.receipts.filter((r) => r.counted && !r.overdue && r.usable! >= from && r.usable! <= last);
       const [demand, dated, credit] = [sum(needs.map((x) => x.qty))!, sum(comes.map((r) => r.qty))!, last === null ? sum(all.receipts.filter((r) => r.counted && r.overdue).map((r) => r.qty))! : 0];
@@ -118,7 +117,6 @@ export class Stockroom {
     const needs = all.filter((a) => a.row.start! < until).sort((a, b) => a.row.start!.localeCompare(b.row.start!) || a.row.n - b.row.n);
     const blind = m.code === BLIND;
     const known = !m.fault || differs(m);
-    const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
     const counted = (day: string) => (day < MONTHS_FROM ? MONTHS_FROM : monthOf(day));
     /** What is still missing at the end of a month: what nothing covers, and what comes on a known day after it. */
     const missing = (a: Asked, first: string) =>
