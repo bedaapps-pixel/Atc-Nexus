@@ -106,7 +106,8 @@ export const task = (id: number) => get<TaskDetail>(`/api/tasks/${id}`);
 export const tasksAbout = ({ kind, key }: AboutKey) => get<{ rows: TaskRow[]; done: number }>(`/api/tasks/about?${query({ kind, key })}`);
 const post = async (url: string, body: object) => read<TaskDetail>(await send(url, body));
 /** `key`: `crypto.randomUUID()` of the form, so that a press that comes twice gives one task. `who`: the id of one of `people()`. */
-export const giveTask = (of: TaskForm, who: number, about: AboutKey | null, key: string) => post("/api/tasks", { ...of, who, about, key });
+/** `names`: the codes of the materials that it is for, where Nexus wrote it about something else. Once all of them are excluded it is nowhere. */
+export const giveTask = (of: TaskForm, who: number, about: AboutKey | null, key: string, names: string[] = []) => post("/api/tasks", { ...of, who, about, key, names });
 export const writeOn = (id: number, words: string, key: string) => post(`/api/tasks/${id}/say`, { words, key });
 type Read = Pick<TaskRow, "id" | "version">;
 export const handOver = ({ id, version }: Read, who: number) => post(`/api/tasks/${id}/hand`, { who, version });
