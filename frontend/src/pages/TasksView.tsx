@@ -115,7 +115,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
               failed={TASKS.failed}
               mayPublish={false}
               label={TASKS.title}
-              toolbar={<Bar>{filters}{add}</Bar>}
+              toolbar={<><Bar>{filters}</Bar>{add}</>}
               columns={columnsOf(format, tab.id === "done", open !== null)}
               rows={rows}
               rowKey={(t) => String(t.id)}

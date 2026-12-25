@@ -64,6 +64,13 @@ it("My tasks: with whom, for how long, since when, by when and in which state; t
   expect(screen.getByRole("tab", { name: /Completed/ }).textContent).toBe(`Completed${done.total}`);
   expect(screen.getByRole("link", { name: /^Tasks/ }).textContent).toBe(`Tasks${mine.total}`);
 });
+it("a phone has the button that gives a task too, outside the folded filters", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} }));
+  serve();
+  open();
+  await press(TASKS.give);
+  expect((await dialog()).textContent).toContain(FORM.who);
+});
 it("Team tasks of one person, and what is searched for, stand in the address", async () => {
   serve();
   const router = open("/tasks?view=team");
