@@ -1177,6 +1177,10 @@ a.nx-band-n:hover strong {
   min-block-size: 480px;
   overflow: auto;
 }
+/* A browser frames a drawing also when it is pressed with the mouse. */
+.nx-hz > svg:focus:not(:focus-visible) {
+  outline: 0;
+}
 .nx-hz > svg:focus-visible {
   border-radius: 8px;
   outline: 2px solid var(--hd-action);
@@ -2807,6 +2811,15 @@ a.nx-over-bar:hover {
 }
 .nx-plot .hd-hit:is(:hover, :focus-visible) {
   fill: color-mix(in srgb, var(--hd-text) 7%, transparent);
+}
+/* What a press on a figure of the panel opens (MaterialPanel). */
+.nx-opened {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-5);
+}
+.nx-opened:empty {
+  display: none;
 }
 /* Into the time of a chart (nearer.tsx): one finger moves the page or the frame, two go into it. */
 [data-time] {

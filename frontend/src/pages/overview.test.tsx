@@ -292,6 +292,53 @@ describe("week by week", () => {
     await screen.findByRole("slider", { name: "Week" });
     await waitFor(async () => expect(within(await panel()).getByText("The orders could not be read")).toBeTruthy());
   });
+  it("goes into a month by day: its orders are those of the list on each day, and the lines go on from before it", async () => {
+    const router = open("/overview?view=weeks&week=2027-02-08");
+    const line = await screen.findByRole("slider", { name: "Week" });
+    line.focus();
+    await userEvent.keyboard("+");
+    const days = await screen.findByRole("slider", { name: "Day" });
+    // The week that was gone into is looked at by its first day.
+    expect(router.state.location.search).toBe("?view=weeks&week=2027-02-08&near=2027-02.1.day");
+    expect(await screen.findByRole("heading", { name: "8 Feb" })).toBeTruthy();
+    expect(document.activeElement).toBe(days);
+    await userEvent.click(screen.getAllByRole("button", { name: "Show as a table" })[0]!);
+    const rows = within(await screen.findByRole("group", { name: "Day" })).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("th, td")].map((c) => c.textContent));
+    const list = plant.list(6, 7).rows;
+    const near = weeksIn(stock, 6, 0, 7, "2027-02", plant);
+    expect(rows).toHaveLength(28);
+    rows.forEach(([name, starts, due, able, deliveries, below], i) => {
+      const day = `2027-02-${String(i + 1).padStart(2, "0")}`;
+      const counts = list.filter((r) => r.status !== "none" && r.start && r.start <= day);
+      expect([name, starts, due], day).toEqual([`${i + 1} Feb`, String(list.filter((r) => r.start === day).length), String(counts.length)]);
+      expect(able, day).toBe(String(counts.filter((r) => r.ready && r.ready <= day).length));
+      expect([deliveries, below], day).toEqual([near.deliveries[i + 1], near.below[i + 1]].map(String));
+    });
+    // The last day of a month says of the lines and of what is below zero what the last week of it says.
+    const whole = weeksIn(stock, 6, 0, 7);
+    expect(rows.at(-1)![5]).toBe(String(whole.below[whole.weeks.findIndex((w) => w.last === "2027-02-28")]));
+    await userEvent.click(screen.getByRole("button", { name: "All 6 months" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?view=weeks&week=2027-02-08"));
+    expect(await screen.findByRole("heading", { name: "8–14 Feb" })).toBeTruthy();
+  });
+  it("shows the month beside it from its beginning, and asks the server for the day that is looked at", async () => {
+    const router = open("/overview?view=weeks&near=2027-02.1.day&week=2027-02-08");
+    await screen.findByRole("slider", { name: "Day" });
+    await userEvent.click(screen.getByRole("button", { name: "The time after" }));
+    expect(await screen.findByRole("heading", { name: "1 Mar" })).toBeTruthy();
+    expect(router.state.location.search).toBe("?view=weeks&near=2027-03.1.day");
+    await userEvent.click(screen.getByRole("button", { name: "Later" }));
+    await waitFor(() => expect(asked.some(({ url }) => /\/week\?.*at=2&near=2027-03/.test(url))).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: "Back out" }));
+    expect(await screen.findByRole("heading", { name: "1–7 Mar" })).toBeTruthy();
+  });
+  it("says that the days could not be read, and the way out stays", async () => {
+    serve([], { "/api/overview/weeks?revision=7&months=6&near=": null });
+    open("/overview?view=weeks&near=2027-02.1.day");
+    expect(await screen.findByText("The days could not be read")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "All 6 months" }));
+    expect(await screen.findByRole("slider", { name: "Week" })).toBeTruthy();
+  });
   it("asks for the weeks only when they are looked at", async () => {
     open("/overview");
     await flow();
