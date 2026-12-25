@@ -1,4 +1,5 @@
 /** Who is signed in. */
+import type { Own } from "../own";
 import { forget, get, read, send, token } from "./call";
 
 /** What a person may do: the names of `RIGHTS` in `backend/team/rights.py`. The server asks again at each address, so the pages only leave out what it would refuse. */
@@ -11,10 +12,13 @@ export interface User {
   mayPublish: boolean;
   /** Not said by the version before. */
   rights?: Right[];
+  /** What they set for themselves (own.ts). Not said by the version before. */
+  own?: Own;
 }
 export interface Me {
   csrf: string;
   rights?: Right[];
+  own?: Own | null;
   user: User | null;
 }
 let who: number | undefined;
@@ -24,7 +28,7 @@ const keep = (me: Me) => {
   who = me.user?.id;
   if (!me.user) forget();
   token(me.csrf);
-  return me.user && { ...me.user, rights: me.rights };
+  return me.user && { ...me.user, rights: me.rights, own: me.own ?? undefined };
 };
 const FOR_ALL: Right[] = ["read", "tasks", "export"];
 /** Without `rights` the version before answered: whoever publishes may do all, and everyone takes the files. */
