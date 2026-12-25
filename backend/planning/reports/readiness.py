@@ -55,7 +55,7 @@ READINESS = Report(
     opens="order",
     target=of("ref"),
     columns=(
-        Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=104, sheet=18),
+        Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=90, sheet=18),
         Col("ref", "Order", of("ref"), width=124, sheet=18),
         Col("state", "State", lambda x: STATE[x["status"]], width=144, sheet=22,
             under=Under("Why No Material Lines", _no_lines, "Why nothing has to be there for the order.", sheet=32)),
