@@ -46,6 +46,7 @@ _LINE = ("po", "transfer", "code", "uom")
 TELLS = {
     "readiness": ("ref",), "requirements": ("ref", "code", "uom"), "projection": ("code", "uom", "month"),
     "meeting": (*_LINE, "action"), "late": _LINE, "expedite": _LINE, "changed_orders": ("ref",),
+    "suppliers": ("supplier", "country"),
 }  # fmt: skip
 NOT_ALWAYS = {"carried", "older", "off"}  # columns of Shortage Analysis that only some periods have
 

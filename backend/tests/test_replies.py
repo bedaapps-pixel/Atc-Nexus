@@ -105,7 +105,7 @@ def send(c, words=WORDS, status=200, key=None, **more):
 
 def read(c, of, words=WORDS):
     x = send(c, words)
-    assert reading.one(of)
+    assert reading.one(of, set())
     return c.get(f"/api/replies/{x['key']}").json()
 
 
@@ -177,7 +177,7 @@ def test_a_form_that_was_not_kept_is_asked_for_once_more(c, here):
 def test_the_limit_of_the_month_holds_here_too(c, here):
     x = send(c)
     Setting.objects.update(month_most=0)
-    reading.one(Reads(*GOOD))
+    reading.one(Reads(*GOOD), set())
     assert c.get(f"/api/replies/{x['key']}").json()["why"] == "month"
     assert send(c, status=409)["code"] == "month"
 
@@ -334,3 +334,17 @@ def test_the_assistant_reads_replies_between_the_questions(c, here, monkeypatch)
     a.stop.wait = lambda _: a.stop.set()
     a.answers()
     assert c.get(f"/api/replies/{x['key']}").json()["state"] == "done"
+
+
+def test_a_reply_that_is_cut_off_says_so_at_once(c, here):
+    x, has = send(c), set()
+
+    class CutOff(Reads):
+        def read(self, *_):
+            assert len(has) == 1
+            reading.cut_off(has)  # the container leaves while it reads
+            return super().read(*_)
+
+    assert reading.one(CutOff(*GOOD), has) and not has
+    said = c.get(f"/api/replies/{x['key']}").json()
+    assert (said["state"], said["why"]) == ("failed", "away")
