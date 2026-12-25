@@ -10,6 +10,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useStep, useView } from "../hooks";
 import { withSteps } from "../Panel";
 import { Bar, List, To, Top, Views, type PageProps } from "../parts";
+import { joined, partsOf } from "../several";
 import { NO_FILTERS } from "../words";
 import { NOTICES } from "../words/notices";
 import { stateOf, TASK_ROWS, TASK_VIEWS, TASKS } from "../words/tasks";
@@ -30,7 +31,7 @@ const leads = ({ about }: TaskRow) => (about ? to.about(about) : undefined);
 const time = (at: string | null | undefined) => (at ? Date.parse(at) : 0);
 
 /** So many hundreds of them, one after the other. */
-async function firstOf(parts: number, view: TaskView, q: string, who?: number): Promise<Tasks> {
+async function firstOf(parts: number, view: TaskView, q: string, who?: string): Promise<Tasks> {
   let all = await tasks(view, { q, who });
   for (let i = 1; i < parts && all.next; i++) {
     const more = await tasks(view, { q, who, before: all.next });
@@ -50,7 +51,8 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
   const [pages, setPages] = useState(1);
   const found = useNotices(pages, { told: noticing ? told : undefined, onTold, onStop });
   const text = view.get("q");
-  const who = Number(view.get("who")) || undefined;
+  // The numbers of people, and nothing else that an address can say.
+  const who = joined(partsOf(view.get("who")).filter((x) => /^[1-9]\d{0,8}$/.test(x))) || undefined;
   const of = `${tab.id} ${who ?? ""} ${text}`;
   const [parts, setParts] = useStep(`tasks ${of}`, () => 1);
   const [giving, setGiving] = useState(false);
@@ -84,7 +86,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
     <>
       <SearchInput label="Search the tasks" placeholder={TASKS.search} value={view.typed} onChange={view.type} />
       {tab.id !== "mine" && (
-        <Chooser label={TASKS.person} all={TASKS.anybody} value={who ? String(who) : ""} onChange={(v) => view.set({ who: v })} options={(people ?? []).map((p) => ({ value: String(p.id), label: p.fullName }))} />
+        <Chooser label={TASKS.person} several="people" all={TASKS.anybody} value={who ?? ""} onChange={(v) => view.set({ who: v })} options={(people ?? []).map((p) => ({ value: String(p.id), label: p.fullName }))} />
       )}
     </>
   );

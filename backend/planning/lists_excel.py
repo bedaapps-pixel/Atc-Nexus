@@ -185,17 +185,19 @@ LATER = (
 @call("POST", right="export", reads=True, most=LIST_MOST, act="exported")
 def orders_excel(request: HttpRequest) -> HttpResponse:
     """The rows on the screen; or, with the view `readiness`, the orders that the chart of Overview counts, of one
-    product group or of all."""
+    product group, of several or of all."""
     data, site, months = asked(request)
     months, skip = range_of(data, site.active.cutoff)
     rows = order_rows(site.active, months, skip=skip)
     view, group = data.get("view", "all"), data.get("group")
     if view == "readiness":
         report, target = "Readiness Chart", view
-        if group is not None and (type(group) is not str or len(group) > SHOWN_MOST):
+        groups = group if type(group) is list and group else [group]
+        if group is not None and any(type(g) is not str or len(g) > SHOWN_MOST for g in groups):
             raise Stop(400, "bad_request", "The product group could not be read.")
-        rows = [x for x in rows if group is None or x["group"] == group]
-        shown = ALL_GROUPS if group is None else f"Product group {group}" if group else NO_GROUP
+        rows = [x for x in rows if group is None or x["group"] in groups]
+        named = ", ".join(f"Product group {g}" if g else NO_GROUP for g in groups)
+        shown = ALL_GROUPS if group is None else words_of({"shown": named})
     elif type(view) is str and (view == "all" or view in STATE):
         report, target = "MO Readiness", "orders"
         rows = chosen(data, {x["n"]: x for x in rows if view in ("all", x["status"])})

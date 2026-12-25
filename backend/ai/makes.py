@@ -2,7 +2,8 @@
 nothing. Everything that would change something in Nexus is a proposal: it stands under the answer, and is carried out
 only by the press of the person (`carry_out`), from what was kept here and never from what a page sends back.
 
-Nothing here publishes, deletes, touches an account, writes to Odoo or sends anything out of Nexus.
+Nothing here publishes, deletes, touches an account, writes to Odoo or sends anything out of Nexus. What leaves a
+material out of Nexus deletes nothing: it can be brought back, here or in Settings.
 """
 
 from __future__ import annotations
@@ -16,8 +17,9 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from planning import kept
-from planning.models import User
+from planning import excluded, kept
+from planning.lists_excel import STATE
+from planning.models import Excluded, Idle, Material, Site, User
 from planning.reports import REPORTS
 from planning.web import Stop, needs
 from team import tasks
@@ -34,6 +36,8 @@ from .tools import Desk, in_english, set_of, told_whole
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 TITLE_MOST, MESSAGE_MOST = 90, 3000
+LEFT_MOST = 20  # materials that are excluded or brought back in one go
+ORDERS_NAMED = 12  # of each state, on the card; Settings names them all
 NO_FILES = "This person may not take files out of Nexus. A Super Admin can open that for them. Answer in words instead."
 WAITS = "{} is laid before the person. Put [[{}]] on a line of its own, and say that nothing happens until they press."
 
@@ -157,6 +161,93 @@ def _about(desk: Desk, symbol: str) -> tuple[str, str, str]:
     if kind in ("supplier", "po", "transfer"):
         return "supplier", f"{kind}:{label}", label
     raise Refused("A task is about an order, a material, a supplier, a purchase order or a transfer, or about none.")
+
+
+def propose_exclude(desk: Desk, given: Mapping[str, Any]) -> str:
+    """The whole code, in every unit it has. The orders are named before the press, as in Settings."""
+    _may_leave_out(desk)
+    codes, there = _codes(desk, given["materials"]), {}
+    for table in (Material, Idle):
+        rows = table.shown.filter(batch=desk.batch, code__in=codes).order_by("n")
+        there |= {(code, uom): name for code, uom, name in rows.values_list("code", "uom", "name") if code}
+    if {code for code, _ in there} != {*codes}:
+        raise Refused("One of these materials is not in the plan in use. Use find first.")
+    why = " ".join(filled(desk, in_english(given["why"])).split())
+    if not why:
+        raise Refused("The list keeps a reason. Ask the person for it in one short question.")
+    if len(why) > excluded.WHY_MOST:
+        raise Refused(f"A reason has {excluded.WHY_MOST} letters at most.")
+    try:
+        site = excluded.judged(str(desk.site.revision))
+    except Stop as e:
+        raise Refused(f"This cannot be laid before them just now. {e}") from None
+    then = excluded.freed(site.active, {*there})
+    says = [*_materials(there), *_moved(then["moved"])]
+    if stay := then["held"] - then["freed"]:
+        says.append(("Stay held", f"{stay:,} {'order' if stay == 1 else 'orders'}, by something else"))
+    says += [("For everybody", "Gone from every page, report, file and count"), ("Why", why)]
+    give = {"codes": [*there], "why": why, "version": site.exclusions, "revision": site.revision}
+    return lay(desk, "exclude", _of(there), says, give | {"written": site.active.written})
+
+
+def propose_count_again(desk: Desk, given: Mapping[str, Any]) -> str:
+    """No page names them, so they are asked for by the code that the person typed."""
+    _may_leave_out(desk)
+    codes = _codes(desk, given["materials"])
+    version = Site.objects.values_list("exclusions", flat=True).get(pk=1)
+    rows = [*Excluded.objects.filter(code__in=codes).select_related("by").order_by("code", "uom")]
+    if {x.code for x in rows} != {*codes}:
+        raise Refused("One of these is not on the list of excluded materials, so there is nothing to bring back.")
+    names = {(x.code, x.uom): "" for x in rows}
+    for table in (Material, Idle):
+        found = table.objects.filter(batch=desk.batch, code__in=codes).values_list("code", "uom", "name")
+        names |= {(code, uom): name for code, uom, name in found if (code, uom) in names}
+    said = dict.fromkeys(f"{x.by.shown}, {papers.shown(timezone.localdate(x.at), 'date')}: {x.why}" for x in rows)
+    says = [*_materials(names), ("Excluded by", "; ".join(said)),
+            ("For everybody", "Back on every page, in every report, file and count")]  # fmt: skip
+    return lay(desk, "count_again", _of(names), says, {"codes": [*names], "version": version})
+
+
+def _may_leave_out(desk: Desk) -> None:
+    if not may(desk.user, "leave_out"):
+        raise Refused(
+            "This person may not change which materials are excluded. A Super Admin can give them that right."
+        )
+
+
+def _codes(desk: Desk, symbols: Sequence[str]) -> list[str]:
+    if not 1 <= len(symbols) <= LEFT_MOST:
+        raise Refused(f"One to {LEFT_MOST} materials at a time. More are chosen in Settings, Excluded materials.")
+    out = []
+    for symbol in symbols:
+        there = desk.ledger.named(symbol)
+        if there is None or there["kind"] != "material" or there.get("part"):
+            raise Refused(f"“{symbol}” is no symbol of a material. Use find first.")
+        out.append(there["label"])
+    return [*dict.fromkeys(out)]
+
+
+def _of(there: Mapping[tuple[str, str], str]) -> str:
+    codes = [*dict.fromkeys(code for code, _ in there)]
+    return codes[0] if len(codes) == 1 else f"{len(codes)} materials"
+
+
+def _materials(there: Mapping[tuple[str, str], str]) -> list[tuple[str, str]]:
+    said = "; ".join(", ".join(x for x in (code, name, uom) if x) for (code, uom), name in there.items())
+    return [("Material" if len(there) == 1 else "Materials", said)]
+
+
+def _moved(moved: Sequence[Mapping[str, Any]]) -> list[tuple[str, str]]:
+    """The orders that would stand in another state, by that state."""
+    if not moved:
+        return [("Orders", "None changes its state")]
+    out = []
+    for state, words in STATE.items():
+        refs = [x["ref"] for x in moved if x["after"] == state]
+        if refs:
+            more = f" and {len(refs) - ORDERS_NAMED:,} more" if len(refs) > ORDERS_NAMED else ""
+            out.append((f"Become {words}", f"{len(refs):,}: {', '.join(refs[:ORDERS_NAMED])}{more}"))
+    return out
 
 
 def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
@@ -299,4 +390,23 @@ def _view(user: User, put: Mapping[str, Any], key: uuid.UUID) -> dict[str, Any]:
     return {"view": name}
 
 
-_ACTS = {"task": _task, "report": _report, "alert": _alert, "view": _view}
+def _exclude(user: User, put: Mapping[str, Any], key: uuid.UUID) -> dict[str, Any]:
+    """Another plan, or a change of the list since it was laid before them, is refused: other orders may move then."""
+    needs(user, "leave_out")
+    of = put["give"]
+    codes = [(code, uom) for code, uom in of["codes"]]
+    excluded.exclude(user, codes, of["why"], of["version"], of["revision"], of["written"])
+    return {"list": len(codes)}
+
+
+def _count_again(user: User, put: Mapping[str, Any], key: uuid.UUID) -> dict[str, Any]:
+    needs(user, "leave_out")
+    of = put["give"]
+    codes = [(code, uom) for code, uom in of["codes"]]
+    excluded.count_again(user, codes, of["version"])
+    return {"list": len(codes)}
+
+
+_ACTS = {
+    "task": _task, "report": _report, "alert": _alert, "view": _view, "exclude": _exclude, "count_again": _count_again,
+}  # fmt: skip

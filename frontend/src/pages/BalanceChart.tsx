@@ -25,8 +25,8 @@ export function BalanceChart({ m, onOpen }: { m: MaterialDetail; onOpen: (period
         { name: CHART.demand, as: "bar", look: "need", values: m.months.map((t) => t.demand) },
         { name: CHART.dated, as: "bar", look: "comes", stack: "incoming", values: m.months.map((t) => t.dated) },
         ...(late ? [{ name: CHART.late, as: "bar" as const, look: "unsure" as const, stack: "incoming", values: m.months.map((t) => t.credit) }] : []),
-        // Red as below zero is everywhere, except of what is excluded: it raises no alert (R042).
-        { name: CHART.balance, as: "line", look: "rest", alarm: !m.excluded, values: m.months.map((t) => t.closing) },
+        // Red as below zero is everywhere.
+        { name: CHART.balance, as: "line", look: "rest", alarm: true, values: m.months.map((t) => t.closing) },
       ]}
       unit={m.uom}
       onOpen={(i) => onOpen(keyIn(m.months[i]!))}

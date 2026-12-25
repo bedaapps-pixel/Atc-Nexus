@@ -36,27 +36,23 @@ CONDITIONS = {
     Condition.WAIT: "Waits for a delivery",
     Condition.CHECK: "To check",
     Condition.ENOUGH: "Enough",
-    Condition.EXCLUDED: "Excluded",
 }
 BY = {By.MONTH: "", By.HALF: ", by half month", By.WEEK: ", by week"}
 # A whole number stays whole. Excel would write "12." for it with one format for both.
 WHOLE, PART = "#,##0;[Red]-#,##0", "#,##0.00;[Red]-#,##0.00"
 UNKNOWN = object()  # in a cell: “unknown”, which is neither 0 nor nothing
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-SHOWN_MOST = 300
+SHOWN_MOST = 1200
 EXCEPTIONS = {"data": "Data Issue", "verify": "Verify Supply"}  # in the order of the pages, `FIRST` in words/actions.ts
 ON_A_DAY = "Missing on a Day"
 TWICE = "Taken Off, Written Twice"
-EXCLUDED_IS = "They raise no alert, hold no order and ask for no purchase. Their quantities stay as they are."
+EXCLUDED_IS = "They are left out of every page and report, and hold no order. Settings lists them."
 UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed"  # C24
 
 
 def none_of(x: Line, action: str) -> Decimal | None:
     """The quantity of an action that is not to be done: 0, or not known. Of a material with a fault nothing is known;
-    while its two totals differ, not how much to buy or to bring forward (C43). Of an excluded one there is nothing to
-    do, whatever is known."""
-    if x.excluded:
-        return ZERO
+    while its two totals differ, not how much to buy or to bring forward (C43)."""
     withheld = x.advice.disputed and action in ("purchase", "expedite")
     return None if x.fault or x.blind or withheld else ZERO
 
@@ -295,9 +291,7 @@ def _ended(text: str) -> str:
 
 
 def exceptions(x: Line, late: bool) -> str:
-    """What is not certain about its figures; and that it is excluded, so that nobody asks why nothing is advised."""
-    if x.excluded:
-        return CONDITIONS[Condition.EXCLUDED]
+    """What is not certain about its figures."""
     return ", ".join(name for of, name in EXCEPTIONS.items() if of in to_do(x, late))
 
 

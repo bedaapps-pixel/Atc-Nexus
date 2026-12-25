@@ -256,7 +256,7 @@ def _called(desk: Desk, over: Out, rows: Sequence[Sequence[Any]], under: int) ->
     if not over.field or over.field.hides != "M":
         return {}
     codes = {row[under] for row in rows if isinstance(row[under], str)}
-    return dict(Material.objects.filter(batch=desk.batch, code__in=codes).values_list("code", "name"))
+    return dict(Material.shown.filter(batch=desk.batch, code__in=codes).values_list("code", "name"))
 
 
 def _chart(desk: Desk, query: Query, part: Mapping[str, Any]) -> dict[str, Any] | None:

@@ -59,10 +59,9 @@ export const WHOLE = { label: "The page", says: "The ring of the whole page" };
 
 export const GENERAL = {
   go: { label: "Go to", says: "The pages of Nexus", opens: (page: string) => `Opens ${page}`, here: "You are on this page" },
-  show: { label: "Show", says: "Light or dark, more months, the full screen, the side menu" },
+  show: { label: "Show", says: "Light or dark, more months, the full screen" },
   theme: { light: "Light", dark: "Dark", says: (to: string) => `Turns Nexus ${to}` },
   months: { label: (n: number) => `${n} months`, says: (n: number) => `Shows ${n} months on this page` },
-  menu: { label: "Side menu", says: "Makes the side menu wide or narrow" },
   excel: { label: "Export the list", says: "Writes the list of this page to Excel" },
   search: { label: "Search", says: "Finds an order, a material or a supplier. The same as Ctrl and K" },
   last: { label: "Last opened", says: (name: string) => `Back to ${name}` },

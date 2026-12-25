@@ -5,7 +5,6 @@ import { expect, type Page } from "@playwright/test";
 import { BAR, inside, PHONE, readable, SCREENS, test } from "./made";
 import { choose } from "./choose";
 
-test.use({ menu: "open" });
 
 const box = (page: Page) => page.locator(".nx-list .hd-scroll");
 const rows = (page: Page) => page.locator(".nx-groups tbody tr:not(.nx-group)");
@@ -78,11 +77,10 @@ for (const { name, of } of SCREENS)
   });
 
 for (const [width, height] of [[1440, 900], [1280, 800], [1280 - BAR, 800]] as const)
-  test(`at ${width} with the menu open every column is in sight`, async ({ page }) => {
+  test(`at ${width} every column is in sight`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, "/procurement");
     await expect(page.getByRole("navigation").getByRole("link", { name: "Procurement" })).toBeVisible();
-    expect((await page.getByRole("navigation").first().boundingBox())!.width).toBeGreaterThan(150);
     const seen = await box(page).evaluate((e) => {
       const { left, right } = e.getBoundingClientRect();
       return [...e.querySelectorAll("thead th")].filter((h) => { const r = h.getBoundingClientRect(); return r.left >= left - 1 && r.right <= right + 1; }).map((h) => h.textContent);
@@ -197,6 +195,22 @@ test.describe("on a phone", () => {
     await expect(list).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Start" })).toBeVisible();
     await expect(page).toHaveURL(/\/orders$/);
+  });
+
+  test("several are ticked in one list, which “Done” closes", async ({ page }) => {
+    await page.goto("/orders");
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const box = page.getByRole("combobox", { name: "Start" });
+    await box.click();
+    await page.waitForTimeout(600); // the library takes a press right after another in the same place for one
+    const months = page.getByRole("option", { name: /^(Jan|Feb)/ });
+    for (const i of [0, 1]) await months.nth(i).tap();
+    await expect(page.locator("[role=option][aria-selected=true]")).toHaveCount(2);
+    await readable(page);
+    await page.getByRole("button", { name: "Done" }).tap();
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(box).toHaveText("2 starts");
+    await expect(page).toHaveURL(/start=2027-01%1F2027-02$/);
   });
 
   test("the filters stand in a sheet, and what a thumb has to meet is large enough", async ({ page }) => {

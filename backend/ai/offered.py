@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from . import reports, tools
-from .makes import open_page, propose_alert, propose_task, write_message
+from .makes import open_page, propose_alert, propose_count_again, propose_exclude, propose_task, write_message
 from .query import Refused
 from .regular import COMPARES
 from .tables import TABLES
@@ -30,6 +30,14 @@ TOOLS = [
            person=a_text("Who is to do it: a symbol such as U1, or me for the person who asks"),
            about=a_text("The symbol of what it is about: an order, material, supplier, delivery; or empty"),
            due=a_text("Wanted by, as 2026-12-31, or empty")),
+    a_tool("propose_exclude", "Lays before the person that materials are excluded: left out of all of Nexus for "
+           "everybody, as if they were not there. For “exclude”, “ignore”, “leave out” or “hide this material”. Nexus "
+           "names on the card the orders whose state changes. Nothing is deleted, and it can be brought back.",
+           materials=a_list("The symbols of the materials, such as M1"),
+           why=a_text("Why, in a few words of English, as the person said it. Empty when they did not say it")),
+    a_tool("propose_count_again", "Lays before the person that excluded materials count again. No tool finds an "
+           "excluded material, so use the symbol that stands for the code they typed.",
+           materials=a_list("Their symbols, such as M1")),
     a_tool("open_page", "Gives the person a page of Nexus filtered like a set, to open with one press, and to keep as "
            "a view of their own when they ask for that.",
            set=a_text("The set, such as d1"),
@@ -54,6 +62,7 @@ TOOLS = [
 
 DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = tools.DO | reports.DO | {
     "propose_alert": propose_alert, "propose_task": propose_task, "open_page": open_page,
+    "propose_exclude": propose_exclude, "propose_count_again": propose_count_again,
     "write_message": write_message, "what_if": what_if,
 }  # fmt: skip
 
@@ -63,6 +72,7 @@ _MEANWHILE = {
     "write_message": "Writing the message", "open_page": "Finding the page",
     "what_if": "Working the plan out once more", "propose_report": "Setting up the report",
     "propose_alert": "Setting up the alert", "propose_task": "Writing the task",
+    "propose_exclude": "Looking at which orders change", "propose_count_again": "Looking at the list",
 }  # fmt: skip
 
 

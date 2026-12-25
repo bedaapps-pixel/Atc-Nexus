@@ -70,10 +70,8 @@ export interface ExcludedAnswers {
   find: FoundToExclude;
   look: Look;
   orders: Orders;
-  /** The panel of an order that asks for one. */
+  /** The panel of an order that asks for one: it says how many, and not which. */
   order: OrderDetail;
-  detail: MaterialDetail;
-  supplier: SupplierDetail;
   refusals: Record<"changed" | "gone" | "not_allowed" | "text" | "why", { status: number; body: { code: string; message: string; list?: ExcludedList } }>;
 }
 /** Of pairs.ts: a plan with orders that are written twice. */
@@ -155,8 +153,8 @@ export interface AiAnswers {
   opening: Opening;
   /** One in English, one in Arabic, one with a chart. */
   answers: Asked[];
-  /** With a file and a report, an alert, a task and a page, and a message, before any press; `did`: after it, of the first three. */
-  makes: Record<"report" | "alert" | "task" | "message", Asked>;
+  /** With a file and a report, an alert, a task and a page, a message, and a material to be excluded, before any press; `did`: after it, of the first three. */
+  makes: Record<"report" | "alert" | "task" | "message" | "exclude", Asked>;
   did: Record<string, Did>[];
   mine: Mine;
   waiting: Talked;

@@ -25,7 +25,7 @@ The first page of the piece that is released.
 - “What holds it” finds a supplier and a material.
 - A ready order whose start passed more than 30 days ago asks “Still needed?”, the others “Say why”.
 - Ticking 12 orders says “12 orders” before it writes, and a refused write says which order changed.
-- Eight rows or more at 1280×720 (nine until 25 December, when names took two lines so that they are read whole, A080). At 1440 with the menu open every column is in sight; with the panel open whole columns only. On a phone the order, its state and what holds it stand first.
+- Eight rows or more at 1280×720 (nine until 25 December, when names took two lines so that they are read whole, A080). At 1440 every column is in sight; with the panel open whole columns only. On a phone the order, its state and what holds it stand first.
 - Empty, loading, failed, old plan and steps still being worked out each have their words, and these do not say “step”.
 
 ## Test

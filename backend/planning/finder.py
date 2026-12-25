@@ -116,7 +116,7 @@ def _deliveries(batch: Batch, fits: Callable[..., bool], first: First) -> dict[s
     bring stands at its material."""
     pos: dict[tuple[str, str], list[Receipt]] = defaultdict(list)
     suppliers: dict[str, list[Receipt]] = defaultdict(list)
-    lots = Receipt.objects.filter(batch=batch).order_by("n")
+    lots = Receipt.shown.filter(batch=batch).order_by("n")
     for r in lots.only("ref", "po", "supplier", "code", "uom", "counted"):
         if r.po and fits(r.po):
             pos[r.po, supplier_key(r)].append(r)
@@ -149,7 +149,7 @@ def _deliveries(batch: Batch, fits: Callable[..., bool], first: First) -> dict[s
 
 def _asked(batch: Batch, keys: set[str]) -> dict[str, int]:
     """By supplier: the shortest period in which Procurement asks something of them. A late delivery is in every one."""
-    late = Receipt.objects.filter(LATE, batch=batch, excluded=False).only("po", "supplier", "ref")
+    late = Receipt.shown.filter(LATE, batch=batch).only("po", "supplier", "ref")
     out = {key: 1 for r in late if (key := supplier_key(r)) in keys}
     waits = Wait.objects.filter(batch=batch, key__in=keys - out.keys(), receipt_n__isnull=False)
     waits = list(waits.values_list("key", "order_n").distinct())
@@ -166,7 +166,7 @@ def _places(batch: Batch, codes: set[str]) -> dict[tuple[str, str | None], dict[
     in another unit is shown at the material that has the code."""
     out: dict[tuple[str, str | None], dict[str, Any]] = {}
     for table, asked in ((Material, True), (Idle, False)):
-        found = table.objects.filter(batch=batch, code__in=codes).order_by("n").values_list("code", "uom")
+        found = table.shown.filter(batch=batch, code__in=codes).order_by("n").values_list("code", "uom")
         for code, uom in found:
             place = {"code": code, "uom": uom, "asked": asked}
             out.setdefault((code, uom), place)

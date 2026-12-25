@@ -9,6 +9,7 @@ import { App } from "../App";
 import { answers } from "../made/answers";
 import { pretend, type Scene } from "../made/server";
 import { quantity } from "../quantity";
+import { partsOf } from "../several";
 import { choicesOf, choose } from "../test-choose";
 
 type Id = "shortages" | "readiness" | "requirements" | "projection" | "meeting" | "hold" | "verify" | "late" | "expedite" | "buy";
@@ -56,9 +57,9 @@ const file = async () => {
   await waitFor(() => expect(asked.some((a) => a.path.endsWith(".xlsx"))).toBe(true));
   return asked.find((a) => a.path.endsWith(".xlsx"))!;
 };
-const filter = async (name: string, value: string) => {
+const filter = async (name: string, ...value: string[]) => {
   await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  await choose(await screen.findByRole("combobox", { name }), value);
+  await choose(await screen.findByRole("combobox", { name }), ...value);
   await userEvent.keyboard("{Escape}");
 };
 
@@ -144,6 +145,16 @@ describe("the reports", () => {
     await userEvent.type(screen.getByRole("searchbox"), "no such word");
     await userEvent.click(await screen.findByRole("button", { name: "Take the filters off" }));
     await waitFor(async () => expect(await lines(late)).toHaveLength(late.rows.length));
+  });
+  it("takes several of one filter: any of them, and names them in the file", async () => {
+    open("/reports/late?by=-");
+    await drawn(late);
+    const [one, other] = [...new Set(late.rows.map((r) => String(r.cells[0])))].sort((a, b) => a.localeCompare(b));
+    await filter("Supplier", one!, other!);
+    const left = late.rows.filter((r) => [one, other].includes(String(r.cells[0])));
+    await waitFor(async () => expect((await lines(late)).map((l) => l[0])).toEqual(left.map((r) => r.cells[0])));
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(asked.at(-1)!.body).toMatchObject({ shown: `Supplier: ${one} or ${other}` }));
   });
   it("says that the quantities are of the whole plant when it is filtered by who asks (p18)", async () => {
     open("/reports/buy?sec=TEST-01");
@@ -359,6 +370,16 @@ describe("Requirements, whose rows the server gives out in parts (T111)", () => 
     expect(body).toMatchObject({ ask: { state: "Ready Now", by: "code", sort: "qty", q: "" }, shown: "State: Ready Now", columns: whole.columns.filter((c) => !c.hidden).map((c) => c.id) });
     expect(body).not.toHaveProperty("rows");
     expect(await screen.findByText(`${ready.length} requirements written to Excel.`)).toBeTruthy();
+  });
+  it("asks the server for several of one filter at once", async () => {
+    serve("parts");
+    open("/reports/requirements");
+    await drawn(whole);
+    await filter("State", "Ready Now", "Data Issue");
+    const left = whole.rows.filter((r) => ["Ready Now", "Data Issue"].includes(String(r.cells[at(whole, "state")])));
+    await waitFor(async () => expect((await foot()).textContent).toBe(`1 to ${Math.min(10, left.length)} of ${left.length} requirements`));
+    expect(partsOf(said().get("state")!).sort()).toEqual(["Data Issue", "Ready Now"]);
+    expect((await file()).body).toMatchObject({ ask: { state: said().get("state") } });
   });
   it("asks once with what is chosen in an address, and is kept as a view like any other", async () => {
     open("/reports/requirements?state=Data+Issue&q=rm");

@@ -11,7 +11,7 @@ export const PAGE = {
   data: "Data",
   settings: "Settings",
 };
-/** The same in one word, for the narrow menu. */
+/** The same in one word, for the menu of a desk, which is always narrow. */
 export const SHORT = { materials: "Explorer", plan: "Plan", orders: "Readiness", shortages: "Shortages" };
 export const ACCOUNT = { search: "Search", guide: "Guide", password: "Change my password", out: "Sign out" };
 export const EXPORT = "Export";

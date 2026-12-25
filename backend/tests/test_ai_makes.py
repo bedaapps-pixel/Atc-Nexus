@@ -26,10 +26,11 @@ from ai.query import ROWS_MOST, Query, Refused, run
 from ai.tables import TABLES, Field, Table
 from ai.tools import PERIODS_MOST, Desk
 from planning.excel import UNKNOWN
-from planning.models import Event, KeptView, Material, Order, Site, User
+from planning.models import Event, Excluded, KeptView, Material, Order, Site, User
 from team.models import Grant, Notice, Task
 from tests.make import fixture, order_row, receipt_row, stock_row
 from tests.test_ai import NOTHING, Made, calls, is_there, says
+from tests.test_left_out import judge
 from tests.test_rights import signed_in
 from tests.test_server import PASSWORD, person, post, publish
 
@@ -684,6 +685,88 @@ def test_a_proposal_that_an_answer_lays_down_again_is_carried_out_once(c, two):
     Talk.objects.update(said=[], ledger={}, revision=0)
     presses(c, again(calls("propose_task", **task), says("[[p1]]")))
     assert Task.objects.count() == 3
+
+
+# ------------------------------------------------------------------ a material that is excluded
+
+
+def test_a_material_is_excluded_by_a_sentence_and_a_press_and_comes_back_the_same_way(c, two):
+    """The card names the orders that change, and what leaves Nexus is a symbol. From then on nothing that is asked for
+    has the material, and nothing that was said before names it."""
+    before = asks(c, "What is short?", calls("find", text="RM"), says("[[M2]] is short, and [[M1.name]] is not."))
+    assert before["answer"]["places"]["M2"]["label"] == "RM-02"
+    alert(c)
+    x = asks(
+        c, "Exclude RM-02, the workshop buys it",
+        calls("propose_exclude", materials=["M1"], why="The workshop buys it"), says("[[p1]]"),
+    )  # fmt: skip
+    put = x["answer"]["places"]["p1"]
+    said = {s["field"]: s["after"] for s in put["says"]}
+    assert put["title"] == "RM-02" and said["Material"].startswith("RM-02, ") and said["Why"] == "The workshop buys it"
+    assert said["Become No material lines"] == "1: P/MO/00003" and "give" not in put
+    assert not Excluded.objects.exists()
+
+    did = presses(c, x)["asks"][-1]["did"]["p1"]
+    presses(c, x)
+    one = Excluded.objects.get()
+    assert (one.code, one.why, one.by.username, did["list"]) == ("RM-02", "The workshop buys it", "planner", 1)
+    assert Event.objects.filter(what="excluded").count() == 1
+    judge()
+
+    d = desk()
+    assert "Nothing in the plan" in does(d, "find", text="RM-02")
+    rows(d, **SHORT)
+    assert "RM-02" not in kept(d, "d1")
+    d.known("What of RM-02?")
+    assert "not in the plan" in refuses(d, "propose_exclude", materials=["M2"], why="Again")
+    new = {"what": "new_delivery", "of": "M2", "day": "2026-12-09", "quantity": "5"}
+    assert "not in the plan" in refuses(d, "what_if", changes=[new])
+    then = c.get(f"/api/ai/talks/{Ask.objects.get(key=before['key']).talk.key}")
+    assert "RM-02" not in then.content.decode() and "an excluded material" in then.content.decode()
+    # Whoever typed the code reads it, and so does whoever excluded it.
+    after = asks(c, "What of RM-02?", says("Nexus does not have [[M1]]."))
+    assert after["answer"]["places"]["M1"] == {"kind": "material", "label": "RM-02"}
+    assert c.get(f"/api/ai/talks/{Ask.objects.get(key=x['key']).talk.key}").json()["asks"][0]["answer"] == x["answer"]
+
+    y = asks(c, "Bring RM-02 back", calls("propose_count_again", materials=["M1"]), says("[[p1]]"))
+    put = y["answer"]["places"]["p1"]
+    assert put["says"][1] == {"field": "Excluded by", "after": "Pat, 2 Dec 2026: The workshop buys it"}
+    presses(c, y)
+    judge()
+    assert not Excluded.objects.exists() and "Nothing" not in does(desk(), "find", text="RM-02")
+    then = c.get(f"/api/ai/talks/{Ask.objects.get(key=before['key']).talk.key}").json()
+    assert then["asks"][0]["answer"] == before["answer"]
+
+
+def test_who_may_not_exclude_is_told_so_and_no_press_does_it(c, two):
+    signed_in("rita")
+    d = desk("rita")
+    does(d, "find", text="RM-02")
+    for tool, more in (("propose_exclude", {"why": "x"}), ("propose_count_again", {})):
+        assert "may not change" in refuses(d, tool, materials=["M1"], **more)
+    x = asks(c, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
+    User.objects.filter(username="planner").update(is_superuser=False)
+    Grant.objects.filter(user__username="planner", right="leave_out").delete()
+    Grant.objects.get_or_create(user=User.objects.get(username="planner"), right="assistant")
+    assert presses(c, x, status=403)["code"] == "not_allowed" and not Excluded.objects.exists()
+
+
+def test_a_change_meanwhile_is_told_and_nothing_is_excluded(c, two):
+    x = asks(c, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
+    Site.objects.update(exclusions=7)
+    assert presses(c, x, status=409)["code"] == "changed"
+    Site.objects.update(exclusions=0, revision=99)
+    assert presses(c, x, status=409)["code"] == "stale"
+    assert not Excluded.objects.exists() and Ask.objects.get(key=x["key"]).did == {}
+    # While the plan is judged with another list nobody can say what would change.
+    d = desk()
+    does(d, "find", text="RM-02")
+    Site.objects.update(exclusions=8)
+    assert "working out" in refuses(d, "propose_exclude", materials=["M1"], why="Bought")
+    for why, words in (("", "keeps a reason"), ("x" * 301, "300 letters"), ("الورشة بتشتريها", "in English")):
+        assert words in refuses(d, "propose_exclude", materials=["M1"], why=why)
+    assert "no symbol of a material" in refuses(d, "propose_exclude", materials=["O1"], why="x")
+    assert "nothing to bring back" in refuses(d, "propose_count_again", materials=["M1"])
 
 
 # ------------------------------------------------------------------ rows that would mislead

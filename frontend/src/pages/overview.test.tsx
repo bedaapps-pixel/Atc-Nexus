@@ -11,7 +11,8 @@ import { answers } from "../made/answers";
 import { boardOf, weeksIn } from "../made/board";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
-import { choose } from "../test-choose";
+import { partsOf } from "../several";
+import { choicesOf, choose } from "../test-choose";
 import { Stockroom } from "../made/stock";
 import { UNCONFIRMED } from "../words/orders";
 
@@ -416,7 +417,7 @@ describe("what the page says", () => {
   });
   it("writes the orders of the page to Excel, of its group alone, and has no button before that is there", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:", revokeObjectURL: () => undefined }));
-    for (const [at, body] of [["/overview", { months: 6 }], ["/overview?group=Power+transformers&months=3", { months: 3, group: "Power transformers" }], ["/overview?group=-", { months: 6, group: "" }]] as const) {
+    for (const [at, body] of [["/overview", { months: 6 }], ["/overview?group=Power+transformers&months=3", { months: 3, group: ["Power transformers"] }], ["/overview?group=-", { months: 6, group: [""] }]] as const) {
       open(at);
       await cards();
       await userEvent.click(screen.getByRole("button", { name: "Export" }));
@@ -475,6 +476,21 @@ describe("in every state", () => {
     expect(screen.getByText("No order is open in these months")).toBeTruthy();
     expect(screen.getByText("No order lacks a material or waits for one")).toBeTruthy();
     expect(screen.getByText("No delivery is late")).toBeTruthy();
+  });
+  it("shows several product groups together, in the figures, the drawing and the file", async () => {
+    const router = open("/overview");
+    await cards();
+    const pick = screen.getByRole<HTMLButtonElement>("combobox", { name: "Product group" });
+    const sum = async () => figure(/of ([\d,]+) orders?/.exec((await cards())[0]!.textContent!)![1]!);
+    const [one = "", other = ""] = (await choicesOf(pick)).slice(1, 3);
+    await choose(pick, one);
+    const first = await sum();
+    await choose(pick, other);
+    const second = await sum();
+    await choose(pick, one, other);
+    expect([await sum(), first > 0, second > 0]).toEqual([first + second, true, true]);
+    expect(partsOf(new URLSearchParams(router.state.location.search).get("group")!)).toHaveLength(2);
+    expect(pick.textContent).toBe("2 product groups");
   });
   it("says that a group of the address has no order, and keeps it chosen", async () => {
     open("/overview?group=Nobody");

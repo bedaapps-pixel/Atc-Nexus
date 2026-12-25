@@ -45,6 +45,7 @@ class Finding:
     ref: str = ""
     code: str = ""
     detail: str = ""
+    uom: str | None = None  # the unit that the code counts in there. None: what was read has the code alone
     excluded: bool = False  # it is about an excluded material: it stands there, and nobody has to do anything (R042)
 
 

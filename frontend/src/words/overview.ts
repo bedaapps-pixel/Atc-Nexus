@@ -114,7 +114,7 @@ export const CHART = {
   share: (orders: string, of: string) => `${orders} of ${of}`,
   waits: (n: string, words: string) => `${n} of them: ${words}`,
   empty: "No order is open in these months",
-  emptyGroup: "No order of this product group is open in these months",
+  emptyGroup: (n: number) => `No order of ${n === 1 ? "this product group" : "these product groups"} is open in these months`,
 };
 export const GROUPS_OF = {
   label: "Product groups",

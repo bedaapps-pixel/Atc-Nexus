@@ -109,14 +109,6 @@ describe("everything there is", () => {
     expect(one(await search("12", 1, 6), "IDLE-12")).toMatchObject({ label: "IDLE-12  Test wire, 3 KG in stock, 1 on hold, no open order asks for it", href: to.idle({ code: "IDLE-12", uom: "KG" }) });
   });
 
-  it("R042: an excluded material says so, whether orders ask for it or not", async () => {
-    const idle = { total: 1, rows: [{ code: "FB-9", uom: "PC", name: "Bolt", onHand: 3, held: 0, excluded: true }] };
-    serve([{ ...material(1, "FB-1700", "Bolt", "PC"), conditions: ["excluded"] }], [200, { ...none, idle }]);
-    const hits = await search("fb", 1, 6);
-    expect(of(hits, FIND.materials).map((h) => h.label)).toEqual(["FB-1700  Bolt, excluded"]);
-    expect(of(hits, FIND.idle).map((h) => h.label)).toEqual(["FB-9  Bolt, 3 PC in stock, 0 on hold, no open order asks for it, excluded"]);
-  });
-
   it("of each kind there are eight, and it says of how many", async () => {
     serve(Array.from({ length: 30 }, (_, i) => material(i, `CU-${i}`)), [200, none]);
     const hits = await search("cu", 1, 6);

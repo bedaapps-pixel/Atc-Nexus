@@ -18,7 +18,7 @@ from ..lists_excel import UNITS, UNKNOWN_IS, asked, written
 from ..models import Site
 from ..periods import range_of
 from ..store import number
-from ..web import LIST_MOST, Stop, call, whole, with_steps
+from ..web import LIST_MOST, Stop, call, several, whole, with_steps
 from .buying import EXPEDITE, HOLD, MEETING, VERIFY
 from .frame import Ask, Col, Group, Report, Row, Source
 from .overdue import LATE
@@ -90,7 +90,8 @@ def _ask(r: Report, given: Mapping[str, Any]) -> Ask:
     if len(set(ids)) != len(ids) or not {*ids} <= {c.id for c in r.columns if c.sorts}:
         raise Stop(400, "bad_request", "The rows cannot be put in this order.")
     group = "" if said["by"] == FLAT else _group(r, said["by"])
-    return Ask(said["q"], {f.id: said[f.id] for f in r.filters if said[f.id]}, sort, group)
+    chosen = {f.id: several(said[f.id]) for f in r.filters}
+    return Ask(said["q"], {name: values for name, values in chosen.items() if values}, sort, group)
 
 
 def _group(r: Report, name: str) -> str:

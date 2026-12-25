@@ -282,6 +282,15 @@ describe("what stands under an answer", () => {
     await waitFor(() => expect(posted("/api/ai/do")).toMatchObject([{ yes: false }]));
     await waitFor(() => expect(side.queryByRole("button", { name: SHOWS.act.task.press })).toBeNull());
   }, 20_000);
+  it("a material is excluded only after the press, with the orders that change named before it", async () => {
+    const { side } = await asks("Exclude the board");
+    const press = await side.findByRole("button", { name: SHOWS.act.exclude.press }, long);
+    expect(side.getByText("1: P/MO/26016")).toBeTruthy();
+    expect(posted("/api/ai/do")).toEqual([]);
+    await userEvent.click(press);
+    expect((await side.findByRole("link", { name: SHOWS.list })).getAttribute("href")).toBe("/settings");
+    expect(posted("/api/ai/do")).toMatchObject([{ symbol: "p1", yes: true }]);
+  }, 20_000);
   it("a message is copied and says that Nexus does not send it", async () => {
     userEvent.setup(); // with a clipboard
     const { side } = await asks("Write to the supplier");

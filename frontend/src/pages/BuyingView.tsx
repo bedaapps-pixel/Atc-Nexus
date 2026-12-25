@@ -17,6 +17,7 @@ import { inAddress, keptIn, monthsIn } from "../range";
 import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { useFollow } from "../steps";
+import { among, either, joined, known, partsOf } from "../several";
 import { isOn } from "../switches";
 import { useEdge } from "../edge";
 import { useFullList } from "../full";
@@ -44,7 +45,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const months = monthsIn(view.get, plan.defaultMonths);
   const text = view.get("q");
   const action = DO.find((a) => a === view.get("action"));
-  const origin = (Object.keys(ORIGIN) as Origin[]).find((o) => o === view.get("origin"));
+  const origin = known(view.get("origin"), ORIGIN);
   const [country, who, material] = [view.get("country"), view.get("supplier"), view.get("material")];
   const list = useList("procurement", plan.revision, [tab.id, months, action, origin, country, who, material].join(" "));
   // Asked for again when the day changes: a day to ask for that was still to come yesterday may have passed.
@@ -54,10 +55,10 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   /** All that the filters leave but the one by action, so that each action says how many rows it would show. */
   const fits = useMemo(() => {
     const words = wordsOf(text);
-    const land = fold(country);
+    const [from, land, by, of] = [among(origin), among(joined(partsOf(country).map(fold))), among(who), among(material)];
     return (data?.actions ?? []).filter(
       (r) =>
-        (!origin || r.origin === origin) && (!land || fold(r.country ?? "") === land) && (!who || r.supplierKey === who) && (!material || keyOf(r) === material) &&
+        from(r.origin ?? "") && land(fold(r.country ?? "")) && by(r.supplierKey ?? "") && of(keyOf(r)) &&
         words(r.supplier ?? NO_SUPPLIER.label, r.country ?? "", r.po ?? "", r.transfer ?? "", r.code, r.name),
     );
   }, [data, text, origin, country, who, material]);
@@ -76,16 +77,16 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
 
   const more = [
     <Field key="supplier" label="Supplier">
-      <Chooser label="Supplier" all="All suppliers" value={who} onChange={(v) => view.set({ supplier: v })} options={withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) })))} />
+      <Chooser label="Supplier" several="suppliers" all="All suppliers" value={who} onChange={(v) => view.set({ supplier: v })} options={withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) })))} />
     </Field>,
     <Field key="origin" label="Purchase type">
-      <Chooser label="Purchase type" all="All types" value={origin ?? ""} onChange={(v) => view.set({ origin: v })} options={(Object.keys(ORIGIN) as Origin[]).map((value) => ({ value, label: ORIGIN[value].label }))} />
+      <Chooser label="Purchase type" several="types" all="All types" value={origin} onChange={(v) => view.set({ origin: v })} options={(Object.keys(ORIGIN) as Origin[]).map((value) => ({ value, label: ORIGIN[value].label }))} />
     </Field>,
     <Field key="country" label="Country">
-      <Chooser label="Country" all="All countries" value={country} onChange={(v) => view.set({ country: v })} options={withChosen(country, countriesOf(data?.calls ?? [], country))} />
+      <Chooser label="Country" several="countries" all="All countries" value={country} onChange={(v) => view.set({ country: v })} options={withChosen(country, countriesOf(data?.calls ?? [], country))} />
     </Field>,
     <Field key="material" label="Material">
-      <Chooser label="Material" all="All materials" value={material} onChange={(v) => view.set({ material: v })} options={withChosen(material, materialsOf(data?.materials ?? []))} />
+      <Chooser label="Material" several="materials" all="All materials" value={material} onChange={(v) => view.set({ material: v })} options={withChosen(material, materialsOf(data?.materials ?? []))} />
     </Field>,
   ];
   const chosen = [who, origin, country, material].filter(Boolean).length;
@@ -123,17 +124,17 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     <Segmented label="Action" value={action ?? "all"} onChange={choose} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", icon: <span>{a ? ACTIONS[a].label : "All"} </span>, label: data ? format.number(count(a)) : "…" }))} />
   );
 
-  const by = (data?.calls ?? []).find((c) => c.key === who);
-  const shows = [tab.label, action && ACTIONS[action].label, who && (by ? nameOf(by) : labelOf(who)), origin && ORIGIN[origin].label, country, material && labelOf(material), text.trim() && `“${text.trim()}”`].filter(Boolean).join(", ");
+  const suppliers = partsOf(who).map((key) => { const c = data?.calls.find((x) => x.key === key); return c ? nameOf(c) : labelOf(key); });
+  const shows = [tab.label, action && ACTIONS[action].label, either(suppliers), either(partsOf(origin).map((o) => ORIGIN[o as Origin].label)), either(partsOf(country)), either(partsOf(material).map(labelOf)), text.trim() && `“${text.trim()}”`].filter(Boolean).join(", ");
   const write = () => {
     const now = answer.old ? [] : groups.flatMap((g) => g.rows.map((r) => r.key));
     excel.write(now.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, now, shows));
   };
 
   const absent = !data || answer.old ? [] : [
-    who && !data.calls.some((c) => c.key === who) && `the supplier “${labelOf(who)}”`,
-    country && !data.calls.some((c) => fold(c.country) === fold(country)) && `the country “${country}”`,
-    material && !data.materials.some((m) => keyOf(m) === material) && `the material “${labelOf(material)}”`,
+    ...partsOf(who).map((key) => !data.calls.some((c) => c.key === key) && `the supplier “${labelOf(key)}”`),
+    ...partsOf(country).map((land) => !data.calls.some((c) => fold(c.country) === fold(land)) && `the country “${land}”`),
+    ...partsOf(material).map((key) => !data.materials.some((m) => keyOf(m) === key) && `the material “${labelOf(key)}”`),
   ];
   // On a phone each row is a card, and a card has every figure.
   const phone = useMedia("(max-width: 640px)");
@@ -216,10 +217,10 @@ type Choice = { value: string; label: string };
 /** A key of a supplier or of a material that this plan does not have. */
 const labelOf = (key: string) => key.replace(/^(supplier|po|transfer):/, "").replace("|", ", ");
 /** What the address asks for stands in the list also when this plan does not have it: a filter that is on is seen. */
-const withChosen = (value: string, all: Choice[]): Choice[] => (!value || all.some((o) => o.value === value) ? all : [{ value, label: labelOf(value) }, ...all]);
-/** Each country once, however it is written. `now`: the one that is chosen keeps its writing. */
+const withChosen = (chosen: string, all: Choice[]): Choice[] => [...partsOf(chosen).filter((v) => !all.some((o) => o.value === v)).map((value) => ({ value, label: labelOf(value) })), ...all];
+/** Each country once, however it is written. `now`: those that are chosen keep their writing. */
 const countriesOf = (calls: Call[], now: string): Choice[] =>
-  [...new Map([...calls.map((c) => c.country), now].filter(Boolean).map((c) => [fold(c), c])).values()].sort((a, b) => a.localeCompare(b)).map((c) => ({ value: c, label: c }));
+  [...new Map([...calls.map((c) => c.country), ...partsOf(now)].filter(Boolean).map((c) => [fold(c), c])).values()].sort((a, b) => a.localeCompare(b)).map((c) => ({ value: c, label: c }));
 const materialsOf = (all: Affecting[]): Choice[] => all.map((m) => ({ value: keyOf(m), label: `${m.code}, ${m.name}, ${m.uom}` })).sort((a, b) => a.label.localeCompare(b.label));
 
 // ------------------------------------------------------------------ the rows under their headings
