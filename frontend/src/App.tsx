@@ -10,6 +10,7 @@ import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
 import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
+import { Entrance } from "./Entrance";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { Account, Bell, Initials } from "./Bell";
@@ -100,16 +101,16 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
     );
   if (user === null)
     return (
-      <SignInPage
-        brand={<Mark size={64} />}
+      <Entrance><SignInPage
+        brand={<Mark size={60} />}
         title="Nexus"
         sub="What runs short, when, and what to do"
         busy={busy}
         error={fault || why}
         onSignIn={(name, password) => void act(() => signIn(name, password), setUser)}
-      />
+      /></Entrance>
     );
-  if (user.mustChange) return <PasswordForm first brand={<Mark size={64} />} onDone={setUser} />;
+  if (user.mustChange) return <Entrance><PasswordForm first brand={<Mark size={60} />} onDone={setUser} /></Entrance>;
   return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 

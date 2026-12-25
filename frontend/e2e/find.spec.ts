@@ -92,8 +92,10 @@ test("material, the orders that wait, one order, its supplier, and back three ti
     await box(page).evaluate((e) => e.scrollTo(0, 180));
     await expect.poll(() => box(page).evaluate((e) => e.scrollTop)).toBeGreaterThan(20);
   };
+  const all = await page.locator(".nx-list .hd-table-foot").innerText();
   await page.getByRole("searchbox", { name: "Search the materials" }).fill("-0");
   await expect(page).toHaveURL(/q=-0/);
+  await expect(page.locator(".nx-list .hd-table-foot")).not.toHaveText(all); // the address changes first: a row pressed while the list narrows is gone from under the hand
   await moved();
 
   // The first in sight that orders wait for, on a supplier who can be asked.

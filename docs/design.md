@@ -38,6 +38,10 @@ The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2
 
 Upload, preview, publish; what was found in the files, and before publishing what was found in the new ones beside it; the other plans. Before publishing the day of the new files stands large, with its weekday and “9 days before today”, beside the day of the plan in use, and the button says it too: “Publish the plan of Wed 16 Dec 2026”. An earlier day than the one in use is refused, with the way out; a preview whose day became the earlier one says so and has no button to publish. After going back to an earlier plan the page says when the plan that was left has another classification. A count stands at Data in the menu while an upload waits. Dropping an upload and using an earlier plan ask first.
 
+## Before the menu
+
+Signing in and the first password stand over a line that builds a transformer: on a desk the way in takes the far side and the picture the rest, on a phone the picture stands above. It is one page, light or dark as the rest. The picture comes by itself after the form can be used; without it the mark stands there. Where the computer asks for less movement it is a still. The owner saw the film and the pictures and said yes on 25 December 2026.
+
 ## The words
 
 States, actions and faults are in `frontend/src/words.ts`. The sentences of the pages still stand in the pages (left over: see `hadi.md`).
