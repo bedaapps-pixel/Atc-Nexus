@@ -434,7 +434,7 @@ def job(name):
 
 def test_the_release_names_every_check():
     jobs = re.findall(r"^  ([a-z-]+):$", CI.split("\njobs:\n")[1], re.M)
-    assert sorted(jobs) == sorted(["which", *CHECKS, "live"])
+    assert sorted(jobs) == sorted(["which", *CHECKS, "live", "live-trial"])
     live = job("live")
     assert re.search(r"needs: \[(.*)\]", live)[1].split(", ") == ["which", *CHECKS]
     said = " ".join(re.search(r"if: >-\n(.*?)\n    runs-on", live, re.S)[1].split())
