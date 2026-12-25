@@ -32,3 +32,5 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A026 | Bring back both: the team with tasks and rights, and all eight reports; plan and drawing first (18:52 in Riyadh) | 2026-12-24 | P051, P052, P053, P054 |
 | A027 | Follow the book in everything, and take back whatever the owner had changed (19:56 in Riyadh) | 2026-12-24 | P021, P022, P026, P034, P035, P038, P039 |
 | A028 | The sign-in holds under many tries, and nobody can keep the owner out by them; released by itself, before the rest | 2026-12-25 | L012 |
+| A029 | A chart of the material that is pressed, as the Nexus before had it | 2026-12-25 | L014 |
+| A030 | More charts, where they help to decide: first page, readiness of an order, shortages by month, late deliveries | 2026-12-25 | later: the next piece, after L014 |

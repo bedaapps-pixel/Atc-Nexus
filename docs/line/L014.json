@@ -1,0 +1,15 @@
+{
+  "piece": "L014",
+  "name": "The chart of a material",
+  "way": "short",
+  "fault": "none",
+  "seen": "2026-12-25",
+  "opened": "2026-12-25T10:39:06.791Z",
+  "log": [
+    {
+      "at": "2026-12-25T10:41:40.794Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}

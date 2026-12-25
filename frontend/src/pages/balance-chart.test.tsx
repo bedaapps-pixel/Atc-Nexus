@@ -1,0 +1,72 @@
+/** The chart of a material, on what the server really answers: it draws the figures of the table beside it and no others. */
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { forget } from "../api/call";
+import { App } from "../App";
+import { book } from "../made/book";
+import { materialAnswers } from "../made/materials";
+import { quantity } from "../quantity";
+
+beforeEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  forget();
+  localStorage.clear();
+  vi.stubGlobal("fetch", vi.fn(book([])));
+});
+const open = (at: string) => {
+  const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: [at] });
+  render(<RouterProvider router={router} />);
+  return router;
+};
+const chart = () => screen.findByRole("figure");
+const drawn = async () => {
+  await userEvent.click(within(await chart()).getByRole("button", { name: "Show as a table" }));
+  return within(await chart()).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent.replace("-", "−")));
+};
+
+describe("the chart of a material", () => {
+  it("draws demand, incoming and balance of every material as the server gave them, or nothing where one is not known", async () => {
+    let known = 0;
+    for (const m of materialAnswers.detail) {
+      open(`/materials?view=all&open=${encodeURIComponent(`${m.code}|${m.uom}`)}`);
+      await screen.findByRole("heading", { name: /^Month by month/ });
+      if (m.months.some((t) => t.closing === null)) expect(screen.queryByRole("figure"), m.code).toBeNull();
+      else {
+        known++;
+        expect(await drawn(), m.code).toEqual(m.months.map((t) => [t.demand, t.incoming, t.closing].map(quantity)));
+        const short = m.months.some((t) => t.closing! < 0);
+        expect(screen.getByRole("figure").getAttribute("aria-labelledby")).toBeTruthy();
+        expect(screen.getByRole("figure").textContent, m.code).toMatch(short ? /^Below zero at the end of \w+ 202\d/ : /^No month ends below zero/);
+      }
+      cleanup();
+      forget();
+    }
+    expect(known).toBeGreaterThan(3);
+  });
+  it("opens what makes the balance of the month that is pressed, by mouse and by keyboard", async () => {
+    const router = open("/materials?view=all&open=RM-01|KG");
+    await userEvent.click(within(await chart()).getByRole("button", { name: /^Feb: Demand 40 KG, Incoming 6 KG, Balance -58.5 KG$/ }));
+    expect(await screen.findByRole("heading", { name: "Balance at the end of February 2027, in KG" })).toBeTruthy();
+    expect(router.state.location.search).toContain("part=balance%3A2027-02-01");
+    within(await chart()).getByRole("button", { name: /^Dec: / }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("heading", { name: "Balance at the end of December 2026, in KG" })).toBeTruthy();
+  });
+  it("draws the weeks that are chosen, and what has no day opens too", async () => {
+    open("/materials?view=all&by=week&months=3&open=RM-01|KG");
+    const late = within(await chart()).getByRole("button", { name: /^No date yet: / });
+    expect((await chart()).textContent).toContain("Below zero at the end of 1–7 Dec 2026");
+    await userEvent.click(late);
+    expect(await screen.findByRole("heading", { name: "Balance with the late deliveries, in KG" })).toBeTruthy();
+  });
+  it("stands on Material Plan too, and leads to the same sum", async () => {
+    vi.stubEnv("VITE_ON", "all");
+    const router = open("/plan?open=RM-01|KG");
+    await userEvent.click(within(await chart()).getByRole("button", { name: /^Feb: / }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/materials"));
+    expect(await screen.findByRole("heading", { name: "Balance at the end of February 2027, in KG" })).toBeTruthy();
+  });
+});

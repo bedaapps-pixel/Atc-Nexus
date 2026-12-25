@@ -1431,3 +1431,25 @@ a.nx-over-bar:hover {
     word-break: normal;
   }
 }
+
+/* ---- The chart of a material. Green stays for enough, and the balance has the colour of the words until it runs short. */
+.hd-root .nx-balance [data-hue="0"] {
+  --fill: var(--hd-hue-2);
+}
+.hd-root .nx-balance [data-hue="2"] {
+  --fill: var(--hd-text);
+}
+/* Hadi leaves 36 beside the axis. Seven figures below zero need more, and stand whole in every kind of letters. */
+.nx-balance .hd-plot {
+  margin-inline-start: max(0px, var(--letters) * 0.85ch - 36px);
+}
+/* Beside the last month what a month says would leave the panel: there it stands over the middle, and hides no line. */
+.nx-balance {
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .nx-balance .hd-plot-tip {
+    left: 50% !important;
+    translate: -50% -96%;
+  }
+}

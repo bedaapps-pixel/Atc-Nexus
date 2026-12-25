@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, Combobox, DataTable, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "react";
+import { useNavigate } from "react-router";
 import { to } from "../addresses";
 import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
@@ -19,6 +20,7 @@ import { DELIVERIES } from "../words/buying";
 import { NOTHING_OPEN, REASON } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
 import { BEGINS, DELIVERY, DIFFER, DOUBT, LINES_UNREAD, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
+import { BalanceChart } from "./BalanceChart";
 import { Older, TakenOnce, monthOf, overdue } from "./MaterialPanel";
 
 /**
@@ -151,6 +153,7 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
 
 function Material({ m, category, months }: { m: MaterialDetail; category: string; months: number }) {
   const { format } = useHadi();
+  const go = useNavigate();
   return (
     <>
       <header className="nx-material">
@@ -171,6 +174,7 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
       </header>
       {m.excluded ? <><ExcludedStory code={m.code} of={m.excluded} />{m.fault && <p>{FAULT[m.fault]}</p>}</> : m.fault ? <Notice tone="unknown">{FAULT[m.fault]}</Notice> : m.waiting === null ? <Notice tone="unknown">{UNREAD}</Notice> : m.unread > 0 && <Notice tone="unknown">{LINES_UNREAD(m.unread)}</Notice>}
       {m.disputed && <Notice tone="unknown">{TO_DO.verify.label}. {DIFFER(`${quantity(m.received)} ${m.uom}`, `${quantity(m.control)} ${m.uom}`)}</Notice>}
+      <BalanceChart m={m} onOpen={(period) => void go(to.material(m, months, `balance:${period}`))} />
       <Months m={m} />
       <TakenOnce m={m} months={months} />
       <Deliveries m={m} months={months} />
