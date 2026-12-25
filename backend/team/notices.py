@@ -1,0 +1,58 @@
+"""What concerns one person, said to that person inside Nexus and nowhere else (T124, R063). A notice is written in the
+same transaction as what it speaks of, never to whoever did it, and goes after 90 days. Nothing hangs on one: the
+history of a task and the activity say all of it for good.
+
+Read and marked in `bell.py`. What another plan changed about the tasks of a person: `changed.py`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from django.db.models import Count, Max
+from django.utils import timezone
+
+from planning.models import User
+
+from .models import Notice, Task
+
+KEPT_FOR = timedelta(days=90)
+WORDS_MOST = 200  # of a comment: all of it stands at the task
+
+# The kinds, and what stands in `detail` beside `by`, the number of whoever did it.
+GIVEN = "given"  # to whoever gets it: `due`
+HANDED = "handed"  # the same, from somebody who had it: `due`
+TAKEN = "taken"  # to whoever had it: `to`, the number of whoever has it now
+SAID = "said"  # to whoever has it and whoever gave it: `words`
+DONE = "done"  # the same
+RIGHTS = "rights"  # to whose they are: `role`, `given`
+PLAN = "plan"  # `did`, `cutoff`, `tasks`, `things`
+
+
+def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
+    """One for each of them, and none for whoever did it. The caller holds the transaction."""
+    those = {user.pk for user in to} - {by.pk}
+    Notice.objects.bulk_create(
+        Notice(to_id=pk, kind=kind, task=task, at=at, detail={"by": by.pk} | detail) for pk in sorted(those)
+    )
+
+
+def day(of: date | None) -> str | None:
+    return of and of.isoformat()
+
+
+def short(words: str) -> str:
+    text = " ".join(words.split())
+    return text if len(text) <= WORDS_MOST else f"{text[: WORDS_MOST - 1].rstrip()}…"
+
+
+def unread(user: User) -> dict[str, int | None]:
+    """For the question of every minute. `newest`: by it a page knows that they are others, though as many. An index of
+    the unread alone holds both, so what was read long ago costs nothing."""
+    return Notice.objects.filter(to=user, seen_at=None).aggregate(unread=Count("pk"), newest=Max("pk"))
+
+
+def clean_up() -> None:
+    Notice.objects.filter(at__lt=timezone.now() - KEPT_FOR).delete()

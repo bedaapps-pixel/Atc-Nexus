@@ -19,7 +19,7 @@ from django.utils import timezone
 from planning.models import User
 from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
 
-from . import says
+from . import notices, says
 from .accounts import key_of, photos, version_of
 from .models import Task, TaskLine, Turn
 from .rights import may
@@ -201,6 +201,7 @@ def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due
         if new:
             begin(task, person, by, now)
             wrote(task, TaskLine.Kind.MADE, by, now)
+            notices.tell([person], by, notices.GIVEN, now, task, due=notices.day(due))
             note(by.username, "task_given", task.title, ref=task.pk, after=person.shown)
     return task.pk if new else twice()
 
@@ -224,6 +225,8 @@ def say(by: User, pk: int, words: str, key: uuid.UUID) -> None:
         _not_too_many(by)
         now = timezone.now()
         wrote(task, TaskLine.Kind.SAID, by, now, words, key=key)
+        has = last_turns().select_related("person").get(task=task).person
+        notices.tell([has, task.by], by, notices.SAID, now, task, words=notices.short(words))
         task.touched_at = now
         task.save(update_fields=["touched_at"])
 
@@ -271,12 +274,13 @@ def hand(by: User, pk: int, who: int, version: int) -> None:
 
 def complete(by: User, pk: int, version: int) -> None:
     with transaction.atomic():
-        task, _ = _mine_to_do(by, pk, version)
+        task, turn = _mine_to_do(by, pk, version)
         now = timezone.now()
         end(task, now)
         wrote(task, TaskLine.Kind.DONE, by, now)
         task.done_at, task.done_by, task.touched_at, task.version = now, by, now, task.version + 1
         task.save(update_fields=["done_at", "done_by", "touched_at", "version"])
+        notices.tell([turn.person, task.by], by, notices.DONE, now, task)
         note(by.username, "task_done", task.title, ref=pk)
 
 

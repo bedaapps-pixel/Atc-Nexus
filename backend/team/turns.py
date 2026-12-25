@@ -18,6 +18,7 @@ from django.utils import timezone
 from planning.models import User
 from planning.web import Stop, note
 
+from . import notices
 from .models import Task, TaskLine, Turn
 
 
@@ -61,6 +62,8 @@ def hand_over(task: Task, to: User, by: User) -> None:
     before = end(task, now).person
     begin(task, to, by, now)
     wrote(task, TaskLine.Kind.HANDED, by, now, detail={"from": before.pk, "to": to.pk})
+    notices.tell([to], by, notices.HANDED, now, task, due=notices.day(task.due))
+    notices.tell([before], by, notices.TAKEN, now, task, to=to.pk)
     task.touched_at, task.version = now, task.version + 1
     task.save(update_fields=["touched_at", "version"])
     note(by.username, "task_handed", task.title, ref=task.pk, before=before.shown, after=to.shown)
@@ -73,6 +76,8 @@ def held_by(user: User) -> Iterable[Task]:
 
 
 def glance(user: User) -> dict[str, Any]:
-    """For the question of every minute: how many are mine, and when anything about any task was last written."""
+    """For the question of every minute: how many are mine, when anything about any task was last written, and which
+    notices are unread."""
     mine = Turn.objects.filter(person=user, until=None).count()
-    return {"mine": mine, "touched": Task.objects.aggregate(last=Max("touched_at"))["last"]}
+    touched = Task.objects.aggregate(last=Max("touched_at"))["last"]
+    return {"mine": mine, "touched": touched, **notices.unread(user)}

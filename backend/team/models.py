@@ -140,6 +140,10 @@ class Notice(models.Model):
     at = models.DateTimeField(default=timezone.now)
     seen_at = models.DateTimeField(null=True)
 
+    class Meta:
+        # Asked every minute by every open page.
+        indexes = [models.Index(fields=["to", "id"], condition=models.Q(seen_at=None), name="notice_unread")]  # noqa: RUF012
+
 
 class Fault(models.Model):
     """A fault of Nexus itself, counted (R065). Its number is what the person is told."""

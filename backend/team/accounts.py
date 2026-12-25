@@ -30,6 +30,7 @@ from planning.models import Event, SignInTry, User
 from planning.sessions import SessionStore
 from planning.web import UNREADABLE, Stop, body, call, counted_as, needs, note, one_address, readable, speaks_of, whole
 
+from . import notices
 from .acts import NEXUS
 from .models import Grant, Photo, Profile, Turn
 from .pictures import PHOTO_MOST, SIDE, NoPicture, picture
@@ -334,6 +335,7 @@ def change(by: User, pk: int, version: int, of: int, given: list[str], said: dic
         if (was_role, counted) != (of, given):
             before, after = {"role": ROLES[was_role], "given": counted}, {"role": ROLES[of], "given": given}
             note(by.username, "rights_changed", user.shown, ref=pk, name=user.username, before=before, after=after)
+            notices.tell([user], by, notices.RIGHTS, timezone.now(), **after)
 
 
 def new_password(by: User, pk: int, version: int, key: uuid.UUID) -> str:

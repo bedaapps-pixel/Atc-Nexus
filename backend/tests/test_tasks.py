@@ -417,7 +417,7 @@ def test_t121_the_question_of_the_minute_says_how_many_are_mine_and_when_any_cha
     a, ann = someone("ann")
     b, _ = someone("omar")
     of = lambda c: done(c.get("/api/revision?team=1"))["tasks"]  # noqa: E731
-    assert of(a) == {"mine": 0, "touched": None}
+    assert of(a) == {"mine": 0, "touched": None, "unread": 0, "newest": None}
     t = give(b, ann)
     assert of(a)["mine"] == 1 and of(b)["mine"] == 0
     before = of(b)["touched"]

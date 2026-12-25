@@ -20,6 +20,7 @@ from psycopg import Cursor
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
+from team import changed
 from team.acts import UNKNOWN
 from team.rights import rights_of
 from team.turns import glance
@@ -444,12 +445,13 @@ def use_again(request, pk: int):
 
 
 def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str, Any]:
-    before = site.active_id
+    before, was = site.active_id, site.active
     site.active, site.revision = batch, site.revision + 1
     site.save(update_fields=["active", "revision"])
     jobs.compare_again()
     now = {"cutoff": str(batch.cutoff), "revision": site.revision}
     note(request.user.username, what, str(batch.pk), ref=batch.pk, before=before, **now)
+    changed.tell(request.user, what, was, batch, timezone.now())
     return {"revision": site.revision}
 
 
