@@ -125,7 +125,7 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
 def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
     if not may(desk.user, "tasks"):
         raise Refused("This person may not take part in tasks.")
-    title, words = _title(desk, given["title"]), filled(desk, in_english(given["words"]))
+    title, words = _title(desk, given["title"]), filled(desk, in_english(given["words"])).strip()
     if given["person"] in ("me", ""):
         who = desk.user
     else:
