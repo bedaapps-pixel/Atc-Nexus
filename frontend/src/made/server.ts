@@ -21,6 +21,7 @@ import { found } from "./find";
 import { Hands } from "./hands";
 import { part } from "./parts";
 import { materialAnswers } from "./materials";
+import { materialFrom, plansFrom } from "./plans";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import type { Own } from "../own";
@@ -60,6 +61,8 @@ export const SCENES = {
   voice: "Questions to the assistant can be spoken",
   learning: "Nexus has read one plan, and no delivery has come yet",
   nocopy: "The browser refuses to copy",
+  alone: "The plan in use is the first one: there is none before it",
+  long: "A plant with thousands of orders and long names",
   first: "Whoever is signed in was never here: the tour begins",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -104,6 +107,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();
+  const large = <T,>(said: T): T =>
+    is("long") ? (JSON.parse(JSON.stringify(said), (k, v: unknown) => (k === "name" && typeof v === "string" ? `${v}, galvanised, with washer and spring ring to the drawing of the customer` : k === "orders" && typeof v === "number" ? v * 137 : v)) as T) : said;
   const own: Own = is("first") ? {} : { tour: 1 };
   let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;
@@ -231,7 +236,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
     if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
-    if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];
+    if (path === "/api/shortages/plans") return [200, large(plansFrom(plant, stock, count, revision, is("alone")))];
+    if (path === "/api/shortages/plans/material") {
+      const found = materialFrom(plansFrom(plant, stock, count, revision, is("alone")), stock, ask.get("code") ?? "", ask.get("uom") ?? "");
+      return found ? [200, found] : say(404, "unknown", "No plan that is kept asks for this material.");
+    }
+    if (path === "/api/overview") return [200, large(plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count)))];
     if (path === "/api/overview/board") return [200, boardOf(plant, months, skip, revision)];
     if (path === "/api/overview/orders") return ((rows) => [200, { revision, rows: (ask.get("n") ?? "").split(",").flatMap((one) => rows.get(Number(one)) ?? []) }])(new Map(plant.list(12, revision).rows.map((r) => [r.n, r]))) as [number, unknown];
     if (path === "/api/overview/weeks") return [200, weeksIn(stock, months, skip, revision, ask.get("near") ?? "", plant)];

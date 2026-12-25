@@ -43,6 +43,8 @@ export interface ProcurementAt {
   part?: string;
 }
 export interface ShortagesAt {
+  /** “Earlier plans”. */
+  view?: "plans";
   months?: number;
   q?: string;
   category?: string;
@@ -78,6 +80,8 @@ const address = (page: string, of: object) => {
 
 export const to = {
   overview: (of: { months?: Months; group?: string } = {}) => address("/overview", of),
+  /** The first page for a television or a meeting. */
+  screen: (of: { months?: Months; group?: string } = {}) => address("/screen", of),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),
@@ -171,7 +175,7 @@ export function opened(href: string): Thing | null {
 }
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/orders/map": "orders", "/orders/compare": "orders", "/materials/compare": "orders", "/procurement/compare": "procurement", "/shortages": "shortages", "/procurement": "procurement", "/procurement/reply": "reply", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/screen": "screen", "/plan": "plan", "/orders": "orders", "/orders/map": "orders", "/orders/compare": "orders", "/materials/compare": "orders", "/procurement/compare": "procurement", "/shortages": "shortages", "/procurement": "procurement", "/procurement/reply": "reply", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Each report has an address of its own under that of their list. */

@@ -585,13 +585,13 @@ def test_t081_an_empty_plan_has_its_periods_and_no_row(c):
     assert Batch.objects.count() == 1
 
 
-# ------------------------------------------------------------ the way into a month (A142)
+# ------------------------------------------------------------ the way into a month (A146)
 
 
 def test_a090_what_a_chart_asks_for_on_its_way_is_what_the_panel_says_and_each_step_adds_up(c):
     seen = Counter()
     for seed in range(2100, 2190):
-        r = random.Random(f"A142 {seed}")
+        r = random.Random(f"A146 {seed}")
         batch = keep((_a_plan, made_up, tight)[seed % 3](r))
         first, count = r.randint(0, 9), r.choice([1, 2, 3])
         start = months_from(batch.cutoff, 12)[first]

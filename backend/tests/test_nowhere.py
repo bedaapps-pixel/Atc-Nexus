@@ -98,6 +98,8 @@ def asked(c, before):
         "api/materials/<int:n>": [(f"materials/{n}", {}) for n in materials],
         "api/materials/<int:n>/near": [(f"materials/{n}/near", {"by": by, "months": 1, "from": "2026-12"}) for n in materials for by in ("half", "day")],
         "api/shortages": [("shortages", {})],
+        "api/shortages/plans": [("shortages/plans", {})],
+        "api/shortages/plans/material": [("shortages/plans/material", {"code": CODE, "uom": UNIT})],
         "api/orders": [("orders", {}), ("orders", {"material": f"{CODE}|{UNIT}"})],
         "api/orders/<int:n>": [(f"orders/{n}", {}) for n in of_order],
         "api/orders/<int:n>/map": [(f"orders/{n}/map", {}) for n in of_order],
@@ -196,6 +198,7 @@ def taken(c):
     calls = {
         "api/materials.xlsx": [{"rows": rows("materials")}, {"rows": rows("materials", **week)} | week],
         "api/shortages.xlsx": [{"rows": rows("shortages")}],
+        "api/shortages/plans.xlsx": [{"rows": [[x["code"], x["uom"]] for x in get(c, "shortages/plans")["rows"]]}],
         "api/plan.xlsx": [{"rows": [[n, 0] for n in rows("materials")]}],
         "api/orders.xlsx": [{"rows": rows("orders")}, {"view": "readiness"}],
         "api/buying.xlsx": [

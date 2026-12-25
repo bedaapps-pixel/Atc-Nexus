@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { inside, test } from "./made";
 
-const PAGES = ["/overview", "/overview?view=weeks", "/materials?view=all", "/materials?view=all&show=map&by=week", "/plan", "/orders?view=all", "/orders?view=all&show=timeline", "/orders/map", "/orders/map?of=P/MO/26559", "/orders/compare", "/materials/compare", "/procurement/compare", "/shortages", "/procurement", "/reports", "/reports/shortages", "/reports/mine", "/tasks", "/tasks?view=notices", "/data/twice", "/data?made=mine", "/data?made=", "/settings", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/assistant", "/settings/activity", "/settings/errors", "/account", "/guide"];
+const PAGES = ["/overview", "/overview?view=weeks", "/materials?view=all", "/materials?view=all&show=map&by=week", "/plan", "/orders?view=all", "/orders?view=all&show=timeline", "/orders/map", "/orders/map?of=P/MO/26559", "/orders/compare", "/materials/compare", "/procurement/compare", "/shortages", "/shortages?view=plans", "/procurement", "/reports", "/reports/shortages", "/reports/mine", "/tasks", "/tasks?view=notices", "/data/twice", "/data?made=mine", "/data?made=", "/settings", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/assistant", "/settings/activity", "/settings/errors", "/account", "/guide"];
 
 for (const width of [1440, 1920, 2560])
   test(`nothing is parked at one side at ${width}`, async ({ page }) => {

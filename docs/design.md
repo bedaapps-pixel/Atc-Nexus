@@ -157,6 +157,14 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - **Map.** Every period is as wide as the others. Red is what the first page counts too (R070): the material runs short, and its balance is below zero at the end of the period. The three reds are how much of what was asked for until then is missing: that is a depth of colour and no figure of Nexus. The map opens by week.
 - The wheel over the dates goes into the time as in the charts; over the rows it moves them.
 
+## Earlier plans, and the large screen
+
+- **Earlier plans** is the second view of Shortage Analysis: the search, the category and the period go along. Above the list stands one bar for each plan with its slider under it: what was short before is pale, what is new is full, what was solved hangs below the line. The bars, the slider, the arrows and “Play” all choose the plan, and the list, its tabs and the file are those of the chosen one. Two plans of one day are told apart by the hour they were published.
+- A panel shows one material over all the plans: what was missing, and out of what that came.
+- **The large screen** (`/screen`, a button on Overview) has nothing around it: no menu, no search. Six pages of Overview and of the earlier plans, one question on each, seven rows at most, and the rest is counted. It is dark at first, for a television in a hall.
+- It is drawn at 1920 by 1080 and made larger or smaller as a whole, so it looks the same on every wall. The sizes that somebody has for the pages do not touch it, and what is set up on it stays in that browser and not with the account.
+- Nobody stands beside it: the buttons go when no hand is at them, a fault is tried again every half minute, and the old figures stay in sight meanwhile. Days that the files are old are said in amber.
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |

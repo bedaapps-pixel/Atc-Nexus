@@ -11,6 +11,7 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
 from engine.rules import _BEGINS
+from planning import once
 from planning.models import Batch, Excluded, Material, Order, Site
 from tests.make import CUTOFF, day, line, order, receipt, stock
 from tests.test_buying import NOV, c, clock, family, keep, use  # noqa: F401
@@ -88,6 +89,7 @@ def test_t140_r042_an_excluded_material_is_on_no_strip(c):
     )
     assert {m["code"] for m in strips(c)["MO/1"]} == {"RM-01", "RM-02"}
     Material.objects.filter(batch=batch, code="RM-02").update(excluded=True)
+    once.forget()  # changed here behind its back: an exclusion is a new state of the list
     assert {m["code"] for m in strips(c)["MO/1"]} == {"RM-01"}
     assert not Excluded.objects.exists()
 
@@ -131,6 +133,7 @@ def test_t140_who_may_ask_and_what_is_refused(c):
     assert code(who=Client()) == (401, "sign_in")
     assert code(revision=9) == (409, "stale")
     Order.objects.filter(batch=batch).update(step="")
+    once.forget()
     assert code() == (409, "steps_pending")
 
 

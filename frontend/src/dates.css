@@ -497,8 +497,16 @@
   gap: 2px;
   padding-block: 6px;
 }
+.hd-table-foot.nx-dates-foot:has(> .nx-excel) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+}
 .nx-dates-foot > p {
   margin: 0;
+}
+.nx-dates-foot > .nx-excel {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
 }
 .hd-legend.nx-dates-legend {
   gap: 2px 14px;

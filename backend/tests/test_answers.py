@@ -171,6 +171,8 @@ def asked(monkeypatch):
         }
         reasons[choice] = post(c, "/api/notes/reasons", **one).json()["notes"]
     post(c, "/api/notes/reasons", orders=[{"ref": "P/MO/00002", "version": 0}], choice="waits", words="The tank")
+    earlier = get(f"/api/shortages/plans?{plan}")
+    earlier["plans"] = [p | {"publishedAt": "2026-12-01T06:05:00Z"} for p in earlier["plans"]]  # it is that of the test
     copied = post(c, "/api/notes/messages", supplier="supplier:Hexley Gauges", version=0).json()["notes"]
 
     orders, buying = get(f"/api/orders?{plan}"), get(f"/api/buying?{plan}")
@@ -195,6 +197,8 @@ def asked(monkeypatch):
         "board": get(f"/api/overview/board?{plan}"),
         "weeks": (weeks := get(f"/api/overview/weeks?{plan}")),
         "week": [get(f"/api/overview/week?{plan}&at={i}") for i in range(len(weeks["weeks"]))],
+        "earlierPlans": earlier,
+        "overPlans": get(f"/api/shortages/plans/material?{plan}&code=BUY&uom=KG"),
         "days": get(f"/api/overview/weeks?{plan}&near=2027-01"),
         "day": [get(f"/api/overview/week?{plan}&near=2027-01&at={i}") for i in (0, 8, 31)],
         "rules": get("/api/rules"),

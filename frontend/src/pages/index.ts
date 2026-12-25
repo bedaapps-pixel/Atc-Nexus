@@ -7,6 +7,7 @@ export class NotLoaded extends Error {}
 
 const FILES = {
   "/overview": () => import("./OverviewView"),
+  "/screen": () => import("./ScreenView"),
   "/materials": () => import("./MaterialsView"),
   "/plan": () => import("./PlanView"),
   "/orders": () => import("./OrdersView"),
@@ -60,6 +61,7 @@ function page<K extends At, P extends object>(at: K, of: (file: File<K>) => Comp
 }
 
 export const OverviewView = page("/overview", (file) => file.OverviewView);
+export const ScreenView = page("/screen", (file) => file.ScreenView);
 export const MaterialsView = page("/materials", (file) => file.MaterialsView);
 export const PlanView = page("/plan", (file) => file.PlanView);
 export const OrdersView = page("/orders", (file) => file.OrdersView);

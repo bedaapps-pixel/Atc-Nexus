@@ -9,7 +9,7 @@ import { spansIn, type Stockroom } from "./stock";
 
 const STATES: State[] = ["data", "short", "late", "covered", "ready", "none"];
 /** Ready Now in the plans before, of every hundred of today. */
-const BEFORE = [["2026-11-19", 67], ["2026-11-23", 71], ["2026-11-26", 70], ["2026-11-30", 77], ["2026-12-03", 83], ["2026-12-07", 80], ["2026-12-10", 86], ["2026-12-14", 92], ["2026-12-17", 95]] as const;
+export const BEFORE = [["2026-11-19", 67], ["2026-11-23", 71], ["2026-11-26", 70], ["2026-11-30", 77], ["2026-12-03", 83], ["2026-12-07", 80], ["2026-12-10", 86], ["2026-12-14", 92], ["2026-12-17", 95]] as const;
 const SHOWN = 40;
 
 /** The weeks of the book: 1 to 7, 8 to 14, 15 to 21, 22 to the end. The first one holds all that is older, but not where the months begin later. */
@@ -57,7 +57,7 @@ export function boardFrom(rows: OrderRow[], actions: ActionRow[], cutoff: string
   const less = (part: number) => Object.fromEntries(Object.entries(ready).map(([g, n]) => [g, Math.round((n * part) / 100)]));
   return {
     revision, cutoff, weeks, states: STATES, groups, answers: keys.map((k) => answers.get(k)!), sets: sets.map((s) => (s ? s.split(",").map(Number) : [])), orders,
-    passed: rows.filter((r) => r.passed !== null).length, plans: skip ? [] : [...BEFORE.map(([cutoff, part]) => ({ cutoff, ready: less(part) })), { cutoff, ready }],
+    passed: rows.filter((r) => r.passed !== null).length, plans: skip ? [] : [...BEFORE.map(([cutoff, part]) => ({ cutoff, ready: less(part) })), { cutoff, ready }], pending: false,
   };
 }
 

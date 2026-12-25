@@ -12,6 +12,7 @@ from django.db.models import OuterRef, Subquery
 from engine.steps import Kind
 
 from .models import Batch, Material, Need, Order, Part, Receipt, Take, Wait
+from .once import once
 from .order import below as family_of
 from .orders import turn
 from .store import number
@@ -21,6 +22,7 @@ COMES = "comes"  # beside the kinds of `Kind`: a delivery that serves the order 
 
 
 @call("GET", right="read")
+@once()
 def arrivals(request):
     """Of the whole plan at once: in blocks each would read most of it again. An order without a mark is left out."""
     site = with_steps(request.GET.get("revision"))

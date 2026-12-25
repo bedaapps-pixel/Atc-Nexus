@@ -15,6 +15,7 @@ from django.utils import timezone
 from nexus.urls import urlpatterns
 from planning import kept, once, store
 from planning.models import Batch, KeptView, Order, Site, User
+from planning.steps import CANNOT
 from planning.web import Stop
 from tests.test_left_out import back, exclude, judge
 from tests.test_notes import ONE, copied, give
@@ -32,6 +33,7 @@ LISTS = [
     "shortages?revision={}&months=6",
     "orders?revision={}&months=6",
     "orders?revision={}&months=6&material=1",
+    "orders/arrivals?revision={}",
     "buying?revision={}&months=6",
     "reports?revision={}&months=6",
 ]
@@ -124,6 +126,23 @@ def test_d040_an_older_plan_that_is_judged_again_is_so_on_the_line_of_the_plans(
     before = said(ask(c, path))
     Order.objects.filter(batch=older).update(status="data")
     Batch.objects.filter(pk=older.pk).update(written=F("written") + 1)
+    after = said(ask(c, path))
+    once.forget()
+    assert after == said(ask(c, path)) != before
+
+
+@pytest.mark.parametrize("now", [{"judged": 0}, {"judged": CANNOT}])
+def test_d040_a_plan_before_it_that_was_judged_again_stands_there_at_once(now):
+    c = person()
+    publish(c, two())
+    older = Batch.objects.get()
+    publish(c, more(9))
+    Batch.objects.filter(pk=older.pk).update(judged=7)
+    Site.objects.update(exclusions=7)
+    Batch.objects.exclude(pk=older.pk).update(judged=7)
+    path = next(p for p in LISTS if p.startswith("overview/board"))
+    before = said(ask(c, path))
+    Batch.objects.filter(pk=older.pk).update(**now)
     after = said(ask(c, path))
     once.forget()
     assert after == said(ask(c, path)) != before

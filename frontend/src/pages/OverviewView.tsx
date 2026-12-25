@@ -1,26 +1,30 @@
-import { Badge, Button, Empty, Failed, Link, Loading, Segmented, Tooltip, useHadi, useMedia } from "hadi-ui";
+import { Badge, Button, Empty, Failed, IconButton, Link, Loading, Segmented, Tooltip, useHadi, useMedia } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
+import { MonitorPlay } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 import { isOpen, to } from "../addresses";
 import { board as readBoard, type Board } from "../api/board";
 import { overview, type Critical, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
-import { chosen as ordersOf, groupOf, nameOf, PARTS, type Part } from "../board";
-import { dims, useAnswer, useLoad, useView } from "../hooks";
+import { chosen as ordersOf, groupOf, groupsOf, nameOf, PARTS, readyOver, type Part } from "../board";
+import { dims, useAnswer, useLoad, useView, useWhileSeen } from "../hooks";
 import { Morning, useMorning } from "../Morning";
 import { Excel, outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, spanOf, type Months } from "../range";
+import { fillScreen } from "../screen";
 import { among, partsOf } from "../several";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ofGroup, ofPairs, ofReady, ofShortOrders } from "../tells/overview";
 import { telling } from "../tells/told";
-import { ACTIONS, FIRST, TO_DO } from "../words/actions";
+import { ACTIONS, TO_DO, urgent } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
 import { BAND, CHART, COVERS, CRITICAL, GROUPS_OF, GROUP_PICK, NEEDED, OF_MATERIALS, OF_SHORT, OVERDUE, OWN, PART, span, SPANS, WAYS, WHOLE_PLANT } from "../words/overview";
+import { SCREEN } from "../words/screen";
 import { ByAnswer } from "./OverviewFlow";
 import type { Behind } from "./OverviewOrders";
 import { ByWeek } from "./OverviewWeeks";
@@ -32,6 +36,7 @@ const OF_GROUP = "group:";
 /** The first page: where the orders and materials stand, whose answer frees the most, and what each week brings (p17, T129). */
 export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const view = useView();
+  const go = useNavigate();
   const { format } = useHadi();
   const excel = useExcel(onStop);
   const small = useMedia("(max-width: 900px)");
@@ -45,6 +50,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const { data, error, busy, again, waits } = answer;
   // The figures come first; what the drawing is made of comes beside them.
   const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
+  useWhileSeen(() => { if (!drawn.busy) drawn.again(); }, drawn.data?.pending ? 30_000 : null);
   const summary = useMorning(plan.revision, onStop);
 
   const inGroup = among(group);
@@ -131,6 +137,9 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
                 all={GROUP.all}
                 options={groups.map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))}
               />
+              {isOn("screen") && typeof months === "number" && !small && (
+                <IconButton variant="quiet" icon={<MonitorPlay />} label={SCREEN.button} title={SCREEN.opens} onClick={() => { fillScreen(); void go(to.screen({ months: months === plan.defaultMonths ? undefined : months, group: group || undefined })); }} />
+              )}
             </>
           }
           plan={plan}
@@ -198,8 +207,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   const { pairs } = of;
   const at = { months: months.orders, group: group || undefined };
   const [ready, short] = (["ready", "short"] as const).map((state) => total(rows.filter((x) => x.state === state)));
-  const inGroup = among(group);
-  const plans = (board?.plans ?? []).map((p) => ({ day: p.cutoff, n: Object.entries(p.ready).reduce((sum, [g, n]) => (inGroup(g || NONE) ? sum + n : sum), 0) }));
+  const plans = readyOver(board, group);
   const before = plans.at(-2);
   const than = before && ready! - before.n;
   const plant = group ? ` (${WHOLE_PLANT})` : "";
@@ -315,10 +323,7 @@ function Readiness({ of, group, count }: { of: Overview; group: string; count: n
 function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpen: ((group: string) => void) | null }) {
   const id = useId();
   const { format } = useHadi();
-  const groups = [...new Set(rows.map((x) => x.group))].map((name) => {
-    const mine = rows.filter((x) => x.group === name);
-    return { name, all: total(mine), parts: byPart(mine) };
-  });
+  const groups = groupsOf(rows);
   const there = PARTS.filter((p) => groups.some((g) => g.parts[p]));
   return (
     <Box id={id} className="nx-groups-of" title={GROUPS_OF.label} note={GROUPS_OF.order}>
@@ -422,7 +427,7 @@ function Materials({ of, all, plant, onAll }: { of: Overview; all: boolean; plan
 }
 /** One action in full with its quantity, and how many more there are. */
 function ToDo({ of }: { of: Critical }) {
-  const [first, ...more] = of.actions.toSorted((a, b) => Number(a.qty === 0) - Number(b.qty === 0) || FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));
+  const [first, ...more] = urgent(of.actions);
   if (!first) return null;
   const names = more.map((a) => TO_DO[a.kind].label).join(", ");
   return (

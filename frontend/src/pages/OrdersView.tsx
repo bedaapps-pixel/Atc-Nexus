@@ -271,7 +271,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           timeline ? (
             <DateFrame
               answer={answered} failed="The orders could not be read" instead={instead} empty={rows.length ? null : nothing} mayPublish={user.mayPublish}
-              toolbar={phone ? undefined : <><Bar>{shapes}{filters}</Bar>{kept.button}</>} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
+              toolbar={phone ? undefined : <><Bar clear={clear}>{shapes}{filters}</Bar>{kept.button}</>} excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
             >
               {data && <OrdersTimeline key={tab.id} {...{ revision, cutoff, onStop }} months={data.months} near={{ said: view.get("near"), say: (near) => view.set({ near }) }} rows={drawn} openKey={view.open} onOpen={view.show} />}
             </DateFrame>

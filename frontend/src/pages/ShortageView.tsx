@@ -12,6 +12,7 @@ import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, joined, known, partsOf } from "../several";
+import { isOn } from "../switches";
 import { shown, ticked, ticksIn, unticked } from "../table";
 import { Ticks, toBuy, useOneTask } from "../Ticks";
 import { OF_THESE, ofShortage } from "../tells/figures";
@@ -20,9 +21,17 @@ import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
 import { TICKS } from "../words/ticks";
+import { EarlierPlans } from "./EarlierPlans";
+import { Among, ShortagesOf } from "./ShortagesOf";
+
+/** The shortages of the plan in use, or those of the plans before it. */
+export function ShortageView(props: PageProps) {
+  const { get } = useView();
+  return get("view") === "plans" && isOn("plans") ? <EarlierPlans {...props} /> : <ThisPlan {...props} />;
+}
 
 /** How much is missing of each material in all, and how much by which action (p18). A filter chooses rows; no quantity follows it. */
-export function ShortageView({ plan, active, user, onStop }: PageProps) {
+function ThisPlan({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
   const { get, set, typed, type } = useView();
   const go = useNavigate();
@@ -113,13 +122,13 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
           <Top
             title="Shortage Analysis"
             views={
-              <p>
+              <><ShortagesOf /><p>
                 {data && !answer.busy && !answer.error && (
                   <>
                     <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
                   </>
                 )}
-              </p>
+              </p></>
             }
             filters={filters}
             shows={shows}
@@ -180,12 +189,6 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
       }
     />
   );
-}
-
-/** A filter with what the plan has, each once. What the address asks for stands in it also when the plan does not have it: a filter that is on is seen. */
-function Among({ label, several, all, value, of, name = (v) => v, many, onChange }: { label: string; several: string; all: string; value: string; of: string[]; name?: (value: string) => string; /** How many materials it leaves. */ many: (value: string) => number; onChange: (value: string) => void }) {
-  const each = [...new Set([...of, ...partsOf(value)])].sort((a, b) => Number(a === NONE) - Number(b === NONE) || a.localeCompare(b, undefined, { numeric: true }));
-  return <Chooser label={label} several={several} all={all} value={value} onChange={(v) => onChange(v)} options={each.map((v) => ({ value: v, label: name(v), count: many(v) }))} />;
 }
 
 /** Every column stands in sight on a screen of 1440. On a phone what to do and what is missing come right after the code. */

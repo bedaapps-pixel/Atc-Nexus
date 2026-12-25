@@ -28,6 +28,8 @@ import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "./overview";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
 import { BACK, FORM, LIST } from "./settings";
+import { SCREEN } from "./screen";
+import { MOVE, STRIP, VIEW as SHORTAGES_OF } from "./plans";
 import { FORM as TASK, PANEL as TASK_PANEL, TASK_VIEWS, TASKS } from "./tasks";
 import { ACCOUNTS, CLOSE, MAKE, ME, OPEN, PANEL as ACCOUNT_PANEL, PASSWORD, TABLE } from "./team";
 import { SIZE } from "./size";
@@ -64,6 +66,7 @@ const at = {
   materials: { is: PAGE.materials, href: to.materials() },
   plan: { is: PAGE.plan, href: to.plan() },
   orders: { is: PAGE.orders, href: to.orders() },
+  shortages: { is: PAGE.shortages, href: to.shortages() },
   procurement: { is: PAGE.procurement, href: to.procurement() },
   reports: { is: PAGE.reports, href: to.reports() },
   data: { is: PAGE.data, href: to.data() },
@@ -177,6 +180,26 @@ export const EVERYONE: Topic[] = [
       step`Does it speak of quality hold? Ask quality first. A release may be quicker than a purchase.`,
       step`Press ${w(COPY.request)} and send it to purchasing. The heading ${w(UNASSIGNED.label)} has the same button for all that is in the list.`,
       step`Does a material say ${w(ACTIONS.verify.label)}? Neither buy nor hurry it. Put the two totals right in Odoo first.`,
+    ],
+  },
+  {
+    id: "better",
+    title: "See whether the shortages get better",
+    steps: [
+      step`Open ${at.shortages} and choose ${w(SHORTAGES_OF.plans)}. Each bar is a plan: what was short before too, what came to it, and under the line what was solved.`,
+      step`Move the slider under the bars from plan to plan, or press ${w(STRIP.play)}. The list below is that of the chosen plan.`,
+      step`Choose ${w(MOVE.solved.label)} to see what is no longer short, or one of the others beside it.`,
+      step`Press the code of a material to see how much of it was missing in each plan. The last ten plans are kept.`,
+    ],
+  },
+  {
+    id: "wall",
+    title: "Show the figures on a large screen",
+    steps: [
+      step`On the computer of the television open ${at.overview} and press ${w(SCREEN.button)}. The pages turn by themselves.`,
+      step`Move the mouse and the buttons appear. Under ${w(SCREEN.setUp)} choose the pages, how long each stands and the colours. It stays like that on this computer.`,
+      step`The arrow keys turn the page, the space bar holds it and Escape ends it. The figures follow each plan that is published.`,
+      step`A sign-in lasts eight hours. Then sign in there again.`,
     ],
   },
   {
