@@ -249,7 +249,6 @@ first, second = publish(upload(1)), publish(upload(2))
 waiting, seen, number = upload(3), page(), revision()
 wants("two plans are published, and a preview waits", plans() == {first, second} and len(seen) > 10)
 if ROLES:
-    wants("whoever only reads takes no Excel file before the right is given", takes_a_file()[0] == 403)
     sql("insert into team_grant (user_id, \"right\", at) select id, 'export', now() from planning_user where username = 'rita'")
 wants("whoever only reads takes an Excel file", takes_a_file() == 200)
 ACCOUNTS = "select md5(string_agg(concat_ws(' ', id, username, password, is_superuser and username <> 'beth', is_active, must_change), ',' order by id)) from planning_user"

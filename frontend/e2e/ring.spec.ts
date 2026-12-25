@@ -1,5 +1,6 @@
 /** The action ring over the pages: how it opens, what it is about, and where a press leads. On the answers of src/made. */
 import { expect, type Locator, type Page } from "@playwright/test";
+import { choose } from "./choose";
 import { inside, PHONE, readable, test } from "./made";
 
 /** It has no size of its own: what is seen are its pieces, and its middle. */
@@ -196,11 +197,11 @@ test.describe("at a desk", () => {
     await expect(piece(page, /^Last opened/)).toHaveAttribute("aria-disabled", "true");
     await pressPiece(page, /^Show/);
     await pressPiece(page, /^12 months/);
-    await expect(page.getByLabel("Period")).toHaveValue("12"); // the page is there, not its address alone
+    await expect(page.getByRole("combobox", { name: "Period" })).toHaveText("12 months"); // the page is there, not its address alone
     await open();
     await pressPiece(page, /^Show/);
     await pressPiece(page, /^6 months/);
-    await expect(page.getByLabel("Period")).toHaveValue("6");
+    await expect(page.getByRole("combobox", { name: "Period" })).toHaveText("6 months");
     await expect(page).toHaveURL(/\/shortages$/);
     await open();
     await pressPiece(page, /^Show/);
@@ -278,9 +279,9 @@ test.describe("at a desk", () => {
     await pressPiece(page, /^Macros/);
     await pressPiece(page, /^Choose my ring/);
     const box = page.getByRole("dialog", { name: "Choose my ring" });
-    await box.getByLabel("Place 1").selectOption({ label: "Cables" });
-    await box.getByLabel("Place 2").selectOption({ label: "Show" });
-    await expect(box.getByLabel("Place 3")).toHaveValue("go"); // they change places
+    await choose(box.getByRole("combobox", { name: "Place 1" }), "Cables");
+    await choose(box.getByRole("combobox", { name: "Place 2" }), "Show");
+    await expect(box.getByRole("combobox", { name: "Place 3" })).toHaveText("Go to"); // they change places
     await readable(page, ".hd-dialog");
     await box.getByRole("button", { name: "Save my ring" }).click();
     await expect(box).toHaveCount(0);

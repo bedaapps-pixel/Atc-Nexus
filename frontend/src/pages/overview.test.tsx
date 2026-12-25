@@ -166,6 +166,18 @@ describe("its charts, month by month", () => {
     await userEvent.click(within(screen.getByRole("figure", { name: /below zero at the end of/ })).getByRole("button", { name: /^Mar: / }));
     expect(`${router.state.location.pathname}${router.state.location.search}`).toBe("/materials?from=2027-03&months=1");
   });
+  it("says how many orders without a Start stand in no bar, and nothing when there are none", async () => {
+    const of = answers.overview as Overview;
+    const drawn = of.starts.reduce((sum, m) => sum + Object.values(m).reduce<number>((a, b) => a + b!, 0), 0);
+    for (const [more, says] of [[0, null], [1, "1 order without a Start stands in no bar"], [2, "2 orders without a Start stand in no bar"]] as const) {
+      forget();
+      serve([], { ...of, orders: { ...of.orders, all: drawn + more } });
+      open("/overview");
+      const chart = await screen.findByRole("figure", { name: ORDERS });
+      expect(/\d+ orders? without a Start stands? in no bar/.exec(chart.textContent)?.[0] ?? null).toBe(says);
+      cleanup();
+    }
+  });
   it("one month has nothing to spread, and a plan without a shortage no bars", async () => {
     open("/overview?months=1");
     await cards();

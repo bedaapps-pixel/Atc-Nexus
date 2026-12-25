@@ -49,6 +49,7 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A043 | Several choices in one filter, released by itself after A042 | 2026-12-25 | the release after it, `several.ts` |
 | A044 | From the reading of A042, harmless: a list of thousands of materials opens in 0.9 s where it took 0.6; Tab in an open list closes it and stays on its button | 2026-12-25 | later: harmless |
 | A045 | The side menu far better: no lorry, signs that do not move and do not look ready-made and all alike | 2026-12-25 | the joint release: `Models.tsx` and `menu.css` |
+| A046 | From the reading of the joint release, harmless: the ring’s own question about its places still has the list of the device (repaired with A043); “Rounding” and “Deliveries against the stock report” in How Nexus counts each stand alone in a row at 1440; on a phone on its side “Sign in” ends 1px under the screen; a chart by weeks in the panel does not go to the week that its title names | 2026-12-25 | later: harmless |
 | A050 | A ring of actions at the pointer: pages, options, functions and macros, with suggestions first; then the whole of it, and each person's own kept at their account | 2026-12-25 | P058 |
 | A051 | Reader of the ring: a page with a very long search cannot be a step of a macro, and only the saving says so, without naming the step | 2026-12-25 | later: harmless, P058 |
 | A052 | Reader of the ring: two macros of one person may have the same name | 2026-12-25 | later: harmless, P058 |
