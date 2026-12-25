@@ -26,6 +26,8 @@ The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2
 - Four views by what a material needs: runs short, waits for a delivery, to check, all. A material can stand in more than one. The fifth, not requested, is what nobody asks for, and in none of them.
 - What to do is a filter and stands in the panel, under the names of page 14.
 - Code and description stand still. For each month demand, incoming and balance, red below zero; under the first demand, in amber, what of it is older. A press on one opens what makes it. In the list a figure of four digits or more goes without its decimals; the panel has the exact one, whole up to −9,999,999.99 on a screen of 360 and more. A shortage is never hidden by rounding: “> −0.01”.
+- The panel and Material Plan have one chart (`BalanceChart.tsx`): demand and incoming as bars, what is late and has no date apart in amber, and the balance as a line over them, red below zero. They are the figures of the table beside it and no others. Its title says at the end of which month the balance is first below zero. A press on a month opens what makes its balance. Where a balance is not known there is no chart.
+- Charts are drawn by `Plot.tsx`, on the card and in the colours of Hadi: its own chart has no line over bars, writes a figure in another way than the tables, and gives fifty weeks five points each. Each period is as wide as a finger; where there are more than fit, they move in their frame and the axis stays. On paper all periods stand side by side over the width of the sheet. `Plot.tsx` goes when the Chart of Hadi has all this: they have taken it on (25 December 2026), for the second version from now, with no date.
 - A list that is wider than its room is moved freely and stays where the hand leaves it. Where more lies behind the far edge, or under the columns that stay, a fade of one width stands (`edge.ts`): “223” there would read as a balance and is 223,087. Until 25 December 2026 a cut column was covered while the list rested, and the list was pulled to the start of a column: the edge seemed to shrink and grow, and the owner asked for it to stand still.
 - Each list fills the window by “Full screen” at the end of its bar, on a phone at the end of the line of Filters, and comes back by “Normal size” or Escape (`full.tsx`). Escape first closes what is open: a menu, a question, a panel, and empties the search. The menu, the views and Export are not drawn meanwhile. Filters, order, place, ticks and the panel stay. Another page stands in its frame again. Tables of a few lines inside a page have no such button.
 - Under a finger the edge of a heading does not change the width of a column, so that a swipe that begins there moves the list.
@@ -101,12 +103,19 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 | Material Explorer | The first month that runs short, then the most orders | A code in one unit |
 | Shortage Analysis | As the critical materials | A code in one unit |
 
+## The charts of Overview and of an order
+
+- Overview has rows that fill the page: the states beside the orders by month, the overdue suppliers beside the materials below zero, the critical materials over the whole width. A chart grows to the height of the card beside it, so that no card ends above another. With fewer than five late suppliers, no material below zero, or one month alone, what stood beside takes the whole width.
+- Both charts count what is worked out already. The orders have the states and the colours of the bars beside them; what is from before the files stands in the first month, and an order without a Start in no bar, which the chart says. A material counts in each month that ends below zero. A press on a month opens those rows: the orders of that month, or what runs short in it.
+- Late lines have a bar beside their number, against those of the first supplier. On a phone the number stands alone.
+- In the panel of an order each material has one bar over its figures: in stock green, late amber, dated blue, missing red (grey where the material is excluded). Where a figure is not known there is no bar.
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |
 |---|---|---|---|
-| Where we stand | Six cards and the chart of the states | The numbers on the views | The numbers on the actions |
-| What needs a look | Critical materials, overdue suppliers | A start that has passed; more than 30 days: “Still needed?” | Days overdue; more than 60 days: “still coming?” |
+| Where we stand | Six cards, the chart of the states, and beside it the same orders by the month they start in | The numbers on the views | The numbers on the actions |
+| What needs a look | Overdue suppliers, how many materials are below zero at the end of each month, critical materials | A start that has passed; more than 30 days: “Still needed?” | Days overdue; more than 60 days: “still coming?” |
 | The work | Opens the rows behind a card, a bar, a name | Orders, the earliest start first | Suppliers with the most late lines first |
 | Why | One press further | The panel: what holds it first, then all materials, the parts orders | The panel: the lines, the orders that wait, transfer and row |
 | What to do | The action beside each critical material | “Buy”, “Ask for a new date”, “Say why” | Copy the message or the request |

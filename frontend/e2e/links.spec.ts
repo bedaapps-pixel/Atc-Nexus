@@ -47,6 +47,27 @@ test("Overview opens after signing in, and each of its figures is what its page 
     }
 });
 
+test("a month of the charts of Overview opens as many rows as its bar says", async ({ page }) => {
+  await signIn(page);
+  test.skip(!(await has(page, "Overview")), "Overview is not switched on in this Nexus");
+  const total = (said: string) => [...said.matchAll(/ ([\d,]+)(?=,|$)/g)].reduce((sum, [, n]) => sum + number(n!), 0);
+  for (const at of ["/overview", "/overview?from=REST&months=3"])
+    for (const [name, noun, i] of [[/by the month of their Start$/, "orders?", 0], [/by the month of their Start$/, "orders?", 2], [/below zero at the end of/, "materials?", 0], [/below zero at the end of/, "materials?", 2]] as const) {
+      const cutoff = (await (await page.request.get("/api/overview?months=6")).json()) as { months: { orders: string[] } };
+      await page.goto(at.replace("REST", cutoff.months.orders[2]!.slice(0, 7)));
+      const chart = page.getByRole("figure", { name });
+      if (!(await chart.waitFor({ timeout: 10_000 }).then(() => true, () => false))) continue;
+      const hit = chart.locator(".hd-hit").nth(i);
+      const n = total((await hit.getAttribute("aria-label"))!);
+      // Those without a Start stand in the list of every month, and the chart says how many they are.
+      const more = noun === "orders?" ? number(/([\d,]+) orders? without a Start/.exec(await chart.innerText())?.[1] ?? "0") : 0;
+      if (!(n + more)) continue;
+      await hit.click();
+      await expect(page).toHaveURL(noun === "orders?" ? /\/orders\?/ : /\/materials\?/);
+      expect({ at, i, n: await foot(page, noun) }).toEqual({ at, i, n: n + more });
+    }
+});
+
 /** What the foot of a list says it holds, such as “20 orders”. */
 const foot = async (page: Page, noun: string) => {
   const says = page.locator(".hd-table-wrap[data-fill] .hd-table-foot, .nx-list .hd-table-foot").first();
