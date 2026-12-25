@@ -73,7 +73,7 @@ Planned on 24 December 2026; to be built after piece 2, as the specification has
 | P043 | See what is left out wherever it changes a judgement, and take it back in | Everyone; taking back: whoever may publish | R042, R043 | Every quantity is the same before, between and after (A49, I06) | agreed, 23 December 2026 |
 | P044 | See which needs may be written in an order and in a reservation | Planner | R045 | A pair changes no figure (A13) | agreed, 24 December 2026, as the book has it |
 | P045 | Take off what is proven to be written twice, after seeing what it changes | Whoever may publish: the owner alone today | R046 | 10 and 6 with 4 proven: 12 (A14) | agreed, 24 December 2026 |
-| P046 | Undo it, and see on each figure that something was taken off | As P045 | R046 | Every figure as before, line by line | assumed |
+| P046 | Undo it, and see on each figure that something was taken off | As P045 | R046 | Every figure as before, line by line | agreed, 24 December 2026: the page of the plan of piece 3 that got the yes says “you can take it back” |
 | P047 | Keep a view by name, and find it on another computer | Everyone, each their own | R047 | It opens on the newest plan (p19) | agreed, 23 December 2026 |
 | P048 | Send one of the first three reports: to buy, late from suppliers, readiness of orders | Everyone | R048 | Each figure is the one of its page. The other reports of page 19 follow after piece 3 (P051) | agreed, 23 December 2026; since 24 December the first three of all |
 | P049 | Group and filter a report, and get in Excel what stands on the page | Everyone | R048 | The same rows, columns and order | agreed, 23 December 2026 |
