@@ -318,12 +318,14 @@ def _next(before: str) -> tuple[datetime, int]:
 
 
 def _fits(rows: QuerySet[Turn], text: str) -> QuerySet[Turn]:
-    """Each word has to stand somewhere: in the task, in what it is about, or in the name of whoever has it."""
+    """Each word has to stand somewhere: in the task, in what it is about, or in the name of whoever has it.
+    What they sign in with is searched only where it is the name everyone sees: otherwise it would be given away letter
+    by letter."""
     for word in text.split():
         rows = rows.filter(
             Q(task__title__icontains=word) | Q(task__words__icontains=word) | Q(task__about__icontains=word)
             | Q(task__then__label__icontains=word) | Q(person__first_name__icontains=word)
-            | Q(person__username__icontains=word)
+            | Q(person__first_name="", person__username__icontains=word)
         )  # fmt: skip
     return rows
 

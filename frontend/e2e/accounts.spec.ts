@@ -65,6 +65,8 @@ test("an account from beginning to end, by keyboard: made, the password copied o
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
   await expect(page.getByText(PASSWORD)).toHaveCount(0);
+  // The keyboard goes back to where the panel was opened from. Pressed before that, Enter would open the new account again.
+  await expect(page.getByRole("button", { name: "New account" })).toBeFocused();
 
   // A tick at the end of the list is not under what will be saved.
   await page.getByRole("button", { name: /Lena Buyer/ }).press("Enter");
