@@ -4,7 +4,6 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { inside, PHONE, readable, test } from "./made";
-import { choose } from "./choose";
 
 const box = (page: Page) => page.locator(".nx-list .hd-scroll");
 const panel = (page: Page) => page.getByRole("complementary");
@@ -77,7 +76,7 @@ test.describe("on a desk", () => {
     await open(page, "/orders?view=data&unconfirmed=1");
     await expect(page.getByRole("button", { name: /^Delivery date unconfirmed 103$/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".hd-table-foot")).toContainText("103 orders");
-    await choose(page.getByRole("combobox", { name: "Start" }), "old");
+    await page.getByRole("combobox", { name: "Start" }).selectOption("old");
     await expect(page).toHaveURL(/start=old/);
     await expect(page.locator(".hd-table-foot")).not.toContainText("103 orders");
     const left = await page.locator(".hd-table-foot").innerText();

@@ -33,14 +33,3 @@ export const NOTHING_OPEN = "Nothing of it is open";
 export const PRESS = "Press a figure to see what makes it.";
 export const LATE = "of it on late deliveries without a new date";
 export const OLDER = (month: string) => `part of the demand from before ${month}`;
-/** The chart of a material: its title says what the balance does at the end of the periods that are in sight. */
-export const CHART = {
-  demand: "Demand",
-  dated: "Incoming, dated",
-  late: "Late, no date",
-  balance: "Balance",
-  short: (period: string) => `Below zero at the end of ${period}`,
-  enough: (one: string) => `No ${one} ends below zero`,
-  hangs: "Part of the balance is there only if a late delivery without a confirmed date still comes.",
-  press: (one: string) => `Press a ${one} to see what makes its balance.`,
-};

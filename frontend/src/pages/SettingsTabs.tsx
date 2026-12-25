@@ -4,13 +4,14 @@ import { may, type User } from "../api/session";
 import { useLoad } from "../hooks";
 import { Ways } from "../parts";
 import { ACTIVITY } from "../words/activity";
+import { AI_SETTINGS } from "../words/ai";
 import { FAULTS } from "../words/faults";
 import { LIST } from "../words/settings";
 import { ACCOUNTS, TABLE } from "../words/team";
 import { TITLE as RULES } from "../words/rules";
 
 export interface SettingsTabsProps {
-  value: "accounts" | "rights" | "excluded" | "rules" | "activity" | "errors";
+  value: "accounts" | "rights" | "assistant" | "excluded" | "rules" | "activity" | "errors";
   user: User;
   /** How many accounts are not closed, where the page knows it. */
   accounts?: number;
@@ -32,6 +33,7 @@ export function SettingsTabs({ value, user, accounts, excluded, errors }: Settin
       value={value}
       tabs={[
         ...(gives ? [{ value: "accounts", label: ACCOUNTS.title, href: to.accounts(), count: accounts }, { value: "rights", label: TABLE.title, href: to.rights() }] : []),
+        ...(may(user, "accounts") && isOpen(to.assistant()) ? [{ value: "assistant", label: AI_SETTINGS.title, href: to.assistant() }] : []),
         ...(sees ? [{ value: "activity", label: ACTIVITY.title, href: to.activity() }, { value: "errors", label: FAULTS.title, href: to.faults(), count: fresh || undefined }] : []),
         { value: "excluded", label: LIST.title, href: to.settings(), count: excluded },
         { value: "rules", label: RULES, href: to.rules() },

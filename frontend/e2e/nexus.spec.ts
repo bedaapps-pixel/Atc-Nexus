@@ -4,7 +4,6 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { asOnWindows } from "./windows";
-import { choose } from "./choose";
 
 const samples = process.env.NEXUS_SAMPLES!;
 const files = readdirSync(samples).map((f) => join(samples, f));
@@ -228,7 +227,7 @@ test("refuses files of an earlier day, the same ones too, and says what can be d
 });
 
 test("shows what runs short, why, and what to do", async () => {
-  await page.getByRole("navigation").getByRole("link", { name: "Explorer" }).click();
+  await page.getByRole("link", { name: "Material Explorer" }).first().click();
   await expect(page.getByRole("table", { name: "Material Explorer: Runs short" })).toBeVisible();
   await quiet(page);
   await picture(page, "5-materials");
@@ -256,7 +255,7 @@ test("shows what runs short, why, and what to do", async () => {
 });
 
 test("narrows by what is to be done, and the address keeps it", async () => {
-  await choose(page.getByRole("combobox", { name: "Action" }), "Purchase required");
+  await page.getByRole("combobox", { name: "Action" }).selectOption({ label: "Purchase required" });
   await expect(page).toHaveURL(/do=buy/);
   const table = page.getByRole("table", { name: "Material Explorer: Runs short" });
   const some = await table.locator("tbody tr strong").allInnerTexts();
@@ -265,7 +264,7 @@ test("narrows by what is to be done, and the address keeps it", async () => {
   await table.locator("tbody tr strong").first().click();
   await expect(page.getByRole("complementary").getByText("Purchase required")).toBeVisible();
   await page.getByRole("complementary").getByRole("button", { name: "Close" }).click();
-  await choose(page.getByRole("combobox", { name: "Action" }), "");
+  await page.getByRole("combobox", { name: "Action" }).selectOption("");
 });
 
 test("gives the same rows to Excel", async () => {

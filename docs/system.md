@@ -93,6 +93,7 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 | Look at every page | `read` | yes | yes | yes | Every address with a figure |
 | Take part in tasks | `tasks` | yes | yes | yes | Giving, writing, one's own handing over and completing |
 | Take Excel files | `export` | yes | yes | if given | Every address that ends in `.xlsx` |
+| Ask the assistant * | `assistant` | yes | if given | if given | Every address of the assistant; its settings ask for `accounts` |
 | Write reasons and marks * | `reasons` | yes | yes | no | A reason of an order, the mark that a message was copied |
 | Upload and publish | `publish` | yes | if given | no | Sending files, dropping them, publishing |
 | Leave materials out | `leave_out` | yes | if given | no | Every change of the list |

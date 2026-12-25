@@ -3,7 +3,6 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { BAR, inside, PHONE, readable, SCREENS, test } from "./made";
-import { choose } from "./choose";
 
 test.use({ menu: "open" });
 
@@ -185,26 +184,12 @@ test.describe("buy", () => {
 test.describe("on a phone", () => {
   test.use(PHONE);
 
-  test("a tap beside the sheet of a list closes it, and presses nothing of the page", async ({ page }) => {
-    await page.goto("/orders");
-    const list = page.getByRole("listbox", { name: "Start" });
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    await page.getByRole("combobox", { name: "Start" }).click();
-    await expect(list).toBeVisible();
-    await page.waitForTimeout(300); // it has come up
-    const under = (await page.getByRole("button", { name: /^Delivery date unconfirmed/ }).boundingBox())!;
-    await page.touchscreen.tap(under.x + 20, under.y + under.height / 2);
-    await expect(list).toHaveCount(0);
-    await expect(page.getByRole("combobox", { name: "Start" })).toBeVisible();
-    await expect(page).toHaveURL(/\/orders$/);
-  });
-
   test("the filters stand in a sheet, and what a thumb has to meet is large enough", async ({ page }) => {
     await open(page, "/procurement");
-    await choose(page.getByRole("combobox", { name: "Action" }), "QC hold review");
+    await page.getByRole("combobox", { name: "Action" }).selectOption({ label: "QC hold review (4)" });
     await expect(rows(page)).toHaveCount(4);
     await page.getByRole("button", { name: /^Filters/ }).click();
-    for (const f of ["Supplier", "Purchase type", "Country", "Material", "Period"]) await expect(page.getByRole("combobox", { name: f, exact: true })).toBeVisible();
+    for (const f of ["Supplier", "Purchase type", "Country", "Material", "Period"]) await expect(page.getByRole("combobox", { name: f }).or(page.getByLabel(f, { exact: true })).first()).toBeVisible();
     await readable(page);
     await inside(page);
     await page.keyboard.press("Escape");

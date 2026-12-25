@@ -46,13 +46,11 @@ export function GuideView({ user }: { user: User }) {
             {parts.length === 1 && <p className="hd-note">{GUIDE.less}</p>}
             {parts.map(({ title, of }, i) => (
               <Section key={title} title={title}>
-                <div className="nx-pairs">
-                  {of.map((t) => (
-                    <One key={t.id} of={t}>
-                      <ol>{t.steps.filter((s) => !s.right || may(user, s.right)).map((s, n) => <li key={n}><Says of={s} /></li>)}</ol>
-                    </One>
-                  ))}
-                </div>
+                {of.map((t) => (
+                  <One key={t.id} of={t}>
+                    <ol>{t.steps.filter((s) => !s.right || may(user, s.right)).map((s, n) => <li key={n}><Says of={s} /></li>)}</ol>
+                  </One>
+                ))}
                 {i === 0 && <Colours />}
               </Section>
             ))}

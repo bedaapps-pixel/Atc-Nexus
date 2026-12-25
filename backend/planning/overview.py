@@ -6,14 +6,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
-from datetime import date
 from typing import Any
 
 from django.db.models import QuerySet
 
-from engine.advice import Condition
 from engine.model import Status
-from engine.months import counted_in
 
 from .buying import Do, actions, calls, counts
 from .models import Batch, Order
@@ -41,8 +38,7 @@ def overview(request):
     suppliers = calls(batch, found)
     pairs, needed, unsure = _pairs(actions(batch, wide, found, suppliers, skip))
     late = [x for x in suppliers if x["dates"]]
-    orders = in_period(batch, months, skip)
-    readiness = _readiness(orders, set().union(*(a.unsure for a in found.values())))
+    readiness = _readiness(in_period(batch, months, skip), set().union(*(a.unsure for a in found.values())))
     state: Counter[str] = Counter()
     for x in readiness:
         state[x["state"]] += x["orders"]
@@ -60,8 +56,6 @@ def overview(request):
         "needed": needed,
         "unsure": unsure,
         "readiness": readiness,
-        "starts": _starts(orders, firsts_of(batch.cutoff, months, skip)),
-        "below": _below(batch, wide, skip),
         "critical": _critical(batch, wide, skip, None if asked else SHOWN),
         "suppliers": {
             "count": len(late),
@@ -98,24 +92,6 @@ def _readiness(orders: QuerySet[Order], unsure: Collection[int]) -> list[dict[st
         {"group": group, "state": state, "orders": n, "unconfirmed": waiting[group, state]}
         for (group, state), n in sorted(counted.items(), key=lambda x: (not x[0][0], x[0][0], severity[x[0][1]]))
     ]
-
-
-def _starts(orders: QuerySet[Order], firsts: Sequence[date]) -> list[dict[str, int]]:
-    """The same orders by the month they start in, each month as its states: what is from before the files is in the
-    first one, as its needs are. Those without a Start are in none; MO Readiness has them in every month."""
-    out: dict[date, Counter[str]] = {first: Counter() for first in firsts}
-    for start, state in orders.exclude(start=None).values_list("start", "status"):
-        out[counted_in(start, firsts[0])][state] += 1
-    return [dict(states) for states in out.values()]
-
-
-def _below(batch: Batch, months: int, skip: int) -> list[int]:
-    """How many pairs of code and unit are below zero at the end of each month: those that Material Explorer says run
-    short in that month alone."""
-    short = [x.advice.months for x in lines(batch.pk, months, skip) if Condition.SHORT in x.advice.conditions]
-    return [sum(1 for m in month if m.closing is not None and m.closing < 0) for month in zip(*short, strict=True)] or [
-        0
-    ] * months
 
 
 def _critical(batch: Batch, months: int, skip: int, most: int | None) -> dict[str, Any]:

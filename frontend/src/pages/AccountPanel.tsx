@@ -1,10 +1,9 @@
-import { Button, Facts, Field, Fold, Notice, Section, SidePanel, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
+import { Button, Facts, Field, Fold, Notice, Section, Select, SidePanel, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
 import { useEffect, useRef, useState } from "react";
 import { formOf, givenIn, holds, inWords, meanwhile } from "../account";
 import { accountThere, changeAccount, closeAccount, givePassword, makeAccount, openAccount, people, type Account, type AccountForm, type RightRow } from "../api/accounts";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
-import { Chooser } from "../Chooser";
 import { useLoad } from "../hooks";
 import { moment } from "../moment";
 import { CopyText, To } from "../parts";
@@ -83,7 +82,7 @@ export function AccountPanel({ account: now, self, table, onStop, onTold, onClos
   const [others, setOthers] = useState<string[] | null>(null);
   const [taker, setTaker] = useState("");
   const [missing, setMissing] = useState(false);
-  const who = useRef<HTMLButtonElement>(null);
+  const who = useRef<HTMLSelectElement>(null);
   const account = draft?.of ?? now;
   const { box, busy, fault, act: send, wrong } = useForm((e) => {
     const there = accountThere(e);
@@ -201,7 +200,7 @@ export function AccountPanel({ account: now, self, table, onStop, onTold, onClos
                 <p>{CLOSE.means(name)}</p>
                 {now.openTasks > 0 && (
                   <Field label={CLOSE.to(now.openTasks)} error={missing && !person ? CLOSE.missing(now.openTasks) : takers.error && !takers.busy ? takers.error.message : undefined}>
-                    <Chooser form label={CLOSE.to(now.openTasks)} ref={who} value={taker} all={CLOSE.choose} onChange={setTaker} options={(takers.data ?? []).filter((p) => p.id !== now.id).map((p) => ({ value: String(p.id), label: p.fullName }))} />
+                    <Select ref={who} value={taker} placeholder={CLOSE.choose} onChange={(e) => setTaker(e.target.value)} options={(takers.data ?? []).filter((p) => p.id !== now.id).map((p) => ({ value: String(p.id), label: p.fullName }))} />
                   </Field>
                 )}
                 <div><Button busy={busy} onClick={() => void shut()}>{CLOSE.title}</Button></div>

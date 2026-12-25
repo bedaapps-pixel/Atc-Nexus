@@ -156,7 +156,7 @@ test("opens a material from the keyboard, and Back finds the list as it was", as
   await expect((planned ? page.getByRole("main") : page.getByRole("complementary")).getByRole("heading", { name: first! })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/shortages\?action=purchase$/);
-  await expect(page.getByRole("combobox", { name: "Action" })).toHaveAttribute("value", "purchase");
+  await expect(page.getByRole("combobox", { name: "Action" })).toHaveValue("purchase");
   await expect(table().locator("tbody td").first()).toBeVisible();
   expect((await codes())[0]).toBe(first);
 });

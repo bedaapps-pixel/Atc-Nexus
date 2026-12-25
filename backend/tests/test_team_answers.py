@@ -40,7 +40,7 @@ export const teamAnswers = """
 
 def counted_anew():
     """The numbers begin at 1, whatever ran before."""
-    tables = [*apps.get_app_config("team").get_models(), *apps.get_app_config("planning").get_models()]
+    tables = [m for app in ("team", "planning", "ai", "ahead") for m in apps.get_app_config(app).get_models()]
     with connection.cursor() as c:
         for line in connection.ops.sequence_reset_sql(no_style(), tables):
             c.execute(line)

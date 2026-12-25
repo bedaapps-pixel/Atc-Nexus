@@ -1,7 +1,6 @@
 /** Reports and the kept views in a browser (T088, T090; p18, p19), on the answers of src/made. */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { BAR, cut, inside, openMenu, PHONE, readable, SCREENS, test, wider } from "./made";
-import { choose } from "./choose";
 
 const REPORTS = [
   ["shortages", "Monthly shortages"], ["readiness", "MO readiness"], ["requirements", "Requirements"], ["projection", "Projection"], ["meeting", "Procurement meeting"], ["hold", "QC hold impact"],
@@ -87,7 +86,7 @@ test.describe("on a desk of 1440", () => {
     });
     await page.exposeFunction("held", () => wait);
     await page.goto("/reports/late?origin=Local&by=category");
-    await choose(page.getByRole("combobox", { name: "Report", exact: true }), "MO readiness");
+    await page.getByRole("combobox", { name: "Report", exact: true }).selectOption("MO readiness");
     await drawn(page, "MO readiness");
     go();
     expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe("/reports/readiness");
@@ -123,9 +122,9 @@ test("a kept report", async ({ page }) => {
   await page.getByRole("link", { name: "Overdue incoming" }).click();
   await drawn(page, "Overdue incoming");
   await page.getByRole("button", { name: /^Filters/ }).click();
-  await choose(page.getByRole("combobox", { name: "Local or import" }), "Local");
+  await page.getByRole("combobox", { name: "Local or import" }).selectOption("Local");
   await page.keyboard.press("Escape");
-  await choose(page.getByRole("combobox", { name: "Rows under headings" }), "Not grouped");
+  await page.getByRole("combobox", { name: "Rows under headings" }).selectOption("Not grouped");
   await expect(page.locator(".hd-group")).toHaveCount(0); // a view holds what is seen
   await page.getByRole("button", { name: "Columns" }).click();
   await page.getByRole("checkbox", { name: "Description" }).uncheck();
@@ -168,9 +167,7 @@ test("by keyboard: from the list into a report, to the next one, to a ready-made
   await drawn(page, "Projection");
   const which = page.getByRole("combobox", { name: "Report", exact: true });
   await which.focus();
-  await page.keyboard.press("ArrowDown"); // opens it on the report that is shown
   await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
   await drawn(page, "Procurement meeting");
   await expect(which).toBeFocused();
   await page.keyboard.press("Tab");
@@ -205,14 +202,14 @@ test("QC hold impact on another month end, kept, and the same after a reload and
   await drawn(page, "Procurement meeting");
   await page.getByRole("tab", { name: /^QC hold impact/ }).click();
   await drawn(page, "QC hold impact");
-  await expect(page.getByRole("combobox", { name: "Report", exact: true })).toHaveAttribute("value", "meeting");
-  await choose(page.getByRole("combobox", { name: "Month end" }), "End of Jan 2027");
+  await expect(page.getByRole("combobox", { name: "Report", exact: true })).toHaveValue("meeting");
+  await page.getByRole("combobox", { name: "Month end" }).selectOption("End of Jan 2027");
   await expect(page).toHaveURL(/\/reports\/hold\?end=2027-01$/);
   await expect(page.getByRole("table").locator("tbody tr").first()).toContainText("Jan 2027");
   await keep(page, "For the QC call");
   await page.reload();
   await drawn(page, "QC hold impact");
-  await expect(page.getByRole("combobox", { name: "Month end" })).toHaveAttribute("value", "2027-01");
+  await expect(page.getByRole("combobox", { name: "Month end" })).toHaveValue("2027-01");
   await expect(page.getByRole("tab", { name: /^QC hold impact/ })).toHaveCount(1);
   const sent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
@@ -230,11 +227,11 @@ test("the page opens with the view that was chosen for it, and never over a link
   await page.keyboard.press("Escape");
   const menu = page.getByRole("navigation");
   await menu.getByRole("link", { name: "Data" }).click();
-  await menu.getByRole("link", { name: "Shortages" }).click();
+  await menu.getByRole("link", { name: "Shortage Analysis" }).click();
   await drawn(page, "Shortage Analysis");
   await expect(page).toHaveURL(/\/shortages\?action=late$/);
   await expect(views(page)).toHaveText("Late");
-  await choose(page.getByRole("combobox", { name: "Action" }), "All actions");
+  await page.getByRole("combobox", { name: "Action" }).selectOption("All actions");
   await expect(page).toHaveURL(/\/shortages$/);
   await menu.getByRole("link", { name: "Data" }).click();
   await page.goBack();
@@ -278,7 +275,7 @@ test("a reload and Back find the view with its name, its sort and what was chang
   const quantity = page.getByRole("columnheader", { name: /Quantity/ });
   await quantity.getByRole("button", { name: "Quantity", exact: true }).click();
   await keep(page, "Call");
-  await choose(page.getByRole("combobox", { name: "Period" }), "9");
+  await page.getByRole("combobox", { name: "Period" }).selectOption("9");
   // The made-up server forgets with a reload what was kept: its name after one is tried in kept.test.tsx.
   const again = async () => {
     await drawn(page, "MO Readiness: All");
@@ -291,7 +288,7 @@ test("a reload and Back find the view with its name, its sort and what was chang
   await page.reload();
   await again();
   expect(await there()).toEqual({ months: "3" });
-  await page.getByRole("navigation").getByRole("link", { name: "Shortages" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Shortage Analysis" }).click();
   await drawn(page, "Shortage Analysis");
   await page.goBack();
   await again();

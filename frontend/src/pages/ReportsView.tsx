@@ -2,8 +2,9 @@ import { Link as HadiLink, useHadi, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router";
-import { to } from "../addresses";
+import { isOpen, to } from "../addresses";
 import { reports, type ReportOfPlan } from "../api/reports";
+import { may } from "../api/session";
 import { ofReports, type OfReports } from "../api/views";
 import { useAnswer, useList, useLoad } from "../hooks";
 import { REPORT_PAGE } from "../kept";
@@ -11,6 +12,7 @@ import { List, spanOf, Top, type PageProps } from "../parts";
 import { rangeOf } from "../range";
 import { inList } from "../quantity";
 import { REPORTS } from "../words/reports";
+import { ReportTabs } from "./MineView";
 
 /** Before each report had an address of its own its name stood behind the one of this page (T090). Such a link goes on leading to it, with all that is in it. */
 export function ReportsView(props: PageProps) {
@@ -33,7 +35,7 @@ function All({ plan, active, user, onStop }: PageProps) {
   return (
     <DataPage
       title={REPORTS.all}
-      strip={<Top title={REPORTS.all} views={<p className="nx-says">{REPORTS.says}</p>} plan={plan} active={active} mayPublish={user.mayPublish} />}
+      strip={<Top title={REPORTS.all} views={may(user, "assistant") && isOpen(to.mine()) ? <ReportTabs value="all" /> : <p className="nx-says">{REPORTS.says}</p>} plan={plan} active={active} mayPublish={user.mayPublish} />}
       table={
         <div className="nx-cards">
           <List

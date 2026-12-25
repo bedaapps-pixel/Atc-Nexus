@@ -42,8 +42,8 @@ test("the menu keeps its width and its height with the bell in it, narrow and wi
   await still(page);
   for (const press of ["Make the menu wide", "Make the menu narrow"]) {
     const [bell, account] = await Promise.all([page.getByRole("button", { name: "Notifications: 2" }).boundingBox(), page.getByRole("button", { name: /^Account of/ }).boundingBox()]);
-    if (press === "Make the menu wide") expect(account!.y + account!.height).toBeLessThanOrEqual(bell!.y); // narrow: one under the other
-    else expect(account!.x + account!.width).toBeLessThanOrEqual(bell!.x);
+    expect(Math.abs(bell!.y - account!.y)).toBeLessThan(2); // side by side
+    expect(bell!.x + bell!.width).toBeLessThanOrEqual(account!.x);
     await page.getByRole("button", { name: press }).click();
   }
 });

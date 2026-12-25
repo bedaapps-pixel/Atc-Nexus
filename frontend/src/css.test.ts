@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
-it.each(["app.css", "menu.css"])("closes every rule of %s, and none stands inside another by mistake", (file) => {
-  const css = readFileSync(join(import.meta.dirname, file), "utf8");
+const css = readFileSync(join(import.meta.dirname, "app.css"), "utf8");
+
+it("closes every rule of app.css, and none stands inside another by mistake", () => {
   let open: string[] = [];
   const inside: string[] = [];
   css.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").forEach((line) => {

@@ -41,7 +41,7 @@ for (const { name, of } of SCREENS) {
         await expect(page).toHaveURL(at === "/data" ? /\/data$/ : /\/materials$/);
         if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
         await expect(page.getByRole("navigation").getByRole("link").first()).toBeVisible();
-        expect(await page.getByRole("navigation").getByRole("link").allInnerTexts()).toEqual([name === "390" ? "Material Explorer" : "Explorer", "Data"]);
+        expect(await page.getByRole("navigation").getByRole("link").allInnerTexts()).toEqual(["Material Explorer", "Data"]);
         expect(await page.locator("a[href^='/overview'], a[href^='/plan'], a[href^='/orders'], a[href^='/shortages'], a[href^='/procurement'], a[href^='/reports']").count()).toBe(0);
       }
     });
@@ -84,12 +84,7 @@ for (const { name, of } of SCREENS) {
       if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
       const links = page.getByRole("navigation").getByRole("link");
       await expect(links.first()).toBeVisible();
-      const whole = ["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Tasks\n4", "Data", "Settings"]; // four are open and mine
-      // The narrow menu says it in one word, and the whole name is its title.
-      expect(await links.evaluateAll((all) => all.map((e) => (e as HTMLElement).title || (e as HTMLElement).innerText))).toEqual(whole);
-      expect(await links.allInnerTexts()).toEqual(name === "390" ? whole : ["Overview", "Explorer", "Plan", "Readiness", "Shortages", "Procurement", "Reports", "Tasks\n4", "Data", "Settings"]);
-      // Every entry is as high as the next, so no word runs into the sign under it.
-      expect(new Set(await links.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().height))).size).toBe(1);
+      expect(await links.allInnerTexts()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Tasks\n4", "Data", "Settings"]); // four are open and mine
       expect(await links.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
     });
 
@@ -222,7 +217,7 @@ test.describe("without a connection", () => {
   test("a page that did not arrive says so, and the menu stays", async ({ page }) => {
     await page.route(/OrdersView/, (r) => r.abort());
     await page.goto("/materials");
-    await page.getByRole("navigation").getByRole("link", { name: "Readiness" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "MO Readiness" }).click();
     await expect(page.getByText("This page did not open")).toBeVisible();
     await expect(page.getByText(/The plan and every file that was sent are safe\. Files that were chosen on Data and not sent yet/)).toBeVisible();
     await page.getByRole("navigation").getByRole("link", { name: "Data" }).click();

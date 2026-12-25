@@ -6,13 +6,14 @@ import { isOpen, MOVED, pageOf } from "../addresses";
 export class NotLoaded extends Error {}
 
 const FILES = {
-  "/overview": () => import("../drawing/Dash"),
+  "/overview": () => import("./OverviewView"),
   "/materials": () => import("./MaterialsView"),
   "/plan": () => import("./PlanView"),
   "/orders": () => import("./OrdersView"),
   "/shortages": () => import("./ShortageView"),
   "/procurement": () => import("./BuyingView"),
   "/reports": () => import("./ReportsView"),
+  "/reports/mine": () => import("./MineView"),
   "/reports/": () => import("./ReportView"),
   "/tasks": () => import("./TasksView"),
   "/data": () => import("./DataView"),
@@ -21,6 +22,7 @@ const FILES = {
   "/settings/rules": () => import("./RulesView"),
   "/settings/accounts": () => import("./AccountsView"),
   "/settings/rights": () => import("./RightsView"),
+  "/settings/assistant": () => import("./AssistantView"),
   "/account": () => import("./MyAccount"),
   "/settings/activity": () => import("./ActivityView"),
   "/settings/errors": () => import("./FaultsView"),
@@ -36,9 +38,11 @@ export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) =
 export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
 export const ReportsView = lazy(() => arrived(FILES["/reports"]()).then((m) => ({ default: m.ReportsView })));
 export const ReportView = lazy(() => arrived(FILES["/reports/"]()).then((m) => ({ default: m.ReportView })));
+export const MineView = lazy(() => arrived(FILES["/reports/mine"]()).then((m) => ({ default: m.MineView })));
 export const RulesView = lazy(() => arrived(FILES["/settings/rules"]()).then((m) => ({ default: m.RulesView })));
 export const AccountsView = lazy(() => arrived(FILES["/settings/accounts"]()).then((m) => ({ default: m.AccountsView })));
 export const RightsView = lazy(() => arrived(FILES["/settings/rights"]()).then((m) => ({ default: m.RightsView })));
+export const AssistantView = lazy(() => arrived(FILES["/settings/assistant"]()).then((m) => ({ default: m.AssistantView })));
 export const MyAccount = lazy(() => arrived(FILES["/account"]()).then((m) => ({ default: m.MyAccount })));
 export const ActivityView = lazy(() => arrived(FILES["/settings/activity"]()).then((m) => ({ default: m.ActivityView })));
 export const FaultsView = lazy(() => arrived(FILES["/settings/errors"]()).then((m) => ({ default: m.FaultsView })));

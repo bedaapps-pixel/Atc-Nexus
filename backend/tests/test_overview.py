@@ -57,8 +57,6 @@ def test_t056_page_41_from_the_files(c):
             {"group": "TX", "state": "late", "orders": 1, "unconfirmed": 0},
             {"group": "TX", "state": "ready", "orders": 1, "unconfirmed": 0},
         ],
-        "starts": [{"late": 1, "ready": 1}, {}, {}, {}, {}, {}],
-        "below": [0, 0, 0, 0, 0, 0],
         "critical": {
             "count": 1,
             "rows": [
@@ -319,19 +317,6 @@ def test_t056_an_order_after_the_period_neither_waits_nor_is_touched(c):
 # ------------------------------------------------------------ who asks, and of which plan
 
 
-def test_a036_a_range_of_ones_own_by_month_opens_the_same_rows_p17(c):
-    """An order from before the range is in none of its months, and one without a Start neither."""
-    for seed in range(1200, 1230):
-        keep(made_up(random.Random(seed)))
-        store.lines.cache_clear()
-        said = asked(c, months=3, **{"from": asked(c)["months"]["orders"][2][:7]})
-        for month, states, n in zip(said["months"]["orders"], said["starts"], said["below"], strict=True):
-            alone = {"months": 1, "from": month[:7]}
-            of = [x["status"] for x in asked(c, "orders", **alone)["rows"] if x["start"]]
-            assert states == Counter(of), (seed, month)
-            assert n == sum("short" in x["conditions"] for x in asked(c, "materials", **alone)["rows"]), (seed, month)
-
-
 def test_t056_without_an_open_order_it_is_empty_and_no_fault(c):
     use([], [stock(5)])
     said = asked(c)
@@ -408,18 +393,6 @@ def test_c5_many_made_up_plans_agree_with_the_lists_that_each_figure_opens(c):
         each = {(x["group"], x["state"]): x["orders"] for x in said["readiness"]}
         assert each == Counter((r["group"], r["status"]) for r in rows), seed
 
-        # By month: what a press on one opens, the orders with those without a Start and the materials that run short.
-        firsts = said["months"]["orders"], said["months"]["materials"]
-        for i, states in enumerate(said["starts"]):
-            of = asked(c, "orders", months=1, **({"from": firsts[0][i][:7]} if i else {}))["rows"]
-            assert states == Counter(r["status"] for r in of if r["start"]), (seed, i)
-            seen["starts"] += sum(states.values()) if i else 0
-        for i, n in enumerate(said["below"]):
-            of = asked(c, "materials", months=1, **({"from": firsts[1][i][:7]} if i else {}))["rows"]
-            assert n == sum("short" in x["conditions"] for x in of), (seed, i)
-            seen["below"] += n
-        assert (len(said["starts"]), len(said["below"])) == (months, wide), seed
-
         # Materials: the same pairs under the same actions, and in the same quantities.
         materials = {(x["code"], x["uom"]): x for x in asked(c, "materials", months=wide)["rows"]}
         named = defaultdict(set)
@@ -471,9 +444,7 @@ def test_c5_many_made_up_plans_agree_with_the_lists_that_each_figure_opens(c):
         assert sum(x["lines"] for x in said["suppliers"]["rows"]) == lots.count(), seed
         seen.update(said["pairs"])
         seen.update({"late": said["suppliers"]["count"], "needed": said["needed"], "waits": len(waits)})
-    assert (
-        min(seen[k] for k in ("critical", "late", "waits", "starts", "below", *NONE)) >= 25 and seen["needed"] >= 5
-    ), seen
+    assert min(seen[k] for k in ("critical", "late", "waits", *NONE)) >= 25 and seen["needed"] >= 5, seen
 
 
 def test_t056_the_number_of_questions_to_the_database_does_not_grow(c):

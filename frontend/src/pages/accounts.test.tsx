@@ -9,7 +9,6 @@ import { pretend, type Scene } from "../made/server";
 import { teamAnswers } from "../made/team";
 import { square } from "../photo";
 import { ACCOUNTS, CLOSE, HAS, MAKE, ME, OPEN, PANEL, PASSWORD, RIGHTS, ROLES, SAID, TABLE } from "../words/team";
-import { choicesOf, choose } from "../test-choose";
 
 vi.mock("../photo", () => ({ square: vi.fn() }));
 
@@ -111,7 +110,7 @@ describe("making an account", () => {
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator) as Navigator, { clipboard: { writeText: copied } }));
     await press(ACCOUNTS.add);
     const side = await fill();
-    expect(side.getByLabelText<HTMLButtonElement>(PANEL.role).value).toBe("viewer");
+    expect(side.getByLabelText<HTMLSelectElement>(PANEL.role).value).toBe("viewer");
     expect(box(side, RIGHTS.export.label).checked).toBe(false); // nobody gets it without a tick
     await userEvent.click(box(side, RIGHTS.export.label));
     expect(side.getByText("Lena Buyer may: Look at every page, Take part in tasks, Take Excel files.")).toBeTruthy();
@@ -177,10 +176,10 @@ describe("the panel of an account", () => {
     const side = await panel("Faisal Al-Harbi");
     await userEvent.click(box(side, RIGHTS.export.label));
     expect(side.getByText(PANEL.loses("Faisal Al-Harbi", "Take Excel files"))).toBeTruthy();
-    await choose(side.getByLabelText(PANEL.role), "super_admin");
+    await userEvent.selectOptions(side.getByLabelText(PANEL.role), "super_admin");
     expect(side.getByText(PANEL.gets("Faisal Al-Harbi", rights.filter((r) => r.super_admin === "yes" && r.viewer !== "yes" && r.right !== "export").map((r) => r.words).join(", ")))).toBeTruthy();
     expect(side.queryByText(PANEL.signedOut("Faisal Al-Harbi"))).toBeNull();
-    await choose(side.getByLabelText(PANEL.role), "viewer");
+    await userEvent.selectOptions(side.getByLabelText(PANEL.role), "viewer");
     await press(PANEL.save, side);
     await waitFor(() => expect(side.queryByRole("button", { name: PANEL.save })).toBeNull());
     expect(posted(`/api/accounts/${faisal.id}`)).toEqual([{ fullName: "Faisal Al-Harbi", role: "viewer", given: [], position: "", department: "Supply chain", email: "", version: faisal.version }]);
@@ -191,18 +190,18 @@ describe("the panel of an account", () => {
     serve();
     open(`/settings/accounts?open=${omar.id}`);
     const side = await panel("Omar Planner");
-    await choose(side.getByLabelText(PANEL.role), "viewer");
+    await userEvent.selectOptions(side.getByLabelText(PANEL.role), "viewer");
     expect(side.getByText(PANEL.signedOut("Omar Planner"))).toBeTruthy();
     expect(side.getByText(PANEL.loses("Omar Planner", `${RIGHTS.export.label}, ${RIGHTS.reasons.label}`))).toBeTruthy();
     await press(PANEL.back, side);
-    expect(side.getByLabelText<HTMLButtonElement>(PANEL.role).value).toBe("engineer");
+    expect(side.getByLabelText<HTMLSelectElement>(PANEL.role).value).toBe("engineer");
     expect(posted(`/api/accounts/${omar.id}`)).toEqual([]);
   });
   it("of the last Super Admin the role stays and the account stays open, and it says why before anybody tries", async () => {
     serve();
     open("/settings/accounts?open=1");
     const side = await panel("Ann Planner");
-    expect(side.getByLabelText<HTMLButtonElement>(PANEL.role).disabled).toBe(true);
+    expect(side.getByLabelText<HTMLSelectElement>(PANEL.role).disabled).toBe(true);
     expect(side.getAllByText(PANEL.last)).toHaveLength(2); // at the role, and where it would be closed
     expect(side.queryByRole("button", { name: CLOSE.title })).toBeNull();
     // It is one's own too: a password that is given would go round the present one.
@@ -213,16 +212,16 @@ describe("the panel of an account", () => {
     serve();
     open(`/settings/accounts?open=${omar.id}`);
     const side = await panel("Omar Planner");
-    await choose(side.getByLabelText(PANEL.role), "super_admin");
+    await userEvent.selectOptions(side.getByLabelText(PANEL.role), "super_admin");
     await another(`/api/accounts/${omar.id}`, { ...omar, role: "viewer", given: ["export"], department: "Stores" });
     await press(PANEL.save, side);
     expect((await side.findByText(/Somebody changed this account after this page read it/)).textContent).toBeTruthy();
     expect(side.getByText(PANEL.now(PANEL.role, ROLES.engineer, ROLES.viewer))).toBeTruthy();
     expect(side.getByText(PANEL.now(ACCOUNTS.columns.given, ACCOUNTS.none, RIGHTS.export.label))).toBeTruthy();
     expect(side.getByText(PANEL.now(SAID.department, ACCOUNTS.none, "Stores"))).toBeTruthy();
-    expect(side.getByLabelText<HTMLButtonElement>(PANEL.role).value).toBe("viewer");
+    expect(side.getByLabelText<HTMLSelectElement>(PANEL.role).value).toBe("viewer");
     // Decided again, on what is there now.
-    await choose(side.getByLabelText(PANEL.role), "engineer");
+    await userEvent.selectOptions(side.getByLabelText(PANEL.role), "engineer");
     await press(PANEL.save, side);
     await waitFor(() => expect(side.queryByText(/Somebody changed this account/)).toBeNull());
     expect(posted(`/api/accounts/${omar.id}`).map((b) => [b.role, b.version])).toEqual([["super_admin", omar.version], ["engineer", omar.version + 1]]);
@@ -248,16 +247,15 @@ describe("the panel of an account", () => {
     serve();
     open(`/settings/accounts?open=${omar.id}`);
     const side = await panel("Omar Planner");
-    const taker = await side.findByLabelText(CLOSE.to(1));
-    await waitFor(async () => expect(await choicesOf(taker)).toContain("Huda Viewer"));
-    const takers = await choicesOf(taker);
-    expect(takers).not.toContain("Omar Planner");
-    expect(takers).not.toContain("Sami Long-Gone"); // closed
+    await side.findByRole("option", { name: "Huda Viewer" });
+    const taker = side.getByLabelText(CLOSE.to(1));
+    expect(within(taker).queryByRole("option", { name: "Omar Planner" })).toBeNull();
+    expect(within(taker).queryByRole("option", { name: "Sami Long-Gone" })).toBeNull(); // closed
     await press(CLOSE.title, side);
     expect(side.getByText(CLOSE.missing(1))).toBeTruthy();
     expect(document.activeElement).toBe(taker);
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    await choose(taker, "Huda Viewer");
+    await userEvent.selectOptions(taker, "Huda Viewer");
     await press(CLOSE.title, side);
     expect((await screen.findByRole("alertdialog")).textContent).toContain(CLOSE.body("Omar Planner", 1, "Huda Viewer"));
     await agree(CLOSE.title);

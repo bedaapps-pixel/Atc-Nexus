@@ -7,6 +7,7 @@
 import { addDays, daysBetween } from "hadi-ui";
 import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Origin, SupplierDetail, Waiting } from "../api/buying";
 import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
+import type { Morning } from "../api/morning";
 import type { Critical, LateSupplier, Overview, Readiness } from "../api/overview";
 import { quantity } from "../quantity";
 import { typed, wordsOf } from "../search";
@@ -593,13 +594,22 @@ export class Plant {
     return { request: row.request!, qty: row.qty!, by: row.target, held: MATERIALS.find((m) => m.n === n)!.held, orders };
   }
 
-  private starts = (rows: OrderRow[], months: string[]): Overview["starts"] =>
-    months.map((month, i) => {
-      const of = rows.filter((r) => r.start && (r.start.slice(0, 7) === month.slice(0, 7) || (!i && r.start < month)));
-      return Object.fromEntries(STATES.map((state) => [state, of.filter((r) => r.status === state).length]).filter(([, n]) => n));
-    });
-  /** `below` is known to the stockroom, which stands on this plant. */
-  overview(months: Months, revision: number, shown = 10, below: Overview["below"] = monthsFrom(months === 1 ? 3 : months).map(() => 0)): Overview {
+  /** The three sentences of the morning, from the figures of the pages they lead to. The plan before is made up. */
+  morning(revision: number): Morning {
+    const months = 6;
+    const { orders, critical } = this.overview(months, revision);
+    const [worst] = critical.rows;
+    const { actions, calls } = this.buying(months);
+    const late = (n: number) => Math.max(0, ...actions.filter((a) => a.n === n && a.action === "late").map((a) => a.days ?? 0));
+    const start = calls.toSorted((a, b) => b.frees - a.frees || b.orders - a.orders)[0];
+    return {
+      revision, months, cutoff: CUTOFF, ready: orders.ready, short: 9, before: { cutoff: "2026-12-17", ready: Math.max(0, orders.ready - 4), newlyShort: critical.count ? 2 : 0 },
+      worst: worst ? { n: worst.n, code: worst.code, uom: worst.uom, name: worst.name, orders: worst.orders, late: late(worst.n) || null } : null,
+      start: start ? { key: start.key, buy: false, supplier: start.supplier, n: null, code: "", uom: "", frees: start.frees, orders: start.orders } : null,
+    };
+  }
+
+  overview(months: Months, revision: number, shown = 10): Overview {
     const wide = months === 1 ? 3 : months;
     const { actions: all, calls, counts } = this.buying(wide);
     const rows = this.in(months).map((o) => o.row);
@@ -634,7 +644,7 @@ export class Plant {
       revision, cutoff: CUTOFF, months: { orders: monthsFrom(months), materials: monthsFrom(wide) },
       orders: { all: rows.length, ready: count("ready"), short: count("short"), unconfirmed: readiness.reduce((sum, r) => sum + r.unconfirmed, 0) },
       pairs: Object.fromEntries(Object.keys(ACTIONS).map((kind) => [kind, counts[kind as Action].pairs])) as Overview["pairs"],
-      needed: pairsOf(late.filter((r) => r.qty)), unsure: pairsOf(late.filter((r) => r.qty === null)), readiness, starts: this.starts(rows, monthsFrom(months)), below,
+      needed: pairsOf(late.filter((r) => r.qty)), unsure: pairsOf(late.filter((r) => r.qty === null)), readiness,
       critical: { count: critical.length, rows: critical.slice(0, shown) }, suppliers: { count: suppliers.length, rows: suppliers.slice(0, shown) },
     };
   }

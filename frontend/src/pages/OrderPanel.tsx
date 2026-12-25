@@ -1,5 +1,5 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
@@ -14,8 +14,6 @@ import { TAKEN } from "../words/data";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
-import { LifeBuoy } from "lucide-react";
-import { Rescue } from "../drawing/Rescue";
 import { TasksAbout } from "./TasksAbout";
 
 export interface PanelProps extends Omit<PageProps, "onChange"> {
@@ -39,7 +37,6 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
   const body = useRef<HTMLDivElement>(null);
-  const [rescue, setRescue] = useState(false);
   const there = !!data;
   useEffect(() => {
     if (there && part) bring([...(body.current?.querySelectorAll<HTMLElement>("[data-part]") ?? [])].find((e) => e.dataset.part === part));
@@ -52,7 +49,6 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
       </SidePanel>
     );
   const o = data.order;
-  if (rescue) return <Rescue onBack={() => setRescue(false)} onClose={onClose} />;
   const start = ago(format, o.start, active.cutoff);
   return (
     <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={o.product} onClose={onClose} panelKey={o.ref}>
@@ -64,7 +60,6 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
             {canStart(o, format.date, (days) => format.count(days, DAYS))}
           </p>
         </div>
-        <span><Button variant="main" icon={<LifeBuoy />} onClick={() => setRescue(true)}>Rescue this order</Button></span>
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
@@ -216,14 +211,6 @@ const FIGURES: { head: string; of: (l: OrderLine) => number | null }[] = [
   { head: "Dated", of: (l) => l.dated },
   { head: "Missing", of: (l) => l.missing },
 ];
-/** In the colours of the states of page 12 that they lead to. Missing raises no alert where the material is excluded (R042). */
-const FROM = (l: OrderLine) => [["good", l.stock], ["unsure", l.overdue], ["ahead", l.dated], [l.excluded ? "need" : "less", l.missing]] as const;
-const SAID = [["good", "In stock"], ["unsure", "Late"], ["ahead", "Dated"], ["less", "Missing"]] as const;
-/** The figures under it as one bar. Where one is not known there is none. */
-const From = ({ l }: { l: OrderLine }) =>
-  !l.need || FROM(l).some(([, q]) => q === null) ? null : (
-    <span className="nx-made-of" aria-hidden>{FROM(l).map(([look, q]) => q! > 0 && <i key={look} data-look={look} style={{ flexGrow: q! / l.need!, flexBasis: 0 }} />)}</span>
-  );
 /** What holds it, and the rest on demand (p18). The name stands over the figures, so that seven digits have their room. */
 function Materials({ data, months, format }: Shown) {
   const [every, setEvery] = useOpened(`all of ${data.order.ref}`);
@@ -239,7 +226,6 @@ function Materials({ data, months, format }: Shown) {
       end={more && <button type="button" className="hd-link" aria-expanded={every} onClick={() => setEvery(!every)}>{every ? "Show only what holds it" : "Show all materials"}</button>}
     >
       {unknown}
-      {lines.some((l) => l.need) && <ul className="hd-legend nx-made-of-legend" aria-hidden>{SAID.map(([look, name]) => <li key={look}><i data-look={look} />{name}</li>)}</ul>}
       {lines.length > 0 && (
         <table className="hd-table nx-shares">
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
@@ -261,7 +247,6 @@ function Materials({ data, months, format }: Shown) {
                       asksIn(l.row),
                     ].filter(Boolean).join(". ")}
                   </small>
-                  <From l={l} />
                 </th>
               </tr>
               <tr>

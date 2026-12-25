@@ -1,11 +1,10 @@
 import { SlidersHorizontal } from "lucide-react";
-import { Badge, Button, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, SidePanel, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
+import { Badge, Button, Combobox, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, Select, SidePanel, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { may } from "../api/session";
-import { Chooser } from "../Chooser";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
@@ -19,8 +18,6 @@ import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { ACTIONS, FIRST } from "../words/actions";
 import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
 import { BuyPanel, RequestPanel, holdSays, requestOf, verifySays } from "./BuyPanel";
-import { Reply } from "../drawing/Reply";
-import { Usual } from "../drawing/Usual";
 import { SupplierPanel } from "./SupplierPanel";
 
 const DO = Object.keys(ACTIONS) as Action[];
@@ -73,16 +70,16 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
 
   const more = [
     <Field key="supplier" label="Supplier">
-      <Chooser label="Supplier" all="All suppliers" value={who} onChange={(v) => view.set({ supplier: v })} options={withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) })))} />
+      <Combobox label="Supplier" placeholder="All suppliers" value={who || null} onChange={(v) => view.set({ supplier: v })} options={withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) })))} />
     </Field>,
     <Field key="origin" label="Purchase type">
-      <Chooser label="Purchase type" all="All types" value={origin ?? ""} onChange={(v) => view.set({ origin: v })} options={(Object.keys(ORIGIN) as Origin[]).map((value) => ({ value, label: ORIGIN[value].label }))} />
+      <Select placeholder="All types" value={origin ?? ""} onChange={(e) => view.set({ origin: e.target.value })} options={(Object.keys(ORIGIN) as Origin[]).map((value) => ({ value, label: ORIGIN[value].label }))} />
     </Field>,
     <Field key="country" label="Country">
-      <Chooser label="Country" all="All countries" value={country} onChange={(v) => view.set({ country: v })} options={withChosen(country, countriesOf(data?.calls ?? [], country))} />
+      <Select placeholder="All countries" value={country} onChange={(e) => view.set({ country: e.target.value })} options={withChosen(country, countriesOf(data?.calls ?? [], country))} />
     </Field>,
     <Field key="material" label="Material">
-      <Chooser label="Material" all="All materials" value={material} onChange={(v) => view.set({ material: v })} options={withChosen(material, materialsOf(data?.materials ?? []))} />
+      <Combobox label="Material" placeholder="All materials" value={material || null} onChange={(v) => view.set({ material: v })} options={withChosen(material, materialsOf(data?.materials ?? []))} />
     </Field>,
   ];
   const chosen = [who, origin, country, material].filter(Boolean).length;
@@ -112,7 +109,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   );
   const choose = (a: string) => view.set({ action: a === "all" ? null : a });
   const actions = small ? (
-    <Chooser label="Action" value={action ?? "all"} onChange={choose} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", label: a ? ACTIONS[a].label : "All", tone: a && ACTIONS[a].tone, count: data ? count(a) : undefined }))} />
+    <Select aria-label="Action" value={action ?? "all"} onChange={(e) => choose(e.target.value)} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", label: `${a ? ACTIONS[a].label : "All"}${data ? ` (${count(a)})` : ""}` }))} />
   ) : (
     // The number stands after the words, and the words are the darker of the two.
     <Segmented label="Action" value={action ?? "all"} onChange={choose} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", icon: <span>{a ? ACTIONS[a].label : "All"} </span>, label: data ? format.number(count(a)) : "…" }))} />
@@ -136,8 +133,6 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const call = open ? data?.calls.find((c) => c.key === open) : undefined;
   const about = open ? data?.materials.find((m) => keyOf(m) === open) : undefined;
   const panel = { plan, months, onStop, onClose: view.close, onFollow: view.follow };
-  if (view.get("reply")) return <Reply />;
-  const usual = view.get("view") === "usual";
   return (
     <DataPage
       title="Procurement"
@@ -147,9 +142,9 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           views={
             <Views
               label="Procurement by supplier or by material"
-              value={usual ? ("usual" as never) : tab.id}
+              value={tab.id}
               onChange={(v) => view.set({ view: v === "supplier" ? null : v, open: null, part: null })}
-              tabs={[...VIEWS.map((v) => ({ value: v.id, label: v.label })), { value: "usual" as never, label: "Likely late" }]}
+              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
             />
           }
           filters={filters}
@@ -164,7 +159,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           notice={kept.notice}
         />
       }
-      table={usual ? <Usual /> :
+      table={
         <Grouped
           shows={`${tab.id} ${action} ${months}`}
           list={list}

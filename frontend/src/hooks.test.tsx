@@ -9,7 +9,6 @@ import { App } from "./App";
 import { forget } from "./api/call";
 import { forgetPlaces, useBack, useOpened, useView } from "./hooks";
 import { pretend } from "./made/server";
-import { choicesOf, choose } from "./test-choose";
 
 /** What the page has in its hands, also when it was drawn long ago. */
 const hands: { view?: ReturnType<typeof useView> } = {};
@@ -127,8 +126,8 @@ it("a figure that is pressed on Material Explorer keeps what was typed and chose
   vi.stubGlobal("fetch", pretend());
   const { address } = open("/materials?view=all");
   await screen.findByRole("table");
-  const pick = screen.getByRole<HTMLButtonElement>("combobox", { name: "Category" });
-  await choose(pick, (await choicesOf(pick))[1]!);
+  const pick = screen.getByRole<HTMLSelectElement>("combobox", { name: "Category" });
+  await userEvent.selectOptions(pick, pick.options[1]!.value);
   const category = new URLSearchParams(address()).get("category");
   expect(category).toBeTruthy();
   const code = screen.getAllByRole("row").at(-1)!.querySelector("button strong")!.textContent!;

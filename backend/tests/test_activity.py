@@ -336,7 +336,7 @@ def test_t120_a_hundred_thousand_lines_answer_within_a_second():
 
 
 def test_t120_every_act_has_an_address_or_is_nexus_itself():
-    text = "".join(p.read_text(encoding="utf-8") for of in ("planning", "team") for p in (BACKEND / of).rglob("*.py")
+    text = "".join(p.read_text(encoding="utf-8") for of in ("planning", "team", "ai", "ahead") for p in (BACKEND / of).rglob("*.py")
                    if p.name != "acts.py") + (BACKEND / "nexus/urls.py").read_text()  # fmt: skip
     for act in ACTS:
         assert f'"{act}"' in text, act
@@ -346,9 +346,13 @@ def test_t120_every_act_has_an_address_or_is_nexus_itself():
 
 
 def test_t120_every_refusal_of_an_act_has_words_and_no_other_does():
-    text = "".join(p.read_text(encoding="utf-8") for of in ("planning", "team") for p in (BACKEND / of).rglob("*.py"))
+    text = "".join(
+        p.read_text(encoding="utf-8")
+        for of in ("planning", "team", "ai", "ahead")
+        for p in (BACKEND / of).rglob("*.py")
+    )
     codes = {*re.findall(r'Stop\(\s*\d{3},\s*"(\w+)"', text), *re.findall(r'^\s+4\d\d,\n\s+"(\w+)"', text, re.M)}
-    of_reading = {"text", "unknown"}
+    of_reading = {"text", "unknown", "question"}
     assert {*codes, *Why} - {*WHY} <= of_reading, codes - {*WHY}
 
 

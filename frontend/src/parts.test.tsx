@@ -15,7 +15,6 @@ import { pretend, type Scene } from "./made/server";
 import { Code, CopyText, Day, Do, Period, PlanLine, To, Views } from "./parts";
 import { shown, ticked } from "./table";
 import { EXCLUDED } from "./words";
-import { choose } from "./test-choose";
 
 /** The first to open a page would wait until its file is made ready, on a busy machine longer than a test waits for anything. */
 beforeAll(() => Promise.all(Object.values(import.meta.glob("./pages/*View.tsx")).map((file) => file())), 60_000);
@@ -40,8 +39,7 @@ const open = (...at: string[]) => {
   return router;
 };
 const part = (what: ReactNode) => render(<MemoryRouter><HadiProvider locale="en-GB"><ToastProvider>{what}</ToastProvider></HadiProvider></MemoryRouter>);
-/** Narrow, it says some pages in one word: their whole names are the titles. */
-const menu = async () => within((await screen.findAllByRole("navigation"))[0]!).getAllByRole("link").map((l) => l.title || l.textContent);
+const menu = async () => within((await screen.findAllByRole("navigation"))[0]!).getAllByRole("link").map((l) => l.textContent);
 const heads = () => screen.getAllByRole("columnheader").map((h) => h.textContent);
 /** The first cell of each row that is drawn. */
 const drawn = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("th, td")!.textContent);
@@ -384,8 +382,8 @@ describe("the shared parts", () => {
     const change = vi.fn();
     part(<Period months={3} plan={{ defaultMonths: 6 } as Parameters<typeof Period>[0]["plan"]} onChange={change} />);
     const pick = screen.getByRole("combobox", { name: "Period" });
-    await choose(pick, "12");
-    await choose(pick, "6");
+    await userEvent.selectOptions(pick, "12");
+    await userEvent.selectOptions(pick, "6");
     expect(change.mock.calls).toEqual([["12"], [null]]);
   });
   it("shows no number on a view before it is known, not even 0", () => {

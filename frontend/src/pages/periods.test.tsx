@@ -7,7 +7,6 @@ import { forget } from "../api/call";
 import { App } from "../App";
 import { book } from "../made/book";
 import { materialAnswers } from "../made/materials";
-import { choicesOf, choose } from "../test-choose";
 
 const { cut } = materialAnswers;
 const asked: { at: string; body?: string }[] = [];
@@ -30,8 +29,8 @@ const open = (at: string) => {
 const rowOf = async (code: string) => (await screen.findByRole("button", { name: code })).closest("tr")!;
 const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((c) => c.textContent);
 const heads = () => screen.getAllByRole("columnheader").map((h) => h.textContent.replaceAll("\u00a0", " "));
-const box = (name: string) => screen.getByRole<HTMLButtonElement>("combobox", { name });
-const options = (name: string) => choicesOf(box(name));
+const box = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name });
+const options = (name: string) => [...box(name).options].map((o) => o.text);
 const section = async (name: RegExp) => (await within(await screen.findByRole("complementary")).findByRole("heading", { name })).closest("section")!;
 const sum = (of: HTMLElement) => [...of.querySelectorAll(".hd-sum > div")].map((l) => [l.querySelector("dt")!.textContent, l.querySelector("dd")!.textContent]);
 /** The questions about materials, without those about what nobody asks for. */
@@ -42,34 +41,34 @@ describe("the choice", () => {
     open("/materials?view=all");
     await rowOf("RM-01");
     expect(questions()[0]).toMatch(/^\/api\/materials\?months=6&revision=7$/);
-    expect(await options("Cut the months")).toEqual(["By month", "By half month", "By week"]);
-    expect((await options("First month")).slice(0, 2)).toEqual(["From Dec 2026", "From Jan 2027"]);
-    expect(await options("First month")).toHaveLength(12);
-    expect(await options("Period")).toEqual(["1 month", "2 months", "3 months", "6 months", "9 months", "12 months"]);
+    expect(options("Cut the months")).toEqual(["By month", "By half month", "By week"]);
+    expect(options("First month").slice(0, 2)).toEqual(["From Dec 2026", "From Jan 2027"]);
+    expect(options("First month")).toHaveLength(12);
+    expect(options("Period")).toEqual(["1 month", "2 months", "3 months", "6 months", "9 months", "12 months"]);
   });
   it("stands in the address, and Back from another page brings it again", async () => {
     const router = open("/materials?view=all");
     await rowOf("RM-01");
-    await choose(box("Cut the months"), "By week");
+    await userEvent.selectOptions(box("Cut the months"), "By week");
     await waitFor(() => expect(heads()).toContain("1–7 Dec 2026"));
-    await choose(box("First month"), "From Jan 2027");
-    await choose(box("Period"), "3 months");
+    await userEvent.selectOptions(box("First month"), "From Jan 2027");
+    await userEvent.selectOptions(box("Period"), "3 months");
     expect(router.state.location.search).toBe("?view=all&by=week&from=2027-01&months=3");
     await waitFor(() => expect(questions().at(-1)).toMatch(/months=3&from=2027-01&by=week&revision=7$/));
     await router.navigate("/orders");
     await waitFor(() => expect(screen.queryByRole("combobox", { name: "First month" })).toBeNull());
     await router.navigate(-1);
     await waitFor(() => expect(heads()).toContain("1–7 Jan 2027"));
-    expect(["Cut the months", "First month", "Period"].map((n) => box(n).textContent)).toEqual(["By week", "From Jan 2027", "3 months"]);
-    await choose(box("First month"), "From Dec 2026");
-    await choose(box("Cut the months"), "By month");
-    await choose(box("Period"), "6 months");
+    expect(["Cut the months", "First month", "Period"].map((n) => box(n).selectedOptions[0]!.text)).toEqual(["By week", "From Jan 2027", "3 months"]);
+    await userEvent.selectOptions(box("First month"), "From Dec 2026");
+    await userEvent.selectOptions(box("Cut the months"), "By month");
+    await userEvent.selectOptions(box("Period"), "6 months");
     expect(router.state.location.search).toBe("?view=all"); // what a plan opens with is not written
   });
   it("offers no months that the plan does not have, and says where it ends", async () => {
     open("/materials?view=all&from=2027-10&months=6");
     await rowOf("RM-01");
-    expect(await options("Period")).toEqual(["1 month", "2 months"]);
+    expect(options("Period")).toEqual(["1 month", "2 months"]);
     expect(questions()[0]).toMatch(/months=2&from=2027-10&revision=7$/);
     expect(screen.getByText(/This plan reaches to November 2027\./)).toBeTruthy();
   });

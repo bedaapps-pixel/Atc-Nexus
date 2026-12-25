@@ -1,7 +1,7 @@
-import { BookOpen, CircleUserRound, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
-import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
+import { BookOpen, Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, ListTodo, LogOut, Moon, PackageX, Search, Settings, Sparkles, Sun, SunMoon, Truck } from "lucide-react";
+import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, createContext, Suspense, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
@@ -10,16 +10,15 @@ import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
 import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
-import { Entrance } from "./Entrance";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
-import { Account, Bell, Initials } from "./Bell";
+import { OpenAsk, useAsk } from "./ask";
+import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
-import { Mark, Opens } from "./Mark";
-import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+import { Curtain, Mark, Opens } from "./Mark";
+import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -27,23 +26,22 @@ import { NoPlan, type PageProps } from "./parts";
 import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
 import { isOn } from "./switches";
+import { AI } from "./words/ai";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
-import { ACCOUNT, PAGE, SHORT } from "./words/menu";
+import { ACCOUNT, PAGE } from "./words/menu";
 import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
+const AskPanel = lazy(() => import("./AskPanel").then((m) => ({ default: m.AskPanel })));
 
-const Panel = createContext<ReactNode>(null);
-export function App({ drawing, panel }: { drawing?: ReactNode; panel?: ReactNode } = {}) {
-  const [theme, setTheme] = useStored<Theme>("nexus.theme", "light");
-  useEffect(() => { const f = (e: Event) => setTheme((e as CustomEvent<Theme>).detail); document.addEventListener("dr-theme", f); return () => document.removeEventListener("dr-theme", f); }, [setTheme]);
+export function App() {
+  const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
   return (
-    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link}>
+    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link} strings={{ askAbout: AI.first }}>
       <Fence>
         <ToastProvider>
-          <Panel.Provider value={panel}><Door theme={theme} onTheme={setTheme} /></Panel.Provider>
-          {drawing}
+          <Door theme={theme} onTheme={setTheme} />
         </ToastProvider>
       </Fence>
     </HadiProvider>
@@ -104,27 +102,23 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
     );
   if (user === null)
     return (
-      <Entrance><SignInPage
-        brand={<Mark size={60} />}
+      <SignInPage
+        brand={<Mark size={64} />}
         title="Nexus"
         sub="What runs short, when, and what to do"
         busy={busy}
         error={fault || why}
         onSignIn={(name, password) => void act(() => signIn(name, password), setUser)}
-      /></Entrance>
+      />
     );
-  if (user.mustChange) return <Entrance><PasswordForm first brand={<Mark size={60} />} onDone={setUser} /></Entrance>;
-  return <><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
+  if (user.mustChange) return <PasswordForm first brand={<Mark size={64} />} onDone={setUser} />;
+  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 
 interface PageEntry {
   href: string;
   label: string;
-  /** Under its sign in the narrow menu: one word, so that every entry is as high as the next. */
-  short?: string;
   icon: ReactNode;
-  /** Those of one group stand together, and the last group at the foot of the menu. */
-  group: "plan" | "team" | "files";
   /** Left out: Data, which the frame draws itself, since it holds the files that were chosen there, and Tasks, which belong to no plan. */
   view?: {
     Page: ComponentType<PageProps>;
@@ -137,16 +131,16 @@ interface PageEntry {
 }
 /** Every page, in the order of the menu (p18). One that is not released yet (switches.ts) is left out, and the others keep their order. */
 const PAGES: PageEntry[] = [
-  { href: "/overview", label: PAGE.overview, icon: <Transformer />, group: "plan", view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
-  { href: "/materials", label: PAGE.materials, short: SHORT.materials, icon: <Reel />, group: "plan", view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
-  { href: "/plan", label: PAGE.plan, short: SHORT.plan, icon: <Months />, group: "plan", view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
-  { href: "/orders", label: PAGE.orders, short: SHORT.orders, icon: <Core />, group: "plan", view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
-  { href: "/shortages", label: PAGE.shortages, short: SHORT.shortages, icon: <Gap />, group: "plan", view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
-  { href: "/procurement", label: PAGE.procurement, icon: <Lift />, group: "plan", view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
-  { href: "/reports", label: PAGE.reports, icon: <Plate />, group: "team", view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
-  { href: "/tasks", label: PAGE.tasks, icon: <Card />, group: "team" },
-  { href: "/data", label: PAGE.data, icon: <Files />, group: "files" },
-  { href: "/settings", label: PAGE.settings, icon: <Dial />, group: "files", view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
+  { href: "/overview", label: PAGE.overview, icon: <LayoutDashboard />, view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
+  { href: "/materials", label: PAGE.materials, icon: <Boxes />, view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
+  { href: "/plan", label: PAGE.plan, icon: <ChartColumn />, view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
+  { href: "/orders", label: PAGE.orders, icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
+  { href: "/shortages", label: PAGE.shortages, icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
+  { href: "/procurement", label: PAGE.procurement, icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
+  { href: "/reports", label: PAGE.reports, icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
+  { href: "/tasks", label: PAGE.tasks, icon: <ListTodo /> },
+  { href: "/data", label: PAGE.data, icon: <Database /> },
+  { href: "/settings", label: PAGE.settings, icon: <Settings />, view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
 
 /** With the view that the person chose for it. The other pages have none. */
@@ -257,7 +251,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (!upload && old.state === "ready" && old.mine !== false && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
-  const items = pages.map(({ href, label, short, icon, group }) => ({ href, label, short, icon, group, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
+  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : "Nexus");
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
@@ -271,6 +265,20 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     return found.map(({ href, ...hit }) => ({ ...hit, run: () => { if (href) void go(href); } }));
   };
 
+  const mayAsk = may(user, "assistant") && isOn("assistant");
+  const asking = useAsk(mayAsk, stop);
+  const { open: asks, onOpen: openAsk } = asking;
+  useEffect(() => {
+    if (!mayAsk) return;
+    const keys = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== "KeyI") return;
+      e.preventDefault();
+      openAsk(!asks);
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [mayAsk, asks, openAsk]);
+
   const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
@@ -282,14 +290,15 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       brand={<span className="hd-row"><Mark size={36} /> <strong>Nexus</strong></span>}
       mark={<Mark size={36} />}
       title={title}
-      panel={useContext(Panel)}
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && bell}
+      assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
+      panel={asks && <Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense>}
       foot={
-        <Account bell={!small && bell}><Menu
-          trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
+        <Account bell={!small && bell} ask={!small && mayAsk && <IconButton label={AI.open} icon={<Sparkles />} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)} />}><Menu
+          trigger={<IconButton label={`Account of ${user.fullName}`} icon={<CircleUserRound />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             "line",
@@ -313,6 +322,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
+        <OpenAsk value={mayAsk ? () => openAsk(true) : null}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
@@ -334,11 +344,13 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                   }
                 />
               ))}
+              {mayAsk && isOpen(to.mine()) && <Route path={to.mine()} element={<MineView onStop={stop} onAsk={() => openAsk(true)} />} />}
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
               {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}
               {may(user, "accounts") && isOpen(to.rights()) && <Route path={to.rights()} element={<RightsView user={user} onStop={stop} />} />}
+              {may(user, "accounts") && isOpen(to.assistant()) && <Route path={to.assistant()} element={<AssistantView user={user} onStop={stop} />} />}
               {isOpen(to.me()) && <Route path={to.me()} element={<MyAccount user={user} onStop={stop} onUser={onUser} onSelf={askWho} />} />}
               {may(user, "activity") && isOpen(to.activity()) && <Route path={to.activity()} element={<ActivityView user={user} onStop={stop} />} />}
               {may(user, "activity") && isOpen(to.faults()) && <Route path={to.faults()} element={<FaultsView user={user} onStop={stop} />} />}
@@ -350,6 +362,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             </Routes>
           </Suspense>
         </Arrives>
+        </OpenAsk>
         </TeamHere>
         </TakesFiles>
         </Written>

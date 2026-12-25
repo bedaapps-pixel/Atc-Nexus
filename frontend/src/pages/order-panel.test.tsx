@@ -54,31 +54,6 @@ const entries = () => [...panel().querySelectorAll<HTMLElement>("ol > li")];
 const entry = (part: string, n = 0) => panel().querySelectorAll<HTMLElement>(`ol > [data-part="${part}"]`)[n]!;
 const title = (name: RegExp) => within(panel()).queryByRole("heading", { name });
 
-describe("where a material comes from, as one bar", () => {
-  it("shares the need as the figures under it do, and is not there where one is not known", async () => {
-    let [drawn, none] = [0, 0];
-    for (const d of DETAILS.filter((x) => x.lines.length)) {
-      const { unmount } = await see(d.order.ref);
-      const all = within(panel()).queryByRole("button", { name: "Show all materials" });
-      if (all) await userEvent.click(all);
-      const bodies = [...panel().querySelectorAll(".nx-shares tbody")];
-      expect(bodies).toHaveLength(d.lines.length);
-      d.lines.forEach((l, i) => {
-        const parts = [l.stock, l.overdue, l.dated, l.missing];
-        const bar = [...bodies[i]!.querySelectorAll<HTMLElement>(".nx-made-of i")];
-        if (!l.need || parts.includes(null)) return void (none++, expect(bar).toEqual([]));
-        drawn++;
-        expect(parts.reduce<number>((a, b) => a + b!, 0)).toBeCloseTo(l.need);
-        expect(bar.map((b) => b.dataset.look)).toEqual(["good", "unsure", "ahead", l.excluded ? "need" : "less"].filter((_, k) => parts[k]! > 0));
-        bar.forEach((b, k) => expect(Number(b.style.flexGrow)).toBeCloseTo(parts.filter((q) => q! > 0)[k]! / l.need!));
-      });
-      unmount();
-    }
-    expect(drawn).toBeGreaterThan(5);
-    expect(none).toBeGreaterThan(0);
-  });
-});
-
 describe("every order the server answers for", () => {
   it.each(DETAILS.map((d) => [d.order.ref, d] as const))("%s: the state of page 12, what stands in its row, and all of it", async (ref, d) => {
     await see(ref);

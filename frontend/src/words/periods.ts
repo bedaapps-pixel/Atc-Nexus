@@ -2,10 +2,10 @@
 import type { By } from "../api/materials";
 import { UNCONFIRMED } from "./orders";
 
-export const BY: Record<By, { label: string; title: string; within: string; of: string; one: string }> = {
-  month: { label: "By month", title: "Month by month", within: "this month", of: "this month", one: "month" },
-  half: { label: "By half month", title: "By half month", within: "in these days", of: "these days", one: "half month" },
-  week: { label: "By week", title: "Week by week", within: "in these days", of: "these days", one: "week" },
+export const BY: Record<By, { label: string; title: string; within: string; of: string }> = {
+  month: { label: "By month", title: "Month by month", within: "this month", of: "this month" },
+  half: { label: "By half month", title: "By half month", within: "in these days", of: "these days" },
+  week: { label: "By week", title: "Week by week", within: "in these days", of: "these days" },
 };
 /** The period that no day belongs to. */
 export const NO_DATE = "No date yet";

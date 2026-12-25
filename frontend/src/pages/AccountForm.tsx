@@ -1,10 +1,9 @@
-import { Checkbox, Field, Section, TextInput } from "hadi-ui";
+import { Checkbox, Field, Section, Select, TextInput } from "hadi-ui";
 import { useEffect, useRef, useState } from "react";
 import { givenIn } from "../account";
 import type { AccountForm, ProfileForm, RightRow, Role } from "../api/accounts";
 import type { ApiError } from "../api/call";
 import type { Right } from "../api/session";
-import { Chooser } from "../Chooser";
 import { useAct } from "../hooks";
 import { PANEL, RIGHTS, ROLES, SAID } from "../words/team";
 
@@ -47,7 +46,7 @@ export function Rights({ form, table, last, onChange }: { form: AccountForm; tab
   return (
     <>
       <Field label={PANEL.role} hint={last && PANEL.last}>
-        <Chooser form label={PANEL.role} value={form.role} disabled={last} onChange={(v) => onChange({ ...form, role: v as Role })} options={Object.entries(ROLES).map(([value, label]) => ({ value, label }))} />
+        <Select value={form.role} disabled={last} onChange={(e) => onChange({ ...form, role: e.target.value as Role })} options={Object.entries(ROLES).map(([value, label]) => ({ value, label }))} />
       </Field>
       <Section title={PANEL.rights} level={3}>
         <div className="nx-ticks" role="group" aria-label={PANEL.rights}>

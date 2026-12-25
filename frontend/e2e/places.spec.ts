@@ -26,7 +26,7 @@ const EVERYTHING = "said.excluded = 12; said.takenOff = 34; said.today = '2027-0
 const places = (page: Page) =>
   page.evaluate(() => {
     const at = document.querySelector(".nx-excel")!.getBoundingClientRect();
-    const over = [...document.querySelectorAll("[role=tab], .nx-plan, .hd-pagebar .nx-pick-face, .hd-pagebar label")].filter((e) => {
+    const over = [...document.querySelectorAll("[role=tab], .nx-plan, .hd-pagebar select, .hd-pagebar label")].filter((e) => {
       const [r, room] = [e.getBoundingClientRect(), (e.closest(".hd-tabs") ?? e).getBoundingClientRect()];
       return Math.min(r.right, room.right) > at.left && r.left < at.right && r.bottom > at.top && r.top < at.bottom;
     });

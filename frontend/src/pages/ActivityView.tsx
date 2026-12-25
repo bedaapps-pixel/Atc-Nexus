@@ -1,10 +1,9 @@
-import { Button, DateRange, Empty, PageBar, Person, SearchInput, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { Button, DateRange, Empty, PageBar, Person, SearchInput, Select, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { photoOf } from "../api/accounts";
 import { activity, activityExcel, type Asked, type Line } from "../api/activity";
 import type { ApiError } from "../api/call";
 import type { User } from "../api/session";
-import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { moment } from "../moment";
 import { Bar, Excel, List, Record, useExcel } from "../parts";
@@ -40,8 +39,8 @@ export function ActivityView({ user, onStop }: { user: User; onStop: (e: ApiErro
   const filters = (
     <>
       <SearchInput label="Search the activity" placeholder={ACTIVITY.search} value={view.typed} onChange={view.type} />
-      <Chooser label={ACTIVITY.columns.who} all={ACTIVITY.everybody} value={who} onChange={(v) => ask({ who: v })} options={people.map((p) => ({ value: p.name, label: p.fullName }))} />
-      <Chooser label={ACTIVITY.columns.did} all={ACTIVITY.everything} value={kind} onChange={(v) => ask({ kind: v })} options={kinds.map((k) => ({ value: k.kind, label: k.words }))} />
+      <Select className="nx-pick" aria-label={ACTIVITY.columns.who} placeholder={ACTIVITY.everybody} value={who} onChange={(e) => ask({ who: e.target.value })} options={people.map((p) => ({ value: p.name, label: p.fullName }))} />
+      <Select className="nx-pick" aria-label={ACTIVITY.columns.did} placeholder={ACTIVITY.everything} value={kind} onChange={(e) => ask({ kind: e.target.value })} options={kinds.map((k) => ({ value: k.kind, label: k.words }))} />
       <div className="nx-days">
         <DateRange label={ACTIVITY.days} value={from && to ? { from, to } : null} onChange={(range) => ask({ from: range?.from ?? null, to: range?.to ?? null })} />
       </div>

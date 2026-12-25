@@ -55,6 +55,8 @@ ADDRESSES = {
     ("GET", "/api/orders/7"): (SIGNED_IN, "read"),
     ("GET", "/api/orders/7/let-go"): (SIGNED_IN, "read"),
     ("GET", "/api/orders/7/from/8"): (SIGNED_IN, "read"),
+    ("GET", "/api/orders/7/rescue"): (SIGNED_IN, "read"),
+    ("GET", "/api/morning"): (SIGNED_IN, "read"),
     ("POST", "/api/notes/reasons"): (PUBLISHES, "reasons"),
     ("POST", "/api/notes/messages"): (PUBLISHES, "reasons"),
     ("GET", "/api/buying"): (SIGNED_IN, "read"),
@@ -113,6 +115,20 @@ ADDRESSES = {
     ("GET", "/api/faults"): (PUBLISHES, "activity"),
     ("POST", "/api/faults"): (SIGNED_IN, "read"),
     ("POST", "/api/faults/9999/seen"): (PUBLISHES, "activity"),
+    # New with the assistant.
+    ("GET", "/api/ai"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/ask"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/stop"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/rate"): (PUBLISHES, "assistant"),
+    ("GET", "/api/ai/talks/00000000-0000-4000-8000-000000000000"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/do"): (PUBLISHES, "assistant"),
+    ("GET", "/api/ai/mine"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/regulars/9999"): (PUBLISHES, "assistant"),
+    ("GET", "/api/ai/papers/00000000-0000-4000-8000-000000000000.xlsx"): (SIGNED_IN, "export"),
+    ("GET", "/api/ai/papers/00000000-0000-4000-8000-000000000000.pdf"): (SIGNED_IN, "export"),
+    ("GET", "/api/ai/settings"): (PUBLISHES, "accounts"),
+    ("POST", "/api/ai/settings"): (PUBLISHES, "accounts"),
+    ("POST", "/api/ai/people/9999"): (PUBLISHES, "accounts"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
 }
@@ -154,7 +170,7 @@ def test_t117_the_table_is_the_one_of_the_paper():
     words = {"yes": YES, "if given": GIVEN, "no": NO}
     rows = re.findall(r"^\| [^|]+ \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \| [^|]+ \|$", text, re.M)
     paper = {right: tuple(words[w] for w in how) for right, *how in rows}
-    assert len(paper) == 12 and [*RIGHTS] == [*paper] == [*rights.REFUSED]
+    assert len(paper) == 13 and [*RIGHTS] == [*paper] == [*rights.REFUSED]
     assert paper == RIGHTS
 
 
@@ -207,7 +223,7 @@ def test_t117_the_list_above_holds_every_address_there_is():
     for route, view in there.items():
         files = [right for right in view.asks.values() if right == "export"]
         # The file of the activity is for whoever may read it: a Super Admin, who has both.
-        assert bool(files) == (route.endswith(".xlsx") and route != "api/activity.xlsx"), route
+        assert bool(files) == (route.endswith((".xlsx", ".pdf")) and route != "api/activity.xlsx"), route
     assert "rules" not in {right for asked in named.values() for right in asked.values()}  # R049
 
 

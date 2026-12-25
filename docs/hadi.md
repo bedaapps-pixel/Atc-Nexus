@@ -1,7 +1,5 @@
 # What was decided, when and by whom
 
-Newest seen: 0.17.7. It is a change of its own, after the second release.
-
 | Day | Decision | By |
 |---|---|---|
 | 19 December 2026 | The difference of deliveries and stock report counts in both directions, 0.001 | The owner |
@@ -27,7 +25,6 @@ Newest seen: 0.17.7. It is a change of its own, after the second release.
 | 25 December, 10:32 UTC | The far edge of a list stands still while it is moved: no column is covered and the list is not pulled to one; a fade of one width says that there is more. Each list can fill the window and come back | The owner |
 | 25 December, 10:39 UTC | `hadi-gate` no longer holds a merge; its files stay. The five other checks of `main`, a trial in a browser and a second reader do | The owner |
 | 25 December, 10:54 UTC | What a page holds fills its whole width, on every page, from now on | The owner |
-| 25 December, 11:22 UTC | The lists to choose from are Nexus' own, by the pictures that were shown; several choices in one filter follow by themselves. `Chooser` stands on the `Popover` of `hadi-ui` until the library has a sheet for the phone, a button that takes a choice off and a short list without a search box | The owner, by a button |
 
 ## Piece 2
 

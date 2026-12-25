@@ -9,7 +9,6 @@ import { giveTask, tasks, writeOn } from "../api/tasks";
 import { pretend, type Scene } from "../made/server";
 import { teamAnswers } from "../made/team";
 import { FORM, PANEL, TASKS } from "../words/tasks";
-import { choicesOf, choose } from "../test-choose";
 
 let asked: { url: string; body?: Record<string, unknown> }[] = [];
 /** In place of an answer, once: the connection is gone. */
@@ -76,7 +75,7 @@ it("Team tasks of one person, and what is searched for, stand in the address", a
   serve();
   const router = open("/tasks?view=team");
   await rows();
-  await choose(screen.getByRole("combobox", { name: TASKS.person }), "Omar Planner");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: TASKS.person }), "Omar Planner");
   await waitFor(async () => expect((await rows()).map((r) => r[0])).toEqual(["Count it in the store"]));
   expect(router.state.location.search).toBe("?view=team&who=2");
   await userEvent.type(screen.getByRole("searchbox"), "nothing-like-it");
@@ -128,7 +127,7 @@ it("gives a task: three things to fill in, two of them needed, and one press mor
   expect(within(form).getByText(FORM.noTitle)).toBeTruthy();
   expect(within(form).getByText(FORM.noWho)).toBeTruthy();
   await userEvent.type(within(form).getByRole("textbox", { name: FORM.title }), "Ask for the drawing");
-  await choose(within(form).getByRole("combobox", { name: FORM.who }), "2");
+  await userEvent.selectOptions(within(form).getByRole("combobox", { name: FORM.who }), "2");
   lost = "/api/tasks"; // the server had it, and its answer did not arrive
   await press(FORM.give, form);
   await within(form).findByText(/Nexus does not answer/);
@@ -162,9 +161,9 @@ it("hands it over: the days with the person begin again, and it leaves my list",
   await press(PANEL.hand, await panel("Why does it still wait?"));
   const form = await dialog();
   const who = within(form).getByRole("combobox", { name: FORM.to });
-  await waitFor(async () => expect((await choicesOf(who)).length).toBeGreaterThan(1));
-  expect((await choicesOf(who)).filter((name) => name.includes("Ann"))).toEqual([]);
-  await choose(who, "2");
+  await waitFor(() => expect(within(who).getAllByRole("option").length).toBeGreaterThan(1));
+  expect(within(who).queryByRole("option", { name: /Ann/ })).toBeNull();
+  await userEvent.selectOptions(who, "2");
   await press(PANEL.hand, form);
   expect(await screen.findByText(FORM.given("Omar Planner", false))).toBeTruthy();
   await waitFor(async () => expect((await rows()).map((r) => r[0])).not.toContain("Why does it still wait?"));
@@ -187,8 +186,8 @@ it("two windows: the second is told that the first was quicker, and by whom, and
   const one = await panel("Why does it still wait?");
   await press(PANEL.hand, one);
   const form = await dialog();
-  await waitFor(async () => expect((await choicesOf(within(form).getByRole("combobox"))).length).toBeGreaterThan(1));
-  await choose(within(form).getByRole("combobox"), "2");
+  await waitFor(() => expect(within(form).getAllByRole("option").length).toBeGreaterThan(1));
+  await userEvent.selectOptions(within(form).getByRole("combobox"), "2");
   await press(PANEL.hand, form);
   expect(await screen.findByText(teamAnswers.tasks.refusals.changed.body.message)).toBeTruthy();
   expect(teamAnswers.tasks.refusals.changed.body.message).toContain("Ann Planner");
