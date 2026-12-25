@@ -165,7 +165,7 @@ ORDER_NOTES = [
 def orders_excel(request: HttpRequest) -> HttpResponse:
     """The rows on the screen; or, with the view `readiness`, the orders that the chart of Overview counts, of one
     product group or of all."""
-    data, site, months = _asked(request)
+    data, site, months = asked(request)
     rows = order_rows(site.active, months)
     view, group = data.get("view", "all"), data.get("group")
     if view == "readiness":
@@ -180,7 +180,7 @@ def orders_excel(request: HttpRequest) -> HttpResponse:
         shown = words_of(data) or "All"
     else:
         raise _no_view()
-    return _file(request, site, months, report, target, shown, _of_order(site.active, rows), rows, ORDER_NOTES)
+    return written(request, site, months, report, target, shown, _of_order(site.active, rows), rows, ORDER_NOTES)
 
 
 # ------------------------------------------------------------------ Procurement
@@ -200,7 +200,7 @@ def _hidden(x: Mapping[str, Any]) -> bool:
     return x["qty"] is None and x["action"] != Do.VERIFY
 
 
-def _target(x: Mapping[str, Any]) -> Any:
+def target_of(x: Mapping[str, Any]) -> Any:
     """A day that has passed is never shown as a promise (p14)."""
     if x["passed"]:
         return COME
@@ -237,7 +237,7 @@ def _of_action(view: str) -> list[Cell]:
         (Column("Needed By"), lambda x: UNKNOWN if _hidden(x) else x["first"]),
         (Column("Scheduled"), lambda x: x["due"]),
         (Column("Usable From"), lambda x: UNKNOWN if x["action"] == Do.LATE else x["usable"]),
-        (Column("Target Day", 18), _target),
+        (Column("Target Day", 18), target_of),
         (Column("Days Earlier"), lambda x: None if x["passed"] else x["daysEarlier"]),
         (Column("Days Overdue"), lambda x: x["days"]),
         (Column("Orders Affected"), lambda x: known(x["orders"])),
@@ -271,14 +271,14 @@ ACTION_NOTES = [
 
 @call("POST", reads=True, most=LIST_MOST)
 def buying_excel(request: HttpRequest) -> HttpResponse:
-    data, site, months = _asked(request)
+    data, site, months = asked(request)
     view = data.get("view", "supplier")
     if view not in ("supplier", "material"):
         raise _no_view()
     found = answers(site.active, months)
     rows = actions(site.active, months, found, calls(site.active, found))
     rows, shown = chosen(data, {x["key"]: x for x in rows}), words_of(data) or "All"
-    return _file(request, site, months, "Procurement", "procurement", shown, _of_action(view), rows, ACTION_NOTES)
+    return written(request, site, months, "Procurement", "procurement", shown, _of_action(view), rows, ACTION_NOTES)
 
 
 # ------------------------------------------------------------------ Material Plan
@@ -320,19 +320,19 @@ PLAN_NOTES = [
 @call("POST", reads=True, most=LIST_MOST)
 def plan_excel(request: HttpRequest) -> HttpResponse:
     """A row is a material in a month: its `n`, and which month of the period, from 0."""
-    data, site, months = _asked(request, steps=False)
+    data, site, months = asked(request, steps=False)
     every: dict[tuple[int, int], tuple[Line, int]] = {
         (x.n, i): (x, i) for x in lines(site.active_id, months) for i in range(months)
     }
     rows, shown = chosen(data, every), words_of(data) or "All materials"
     columns: list[Cell] = [(column, lambda row, of=of: of(*row)) for column, of in PLAN]
-    return _file(request, site, months, "Material Plan", "plan", shown, columns, rows, PLAN_NOTES)
+    return written(request, site, months, "Material Plan", "plan", shown, columns, rows, PLAN_NOTES)
 
 
 # ------------------------------------------------------------------ what they share
 
 
-def _asked(request: HttpRequest, *, steps: bool = True) -> tuple[dict[str, Any], Site, int]:
+def asked(request: HttpRequest, *, steps: bool = True) -> tuple[dict[str, Any], Site, int]:
     """Refused where another plan came into use since the page was opened (I02)."""
     data = body(request)
     site = (with_steps if steps else active)(data.get("revision", -1))
@@ -343,7 +343,7 @@ def _no_view() -> Stop:
     return Stop(400, "bad_request", "There is no such view.")
 
 
-def _file(
+def written(
     request: HttpRequest,
     site: Site,
     months: int,
