@@ -179,6 +179,22 @@ test("the choices over the page go on in a second line on a small desk, and none
   }
 });
 
+test("beside the assistant the page keeps to the room that is left, and no words stand on others", async ({ page }) => {
+  for (const width of [1280, 1440, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/overview?made=");
+    await there(page);
+    await page.keyboard.press("Control+i");
+    await expect(page.getByRole("complementary", { name: "Ask AI" })).toBeVisible();
+    /** The words of each line of figures, and of the drawing, that lie on others of their kind. */
+    const over = () => page.evaluate(() => [".nx-band li h2", ".nx-node text"].flatMap((of) => {
+      const all = [...document.querySelectorAll(of)].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { words: e.textContent, at: r.getBoundingClientRect() }; });
+      return all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.at.left < b.at.right && b.at.left < a.at.right && a.at.top < b.at.bottom - 3 && b.at.top < a.at.bottom - 3).map((b) => `${a.words} on ${b.words}`));
+    }));
+    await expect.poll(over, String(width)).toEqual([]);
+  }
+});
+
 test("a name in hand leaves only its own orders in colour, and what is ticked turns green", async ({ page }) => {
   await page.goto("/overview?made=");
   await there(page);

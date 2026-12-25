@@ -13,7 +13,7 @@ unset NEXUS_VERSION COMPOSE_FILE
 NET=nexus-gap-proxy PORT=${NEXUS_GAP_PORT:-8443}
 away() {
   rm -f "$AWAY/ask"
-  (cd "$AWAY/server" && docker compose down --volumes --remove-orphans) >/dev/null 2>&1 || true
+  (cd "$AWAY/server" && docker compose --profile assistant down --volumes --remove-orphans) >/dev/null 2>&1 || true
   docker rm --force nexus-gap-traefik >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
   docker image ls nexus --format '{{.Tag}}' | grep -xF -f "$AWAY/versions" 2>/dev/null | sed 's/^/nexus:/' | xargs -r docker image rm >/dev/null 2>&1 || true
@@ -79,6 +79,11 @@ TWO=$(push two)
 ./scripts/release.sh
 runs "$TWO"
 all_answered "a good release"
+# The assistant comes a minute later, by itself, and goes along with the next version.
+helps() { [ "$(docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' "$(docker compose --profile assistant ps -q assistant)")" = "nexus:$1 healthy" ] || { echo "FAILED: the assistant does not run $1"; exit 1; }; }
+./scripts/follow.sh
+helps "$TWO"
+all_answered "the assistant comes"
 docker image inspect "nexus:$ONE" >/dev/null || { echo "FAILED: the version before is gone"; exit 1; }
 
 echo 'raise RuntimeError("played")' >>"$AWAY/work/backend/nexus/wsgi.py"
@@ -93,6 +98,8 @@ cd "$AWAY/work" && git revert --no-edit HEAD >/dev/null && cd "$AWAY/server"
 FOUR=$(push four)
 ./scripts/release.sh
 runs "$FOUR"
+./scripts/follow.sh
+helps "$FOUR"
 all_answered "the version that puts it right"
 if docker image inspect "nexus:$ONE" >/dev/null 2>&1; then echo "FAILED: old images stay"; exit 1; fi
 

@@ -1,5 +1,6 @@
 from django.urls import path, re_path
 
+from ai import views as ai
 from planning import (
     board,
     buying,
@@ -13,6 +14,7 @@ from planning import (
     orders,
     overview,
     pairs,
+    plans,
     reports,
     ring,
     rules,
@@ -40,6 +42,9 @@ urlpatterns = [
     path("api/materials/<int:n>", views.material),
     path("api/shortages", views.shortages),
     path("api/shortages.xlsx", views.shortages_excel),
+    path("api/shortages/plans", plans.shortages),
+    path("api/shortages/plans.xlsx", plans.excel),
+    path("api/shortages/plans/material", plans.material),
     path("api/plan.xlsx", lists_excel.plan_excel),
     path("api/orders", orders.orders),
     path("api/orders.xlsx", lists_excel.orders_excel),
@@ -102,6 +107,18 @@ urlpatterns = [
     path("api/activity.xlsx", activity.excel),
     path("api/faults", errors.either),
     path("api/faults/<int:pk>/seen", errors.seen),
+    path("api/ai", ai.state),
+    path("api/ai/ask", ai.ask),
+    path("api/ai/stop", ai.stop),
+    path("api/ai/rate", ai.rate),
+    path("api/ai/do", ai.do),
+    path("api/ai/mine", ai.mine),
+    path("api/ai/regulars/<int:pk>", ai.change_regular),
+    path("api/ai/papers/<uuid:key>.xlsx", ai.paper_excel),
+    path("api/ai/papers/<uuid:key>.pdf", ai.paper_pdf),
+    path("api/ai/talks/<uuid:key>", ai.talk),
+    path("api/ai/settings", ai.either),
+    path("api/ai/people/<int:pk>", ai.switch),
     path("api/health", views.health),
     re_path(r"^api/(?P<rest>.*)$", views.unknown),
     re_path(r"^.*$", views.page),

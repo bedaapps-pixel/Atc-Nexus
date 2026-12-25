@@ -42,6 +42,8 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_reports_whole.py` | The eight reports together against their pages (T115): for 1, 6 and 12 months, with materials left out and needs taken off, with a filter by product, country and supplier, and at the size of the plant | the same |
 | `backend/tests/test_team_answers.py` | The real answers about the team, kept for the pages in `frontend/src/made/team.ts`, as `test_answers.py` keeps those of the plan: `WRITE_ANSWERS=1 python -m pytest tests/test_team_answers.py` | the same |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others: from one address, from many, and many at once | the same |
+| `backend/tests/test_ai.py`, `test_ai_makes.py`, `test_ai_answers.py` | The assistant, with a provider that says what a test tells it to: no name leaves; no answer with a figure of its own is shown; who may ask, and how much; what it makes against the figures of the pages; that a proposal changes nothing before the press. The last keeps the real answers for the pages, as `test_answers.py` does | the same |
+| `frontend/src/ask.test.tsx`, `ask-settings.test.tsx` | The panel, its answers, its proposals and its settings, and how it opens from the action ring, on those answers; that Overview keeps to the room beside it stands in `e2e/overview.spec.ts` | `npm run check` in `frontend` |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/src/pages/materials-book.test.tsx` | Material Explorer as page 17 has it, on the real answers of `src/made/materials.ts`: columns, older demand, 0 and dash, the names of page 14, copying, what nobody asks for, what each figure opens and that it adds up | the same |
 | `frontend/src/pages/plan.test.tsx` | Material Plan (p18), on the same answers: closing from its parts, gap beside it, credited apart from open, a late delivery alone, what is older, dashes where nobody knows, the list as in Material Explorer, the way here and back | the same |
@@ -74,6 +76,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_first_day.py` | That the command back to the Nexus before this one refuses and touches nothing | the same |
 | `scripts/try-gap.sh` | That a release leaves nobody without an answer: real containers behind a Traefik, asked all the time | by itself; in the checks the job `gap`, only when the change can touch the server or a release (`scripts/touches-release.sh`) |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
+| `scripts/try-assistant.sh` | The container of the assistant: it starts without a key, makes a PDF from what is in the image, is the only one that is told the key, and a key that is not taken changes nothing | `scripts/…`, after `try.sh` |
 | `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database; the same with an excluded material, and with a need that was taken off because it is written twice, which the version before does not know. An account that only reads takes an Excel file in each of the versions, and no line of the activity is lost or can be changed. Held side by side are the quantities that both versions give | `scripts/try-back.sh`, by itself |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
@@ -215,6 +218,7 @@ P is the line in `product.md`.
 | The check `live` | It could ask nobody before `NEXUS_DOMAIN` was set in the repository on 24 December | With the first merge after it |
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
+| The answers of the assistant with the real model: how often they are right, how long they take, what they cost | There is no key yet, and the list of questions, with traps and with cases of the right first step, is still to be written | When the owner has put the key in, on made-up data, and before anybody is let in |
 | I07 | It belongs to piece 4 | With its piece |
 
 ## The gates before a merge

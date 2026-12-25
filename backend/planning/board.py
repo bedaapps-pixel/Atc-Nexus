@@ -20,7 +20,7 @@ from engine.months import View
 from engine.rules import By, days_of
 from engine.steps import Kind
 
-from .jobs import kept_plans, plan_changes
+from .jobs import plans_in_line
 from .models import Batch, Material, Order, Receipt, Wait
 from .orders import rows_of
 from .periods import firsts_of, range_of
@@ -110,7 +110,7 @@ def board(request):
         "orders": columns,
         # The first so many: their Start is not after the day of the files.
         "passed": sum(1 for o in found if o.start and o.start <= batch.cutoff),
-        "plans": [] if skip else _plans(batch, months),
+        "plans": [] if skip else plans_ready(batch, months),
     }
 
 
@@ -147,18 +147,11 @@ def _waits(
     return held, faults, dates, answers
 
 
-def _plans(batch: Batch, months: int) -> list[dict[str, Any]]:
+def plans_ready(batch: Batch, months: int) -> list[dict[str, Any]]:
     """Ready Now of the plans that are kept, by product group: the one in use last, and of each as many months from
-    its own day on. Back from the one in use stands the plan over which it was published, and so on: one that was
-    taken back is not among them, also after the next was published (R069)."""
-    under = {of: d.get("before") for of, d in plan_changes().filter(what="published").values_list("target", "detail")}
-    line, at = {batch.pk}, under.get(str(batch.pk))
-    while at and at not in line:
-        line.add(at)
-        at = under.get(str(at))
-    plans = Batch.objects.filter(pk__in=line.intersection(kept_plans(batch.pk)))
+    its own day on (R069)."""
     out = []
-    for x in plans.only("cutoff", "published_at").order_by("published_at", "pk"):
+    for x in plans_in_line(batch.pk).only("cutoff"):
         ready = in_period(x, months).filter(status=Status.READY).values_list("group").annotate(Count("n"))
         out.append({"cutoff": x.cutoff, "ready": dict(ready)})
     return out

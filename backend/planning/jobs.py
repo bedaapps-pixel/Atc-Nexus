@@ -170,6 +170,14 @@ def _from_files(
     return read, plan(read.inputs)
 
 
+def read_again(batch: Batch) -> tuple[workbooks.Batch, Plan]:
+    """The files of a plan that is in use, worked out as they were for it. Nothing is written."""
+    files = [*batch.files.all()]
+    sent, kept = [f for f in files if not f.kept], next((f for f in files if f.kept), None)
+    _, excluded = steps.excluded()
+    return _from_files(batch, sent, kept, excluded, deductions.approved(batch), whole=False)
+
+
 def fill_steps() -> bool:
     """Works out the steps of one published plan that has none, or judges one again after the list of excluded materials
     changed (D018), or works one out again after a deduction was approved or undone (D019), the one in use first
@@ -317,6 +325,17 @@ def kept_plans(active: int | None) -> list[int]:
     change = plan_changes().first()
     before = change and change.detail.get("before")
     return [p for p in (*published.values_list("pk", flat=True)[:PUBLICATIONS_KEPT], active, before) if p]
+
+
+def plans_in_line(active: int) -> QuerySet[Batch]:
+    """The plans that are kept and led to the one in use, the oldest first. Back from it stands the plan over which it
+    was published, and so on: one that was taken back is not among them, also after the next was published (R069)."""
+    under = {of: d.get("before") for of, d in plan_changes().filter(what="published").values_list("target", "detail")}
+    line, at = {active}, under.get(str(active))
+    while at and at not in line:
+        line.add(at)
+        at = under.get(str(at))
+    return Batch.objects.filter(pk__in=line.intersection(kept_plans(active))).order_by("published_at", "pk")
 
 
 def clean_up() -> None:
