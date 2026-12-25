@@ -237,7 +237,10 @@ export function works(canvas: HTMLCanvasElement, paint: () => Paint, covered: ()
   const follow = (e: PointerEvent) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; };
   addEventListener("pointermove", follow, { passive: true });
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), HELD = 9.2;
-  let [frame, last, at, slow, fine, count, tired, held, seen, p] = [0, 0, 0.6, 16, 1, 0, false, false, "", paint()];
+  let [frame, last, at, slow, fine, count, many, tired, held, seen, p] = [0, 0, 0.6, 16, 1, 0, 0, false, false, "", paint()];
+  // A page that nobody saw was stopped by the browser: that says nothing of how fast this computer is
+  const back = () => { last = 0; };
+  document.addEventListener("visibilitychange", back);
   const draw = (s: number) => {
     const t = s % ROUND, c = { steel: linear(p.steel), copper: linear(p.copper), green: linear(p.green), deep: linear(p.deep), white: linear(p.white), belt: linear(p.belt) };
     const sharp = Math.min(devicePixelRatio || 1, 2) * fine, [w, h] = [Math.round(canvas.clientWidth * sharp), Math.round(canvas.clientHeight * sharp)];
@@ -259,20 +262,23 @@ export function works(canvas: HTMLCanvasElement, paint: () => Paint, covered: ()
     for (const x of things) show(x, 0);
   };
   const again = (now: number) => {
-    const took = now - last, still = calm.matches || held;
+    const took = last ? now - last : 16, still = calm.matches || held;
     last = now;
     // Its own clock: after a stop of the page or of the computer it goes on where it stood, and does not jump
     if (!still) at += Math.min(took, 100) / 1000;
-    if (count++ % 20 === 0) p = paint();
+    count++;
+    if (many++ % 20 === 0) p = paint();
     // A computer that can't keep up gets fewer points, and at last a picture that stands still.
-    if (!still && took < 400) slow = slow * 0.95 + took * 0.05;
-    if (!still && count > 60 && slow > 30) { fine *= 0.7; slow = 16; count = 1; if (fine < 0.4) { tired = true; fine = 0.5; } }
-    if (tired && !held && at % ROUND > HELD && at % ROUND < HELD + 1) { held = true; fine = 1; }
+    // Thirty in a second are enough: so many a phone draws that saves its battery.
+    if (!still) slow = slow * 0.9 + Math.min(took, 1000) * 0.1;
+    if (!still && count > 12 && slow > 45) { fine *= 0.7; if (fine < 0.4) { tired = true; fine = 0.5; if (slow > 150) { held = true; at = HELD; } } slow = 16; count = 0; }
+    if (tired && at % ROUND > HELD && at % ROUND < HELD + 1) held = true;
+    if (held) fine = 1;
     const how = still ? `${canvas.clientWidth} ${canvas.clientHeight} ${p.floor}` : "";
     if (!still || how !== seen) draw(held ? at : still ? HELD : at);
     seen = how;
     frame = requestAnimationFrame(again);
   };
   frame = requestAnimationFrame(again);
-  return () => { cancelAnimationFrame(frame); removeEventListener("pointermove", follow); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
+  return () => { cancelAnimationFrame(frame); removeEventListener("pointermove", follow); document.removeEventListener("visibilitychange", back); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
 }

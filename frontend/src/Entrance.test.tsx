@@ -39,6 +39,14 @@ test("the mark comes when the computer takes the picture back", async () => {
   await waitFor(() => expect(state()).toBe("drawn"));
   document.querySelector("canvas")!.dispatchEvent(new Event("webglcontextlost"));
   await waitFor(() => expect(mark()).not.toBeNull());
+  expect(stop).toHaveBeenCalledOnce();
+});
+
+test("a picture that comes too late is not begun", async () => {
+  door().unmount();
+  await import("./works");
+  await Promise.resolve();
+  expect(works).not.toHaveBeenCalled();
 });
 
 test("nothing is drawn any more once somebody is in", async () => {

@@ -23,7 +23,7 @@ export function Entrance({ children }: { children: ReactNode }) {
       setState(stop ? "drawn" : "none");
     }).catch(() => !gone && setState("none"));
     // The computer can take the picture back at any time: a sleep, a driver that starts again.
-    const lost = () => !gone && setState("none");
+    const lost = () => { if (gone) return; stop?.(); stop = null; setState("none"); };
     canvas.addEventListener("webglcontextlost", lost);
     return () => { gone = true; canvas.removeEventListener("webglcontextlost", lost); stop?.(); };
   }, []);

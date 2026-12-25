@@ -17,7 +17,7 @@ for (const width of [1440, 1920, 2560])
         const edge = main.getBoundingClientRect().right;
         const near = 0.06 * main.clientWidth;
         const seen = (of: string) => [...main.querySelectorAll<HTMLElement>(of)].filter((e) => e.offsetParent && e.clientHeight && !e.closest("header, nav, .hd-pagebar, .hd-toolbar, .nx-guide-list, td, th")).map((e) => ({ e, at: e.getBoundingClientRect() }));
-        const things = seen("form, dl, ul, ol, .hd-table-wrap, .hd-drop, .nx-over-box");
+        const things = seen("form, dl, ul, ol, .hd-table-wrap, .hd-drop, .nx-over-box, .nx-plot").filter(({ e }) => !e.parentElement!.closest(".nx-plot")); // a chart is one thing, with its axis
         const beside = [...things, ...seen("p")];
         const reach = (y: number) => Math.max(...beside.filter(({ at }) => at.top <= y + 12 && at.bottom >= y).map(({ at }) => at.right));
         return things.filter(({ at }) => reach(at.top + 4) < edge - near).map(({ e, at }) => `${e.tagName}.${e.className} ends at ${Math.round(at.right)} of ${Math.round(edge)}`);

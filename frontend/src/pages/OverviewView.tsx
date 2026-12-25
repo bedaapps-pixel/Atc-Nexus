@@ -2,10 +2,12 @@ import { Badge, Button, Empty, Failed, Link, Loading, Segmented, Select, Tooltip
 import { DataPage } from "hadi-ui/templates";
 import { CircleCheck, CircleX, ClockAlert, FastForward, ShieldQuestionMark, ShoppingCart } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 import { isOpen, to } from "../addresses";
 import { overview, type Critical, type LateSupplier, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { useAnswer, useView } from "../hooks";
+import { Plot, type Drawn } from "../Plot";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
@@ -14,7 +16,7 @@ import { DAYS, GROUP, MATERIALS, NONE, ORDERS, type Tone } from "../words";
 import { ACTIONS, FIRST, TO_DO } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
-import { CHART, COVERS, CRITICAL, HEADS, NEEDED, OF_MATERIALS, OF_ORDERS, OVERDUE, OWN, span, SPANS } from "../words/overview";
+import { BELOW, CHART, COVERS, CRITICAL, HEADS, NEEDED, OF_MATERIALS, OF_ORDERS, OVERDUE, OWN, span, SPANS, STARTS } from "../words/overview";
 
 const STATES = Object.keys(STATE) as State[];
 
@@ -42,14 +44,17 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     if (error && error.code !== "stale" && !busy) return <div className="nx-scroll"><Failed title="The overview could not be read" onRetry={again}>{error.message}</Failed></div>;
     if (!data) return <div className="nx-scroll"><Loading rows={12} /></div>;
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));
+    // Beside a chart stands only what fills its height: one month or no order has nothing to spread, and a few suppliers would leave a hole.
+    const single = data.months.orders.length === 1 || !data.orders.all;
+    const few = data.suppliers.rows.length < 5 || !data.below.some(Boolean);
     return (
       <div className="nx-scroll nx-over" aria-busy={busy} data-old={old || undefined}>
         <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof lengths(data).orders !== "number")}</p>
         <Cards of={data} />
-        <div className="nx-over-first">
-          <Readiness of={data} group={group} count={count} onGroup={(g) => view.set({ group: g || null })} />
-          <Suppliers of={data} />
-        </div>
+        <Readiness of={data} whole={single} group={group} count={count} onGroup={(g) => view.set({ group: g || null })} />
+        {!single && <Starts of={data} />}
+        <Suppliers of={data} whole={few} />
+        <Below of={data} whole={few} />
         <Materials of={data} all={all} onAll={(on) => view.set({ all: on ? "1" : null })} />
       </div>
     );
@@ -171,9 +176,9 @@ function Card({ icon, tone, name, n, says, href }: { icon: ReactNode; tone: Tone
 }
 
 /** A box of the page: its heading, what stands beside it, its content and its foot. */
-function Box({ id, title, note, end, foot, children }: { id: string; title: string; note?: string; end?: ReactNode; foot?: ReactNode; children: ReactNode }) {
+function Box({ id, title, note, end, foot, whole, children }: { id: string; title: string; note?: string; end?: ReactNode; foot?: ReactNode; whole?: boolean; children: ReactNode }) {
   return (
-    <section className="nx-over-box" aria-labelledby={id}>
+    <section className="nx-over-box" data-whole={whole || undefined} aria-labelledby={id}>
       <header>
         <h2 id={id}>{title}</h2>
         {note && <span className="hd-note">{note}</span>}
@@ -186,7 +191,7 @@ function Box({ id, title, note, end, foot, children }: { id: string; title: stri
 }
 
 /** One bar for each state of page 12, on one scale. Its name and its number stand beside it, so the colour only repeats them. */
-function Readiness({ of, group, count, onGroup }: { of: Overview; group: string; count: number; onGroup: (group: string) => void }) {
+function Readiness({ of, whole, group, count, onGroup }: { of: Overview; whole: boolean; group: string; count: number; onGroup: (group: string) => void }) {
   const id = useId();
   const { format } = useHadi();
   const { orders: months } = lengths(of);
@@ -203,6 +208,7 @@ function Readiness({ of, group, count, onGroup }: { of: Overview; group: string;
   const all = format.count(count, ORDERS);
   return (
     <Box
+      whole={whole}
       id={id}
       title={CHART.title(all)}
       end={
@@ -240,6 +246,56 @@ function Readiness({ of, group, count, onGroup }: { of: Overview; group: string;
   );
 }
 
+/** One month of a chart as an address says it. The first one of the files goes by its number, and so has what is from before. */
+const alone = (month: string, cutoff: string): Months => (month.slice(0, 7) === cutoff.slice(0, 7) ? 1 : rangeOf(month, 1));
+const LOOK: Record<State, Drawn["look"]> = { data: "check", short: "less", late: "unsure", covered: "ahead", ready: "good", none: "need" };
+
+/** When the orders start, and how ready those of each month are: the bars beside it, spread over the months. */
+function Starts({ of }: { of: Overview }) {
+  const { format } = useHadi();
+  const go = useNavigate();
+  const months = of.months.orders;
+  const drawn = STATES.toReversed().flatMap((state): Drawn[] => {
+    const values = of.starts.map((month) => month[state] ?? 0);
+    return values.some(Boolean) ? [{ name: STATE[state].label, as: "bar", stack: "orders", look: LOOK[state], values }] : [];
+  });
+  const count = drawn.reduce((sum, s) => sum + s.values.reduce<number>((a, b) => a + b!, 0), 0);
+  const without = of.orders.all - count;
+  const href = (i: number) => to.orders({ view: "all", months: alone(months[i]!, of.cutoff) });
+  return (
+    <Plot
+      grow
+      title={count ? STARTS.title(format.count(count, ORDERS)) : STARTS.empty}
+      labels={months.map((m) => format.monthShort(m))}
+      series={drawn}
+      onOpen={isOpen(href(0)) ? (i) => void go(href(i)) : undefined}
+      note={[alone(months[0]!, of.cutoff) === 1 && STARTS.first(format.month(months[0])), without > 0 && STARTS.without(format.count(without, ORDERS), without === 1), isOpen(href(0)) && STARTS.press].filter(Boolean).join(" ")}
+    />
+  );
+}
+
+/** How many materials are below zero, month by month. */
+function Below({ of, whole }: { of: Overview; whole: boolean }) {
+  const { format } = useHadi();
+  const go = useNavigate();
+  const months = of.months.materials;
+  const id = useId();
+  const most = Math.max(...of.below);
+  if (!most) return <Box whole={whole} id={id} title={BELOW.label}><Empty title={BELOW.none} /></Box>;
+  const href = (i: number) => to.runShort(alone(months[i]!, of.cutoff));
+  return (
+    <Plot
+      grow
+      whole={whole}
+      title={BELOW.most(format.count(most, MATERIALS), most === 1, format.month(months[of.below.indexOf(most)]))}
+      labels={months.map((m) => format.monthShort(m))}
+      series={[{ name: BELOW.label, as: "bar", look: "less", values: of.below }]}
+      onOpen={(i) => void go(href(i))}
+      note={`${BELOW.means} ${BELOW.press}`}
+    />
+  );
+}
+
 /** The table of a box: a short list in an order of its own, so nothing in it is sorted or filtered. */
 const Ranked = ({ of, heads, children }: { of: string; heads: [name: string, number?: "number"][]; children: ReactNode }) => (
   <div className="hd-scroll">
@@ -250,15 +306,17 @@ const Ranked = ({ of, heads, children }: { of: string; heads: [name: string, num
   </div>
 );
 
-function Suppliers({ of }: { of: Overview }) {
+function Suppliers({ of, whole }: { of: Overview; whole: boolean }) {
   const id = useId();
   const { format } = useHadi();
+  const small = useMedia("(max-width: 640px)");
   const { materials: months } = lengths(of);
   const { count, rows } = of.suppliers;
   /** Where the file names none, each purchase order or transfer is a row: its number tells them apart. */
   const name = (s: LateSupplier) => (s.key.startsWith("supplier:") ? s.supplier : `${s.supplier}, ${s.key.slice(s.key.indexOf(":") + 1)}`);
   return (
     <Box
+      whole={whole}
       id={id}
       title={OVERDUE.label}
       note={count ? OVERDUE.order : undefined}
@@ -267,11 +325,11 @@ function Suppliers({ of }: { of: Overview }) {
       {!count ? (
         <Empty title={OVERDUE.empty} />
       ) : (
-        <Ranked of={id} heads={[["Supplier"], ["Late lines", "number"], ["Oldest", "number"], [OVERDUE.wait, "number"]]}>
+        <Ranked of={id} heads={[["Supplier"], [small ? "Lines" : "Late lines", "number"], ["Oldest", "number"], [small ? "Orders" : OVERDUE.wait, "number"]]}>
           {rows.map((s) => (
             <tr key={s.key}>
               <th scope="row"><To href={to.procurement({ action: "late", months, supplier: s.key, open: s.key })} or={name(s)}>{name(s)}</To><small>{whence(s.origin, s.country)}</small></th>
-              <td data-kind="number"><b>{format.number(s.lines)}</b></td>
+              <td data-kind="number"><span className="nx-over-lines"><i aria-hidden style={{ inlineSize: `${(100 * s.lines) / rows[0]!.lines}%` }} /><b>{format.number(s.lines)}</b></span></td>
               <td data-kind="number">{format.count(s.oldest, DAYS)}</td>
               <td data-kind="number">{s.ordersForLate ? <To href={to.orders({ months, held: s.key, kind: "confirm" })} or={format.number(s.ordersForLate)}><span className="hd-sr">{OVERDUE.waitFor(name(s))}</span>{format.number(s.ordersForLate)}</To> : 0}</td>
             </tr>
@@ -290,6 +348,7 @@ function Materials({ of, all, onAll }: { of: Overview; all: boolean; onAll: (on:
   const { count, rows } = of.critical;
   return (
     <Box
+      whole
       id={id}
       title={CRITICAL.label}
       note={count ? CRITICAL.order : undefined}

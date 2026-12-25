@@ -38,6 +38,10 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A032 | From the reading of A029 and A030, harmless: a mark on a phone that a filter is on while the list fills the window; “Normal size” at the end of its line also when it takes one of its own; Tab in the order of the bar | 2026-12-25 | later: harmless |
 | A033 | Readers of the same change, harmless: on a phone the button of the filled list takes a line of its own where the views, Filters and it do not fit one (Written twice?, and Procurement with a filter on) | 2026-12-25 | later: harmless |
 | A034 | `hadi-measure` on the six pages, there before this change: the views of Data and of Settings move by 49px when their counts come late; “choose files” is 32px high on a phone, and the links of the Guide 17px | 2026-12-25 | later: harmless |
-| A035 | The mark is the box that an order builds, and it moves in the menu all the time, stronger under the pointer | 2026-12-25 | #49 |
-| A036 | The sign-in page looks better, with a strong animation in three dimensions; shown to the owner first, who said yes to it | 2026-12-25 | this change: `Entrance.tsx`, `works.ts` |
-| A037 | The round with real containers runs only when the server or the way of releasing is touched: it ran for two lines of `index.html` | 2026-12-25 | this change: `touches-release.sh` |
+| A035 | A chart of the material that is pressed, as the Nexus before had it | 2026-12-25 | the joint release, `BalanceChart.tsx` |
+| A036 | More charts, where they help to decide: first page, readiness of an order, shortages by month, late deliveries | 2026-12-25 | the joint release, `OverviewView.tsx`, `OrderPanel.tsx` |
+| A037 | From the readings of A035 and A036, harmless: a long name of a supplier still wraps in the table of late deliveries; the list of a month holds the orders without a Start too, which the chart says and does not draw | 2026-12-25 | later: harmless |
+| A038 | The mark is the box that an order builds, and it moves in the menu all the time, stronger under the pointer | 2026-12-25 | #49 |
+| A039 | The sign-in page looks better, with a strong animation in three dimensions; shown to the owner first, who said yes to it | 2026-12-25 | the joint release: `Entrance.tsx`, `works.ts` |
+| A040 | The round with real containers runs only when the server or the way of releasing is touched: it ran for two lines of `index.html` | 2026-12-25 | the joint release: `touches-release.sh` |
+| A041 | From the reading of A039, harmless: after the computer took the picture back it comes again only with a reload; “Save the password” is a short button and “Sign in” a wide one, on the same page; “Show the password” of the library is 32px high on a phone | 2026-12-25 | later: harmless |

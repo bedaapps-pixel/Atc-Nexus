@@ -188,7 +188,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           <Unasked of={unasked} mayExclude={may(user, "leave_out")} onClose={close} />
         ) : data && !busy && !error ? (
           opened ? (
-            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} />
+            <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} onPart={(p) => set({ open, part: p })} />
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
               <p>{open.split("|")[0]} is not in the plan in use. No open order asks for it.</p>

@@ -96,6 +96,10 @@
   display: grid;
   place-items: center;
 }
+.nx-entrance-mark > svg {
+  inline-size: min(240px, 30vw, 24dvh);
+  block-size: auto;
+}
 .nx-entrance > .hd-signin {
   grid-area: 1 / 2;
   position: relative;
@@ -149,8 +153,18 @@
   .nx-entrance > canvas {
     block-size: calc(20dvh + 24px);
   }
+  .nx-entrance-mark > svg {
+    inline-size: 14dvh;
+  }
 }
 @media print {
+  .nx-entrance {
+    background: none;
+  }
+  .nx-entrance > canvas,
+  .nx-entrance-mark {
+    display: none;
+  }
   .nx-curtain {
     visibility: hidden !important; /* not gone: when it comes back it would begin again */
   }

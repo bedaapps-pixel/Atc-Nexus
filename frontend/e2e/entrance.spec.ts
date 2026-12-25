@@ -23,6 +23,8 @@ async function door(page: Page, draws = true) {
   await expect(page.getByLabel("User name")).toBeVisible();
 }
 const picture = (page: Page) => page.locator(".nx-entrance");
+/** What stands in the picture now, as one number. */
+const now = (page: Page) => picture(page).locator("canvas").evaluate((canvas) => [...(canvas as HTMLCanvasElement).toDataURL()].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) | 0, 0));
 /** How many different colours stand in the picture: one that could not be drawn is a single one. */
 const colours = (page: Page) =>
   picture(page).locator("canvas").evaluate((canvas) => {
@@ -33,20 +35,34 @@ const colours = (page: Page) =>
     return seen.size;
   });
 
-test.use({ menu: "open", contextOptions: { reducedMotion: "reduce" } });
+test.use({ menu: "open" });
 
 for (const [name, screen] of [["on a desk", {}], ["on a phone", PHONE]] as const)
   test.describe(name, () => {
-    test.use(screen);
+    test.use({ ...screen, contextOptions: { reducedMotion: "reduce" } });
     test("the line is drawn, and the way in stands free over it", async ({ page }) => {
       await door(page);
       await expect(picture(page)).toHaveAttribute("data-picture", "drawn");
       await expect.poll(() => colours(page)).toBeGreaterThan(12);
+      const before = await now(page);
+      await page.mouse.move(20, 20);
+      await page.waitForTimeout(700);
+      expect(await now(page), "it stands still where the computer asks for less movement").toBe(before);
       await inside(page);
       await expect(page.getByRole("button", { name: "Sign in" })).toBeInViewport({ ratio: 1 });
       await page.getByLabel("User name").click();
     });
   });
+
+test.describe("where movement is welcome", () => {
+  test.use({ viewport: { width: 480, height: 400 } });
+  test("the line runs", async ({ page }) => {
+    await door(page);
+    await expect(picture(page)).toHaveAttribute("data-picture", "drawn");
+    const before = await now(page);
+    await expect.poll(() => now(page)).not.toBe(before);
+  });
+});
 
 test("without a picture the mark stands there, and signing in works", async ({ page }) => {
   await door(page, false);
