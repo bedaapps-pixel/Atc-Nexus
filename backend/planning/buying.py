@@ -64,8 +64,6 @@ def _from(lots: Iterable[Receipt]) -> dict[str, str]:
 
 
 def _kind(r: Receipt, a: Answer, cutoff: date) -> str:
-    if r.excluded:
-        return "other"  # nobody is asked about it, however late it is (R042)
     if r.overdue:
         return "still" if still_coming(r, cutoff) else "date"
     return "earlier" if r.n in a.deliveries else "other"
@@ -87,7 +85,7 @@ def calls(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
     """Every supplier with a late delivery or one to bring forward (R027), in the order of page 17."""
     asked = {key: a for key, a in found.items() if a.deliveries}
     lots: dict[str, list[Receipt]] = defaultdict(list)
-    for r in Receipt.objects.filter(batch=batch, supplier__in={a.supplier for a in asked.values()}).order_by("n"):
+    for r in Receipt.shown.filter(batch=batch, supplier__in={a.supplier for a in asked.values()}).order_by("n"):
         lots[supplier_key(r)].append(r)
     marks = {
         note.about: {"at": note.at, "by": note.by.shown, "version": note.version}
@@ -225,7 +223,7 @@ def _on_deliveries(
 ) -> list[dict[str, Any]]:
     """One row for each line of the file. Every late one, also when nobody needs it; one in time for all is none."""
     lots: dict[str, list[Receipt]] = defaultdict(list)
-    for r in Receipt.objects.filter(batch=batch, counted=True):
+    for r in Receipt.shown.filter(batch=batch, counted=True):
         lots[supplier_key(r)].append(r)
     asked = [
         (s, kind, r)
@@ -416,7 +414,7 @@ def _deliveries(
     batch: Batch, months: int, skip: int, a: Answer, found: Mapping[str, Answer], materials: Mapping[int, Line]
 ) -> list[dict[str, Any]]:
     """Every delivery of the supplier that counts. Quantities are still exact here."""
-    lots = [r for r in Receipt.objects.filter(batch=batch, supplier=a.supplier) if supplier_key(r) == a.key]
+    lots = [r for r in Receipt.shown.filter(batch=batch, supplier=a.supplier) if supplier_key(r) == a.key]
     serves = _serves(batch, months, skip, a, lots)
     differ = Material.objects.filter(batch=batch, n__in={r.material_n for r in lots if r.material_n})
     differ = {
@@ -447,7 +445,6 @@ def _deliveries(
                 "target": target,
                 "daysEarlier": (r.scheduled - target).days if target and not r.overdue else None,
                 "kind": kind,
-                "excluded": r.excluded,
                 "passed": _passed(kind, r, today),
                 "check": differ.get(r.material_n),
                 "serves": to,

@@ -79,6 +79,10 @@ it("Team tasks of one person, and what is searched for, stand in the address", a
   await choose(screen.getByRole("combobox", { name: TASKS.person }), "Omar Planner");
   await waitFor(async () => expect((await rows()).map((r) => r[0])).toEqual(["Count it in the store"]));
   expect(router.state.location.search).toBe("?view=team&who=2");
+  await choose(screen.getByRole("combobox", { name: TASKS.person }), "Omar Planner", "Ann Planner");
+  await waitFor(async () => expect((await rows()).length).toBeGreaterThan(1));
+  expect(new Set((await rows()).map((r) => /(Omar|Ann) Planner/.exec(r[2]!)![1]))).toEqual(new Set(["Omar", "Ann"]));
+  await choose(screen.getByRole("combobox", { name: TASKS.person }), "Omar Planner");
   await userEvent.type(screen.getByRole("searchbox"), "nothing-like-it");
   await screen.findByText(TASKS.noneFits);
   await press("Take the filters off");

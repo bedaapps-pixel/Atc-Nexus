@@ -15,7 +15,7 @@ const ENDS: Record<FileKind, string> = { excel: "xlsx", pdf: "pdf", powerpoint: 
 /** What stands under the words: a file that was made, something that waits for a press, a page to open, a message to copy. */
 export type Shown =
   | { what: "paper"; paper: string; title: string; files: FileKind[]; rows: number; parts: string[] }
-  | { what: "proposal"; act: "report" | "alert" | "task" | "view"; title: string; says: { field: string; after: string }[] }
+  | { what: "proposal"; act: "report" | "alert" | "task" | "view" | "exclude" | "count_again"; title: string; says: { field: string; after: string }[] }
   /** `page`: as `KeptView.page` has it. `left`: what of the rows the page cannot filter by, in words. */
   | { what: "page"; title: string; page: string; state: KeptState; left: string[] }
   | { what: "message"; title: string; to: string; text: string }
@@ -34,6 +34,8 @@ export interface Did {
   task?: number;
   regular?: number;
   view?: string;
+  /** So many entries of the list of excluded materials were added or taken away. */
+  list?: number;
 }
 export interface Drawn {
   title: string;

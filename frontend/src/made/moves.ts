@@ -38,7 +38,7 @@ export const handsAnswers = {
           ],
         },
       },
-      "holds": [{"code": "RM-01", "uom": "KG", "name": "Test wire", "qty": 10, "excluded": false}],
+      "holds": [{"code": "RM-01", "uom": "KG", "name": "Test wire", "qty": 10}],
       "starts": [
         {
           "n": 5,

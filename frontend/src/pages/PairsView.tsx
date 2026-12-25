@@ -4,8 +4,10 @@ import { useMemo } from "react";
 import { pairs, pairsExcel, type PairRow } from "../api/pairs";
 import { may } from "../api/session";
 import { useAnswer, useList, useView } from "../hooks";
+import { withSteps } from "../Panel";
 import { Bar, List, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
+import { shown } from "../table";
 import { NO_FILTERS } from "../words";
 import { DECIDED, PAIR_ROWS, PAIRS, decided } from "../words/data";
 import { DataTabs } from "./DataTabs";
@@ -31,6 +33,7 @@ export function PairsView({ plan, active, user, onStop, onChange }: PageProps) {
   }, [all, text]);
   const opened = all.find((r) => keyOf(r) === view.open);
 
+  const columns = columnsOf(format);
   const filters = <SearchInput label="Search what is written twice" placeholder={PAIRS.search} value={view.typed} onChange={view.type} />;
   return (
     <DataPage
@@ -58,7 +61,7 @@ export function PairsView({ plan, active, user, onStop, onChange }: PageProps) {
             mayPublish={user.mayPublish}
             label={PAIRS.title}
             toolbar={<Bar>{filters}</Bar>}
-            columns={columnsOf(format)}
+            columns={columns}
             rows={rows}
             rowKey={keyOf}
             noun={PAIR_ROWS}
@@ -71,7 +74,7 @@ export function PairsView({ plan, active, user, onStop, onChange }: PageProps) {
           />
         </div>
       }
-      panel={
+      panel={withSteps(
         opened && (
           <PairPanel
             key={keyOf(opened)}
@@ -85,8 +88,11 @@ export function PairsView({ plan, active, user, onStop, onChange }: PageProps) {
             }}
             onClose={view.close}
           />
-        )
-      }
+        ),
+        view.open,
+        () => shown(rows, columns, table.state).rows.map(keyOf),
+        (key) => view.show(key),
+      )}
     />
   );
 }

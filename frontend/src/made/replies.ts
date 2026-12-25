@@ -62,7 +62,7 @@ export class Replies {
   /** The first delivery comes in two parts, the second whole on a day that can be read as two, the third has no day. */
   private words(supplier: string, text: string): { pieces: string[]; found: FoundLine[] } {
     const [a, b, c] = this.plant().supplier(supplier, 12)?.deliveries ?? [];
-    const line = (d: NonNullable<typeof a>, more: Partial<FoundLine> & Pick<FoundLine, "sentences">): FoundLine => ({
+    const line = (d: NonNullable<typeof a>, more: Partial<FoundLine> & Pick<FoundLine, "sentences">): Omit<FoundLine, "n"> => ({
       delivery: `${d.po || d.transfer}|${d.material}|${d.uom}`, po: d.po, transfer: d.transfer, code: d.material, uom: d.uom, name: d.name, open: d.open, due: d.due, says: "arrives", qty: d.open, day: null, either: [], doubt: "", ...more,
     });
     const half = a ? Math.round(a.open * 60) / 100 : 0;
@@ -82,7 +82,7 @@ export class Replies {
         ...(a ? [line(a, { sentences: [at + 1], qty: half, day: "2027-01-04" }), line(a, { sentences: [at + 2], qty: Math.round((a.open - half) * 100) / 100, day: "2027-01-22" })] : []),
         ...(b ? [line(b, { sentences: [at + 3], either: ["2027-02-05", "2027-05-02"], doubt: "two" })] : []),
         ...(c ? [line(c, { sentences: [at + 4], says: "later" })] : []),
-      ],
+      ].map((f, n) => ({ n, ...f })),
     };
   }
 

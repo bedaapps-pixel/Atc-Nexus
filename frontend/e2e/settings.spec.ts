@@ -26,12 +26,10 @@ for (const { name, of } of SCREENS)
           ["/settings?made=calm", "No material is excluded", undefined],
           ["/settings?made=excluded&open=add", "New, and begin like those (1)", ".hd-panel"],
           ["/settings?made=excluded&open=add&of=GL-0100|PC", "Found (1)", ".hd-panel"],
-          ["/materials?made=excluded&view=all&open=FB-1660|PC", "Bought by the workshop itself", ".hd-notice:has(.nx-excluded)"],
-          ["/plan?made=excluded&open=FB-1660|PC", "Bought by the workshop itself", ".hd-notice:has(.nx-excluded)"],
-          ["/orders?made=excluded&q=FB-1660", "1 material excluded", undefined],
+          ["/orders?made=excluded&view=all", "1 material excluded", undefined],
         ] as const) {
           await page.goto(path);
-          await expect(page.getByText(says).first()).toBeVisible({
+          await expect(page.getByText(says).filter({ visible: true }).first()).toBeVisible({
             timeout: 20_000,
           });
           await still(page);
@@ -55,7 +53,7 @@ test("the views of Settings and of Data by keyboard: the chosen one keeps the fo
   }
 });
 
-test("leave out: found, ticked with the keyboard, saved, seen on another page, and counted again", async ({ page }) => {
+test("leave out: found, ticked with the keyboard, saved, gone from another page, and brought back", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Exclude materials" }).press("Enter");
   await expect(panel(page).getByRole("heading", { name: "Exclude materials" })).toBeFocused();
@@ -63,7 +61,8 @@ test("leave out: found, ticked with the keyboard, saved, seen on another page, a
   const bolt = panel(page).getByRole("checkbox", { name: /FB-1660/ });
   await expect(bolt).not.toBeChecked();
   await bolt.press("Space");
-  await expect(panel(page).getByText(/^In the first 6 months .+ for it now\./)).toBeVisible();
+  await expect(panel(page).getByText(/^\d+ orders become Ready Now/)).toBeVisible();
+  await expect(panel(page).getByRole("columnheader", { name: "Then" })).toBeVisible();
   await panel(page).getByRole("textbox", { name: "Why" }).fill("Bought by the workshop itself");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("table", { name: "Excluded materials" })).toContainText("FB-1660");
@@ -73,13 +72,14 @@ test("leave out: found, ticked with the keyboard, saved, seen on another page, a
     timeout: 8000,
   });
 
-  // The plan is the same one, and the page of the material says who excluded it.
-  await page.getByRole("table", { name: "Excluded materials" }).getByRole("link", { name: "FB-1660" }).click();
-  await expect(panel(page).getByText(/^Excluded since .+ by Ann Planner: Bought by the workshop itself\./)).toBeVisible();
-  await expect(panel(page).getByRole("heading", { name: "What to do" })).toHaveCount(0);
-  await panel(page).getByRole("link", { name: "Open the list" }).click();
-  await page.getByRole("button", { name: "Count again: FB-1660" }).click();
-  await page.getByRole("button", { name: "Count again", exact: true }).click();
+  // The plan is the same one, and no other page has it. An order that asks for it says how many, and leads back to the list.
+  await page.getByRole("link", { name: "Explorer" }).first().click();
+  await expect(page.getByRole("heading", { name: "Material Explorer" })).toBeVisible(); // Settings has a search box too
+  await page.getByRole("searchbox").first().fill("FB-1660");
+  await expect(page.getByText("No material fits")).toBeVisible();
+  await page.getByRole("link", { name: "1 excluded" }).click();
+  await page.getByRole("button", { name: "Bring back: FB-1660" }).click();
+  await page.getByRole("button", { name: "Bring back", exact: true }).click();
   await expect(page.getByText("No material is excluded")).toBeVisible();
   await expect(page.locator(".nx-plan")).not.toContainText("excluded", {
     timeout: 8000,
@@ -94,6 +94,6 @@ test.describe("on a phone", () => {
     await expect(panel(page)).toBeVisible();
     await page.goBack();
     await expect(panel(page)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Count again: FB-1660" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Bring back: FB-1660" })).toBeVisible();
   });
 });

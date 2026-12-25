@@ -11,6 +11,7 @@ import { answers } from "../made/answers";
 import { CUTOFF, Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
 import { NO_DAY, STATE, VIEWS } from "../words/orders";
+import { partsOf } from "../several";
 import { choose } from "../test-choose";
 
 const REAL = answers.orders.rows as OrderRow[];
@@ -175,12 +176,15 @@ describe("the search and the filters", () => {
     const router = open("/orders?view=data");
     await table();
     const pick = async (type: string, label: RegExp) => {
+      const off = screen.queryByRole("button", { name: "What holds it: take this filter off" });
+      if (off) await userEvent.click(off);
       await userEvent.click(screen.getByRole("combobox", { name: "What holds it" }));
       await userEvent.type(await screen.findByRole("combobox", { name: "Search: What holds it" }), type);
       const option = screen.getByRole("option", { name: label });
       const n = Number(/(\d+)$/.exec(option.textContent!)![1]);
       await userEvent.click(option);
       await waitFor(() => expect(foot()).toBe(n));
+      await userEvent.keyboard("{Escape}");
       return n;
     };
     const data = plant.filter((r) => r.status === "data");
@@ -201,6 +205,27 @@ describe("the search and the filters", () => {
       await choose(screen.getByRole("combobox", { name: "What holds it" }), value);
       await waitFor(() => expect([value, foot()]).toEqual([value, n]));
     }
+  });
+  it("takes several of one filter: any of them, and what the other filters leave of those", async () => {
+    const router = open("/orders?held=supplier%3AHexley+Gauges&kind=confirm");
+    await table();
+    const of = (name: string) => screen.getByRole<HTMLButtonElement>("combobox", { name });
+    // A link names the kind apart. With a second one each keeps its own.
+    await userEvent.click(of("What holds it"));
+    await userEvent.click(screen.getAllByRole("option").find((o) => o.dataset.value!.startsWith("material:"))!);
+    const [first = "", second = ""] = partsOf(new URLSearchParams(router.state.location.search).get("held")!).sort();
+    expect([first, new URLSearchParams(router.state.location.search).get("kind")]).toEqual(["confirm supplier:Hexley Gauges", null]);
+    const [code, uom] = second.slice(9).split("|");
+    const either = plant.filter((r) => holds(r, "supplier:Hexley Gauges", "confirm") || r.held.some((h) => h.material === code && h.uom === uom));
+    await waitFor(() => expect(foot()).toBe(either.length));
+    expect(of("What holds it").textContent).toBe("2 things");
+    await userEvent.keyboard("{Escape}");
+    const months = [...new Set(either.flatMap((r) => (r.start ? [r.start.slice(0, 7)] : [])))].sort().slice(0, 2);
+    expect(months).toHaveLength(2);
+    await choose(of("Start"), ...months);
+    await waitFor(() => expect(foot()).toBe(either.filter((r) => months.includes(r.start?.slice(0, 7) ?? "")).length));
+    await choose(of("Start"));
+    await waitFor(() => expect(foot()).toBe(either.length));
   });
   it("says beside each choice how many orders it leaves, with all else that is chosen", async () => {
     open("/orders?view=ready&start=come");

@@ -37,7 +37,8 @@ WRITTEN_AGAIN = 2  # times it may write an answer again that could not be shown
 LAST_SAID = 2  # times it is told so; the second time nothing is looked up any more
 TALK_MOST = 150_000  # letters of what was said before: then a conversation begins anew by itself
 
-MADE_FOR = "made for"  # in what is kept of a conversation: the instructions, the tools and the model it was begun with
+MADE_FOR = "made for"  # in what is kept of a conversation: the instructions, tools, model and list it was begun with
+PLAN = ("revision", "exclusions", "active__written")  # another one of these, and the figures are others
 
 LAST = "This was the last thing you could look up. Answer now with what you have, and say what is missing."
 AGAIN = "Nexus could not show this answer. {} Write the whole answer again, with the symbols, and nothing about this."
@@ -108,9 +109,10 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
         raise Ended("no_plan")
     if standing(site.active) != "ready":
         raise Ended("plan")
-    # The figures of another plan are no figures of this one, so nothing of before is carried on. Nor is what was said
-    # under other instructions, as after a release: the provider refuses it.
-    made_for = _made_for(provider.model)
+    # The figures of another plan are no figures of this one, so nothing of before is carried on, nor when the same plan
+    # was worked out anew, as after a material was excluded (R042). Nor is what was said under other instructions, as
+    # after a release: the provider refuses it.
+    made_for = _made_for(provider.model, site)
     same = (
         talk.revision == site.revision
         and talk.ledger.get(MADE_FOR) == made_for
@@ -133,8 +135,9 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
     )
 
 
-def _made_for(model: str) -> str:
-    return hashlib.sha256(json.dumps([model, SYSTEM, TOOLS], sort_keys=True).encode()).hexdigest()[:16]
+def _made_for(model: str, site: Site) -> str:
+    of = [model, SYSTEM, TOOLS, site.exclusions, site.active.written]
+    return hashlib.sha256(json.dumps(of, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any]]) -> str:
@@ -184,7 +187,7 @@ def _still_open(ask: Ask, desk: Desk) -> None:
     if not desk.user.is_active or not may(desk.user, "assistant"):
         raise Ended("not_allowed")
     within_month()
-    if Site.objects.values_list("revision", flat=True).get(pk=1) != desk.site.revision:
+    if Site.objects.values_list(*PLAN).get(pk=1) != (desk.site.revision, desk.site.exclusions, desk.batch.written):
         raise Ended("plan")
 
 

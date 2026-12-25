@@ -7,8 +7,8 @@ type Said = [number, unknown];
 const MEANWHILE = ["", "Looking for it", "Looking at it"];
 
 const answerTo = (question: string): Asked["answer"] => {
-  const { report, alert, task, message } = real.makes as unknown as Record<"report" | "alert" | "task" | "message", Asked>;
-  const one = /excel|pdf|every/i.test(question) ? report : /tell me when/i.test(question) ? alert : /task/i.test(question) ? task : /^write/i.test(question) ? message : null;
+  const { report, alert, task, message, exclude } = real.makes as unknown as Record<keyof typeof real.makes, Asked>;
+  const one = /exclude|استبعد/i.test(question) ? exclude : /excel|pdf|every/i.test(question) ? report : /tell me when/i.test(question) ? alert : /task/i.test(question) ? task : /^write/i.test(question) ? message : null;
   return (one ?? (real.answers[/month|chart|شهر|شارت/i.test(question) ? 2 : /[\u0600-\u06ff]/.test(question) ? 1 : 0] as unknown as Asked)).answer;
 };
 export class Assistant {
@@ -70,6 +70,7 @@ export class Assistant {
     const at = "2026-12-21T06:09:00Z";
     if (!yes) return { at, no: true as const };
     const [report, alert] = real.did;
+    if (one.answer?.text === real.makes.exclude.answer.text) return { at, list: 1 };
     return one.answer?.text === real.makes.task.answer.text ? { at, task: 1 } : one.answer?.text === real.makes.alert.answer.text ? alert!.p1! : report!.p1!;
   }
   private changeRegular(id: number, { version, remove, now, ...to }: Record<string, unknown>): Said {

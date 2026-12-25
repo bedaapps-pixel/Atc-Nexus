@@ -36,7 +36,7 @@ for (const { name, of } of SCREENS)
           [`/data/twice?made=twice&${FIRST}`, "How do you know it is one need?"],
           [`/data/twice?made=confirm&${FIRST}`, "Put these quantities in"],
           [`/data/twice?made=twice,reads&${FIRST}`, "What stands in both"],
-          [`/data/twice?made=confirm,reads&${FIRST}`, "In the plan before, this was taken off"],
+          [`/data/twice?made=confirm,reads&${FIRST}`, "This was taken off before"],
           ["/data?made=twice", "The plan in use"],
         ] as const) {
           await page.goto(path);

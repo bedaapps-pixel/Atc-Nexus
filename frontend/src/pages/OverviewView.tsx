@@ -12,6 +12,7 @@ import { Morning, useMorning } from "../Morning";
 import { Excel, outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, spanOf, type Months } from "../range";
+import { among, partsOf } from "../several";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ofGroup, ofPairs, ofReady, ofShortOrders } from "../tells/overview";
@@ -46,12 +47,13 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
   const summary = useMorning(plan.revision, onStop);
 
-  const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
+  const inGroup = among(group);
+  const chosen = (data?.readiness ?? []).filter((x) => inGroup(x.group || NONE));
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
   const groups = [...new Set((data?.readiness ?? []).map((x) => x.group || NONE))];
   // One that these months do not have stays chosen, and the page says that it has no order.
-  if (group && !groups.includes(group)) groups.push(group);
-  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? groupOf(group) : undefined));
+  groups.push(...partsOf(group).filter((g) => !groups.includes(g)));
+  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? partsOf(group).map(groupOf) : undefined));
 
   const body = () => {
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
@@ -91,7 +93,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
               <ByWeek {...given} />
             ) : (
               <section className="nx-over-box nx-over-wait">
-                {board ? <Empty title={group ? CHART.emptyGroup : CHART.empty} /> : failed ? <Failed title="The orders could not be read" onRetry={drawn.again}>{failed.message}</Failed> : <Loading rows={10} />}
+                {board ? <Empty title={group ? CHART.emptyGroup(partsOf(group).length) : CHART.empty} /> : failed ? <Failed title="The orders could not be read" onRetry={drawn.again}>{failed.message}</Failed> : <Loading rows={10} />}
               </section>
             )}
           </>
@@ -123,6 +125,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
               <Chooser
                 className="nx-group-pick"
                 label={GROUP_PICK}
+                several={GROUP.several}
                 value={group}
                 onChange={(g) => view.set({ group: g || null, open: null })}
                 all={GROUP.all}
@@ -182,7 +185,7 @@ const Way = ({ href, className, words, children }: { href: string | null; classN
 type Rows = Overview["readiness"];
 const total = (rows: Rows) => rows.reduce((sum, x) => sum + x.orders, 0);
 /** How many of them stand where: the states of page 12, with Data Issue in two. */
-function partsOf(rows: Rows): Record<Part, number> {
+function byPart(rows: Rows): Record<Part, number> {
   const of = (state: State) => total(rows.filter((x) => x.state === state));
   const waits = rows.reduce((sum, x) => sum + x.unconfirmed, 0);
   return { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
@@ -195,7 +198,8 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   const { pairs } = of;
   const at = { months: months.orders, group: group || undefined };
   const [ready, short] = (["ready", "short"] as const).map((state) => total(rows.filter((x) => x.state === state)));
-  const plans = (board?.plans ?? []).map((p) => ({ day: p.cutoff, n: group ? (p.ready[groupOf(group)] ?? 0) : Object.values(p.ready).reduce((a, b) => a + b, 0) }));
+  const inGroup = among(group);
+  const plans = (board?.plans ?? []).map((p) => ({ day: p.cutoff, n: Object.entries(p.ready).reduce((sum, [g, n]) => (inGroup(g || NONE) ? sum + n : sum), 0) }));
   const before = plans.at(-2);
   const than = before && ready! - before.n;
   const plant = group ? ` (${WHOLE_PLANT})` : "";
@@ -210,7 +214,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   return (
     <section className="nx-band" aria-label={BAND.label}>
       <div className="nx-hero">
-        <div ref={telling(() => ofReady(partsOf(rows), plans, format))}>
+        <div ref={telling(() => ofReady(byPart(rows), plans, format))}>
           <h2>{STATE.ready.label}</h2>
           <p><Way href={ready ? to.orders({ ...at, view: "ready" }) : null} className="nx-band-n"><strong>{format.number(ready)}</strong><span className="hd-sr"> {STATE.ready.label}</span></Way> <span>{BAND.of(format.count(total(rows), ORDERS))}</span></p>
           <p className="hd-note" aria-live="polite">
@@ -274,8 +278,9 @@ function Box({ id, title, note, foot, className = "", children }: { id: string; 
 function Readiness({ of, group, count }: { of: Overview; group: string; count: number }) {
   const id = useId();
   const { format } = useHadi();
+  const inGroup = among(group);
   const bars = STATES.map((state) => {
-    const here = of.readiness.filter((x) => x.state === state && (!group || (x.group || NONE) === group));
+    const here = of.readiness.filter((x) => x.state === state && inGroup(x.group || NONE));
     return { state, n: total(here), waits: here.reduce((sum, x) => sum + x.unconfirmed, 0) };
   });
   const most = Math.max(...bars.map((b) => b.n));
@@ -312,7 +317,7 @@ function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpe
   const { format } = useHadi();
   const groups = [...new Set(rows.map((x) => x.group))].map((name) => {
     const mine = rows.filter((x) => x.group === name);
-    return { name, all: total(mine), parts: partsOf(mine) };
+    return { name, all: total(mine), parts: byPart(mine) };
   });
   const there = PARTS.filter((p) => groups.some((g) => g.parts[p]));
   return (

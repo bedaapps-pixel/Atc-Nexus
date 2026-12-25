@@ -52,8 +52,8 @@ export function ofNeed(n: NeedLine, code: string, uom: string, format: Format): 
 /** The same, in the panel of the order. */
 export function ofLine(l: OrderLine, format: Format): Told {
   return {
-    sign: "material", title: l.code || "No code", of: l.name, value: { text: quantity(l.need), unit: l.uom }, counts: l.excluded ? "It is excluded, so it holds nothing." : [l.need, l.stock, l.overdue, l.dated, l.missing].includes(null) ? CARD.unshared : l.missing ? "Part of it is covered by neither stock nor an open delivery." : l.overdue ? "Part of it is on a late delivery that has no new day." : l.late ? "Part of it comes after the order starts." : "All of it is there or comes in time.",
-    shares: [{ label: "Where its need comes from", of: parts([["Stock", l.stock, "good"], [CARD.late, l.overdue, "unsure"], [CARD.incoming, l.dated, "ahead"], ["Missing", l.missing, l.excluded ? "need" : "less"]]) }],
+    sign: "material", title: l.code || "No code", of: l.name, value: { text: quantity(l.need), unit: l.uom }, counts: [l.need, l.stock, l.overdue, l.dated, l.missing].includes(null) ? CARD.unshared : l.missing ? "Part of it is covered by neither stock nor an open delivery." : l.overdue ? "Part of it is on a late delivery that has no new day." : l.late ? "Part of it comes after the order starts." : "All of it is there or comes in time.",
+    shares: [{ label: "Where its need comes from", of: parts([["Stock", l.stock, "good"], [CARD.late, l.overdue, "unsure"], [CARD.incoming, l.dated, "ahead"], ["Missing", l.missing, "less"]]) }],
     facts: [...(l.last ? [{ label: "The last of it usable", value: format.date(l.last) }] : []), ...(l.via ? [{ label: "For the part", value: l.via }] : [])], rule: TURN, source: from("orders", "stock", "receipts"),
   };
 }

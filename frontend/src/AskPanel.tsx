@@ -8,6 +8,7 @@ import { Beneath } from "./AskShows";
 import { isOn } from "./switches";
 import { Microphone, ReadAloud } from "./Voice";
 import { FIRST, OTHER_PAGES, WHY } from "./words/ai";
+import { AssistantGrip } from "./Panel";
 import { AI } from "./words/ask";
 import { PAGE } from "./words/menu";
 
@@ -59,22 +60,23 @@ export function AskPanel({ asking, revision }: { asking: Asking; revision: numbe
   }
   return (
     <>
-    <Assistant
-      name={AI.name}
-      turns={turns}
-      busy={asking.busy}
-      about={sees && page in PAGE ? { label: label ?? PAGE[page], onRemove: () => setWithout(here) } : undefined}
-      suggestions={turns.length ? [] : (FIRST[sees?.kind ?? page] ?? OTHER_PAGES)}
-      blocked={asking.closed || undefined}
-      note={false}
-      onSend={(text) => asking.send(text, sees)}
-      onStop={asking.stop}
-      onClose={() => asking.onOpen(false)}
-      onNew={turns.length ? asking.begin : undefined}
-      onRetry={asking.closed ? undefined : (turn) => asking.again(turn.id, sees)}
-      onRate={(turn, good) => asking.rate(turn.id, good)}
-    />
-    {voice && !asking.closed && <Microphone />}
+      <AssistantGrip />
+      <Assistant
+        name={AI.name}
+        turns={turns}
+        busy={asking.busy}
+        about={sees && page in PAGE ? { label: label ?? PAGE[page], onRemove: () => setWithout(here) } : undefined}
+        suggestions={turns.length ? [] : (FIRST[sees?.kind ?? page] ?? OTHER_PAGES)}
+        blocked={asking.closed || undefined}
+        note={false}
+        onSend={(text) => asking.send(text, sees)}
+        onStop={asking.stop}
+        onClose={() => asking.onOpen(false)}
+        onNew={turns.length ? asking.begin : undefined}
+        onRetry={asking.closed ? undefined : (turn) => asking.again(turn.id, sees)}
+        onRate={(turn, good) => asking.rate(turn.id, good)}
+      />
+      {voice && !asking.closed && <Microphone />}
     </>
   );
 }

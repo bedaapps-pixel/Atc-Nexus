@@ -69,7 +69,7 @@ describe("where a material comes from, as one bar", () => {
         if (!l.need || parts.includes(null)) return void (none++, expect(bar).toEqual([]));
         drawn++;
         expect(parts.reduce<number>((a, b) => a + b!, 0)).toBeCloseTo(l.need);
-        expect(bar.map((b) => b.dataset.look)).toEqual(["good", "unsure", "ahead", l.excluded ? "need" : "less"].filter((_, k) => parts[k]! > 0));
+        expect(bar.map((b) => b.dataset.look)).toEqual(["good", "unsure", "ahead", "less"].filter((_, k) => parts[k]! > 0));
         bar.forEach((b, k) => expect(Number(b.style.flexGrow)).toBeCloseTo(parts.filter((q) => q! > 0)[k]! / l.need!));
       });
       unmount();

@@ -116,8 +116,8 @@ export const to = {
   data: () => "/data",
   /** What may be one need, written in an order and in a reservation. */
   twice: () => "/data/twice",
-  /** The list of excluded materials, or only those of it that fit `q`. */
-  settings: (q?: string) => address("/settings", { q }),
+  /** The list of excluded materials. */
+  settings: () => "/settings",
   /** The form that excludes materials, with this one ticked in it. */
   exclude: (of: Of) => address("/settings", { open: "add", of: `${of.code}|${of.uom}` }),
   rules: () => "/settings/rules",

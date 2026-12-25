@@ -7,6 +7,7 @@ import type { Buying } from "../api/buying";
 import { keyOf } from "../api/materials";
 import type { OrderRow } from "../api/orders";
 import { MOST, type Macro, type Ring } from "../api/ring";
+import type { Begins } from "../hooks";
 import type { Months } from "../range";
 import { FULL, ORDERS } from "../words";
 import { STATE, TODO } from "../words/orders";
@@ -116,7 +117,7 @@ export interface PageLink {
   icon: ReactNode;
 }
 export interface AroundPage {
-  go: (href: string) => void;
+  go: (href: string, state?: Begins) => void;
   /** The address the person is on, without what was chosen there. */
   here: string;
   pages: PageLink[];
@@ -170,7 +171,7 @@ export function catalogue(a: AroundPage): Record<string, RingItem> {
   const all: RingItem[] = [
     asks(a.stands || ASK.page, a.onAsk),
     macro(READY.morning, <Sunrise />),
-    { id: "go", label: GENERAL.go.label, says: GENERAL.go.says, icon: <LayoutGrid />, items: a.pages.map(({ href, label, icon }) => ({ id: href, label, icon, says: href === a.here ? GENERAL.go.here : GENERAL.go.opens(label), run: () => go(href) })) },
+    { id: "go", label: GENERAL.go.label, says: GENERAL.go.says, icon: <LayoutGrid />, items: a.pages.map(({ href, label, icon }) => ({ id: href, label, icon, says: href === a.here ? GENERAL.go.here : GENERAL.go.opens(label), run: () => go(href, { begins: true }) })) },
     { id: "show", ...GENERAL.show, icon: <Settings2 />, items: show },
     { id: "excel", ...GENERAL.excel, icon: <FileDown />, off: !a.mayExport ? OFF.export : a.onExcel ? undefined : OFF.files, run: a.onExcel },
     { id: "search", ...GENERAL.search, icon: <Search />, run: a.onSearch },

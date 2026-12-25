@@ -138,19 +138,22 @@ interface LinesProps {
 function Lines({ data, revision, mayKeep, mayPublish, onStop, onKept, onOther }: LinesProps) {
   const { format } = useHadi();
   const toast = useToast();
-  const [mine, setMine] = useState(() => data.found.map(begin));
+  const [mine, setMine] = useState<ReadonlyMap<number, Mine>>(new Map());
+  const as = (f: FoundLine) => mine.get(f.n) ?? begin(f);
   const [hot, setHot] = useState<number[]>([]);
   const { busy, fault, act } = useAct((e) => { if (e.code === "changed") onOther(); onStop(e); });
-  const change = (n: number, next: Partial<Mine>) => setMine(mine.map((r, i) => (i === n ? { ...r, ...next } : r)));
+  const change = (f: FoundLine, next: Partial<Mine>) => setMine(new Map(mine).set(f.n, { ...as(f), ...next }));
   const marks = [...new Set(data.found.flatMap((f) => f.sentences))].sort((a, b) => a - b);
 
-  const rows: Row[] = data.kept
-    ? data.found.flatMap((f, n) => (f.kept ? [{ n, ...f.kept }] : []))
-    : mine.flatMap((r, n) => (r.on && whole(r) ? [{ n, qty: r.qty, day: r.day }] : []));
-  const open = !data.kept && mine.some((r) => r.on && !whole(r));
+  const chosen = data.found.flatMap((f) => {
+    const r = as(f);
+    return data.kept ? (f.kept ? [{ f, qty: f.kept.qty, day: f.kept.day }] : []) : r.on && whole(r) ? [{ f, qty: r.qty, day: r.day }] : [];
+  });
+  const rows: Row[] = chosen.map(({ f, qty, day }) => ({ n: f.n, qty, day }));
+  const open = !data.kept && data.found.some((f) => ((r) => r.on && !whole(r))(as(f)));
   const keep = () => act(() => keepRows(data.key, revision, rows), (r) => { onKept(r); toast(REPLY.done(rows.length)); });
   const copyDays = async () => {
-    const table = [REPLY.heads, ...rows.map((r) => ((f) => [f.po || f.transfer, f.code, String(r.qty), f.uom, r.day])(data.found[r.n]!))];
+    const table = [REPLY.heads, ...chosen.map(({ f, qty, day }) => [f.po || f.transfer, f.code, String(qty), f.uom, day])];
     toast((await copy(table.map((cells) => cells.join("\t")).join("\n"))) ? REPLY.copied : REPLY.refused);
   };
   return (
@@ -165,13 +168,13 @@ function Lines({ data, revision, mayKeep, mayPublish, onStop, onKept, onOther }:
             <table className="hd-table hd-table-auto">
               <thead><tr>{Object.entries(REPLY.columns).map(([id, says]) => <th key={id} scope="col" data-id={id}>{says}</th>)}</tr></thead>
               <tbody>
-                {data.found.map((f, n) => {
-                  const r = mine[n]!;
+                {data.found.map((f) => {
+                  const r = as(f);
                   const says = SAYS[f.says];
                   return (
-                    <tr key={n} data-none={(data.kept ? !f.kept : !r.on) || undefined} onMouseEnter={() => setHot(f.sentences)} onMouseLeave={() => setHot([])}>
+                    <tr key={f.n} data-none={(data.kept ? !f.kept : !r.on) || undefined} onMouseEnter={() => setHot(f.sentences)} onMouseLeave={() => setHot([])}>
                       <td data-id="keep">
-                        {data.kept ? <Badge tone={f.kept ? "success" : "neutral"}>{f.kept ? REPLY.kept : REPLY.notKept}</Badge> : <Checkbox label={<span className="hd-sr">{REPLY.tick(f)}</span>} checked={r.on} onChange={(e) => change(n, { on: e.target.checked })} />}
+                        {data.kept ? <Badge tone={f.kept ? "success" : "neutral"}>{f.kept ? REPLY.kept : REPLY.notKept}</Badge> : <Checkbox label={<span className="hd-sr">{REPLY.tick(f)}</span>} checked={r.on} onChange={(e) => change(f, { on: e.target.checked })} />}
                       </td>
                       <td data-id="from">
                         {f.sentences.map((s) => <button key={s} type="button" className="nx-from" aria-label={REPLY.sentence(marks.indexOf(s) + 1)} onFocus={() => setHot([s])} onBlur={() => setHot([])} onClick={() => document.getElementById(`said-${s}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}>{marks.indexOf(s) + 1}</button>)}
@@ -179,13 +182,13 @@ function Lines({ data, revision, mayKeep, mayPublish, onStop, onKept, onOther }:
                       <td data-id="material"><b><Code>{f.code}</Code></b><small>{f.name}</small>{!data.kept && f.doubt === "delivery" && <Status tone="warning">{DOUBT.delivery}</Status>}</td>
                       <td data-id="po">{f.po || f.transfer}</td>
                       <td data-id="qty">
-                        {data.kept ? <b>{f.kept || f.qty !== null ? `${quantity(f.kept?.qty ?? f.qty)} ${f.uom}` : "—"}</b> : <NumberInput aria-label={REPLY.qtyOf(f)} value={r.qty} unit={f.uom} onChange={(qty) => change(n, { qty })} />}
+                        {data.kept ? <b>{f.kept || f.qty !== null ? `${quantity(f.kept?.qty ?? f.qty)} ${f.uom}` : "—"}</b> : <NumberInput aria-label={REPLY.qtyOf(f)} value={r.qty} unit={f.uom} onChange={(qty) => change(f, { qty })} />}
                         <small>{REPLY.of(f)}</small>
                       </td>
                       <td data-id="due">{format.date(f.due)}</td>
                       <td data-id="day">
-                        {data.kept ? <b>{f.kept || f.day ? format.date(f.kept?.day ?? f.day) : "—"}</b> : <DateInput label={REPLY.dayOf(f)} value={r.day} onChange={(day) => change(n, { day, on: day !== null && r.qty !== null })} />}
-                        {!data.kept && f.either.length > 0 && !r.day && <Two days={f.either} onChoose={(day) => change(n, { day, on: r.qty !== null })} />}
+                        {data.kept ? <b>{f.kept || f.day ? format.date(f.kept?.day ?? f.day) : "—"}</b> : <DateInput label={REPLY.dayOf(f)} value={r.day} onChange={(day) => change(f, { day, on: day !== null && r.qty !== null })} />}
+                        {!data.kept && f.either.length > 0 && !r.day && <Two days={f.either} onChoose={(day) => change(f, { day, on: r.qty !== null })} />}
                         {!r.day && says && !f.kept && <Status tone={says.tone}>{says.label}</Status>}
                         {!data.kept && ((f.doubt === "day" && !r.day) || (f.doubt === "quantity" && r.qty === null)) && <Status tone="warning">{DOUBT[f.doubt]}</Status>}
                       </td>

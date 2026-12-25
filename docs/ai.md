@@ -7,7 +7,7 @@
 | It does at once | It lays before the person, who presses | It never does |
 |---|---|---|
 | Looks up tables of the plan, compares it with the one before, works out a “what if” in memory | Gives a task, sets a report or an alert at an hour, keeps a view | Publishes, deletes, touches an account or a right |
-| Draws charts and makes files, for whoever may take Excel files | | Writes to Odoo, or sends anything out of Nexus |
+| Draws charts and makes files, for whoever may take Excel files | Excludes a material from all of Nexus or brings it back, for whoever has the right `leave_out`. The card names the orders whose state changes; another plan or another list since then is refused | Writes to Odoo, or sends anything out of Nexus |
 | Writes a message for a supplier, to copy | | Works out a figure by itself |
 
 A person never gets more through it than their own rights allow, also in a report of every morning: it is asked again each time.
@@ -27,6 +27,10 @@ An answer that shows something held, late or missing ends with “First step:”
 - What goes out besides: the words of the question, quantities, days, units, states, and which rows belong together. Nothing says whose plant it is or who asks.
 
 Real data goes to the provider only after the factory has agreed to that in writing, to the descriptions above as well. Until then the key stays out of the server.
+
+## A material that is excluded
+
+It is not there for the assistant either (R042): no table, search, look at a thing or “what if” has it. Its code still goes out as a symbol when somebody types it. Answers, charts, alerts and what they told of from before say “an excluded material” in its place, or leave it out, as long as it is excluded; whoever types the code reads it. A file that was made before keeps what it held on its day. One that is made afterwards, also by a set-up that was kept before, does not name it. A conversation begins anew once the list has changed: the plan keeps its number then, and its figures are others.
 
 ## Slides for a meeting
 

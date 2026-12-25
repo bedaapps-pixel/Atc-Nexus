@@ -40,6 +40,7 @@ TRIES_FOR_ACCOUNT = 10  # from everywhere together, but for browsers this person
 UNREADABLE = "The request could not be read."
 TOO_LARGE = "This is larger than Nexus takes: five files of 32 MB at most."
 TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again."
+JUDGED_SINCE = "The plan was judged again since this page was read. Look at it as it is now."
 OTHER_PLAN = "The plan in use changed after this page was opened, so nothing was done. Look at the new one first."
 REFUSED_MOST = 60  # lines in an hour about what one person was refused in one act: nobody can fill the activity
 OPEN = "open"  # in place of a right: whoever asks, also without a sign-in
@@ -57,6 +58,15 @@ class Stop(Exception):
 def readable(text: str) -> bool:
     """The database takes no zero character, and half a letter (of a pair in UTF-16) can be written nowhere."""
     return "\0" not in text and not any("\ud800" <= c <= "\udfff" for c in text)
+
+
+BETWEEN = "\x1f"  # no cell of a file can hold it, so it stands in no name
+CHOSEN_MOST = 4000  # letters of one filter: the page stops before (`ROOM` in frontend/src/several.ts)
+
+
+def several(said: str) -> list[str]:
+    """What is chosen in one filter: one thing, or several with `BETWEEN` between them."""
+    return [x for x in said.split(BETWEEN) if x]
 
 
 def needs(user: User, right: str) -> None:
@@ -188,7 +198,7 @@ def same_writing(request: HttpRequest, written: int | None) -> None:
     """The page shows the plan as it is `written` now, or it does not say what it shows."""
     seen = request.headers.get(WRITTEN)
     if seen is not None and written is not None and whole(seen, WRITTEN, 0, 10**9) != written:
-        raise Stop(409, "stale", "The plan was judged again since this page was read. Look at it as it is now.")
+        raise Stop(409, "stale", JUDGED_SINCE)
 
 
 def body(request: HttpRequest) -> dict[str, Any]:
@@ -315,7 +325,12 @@ def active(revision: Any = None) -> Site:
 def with_steps(revision: Any) -> Site:
     """The plan in use, when it is known what its orders wait for. Else the page is told why there is nothing yet."""
     site = active(revision)
-    stands = standing(site.active)
+    stop_waiting(standing(site.active))
+    return site
+
+
+def stop_waiting(stands: str) -> None:
+    """The page asks again by itself when it is `pending`."""
     if stands == "pending":
         raise Stop(409, "steps_pending", "Nexus is working out what each order waits for. It takes a minute or two.")
     if stands == "never":
@@ -324,7 +339,6 @@ def with_steps(revision: Any) -> Site:
             "steps_never",
             "What the orders of this plan wait for could not be worked out from its files. Upload new files.",
         )
-    return site
 
 
 def csrf_failed(request: HttpRequest, reason: str = "") -> JsonResponse:

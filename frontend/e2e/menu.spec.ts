@@ -38,7 +38,7 @@ test("at a desk it is always narrow: also for whoever left it wide, with nothing
   await expect(side.getByRole("button", { name: /menu (wide|narrow)/ })).toHaveCount(0);
   await side.getByRole("link").first().focus();
   const reached: string[] = [];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 15; i++) {
     reached.push(await page.evaluate(() => (document.activeElement!.closest(".hd-side") ? (document.activeElement!.getAttribute("aria-label") ?? document.activeElement!.textContent!) : "")));
     await page.keyboard.press("Tab");
   }

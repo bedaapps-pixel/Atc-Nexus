@@ -1,4 +1,4 @@
-import { Button, Empty, PageBar, Person, SearchInput, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { Button, Empty, PageBar, Person, SearchInput, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
@@ -8,8 +8,10 @@ import type { ApiError } from "../api/call";
 import type { User } from "../api/session";
 import { useAnswer, useList, useView } from "../hooks";
 import { moment } from "../moment";
+import { SidePanel, withSteps } from "../Panel";
 import { Bar, List } from "../parts";
 import { wordsOf } from "../search";
+import { shown } from "../table";
 import { NO_FILTERS } from "../words";
 import { ACCOUNT_ROWS, ACCOUNTS, PANEL, ROLES, STATE } from "../words/team";
 import { AccountPanel, NewAccount } from "./AccountPanel";
@@ -45,6 +47,7 @@ export function AccountsView({ user, onStop, onSelf }: { user: User; onStop: (e:
     if (now.id === user.id) onSelf();
   };
   const filters = <SearchInput label="Search the accounts" placeholder={ACCOUNTS.search} value={view.typed} onChange={view.type} />;
+  const columns = columnsOf(format, !!open && !small);
   const panel = { table: data?.rights ?? [], onStop, onTold: tell, onClose: view.close };
   return (
     <DataPage
@@ -59,7 +62,7 @@ export function AccountsView({ user, onStop, onSelf }: { user: User; onStop: (e:
             mayPublish={false}
             label={ACCOUNTS.title}
             toolbar={<><Bar>{filters}</Bar><Button variant="main" icon={<UserPlus />} onClick={() => view.show(NEW)}>{ACCOUNTS.add}</Button></>}
-            columns={columnsOf(format, !!open && !small)}
+            columns={columns}
             rows={rows}
             rowKey={(a) => String(a.id)}
             noun={ACCOUNT_ROWS}
@@ -73,15 +76,18 @@ export function AccountsView({ user, onStop, onSelf }: { user: User; onStop: (e:
           />
         </div>
       }
-      panel={
+      panel={withSteps(
         !open || !data ? undefined : open === NEW ? (
           <NewAccount {...panel} onOpen={(id) => view.show(String(id))} />
         ) : one ? (
           <AccountPanel key={one.id} account={one} self={one.id === user.id} {...panel} />
         ) : (
           <SidePanel title={PANEL.gone} onClose={view.close} panelKey={open}><p>{PANEL.goneMeans}</p></SidePanel>
-        )
-      }
+        ),
+        open,
+        () => shown(rows, columns, table.state).rows.map((a) => String(a.id)),
+        (id) => view.show(id),
+      )}
     />
   );
 }

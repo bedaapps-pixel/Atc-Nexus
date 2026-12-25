@@ -17,6 +17,7 @@ from django.db import connection, transaction
 
 from engine.rules import OVER_STATUSES
 from planning.models import Batch, Order, Receipt
+from team import left_out
 
 from .models import Learned, Line
 
@@ -167,10 +168,15 @@ def came(last_seen: date, left: date) -> date | None:
 
 
 def habits() -> Mapping[str, Habit]:
-    """By supplier: the days between the first day it was promised for and the day it came."""
+    """By supplier: the days between the first day it was promised for and the day it came. Deliveries of a material
+    that is excluded by now count for nobody (R042)."""
+    out = left_out.now()
     days: dict[str, list[int]] = defaultdict(list)
     there = Line.objects.filter(cancelled=False).exclude(left=None).exclude(supplier="").order_by("-left", "-pk")
-    for who, first_due, last_seen, left in there.values_list("supplier", "first_due", "last_seen", "left"):
+    asked = there.values_list("supplier", "first_due", "last_seen", "left", "code", "uom")
+    for who, first_due, last_seen, left, code, uom in asked:
+        if out.delivers(code, uom):
+            continue
         if len(days[who]) < LATEST and (day := came(last_seen, left)):
             days[who].append((day - first_due).days)
     return {who: Habit(sorted(d), usual(d)) for who, d in days.items() if d}

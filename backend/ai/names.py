@@ -14,7 +14,7 @@ from collections.abc import Iterable, Iterator, Sequence, Set
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from planning.models import Batch, Idle, Material, Order, Receipt, User
+from planning.models import Batch, Excluded, Idle, Material, Order, Receipt, User
 from planning.search import typed
 
 from .changes import NoneBefore, before
@@ -124,6 +124,12 @@ def _is_name(key: str) -> bool:
 
 
 # ------------------------------------------------------------------ which there are
+
+
+def of_excluded() -> Names:
+    """No page names them, and one who asks for one back does, or a supplier: they go out as symbols like every other
+    code, also when no file has them any more."""
+    return of_kept(("M", code) for code in Excluded.objects.values_list("code", flat=True))
 
 
 def of_files(batch: Batch) -> list[Names]:

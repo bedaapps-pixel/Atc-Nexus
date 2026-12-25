@@ -1,6 +1,7 @@
 /** A long report as planning/reports gives it out: the server searches, filters, sorts and groups its rows, and sends one part of them. */
 import { fold } from "hadi-ui";
 import { unpacked, type Packed } from "../api/reports";
+import { among } from "../several";
 
 const signs = new Intl.Collator("en", { numeric: true });
 
@@ -8,10 +9,10 @@ export function part(of: Packed, ask: URLSearchParams, size: number): Packed {
   const at = (id: string) => of.columns.findIndex((c) => c.id === id);
   const said = unpacked(of).rows.map(({ cells }, i) => ({ cells, row: of.rows[i]! }));
   const words = fold(ask.get("q") ?? "").split(/\s+/).filter(Boolean);
-  const chosen = of.filters.flatMap((f) => (ask.get(f.id) ? [{ i: at(f.id), value: ask.get(f.id) }] : []));
+  const chosen = of.filters.flatMap((f) => (ask.get(f.id) ? [{ i: at(f.id), fits: among(ask.get(f.id)!) }] : []));
   const left = said.filter(({ cells }) => {
     const text = fold(cells.join(" "));
-    return chosen.every(({ i, value }) => cells[i] === value) && words.every((w) => text.includes(w));
+    return chosen.every(({ i, fits }) => fits(String(cells[i]))) && words.every((w) => text.includes(w));
   });
   const by = at(ask.get("by") ?? "");
   const turn = by < 0 ? [] : (of.long!.choices[of.columns[by]!.id] ?? [...new Set(left.map((x) => String(x.cells[by])))].sort(signs.compare));

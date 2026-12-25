@@ -628,6 +628,80 @@ def test_t086_new_files_start_without_and_ask_to_confirm_again(c):
     assert [(x["decision"], x["again"], x["version"]) for x in listed(c)] == [("look", False, 0)]
 
 
+@pytest.fixture
+def by_the_version_before(monkeypatch):
+    """It excludes also while the plan is due. This one asks to wait, and a material can be brought back all the same."""
+    monkeypatch.setattr("planning.excluded.stop_waiting", lambda _: None)
+
+
+def of_two():
+    """The two orders with two materials in common."""
+    return [order_row(MO, date(2026, 12, 9), 10), order_row(None, None, 5, code="RM-02"),
+            order_row(PCON, date(2026, 12, 7), 6), order_row(None, None, 3, code="RM-02")]  # fmt: skip
+
+
+MORE = order_row("P/MO/00000", date(2026, 12, 2), 1, so="S-0")  # so that the files are others
+
+
+def panel(c):
+    return get(c, "pairs/{}/{}".format(*listed(c)[0]["pair"]))
+
+
+@django
+def test_t086_r042_undone_while_a_material_is_excluded_all_of_it_is_offered_again(c):
+    publish(c, two(orders=of_two()))
+    approve(c, 4, 2)
+    exclude(c, ("RM-02", "KG"))
+    ask(c, "undo")
+    judge()
+    assert "RM-02" not in str(panel(c)) and not Deduction.objects.exists()
+    back(c, ("RM-02", "KG"))
+    before = panel(c)["before"]
+    assert [(o["code"], o["qty"]) for o in before["off"]] == [("RM-01", 4), ("RM-02", 2)]
+    approve(c, off=before["put"]["off"])
+    assert sorted(t.qty for t in deductions.told(Site.objects.get().active)) == [2, 4]
+    # Undone by somebody who sees all of it, nothing is offered again.
+    ask(c, "undo")
+    judge()
+    assert [(x["decision"], x["again"]) for x in listed(c)] == [("look", False)]
+
+
+@django
+@pytest.mark.parametrize("decided", ["approve", "both"])
+@pytest.mark.parametrize("new_files", [False, True])
+def test_t086_r042_what_nobody_saw_when_the_pair_was_decided_waits_with_its_own_proof(c, decided, new_files):
+    publish(c, two(orders=of_two()))
+    approve(c, 4, 2, proof="Drawing 7 says so")
+    publish(c, two(orders=[*of_two(), MORE]))
+    exclude(c, ("RM-02", "KG"))
+    if decided == "approve":
+        approve(c, 4, proof="Seen on the floor")
+    else:
+        ask(c, "both")
+    stands = {"approve": "off", "both": "both"}[decided]
+    x = listed(c)[0]
+    assert (x["decision"], x["again"], x["look"]) == (stands, False, False) and "RM-02" not in str(panel(c))
+    if new_files:
+        publish(c, two(orders=of_two()))
+        assert "RM-02" not in str(panel(c))
+    back(c, ("RM-02", "KG"))
+    x, before = listed(c)[0], panel(c)["before"]
+    assert (x["again"], x["look"]) == (True, True)
+    offered = {o["code"]: o["qty"] for o in before["off"]}
+    if decided == "approve" and new_files:  # with what was confirmed, which has to be confirmed again as well
+        assert offered == {"RM-01": 4, "RM-02": 2} and before["proof"] == "Seen on the floor; Drawing 7 says so"
+    else:
+        assert offered == {"RM-02": 2} and before["proof"] == "Drawing 7 says so"
+    if x["decision"] != "look":
+        ask(c, "undo")
+        judge()
+    before = panel(c)["before"]
+    assert "RM-02" in [o["code"] for o in before["off"]] and before["put"]
+    approve(c, off=before["put"]["off"])
+    x = listed(c)[0]
+    assert (x["decision"], x["again"], x["look"]) == ("off", False, False)
+
+
 M6, M7, P8 = "P/MO/00106", "P/MO/00107", "P/PCON/00108"
 
 
@@ -1063,7 +1137,7 @@ def test_t086_a_newer_calculation_keeps_the_deductions(c, monkeypatch):
 
 
 @django
-def test_t086_a_material_is_excluded_between_the_yes_and_the_worker(c):
+def test_t086_a_material_is_excluded_between_the_yes_and_the_worker(c, by_the_version_before):
     batch = publish(c, two())
     approve(c, 4, worker=False)
     exclude(c, ("RM-01", "KG"), worker=False)
@@ -1180,7 +1254,7 @@ def test_t086_a_yes_while_the_worker_is_at_the_plan_waits_for_nobody(two_sides, 
 
 
 @pytest.mark.django_db(transaction=True)
-def test_t086_the_list_changes_while_the_deduction_is_worked_out(two_sides, monkeypatch):  # noqa: F811
+def test_t086_the_list_changes_while_the_deduction_is_worked_out(two_sides, monkeypatch, by_the_version_before):  # noqa: F811
     Site.objects.get_or_create(pk=1)
     c = person()
     batch = publish(c, two())

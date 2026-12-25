@@ -57,6 +57,7 @@ export const aheadAnswers = {
           "delivery": "P02988|CS-23|KG",
           "transfer": "",
           "sentences": [2],
+          "n": 0,
         },
         {
           "po": "P02988",
@@ -73,6 +74,7 @@ export const aheadAnswers = {
           "delivery": "P02988|CS-23|KG",
           "transfer": "",
           "sentences": [3],
+          "n": 1,
         },
         {
           "po": "P02966",
@@ -89,6 +91,7 @@ export const aheadAnswers = {
           "delivery": "P02966|SP-10|KG",
           "transfer": "",
           "sentences": [4],
+          "n": 2,
         },
       ],
       "kept": null,
@@ -132,6 +135,7 @@ export const aheadAnswers = {
           "transfer": "",
           "sentences": [2],
           "kept": {"qty": 4000, "day": "2026-12-11"},
+          "n": 0,
         },
         {
           "po": "P02988",
@@ -149,6 +153,7 @@ export const aheadAnswers = {
           "transfer": "",
           "sentences": [3],
           "kept": {"qty": 3000, "day": "2026-12-31"},
+          "n": 1,
         },
         {
           "po": "P02966",
@@ -165,6 +170,7 @@ export const aheadAnswers = {
           "delivery": "P02966|SP-10|KG",
           "transfer": "",
           "sentences": [4],
+          "n": 2,
         },
       ],
       "kept": {"by": "Ann Planner", "at": "2026-12-21T06:01:00Z"},

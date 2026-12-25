@@ -105,7 +105,7 @@ describe("what a card says of what is not certain", () => {
     expect(says({ conditions: ["short"], shortFrom: "2027-01-01" })).toMatch(/^It runs short in January 2027/);
   });
   it("never says in time where the share of a delivery or a line is not known", () => {
-    const delivery = { row: 1, transfer: "T1", po: "PO1", material: "RM-1", uom: "KG", name: "Copper", open: 100, due: "2027-01-05", usable: "2027-01-06", days: null, kind: "other", passed: false, needed: 0, check: null, target: null, serves: [{ ref: "MO/1", sec: "", qty: 2, waits: false }], excluded: false } as unknown as Delivery;
+    const delivery = { row: 1, transfer: "T1", po: "PO1", material: "RM-1", uom: "KG", name: "Copper", open: 100, due: "2027-01-05", usable: "2027-01-06", days: null, kind: "other", passed: false, needed: 0, check: null, target: null, serves: [{ ref: "MO/1", sec: "", qty: 2, waits: false }] } as unknown as Delivery;
     const of = (more: Partial<Delivery>) => ofDelivery({ ...delivery, ...more }, format).counts;
     expect(of({})).toMatch(/^It comes in time/);
     expect(of({ needed: null })).toBe(CARD.unshared);
@@ -117,7 +117,7 @@ describe("what a card says of what is not certain", () => {
     expect(got({})).toMatch(/in time/);
     expect(got({ spare: null, later: null })).toBe(CARD.unshared);
     expect(got({ usable: null, qty: 0 })).toMatch(/^Nothing of it is open/);
-    const line = { row: 1, code: "RM-1", name: "", uom: "KG", via: "", need: 8, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, excluded: false, check: null } as OrderLine;
+    const line = { row: 1, code: "RM-1", name: "", uom: "KG", via: "", need: 8, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, check: null } as OrderLine;
     expect(ofLine(line, format).counts).toBe(CARD.unshared);
     expect(ofLine({ ...line, stock: 8, overdue: 0, dated: 0, late: 0, missing: 0 }, format).counts).toMatch(/in time/);
   });

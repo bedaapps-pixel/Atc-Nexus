@@ -249,7 +249,7 @@ def _moved(was: _Files, new: _Files) -> Iterable[dict[str, Any]]:
 
 
 def _lines(pk: int) -> Mapping[Named, list[Receipt]]:
-    rows = Receipt.objects.filter(batch=pk, excluded=False).exclude(code="").exclude(scheduled=None)
+    rows = Receipt.shown.filter(batch=pk).exclude(code="").exclude(scheduled=None)
     return by_name(rows.exclude(status__in=OVER_STATUSES).order_by("scheduled", "n"))
 
 

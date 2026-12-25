@@ -1,9 +1,10 @@
-import { Badge, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
+import { Badge, Facts, Failed, Loading, Notice, Section, Status, useHadi, type Format } from "hadi-ui";
 import { useEffect, useRef, type ReactNode } from "react";
 import { toBuy, type ActionRow, type Affecting, type HoldReview, type Totals } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { to } from "../addresses";
 import { useAnswer } from "../hooks";
+import { SidePanel } from "../Panel";
 import { Code, CopyText, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, MATERIALS, ORDERS } from "../words";

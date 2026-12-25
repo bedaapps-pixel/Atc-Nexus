@@ -18,7 +18,7 @@ from django.utils import timezone
 from planning.models import User
 from planning.web import Stop, note
 
-from . import notices
+from . import left_out, notices
 from .models import Task, TaskLine, Turn
 
 
@@ -78,6 +78,6 @@ def held_by(user: User) -> Iterable[Task]:
 def glance(user: User) -> dict[str, Any]:
     """For the question of every minute: how many are mine, when anything about any task was last written, and which
     notices are unread."""
-    mine = Turn.objects.filter(person=user, until=None).count()
+    mine = left_out.shown(Turn.objects.filter(person=user, until=None)).count()
     touched = Task.objects.aggregate(last=Max("touched_at"))["last"]
     return {"mine": mine, "touched": touched, **notices.unread(user)}

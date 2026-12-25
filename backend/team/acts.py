@@ -53,7 +53,7 @@ ACTS = {
     "worked_again": Act("plan", "Worked out the steps of a plan"),
     "judged_again": Act("materials", "Judged a plan again"),
     "excluded": Act("materials", "Excluded materials"),
-    "counted_again": Act("materials", "Counted materials again"),
+    "counted_again": Act("materials", "Brought materials back"),
     "taken_off": Act("twice", "Took off a need that is written twice"),
     "two_needs": Act("twice", "Kept both needs"),
     "undone": Act("twice", "Undid a decision"),

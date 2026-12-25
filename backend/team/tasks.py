@@ -7,7 +7,7 @@ is about goes by its own name (`says.py`), so no plan that comes or goes can rea
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -17,9 +17,21 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from planning.models import User
-from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
+from planning.web import (
+    CHOSEN_MOST,
+    UNREADABLE,
+    Stop,
+    body,
+    call,
+    note,
+    one_address,
+    readable,
+    several,
+    speaks_of,
+    whole,
+)
 
-from . import notices, says
+from . import left_out, notices, says
 from .accounts import key_of, photos, version_of
 from .models import Task, TaskLine, Turn
 from .rights import may
@@ -28,8 +40,10 @@ from .turns import begin, days, end, hand_over, last_turns, receiver, wrote
 PAGE = 100
 VIEWS = ("mine", "team", "done")
 TITLE_MOST, WORDS_MOST, KEY_MOST, SAID_MOST = 200, 4000, 400, 200
+CODES_MOST = 20
 LINES_MOST = 200  # tasks and comments of one person in an hour: a stolen session cannot fill what stays for ever
 GONE = "There is no such task."
+NOT_THERE = "The plan in use does not have what this task is about, so the task was not given."
 NOT_YOURS = "Only the person who has this task can do that, or a Super Admin."
 COMPLETED = "This task is completed. It stays as it is, and you can still write on it."
 
@@ -71,9 +85,10 @@ def _row(turn: Turn, me: User, everyone: bool, now: datetime, pictures: Mapping[
 
 
 def _turns(**which: Any) -> QuerySet[Turn]:
-    """The last of each task. One without an end is the last of its task anyway, so nothing more is asked of it."""
+    """The last of each task. One without an end is the last of its task anyway, so nothing more is asked of it.
+    None that speaks of an excluded material."""
     rows = Turn.objects.filter(until=None) if which == {"until": None} else last_turns().filter(**which)
-    return rows.select_related("person", "task__by", "task__done_by")
+    return left_out.shown(rows).select_related("person", "task__by", "task__done_by")
 
 
 def _line(line: TaskLine, names: Mapping[int, str], pictures: Mapping[int, int | None]) -> dict[str, Any]:
@@ -112,7 +127,7 @@ def shown(pk: int, me: User) -> dict[str, Any]:
             for t in turns
         ],
         "history": [_line(x, names, pictures) for x in lines],
-        "then": task.then or None,
+        "then": {k: v for k, v in task.then.items() if k != "names"} or None,
         "now": says.of(task.about_kind, task.about) if task.about_kind and task.done_at is None else None,
     }
 
@@ -168,13 +183,23 @@ def _what_about(data: Mapping[str, Any]) -> tuple[str, str]:
 # ------------------------------------------------------------------ writing
 
 
+def _codes(data: Mapping[str, Any]) -> list[str]:
+    """The materials of a step of a rescue plan, which is given as a task about its order."""
+    given = data.get("names", [])
+    if not isinstance(given, list) or len(given) > CODES_MOST:
+        raise Stop(400, "bad_request", UNREADABLE)
+    return [_text({"name": x}, "name", KEY_MOST, needed=UNREADABLE) for x in given]
+
+
 def _not_too_many(by: User) -> None:
     if TaskLine.objects.filter(by=by, at__gt=timezone.now() - timedelta(hours=1)).count() >= LINES_MOST:
         raise Stop(429, "too_many", f"{LINES_MOST} lines in an hour are the most. Try again later.")
 
 
-def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due: date | None, key: uuid.UUID) -> int:
-    """One press gives one task: the second of two finds that of the first."""
+def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due: date | None, key: uuid.UUID,
+         names: Collection[str] = ()) -> int:  # fmt: skip
+    """One press gives one task: the second of two finds that of the first. `names`: the codes of the materials that it
+    is for, where Nexus wrote it about something else, such as an order."""
 
     def twice() -> int | None:
         there = Task.objects.filter(key=key).first()
@@ -186,8 +211,9 @@ def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due
         return there
     kind, of = about
     then = says.of(kind, of) if kind else {}
-    if kind and not (then and then["there"]):
-        raise Stop(404, "gone", "The plan in use does not have what this task is about, so the task was not given.")
+    out = left_out.now()  # a plan is judged again after the list
+    if (kind and (not (then and then["there"]) or out.has(kind, of))) or (names and out.codes.issuperset(names)):
+        raise Stop(404, "gone", NOT_THERE)
     with transaction.atomic():
         _not_too_many(by)
         person, now = receiver(who), timezone.now()
@@ -195,7 +221,7 @@ def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due
             key=key,
             defaults={
                 "title": title, "words": words, "about_kind": kind, "about": of, "due": due, "by": by, "at": now,
-                "touched_at": now, "then": _plain(then),
+                "touched_at": now, "then": _plain(then) | ({"names": sorted({*names})} if names else {}),
             },
         )  # fmt: skip
         if new:
@@ -233,7 +259,7 @@ def say(by: User, pk: int, words: str, key: uuid.UUID) -> None:
 
 def _locked(pk: int) -> Task:
     task = Task.objects.select_for_update(no_key=True).filter(pk=pk).first()
-    if task is None:
+    if task is None or left_out.tasks().filter(pk=pk).exists():
         raise Stop(404, "gone", GONE)
     return task
 
@@ -335,14 +361,15 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     """Open ones: whoever has had one the longest first. Completed ones: the newest first. `next` is sent back as
     `before` for those that follow."""
     me, view, text = request.user, request.GET.get("view", "mine"), request.GET.get("q", "")
-    if view not in VIEWS or len(text) > SAID_MOST:
+    who = request.GET.get("who", "")
+    if view not in VIEWS or len(text) > SAID_MOST or len(who) > CHOSEN_MOST:
         raise Stop(400, "bad_request", UNREADABLE)
     everyone, now, pictures = may(me, "tasks_all"), timezone.now(), photos()
     opened, done = _turns(until=None), _turns(until__isnull=False)
     views = {"mine": opened.filter(person=me), "team": opened, "done": done}
     rows = _fits(views[view], text)
-    if who := request.GET.get("who"):
-        rows = rows.filter(person=whole(who, "who", 1, 2**31 - 1))
+    if people := several(who):
+        rows = rows.filter(person__in=[whole(x, "who", 1, 2**31 - 1) for x in people])
     total = rows.count()
     by, further = ("task__done_at", "lt") if view == "done" else ("since", "gt")
     if before := request.GET.get("before"):
@@ -385,7 +412,8 @@ def add(request: HttpRequest) -> dict[str, Any]:
     title = _title(data)
     speaks_of(request, title)
     words, due, key = _text(data, "words", WORDS_MOST), _due(data), key_of(data)
-    return shown(give(request.user, title, words, _what_about(data), _who(data), due, key), request.user)
+    about, who = _what_about(data), _who(data)
+    return shown(give(request.user, title, words, about, who, due, key, _codes(data)), request.user)
 
 
 either = one_address(listed, add)

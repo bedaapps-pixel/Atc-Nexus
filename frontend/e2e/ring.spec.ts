@@ -1,5 +1,6 @@
 /** The action ring over the pages: how it opens, what it is about, and where a press leads. On the answers of src/made. */
 import { expect, type Locator, type Page } from "@playwright/test";
+import { choose } from "./choose";
 import { inside, PHONE, readable, test } from "./made";
 
 /** It has no size of its own: what is seen are its pieces, and its middle. */
@@ -19,7 +20,7 @@ const opened = async (page: Page, at: string) => {
   await page.goto(at);
   await expect(page.locator(".nx-list tbody tr").first()).toBeVisible();
   // The ring comes after the page.
-  await expect(page.locator(".nx-foot").getByRole("button", { name: "Actions", exact: false }).or(page.locator(".nx-ring-button")).first()).toBeVisible();
+  await expect(page.locator(".nx-foot").getByRole("button", { name: "Actions", exact: false }).or(page.locator(".nx-foot-ring").getByRole("button")).first()).toBeVisible();
 };
 const wheel = async (page: Page, at: { x: number; y: number }, to?: Locator) => {
   await page.mouse.move(at.x, at.y);
@@ -278,9 +279,9 @@ test.describe("at a desk", () => {
     await pressPiece(page, /^Macros/);
     await pressPiece(page, /^Choose my ring/);
     const box = page.getByRole("dialog", { name: "Choose my ring" });
-    await box.getByLabel("Place 1").selectOption({ label: "Cables" });
-    await box.getByLabel("Place 2").selectOption({ label: "Show" });
-    await expect(box.getByLabel("Place 4")).toHaveValue("morning"); // they change places
+    await choose(box.getByRole("combobox", { name: "Place 1" }), "Cables");
+    await choose(box.getByRole("combobox", { name: "Place 2" }), "Show");
+    await expect(box.getByRole("combobox", { name: "Place 4" })).toHaveText("My morning"); // they change places
     await readable(page, ".hd-dialog");
     await box.getByRole("button", { name: "Save my ring" }).click();
     await expect(box).toHaveCount(0);

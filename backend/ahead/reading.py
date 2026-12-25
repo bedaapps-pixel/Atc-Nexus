@@ -23,7 +23,7 @@ from ai import money, provider
 from ai.asker import Ended, ended_by, trouble, within_month
 from ai.ledger import Ledger, written
 from ai.models import KEPT_FOR, LEFT_ALONE
-from ai.names import Names, hidden, hidden_lines, of_files, of_people
+from ai.names import Names, hidden, hidden_lines, of_excluded, of_files, of_people
 from planning.models import Site
 from planning.store import number
 from team import faults
@@ -160,7 +160,7 @@ def _read(reply: Reply, of: provider.Provider) -> list[dict[str, Any]]:
         raise Ended("gone")
     ledger = Ledger()
     files, today = of_files(site.active), timezone.localdate()
-    pieces = _masked(reply.pieces, [*files, of_people()], ledger)
+    pieces = _masked(reply.pieces, [*files, of_excluded(), of_people()], ledger)
     lines = dict(zip((f"D{i + 1}" for i in range(LINES_MOST)), _likely(there, reply.pieces), strict=False))
     asked = _asked(lines, pieces, files, ledger, today)
     for again in range(2):

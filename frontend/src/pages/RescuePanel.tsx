@@ -1,4 +1,4 @@
-import { Button, Checkbox, Empty, Failed, Loading, SidePanel, Status, useHadi, useToast } from "hadi-ui";
+import { Button, Checkbox, Empty, Failed, Loading, Status, useHadi, useToast } from "hadi-ui";
 import { ArrowLeft, ArrowRightLeft, ClipboardPlus, FastForward, Phone, ShieldQuestionMark, ShoppingCart } from "lucide-react";
 import { use, useContext, useRef, useState, type ReactNode } from "react";
 import { to } from "../addresses";
@@ -7,6 +7,7 @@ import { rescue, type AskStep, type CheckStep, type MoveStep, type Rescue, type 
 import { giveTask } from "../api/tasks";
 import { OpenAsk } from "../ask";
 import { useAct, useAnswer } from "../hooks";
+import { SidePanel } from "../Panel";
 import { Code, To } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
@@ -17,6 +18,9 @@ import { LETTERS } from "../words/tasks";
 import { Form, usePeople, WhoOf } from "./GiveTask";
 import { Both } from "./OrderHands";
 import { TeamHere } from "./TasksAbout";
+
+/** Its steps stand beside what they do. */
+const OWN = { name: "rescue" };
 
 interface Props {
   /** The row of the order in this plan. */
@@ -41,7 +45,7 @@ export function RescuePanel(p: Props) {
   const back = <Button variant="quiet" icon={<ArrowLeft />} onClick={() => p.onBack()}>{RESCUE.back}</Button>;
   if (!data || (error && !busy))
     return (
-      <SidePanel title={RESCUE.open} onClose={p.onClose} panelKey={`rescue ${p.n}`} actions={back}>
+      <SidePanel own={OWN} title={RESCUE.open} onClose={p.onClose} panelKey={`rescue ${p.n}`} actions={back}>
         {error && !busy ? <Failed title={RESCUE.failed} onRetry={again}>{error.message}</Failed> : <Loading rows={6} />}
       </SidePanel>
     );
@@ -50,6 +54,7 @@ export function RescuePanel(p: Props) {
   const months = typeof p.months === "number" && p.months >= data.months ? p.months : data.months;
   return (
     <SidePanel
+      own={OWN}
       title={<>{RESCUE.title} {o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>}
       sub={o.product}
       onClose={p.onClose}
@@ -182,7 +187,7 @@ function GiveSteps({ of: { order: o, steps }, onTold, onClose, onStop }: { of: R
             const said = `${i} ${r.who}`;
             const key = keys.current.get(said) ?? crypto.randomUUID();
             keys.current.set(said, key);
-            await giveTask({ title: r.title, words: "", due: "by" in r.s ? r.s.by : null }, Number(r.who), { kind: "order", key: o.ref }, key);
+            await giveTask({ title: r.title, words: "", due: "by" in r.s ? r.s.by : null }, Number(r.who), { kind: "order", key: o.ref }, key, r.s.code ? [r.s.code] : []);
             change(i, { given: true });
           }
         } finally {
