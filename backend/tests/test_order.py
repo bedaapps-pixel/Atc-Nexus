@@ -691,3 +691,52 @@ def test_t054_the_plans_beside_it_say_nothing_and_no_line_asks_the_database(djan
     post(c, f"/api/plans/{batch.pk}/use", revision=2)
     n = Order.objects.get(batch=batch, ref="P/MO/1").n
     assert c.get(f"/api/orders/{n}").json() == before | {"revision": 3}
+
+
+# ------------------------------------------------------------ the map of an order
+
+
+def test_t130_the_map_is_the_answer_of_the_order_with_what_each_delivery_gives(today):
+    """Page 16 again: 4 of the 20 come from the delivery of the 15th, too late for the 10th."""
+    today(day(8))
+    lines = [order_row("P/MO/1", day(8), 40), order_row("P/MO/2", day(10), 20), order_row("P/MO/4", day(30), 8)]
+    lots = [receipt_row("IN/1", day(15), 8)]
+    c = person()
+    publish(c, fixture(orders=lines, receipts=lots, **stocks(RM_01=(56, 8))), cutoff="2026-12-08")
+    for ref, qty, holds in (("P/MO/2", 4, True), ("P/MO/4", 4, False)):
+        d = look(c, ref)
+        r = c.get(f"/api/orders/{d['order']['n']}/map").json()
+        given, ties = r.pop("gives"), r.pop("ties")
+        assert (r, ties) == (d, [])
+        assert given == [
+            {
+                "row": d["lines"][0]["row"], "key": VENDOR, "supplier": "Test Vendor", "transfer": "IN/1", "po": "PO-01",
+                "due": "2026-12-15", "usable": "2026-12-16", "days": None, "qty": qty, "waits": holds,
+            }
+        ]  # fmt: skip
+    one_ = Order.objects.get(ref="P/MO/1").n
+    assert c.get(f"/api/orders/{one_}/map").json()["gives"] == []  # all of it is there
+    assert c.get("/api/orders/9999/map").status_code == 404
+
+
+def test_t130_what_deliveries_give_adds_up_to_the_shares_of_every_component():
+    c = person()
+    publish(c, fixture(**panel()))
+    for n in Order.objects.values_list("n", flat=True):
+        d = c.get(f"/api/orders/{n}/map").json()
+        given = Counter()
+        for g in d["gives"]:
+            given[g["row"], g["days"] is not None] += g["qty"]
+        for line in d["lines"]:
+            if line["overdue"] is not None:
+                assert (given[line["row"], True], given[line["row"], False]) == (line["overdue"], line["dated"])
+
+
+def test_t130_the_map_says_which_order_each_part_is_made_for():
+    c = person()
+    publish(c, fixture(**panel()))
+    n = dict(Order.objects.values_list("ref", "n"))
+    d = c.get(f"/api/orders/{n['P/MO/1']}/map").json()
+    parents = dict(Part.objects.values_list("child_n", "parent_n"))
+    ref = {v: k for k, v in n.items()}
+    assert d["ties"] == [{"ref": p["ref"], "to": ref[parents[p["n"]]]} for p in d["parts"]] and d["ties"]

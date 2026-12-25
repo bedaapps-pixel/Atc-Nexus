@@ -16,11 +16,11 @@ from django.utils import timezone
 from engine.advice import freed
 from engine.model import Fault, Status
 from engine.rules import ask_for
-from engine.steps import Kind, still_coming
+from engine.steps import Kind, still_coming, supplier_key
 from engine.workbooks import ORDERS
 
 from . import deductions, notes
-from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
+from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Take, Wait
 from .orders import UNREAD, asks_for_zero, cause, head, turn
 from .store import number
 from .web import Stop, call, with_steps
@@ -54,6 +54,18 @@ def order(request, n: int):
     return detail | {"revision": site.revision}
 
 
+@call("GET", right="read")
+def order_map(request, n: int):
+    """The same answer with what the drawing of an order needs beside it: what each delivery gives, and which order a
+    part is made for."""
+    site = with_steps(request.GET.get("revision"))
+    x = _read(site.active, n)
+    if x is None:
+        raise Stop(404, "gone", "This order is not in the plan.")
+    gives = {"gives": _gives(x), "ties": [{"ref": o.ref, "to": x.above[o.n].ref} for o in x.family[1:]]}
+    return _detail(x, timezone.localdate()) | gives | {"revision": site.revision}
+
+
 @dataclass(slots=True)
 class Read:
     """The rows of one order and of those that make its parts, each kind asked for once."""
@@ -79,8 +91,11 @@ class Read:
 
 def order_detail(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
     x = _read(batch, n)
-    if x is None:
-        return None
+    return _detail(x, today) if x else None
+
+
+def _detail(x: Read, today: date) -> dict[str, Any]:
+    batch, n = x.batch, x.order.n
     o, above = x.order, x.above.get(n)
     zero = asks_for_zero(batch, {n} if o.status == Status.NONE else set())
     note = notes.standing(Note.Kind.REASON, [o.ref]).get(o.ref)
@@ -213,6 +228,31 @@ def _lines(x: Read) -> list[dict[str, Any]]:
         }
         out.append(((LAST if excluded else unread[o], place[o], row), line))
     return [line for _, line in sorted(out, key=lambda pair: pair[0])]
+
+
+def _gives(x: Read) -> list[dict[str, Any]]:
+    """What a delivery gives to a component of this order or of its parts: the ledger of the plan, in the order of the
+    components. `waits`: it comes too late for it, or nobody knows when."""
+    needs = {need.n for need in x.needs}
+    takes = Take.objects.filter(batch=x.batch, material_n__in=set(x.materials), need_n__in=needs)
+    given = sorted(takes.values_list("need_n", "receipt_n", "qty"))
+    receipts = {r.n: r for r in Receipt.objects.filter(batch=x.batch, n__in={receipt for _, receipt, _ in given})}
+    waits = {(w.need_n, w.receipt_n) for w in x.waits if w.receipt_n}
+    return [
+        {
+            "row": need,  # of the component, as in `lines`
+            "key": supplier_key(r := receipts[receipt]),
+            "supplier": r.supplier,
+            "transfer": r.ref,
+            "po": r.po,
+            "due": r.scheduled,
+            "usable": r.usable,
+            "days": (x.batch.cutoff - r.scheduled).days if r.overdue else None,
+            "qty": number(qty),
+            "waits": (need, receipt) in waits,
+        }
+        for need, receipt, qty in given
+    ]
 
 
 def _via(x: Read, ref: str) -> str:
