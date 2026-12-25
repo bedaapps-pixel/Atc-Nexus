@@ -123,7 +123,8 @@ def _with_names(desk: Desk, recipe: Mapping[str, Any]) -> dict[str, Any]:
     """The names in its words are kept beside them. A later plan may not have them any more, and they would go out."""
     words = [*_named_by_person(recipe), *(recipe[k] for k in ("headline", "below", "words"))]
     for x in recipe["parts"]:
-        words += [x["says"], *(y for p in x["points"] for y in (p["head"], p["words"]))]
+        # One that was kept before there were slides has neither.
+        words += [x.get("says", ""), *(y for p in x.get("points", ()) for y in (p["head"], p["words"]))]
     asked = [x["query"] for x in (*recipe["figures"], *recipe["parts"])] + [recipe["decide"] or {}]
     words += [v for q in asked for _, _, values in q.get("where", ()) for v in values]
     return {**recipe, "names": in_words(words, desk.names)}
@@ -447,7 +448,7 @@ MEETING: dict[str, Any] = {
             (_q("late"), "", "deliveries are past their day"),
             (_CALL, "supplier", ""),
             (_CALL, "frees", ""),
-            (_q("readiness", ("state", "is", (_NONE,))), "", ""),
+            (_q("readiness", ("unbought", "is", ("Yes",))), "", ""),
             (_q("readiness", ("undated", "is", ("Yes",))), "", ""),
             (_HOLDS, "name", ""),
             (_HOLDS, "orders", ""),

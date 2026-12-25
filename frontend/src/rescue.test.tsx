@@ -8,6 +8,7 @@ import { forget } from "./api/call";
 import type { Rescue } from "./api/rescue";
 import { App } from "./App";
 import { pretend } from "./made/server";
+import { choicesOf, choose } from "./test-choose";
 import { GIVE, RESCUE } from "./words/rescue";
 
 const HARD = "P/MO/26271";
@@ -74,6 +75,21 @@ it("names no day while something is wrong in the files, or when it is too late",
   expect(await panel().findByText("Not known yet")).toBeTruthy();
 });
 
+it("opens pages that look as far as the start of this order", async () => {
+  serve((r) => ({ ...r, months: 14 }));
+  await open();
+  await panel().findByText("If all 4 steps come through by 8 Jan 2027");
+  const doors = [RESCUE.message, RESCUE.request].flatMap((name) => panel().getAllByRole("link", { name }));
+  expect(doors).toHaveLength(3);
+  for (const door of doors) expect(door.getAttribute("href")).toMatch(/[?&]months=14\b/);
+});
+
+it("says what the supplier promised already", async () => {
+  serve((r) => ({ ...r, steps: r.steps.map((s) => (s.do === "call" ? { ...s, promised: ["2027-01-04", "2027-01-22"] } : s)) }));
+  await open();
+  expect(await panel().findByText(/They promised it for 4 Jan 2027 and 22 Jan 2027, which the files do not have yet\./)).toBeTruthy();
+});
+
 it("gives every step to a person, and only what is ticked", async () => {
   await open();
   await userEvent.click(await panel().findByRole("button", { name: GIVE.open(4) }));
@@ -82,7 +98,7 @@ it("gives every step to a person, and only what is ticked", async () => {
   await userEvent.click(form.getByRole("button", { name: GIVE.save(3) }));
   expect(form.getAllByText(GIVE.noWho)).toHaveLength(3);
   expect(sent).toHaveLength(0);
-  for (const who of form.getAllByRole("combobox")) await userEvent.selectOptions(who, within(who).getAllByRole("option").at(-1)!);
+  for (const who of form.getAllByRole("combobox")) await choose(who, (await choicesOf(who)).at(-1)!);
   await userEvent.click(form.getByRole("button", { name: GIVE.save(3) }));
   await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(sent.map((s) => [s.body.title, s.body.due, s.body.about])).toEqual([
@@ -98,7 +114,7 @@ it("gives none twice when one of them fails, and goes on from there", async () =
   await open();
   await userEvent.click(await panel().findByRole("button", { name: GIVE.open(4) }));
   const form = within(await screen.findByRole("dialog"));
-  for (const who of form.getAllByRole("combobox")) await userEvent.selectOptions(who, within(who).getAllByRole("option").at(-1)!);
+  for (const who of form.getAllByRole("combobox")) await choose(who, (await choicesOf(who)).at(-1)!);
   await userEvent.click(form.getByRole("button", { name: GIVE.save(4) }));
   expect(await form.findByText(/Nexus could not do that\. Try again\. 1 of 4 are given/)).toBeTruthy();
   await userEvent.click(form.getByRole("button", { name: GIVE.save(3) }));

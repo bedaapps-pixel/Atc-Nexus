@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from engine.hands import Change, Gathered, Handed, gather
 from engine.model import ZERO, Pool, Status
-from engine.rules import ask_for
+from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for
 from engine.steps import Kind, Wait, still_coming
 from planning import models as db
 from planning.hands import sheet
@@ -22,6 +22,10 @@ from planning.models import Batch
 from planning.order import order_detail
 from planning.store import number
 from planning.web import Stop, call, with_steps
+
+from .models import delivery_of
+from .morning import months_between
+from .promised import standing
 
 FAULTS = (Kind.CHECK, Kind.START)  # they have to be put right in the files, and nobody knows what is held after that
 CALLS = {Kind.CONFIRM: "call", Kind.ADVANCE: "earlier"}
@@ -63,15 +67,31 @@ def plan_for(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
         *checks,
         *(_move(m, a.givers[m.giver.row], a.pools[m.material]) for m in a.moves),
         *sorted(
-            _asked(left, others, hold, batch.cutoff, today), key=lambda s: ("call", "earlier", "buy").index(s["do"])
+            _asked(left, others, hold, _promised(batch, left), batch.cutoff, today),
+            key=lambda s: ("call", "earlier", "buy").index(s["do"]),
         ),
     ]
     return {
         "order": {k: o[k] for k in ("n", "ref", "sec", "product", "start", "status", "ready")},
+        "months": _months(batch.cutoff, o["start"]),
         "held": len({(w.kind, w.key, w.need and w.need.component.row) for w in a.order.before.waits}),
         "steps": steps,
         "then": _then(a, steps, today),
     }
+
+
+def _months(cutoff: date, start: date | None) -> int:
+    """How far Procurement has to look, so that this order is among those that wait there."""
+    return min(MAX_MONTHS, max(DEFAULT_MONTHS, months_between(cutoff, start) + 1)) if start else DEFAULT_MONTHS
+
+
+def _promised(batch: Batch, left: Collection[Wait]) -> dict[str, list[date]]:
+    """By delivery the days that its supplier promised and that the files do not have yet."""
+    out: dict[str, list[date]] = defaultdict(list)
+    for key in {w.key for w in left if w.receipt}:
+        for p, _ in standing(batch, key):
+            out[p.delivery].append(p.day)
+    return out
 
 
 def _then(a: Gathered, steps: Sequence[Mapping[str, Any]], today: date) -> dict[str, Any]:
@@ -119,6 +139,7 @@ def _asked(
     left: Collection[Wait],
     others: Mapping[tuple[str, str], int],
     hold: Mapping[tuple[str, str], float],
+    promised: Mapping[str, list[date]],
     cutoff: date,
     today: date,
 ) -> list[dict[str, Any]]:
@@ -140,6 +161,7 @@ def _asked(
                 "supplier": r.supplier if r else "", "po": (r.po or r.ref) if r else "", "due": r and r.scheduled,
                 "days": (cutoff - r.scheduled).days if r and r.overdue else None,
                 "still": bool(r) and still_coming(r, cutoff),
+                "promised": promised.get(delivery_of(r.po, "" if r.po else r.ref, code, uom), []) if r else [],
                 "come": come,  # its day has come since the files were made: it is asked where it is
                 "held": hold.get((code, uom), 0) if kind is Kind.BUY else 0,
                 "others": others.get((kind.value, str(lot or key)), 0),

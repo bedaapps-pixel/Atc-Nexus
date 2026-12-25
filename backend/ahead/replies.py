@@ -15,9 +15,11 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from ai import money
+from ai.models import Setting
 from ai.views import CLOSED, why_closed
 from engine.hands import Change, Promised, come_on
 from engine.model import Status
+from planning.buying import quantity
 from planning.hands import sheet
 from planning.models import Batch, Order, User
 from planning.store import number
@@ -27,8 +29,8 @@ from team.rights import may
 
 from .letter import BYTES_MOST, KINDS, LETTERS_MOST, Unreadable, words_of
 from .models import Promise, Reply
-from .reading import Open, open_of
-from .said import newest, pieces
+from .promised import Open, open_of, standing
+from .said import PIECES_MOST, newest, pieces
 
 ROWS_MOST = 500
 UNREAD = {
@@ -70,8 +72,11 @@ def send(request: HttpRequest) -> dict[str, Any]:
     if not readable(words) or not words.strip():
         raise Stop(400, "words", "Paste what the supplier wrote, or choose a file.")
     words, older = newest(words)
+    said = pieces(words)
     if len(words) > LETTERS_MOST:
         raise Stop(400, "words", f"A reply has {LETTERS_MOST:,} letters at most. Keep only what is about deliveries.")
+    if len(said) > PIECES_MOST:
+        raise Stop(400, "words", f"A reply has {PIECES_MOST} lines at most. Keep only what is about deliveries.")
     try:
         with transaction.atomic():
             User.objects.select_for_update(no_key=True).get(pk=user.pk)
@@ -79,7 +84,7 @@ def send(request: HttpRequest) -> dict[str, Any]:
                 raise Stop(409, "busy", "Your last reply is still being read.")
             reply = Reply.objects.create(
                 key=key, user=user, supplier=supplier, source=source, left_out=[x[:200] for x in left_out[:20]],
-                pieces=pieces(words), older=older,
+                pieces=said, older=older,
             )  # fmt: skip
             money.add(user, asks=1)
     except IntegrityError:  # the key of somebody else, or the same press twice at once
@@ -94,6 +99,15 @@ def one(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     return _told(_there(key))
 
 
+def _stands(some: Sequence[Reply]) -> list[Reply]:
+    """Nobody comes for one that waits while the assistant's container is away, and the page says that at once."""
+    waits = [r for r in some if r.state == Reply.State.WAITING]
+    if waits and not Setting.now().there:
+        for r in waits:
+            r.state, r.why = Reply.State.FAILED, "off"
+    return [*some]
+
+
 def _there(key: uuid.UUID, *, lock: bool = False) -> Reply:
     there = Reply.objects.select_related("user", "kept_by")
     if reply := (there.select_for_update(of=("self",)) if lock else there).filter(key=key).first():
@@ -102,6 +116,7 @@ def _there(key: uuid.UUID, *, lock: bool = False) -> Reply:
 
 
 def _told(r: Reply) -> dict[str, Any]:
+    _stands([r])
     return {
         "key": r.key, "supplier": r.supplier, "by": r.user.shown, "at": r.at, "source": r.source, "leftOut": r.left_out,
         "older": r.older, "pieces": r.pieces, "state": r.state, "why": r.why, "found": r.found,
@@ -142,7 +157,7 @@ def _rows(data: Mapping[str, Any], reply: Reply, there: Mapping[str, Open], cuto
         # The page knows the open quantity as it is written there, a last digit more or less.
         if number(total[of.key]) > number(of.qty):
             raise Stop(
-                400, "row", f"{read['code']}: together this is more than the {number(of.qty):g} {of.uom} that are open."
+                400, "row", f"{read['code']}: together this is more than the {quantity(of.qty)} {of.uom} that are open."
             )
         out.append((read, of, min(qty, of.qty), day))
     return out
@@ -153,10 +168,24 @@ def effect(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     """Which orders would get a day to start if the supplier kept these days."""
     data, reply = body(request), _there(key)
     site = with_steps(data.get("revision"))
-    rows = _rows(data, reply, open_of(site.active, reply.supplier), site.active.cutoff)
+    there, cutoff = open_of(site.active, reply.supplier), site.active.cutoff
+    rows = _still(reply, there, cutoff) if reply.kept_at else _rows(data, reply, there, cutoff)
     promised = [Promised((of.code, of.uom), of.receipts, qty, day) for _, of, qty, day in rows]
     changes = come_on(sheet(site.active), promised) if promised else []
-    return {"revision": site.revision} | _effect(site.active, changes)
+    return {"revision": site.revision, "rows": len(rows)} | _effect(site.active, changes)
+
+
+def _still(reply: Reply, there: Mapping[str, Open], cutoff: date) -> list[tuple[Any, ...]]:
+    """What was kept of it, as far as the plan of today still waits for that."""
+    left, out = {key: of.qty for key, of in there.items()}, []
+    for read in reply.found:
+        kept, of = read.get("kept"), there.get(read["delivery"])
+        if kept and of and (day := date.fromisoformat(kept["day"])) >= cutoff:
+            qty = min(Decimal(str(kept["qty"])), left[of.key])
+            left[of.key] -= qty
+            if qty > 0:
+                out.append((read, of, qty, day))
+    return out
 
 
 def _effect(batch: Batch, changes: Sequence[Change]) -> dict[str, Any]:
@@ -200,6 +229,7 @@ def keep(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
         Promise(
             set=set_of, supplier=reply.supplier, po=of.po, ref=of.ref, code=of.code, uom=of.uom, name=of.name, qty=qty,
             day=day, words=" ".join(reply.pieces[n - 1] for n in read["sentences"]), by=request.user,
+            had=[ref for ref, on, _ in of.lines if on == day],
         )
         for read, of, qty, day in rows
     )  # fmt: skip
@@ -220,31 +250,18 @@ def promises(request: HttpRequest) -> dict[str, Any]:
     key, batch = request.GET.get("supplier", ""), active().active
     last = Reply.objects.filter(supplier=key).select_related("user", "kept_by").defer("pieces", "found").order_by("-pk")
     return {
-        "promises": [_promise(p) for p in standing(batch, key)],
+        "promises": [_promise(p, again) for p, again in standing(batch, key)],
         "replies": [
             {"key": r.key, "by": r.user.shown, "at": r.at, "state": r.state, "kept": bool(r.kept_at)}
-            for r in (last[:SHOWN_REPLIES] if may(request.user, "assistant") else ())
+            for r in (_stands(last[:SHOWN_REPLIES]) if may(request.user, "assistant") else ())
         ],
     }
 
 
-def standing(batch: Batch, supplier: str) -> list[Promise]:
-    """Of each delivery the last that was promised, while the files do not have that day themselves."""
-    there = open_of(batch, supplier)
-    rows = Promise.objects.filter(supplier=supplier, back_at=None).select_related("by").order_by("-pk")
-    last: dict[str, uuid.UUID] = {}
-    out = []
-    for p in rows:
-        of = there.get(p.delivery)
-        if of and last.setdefault(p.delivery, p.set) == p.set and p.day not in of.days:
-            out.append(p)
-    return sorted(out, key=lambda p: (p.day, p.pk))
-
-
-def _promise(p: Promise) -> dict[str, Any]:
+def _promise(p: Promise, again: Sequence[date]) -> dict[str, Any]:
     return {
         "id": p.pk, "delivery": p.delivery, "uom": p.uom, "qty": number(p.qty), "day": p.day, "words": p.words,
-        "by": p.by.shown, "at": p.at, "passed": p.day < timezone.localdate(),
+        "by": p.by.shown, "at": p.at, "passed": p.day < timezone.localdate(), "again": again,
     }  # fmt: skip
 
 

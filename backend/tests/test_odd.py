@@ -94,7 +94,35 @@ def test_a_need_names_the_order_that_changed_the_most(c):
         c, waits([order("MO/1", on(20), line(100, STEEL)), order("MO/2", on(30), line(2000, STEEL), line(4, BOARD))])
     )
     assert (x["kind"], x["ref"], x["was"], x["now"], x["times"]) == ("need", "MO/2", 300, 2100, 7)
-    assert x["row"] and x["orders"] == 2
+    assert x["row"] and x["orders"] == 2 and x["perhaps"] == "digit"  # the order asks for ten times as much
+
+
+@pytest.mark.parametrize(
+    ("now", "ref", "perhaps"),
+    [
+        # Each of the others is less than half of it, so none is named.
+        ([order(f"MO/{n}", on(40), line(500, STEEL)) for n in (3, 4, 5)], "", "new_orders"),
+        ([order("MO/3", on(40), line(1500, STEEL))], "MO/3", "new_order"),
+    ],
+)
+def test_a_need_that_grew_by_new_orders_is_no_digit(c, now, ref, perhaps):
+    use(ORDERS, STOCKS, COMES)
+    (x,) = found(c, waits([*ORDERS, *now]))
+    assert (x["kind"], x["ref"], x["perhaps"], bool(x["row"])) == ("need", ref, perhaps, bool(ref))
+
+
+def test_a_need_that_shrank_names_the_order_that_is_gone(c):
+    big = order("MO/3", on(40), line(2700, STEEL))
+    use([*ORDERS, big], STOCKS, COMES)
+    (x,) = found(c, waits())
+    assert (x["kind"], x["ref"], x["row"], x["perhaps"], x["times"]) == ("need", "MO/3", None, "finished", 0.1)
+
+
+def test_another_unit_in_every_order_is_said_as_one(c):
+    use(ORDERS, STOCKS, COMES)
+    more = [order("MO/1", on(20), line(100_000, STEEL)), order("MO/2", on(30), line(200_000, STEEL), line(4, BOARD))]
+    (x,) = [x for x in found(c, waits(more)) if x["kind"] == "need"]
+    assert (x["perhaps"], x["times"]) == ("unit", 1000)
 
 
 def test_one_order_that_asks_for_far_more_among_many(c):

@@ -7,6 +7,7 @@ from email.message import EmailMessage
 
 import pytest
 import xlsxwriter
+from pypdf import PdfWriter
 
 from ahead import letter
 from ahead.letter import Unreadable, words_of
@@ -34,6 +35,13 @@ TODAY = date(2026, 12, 22)
         ("am 4. January", {date(2027, 1, 4)}),
         ("in January", set()),
         ("may be 4 or 5 pieces", set()),
+        ("on 4 January 4,000 kg", {date(2027, 1, 4)}),  # what follows is a quantity and no year
+        ("on 4 January 25 pieces, on 5 Jan. 30 PC", {date(2027, 1, 4), date(2027, 1, 5)}),
+        ("on 4 January 2000 kg and on January 6 2,050 kg", {date(2027, 1, 4), date(2027, 1, 6)}),
+        ("on 4-Jan-28, on 5 Jan '28 and on 6 January, 2028", {date(2028, 1, 4), date(2028, 1, 5), date(2028, 1, 6)}),
+        ("in January 20 pieces", set()),
+        ("on 4 January 2028 to your gate", {date(2028, 1, 4)}),
+        ("يوم ٤ يناير، ٢٠٢٨", {date(2028, 1, 4)}),
     ],
 )
 def test_the_days_of_a_sentence(said, days):
@@ -51,7 +59,7 @@ def test_a_day_that_can_be_read_in_two_ways_has_both():
     [
         ("the first 4,000 kg", "4000"), ("4.000 kg", "4000"), ("3 071 kg", "3071"), ("1,250.5 L", "1250.5"),
         ("1.250,5 L", "1250.5"), ("٤٠٠٠ كيلو", "4000"), ("183.39", "183.39"), ("5,163 kg together", "5163"),
-        ("2 lots of 40 PC", "40"), ("1,000,000 PC", "1000000"),
+        ("2 lots of 40 PC", "40"), ("1,000,000 PC", "1000000"), ("٤٬٠٠٠ كيلو", "4000"), ("١٬٢٥٠٫٥ لتر", "1250.5"),
     ],
 )  # fmt: skip
 def test_the_quantities_of_a_sentence(said, one):
@@ -85,6 +93,29 @@ def test_a_reply_with_nothing_above_is_kept_whole():
     assert newest("> only quoted") == ("> only quoted", False)
 
 
+def test_what_was_forwarded_is_read_with_what_stands_above_it():
+    of = "FYI\n\n---------- Forwarded message ---------\nFrom: Sales\nDate: Mon\nTo: Ann\n\nIt comes on 4 January.\n\n"
+    said, cut = newest(of)
+    assert said.startswith("FYI") and "4 January" in said and "Forwarded" not in said and not cut
+    said, cut = newest(of + "On Mon, 21 Dec 2026 at 10:04, Ann Planner wrote:\nPlease deliver by 2 January.")
+    assert "4 January" in said and "2 January" not in said and cut
+    said, cut = newest("Begin forwarded message:\n\nFrom: Sales\nDate: Mon\nTo: Ann\n\nIt comes on 4 January.")
+    assert "4 January" in said and not cut
+
+
+def test_a_head_with_nothing_above_it_cuts_nothing_but_the_next_one_does():
+    said, cut = newest(
+        "From: Sales\nSent: Monday\nTo: Ann\n\nIt comes on 4 January.\n\nFrom: Ann\nSent: x\n\nBy 2 January."
+    )
+    assert "4 January" in said and "2 January" not in said and cut
+
+
+def test_nothing_of_a_very_long_line_is_lost():
+    said = " ".join(f"word{n}" for n in range(500))
+    of = pieces(said)
+    assert " ".join(of) == said and max(map(len, of)) <= 600
+
+
 def test_a_reply_falls_into_its_sentences():
     said = "Dear Ann,\nP1: 4,000 kg left today. The rest, 3.5 t, on 22 Jan. OK?\nOn 4. January.\nA | 1. b | 2"
     assert pieces(said) == [
@@ -112,6 +143,13 @@ def test_an_e_mail_gives_its_words_and_names_what_hangs_on_it():
     assert words_of("eml", mail()) == ("It comes on 4 January.\n", ["offer.pdf"])
     words, _ = words_of("eml", mail(html=True))
     assert [x.strip() for x in words.split("\n") if x.strip()] == ["It comes on 4 January.", "Bye"]
+
+
+def test_an_e_mail_whose_plain_part_is_blank_gives_the_other_one():
+    m = EmailMessage()
+    m.set_content("  \n")
+    m.add_alternative("<p>It comes on 4 January.</p>", subtype="html")
+    assert words_of("eml", m.as_bytes())[0].strip() == "It comes on 4 January."
 
 
 def test_a_workbook_gives_its_rows():
@@ -147,6 +185,19 @@ def test_a_pdf_with_words_is_read_and_one_without_says_so():
     assert "It comes on 4 January." in words_of("pdf", a_pdf("It comes on 4 January."))[0]
     with pytest.raises(Unreadable, match="picture"):
         words_of("pdf", a_pdf(""))
+
+
+@pytest.mark.parametrize("way", ["AES-256", "AES-128", "RC4-128"])
+def test_a_pdf_that_only_forbids_changes_is_read_and_one_with_a_password_is_not(way):
+    def locked(password: str) -> bytes:
+        of, out = PdfWriter(clone_from=io.BytesIO(a_pdf("It comes on 4 January."))), io.BytesIO()
+        of.encrypt(password, "owner", algorithm=way)
+        of.write(out)
+        return out.getvalue()
+
+    assert "It comes on 4 January." in words_of("pdf", locked(""))[0]
+    with pytest.raises(Unreadable, match="locked"):
+        words_of("pdf", locked("secret"))
 
 
 @pytest.mark.parametrize("kind", ["pdf", "xlsx", "xls"])

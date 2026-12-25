@@ -13,8 +13,10 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Any
 
+from engine.steps import Kind
 from planning.excel import UNKNOWN
 from planning.lists_excel import NO_SEC, NO_SUPPLIER, NOT_NAMED, WHY
+from planning.models import Wait
 from planning.reports import REPORTS, SHORTAGES
 from planning.reports.frame import Ask, Col, Report, Source
 
@@ -119,7 +121,7 @@ def _of_report(r: Report) -> Table:
     rows = (lambda s: r.long(s, Ask()).all()) if r.long else r.rows
     fields = tuple(_field(r.id, c) for c in r.columns if _sent(r.id, c))
     if r.id == "readiness":
-        rows, fields = _by_month(r.rows), (*fields, MONTH, ONE_ANSWER, NEW_DATE)
+        rows, fields = _by_month(r.rows), (*fields, MONTH, ONE_ANSWER, NEW_DATE, TO_BUY)
     return Table(r.id, r.one, r.page, r.noun, rows, fields)
 
 
@@ -130,6 +132,8 @@ ONE_ANSWER = Field("alone", "One answer frees it", "text", lambda x: "Yes" if x[
                    "Yes: all that it waits for is one supplier's answer, or one purchase")  # fmt: skip
 NEW_DATE = Field("undated", "Waits for a new date", "text", lambda x: "Yes" if x["unconfirmed"] else "No",
                  "Yes: a delivery that it needs is past its day and has no new one")  # fmt: skip
+TO_BUY = Field("unbought", "Waits for a purchase", "text", lambda x: "Yes" if x["unbought"] else "No",
+               "Yes: nobody has ordered enough of something that it needs, whatever its state is")  # fmt: skip
 
 
 def _by_month(rows: Callable[[Source], Iterable[Row]]) -> Callable[[Source], Iterable[Row]]:
@@ -137,10 +141,11 @@ def _by_month(rows: Callable[[Source], Iterable[Row]]) -> Callable[[Source], Ite
 
     def of(s: Source) -> Iterable[Row]:
         first = s.firsts[0]
+        buys = {*Wait.objects.filter(batch=s.batch, kind=Kind.BUY).values_list("order_n", flat=True)}
         for x in rows(s):
             start = x["start"]
             month = f"Before {first:%b %Y}" if start and start < first else start and start.replace(day=1)
-            yield {**x, "startMonth": month or UNKNOWN}
+            yield {**x, "startMonth": month or UNKNOWN, "unbought": x["n"] in buys}
 
     return of
 

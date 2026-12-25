@@ -75,7 +75,8 @@ export interface Listening {
   sure: string;
   maybe: string;
   why: NotHeard | null;
-  begin: (tongue: Tongue) => void;
+  /** `goesOn`: what was heard so far stays, as when only the language changes. */
+  begin: (tongue: Tongue, goesOn?: boolean) => void;
   /** No more is heard, and what was heard is handed over. */
   finish: () => void;
   /** Nothing of it stays. */
@@ -103,16 +104,21 @@ export function useListening(onWords: (words: string) => void): Listening {
     return () => { document.removeEventListener("visibilitychange", hidden); drop(); };
   }, [drop]);
 
-  const begin = (tongue: Tongue) => {
+  const begin = (tongue: Tongue, goesOn = false) => {
     const Made = recognition();
     if (!Made) return;
     drop();
     const it = new Made();
-    let last = { sure: "", maybe: "" };
+    const before = goesOn ? tidy(`${heard.sure} ${heard.maybe}`) : "";
+    let last = { sure: before, maybe: "" };
     let failed: NotHeard | null = null;
     const mine = () => running.current === it;
     Object.assign(it, { lang: tongue, continuous: true, interimResults: true });
-    it.onresult = (e) => { if (mine()) setHeard((last = wordsOf(e.results))); };
+    it.onresult = (e) => {
+      if (!mine()) return;
+      const { sure, maybe } = wordsOf(e.results);
+      setHeard((last = { sure: tidy(`${before} ${sure}`), maybe }));
+    };
     it.onspeechstart = () => { if (mine()) setSpeaking(true); };
     it.onspeechend = () => { if (mine()) setSpeaking(false); };
     it.onerror = (e) => { failed = WHY[e.error] ?? "other"; };

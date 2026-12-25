@@ -7,7 +7,7 @@ it from one that was cancelled, unless the files say so themselves.
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import date, timedelta
 from statistics import median
@@ -64,6 +64,7 @@ def _read(batch: Batch) -> None:
     lots = list(Receipt.objects.filter(batch=batch).exclude(code="").order_by("scheduled", "n"))
     over = {name_of(r): r.status for r in lots if r.status in OVER_STATUSES}
     rows = by_name(r for r in lots if r.scheduled and r.status not in OVER_STATUSES)
+    undated = Counter(name_of(r) for r in lots if not r.scheduled and r.status not in OVER_STATUSES)
     there = by_name(still_open())
     there |= by_name(_back(rows.keys() - there.keys()))  # it had left the files, and is in them again
     new, old, seen = [], [], []
@@ -77,7 +78,12 @@ def _read(batch: Batch) -> None:
     gone = {x.pk for lines in there.values() for x in lines} - {*seen}
     for name, lines in there.items():
         for x in lines:
-            if x.pk in gone and x.left is None:
+            if x.pk not in gone or x.left is not None:
+                continue
+            if undated[name]:  # still to come: only its day is not in the files now
+                undated[name] -= 1
+                seen.append(x.pk)
+            else:
                 x.left, x.cancelled = batch.cutoff, over.get(name) == "Cancelled"
                 old.append(x)
     Line.objects.bulk_create(new, batch_size=1000)

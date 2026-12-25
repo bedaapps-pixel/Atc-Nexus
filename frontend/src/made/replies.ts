@@ -46,7 +46,7 @@ export class Replies {
     for (const { n, qty, day } of rows) {
       const f = reply.found[n]!;
       f.kept = { qty, day };
-      this.promises.push({ id: this.promises.length + 1, delivery: f.delivery, uom: f.uom, qty, day, words: f.sentences.map((s) => reply.pieces[s - 1]).join(" "), by: ANN, at: reply.kept.at, passed: day < TODAY });
+      this.promises.push({ id: this.promises.length + 1, delivery: f.delivery, uom: f.uom, qty, day, words: f.sentences.map((s) => reply.pieces[s - 1]).join(" "), by: ANN, at: reply.kept.at, passed: day < TODAY, again: [] });
     }
     return [200, { ...reply }];
   }
@@ -102,6 +102,6 @@ export class Replies {
       const ready = usableOn(mine.map((m) => last.get(m)!).sort().at(-1)!);
       gets.push({ n: o.n, ref: o.ref, sec: o.sec, product: one.order.product, start: o.start, ready, onTime: ready <= o.start, waited: mine.sort() });
     }
-    return { revision, gets, still, earlier: 0, later: 0 };
+    return { revision, rows: rows.length, gets, still, earlier: 0, later: 0 };
   }
 }

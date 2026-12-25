@@ -6,6 +6,7 @@ export const AI = {
   open: "Ask AI (Ctrl and I)",
   first: "Ask about orders, materials and suppliers, in Arabic or English. It reads the plan in use, makes charts, Excel, PDF and PowerPoint, and changes nothing without your press.",
   files: (cutoff: string) => `Files of ${cutoff}`,
+  still: "Ask AI is still answering. Press again when that answer is there.",
   older: (cutoff: string) => `Files of ${cutoff}, no longer the plan in use`,
   /** Its panel did not arrive. */
   away: "Ask AI did not open",

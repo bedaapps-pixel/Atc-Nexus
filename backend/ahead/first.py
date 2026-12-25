@@ -5,7 +5,7 @@ that frees the most orders, as “This morning” has it."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any
 
@@ -17,7 +17,9 @@ from planning.buying import Do
 from planning.models import Order
 from planning.steps import answers
 
+from .models import delivery_of
 from .morning import MONTHS, start_of
+from .promised import standing
 from .rescue import plan_for
 
 # Before anything is asked for the totals have to agree, and what lies on quality hold is there already.
@@ -60,8 +62,10 @@ def _of_row(desk: Desk, x: Mapping[str, Any], kept: str) -> str:
     code, uom, do = x["code"], x["uom"], x["action"]
     if do in (Do.LATE, Do.EXPEDITE):
         asks = "still" if x["still"] else "date" if do == Do.LATE else "left" if x["passed"] else "earlier"
+        name = delivery_of(x["po"], x["transfer"], code, uom)
+        promised = [p.day for p, _ in standing(desk.batch, x["supplierKey"]) if p.delivery == name]
         return tell.call(asks, x["supplierKey"], x["supplier"], code, uom, x["qty"] or x["open"], x["target"],
-                         (x["po"], x["transfer"], x["due"], x["days"]))  # fmt: skip
+                         (x["po"], x["transfer"], x["due"], x["days"]), promised)  # fmt: skip
     if do == Do.PURCHASE:
         return tell.buy(code, uom, x["qty"], x["target"])
     what = tell.material(code, uom)
@@ -79,13 +83,14 @@ def _of_order(desk: Desk, ref: str) -> str:
     plan = plan_for(desk.batch, n, desk.today) if n is not None else None
     if not plan or not plan["steps"]:
         return ""
-    tell = _Tell(desk, desk.ledger.name("O", ref), rescue=ref)
+    tell = _Tell(desk, desk.ledger.name("O", ref), rescue=ref, months=plan["months"])
     s = plan["steps"][0]
     code, uom, do = s["code"], s["uom"], s["do"]
     if do == "check":
-        said = (
-            f"Put the data of {tell.material(code, uom)} right in Odoo." if code else "Give the order a Start in Odoo."
-        )
+        # As the panel of the order says it. The names in it go out as symbols.
+        said = desk.said((s["check"] or {}).get("next", "")) or f"Put what is wrong in {code or ref} right in Odoo."
+        if code:
+            said = f"The data of {tell.material(code, uom)}: {said}"
         return tell.step(f"Put {code or ref} right in Odoo", {"kind": "order", "key": ref}, said)
     if do == "move":
         what, qty = tell.material(code, uom), tell.figure(s["qty"], f"For this step, {code}", uom)
@@ -96,7 +101,8 @@ def _of_order(desk: Desk, ref: str) -> str:
     if do == "buy":
         return tell.buy(code, uom, s["qty"], s["by"], held=s["held"])
     asks = "still" if s["still"] else "date" if do == "call" else "left" if s["come"] else "earlier"
-    return tell.call(asks, s["key"], s["supplier"], code, uom, s["qty"], s["by"], (s["po"], "", s["due"], s["days"]))
+    return tell.call(asks, s["key"], s["supplier"], code, uom, s["qty"], s["by"], (s["po"], "", s["due"], s["days"]),
+                     s["promised"])  # fmt: skip
 
 
 def _of_plan(desk: Desk) -> str:
@@ -130,8 +136,9 @@ def _to_put_right(desk: Desk) -> str:
 class _Tell:
     """What goes out of a step: figures and names behind their symbols, and the button for the person."""
 
-    def __init__(self, desk: Desk, source: str, rescue: str = ""):
-        self.desk, self.source, self.rescue = desk, source, rescue
+    def __init__(self, desk: Desk, source: str, rescue: str = "", months: int = MONTHS):
+        """`months`: how far the page behind the button has to look, so that it is not empty."""
+        self.desk, self.source, self.rescue, self.months = desk, source, rescue, months
 
     def figure(self, value: Any, of: str, unit: str) -> str:
         return self.desk.ledger.figure(value, "number", of, unit, self.source) if value is not None else "not known"
@@ -168,8 +175,9 @@ class _Tell:
         return self.step(f"Buy {code}", {"kind": "material", "key": f"{code}|{uom}", "do": Do.PURCHASE}, said)
 
     def call(self, asks: str, key: str, supplier: str, code: str, uom: str, qty: Any, by: date | None,
-             of: tuple[str | None, str, date, int | None]) -> str:  # fmt: skip
-        """`asks` is what the message asks of this delivery, too (`buying.message`)."""
+             of: tuple[str | None, str, date, int | None], promised: Sequence[date] = ()) -> str:  # fmt: skip
+        """`asks` is what the message asks of this delivery, too (`buying.message`). `promised`: the days that they
+        gave already, as a person kept them."""
         who, what, by_ = self.supplier(supplier), self.material(code, uom), self.until(by, code)
         much, for_ = self.figure(qty, f"To ask for, {code}", uom), self.delivery(*of, code)
         said = {
@@ -178,10 +186,15 @@ class _Tell:
             "left": f"Ask {who} whether {much} of {what}{for_} has left, and when it arrives. It is needed here {by_}.",
             "earlier": f"Ask {who} to bring {much} of {what} earlier{for_}: it is needed here {by_}.",
         }[asks]
+        if promised:
+            days = " and ".join(self.day(day, f"Promised, {code}") for day in promised)
+            said += f" They promised it for {days} already, which the files do not have yet: ask whether that holds."
         return self.step(f"Call {supplier or 'the supplier'}", {"kind": "supplier", "key": key}, said)
 
     def step(self, title: str, open_: Mapping[str, Any] | None, said: str) -> str:
         """`title`: for the button, which only the person sees. The provider gets the sentence."""
-        symbol = self.desk.ledger.show("n", {"what": "step", "title": title, "open": open_, "rescue": self.rescue})
+        shown = {"what": "step", "title": title, "rescue": self.rescue}
+        shown["open"] = open_ and {**open_, "months": self.months}
+        symbol = self.desk.ledger.show("n", shown)
         return (f"The first step, chosen by Nexus: {said}\nSay it in your last line, after “First step:”, and put "
                 f"[[{symbol}]] on a line of its own under it: that is its button.")  # fmt: skip

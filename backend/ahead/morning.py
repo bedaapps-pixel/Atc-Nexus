@@ -41,7 +41,7 @@ def _said(pk: int, written: int, was: tuple[int, int] | None) -> dict[str, Any]:
     batch = Batch.objects.get(pk=pk)
     earlier = Batch.objects.get(pk=was[0]) if was else None
     # Read before those of the plan in use: those stay in memory for the pages.
-    short_before = _short(earlier) if earlier else set()
+    short_before = _short(earlier, MONTHS + months_between(earlier.cutoff, batch.cutoff)) if earlier else set()
     until = month_end(months_from(batch.cutoff, MONTHS)[-1])
     ready, short = _ready(batch, until), _short(batch)
     return {
@@ -65,8 +65,13 @@ def _ready(batch: Batch, until: date) -> int:
     return Order.objects.filter(batch=batch, status=Status.READY, start__lte=until).count()
 
 
-def _short(batch: Batch) -> set[tuple[str, str]]:
-    return {(x.code, x.uom) for x in lines(batch.pk, MONTHS) if Condition.SHORT in x.advice.conditions}
+def months_between(before: date, now: date) -> int:
+    return max(0, (now.year - before.year) * 12 + now.month - before.month)
+
+
+def _short(batch: Batch, months: int = MONTHS) -> set[tuple[str, str]]:
+    """The plan before is read up to the last month of this one, or a new month alone would look like new shortages."""
+    return {(x.code, x.uom) for x in lines(batch.pk, months) if Condition.SHORT in x.advice.conditions}
 
 
 def _worst(batch: Batch) -> dict[str, Any] | None:

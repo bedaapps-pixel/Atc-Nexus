@@ -46,6 +46,9 @@ export const whom = (s: AskStep) => s.supplier || "the supplier, who is not name
 
 /** Why this step. */
 export function why(s: AskStep, day: Day, days: (n: number) => string): string {
+  return [cause(s, day, days), s.promised.length > 0 && `They promised it for ${s.promised.map(day).join(" and ")}, which the files do not have yet.`].filter(Boolean).join(" ");
+}
+function cause(s: AskStep, day: Day, days: (n: number) => string): string {
   const it = s.po || "The delivery";
   if (s.do === "buy") return `Nobody has ordered it.${s.held ? ` ${quantity(s.held)} ${s.uom} of it is on quality hold: ask quality before buying.` : ""}`;
   if (s.do === "call") return `${it} is ${days(s.days ?? 0)} late and has no new day.${s.still ? " Ask first whether it is still coming." : ""}`;

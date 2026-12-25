@@ -142,7 +142,7 @@ describe("the panel", () => {
     await ask(second!);
     await say("Why?");
     await waitFor(() => expect(posted("/api/ai/ask")[0]).toMatchObject({ place: { page: "orders", kind: "order", id: ref(second!) } }));
-    await side.findByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
+    await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
     await router.navigate("/shortages");
     await say("And here?");
     await waitFor(() => expect(posted("/api/ai/ask")[1]!.place).toEqual({ page: "shortages" }));
@@ -294,7 +294,7 @@ describe("what stands under an answer", () => {
       const { side, router } = await asks("Why does it wait?");
       const step = within(await side.findByRole("group", { name: "Call Norrvik Steel" }, long));
       await userEvent.click(step.getByRole("button", { name: SHOWS.step.supplier }));
-      await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/procurement?open=supplier%3ANorrvik+Steel"));
+      await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/procurement?months=6&open=supplier%3ANorrvik+Steel"));
       await userEvent.click(step.getByRole("button", { name: SHOWS.step.rescue }));
       await waitFor(() => expect(router.state.location.search).toBe("?view=all&open=P%2FMO%2F26013&part=rescue"));
     }, 20_000);
@@ -309,6 +309,13 @@ describe("what stands under an answer", () => {
       [{ kind: "order", key: "MO/1" }, [SHOWS.step.order]],
       [null, []],
     ])("opens what belongs to %o", (what, buttons) => expect(under(what)).toEqual(buttons));
+    it("opens a page that looks as far as the step", async () => {
+      const answer = { text: "[[n1]]", places: { n1: { what: "step", title: "Do it", open: { kind: "supplier", key: "supplier:A", months: 14 }, rescue: "" } }, about: [] } as unknown as Answered;
+      const router = createMemoryRouter([{ path: "*", element: <Beneath of={{ key: "k", did: {} } as Asked} all={beneath(answer)} onPress={vi.fn()} /> }]);
+      render(<RouterProvider router={router} />);
+      await userEvent.click(screen.getByRole("button", { name: SHOWS.step.supplier }));
+      expect(new URLSearchParams(router.state.location.search).get("months")).toBe("14");
+    });
     it("leaves the rescue plan out where that is not switched on yet", () => {
       vi.stubEnv("VITE_ON", "procurement,orders");
       expect(under({ kind: "supplier", key: "supplier:A" }, "MO/1")).toEqual([SHOWS.step.supplier]);

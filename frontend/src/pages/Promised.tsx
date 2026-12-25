@@ -23,7 +23,7 @@ export function Promised({ of, mayMark, onBack, onStop }: PromisedProps) {
   const { busy, fault, act } = useAct(onStop);
   if (!of.length) return null;
   const back = async (p: PromisedDay) => {
-    if (await confirm({ title: PROMISED.backAsks, body: PROMISED.backMeans(format.date, p.day), confirm: PROMISED.back, danger: true })) void act(() => takeBack(p.id), () => { toast(PROMISED.backDone); onBack(); });
+    if (await confirm({ title: PROMISED.backAsks, body: PROMISED.backMeans(format.date, p.day, p.again), confirm: PROMISED.back, danger: true })) void act(() => takeBack(p.id), () => { toast(PROMISED.backDone); onBack(); });
   };
   return (
     <ul className="nx-promised">

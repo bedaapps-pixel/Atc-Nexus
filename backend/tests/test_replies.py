@@ -145,12 +145,42 @@ def test_no_name_leaves_nexus(c, here):
         (entry(sentences=(1,), day=on(10)), "day", 7000, None),  # it stands in another one
         (entry(day="soon"), "day", 7000, None),
         (entry(quantity="4,500", day=on(10)), "quantity", None, on(10)),
+        (entry("D2", quantity="4,000", day=on(10)), "quantity", None, on(10)),  # more than open, so not “four”
+        (entry(day=date(on(10).year - 1, on(10).month, on(10).day)), "", 7000, on(10)),  # the words say the year
         (entry(quantity="4,000", day=on(10), says="leaves"), "", 4000, None),
     ],
 )
 def test_what_the_words_do_not_hold_stays_open(c, here, given, doubt, qty, day):
     (x,) = read(c, Reads(given))["found"]
     assert (x["doubt"], x["qty"], x["day"]) == (doubt, qty, day and str(day))
+
+
+def test_a_name_that_goes_over_the_end_of_a_line_stays_here_too(c, here):
+    receipt = Receipt.objects.filter(po="P02966")
+    receipt.update(po="PO/2026-0012")
+    Batch.objects.update(written=7)  # the names are read anew
+    of = Reads()
+    read(c, of, f"Dear all,\nyour order PO/2026-\n0012 and Norrvik\nSteel AB, and P02988:\n4,000 kg on {said(10)}")
+    for secret in ("0012", "2026-", "Norrvik", "Steel AB", "P02988"):
+        assert secret not in of.sent[0].partition("# The words")[2], secret
+    assert "\n5. 4,000 kg on" in of.sent[0]
+
+
+def test_a_name_that_only_the_plan_before_had_stays_here_too(c, here):
+    old = Batch.objects.get()
+    Receipt.objects.filter(batch=old, po="P1").update(po="P-OLD-77")
+    a_plan()
+    Event.objects.create(what="published", who="t", detail={"before": old.pk})
+    of = Reads()
+    read(c, of, f"P-OLD-77 has left. P02988 comes on {said(10)}.")
+    assert "OLD-77" not in of.sent[0]
+
+
+def test_the_ai_reads_whole_quantities_and_the_day_of_today(c, here):
+    Receipt.objects.filter(ref="IN/1").update(qty=Decimal("1234567.5"))
+    of = Reads()
+    read(c, of)
+    assert "1237567.5 KG" in of.sent[0] and f"# Today\n{CUTOFF}" in of.sent[0]
 
 
 def test_what_names_no_delivery_or_no_sentence_is_left_out(c, here):
@@ -193,6 +223,7 @@ def test_the_same_press_is_one_reply_and_one_at_a_time(c, here):
     [
         ({"text": " "}, "words"),
         ({"text": "a " * 11_000}, "words"),
+        ({"text": "a\n" * 401}, "words"),
         ({"supplier": "supplier:Nobody"}, "gone"),
         ({"supplier": ""}, "bad_request"),
         ({"key": "x"}, "bad_request"),
@@ -268,12 +299,44 @@ def test_what_is_kept_stands_beside_the_delivery_until_the_files_have_it(c, here
     assert [p["day"] for p in c.get("/api/promises", {"supplier": KEY}).json()["promises"]] == [str(on(30))]
 
 
+def test_a_day_that_another_part_had_already_does_not_hide_a_promise(c, here):
+    Receipt.objects.filter(ref="IN/2").update(scheduled=on(10))  # 3,000 stand on that day before
+    x = read(c, Reads(entry(quantity="4,000", day=on(10))))
+    post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x))
+    there = lambda: [p["day"] for p in c.get("/api/promises", {"supplier": KEY}).json()["promises"]]  # noqa: E731
+    assert there() == [str(on(10))]
+    Receipt.objects.filter(ref="IN/1").update(scheduled=on(10))
+    assert there() == []
+
+
+def test_a_kept_reply_says_only_what_its_promises_still_do(c, here):
+    x = read(c, Reads(*GOOD))
+    post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x))
+    seen = lambda n=1: post(c, f"/api/replies/{x['key']}/effect", revision=n, rows=[]).json()  # noqa: E731
+    assert (seen()["rows"], len(seen()["gets"])) == (2, 2)
+    steel = [order("MO/2", on(40), line(4000, "CS-23"))], [stock(4000, code="CS-23")]
+    use(*steel, [by(receipt(3000, on(-30), "CS-23"), SUPPLIER, "P02988", "IN/2")])  # the first has come
+    assert seen(2)["rows"] == 1
+    use(*steel)
+    assert (seen(3)["rows"], seen(3)["gets"]) == (0, [])
+
+
+def test_one_that_waits_while_the_assistant_is_away_says_so(c, here):
+    x = send(c)
+    Setting.objects.update(has_key=False)
+    of = c.get(f"/api/replies/{x['key']}").json()
+    assert (of["state"], of["why"]) == ("failed", "off")
+    assert c.get("/api/promises", {"supplier": KEY}).json()["replies"][0]["state"] == "failed"
+    Setting.objects.update(has_key=True)  # it is back, and reads it
+    assert c.get(f"/api/replies/{x['key']}").json()["state"] == "waiting"
+
+
 def test_the_last_reply_holds_and_a_promise_can_be_taken_back(c, here):
     for n in (10, 12):
         x = read(c, Reads(entry(sentences=(1,), day=on(n))), f"P02988 comes on {said(n)}.")
         assert post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x)).status_code == 200
     (p,) = c.get("/api/promises", {"supplier": KEY}).json()["promises"]
-    assert p["day"] == str(on(12))
+    assert (p["day"], p["again"]) == (str(on(12)), [str(on(10))])
     assert post(c, "/api/promises/back", id=p["id"]).status_code == 200
     assert post(c, "/api/promises/back", id=p["id"]).status_code == 404
     (p,) = c.get("/api/promises", {"supplier": KEY}).json()["promises"]
@@ -297,7 +360,7 @@ def test_more_than_is_open_is_refused_over_all_its_lines(c, here):
     x = read(c, Reads(*GOOD))
     two = [{"n": n, "qty": 4000, "day": str(on(10))} for n in (0, 1)]
     r = post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=two)
-    assert r.status_code == 400 and "7000 KG" in r.json()["message"]
+    assert r.status_code == 400 and "7,000 KG" in r.json()["message"]
 
 
 def test_who_only_reads_sees_the_promises_and_no_reply(c, here):

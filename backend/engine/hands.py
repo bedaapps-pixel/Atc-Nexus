@@ -273,13 +273,14 @@ def gather(of: Sheet, row: int) -> Gathered:
     # All that is asked below is read here in one go: whoever has some of it, with their parts orders.
     have = {n.order.row for pool in was.values() for n in pool.needs if n.from_stock > 0}
     of.lines({m.row for row in have for m in family_of(of.orders[row], of.children)})
+    own = {m.row for m in family_of(of.orders[row], of.children)}  # they work for the same day, so nothing is won
     now: dict[Key, Pool] = {}
     moves: list[Handed] = []
     for via, key in asked:
         lacks = _lacks(n for n in now.get(key, was[key]).needs if n.order.row == via)
         if lacks <= 0:
             continue
-        whole = [g for g in givers(of, via, key) if g.holds >= lacks]
+        whole = [g for g in givers(of, via, key) if g.holds >= lacks and g.order.row not in own]
         for g in whole[:GIVERS_TRIED]:
             after = _handed(now.get(key, was[key]), g.order.row, via, lacks)
             if after and not any(map(_loses, _changes(of, [was[key]], [after], [row]).values())):

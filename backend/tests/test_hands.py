@@ -624,6 +624,15 @@ def test_only_all_that_is_missing_is_handed_over():
     assert gathering(p).moves == []
 
 
+def test_its_own_parts_orders_hand_nothing_over_to_each_other():
+    """Both parts are needed for the same day, so nothing is won."""
+    top, part = family(day(9), day(7), 5, STEEL)
+    other = family(day(9), day(8), 5, ref="MO/3")[1]
+    p = run([top, part, other], [stock(5), stock(0, code="ST")])
+    assert [g.order.ref for g in givers(sheet(p), row(p, "MO/3"), RM)] == ["MO/2"]
+    assert gathering(p, "MO/1").moves == []
+
+
 def test_two_that_need_the_same_do_not_get_it_twice():
     """MO/9 and the order that makes its part both lack 5, and MO/1 has 5 only."""
     top, part = family(day(9), day(8), 5, own=[line(5)])

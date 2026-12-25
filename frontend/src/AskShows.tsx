@@ -103,7 +103,7 @@ function FirstStep({ of }: { of: Of<"step"> }) {
   const { open } = of;
   const rescue = of.rescue && isOn("rescue") ? to.orders({ view: "all", open: of.rescue, part: "rescue" }) : "";
   const ways = [
-    ...(open ? [{ says: SHOWS.step[open.kind === "material" ? open.do : open.kind], href: open.kind === "supplier" ? to.supplier(open.key) : open.kind === "order" ? to.order(open.key) : to.procurement({ open: open.key }) }] : []),
+    ...(open ? [{ says: SHOWS.step[open.kind === "material" ? open.do : open.kind], href: open.kind === "supplier" ? to.supplier(open.key, open.months) : open.kind === "order" ? to.order(open.key) : to.procurement({ open: open.key, months: open.months }) }] : []),
     ...(rescue ? [{ says: SHOWS.step.rescue, href: rescue }] : []),
   ].filter((w) => isOpen(w.href));
   return ways.length > 0 && (

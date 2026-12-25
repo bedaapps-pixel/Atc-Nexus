@@ -4,16 +4,18 @@ counts only where the sentence it names holds it: a day or a quantity that is no
 from __future__ import annotations
 
 import re
+import textwrap
 import unicodedata
 from collections.abc import Iterator
 from datetime import date, timedelta
 from decimal import Decimal
 
-PIECES_MOST = 400
+PIECES_MOST = 400  # of one reply
 PIECE_MOST = 600  # letters
 # Where the older e-mails begin, below what was written now. Our own request stands there, with its own days.
 _OLDER = re.compile(
-    r"^\s*(-{2,}\s*(original message|forwarded message)|_{10,}\s*$|on .{5,150} wrote:\s*$|في .{5,150} كتب.{0,80}:\s*$"
+    r"^\s*((?:-{2,}\s*|begin )(?P<forwarded>forwarded message)[ :-]*"
+    r"|-{2,}\s*original message|_{10,}\s*$|on .{5,150} wrote:\s*$|في .{5,150} كتب.{0,80}:\s*$"
     r"|from:\s.+\n\s*(sent|date|to):\s|من:\s.+\n\s*(تاريخ|إلى|تم))",
     re.I | re.M,
 )
@@ -34,41 +36,63 @@ _MONTHS = {
 MONTHS = {name.replace("-", " "): n for n, names in _MONTHS.items() for name in names.split()}
 _NAME = "|".join(sorted(map(re.escape, MONTHS), key=len, reverse=True))
 _ENDS = re.compile(rf"(?<=[.!?؟;؛])\s+(?=[^\W\d_])(?!(?:{_NAME})(?!\w))", re.I)  # “4. January” is one day
-_YEAR = r"(?:[,\s./-]{1,3}(20\d\d|\d\d(?!\d)))?"
+_UNIT = (
+    r"(?:(?:mm|cm|m|km|kg|g|t|tons?|tonnes?|kv|kva|l|lt|ltrs?|lit(?:er|re)s?|met(?:er|re)s?|pcs?|pieces?|ea|units?|nos"
+    r"|sheets?|rolls?|coils?|drums?|sets?|stk|x|كجم|كيلو|طن|متر|لتر|قطع[ةه]?|حبة)[²³23]?(?!\w)|%)"
+)
+# “4 January 4,000 kg” and “4 January 25 pieces” name no year.
+_FULL = rf"(20\d\d)(?!\d|[.,]\d|\s*{_UNIT})"
+_YEAR = rf"(?:[./-](?:{_FULL}|(\d\d)(?!\d|[.,]\d|\s*{_UNIT}))|\s?['’](\d\d)(?!\d)|[,\s]{{1,3}}{_FULL})?"
 _NAMED = re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?[\s./-]{{0,3}}(?:of\s+)?({_NAME})(?!\w)\.?{_YEAR}", re.I)
 _NAMED_FIRST = re.compile(
-    rf"(?<!\w)({_NAME})\.?[\s-]{{1,3}}(\d{{1,2}})(?!\d)(?:st|nd|rd|th)?(?:[,\s]{{1,3}}(20\d\d))?", re.I
+    rf"(?<!\w)({_NAME})\.?[\s-]{{1,3}}(\d{{1,2}})(?!\d|[.,]\d{{1,3}}(?!\d)|\s*{_UNIT})(?:st|nd|rd|th)?"
+    rf"(?:[,\s]{{1,3}}{_FULL})?",
+    re.I,
 )
 _ISO = re.compile(r"(?<!\d)(20\d\d)[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)")
 _FIGURES = re.compile(
-    r"(?<![\d.,/-])(\d{1,2})([./-])(\d{1,2})(?:\2(20\d\d|\d\d))?(?![\d/-]|[.,]\d)(?!\s*(?:mm|cm|m|km|kg|g|t|tons?|kv|kva|l|pcs?|x|%)\b)",
+    rf"(?<![\d.,/-])(\d{{1,2}})([./-])(\d{{1,2}})(?:\2(20\d\d|\d\d))?(?![\d/-]|[.,]\d)(?!\s*{_UNIT})",
     re.I,
 )
+# The marks of Arabic between digits: of thousands, of the whole ones, and its comma.
+_MARKS = str.maketrans("\u066c\u066b\u060c", ",.,")
 _NUMBER = re.compile(r"(?<![\w.,])\d(?:[\d.,'’  ]*\d)?")
 
 
 def plain(said: str) -> str:
     """Arabic digits as ours, and one kind of space. As long as before, so that a place in it stays the same place."""
-    return "".join(str(unicodedata.decimal(c, c)) for c in said)
+    return "".join(str(unicodedata.decimal(c, c)) for c in said).translate(_MARKS)
 
 
 def newest(said: str) -> tuple[str, bool]:
     """What was written now, and whether something older stood below it or between."""
     said = said.replace("\r\n", "\n").replace("\r", "\n")
-    cut = _OLDER.search(said)
-    now = said[: cut.start()] if cut and said[: cut.start()].strip() else said
-    lines = [x for x in now.split("\n") if not x.lstrip().startswith(">")]
-    kept = "\n".join(lines).strip()
-    return (kept, len(kept) < len(said.strip())) if kept else (said.strip(), False)
+    now, cut = _above(said)
+    lines = now.split("\n")
+    own = [x for x in lines if not x.lstrip().startswith(">")]
+    kept = "\n".join(own).strip()
+    return (kept, cut or len(own) < len(lines)) if kept else (said.strip(), False)
+
+
+def _above(said: str) -> tuple[str, bool]:
+    """Without the older mails under it. What was forwarded is what somebody wants to have read, and counts whole."""
+    for mark in _OLDER.finditer(said):
+        above = said[: mark.start()]
+        if mark["forwarded"]:
+            below, cut = _above(said[mark.end() :])
+            return f"{above}\n{below}", cut
+        if above.strip():
+            return above, True
+    return said, False
 
 
 def pieces(said: str) -> list[str]:
-    """Its sentences, in their turn. A line of a table is one."""
+    """Its sentences, in their turn. A line of a table is one, and a very long one falls into several."""
     out = []
     for line in said.split("\n"):
         if line := " ".join(line.split()):
             out += [line] if "|" in line else _ENDS.split(line)
-    return [x[:PIECE_MOST] for x in out[:PIECES_MOST]]
+    return [part for x in out for part in textwrap.wrap(x, PIECE_MOST, break_on_hyphens=False)]
 
 
 def days_in(said: str, today: date) -> dict[date, date | None]:
@@ -89,7 +113,7 @@ def days_in(said: str, today: date) -> dict[date, date | None]:
 
 def _by_name(said: str) -> Iterator[tuple[int, int, int | None]]:
     for m in _NAMED.finditer(said):
-        yield int(m[1]), MONTHS[m[2].lower()], _year(m[3])
+        yield int(m[1]), MONTHS[m[2].lower()], _year(next(filter(None, m.groups()[2:]), None))
     for m in _NAMED_FIRST.finditer(_NAMED.sub(" ", said)):
         yield int(m[2]), MONTHS[m[1].lower()], _year(m[3])
 

@@ -20,11 +20,11 @@ export type Shown =
   | { what: "page"; title: string; page: string; state: KeptState; left: string[] }
   | { what: "message"; title: string; to: string; text: string }
   | Step;
-/** The first step that Nexus chose (ahead/first.py). `open`: whose message, request or fault it is. `rescue`: the order whose rescue plan it begins; else empty. */
+/** The first step that Nexus chose (ahead/first.py). `open`: whose message, request or fault it is. `rescue`: the order whose rescue plan it begins; else empty. `months`: how far the page has to look to have it. */
 export interface Step {
   what: "step";
   title: string;
-  open: { kind: "supplier" | "order"; key: string } | { kind: "material"; key: string; do: "purchase" | "hold" | "verify" } | null;
+  open: ({ kind: "supplier" | "order"; key: string } | { kind: "material"; key: string; do: "purchase" | "hold" | "verify" }) & { months: number } | null;
   rescue: string;
 }
 /** What became of a proposal. `no`: it was laid aside. */

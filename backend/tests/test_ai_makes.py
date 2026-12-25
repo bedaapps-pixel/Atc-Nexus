@@ -830,6 +830,18 @@ def test_a_first_month_that_has_passed_does_not_end_a_report(c, two, clock):
     assert papers.of_now(recipe, date(2026, 12, 30)) == recipe
 
 
+def test_a_report_from_before_there_were_slides_is_kept_under_another_name(two):
+    d = desk()
+    rows(d, "materials")
+    does(d, "make_report", **REPORT)
+    paper = Paper.objects.get()
+    for x in paper.recipe["parts"]:
+        del x["says"], x["points"], x["cards"]
+    paper.save(update_fields=["recipe"])
+    does(d, "propose_report", **KEEP | {"keep_as": "Every Monday"})
+    assert d.ledger.shown["p1"]["title"] == "Every Monday"
+
+
 def test_a_name_that_is_gone_from_the_plan_does_not_leave_with_a_kept_report(c, two):
     d = desk()
     does(d, "find", text="P/MO/00003")

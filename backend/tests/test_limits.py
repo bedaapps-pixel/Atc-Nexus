@@ -67,6 +67,9 @@ def test_t043_nothing_large_is_read_before_it_is_known_who_sends_it():
     refused(large(planner, "/api/uploads", 5 * 32 * MB + 2 * MB), "too_large", 413)
     for url in ("/api/sign-in", "/api/sign-out", "/api/password", "/api/materials.xlsx", "/api/uploads/1/publish"):
         refused(large(planner, url, MB), "too_large", 413)
+    refused(large(nobody, "/api/replies", 100 * MB), "sign_in", 401)
+    refused(large(reader, "/api/replies", 100 * MB), "not_allowed", 403)
+    refused(large(planner, "/api/replies", 6 * MB), "too_large", 413)
     refused(large(nobody, "/api/sign-in", 5000), "too_large", 413)
     # Only who sends files hears of files.
     said = [large(planner, url, 200 * MB).json()["message"] for url in ("/api/uploads", "/api/materials.xlsx")]

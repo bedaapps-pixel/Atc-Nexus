@@ -6,6 +6,7 @@ import re
 import zipfile
 from collections import Counter
 from datetime import date, datetime, time, timedelta
+from types import SimpleNamespace
 from xml.etree import ElementTree
 
 import pytest
@@ -15,7 +16,7 @@ from openpyxl import load_workbook
 from ai import paper_slides, papers, reports
 from ai.models import Paper
 from engine.model import Status
-from planning.models import Order
+from planning.models import Order, Wait
 from tests.make import fixture, order_row, receipt_row, stock_row
 from tests.test_ai import is_there
 from tests.test_ai_makes import PART, REPORT, SECOND, desk, does, refuses, rows
@@ -199,7 +200,52 @@ def test_what_does_not_fit_on_a_slide_is_counted(c):
     for cards in (False, True):
         does(d, "make_report", **REPORT | {"files": ["powerpoint"], "parts": [PART | {"cards": cards}]})
     many = Order.objects.count() - paper_slides.TABLE_ROWS
-    assert any(f"{many} orders more, in Nexus" in x for x in deck("f1", d).slide(2)), deck("f1", d).slide(2)
+    said = deck("f1", d).slide(2)
+    assert any(re.search(rf"\b{many} orders and \d+ columns? more, in Nexus", x) for x in said), said
+
+
+def a_chart(values, kind="lying", labels=None, **more):
+    labels = labels or [f"Name {n}" for n in range(len(values[0]))]
+    series = [{"name": f"S{i}", "look": "", "values": x} for i, x in enumerate(values)]
+    return {"kind": kind, "title": "T", "labels": labels, "labelKind": "text", "unit": "KG", "series": series} | more
+
+
+@pytest.mark.parametrize(
+    ("values", "code"),
+    [([3, 4000], "#,##0"), ([0.4, 2.5], "#,##0.0"), ([0.25, None, 1.0], "#,##0.00"), ([1 / 3], "#,##0.00")],
+)
+@pytest.mark.parametrize("kind", ["lying", "lying_stacked", "ring", "line"])
+def test_a_figure_on_a_chart_keeps_its_decimals(values, code, kind):
+    xml, _ = paper_slides._chart(a_chart([values], kind))
+    said = {*re.findall(r'formatCode="([^"]+)"', xml), *re.findall("<c:formatCode>([^<]+)", xml)} - {"General"}
+    assert {re.sub(r"^\[.*?\]|;;$", "", x.replace("&gt;", ">")) for x in said} == {code}
+
+
+def test_bars_that_are_not_drawn_are_counted():
+    chart = a_chart([[*range(1, 21)]])
+    for files, where in ((["powerpoint"], "in Nexus"), (["powerpoint", "excel"], "in the Excel file")):
+        x = papers.Section("T", "", "all", "", ("order", "orders"), [], [[1]], 1, chart, True, False, None, 0)
+        slide = paper_slides._part(x, SimpleNamespace(files=files))
+        assert f"The first 14 of 20 are drawn. All of them are {where}." in "".join(slide.shapes)
+
+
+def test_columns_that_do_not_fit_are_counted_and_a_quantity_keeps_its_unit(c):
+    d = desk()
+    names = ["code", "name", "demand", "opening", "incoming", "purchase", "orders", "first", "uom"]
+    rows(d, "materials", columns=names)
+    columns = [{"column": x, "head": x.title()} for x in names]
+    does(d, "make_report", **REPORT | {"files": ["powerpoint"], "parts": [PART | {"columns": columns}]})
+    said = deck("f1", d).slide(2)
+    heads = said[1:8]
+    assert heads[-1] == "Uom" and "First" not in heads and any("2 columns more, in Nexus" in x for x in said), said
+
+
+def test_who_waits_for_a_purchase_is_counted_whatever_else_holds_them(c):
+    d = desk()
+    waits = {*Wait.objects.filter(batch=d.batch, kind="buy").values_list("order_n", flat=True)}
+    held = {*Order.objects.filter(batch=d.batch, status=Status.SHORT).values_list("n", flat=True)}
+    assert waits > held  # some wait for a new day as well
+    assert any(t.startswith(f"{len(waits)} of them wait for something to be bought") for t in meeting(d).slide(2))
 
 
 def test_what_a_slide_says_is_checked_like_every_sentence(c):

@@ -7,6 +7,7 @@ import { forget } from "./api/call";
 import type { OddRow } from "./api/odd";
 import { App } from "./App";
 import { pretend, type Scene } from "./made/server";
+import { AI } from "./words/ask";
 import { askWhy, ODD, whatIsOdd } from "./words/odd";
 
 let asked: { url: string; body?: Record<string, unknown> }[] = [];
@@ -56,6 +57,16 @@ describe("new files that wait", () => {
     await userEvent.click(row.getByRole("button", { name: ODD.ask }));
     await waitFor(() => expect(asked.find((x) => x.url === "/api/ai/ask")?.body?.question).toMatch(/the stock of CF-0800 is 2,140 KG.*say 21,400 KG/));
   });
+  it("“Ask why” says so while another answer is being written, and sends nothing", async () => {
+    open("files");
+    const row = within((await (await table()).findByText("CF-0800")).closest("tr")!);
+    const count = () => asked.filter((x) => x.url === "/api/ai/ask").length;
+    await userEvent.click(row.getByRole("button", { name: ODD.ask }));
+    await waitFor(() => expect(count()).toBe(1));
+    await userEvent.click(row.getByRole("button", { name: ODD.ask }));
+    expect(await screen.findByText(AI.still)).toBeTruthy();
+    expect(count()).toBe(1);
+  });
   it("is not there without new files, for whoever cannot see them, and while it is switched off", async () => {
     open("theirs");
     await screen.findByText(/Omar Planner uploaded/);
@@ -76,11 +87,20 @@ describe("the words", () => {
     [{ kind: "stock", times: 10 }, "10 times the stock"],
     [{ kind: "stock", times: 0.1 }, "only 1/10 of the stock"],
     [{ kind: "need", times: 7.04 }, "7 times the need, most of it in MO/1"],
+    [{ kind: "need", times: 7, ref: "", perhaps: "new_orders" }, "7 times the need"],
+    [{ kind: "need", times: 0.125, perhaps: "finished" }, "only 1/8 of the need, most of it because MO/1 is not in them"],
     [{ kind: "one_need", times: 10 }, "MO/1 asks for 10 times as much"],
     [{ kind: "one_need", times: 0.125 }, "MO/1 asks for only 1/8 of what it did"],
     [{ kind: "unit" }, "the orders ask for it in another unit"],
     [{ kind: "moved", times: -200 }, "the delivery moved 200 days earlier"],
   ])("%o", (of, words) => expect(whatIsOdd({ ...x, ...of } as OddRow, say)).toBe(words));
+  it("asks nothing about an order that is not known, or not in the plan", () => {
+    const asked = (of: Partial<OddRow>) => askWhy({ ...x, kind: "need", ...of }, "1", "2");
+    expect(asked({ perhaps: "changed" })).toContain("MO/1 changed the most. What does the plan say of that order");
+    expect(asked({ perhaps: "finished" })).toContain("because MO/1 is not in them. What does the plan say of that order");
+    expect(asked({ perhaps: "new_order" })).toContain("MO/1, which is new in them. Which orders of the plan ask for it");
+    expect(asked({ ref: "", perhaps: "new_orders" })).toMatch(/say 2\. Which orders of the plan ask for it/);
+  });
   it("each kind has a question that says that the files are not published", () => {
     for (const kind of ["stock", "zero", "need", "one_need", "unit", "moved", "left"] as const) expect(askWhy({ ...x, kind }, "1", "2")).toMatch(/not published yet|wait to be published/);
   });

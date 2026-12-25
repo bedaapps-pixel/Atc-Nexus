@@ -17,6 +17,7 @@ from functools import lru_cache
 from planning.models import Batch, Idle, Material, Order, Receipt, User
 from planning.search import typed
 
+from .changes import NoneBefore, before
 from .ledger import KINDS, Ledger
 from .tables import NAMELESS, TABLES
 
@@ -46,6 +47,7 @@ _BEGINS_NOTHING = frozenset({"al", "el", "the", "company", "messrs", *(typed(x) 
 _UNSEEN = re.compile("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]")
 # Behind a code, without a space: “RM-01-B” is another thing than “RM-01”.
 _LONGER = re.compile(r"(?:-(?:[A-Z0-9]{1,4}|[a-z]|[0-9]{1,4}[a-z])|\.[0-9]{1,4})(?![^\W_])")
+_CUT = re.compile(r"(?<=[^\W_][-/])\n")  # inside a word, where a line was too short for it
 _CODES = {"M", "O", "P", "T"}
 _SAME = str.maketrans("‐‑‒–—−’‘ʼ٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "------'''01234567890123456789")
 
@@ -122,6 +124,14 @@ def _is_name(key: str) -> bool:
 
 
 # ------------------------------------------------------------------ which there are
+
+
+def of_files(batch: Batch) -> list[Names]:
+    """Of this plan and of the one before: what is gone since then is still spoken of."""
+    try:
+        return [of_plan(batch), of_plan(before(batch))]
+    except NoneBefore:
+        return [of_plan(batch)]
 
 
 def of_plan(batch: Batch) -> Names:
@@ -221,6 +231,21 @@ def hidden(said: str, known: Sequence[Names], ledger: Ledger) -> str:
         out += [said[at:begin], ledger.name(letter, name, part=part)]
         at = end
     return "".join([*out, said[at:]])
+
+
+def hidden_lines(lines: Sequence[str], known: Sequence[Names], ledger: Ledger) -> list[str]:
+    """Of words that a mail or a PDF broke into lines. A name that goes over the end of one is found all the same, also
+    one that was cut behind its dash (“P/2026-” and “0012”). Its symbol stands where it begins."""
+    said = _seen("\n".join(lines))
+    whole = said.translate(_SAME)
+    cuts = {m.start() for m in _CUT.finditer(whole)}
+    where = [i for i in range(len(whole)) if i not in cuts]
+    out, at = [], 0
+    for begin, end, (letter, name, part) in _found("".join(whole[i] for i in where), known):
+        begin, end = where[begin], where[end - 1] + 1
+        out += [said[at:begin], ledger.name(letter, name, part=part), "\n" * said.count("\n", begin, end)]
+        at = end
+    return "".join([*out, said[at:]]).split("\n")
 
 
 def in_words(said: Iterable[str], known: Sequence[Names]) -> list[list[str]]:

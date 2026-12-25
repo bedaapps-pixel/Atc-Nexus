@@ -343,7 +343,12 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onAsk={mayAsk ? asking.about : undefined} onTask={team ? () => void ask() : undefined} onStop={stop} />
           </Suspense>
         )}
-        <OpenAsk value={mayAsk ? (question) => { openAsk(true); if (question && !asking.busy) asking.send(question, placeOf(pathname, search).place); } : null}>
+        <OpenAsk value={mayAsk ? (question) => {
+          openAsk(true);
+          if (!question) return;
+          if (asking.busy) toast(AI.still);
+          else asking.send(question, placeOf(pathname, search).place);
+        } : null}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
