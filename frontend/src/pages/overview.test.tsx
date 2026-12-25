@@ -257,6 +257,10 @@ describe("week by week", () => {
       if (i < weeks.weeks.length - 1) await userEvent.keyboard("{ArrowRight}");
     }
   });
+  it("counts the late lines as Procurement does", () => {
+    expect(weeks.late).toBeGreaterThan(0);
+    expect(weeks.late).toBe(plant.buying(12).calls.reduce((sum, c) => sum + c.dates, 0));
+  });
   it("opens with the week of the files, and a material leads to its months", async () => {
     open("/overview?view=weeks");
     expect((await screen.findByRole("slider", { name: "Week" })).getAttribute("aria-valuetext")).toMatch(/^15–21 Dec\. /);

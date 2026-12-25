@@ -4,7 +4,7 @@ import type { ActionRow } from "../api/buying";
 import type { Board, OneWeek, Week, Weeks, Who } from "../api/board";
 import type { OrderRow, State } from "../api/orders";
 import type { Months } from "../range";
-import { CUTOFF, MATERIALS, monthsFrom, type Plant, round } from "./plant";
+import { CUTOFF, DELIVERIES, lateBy, MATERIALS, monthsFrom, type Plant, round } from "./plant";
 import type { Stockroom } from "./stock";
 
 const STATES: State[] = ["data", "short", "late", "covered", "ready", "none"];
@@ -69,7 +69,9 @@ function known(stock: Stockroom, months: Months, skip: number) {
     round(m.opening! + m.receipts.filter((r) => r.counted && (r.overdue || r.usable! <= last)).reduce((sum, r) => sum + r.qty!, 0) - m.needs.filter((n) => n.start <= last).reduce((sum, n) => sum + n.qty!, 0));
   const below = weeks.map((w) => (w.first ? new Map(all.filter((m) => m.conditions.includes("short")).map((m) => [m, closing(m, w.last)] as const).filter(([, q]) => q < 0)) : null));
   const fresh = below.map((b, i) => (b && below[i - 1] ? [...b.keys()].filter((m) => !below[i - 1]!.has(m)) : null));
-  return { weeks, comes, below, fresh, late: all.filter((m) => !m.excluded).flatMap((m) => m.receipts).filter((r) => r.overdue).length };
+  // As Procurement has them: one whose quantity is not known is asked about too.
+  const left = new Set(all.filter((m) => m.excluded).map((m) => m.code));
+  return { weeks, comes, below, fresh, late: DELIVERIES.filter((d) => lateBy(d) && !left.has(d.material.code)).length };
 }
 export function weeksIn(stock: Stockroom, months: Months, skip: number, revision: number): Weeks {
   const { weeks, comes, below, fresh, late } = known(stock, months, skip);
