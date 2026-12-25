@@ -2,7 +2,8 @@
 import type { Look } from "../Plot";
 import type { Role } from "./accounts";
 import { download, get, query, read, send } from "./call";
-import type { State } from "./orders";
+import type { Reason, State } from "./orders";
+import type { AboutKey } from "./tasks";
 import type { KeptState } from "./views";
 
 /** What Nexus puts in the place of one symbol of an answer: a figure, a name, a chart, or one of `Shown`. */
@@ -22,7 +23,43 @@ export type Shown =
   /** `page`: as `KeptView.page` has it. `left`: what of the rows the page cannot filter by, in words. */
   | { what: "page"; title: string; page: string; state: KeptState; left: string[] }
   | { what: "message"; title: string; to: string; text: string }
+  | RunOf
   | Step;
+/** Steps that are carried out on the pages before the eyes of the person (ai/steps.py). */
+export interface RunOf {
+  what: "run";
+  title: string;
+  steps: RunStep[];
+  /** A material that they lead to is excluded by now. */
+  over?: boolean;
+}
+/** A form that is filled in and left to the person. */
+export type FormKind = "exclude" | "count_again" | "task" | "reason";
+export interface RunStep {
+  do: "open" | "panel" | "filter" | "sort" | "excel" | "full" | "form" | "fill" | "wait";
+  /** As the person reads it. */
+  label: string;
+  /** The page it is on by then, and what is chosen there, as its address has it. */
+  page: string;
+  at: Record<string, string>;
+  /** `at` comes over what the person has chosen on that page. An empty one is taken off. */
+  stays: boolean;
+  /** What of a set the page cannot filter by, in words. */
+  left?: string[];
+  /** What the control is called that a person would press, and what they would choose in it. */
+  control?: string;
+  chosen?: string;
+  sort?: { id: string; desc: boolean };
+  form?: FormKind;
+  /** `code|unit` of what is counted again, and of what is ticked. */
+  keys?: string[];
+  tick?: string[];
+  why?: string;
+  task?: { title: string; words: string; due: string | null; who: number; about: (AboutKey & { label: string }) | null };
+  reason?: { refs: string[]; choice: Reason; words: string };
+}
+/** How far a page came with it. */
+export type Ran = "begun" | "done" | "stopped";
 /** The first step that Nexus chose (ahead/first.py). `open`: whose message, request or fault it is. `rescue`: the order whose rescue plan it begins; else empty. `months`: how far the page has to look to have it. */
 export interface Step {
   what: "step";
@@ -39,6 +76,9 @@ export interface Did {
   view?: string;
   /** So many entries of the list of excluded materials were added or taken away. */
   list?: number;
+  /** Of steps on the pages: how it went, and how many were done. */
+  ran?: Ran;
+  steps?: number;
 }
 export interface Drawn {
   title: string;
@@ -162,6 +202,8 @@ export const stop = (key: string) => post<Talked>("/api/ai/stop", { key });
 export const rate = (key: string, good: boolean) => post<Talked>("/api/ai/rate", { key, good });
 /** The press under a proposal: carried out, or laid aside. A second press does nothing more. */
 export const carryOut = (key: string, symbol: string, yes: boolean) => post<Talked>("/api/ai/do", { key, symbol, yes });
+/** The page begins to carry out the steps of an answer, or says how far it came. They begin once, but for `again`: the person asked for it. */
+export const tellRan = (key: string, symbol: string, how: Ran, steps = 0, again = false) => post<Talked>("/api/ai/ran", { key, symbol, how, steps, again });
 export const takePaper = (paper: string, of: FileKind) => download(`/api/ai/papers/${paper}.${ENDS[of]}`, null, `Nexus.${ENDS[of]}`);
 
 /** A report or an alert that comes by itself. */

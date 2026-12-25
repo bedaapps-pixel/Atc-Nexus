@@ -241,7 +241,7 @@ describe("its settings", () => {
     await userEvent.type(month, "80");
     await userEvent.click(screen.getAllByRole("checkbox", { name: AI_SETTINGS.none })[1]!);
     await userEvent.click(save());
-    expect(await screen.findByText("$0.09 of $80.00")).toBeTruthy();
+    expect(await screen.findByText(`$${aiAnswers.settings.month.spent.toFixed(2)} of $80.00`)).toBeTruthy();
     expect(posted("/api/ai/settings")).toEqual([{ version: 1, month: 80, day: null }]);
   });
   it("shows what somebody else set meanwhile", async () => {

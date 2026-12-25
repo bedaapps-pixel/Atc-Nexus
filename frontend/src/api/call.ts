@@ -60,13 +60,26 @@ export async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
   return read(await call(url, { signal }));
 }
 
+/** The header of the server's `web.HELPED`: the activity then says that Ask AI had filled in what the person pressed. */
+const HELPED = "Nexus-Helped";
+let helping = false;
+/** What `what` sends at once is sent with it. */
+export function helped<T>(on: boolean | undefined, what: () => T): T {
+  helping = !!on;
+  try {
+    return what();
+  } finally {
+    helping = false;
+  }
+}
+
 /** `more`: `keepalive` for what has to arrive although the page is closed. */
 export async function send(url: string, body: FormData | Blob | object, more: Pick<RequestInit, "keepalive"> = {}): Promise<Response> {
   const form = body instanceof FormData || body instanceof Blob; // the browser says of these what they are
   return call(url, {
     ...more,
     method: "POST",
-    headers: { "X-CSRFToken": csrf, ...(form ? {} : { "Content-Type": "application/json" }) },
+    headers: { "X-CSRFToken": csrf, ...(helping && { [HELPED]: "1" }), ...(form ? {} : { "Content-Type": "application/json" }) },
     body: form ? body : JSON.stringify(body),
   });
 }
@@ -76,8 +89,16 @@ export function nameOf(disposition: string): string | undefined {
   const wide = /filename\*=utf-8''([^;]+)/i.exec(disposition)?.[1];
   return wide ? decodeURIComponent(wide) : /filename="([^"]+)"/.exec(disposition)?.[1];
 }
+let taken: Promise<void> | null = null;
+/** The file that a button asks for when it is pressed, until the person has it. Null: it asked for none. */
+export function fileOf(press: () => void): Promise<void> | null {
+  taken = null;
+  press();
+  return taken;
+}
+export const download = (url: string, body: object | null, otherwise: string): Promise<void> => (taken = take(url, body, otherwise));
 /** Asks for a file and hands it to the person under the name the server gave it. `null`: one that is made already, so nothing is sent. */
-export async function download(url: string, body: object | null, otherwise: string): Promise<void> {
+async function take(url: string, body: object | null, otherwise: string): Promise<void> {
   const r = await (body ? send(url, body) : call(url));
   const name = nameOf(r.headers.get("Content-Disposition") ?? "") ?? otherwise;
   const href = URL.createObjectURL(await r.blob());

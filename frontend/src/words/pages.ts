@@ -31,6 +31,7 @@ import { REPORTS } from "./reports";
 import { RESCUE } from "./rescue";
 import { CHOOSE, MACROS, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
+import { RUN } from "./run";
 import { BACK, LIST } from "./settings";
 import { SHORTAGE } from "./shortages";
 import { SIZE } from "./size";
@@ -331,6 +332,8 @@ export const EVERYWHERE: About = {
     part(CHOOSE.title, "Says which actions stand in your ring. It is kept at your account, for you alone."),
     part("The bell", `At the top right. Its number says how many notices you have not read. It opens your open tasks, those whose day has passed first, and under them the notices. “${BELL.read}” takes the number away. ${NOTICES.means}`),
     part(AI.name, "At the top right, or Ctrl and I: opens the assistant beside the page. It answers from the figures of Nexus, and changes nothing without your press.", "assistant"),
+    part(RUN.bar, `When you ask it to do something on a page, it does it before your eyes: opens, filters, sorts, takes the list as Excel, fills in a form. The bar says which step it is at. “${RUN.stop}” or Esc stops it, and a press of yours on the page takes over; “${RUN.on}” lets it go on. What changes something for others is only filled in, and the last press is yours. At its end “${RUN.back}” leads to the page before.`, "assistant"),
+    part(RUN.macro, "Under steps that were carried out: keeps them as a macro in your ring of actions, so that one press does them again.", "assistant"),
     part(TALKS.open, `In ${AI.name}: every chat you had, by its subject. ${TALKS.noneMeans} One can be pinned, given another name, searched for, or deleted for good.`, "assistant"),
     part(TALKS.fresh, `In ${AI.name}: begins another subject. The one before stays under ${TALKS.open}.`, "assistant"),
     part(`${TALKS.full} of ${AI.name}`, `The assistant over the whole window, with the list of the chats at its side. “${TALKS.beside}” brings the page back.`, "assistant"),

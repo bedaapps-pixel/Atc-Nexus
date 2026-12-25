@@ -70,7 +70,7 @@ def filled(desk: Desk, said: str) -> str:
     return SYMBOL.sub(put, said).replace("**", "")
 
 
-def _title(desk: Desk, said: str) -> str:
+def title_of(desk: Desk, said: str) -> str:
     title = " ".join(filled(desk, in_english(said)).split())
     if not title or len(title) > TITLE_MOST:
         raise Refused(f"A title has 1 to {TITLE_MOST} letters.")
@@ -115,7 +115,7 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
             raise Refused("An alert on a column needs above or below, and a number.")
         recipe |= {"op": given["op"], "value": str(edge), "head": found.columns[at].head}
     regular.fitting(desk, recipe)  # refused now, with the reason, and not on the day it looks
-    title = _title(desk, given["title"])
+    title = title_of(desk, given["title"])
     says = [("Tells you of", regular.condition_in_words(recipe)), ("Looks", "After every new plan"),
             ("Tells", "What has changed, each time" if TABLES[query.table].compares else
              "Only what was not there the time before")]  # fmt: skip
@@ -123,9 +123,14 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
 
 
 def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
+    return lay(desk, "task", *task_of(desk, given))
+
+
+def task_of(desk: Desk, given: Mapping[str, Any]) -> tuple[str, list[tuple[str, str]], dict[str, Any]]:
+    """What a task is called, what the person reads of it, and what is given."""
     if not may(desk.user, "tasks"):
         raise Refused("This person may not take part in tasks.")
-    title, words = _title(desk, given["title"]), filled(desk, in_english(given["words"])).strip()
+    title, words = title_of(desk, given["title"]), filled(desk, in_english(given["words"])).strip()
     if given["person"] in ("me", ""):
         who = desk.user
     else:
@@ -146,8 +151,11 @@ def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
     hidden(f"{title}\n{words}", desk.names, seen := Ledger())
     codes = {x["label"] for x in seen.names.values() if x["kind"] == "material" and not x.get("part")}
     names = [] if kind == "material" else sorted(codes)
-    give = {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due, "names": names}
-    return lay(desk, "task", title, says, give)
+    return (
+        title,
+        says,
+        {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due, "names": names},
+    )
 
 
 def _about(desk: Desk, symbol: str) -> tuple[str, str, str]:
@@ -259,13 +267,13 @@ def _moved(moved: Sequence[Mapping[str, Any]]) -> list[tuple[str, str]]:
 def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
     """A page of Nexus with the filters of a set. What a page cannot filter by is said, and never passed over."""
     query = set_of(desk, given["set"])
-    page, at, left = _page_of(desk, query)
+    page, at, left = page_of(desk, query)
     table = {"sort": [], "order": [], "filters": {}, "hidden": {}, "widths": {}}
     shown = {f.id for f in TABLES[query.table].fields}
     if query.sort in shown and page.startswith("report-"):
         table["sort"] = [{"id": query.sort, "desc": query.down}]
     state = {"at": at, "table": table, "heads": {}}
-    title, save = _title(desk, given["title"]), given["save"]
+    title, save = title_of(desk, given["title"]), given["save"]
     symbol = desk.ledger.show("w", {"what": "page", "title": title, "page": page, "state": state, "left": left})
     said = f"{symbol} opens the page. Put [[{symbol}]] on a line of its own."
     if left:
@@ -280,7 +288,7 @@ _PAGES = {"changed_orders": "orders", "changed_materials": "materials", "materia
           "suppliers": "procurement"}  # fmt: skip
 
 
-def _page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
+def page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
     table = TABLES[query.table]
     page, at, left = _PAGES.get(query.table) or f"report-{query.table}", {}, []
     report = next((r for r in REPORTS if r.id == query.table), None)
@@ -342,22 +350,29 @@ def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
     """Once: a second press finds what became of the first, also under another answer that lays the same before them
     again."""
     with transaction.atomic():
-        Talk.objects.select_for_update(no_key=True).only("pk").filter(pk=ask.talk_id).first()
-        there = Ask.objects.select_for_update().filter(pk=ask.pk).first()
-        if there is None:  # the conversation was removed in another window
-            raise Stop(404, "gone", "This proposal is not there any more.")
-        ask = there
-        put = ((ask.answer or {}).get("places") or {}).get(symbol)
-        if not put or put.get("what") != "proposal":
-            raise Stop(404, "gone", "This proposal is not there any more.")
+        ask, put = held(ask, symbol, "proposal", "This proposal is not there any more.")
         if symbol in ask.did:
             return
         if (done := _done_before(ask, symbol, put)) is None:
             done = _ACTS[put["act"]](user, put, uuid.uuid5(ask.key, symbol)) if yes else {"no": True}
-            at = timezone.now().isoformat(timespec="milliseconds").replace("+00:00", "Z")  # as other moments go out
-            done |= {"at": at}
-        ask.did = ask.did | {symbol: done}
-        ask.save(update_fields=["did"])
+        became(ask, symbol, done)
+
+
+def held(ask: Ask, symbol: str, what: str, gone: str) -> tuple[Ask, dict[str, Any]]:
+    """The question as it is by now, and what its answer shows under this symbol. Nobody else writes into the
+    conversation until the transaction is over."""
+    Talk.objects.select_for_update(no_key=True).only("pk").filter(pk=ask.talk_id).first()
+    there = Ask.objects.select_for_update().filter(pk=ask.pk).first()  # none: removed in another window
+    put = (((there and there.answer) or {}).get("places") or {}).get(symbol)
+    if not there or not put or put.get("what") != what:
+        raise Stop(404, "gone", gone)
+    return there, put
+
+
+def became(ask: Ask, symbol: str, done: Mapping[str, Any]) -> None:
+    now = timezone.now().isoformat(timespec="milliseconds").replace("+00:00", "Z")  # as other moments go out
+    ask.did = ask.did | {symbol: {"at": now} | done}
+    ask.save(update_fields=["did"])
 
 
 def _done_before(ask: Ask, symbol: str, put: Mapping[str, Any]) -> dict[str, Any] | None:

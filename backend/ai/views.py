@@ -16,12 +16,12 @@ from django.utils.http import content_disposition_header
 
 from planning.excel import XLSX
 from planning.models import Site, User
-from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of
+from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
 from team.accounts import GONE, ROLES, changing, key_of, photos, profile_of, rights_changed, touched
 from team.models import Grant
 from team.rights import GIVEN, RIGHTS, YES, may, rights_of, role
 
-from . import makes, money, regular, talks
+from . import makes, money, regular, steps, talks
 from .models import Ask, Paper, Regular, Setting, Spent, Talk
 from .papers import FILES, file_name
 from .unnamed import Unnamed
@@ -181,6 +181,17 @@ def do(request: HttpRequest) -> dict[str, Any]:
     if not isinstance(symbol, str) or not isinstance(yes, bool):
         raise Stop(400, "bad_request", UNREADABLE)
     makes.carry_out(request.user, x, symbol, yes)
+    return _talk(x.talk)
+
+
+@call("POST", right="assistant")
+def ran(request: HttpRequest) -> dict[str, Any]:
+    """The page says that it begins to carry out the steps of an answer, and how far it came."""
+    x, data = _of_mine(request), body(request)
+    symbol, how, again = data.get("symbol"), data.get("how"), data.get("again", False)
+    if not isinstance(symbol, str) or how not in steps.RAN or not isinstance(again, bool):
+        raise Stop(400, "bad_request", UNREADABLE)
+    steps.ran(x, symbol, how, whole(data.get("steps", 0), "steps", 0, 100), again)
     return _talk(x.talk)
 
 

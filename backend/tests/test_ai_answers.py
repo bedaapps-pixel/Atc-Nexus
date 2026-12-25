@@ -23,6 +23,7 @@ from team.models import Grant
 from tests.make import CUTOFF, line, order, receipt, stock
 from tests.test_ai import NOTHING, Made, ask, calls, is_there, says
 from tests.test_ai_makes import COUNT, KEEP, PART, REPORT
+from tests.test_ai_steps import step
 from tests.test_answers import written
 from tests.test_buying import use
 from tests.test_rights import signed_in
@@ -121,6 +122,14 @@ LETTER = """Dear [[S1]],
 Thank you."""
 
 
+RUNS = {
+    "list": "I open the orders that [[S1]] holds and that start soon or should have started already, and take the list as Excel.",
+    "letter": "I open the late deliveries in Procurement, and the message to [[S1]].",
+    "exclude": "I fill in the form that excludes [[M1]]. Nothing changes until you press the button on the page.",
+    "task": "I open [[O1]] and fill in the task. It is given when you press.",
+}
+
+
 def made(c):
     """Files, and what it lays before the person: with nothing done yet, and after the press."""
     short = calls("ask_table", **NOTHING | {"table": "materials", "columns": ["code", "name", "state", "shortage"]})
@@ -142,6 +151,7 @@ def made(c):
     letter = ask(c, f"Write to {STEEL} in English", Made(
         *look, calls("write_message", to="S1", subject="Late delivery of [[M1]]", text=LETTER),
         says("Here it is, to be copied.\n\n[[m1]]")))  # fmt: skip
+    runs = carried(c, look)
     out = {"makes": {k: x["asks"][-1] for k, x in (("report", report), ("alert", alert), ("task", task))}}
     out["makes"]["message"] = letter["asks"][-1]
     out["makes"]["exclude"] = ask(c, f"Exclude {BOARD}, the workshop buys it itself", Made(
@@ -149,11 +159,38 @@ def made(c):
     for x in (report, alert, task):
         r = post(c, "/api/ai/do", key=x["asks"][-1]["key"], symbol="p1", yes=x is not task)
         assert r.status_code == 200, r.json()
+    out["runs"] = runs
     out["did"] = [said(c.get(f"/api/ai/talks/{x['key']}"))["asks"][-1]["did"] for x in (report, alert, task)]
     out["mine"] = said(c.get("/api/ai/mine"))
     for x in out["mine"]["regulars"]:  # a day that stands still here, and goes by for whoever runs this test
         x |= {"next": x["next"] and "2026-12-02T04:00:00Z", "making": False}
     return out
+
+
+def carried(c, look):
+    """What it carries out on the pages: a list with its file, a message, and two forms that wait for the press."""
+    ask_for = {
+        "list": (f"Open the orders that {STEEL} holds and that start within 30 days, and take them as Excel", [
+            step("open", "orders"), step("filter", "held_by", "S1"), step("filter", "start", "soon"),
+            step("sort", "start", "up"), step("excel")]),
+        "letter": (f"Open the message to {STEEL}", [
+            step("open", "procurement"), step("filter", "action", "late"), step("open", "S1")]),
+        "exclude": (f"Exclude {BOARD}, the customer supplies it", [step("exclude", "M1", words="Supplied by the customer")]),
+        "task": (f"Give me a task about {ORDER}", [
+            step("open", "O1"), step("task", "O1", "Call [[S1]]", words="Ask for the new day.", person="me")]),
+    }  # fmt: skip
+    title = {
+        "list": "Orders held by [[S1]]",
+        "letter": "Message to [[S1]]",
+        "exclude": "Exclude [[M1]]",
+        "task": "Task about [[O1]]",
+    }
+    return {
+        k: ask(c, question, Made(*look, calls("do_steps", title=title[k], steps=steps), says(f"{RUNS[k]}\n\n[[g1]]")))[
+            "asks"
+        ][-1]
+        for k, (question, steps) in ask_for.items()
+    }
 
 
 def asked(monkeypatch):
@@ -215,7 +252,7 @@ def asked(monkeypatch):
 
 def test_the_answers_the_panel_is_built_on_are_those_of_the_server(monkeypatch):
     out = asked(monkeypatch)
-    for x in (*out["answers"], *out["makes"].values()):
+    for x in (*out["answers"], *out["makes"].values(), *out["runs"].values()):
         assert x["state"] == "done", x
     text = json.dumps(settled(out))
     keys = {k: f"00000000-0000-4000-8000-{i:012d}" for i, k in enumerate(dict.fromkeys(KEY.findall(text)))}

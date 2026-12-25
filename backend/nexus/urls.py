@@ -123,6 +123,7 @@ urlpatterns = [
     path("api/ai/stop", ai.stop),
     path("api/ai/rate", ai.rate),
     path("api/ai/do", ai.do),
+    path("api/ai/ran", ai.ran),
     path("api/ai/mine", ai.mine),
     path("api/ai/regulars/<int:pk>", ai.change_regular),
     path("api/ai/papers/<uuid:key>.xlsx", ai.paper_excel),

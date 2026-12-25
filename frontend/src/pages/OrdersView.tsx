@@ -268,7 +268,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
               <OrderPanel key={opened.ref} n={opened.n} turn={written} part={view.part} onPart={(part) => view.show(opened.ref, part)} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
             ) : !beyond.busy && known && (
               <SidePanel title={view.open} onClose={view.close} panelKey={view.open}>
-                {beyond.error ? <p>{beyond.error.message}</p> : <p>It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use.</p>}
+                {beyond.error ? <p data-gone>{beyond.error.message}</p> : <p data-gone>It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use.</p>}
               </SidePanel>
             )
           ),

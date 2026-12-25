@@ -164,6 +164,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               label={`Material Explorer: ${IDLE.label}`}
               columns={idleColumns(phone, narrow, wide, (r) => show(keyOf(r)))}
               rows={nobody.data?.rows ?? []}
+              total={nobody.data?.total}
               rowKey={keyOf}
               leads={to.idle}
               empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
@@ -214,7 +215,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             <MaterialPanel key={`${data.revision} ${open}`} n={opened.n} view={range} revision={data.revision} at={partOf(part)} mayExclude={may(user, "leave_out")} onStop={onStop} onClose={close} onPart={(p) => set({ open, part: p })} />
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
-              <p>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
+              <p data-gone>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
             </SidePanel>
           )
         ) : null),

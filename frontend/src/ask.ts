@@ -3,7 +3,7 @@ import { useStored } from "hadi-ui";
 import { createContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Thing } from "./addresses";
 import { isOpen } from "./ai";
-import { ask, carryOut, opening, rate, sharedAnswer, stop, talk as read, type Closed, type Place, type SharedAnswer, type Talked } from "./api/ai";
+import { ask, carryOut, opening, rate, sharedAnswer, stop, talk as read, tellRan, type Closed, type Place, type Ran, type SharedAnswer, type Talked } from "./api/ai";
 import { ApiError } from "./api/call";
 import { useWhileSeen } from "./hooks";
 
@@ -76,6 +76,10 @@ export interface Asking {
   rate: (key: string, good: boolean) => void;
   /** The press under a proposal. It fails with what the server said. */
   press: (key: string, symbol: string, yes: boolean) => Promise<void>;
+  /** Asked in this window: what an answer carries out begins by itself only there, and only once: a second time it says no. */
+  takeMine: (key: string) => boolean;
+  /** The steps of an answer begin on the page, or how far they came. It fails with what the server said. */
+  ran: (key: string, symbol: string, how: Ran, steps: number, again: boolean) => Promise<void>;
 }
 
 export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
@@ -131,8 +135,11 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   };
   useWhileSeen(look, may && answering ? EVERY : null);
 
+  /** The questions of this window that nobody has turned away from since. */
+  const mine = useRef(new Set<string>());
   const turns = () => {
     view.current += 1;
+    mine.current.clear();
     setSending(null);
     setShared(null);
     setComing("");
@@ -140,6 +147,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   };
   const carry = (one: Sending, of?: string) => {
     const at = view.current;
+    mine.current.add(one.key);
     setSending({ ...one, fault: "" });
     ask(one.key, one.question, one.place, detailed, of).then(
       (now) => { if (at === view.current) { setTalk(now); setSending(null); } },
@@ -204,5 +212,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     begin: () => { turns(); setTalk(null); },
     rate: (key, good) => void rate(key, good).then(isNow, stopped),
     press: (key, symbol, yes) => carryOut(key, symbol, yes).then(isNow, (e: unknown) => { throw stopped(e); }),
+    takeMine: (key) => mine.current.delete(key),
+    ran: (key, symbol, how, steps, again) => tellRan(key, symbol, how, steps, again).then(isNow, (e: unknown) => { throw stopped(e); }),
   };
 }

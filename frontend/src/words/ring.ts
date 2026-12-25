@@ -87,6 +87,7 @@ export const MACROS = {
   next: "Next",
   done: "Done",
   stop: "Stop",
+  went: "The page is another one by now, so no file was taken.",
   ended: (name: string) => `${name} is done.`,
   /** The bar while one is made. */
   making: "New macro",

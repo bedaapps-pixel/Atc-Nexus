@@ -1,5 +1,7 @@
 /** What the action ring is about: the order, the material or the supplier under the pointer, else the page. */
 import { ofKey, opened, thingOn, type Thing } from "../addresses";
+import { MOST, type Step } from "../api/ring";
+import { offered } from "./offers";
 
 export type Of = Thing | { kind: "page" };
 export interface Found {
@@ -42,6 +44,12 @@ export function under(el: Element | null, here: string): Found {
     }
   }
   return { of: (pathname === "/plan" && opened(here)) || { kind: "page" }, row: null };
+}
+/** The page as it is set up now, as a macro keeps it, under a name that says it. `title`: of the page, where it lends none. */
+export function hereAsStep(address: string, title: string): Step {
+  const now = offered("shows");
+  const open = opened(address);
+  return { label: [now?.title ?? title, now?.shows, open && nameOf(open)].filter(Boolean).join(", ").slice(0, MOST.said), href: address };
 }
 /** As a person calls it. */
 export const nameOf = ({ kind, key }: Thing) => (kind === "material" ? ofKey(key).code : kind === "supplier" ? key.slice(key.indexOf(":") + 1) : key);

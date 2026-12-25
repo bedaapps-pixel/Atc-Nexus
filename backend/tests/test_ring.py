@@ -43,6 +43,12 @@ def test_a_ring_comes_back_as_it_was_kept_on_every_computer(c):
     assert keep(c, places=[], macros=[], version=1) == {"places": [], "macros": [], "version": 2}
 
 
+def test_a_macro_can_take_the_list_of_a_page_as_excel(c):
+    """The steps of the assistant are kept with it (frontend/src/run): the page is opened and its file is taken."""
+    macro = MACRO | {"steps": [STEP, STEP | {"do": "excel"}]}
+    assert keep(c, macros=[macro])["macros"] == [macro]
+
+
 def test_somebody_else_has_a_ring_of_their_own_also_who_only_looks(c):
     keep(c)
     reader = person("reader", publish=False)
@@ -98,6 +104,7 @@ def test_a_step_leads_to_a_page_of_nexus_and_nowhere_else(c, href):
         {"macros": [MACRO | {"steps": []}]},
         {"macros": [MACRO | {"steps": [STEP] * (STEPS_MOST + 1)}]},
         {"macros": [MACRO | {"steps": [STEP | {"run": "x"}]}]},
+        {"macros": [MACRO | {"steps": [STEP | {"do": "publish"}]}]},
         {"macros": [MACRO | {"rows": [1]}]},
         {"macros": [MACRO | {"id": "../x"}]},
         {"macros": ["x"]},

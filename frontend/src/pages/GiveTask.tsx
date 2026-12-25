@@ -1,7 +1,7 @@
 import { Button, DateInput, Dialog, Field, Fold, Notice, Textarea, TextInput, useToast } from "hadi-ui";
 import { useState, type ReactNode } from "react";
 import { people } from "../api/accounts";
-import type { ApiError } from "../api/call";
+import { helped, type ApiError } from "../api/call";
 import { person } from "../api/session";
 import { changeTask, giveTask, handOver, taskThere, type AboutKey, type TaskDetail, type TaskForm } from "../api/tasks";
 import { Chooser } from "../Chooser";
@@ -74,24 +74,27 @@ export interface GiveProps {
   about?: AboutKey & { label: string };
   /** What stands in the first box to begin with. */
   title?: string;
+  /** Filled in by Ask AI: only the press is left to the person. `who`: the number of an account. */
+  filled?: TaskForm & { who: number };
   onGiven: (task: TaskDetail) => void;
   onClose: () => void;
   onStop: (e: ApiError) => void;
 }
 /** Giving a task (T122): what, who, and by when if somebody likes. More words wait behind a fold. */
-export function GiveTask({ about, title: first = "", onGiven, onClose, onStop }: GiveProps) {
+export function GiveTask({ about, title: named = "", filled, onGiven, onClose, onStop }: GiveProps) {
   const toast = useToast();
   const press = usePress();
   const { busy, fault, act } = useAct(onStop);
-  const [form, setForm] = useState<TaskForm>({ title: first, words: "", due: null });
-  const [who, setWho] = useState("");
+  const [form, setForm] = useState<TaskForm>({ title: filled?.title ?? named, words: filled?.words ?? "", due: filled?.due ?? null });
+  const [first] = useState(form);
+  const [who, setWho] = useState(filled ? String(filled.who) : "");
   const [told, setTold] = useState(false);
   const save = () => {
     setTold(true);
     if (busy || !form.title.trim() || !who) return;
     const key = about ? { kind: about.kind, key: about.key } : null;
     void act(
-      () => giveTask(form, Number(who), key, press.keyOf([form, who, key])),
+      () => helped(!!filled, () => giveTask(form, Number(who), key, press.keyOf([form, who, key]))),
       (task) => {
         toast(FORM.given(task.person.fullName, task.person.id === person()));
         onGiven(task);
@@ -100,14 +103,14 @@ export function GiveTask({ about, title: first = "", onGiven, onClose, onStop }:
     );
   };
   return (
-    <Form title={TASKS.give} save={FORM.give} dirty={form.title !== first || !!form.words || !!who} busy={busy} fault={fault} onSave={save} onClose={onClose}>
+    <Form title={TASKS.give} save={FORM.give} dirty={form.title !== first.title || form.words !== first.words || (!filled && !!who)} busy={busy} fault={fault} onSave={save} onClose={onClose}>
       {about && <p>{FORM.about(`${KIND[about.kind].toLowerCase()} ${about.label}`)}</p>}
       <Field label={FORM.title} error={told && !form.title.trim() ? FORM.noTitle : undefined}>
         <TextInput value={form.title} maxLength={LETTERS.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       </Field>
       <Who label={FORM.who} value={who} error={told && !who ? FORM.noWho : undefined} onChange={setWho} onStop={onStop} />
       <Field label={FORM.due} optional><DateInput label={FORM.due} value={form.due} onChange={(due) => setForm({ ...form, due })} /></Field>
-      <Fold title={FORM.words}>
+      <Fold title={FORM.words} open={!!first.words}>
         <Field label={FORM.words} hideLabel>
           <Textarea rows={3} value={form.words} maxLength={LETTERS.words} onChange={(e) => setForm({ ...form, words: e.target.value })} />
         </Field>

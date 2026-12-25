@@ -362,7 +362,7 @@ def test_t120_every_refusal_of_an_act_has_words_and_no_other_does():
         for p in (BACKEND / of).rglob("*.py")
     )
     codes = {*re.findall(r'Stop\(\s*\d{3},\s*"(\w+)"', text), *re.findall(r'^\s+4\d\d,\n\s+"(\w+)"', text, re.M)}
-    of_reading = {"text", "unknown", "question"}
+    of_reading = {"text", "unknown", "question", "ran", "other_plan"}
     assert {*codes, *Why} - {*WHY} <= of_reading, codes - {*WHY}
 
 

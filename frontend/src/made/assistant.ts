@@ -1,6 +1,6 @@
 /** The assistant in place of the server: it says what the real one said (ai.ts), to whatever is asked, after a moment. */
 import { plainOf } from "../ai";
-import type { AiSettings, Asked, Colleague, Mine, Opening, Place, Talked, TalkRow } from "../api/ai";
+import type { AiSettings, Asked, Colleague, Mine, Opening, Place, Ran, Talked, TalkRow } from "../api/ai";
 import { createFormat } from "hadi-ui";
 import { aiAnswers as real } from "./ai";
 
@@ -8,8 +8,12 @@ type Said = [number, unknown];
 /** So many readings until the answer is there, and what it does at each. */
 const MEANWHILE = ["", "Looking for it", "Looking at it"];
 
-const answerTo = (question: string): Asked["answer"] => {
+const answerTo = (question: string, revision: number): Asked["answer"] => {
   const { report, alert, task, message, exclude } = real.makes as unknown as Record<keyof typeof real.makes, Asked>;
+  const { list, letter, exclude: filled, task: given } = real.runs as unknown as Record<"list" | "letter" | "exclude" | "task", Asked>;
+  const run = /^open the message|رسالة/i.test(question) ? letter : /^open|^افتح/i.test(question) ? list : /^show me how .*exclude/i.test(question) ? filled : /^prepare a task/i.test(question) ? given : null;
+  // Of the plan that is shown: steps for another one are not carried out.
+  if (run) return { ...run.answer!, plan: { ...run.answer!.plan, revision } };
   const one = /exclude|استبعد/i.test(question) ? exclude : /excel|pdf|every/i.test(question) ? report : /tell me when/i.test(question) ? alert : /task/i.test(question) ? task : /^write/i.test(question) ? message : null;
   return (one ?? (real.answers[/this page|الصفحة دي/i.test(question) ? 3 : /month|chart|شهر|شارت/i.test(question) ? 2 : /[\u0600-\u06ff]/.test(question) ? 1 : 0] as unknown as Asked)).answer;
 };
@@ -23,7 +27,7 @@ export class Assistant {
   private refused = false;
   private mine: Mine = structuredClone(real.mine);
   /** `before`: there are conversations from before, and one answer that a colleague shared. */
-  constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean, voice = false, private readonly before = false) {
+  constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean, voice = false, private readonly before = false, private readonly revision = () => 1) {
     if (before) this.talks = real.list.talks.map((x, i) => ({ ...x, asks: [{ ...structuredClone(real.answers[real.answers.length - 1 - i]! as unknown as Asked), read: 0 }] }));
     this.settings.voice = voice;
     if (is === "off") this.settings = { ...this.settings, there: false, trouble: "none" };
@@ -54,6 +58,7 @@ export class Assistant {
     if (path === "/api/ai/stop" && of && one) return (one.state = "stopped"), (one.doing = ""), [200, this.talk(of)];
     if (path === "/api/ai/rate" && of && one) return (one.good = body.good as boolean), [200, this.talk(of)];
     if (path === "/api/ai/do" && of && one) return (one.did = { ...one.did, [body.symbol as string]: this.did(one, !!body.yes) }), [200, this.talk(of)];
+    if (path === "/api/ai/ran" && of && one) return this.ran(of, one, body.symbol as string, body.how as Ran, (body.steps as number) ?? 0, !!body.again);
     if (path === "/api/ai/mine") return [200, this.mine];
     const regular = /^\/api\/ai\/regulars\/(\d+)$/.exec(path);
     if (regular) return this.changeRegular(Number(regular[1]), body);
@@ -99,9 +104,14 @@ export class Assistant {
     if (last && (last.state === "waiting" || last.state === "working")) {
       if (last.read < MEANWHILE.length) Object.assign(last, { state: "working", doing: MEANWHILE[last.read++] });
       else if (this.is === "fails") Object.assign(last, { state: "failed", why: real.failed.asks[0]!.why, doing: "" });
-      else Object.assign(last, { state: "done", doing: "", answer: answerTo(last.question) });
+      else Object.assign(last, { state: "done", doing: "", answer: answerTo(last.question, this.revision()) });
     }
     return this.talk(of);
+  }
+  private ran(of: Kept, one: Asked & { read: number }, symbol: string, ran: Ran, steps: number, again: boolean): Said {
+    if (ran === "begun" && one.did[symbol] && !again) return [409, { code: "ran", message: "These steps were carried out already." }];
+    one.did = { ...one.did, [symbol]: { at: "2026-12-21T06:09:00Z", ran, steps } };
+    return [200, this.talk(of)];
   }
   private did(one: Asked, yes: boolean) {
     const at = "2026-12-21T06:09:00Z";

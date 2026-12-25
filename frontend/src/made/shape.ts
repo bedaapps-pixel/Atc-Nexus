@@ -166,6 +166,8 @@ export interface AiAnswers {
   /** With a file and a report, an alert, a task and a page, a message, and a material to be excluded, before any press; `did`: after it, of the first three. */
   makes: Record<"report" | "alert" | "task" | "message" | "exclude", Asked>;
   did: Record<string, Did>[];
+  /** Carried out on the pages: a list with its file, a message, and two forms that wait for a press. */
+  runs: Record<"list" | "letter" | "exclude" | "task", Asked>;
   mine: Mine;
   waiting: Talked;
   failed: Talked;

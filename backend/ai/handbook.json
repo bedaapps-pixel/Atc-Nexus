@@ -739,6 +739,16 @@
      "right": "assistant"
     },
     {
+     "name": "Ask AI works on the page",
+     "means": "When you ask it to do something on a page, it does it before your eyes: opens, filters, sorts, takes the list as Excel, fills in a form. The bar says which step it is at. “Stop” or Esc stops it, and a press of yours on the page takes over; “Carry on” lets it go on. What changes something for others is only filled in, and the last press is yours. At its end “Back to where I was” leads to the page before.",
+     "right": "assistant"
+    },
+    {
+     "name": "Keep as a macro",
+     "means": "Under steps that were carried out: keeps them as a macro in your ring of actions, so that one press does them again.",
+     "right": "assistant"
+    },
+    {
      "name": "Chats",
      "means": "In Ask AI: every chat you had, by its subject. Each chat stands here under its subject. One that is not pinned goes 30 days after it was last used. One can be pinned, given another name, searched for, or deleted for good.",
      "right": "assistant"

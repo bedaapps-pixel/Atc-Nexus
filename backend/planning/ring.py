@@ -1,7 +1,7 @@
 """The action ring of a person: which actions stand in it, in which place, and the macros they made. It is theirs alone,
-like a kept view, and it does nothing by itself: a macro is a list of addresses of Nexus, and each page asks for its own
-rights when it is opened. Which actions there are is known by the page (frontend/src/ring): one it does not know, such
-as that of a later version, is left out there."""
+like a kept view, and it does nothing by itself: a macro is a list of addresses of Nexus, at one of which it can also
+take the list as Excel, and each page asks for its own rights when it is opened. Which actions there are is known by the
+page (frontend/src/ring): one it does not know, such as that of a later version, is left out there."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ STEPS_MOST = 6
 LABEL_MOST = 24  # letters: it stands on a piece of the ring
 SAID_MOST = 120  # what a step is called
 HREF_MOST = CHOSEN_MOST  # as long as a page with several choices in its filters can be
+TAKES = "excel"  # what a step can do besides opening its page: the button of that page is pressed
 _ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
 # A page of Nexus and what was chosen there: never another site, and nothing that a browser would run.
 _HREF = re.compile(r"/[a-z][a-z0-9/-]*(\?[^\s#\\]*)?")
@@ -61,7 +62,8 @@ def _is_said(x: Any, most: int) -> bool:
 def _is_step(x: Any) -> bool:
     return (
         isinstance(x, dict)
-        and x.keys() == {"label", "href"}
+        and {"label", "href"} <= x.keys() <= {"label", "href", "do"}
+        and x.get("do", TAKES) == TAKES
         and _is_said(x["label"], SAID_MOST)
         and _is_said(x["href"], HREF_MOST)
         and bool(_HREF.fullmatch(x["href"]))

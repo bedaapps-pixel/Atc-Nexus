@@ -7,6 +7,7 @@ import json
 import logging
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from datetime import timedelta
 from typing import Any
 
@@ -109,6 +110,7 @@ def call(
 
         @functools.wraps(view)
         def inner(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+            helped = _helped.set(request.headers.get(HELPED) == "1")
             try:
                 if request.method != method:
                     raise Stop(405, "method", "This address does not take that.")
@@ -136,6 +138,7 @@ def call(
                 response = JsonResponse({"code": "fault", "message": words}, status=500)
                 _not_done(request, inner.act, "fault", kwargs, **({"fault": faults.number(n)} if n else {}))
             finally:
+                _helped.reset(helped)
                 for handler in request.upload_handlers:  # what came of a file that was cut off would stay in /tmp
                     handler.upload_interrupted()
             response["Cache-Control"] = "no-store"
@@ -262,6 +265,12 @@ def let_try(name: str, where: str, *, own: bool) -> None:
     SignInTry.objects.create(name=name, address=where)
 
 
+# The page sends it with a press on a form that the assistant had filled in, and with a file that it took (ai/steps.py).
+# It says how the person came to it and opens nothing: they did it, with their own rights.
+HELPED = "Nexus-Helped"
+_helped: ContextVar[bool] = ContextVar("helped", default=False)
+
+
 def line(
     who: str, what: str, target: str = "", *, ref: Any = "", result: str = Event.Result.DONE, **detail: Any
 ) -> Event:
@@ -269,6 +278,8 @@ def line(
     It is never changed afterwards (D024), so whoever writes it knows all of it. Never in it: a password, a session,
     what a file holds, the words of a comment."""
     act = ACTS[what]
+    if _helped.get():
+        detail["helped"] = True
     return Event(
         who=who[:150], what=what, kind=act.kind, target=target[:200], ref=str(ref), result=result, detail=detail
     )

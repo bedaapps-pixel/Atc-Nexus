@@ -96,7 +96,8 @@ WHY = {
     "month": "the limit of the month", "day": "the limit of a day", "many": "as many files as a day may have",
     "same_row": "the same line twice", "material": "not the same material",
     "same_person": "the person who has it already", "who": "nobody who can sign in", "done": "completed already",
-    "title": "no title", "due": "no day", "hand_to": "open tasks that nobody takes",
+    "not_open": "the assistant is not open for them", "title": "no title", "due": "no day",
+    "hand_to": "open tasks that nobody takes",
     "kind": "a kind of file that is not read", "file": "a file that cannot be read", "row": "a day or a quantity",
     "twice": "the same lines twice", "chain": "reduced already", "kept": "more than there is",
 }  # fmt: skip

@@ -35,7 +35,7 @@ WORDS_MOST = 20_000  # letters it is found by
 SAYS_MOST = 200
 SHARED_MOST = 50  # people, with one press
 FIND_MOST = 100  # letters
-HIDDEN = ("paper", "proposal")  # what stands under an answer and belongs to whoever asked
+HIDDEN = ("paper", "proposal", "run")  # what stands under an answer and belongs to whoever asked
 
 GONE = "This conversation is not there any more."
 

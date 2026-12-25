@@ -1,6 +1,6 @@
 import { Button, Dialog, Field, Notice, RadioGroup, Textarea, useHadi, useToast } from "hadi-ui";
 import { useState } from "react";
-import type { ApiError } from "../api/call";
+import { helped, type ApiError } from "../api/call";
 import { notesThere, versionOf, writeReason, type Note, type Reason, type There } from "../api/orders";
 import { useAct } from "../hooks";
 import { ORDERS } from "../words";
@@ -16,18 +16,21 @@ export const stands = (note: Pick<Note, "choice"> | null): boolean => !!note?.ch
 
 interface Props {
   orders: Asked[];
+  /** Filled in by Ask AI: only the press is left to the person. */
+  filled?: { choice: Reason; words: string };
   onStop: (e: ApiError) => void;
   onClose: () => void;
   onWritten: () => void;
 }
 /** Why an order did not start, or why many did not (R032). It says how many before it writes, and writes to all of them or to none. */
-export function ReasonDialog({ orders, onStop, onClose, onWritten }: Props) {
+export function ReasonDialog({ orders, filled, onStop, onClose, onWritten }: Props) {
   const { format } = useHadi();
   const toast = useToast();
   const only = orders.length === 1 ? orders[0]! : null;
   const before = only && stands(only.note) ? only.note : null;
-  const [choice, setChoice] = useState<Reason | "">(before ? (before.choice as Reason) : "");
-  const [words, setWords] = useState(before?.words ?? "");
+  const [choice, setChoice] = useState<Reason | "">(filled ? filled.choice : before ? (before.choice as Reason) : "");
+  const [words, setWords] = useState(filled?.words ?? before?.words ?? "");
+  const [first] = useState(words);
   const [missing, setMissing] = useState("");
   /** What somebody else wrote meanwhile. It is shown, and only then can be written over. */
   const [there, setThere] = useState<There[]>([]);
@@ -45,7 +48,7 @@ export function ReasonDialog({ orders, onStop, onClose, onWritten }: Props) {
     setMissing("");
     const version = (o: Asked) => there.find((t) => t.about === o.ref)?.version ?? versionOf(o.note);
     void act(
-      () => writeReason(orders.map((o) => ({ ref: o.ref, version: version(o) })), choice, choice === "back" ? "" : words.trim()),
+      () => helped(!!filled, () => writeReason(orders.map((o) => ({ ref: o.ref, version: version(o) })), choice, choice === "back" ? "" : words.trim())),
       () => {
         toast(choice === "back" ? SAY.back(many) : SAY.done(many));
         onWritten();
@@ -58,7 +61,7 @@ export function ReasonDialog({ orders, onStop, onClose, onWritten }: Props) {
       open
       onClose={onClose}
       title={SAY.title(many)}
-      dirty={words.trim() !== (before?.words ?? "")}
+      dirty={words.trim() !== first.trim()}
       actions={
         <>
           <Button onClick={onClose}>Cancel</Button>
@@ -69,6 +72,7 @@ export function ReasonDialog({ orders, onStop, onClose, onWritten }: Props) {
       <div className="nx-gap">
         {tooMany && <Notice tone="warning">{SAY.tooMany(format.count(orders.length, ORDERS))}</Notice>}
         {!only && have > 0 && !there.length && <Notice>{SAY.replaces(have)}</Notice>}
+        {filled && before && !there.length && <Notice tone="warning">{SAY.stands(NOT_STARTED[before.choice as Reason], before.words, before.by, format.date(before.at))}</Notice>}
         <RadioGroup label="The reason" value={choice} onChange={(v) => { setChoice(v as Reason); setMissing(""); }} options={choices.map(([value, label]) => ({ value, label }))} />
         {choice !== "back" && (
           <Field label="In your own words" optional={choice !== "other"}>

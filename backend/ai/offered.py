@@ -7,7 +7,7 @@ from typing import Any
 
 from ahead.first import first_step, of_thing
 
-from . import handbook, reports, tools
+from . import handbook, reports, steps, tools
 from .makes import open_page, propose_alert, propose_count_again, propose_exclude, propose_task, write_message
 from .query import Refused
 from .regular import COMPARES
@@ -74,13 +74,14 @@ TOOLS = [
                of=a_text("The symbol of the order, purchase order, transfer or material"),
                day=a_text("As 2026-12-31, or empty where there is none"),
                quantity=a_text("Of new_delivery, as the person said it, such as 500. Else empty")))),
+    steps.TOOL,
 ]  # fmt: skip
 
 DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = tools.DO | reports.DO | {
     "look_at": look_at, "first_step": first_step, "explain": handbook.explain,
     "propose_alert": propose_alert, "propose_task": propose_task, "open_page": open_page,
     "propose_exclude": propose_exclude, "propose_count_again": propose_count_again,
-    "write_message": write_message, "what_if": what_if,
+    "write_message": write_message, "what_if": what_if, "do_steps": steps.do_steps,
 }  # fmt: skip
 
 _MEANWHILE = {
@@ -92,6 +93,7 @@ _MEANWHILE = {
     "propose_report": "Setting up the report",
     "propose_alert": "Setting up the alert", "propose_task": "Writing the task",
     "propose_exclude": "Looking at which orders change", "propose_count_again": "Looking at the list",
+    "do_steps": "Preparing the steps",
 }  # fmt: skip
 
 

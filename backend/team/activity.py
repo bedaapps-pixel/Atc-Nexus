@@ -153,8 +153,13 @@ def lines(asked: Mapping[str, Any], people: Mapping[str, dict[str, Any]]) -> Que
         who += [name for name, words in NOT_PEOPLE.items() if word in words.casefold()]
         what = [name for name, act in ACTS.items() if word in act.words.casefold()]
         fits = [Q(**{f"{of}__icontains": word}) for of in WITH_WORDS]
+        if word in HELPED.casefold():
+            fits.append(Q(detail__helped=True))
         rows = rows.filter(reduce(or_, fits, Q(who__in=who) | Q(who__icontains=word) | Q(what__in=what)))
     return rows
+
+
+HELPED = ", with Ask AI"  # the assistant had filled in the form, or took the list as a file
 
 
 def told(rows: Iterable[Event], people: Mapping[str, dict[str, Any]]) -> list[dict[str, Any]]:
@@ -163,7 +168,7 @@ def told(rows: Iterable[Event], people: Mapping[str, dict[str, Any]]) -> list[di
             "id": e.pk,
             "at": e.at,
             "who": _who(e.who, people),
-            "did": ACTS[e.what].words if e.what in ACTS else e.what,
+            "did": (ACTS[e.what].words if e.what in ACTS else e.what) + (HELPED if e.detail.get("helped") else ""),
             "about": about_of(e),
             "result": e.result,
             "why": why_of(e),

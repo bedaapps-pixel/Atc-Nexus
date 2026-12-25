@@ -22,14 +22,14 @@ export const WHY: Record<string, string> = {
 export const PAGE_ASKS = "What is this page for?";
 export const FIRST: Record<string, string[]> = {
   overview: ["What needs me today?", "Which suppliers hold the most orders?", "What has to be bought first?", "Make me slides for the planning meeting.", PAGE_ASKS],
-  orders: ["Which orders can start now?", "Why do the late orders wait?", "Which one answer frees the most orders?", "What changed since the last files?", PAGE_ASKS],
+  orders: ["Which orders can start now?", "Why do the late orders wait?", "Which one answer frees the most orders?", "What changed since the last files?", "Open what starts in the next 30 days and take it as Excel.", PAGE_ASKS],
   materials: ["What runs short first?", "What is on quality hold and needed?", "Which materials have data to be put right?", "Send me what is short as Excel every day at seven.", PAGE_ASKS],
   plan: ["Which materials go below zero next month?", "What arrives this month?", PAGE_ASKS],
   shortages: ["Which shortages stop the most orders?", "What has nobody ordered yet?", "Tell me when something new runs short.", "Make me an Excel and a PDF of what is short.", PAGE_ASKS],
   procurement: ["Whom do I call first?", "Which deliveries are late, and by how much?", "Draw the late lines of each supplier.", PAGE_ASKS],
   order: ["Why does this order wait?", "What has to arrive first, and by when?", "What if it starts a week later?"],
   material: ["Why is this short?", "Which orders wait for it?", "When does it run out?"],
-  supplier: ["What is late here?", "Which orders wait for this supplier?", "Write them a message about what is late."],
+  supplier: ["What is late here?", "Which orders wait for this supplier?", "Write them a message about what is late.", "Give me a task to call them."],
 };
 export const OTHER_PAGES = [PAGE_ASKS, "What needs me today?", "What has to be bought first?"];
 /** What stands under an answer. */

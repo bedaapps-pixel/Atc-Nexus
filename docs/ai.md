@@ -32,6 +32,22 @@ Real data goes to the provider only after the factory has agreed to that in writ
 
 It is not there for the assistant either (R042): no table, search, look at a thing or “what if” has it. Its code still goes out as a symbol when somebody types it. Answers, charts, alerts and what they told of from before say “an excluded material” in its place, or leave it out, as long as it is excluded; whoever types the code reads it. A file that was made before keeps what it held on its day. One that is made afterwards, also by a set-up that was kept before, does not name it. A conversation begins anew once the list has changed: the plan keeps its number then, and its figures are others.
 
+## On the page
+
+Asked to do something on a page, it carries the steps out there, before the eyes of the person. The owner said yes to it on 25 December 2026. The tool is `do_steps` (`backend/ai/steps.py`): a closed set of steps, ten at most. The server checks each and gives it its address and its words; what a page does not have is refused with what it does have, and what a page cannot filter by stands on the card. `frontend/src/run` plays them.
+
+| It does at once | It fills in, and the person presses | There is no step for it |
+|---|---|---|
+| Opens a page, an order, a material, a supplier's message; filters, sorts, changes the months; takes the list as Excel; fills the screen with the table | Excludes a material, counts one again, gives a task, writes a reason | Publishing, deleting, accounts and rights, how Nexus counts, anything in Odoo, sending anything |
+
+- **It goes where a press of the person would lead**: to the addresses of `addresses.ts`, and by the buttons that a page lends (`ring/offers.ts`). So each step has the person's own rights, asked of the server again, and no figure is worked out in another way.
+- **No step presses a button that saves.** The form is the ordinary one. Views, reports and alerts are still laid before the person as a proposal.
+- **It stops** at once with Stop or Esc, and the page stays as it is. A press on the page, or going to another one, pauses it until “Carry on”; it then goes back to the page of its step. Words that the person wrote in the form meanwhile stay. It stops by itself, and says why, when the plan in use changed, a page cannot be read or takes longer than 20 seconds, or something is not there. A step is ticked only for what the page really shows: rows that are still read again are waited for, and a file counts when it has arrived. In another tab of the browser it waits. A step that the screen has no way for, such as sorting on a phone, is passed over, and the card says so.
+- **It never begins by itself twice**: the server keeps with the question that the steps began and how they ended (`POST /api/ai/ran`). In a window where the question was not asked, or while something is being written on the page, the card has a button instead.
+- **The activity** says it was the person, with Ask AI, for a file that it took and for what was saved from a form that it had filled in (header `Nexus-Helped`). It is a remark of the page and gives no right.
+- “Keep as a macro” puts the way into the ring of the person, with the file at its end (`do: excel` of a step). A macro keeps neither the order of the rows nor the full screen.
+- Whoever adds a page, a filter or a column that sorts adds it to `PAGES` in `steps.py` too; a test holds its names and words against those of the pages.
+
 ## Slides for a meeting
 
 A report can also be a PowerPoint file (`powerpoint` among its `files`), from the same set-up as Excel and PDF. A part has three fields more for its slide: `says`, the sentence over it; `points`, up to three beside a chart; `cards`, its rows as six cards. A sentence whose figure is none or zero that day is left out, and the title of the part stands there. “Planning meeting” is Nexus' own (`MEETING` in `backend/ai/reports.py`): what can start, what holds the most orders, whom to call, what to buy, and a last slide to be filled in there with who and until when. It knows nothing of an earlier meeting.
@@ -136,3 +152,5 @@ docker rm -f nexus-assistant-1
 ```
 
 Nothing hangs on a notice. The second line takes away the container, which that version does not know. Conversations, reports at an hour and the right stay in the database, and are there again with the next version that has the assistant. Versions from this one on leave out what only a later one knows.
+
+The version before “On the page” (`1209231`) refuses a macro that takes a file, and the page sends all macros of a person at once. Whoever has one could then change nothing in their ring until it is deleted there. Nothing else hangs on it.

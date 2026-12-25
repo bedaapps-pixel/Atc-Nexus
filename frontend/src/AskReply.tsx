@@ -48,7 +48,8 @@ function Said({ of, answer, revision, voice, onPress, onAgain, onRate, onShare }
   const { says, figures, pieces, step } = partsOf(answer, format);
   const shown = beneath(answer);
   const drawn = shown.filter((x) => !("what" in x.of));
-  const made = shown.filter((x) => "what" in x.of && x.of.what !== "step");
+  const runs = shown.filter((x) => "what" in x.of && x.of.what === "run");
+  const made = shown.filter((x) => "what" in x.of && x.of.what !== "step" && x.of.what !== "run");
   const ways = shown.flatMap(({ symbol, of: x }) => ("what" in x && x.what === "step" ? [<FirstStep key={symbol} of={x} />] : []));
   const tables = pieces.filter((x) => "cells" in x);
   const words = pieces.filter((x) => "words" in x);
@@ -58,6 +59,7 @@ function Said({ of, answer, revision, voice, onPress, onAgain, onRate, onShare }
   return (
     <article className="nx-answer" dir={isArabic(answer.text) ? "rtl" : "ltr"}>
       {says && <div className="nx-answer-says" data-lone={lone || undefined}>{sign && <Status tone={sign.tone}><span className="hd-sr">{sign.label}</span></Status>}<RichText text={says} /></div>}
+      {runs.length > 0 && <div className="nx-answer-made" dir="ltr"><Beneath of={of} all={runs} revision={revision} onPress={onPress} /></div>}
       {figures.length > 0 && (
         <dl className="nx-answer-figures">
           {figures.map((x, i) => <div key={i}><dt>{x.label}</dt><dd><bdi>{x.value}</bdi></dd>{x.note && <dd className="hd-note"><RichText text={x.note} /></dd>}</div>)}

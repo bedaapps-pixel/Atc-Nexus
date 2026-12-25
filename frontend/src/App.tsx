@@ -31,6 +31,7 @@ import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
 import { NoPlan, type PageProps } from "./parts";
 import { NexusRing } from "./ring";
+import type { PlayerProps } from "./run/Player";
 import { monthsIn } from "./range";
 import { SizeDialog } from "./SizeDialog";
 import { search as searchFor } from "./search";
@@ -61,6 +62,9 @@ const AGAIN: Begins = { begins: true };
 /** As it was left. Its place is looked up before it is drawn, which nobody sees. */
 const Stay = ({ children }: { children: ReactNode }) => useStay() && children;
 const AskPanel = lazy(() => arrived(import("./AskPanel")).then((m) => ({ default: m.AskPanel })));
+/** What Ask AI carries out on the pages. Where it does not arrive its answers are there all the same. */
+const Player = lazy(() => import("./run/Player").then((m): PlayerHere => ({ default: m.Player }), (): PlayerHere => ({ default: () => null })));
+type PlayerHere = { default: ComponentType<PlayerProps> };
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
@@ -431,6 +435,11 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
           </Suspense>
         )}
         {active && explains && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
+        {mayAsk && active && (asking.open || asking.talk) && (
+          <Suspense>
+            <Player asking={asking} revision={plan.data.revision} months={plan.data.defaultMonths} title={title} small={small} onTask={() => void ask()} onStop={stop} />
+          </Suspense>
+        )}
         <OpenAsk value={mayAsk ? {
           ask: (question) => {
             openAsk(true);

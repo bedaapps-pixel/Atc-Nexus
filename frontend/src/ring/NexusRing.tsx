@@ -3,7 +3,7 @@
  * and gives nobody more than their rights: each page and each address of the server asks for them again.
  */
 import { IconButton, useHadi, useToast } from "hadi-ui";
-import { useEffect, useEffectEvent, useState, type MouseEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { opened, to, type Thing } from "../addresses";
@@ -17,17 +17,18 @@ import { copy, useAct, type Begins } from "../hooks";
 import { GiveTask } from "../pages/GiveTask";
 import { ReasonDialog } from "../pages/ReasonDialog";
 import { REACH } from "../range";
+import { drawn, sameAddress, takeExcel, until } from "../run/page";
 import { COPIED, NOT_COPIED } from "../words";
 import { MACROS, RING } from "../words/ring";
 import type { Point } from "./ActionRing";
 import { ChooseRing } from "./ChooseRing";
 import { MakeBar, RunBar, type Running } from "./MacroBar";
-import { offered } from "./offers";
+import { offered, useOffer } from "./offers";
 import { useOpening } from "./opening";
 import { OpenRing, type Opened } from "./OpenRing";
 import { catalogue, type AroundPage, type Doing, type PageLink } from "./pieces";
 import { RingIcon } from "./RingIcon";
-import { nameOf, under } from "./things";
+import { hereAsStep, nameOf, under } from "./things";
 
 interface Props {
   user: User;
@@ -102,10 +103,33 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
   };
 
   // ------------------------------------------------------------ what it can do
-  const step = (steps: Step[], label: string, at = 0) => {
-    setRun({ label, steps, at });
+  const at = useRef(address);
+  useLayoutEffect(() => { at.current = address; });
+  const failed = useEffectEvent((why: string) => toast(why));
+  // The file of a step is taken when its page is drawn. Another step, or the end, came meanwhile: none is taken for this one.
+  useEffect(() => {
+    if (!run?.takes) return;
+    let gone = false;
+    const alive = () => !gone;
+    const { href } = run.steps![run.at]!;
+    void (async () => {
+      if (!(await until(() => sameAddress(at.current, href), alive))) return;
+      const there = () => alive() && sameAddress(at.current, href);
+      const page = () => drawn(() => at.current, there);
+      let why: string | null = await page();
+      // What was ticked or sorted in the heads of this page before is no part of the macro.
+      if (!why && there()) offered("list")?.clear?.();
+      why ||= await page();
+      if (!why) why = there() ? await takeExcel(there) : null;
+      // The file of a page that was left after the press still comes.
+      if (alive() && why !== "") failed(why ?? MACROS.went);
+    })();
+    return () => { gone = true; };
+  }, [run]);
+  const step = (steps: Step[], label: string, nth = 0, takes = true) => {
+    setRun({ label, steps, at: nth, takes: takes && steps[nth]!.do === "excel" });
     // As it was kept: no view that the person opens the page with goes before it.
-    void go(steps[at]!.href, { state: { begins: false } satisfies Begins });
+    void go(steps[nth]!.href, { state: { begins: false } satisfies Begins });
   };
   const found = useEffectEvent(({ calls }: Buying) => {
     const steps = calls.filter((c) => c.dates > 0).slice(0, CALLS).map((c) => ({ label: MACROS.round.step(c.supplier, format.number(c.dates)), href: to.procurement({ supplier: c.key, open: c.key }) }));
@@ -161,24 +185,30 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
   };
 
   // ------------------------------------------------------------ a macro of one's own
-  /** The page as it is set up now, under a name that says it. */
-  const asStep = (): Step => {
-    const now = offered("shows");
-    const open = opened(address);
-    return { label: [now?.title ?? title, now?.shows, open && nameOf(open)].filter(Boolean).join(", ").slice(0, MOST.said), href: address };
+  const added = (of: Ring, label: string, steps: Step[]) => {
+    const free = [1, 2, 3, 4].map((n) => `own-${n}`).find((id) => !of.macros.some((m) => m.id === id))!;
+    return keepRing({ ...of, macros: [...of.macros, { id: free, label, steps }] });
+  };
+  const kept = (of: Ring, label: string) => {
+    setRing(of);
+    toast(MACROS.kept(label));
   };
   const keep = (label: string, steps: Step[]) => {
-    if (!ring) return;
-    const free = [1, 2, 3, 4].map((n) => `own-${n}`).find((id) => !ring.macros.some((m) => m.id === id))!;
-    void keeps.act(
-      () => keepRing({ ...ring, macros: [...ring.macros, { id: free, label, steps }] }),
-      (kept) => {
-        setRing(kept);
-        setMaking(false);
-        toast(MACROS.kept(label));
-      },
-    );
+    if (ring) void keeps.act(() => added(ring, label, steps), (now) => { kept(now, label); setMaking(false); });
   };
+  // What Ask AI carried out, kept as a macro. It is told by a word that comes and goes: the bar of a new macro is not open.
+  useOffer("macro", async (label, steps) => {
+    try {
+      const now = ring ?? (await readRing());
+      if (now.macros.length >= MOST.macros) return toast(MACROS.add.full(MOST.macros));
+      kept(await added(now, label, steps), label);
+    } catch (e) {
+      const there = ringThere(e as ApiError);
+      if (there) setRing(there);
+      toast((e as ApiError).message);
+      onStop(e as ApiError);
+    }
+  });
 
   return (
     <>
@@ -189,14 +219,14 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
         <RunBar
           run={run}
           onStep={(n) => {
-            if (run.steps && n < run.steps.length) return step(run.steps, run.label, n);
+            if (run.steps && n < run.steps.length) return step(run.steps, run.label, n, n > run.at); // on the way back no file comes twice
             setRun(null);
             toast(MACROS.ended(run.label));
           }}
           onStop={() => setRun(null)}
         />
       )}
-      {making && <MakeBar page={asStep} busy={keeps.busy} fault={keeps.fault} onKeep={keep} onClose={() => setMaking(false)} />}
+      {making && <MakeBar page={() => hereAsStep(address, title)} busy={keeps.busy} fault={keeps.fault} onKeep={keep} onClose={() => setMaking(false)} />}
       {choosing && ring && <ChooseRing ring={ring} all={catalogue(page())} onRing={setRing} onStop={onStop} onClose={() => setChoosing(false)} />}
       {asking && <ReasonDialog orders={[asking]} onStop={onStop} onClose={() => setAsking(null)} onWritten={() => { setAsking(null); offered("reread")?.(); }} />}
       {giving && <GiveTask about={{ kind: giving.kind, key: giving.key, label: nameOf(giving) }} onGiven={() => onTask?.()} onClose={() => setGiving(null)} onStop={onStop} />}

@@ -147,7 +147,10 @@ def said_before(user, other):
         "a1": {"value": 5, "kind": "number", "unit": UNIT, "of": f"Shortage, {CODE}"},
         "c1": {"title": f"{CODE} and more", "labels": [NAME, "Wire"], "series": [], "kind": "bars"},
     }
-    answer = {"text": "[[M1]] lacks [[a1]]. [[c1]]", "places": places, "about": [{"shown": f"Code is {CODE}"}],
+    leads = {"do": "open", "label": f"Open {CODE}", "open": {"kind": "material", "key": f"{CODE}|{UNIT}"}}
+    places["g1"] = {"what": "run", "title": f"Look at {CODE}", "steps": [leads]}
+    places["g2"] = {"what": "run", "title": "Look at the orders", "steps": [{"do": "open", "label": "Open the orders"}]}
+    answer = {"text": "[[M1]] lacks [[a1]]. [[c1]] [[g1]] [[g2]]", "places": places, "about": [{"shown": f"Code is {CODE}"}],
               "next": [f"Who brings {CODE}?", "What is late?"]}  # fmt: skip
     named = {"title": f"{CODE} is short", "title_by": Talk.TitleBy.ANSWER, "says": f"{CODE} lacks 5 {UNIT}."}
     named |= {"about": [{"kind": "material", "id": f"{CODE}|{UNIT}"}, {"kind": "order", "id": "P/MO/00001"}]}
@@ -325,7 +328,9 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     # A conversation keeps its place, about what else it speaks of, and asks nothing that would name it.
     row = get(c, "ai/talks")["talks"][0]
     assert row["title"] == "an excluded material is short" and [x["kind"] for x in row["about"]] == ["order"]
-    assert get(c, f"ai/talks/{talk}")["asks"][0]["answer"]["next"] == ["What is late?"]
+    of = get(c, f"ai/talks/{talk}")["asks"][0]["answer"]
+    assert of["next"] == ["What is late?"]
+    assert of["places"]["g1"]["over"] and "over" not in of["places"]["g2"]  # steps that lead to it are not carried out
     # An old window cannot change a task that is not there, nor read its notice: both come back as they were.
     kept = [*Task.objects.order_by("pk").values()], TaskLine.objects.count()
     for kind in ("material", "delivery", "step"):

@@ -14,9 +14,10 @@ import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { Files } from "./Models";
-import { useOffer } from "./ring/offers";
+import { useOffer, type Offers } from "./ring/offers";
 import { useFollow } from "./steps";
 import { StorySign } from "./Story";
+import { shown } from "./table";
 import { ofPlan } from "./tells/plan";
 import { byRow, telling, useTells, type Answer } from "./tells/told";
 import { CLEAR, COPIED, DAYS, EXCLUDED, NO_FILTERS, NO_SEC, NOT_COPIED, TOO_WIDE } from "./words";
@@ -289,6 +290,8 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
   instead?: ReactNode;
   /** Writes what is shown to Excel: from `useExcel`. */
   excel?: ExcelProps;
+  /** How many there are, where the page has only the first of them. */
+  total?: number;
   /** Without Views and Columns over it, for a list that is the same for everyone. */
   plain?: boolean;
   /** The address of what a row speaks of, from `to` in addresses.ts, for the action ring. The same function each time, or the table is drawn anew. */
@@ -303,11 +306,20 @@ export function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"], keyOf
   const first = columns.find((c) => c.pinned) ?? columns[0];
   return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads?.(r)} data-row={keyOf(r)} /></> } : c));
 }
+/** Lends the list of the page, and says how far it is: rows that are still read again are not yet those that were asked for. `first`: nothing of what the address asks for can be shown yet. */
+export function useListOffer({ data, error, busy, old, waits }: Answered<unknown>, instead: ReactNode, list: Omit<Offers["list"], "at" | "state">) {
+  // The plan is another one by now: the frame reads it, and the list follows.
+  const reading = busy || error?.code === "stale";
+  const first = reading && (!data || old || !!error);
+  const here = useLocation();
+  useOffer("list", { ...list, at: here.pathname + here.search, state: waits || reading ? "reading" : error && !instead ? "fault" : "ready" });
+  return { reading, first };
+}
 /**
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
  * is in it. A list wider than its room fades at its edge (edge.ts), it can fill the window (full.tsx), and Back finds it as it was left.
  */
-export function List<T>({ list, answer, failed, mayPublish, plain, instead, leads, tells, means, columns, excel, ...table }: ListProps<T>) {
+export function List<T>({ list, answer, failed, mayPublish, total, plain, instead, leads, tells, means, columns, excel, ...table }: ListProps<T>) {
   const { rowKey, rows } = table;
   // The key of a row is the same however its function was made.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -318,11 +330,30 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
   useEdge(box);
   useSpot(box, list.spot);
   useFollow(box, table.openKey);
-  const { data, error, busy, old, again, waits } = answer;
+  const { error, again, waits } = answer;
   const full = useFullList(!waits);
+  const { format } = useHadi();
+  const { server, noun } = table;
+  const count = () => {
+    if (instead) return 0;
+    if (server) return server.total;
+    const here = shown(rows, columns, list.state).rows.length;
+    return here === rows.length ? (total ?? here) : here;
+  };
+  const { reading, first } = useListOffer(answer, instead, {
+    count,
+    says: () => (noun ? format.count(count(), noun) : ""),
+    sort: (id, desc) => {
+      const there = columns.some((c) => c.id === id && c.sortable !== false);
+      if (there) list.onState({ ...list.state, sort: [{ id, desc }], page: 1 });
+      return there;
+    },
+    clear: () => {
+      const { sort, filters } = list.state;
+      if (sort.length || Object.values(filters).some((of) => of.length)) list.onState({ ...list.state, sort: [], filters: {}, page: 1 });
+    },
+  });
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
-  // The plan is another one by now: the frame reads it, and the list follows.
-  const reading = busy || error?.code === "stale";
   return (
     <div ref={box} className="nx-list">
       <DataTable
@@ -334,7 +365,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
         name={plain ? undefined : list.name}
         state={larger(list.state, by)}
         onState={(next) => list.onState(larger(next, 1 / by))}
-        loading={reading && (!data || old || !!error)}
+        loading={first}
         busy={reading}
         {...(instead && { rows: [], empty: instead, note: undefined })}
         error={error && !reading && !instead ? { title: failed, body: error.message, onRetry: again } : undefined}

@@ -2908,11 +2908,14 @@ a.nx-over-bar:hover {
     --nx-turn: 360deg;
   }
 }
+:root {
+  --nx-ai-colours: var(--hd-brand), #35b6a5, #5f8dff, #b07cff, #ef7fb0, #f0a848, var(--hd-brand);
+}
 .hd-assistant .hd-askbox {
   border: 2px solid transparent;
   background:
     linear-gradient(var(--hd-surface), var(--hd-surface)) padding-box,
-    conic-gradient(from var(--nx-turn), var(--hd-brand), #35b6a5, #5f8dff, #b07cff, #ef7fb0, #f0a848, var(--hd-brand)) border-box;
+    conic-gradient(from var(--nx-turn), var(--nx-ai-colours)) border-box;
   animation: nx-turn 8s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
