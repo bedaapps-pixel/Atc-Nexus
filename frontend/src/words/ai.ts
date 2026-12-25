@@ -104,7 +104,7 @@ export const SHARE = {
   who: "Who sees it",
   failed: "Your colleagues could not be read",
   nobody: "Nobody else may use Ask AI yet, so there is nobody to share with. A Super Admin opens it for them in Settings.",
-  save: (n: number) => (n === 1 ? "Share with 1 person" : `Share with ${n} people`),
+  save: (n: number) => (n === 0 ? "Share" : n === 1 ? "Share with 1 person" : `Share with ${n} people`),
   stop: "Stop sharing it",
   done: (n: number) => (n === 0 ? "Nobody sees this answer any more." : n === 1 ? "One person sees this answer." : `${n} people see this answer.`),
   from: (who: string) => `${who} shared this answer with you.`,
