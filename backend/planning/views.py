@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+from collections import Counter
+from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -159,7 +161,7 @@ def password(request):
 # ------------------------------------------------------------------ the data
 
 
-def _batch(b: Batch, site: Site) -> dict[str, Any]:
+def _batch(b: Batch, site: Site, found: Mapping[int, Counter]) -> dict[str, Any]:
     return {
         "id": b.pk,
         "state": b.state,
@@ -171,7 +173,7 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
         "until": b.ready_at + PREVIEW_LASTS if b.state == Batch.State.READY else None,
         "inUse": b.pk == site.active_id,
         "problems": b.problems,
-        "summary": store.shown_summary(b),
+        "summary": store.shown_summary(b, found.get(b.pk, Counter())),
     }
 
 
@@ -201,23 +203,20 @@ def data(request):
     batches = Batch.objects.select_related("published_by", "uploaded_by")
     # Whoever only reads hears of a plan when it is published.
     upload = batches.exclude(state=Batch.State.PUBLISHED).first() if request.user.may_publish else None
+    kept = batches.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id)).order_by("-published_at")
+    found = store.not_shown([*kept, *([upload] if upload else [])])
     return {
         "revision": site.revision,
         "today": timezone.localdate(),
         "staleAfter": STALE_AFTER,
         "defaultMonths": DEFAULT_MONTHS,
-        "upload": upload and _waiting(request.user, upload, site),
+        "upload": upload and _waiting(request.user, upload, site, found),
         "otherClassification": _other_classification(site) if request.user.may_publish else None,
         **(_judged(site, site.active) if site.active else {"written": 0, "judging": "ready"}),
         "judgedWith": site.active.judged if site.active else 0,
         "excluded": Material.objects.filter(batch=site.active_id, excluded=True).count(),
         **({"takenOff": off} if site.active and (off := len(deductions.told(site.active))) else {}),
-        "published": [
-            _batch(b, site)
-            for b in batches.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id)).order_by(
-                "-published_at"
-            )
-        ],
+        "published": [_batch(b, site, found) for b in kept],
         "working": site.worker_alive,
     }
 
@@ -227,10 +226,10 @@ def _is_of(user: User, upload: Batch) -> bool:
     return upload.uploaded_by_id == user.pk
 
 
-def _waiting(user: User, upload: Batch, site: Site) -> dict[str, Any] | None:
+def _waiting(user: User, upload: Batch, site: Site, found: Mapping[int, Counter]) -> dict[str, Any] | None:
     """The upload that is not published yet. Whoever did not upload it hears whose files wait and until when; one that
     could not be taken keeps nobody else from anything, so it is no news to them."""
-    said = _batch(upload, site) | {"mine": _is_of(user, upload)}
+    said = _batch(upload, site, found) | {"mine": _is_of(user, upload)}
     if not said["mine"]:
         return None if upload.state in (Batch.State.REFUSED, Batch.State.FAILED) else said | {"summary": {}}
     older = upload.state == Batch.State.READY and site.active and upload.cutoff < site.active.cutoff

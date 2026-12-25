@@ -395,9 +395,7 @@ class Whole:
 def _whole(batch_id: int, written: int, months: int, skip: int) -> Whole:
     """The rows of a plan stay as they are until it is `written` again, so what was counted of them stays good."""
     lines = Lines(Source(Batch.objects.get(pk=batch_id), months, skip), Ask())
-    needs = Need.objects.filter(batch=batch_id, order_n__in=lines.orders)
-    left_out = Material.objects.filter(batch=batch_id, excluded=True).values_list("n", flat=True)
-    needs = needs.exclude(material_n__in=list(left_out))
+    needs = Need.objects.filter(batch=batch_id, order_n__in=lines.orders, material_n__in=[*lines.materials])
     states = Counter({Status.DATA.value: len(lines.unread)} if lines.unread else {})
     orders, materials = {x[1] for x in lines.unread}, {x[2] for x in lines.unread}
     for order, status, count in needs.values_list("order_n", "status").annotate(count=Count("*")):

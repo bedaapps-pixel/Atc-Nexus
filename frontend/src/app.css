@@ -1196,11 +1196,11 @@ a.nx-over-bar:hover {
 }
 /* ---------- Settings: the list of excluded materials (T084) ---------- */
 /* Before materials are excluded: the orders that change, then what else does. */
-.nx-moved :is(th, td) {
+.nx-states :is(th, td) {
   text-align: start;
   vertical-align: middle;
 }
-.nx-moved tbody :is(th, td:nth-child(2)) {
+.nx-states tbody :is(th, td:nth-child(2)) {
   white-space: nowrap;
 }
 .nx-effect {

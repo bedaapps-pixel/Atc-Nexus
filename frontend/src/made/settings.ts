@@ -36,7 +36,7 @@ export class LeftOut {
     const rows = this.rows.map(({ code, uom, why, by, at }): ExcludedRow => {
       const m = asked.find(is({ code, uom }));
       const idle = IDLE.find(is({ code, uom }));
-      return { code, uom, name: m?.name ?? idle?.name ?? "", category: m?.category ?? "", why, by, at, there: m ? "asked" : idle ? "idle" : "gone", n: m?.n ?? null, orders: m ? m.waiting : 0 };
+      return { code, uom, name: m?.name ?? idle?.name ?? "", category: m?.category ?? "", why, by, at, there: m ? "asked" : idle ? "idle" : "gone", orders: m ? m.waiting : 0 };
     });
     // What came with this plan and begins like one of them.
     const alike = rows.some((r) => r.code === "FB-1660") ? asked.filter((m) => m.code === "FN-0012" && !rows.some(is(m))) : [];

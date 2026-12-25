@@ -1,5 +1,6 @@
 /** The list of excluded materials (T084; R042 to R044): one for all, of whole codes. No other page names them. */
 import { ApiError, download, get, query, read, send } from "./call";
+import type { Change } from "./hands";
 import type { State } from "./orders";
 
 /** A whole code with its unit. */
@@ -16,8 +17,6 @@ export interface ExcludedRow extends Key {
   at: string;
   /** Whether open orders ask for it, it is only in stock, or the files of this plan do not have it. */
   there: "asked" | "idle" | "gone";
-  /** Its number in the plan. None: no open order asks for it. */
-  n: number | null;
   /** How many orders it would hold in the first `months`. None: that is not known. */
   orders: number | null;
 }
@@ -46,11 +45,7 @@ export interface FoundToExclude {
   rows: ToExclude[];
 }
 /** An order that would stand in another state. */
-export interface Moved {
-  n: number;
-  ref: string;
-  sec: string;
-  start: string | null;
+export interface Moved extends Pick<Change, "n" | "ref" | "sec" | "start"> {
   before: State;
   after: State;
 }

@@ -1,6 +1,7 @@
 /** The words of Settings: the list of excluded materials, and the form that adds to it (T084). */
 import type { ExcludedRow } from "../api/excluded";
 import { MATERIALS } from "../words";
+import { STATE } from "./orders";
 
 const them = (n: number, one: string, many: string) => (n === 1 ? one : many);
 /** A few codes by name, and how many more there are. */
@@ -58,7 +59,7 @@ export const EFFECT = {
   note: "Orders that wait through a part are counted too.",
   none: (months: number) => `No order of the first ${months} months changes its state.`,
   moved: (orders: string, moved: number, ready: number, months: number) => 
-    `${orders} of the first ${months} months ${ready === moved ? `${them(moved, "becomes", "become")} Ready Now` : `${them(moved, "changes its", "change their")} state${ready ? `, ${ready} of them to Ready Now` : ""}`}.`,
+    `${orders} of the first ${months} months ${ready === moved ? `${them(moved, "becomes", "become")} ${STATE.ready.label}` : `${them(moved, "changes its", "change their")} state${ready ? `, ${ready} of them to ${STATE.ready.label}` : ""}`}.`,
   lack: (what: string, n: number, moved: number) => `Nexus no longer says that ${them(moved, "it waits", "they wait")} for ${what}, so make sure that the workshop has ${them(n, "it", "them")}.`,
   columns: { order: "Order", start: "Start", now: "Today", then: "Then" },
   every: (n: number) => `Show all ${n}`,

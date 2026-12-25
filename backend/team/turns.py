@@ -78,6 +78,6 @@ def held_by(user: User) -> Iterable[Task]:
 def glance(user: User) -> dict[str, Any]:
     """For the question of every minute: how many are mine, when anything about any task was last written, and which
     notices are unread."""
-    mine = Turn.objects.filter(person=user, until=None).exclude(task__in=left_out.tasks()).count()
+    mine = left_out.shown(Turn.objects.filter(person=user, until=None)).count()
     touched = Task.objects.aggregate(last=Max("touched_at"))["last"]
     return {"mine": mine, "touched": touched, **notices.unread(user)}

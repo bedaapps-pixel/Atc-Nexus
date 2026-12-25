@@ -17,7 +17,7 @@ from engine.rules import DEFAULT_MONTHS
 
 from . import jobs
 from .excel import Column, about, handed, known, workbook
-from .hands import sheet
+from .hands import named, sheet
 from .models import Batch, Excluded, Finding, Idle, Material, Need, Order, Part, Site, User, Wait
 from .orders import UNREAD, above, cause
 from .search import typed, wanted
@@ -52,7 +52,7 @@ _BEGINS = re.compile(r"[^\W_]*[\W_]+|[^\W\d_]+")  # up to the first sign that is
 
 def the_list(site: Site) -> dict[str, Any]:
     """Who excluded what, when and why, and what the plan in use says of each. `orders`: how many it would hold in the
-    first months, empty when that is not known; `n`: its place among the materials that orders ask for."""
+    first months, empty when that is not known."""
     asked, idle = _known(site.active)
     rows = []
     for x in Excluded.objects.select_related("by").order_by("-at", "code", "uom"):
@@ -68,7 +68,6 @@ def the_list(site: Site) -> dict[str, Any]:
                 "by": x.by.shown,
                 "at": x.at,
                 "there": there,
-                "n": line and line.n,
                 "orders": line.waiting if line else 0,
             }
         )
@@ -157,30 +156,31 @@ def freed(plan: Batch, chosen: Collection[Key]) -> dict[str, Any]:
     readable_then = _readable_then(plan, codes - {code for n, code, _ in asked if n not in materials})
     ask = set(Need.objects.filter(batch=plan, material_n__in=materials).values_list("order_n", flat=True))
     ask = above(ask | readable_then, Part.objects.filter(batch=plan).values_list("parent_n", "child_n"))
-    inside = dict(in_period(plan, DEFAULT_MONTHS).filter(n__in=ask).values_list("n", "sec"))
-    waits = Wait.objects.filter(batch=plan, order_n__in=inside).values_list("order_n", "via_n", "key", "material_n")
+    inside = in_period(plan, DEFAULT_MONTHS).filter(n__in=ask).values_list("n", "sec", "status")
+    now = {n: (sec, status) for n, sec, status in inside}
+    waits = Wait.objects.filter(batch=plan, order_n__in=now).values_list("order_n", "via_n", "key", "material_n")
     waiting = {
         order
         for order, via, key, material in waits
         if material in materials or (cause(key) == "line_unread" and via in readable_then)
     }
-    changes = without(sheet(plan), inside, chosen, readable_then)
+    then = without(sheet(plan), now, chosen, readable_then)
+    secs = {n: sec for n, (sec, _) in now.items()}
     return {
         "held": len(waiting),
-        "freed": sum(1 for c in changes if c.order.row in waiting and not c.after.waits),
+        "freed": sum(1 for order, stand in then if order.row in waiting and not stand.waits),
         "moved": [
-            {"n": c.order.row, "ref": c.order.ref, "sec": inside[c.order.row], "start": c.order.start,
-             "before": c.before.status, "after": c.after.status}
-            for c in changes
-            if c.before.status != c.after.status
+            named(order, secs) | {"start": order.start, "before": before, "after": stand.status}
+            for order, stand in then
+            if stand.status != (before := now[order.row][1])
         ],
-    }  # fmt: skip
+    }
 
 
 def _readable_then(plan: Batch, codes: Collection[str]) -> set[int]:
     """The orders of which every line that cannot be read has one of these codes."""
     lost: dict[str, set[str]] = defaultdict(set)
-    for ref, code in Finding.objects.filter(batch=plan, kind__in=UNREAD, excluded=False).values_list("ref", "code"):
+    for ref, code in Finding.shown.filter(batch=plan, kind__in=UNREAD).values_list("ref", "code"):
         lost[ref].add(code)
     refs = [ref for ref, some in lost.items() if some <= set(codes)]
     return set(Order.objects.filter(batch=plan, ref__in=refs).values_list("n", flat=True))

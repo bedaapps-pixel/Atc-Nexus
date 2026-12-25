@@ -137,7 +137,7 @@ def _read(batch: Batch, n: int) -> Read | None:
     )
     codes, refs = {m.code for m in out.materials.values()}, [o.ref for o in out.family if not _no_start(o)]
     of_materials = Q(kind__in=[*Fault, DIFFER], code__in=codes)
-    for f in Finding.objects.filter(of_materials | Q(kind__in=UNREAD, ref__in=refs), batch=batch).order_by("n"):
+    for f in Finding.shown.filter(of_materials | Q(kind__in=UNREAD, ref__in=refs), batch=batch).order_by("n"):
         if f.kind in UNREAD:
             out.unread[f.row].append(f)
         else:
@@ -200,7 +200,7 @@ def _lines(x: Read) -> list[dict[str, Any]]:
         out.append(((holds.get(need.n, LAST), place[need.order_n], need.n), line))
     for row, lacks in x.unread.items():
         o = at[lacks[0].ref]
-        if lacks[0].excluded or o not in unread:
+        if o not in unread:
             continue  # it holds nothing, whatever it lacks: its material is excluded (R042)
         line = {
             "row": row,
@@ -304,6 +304,6 @@ def _asks(x: Read, waits: list[Wait], today: date) -> list[dict[str, Any]]:
     if m:
         return [blank | {"check": _check_material(x, why, m)}]
     if why == "line_unread":
-        lines = [lacks for lacks in x.unread.values() if lacks[0].ref == o.ref and not lacks[0].excluded]
+        lines = [lacks for lacks in x.unread.values() if lacks[0].ref == o.ref]
         return [blank | {"material": y[0].code, "name": y[0].detail, "check": _check_unread(y)} for y in lines]
     return [blank | {"check": _check(why, ORDERS, o.n, ref=o.ref)}]

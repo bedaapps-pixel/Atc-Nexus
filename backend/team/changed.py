@@ -82,8 +82,7 @@ STATES: dict[str, Callable[[Batch, Collection[str]], States]] = {
 def tell(by: User, did: str, before: Batch | None, after: Batch, at: datetime) -> None:
     """`did`: `published` or `used_again`. A report is the same in every plan, so nobody hears of one."""
     turns = Turn.objects.filter(until=None, task__about_kind__in=STATES).exclude(person=by)
-    turns = turns.exclude(task__in=left_out.tasks())
-    rows = [*turns.select_related("task", "person").order_by("since", "pk")]
+    rows = [*left_out.shown(turns).select_related("task", "person").order_by("since", "pk")]
     if before is None or not rows:
         return
     asked: dict[str, set[str]] = defaultdict(set)
@@ -103,7 +102,7 @@ def tell(by: User, did: str, before: Batch | None, after: Batch, at: datetime) -
             [some[0].person], by, notices.PLAN, at, some[0].task if len(some) == 1 else None,
             did=did, cutoff=after.cutoff.isoformat(), tasks=len(some),
             things=[
-                {"kind": kind, "label": label, "now": now[kind, key].split()[0]}
+                {"kind": kind, "key": key, "label": label, "now": now[kind, key].split()[0]}
                 for (kind, key), label in [*things.items()][:NAMED_MOST]
             ],
             more=max(0, len(things) - NAMED_MOST),

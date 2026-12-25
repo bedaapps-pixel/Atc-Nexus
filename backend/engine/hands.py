@@ -237,18 +237,19 @@ def givers(of: Sheet, receiver: int, material: Key) -> list[Giver]:
     return sorted(found, key=lambda g: (g.could_give >= lacks, turn(g.order)), reverse=True)
 
 
-def without(of: Sheet, rows: Collection[int], excluded: Collection[Key], readable: Collection[int]) -> list[Change]:
-    """How each of these orders stands now, and when these materials are excluded as well (R042), in their turn.
-    `readable`: the orders of which every line that cannot be read is of one of them."""
+def without(
+    of: Sheet, rows: Collection[int], excluded: Collection[Key], readable: Collection[int]
+) -> list[tuple[Order, Stand]]:
+    """How each of these orders stands when these materials are excluded as well (R042), in their turn. `readable`: the
+    orders of which every line that cannot be read is of one of them."""
     families = _families(of, rows)
     lines = of.lines(families)
     then = {row: [x for x in own if (x[0].code, x[0].uom) not in excluded] for row, own in lines.items()}
     faults = {
         row: tuple(why for why in own if why != "line_unread" or row not in readable) for row, own in of.faults.items()
     }
-    rows = sorted(rows, key=lambda row: turn(of.orders[row]))
-    old, now = _stands(of, rows, families, lines), _stands(replace(of, faults=faults), rows, families, then)
-    return [Change(of.orders[row], old[row], now[row]) for row in rows]
+    stands = _stands(replace(of, faults=faults), rows, families, then)
+    return [(of.orders[row], stands[row]) for row in sorted(rows, key=lambda row: turn(of.orders[row]))]
 
 
 def _own(lines: Iterable[Line], material: Key) -> list[Need] | None:

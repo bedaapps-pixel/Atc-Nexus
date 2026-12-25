@@ -66,7 +66,6 @@ export interface ExcludedAnswers {
   orders: Orders;
   /** The panel of an order that asks for one: it says how many, and not which. */
   order: OrderDetail;
-  supplier: SupplierDetail;
   refusals: Record<"changed" | "gone" | "not_allowed" | "text" | "why", { status: number; body: { code: string; message: string; list?: ExcludedList } }>;
 }
 /** Of pairs.ts: a plan with orders that are written twice. */

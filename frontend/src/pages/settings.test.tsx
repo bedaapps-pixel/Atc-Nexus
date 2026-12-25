@@ -139,7 +139,7 @@ describe("excluding", () => {
     expect(said.moved.length).toBeGreaterThan(0);
     const rows = async () => [...(await screen.findByRole("columnheader", { name: EFFECT.columns.then })).closest("table")!.querySelectorAll("tbody tr")];
     const words = (await rows()).map((r) => [...r.children].map((c) => c.textContent));
-    expect(words).toEqual(said.moved.slice(0, 20).map((o) => [`${o.sec || NO_SEC}${o.ref}`, expect.any(String), STATE[o.before].label, STATE[o.after].label]));
+    expect(words).toEqual(said.moved.slice(0, 20).map((o) => [`${o.sec || o.ref} ${o.sec ? o.ref : NO_SEC}`, expect.any(String), STATE[o.before].label, STATE[o.after].label]));
     expect(within(await panel()).getByText(new RegExp(`^${said.moved.length} orders? of the first 6 months (becomes? Ready Now|changes? (its|their) state)`))).toBeTruthy();
     expect(posted("/api/excluded")).toEqual([]);
   });

@@ -74,8 +74,7 @@ def _turns(**which: Any) -> QuerySet[Turn]:
     """The last of each task. One without an end is the last of its task anyway, so nothing more is asked of it.
     None that speaks of an excluded material."""
     rows = Turn.objects.filter(until=None) if which == {"until": None} else last_turns().filter(**which)
-    rows = rows.exclude(task__in=left_out.tasks())
-    return rows.select_related("person", "task__by", "task__done_by")
+    return left_out.shown(rows).select_related("person", "task__by", "task__done_by")
 
 
 def _line(line: TaskLine, names: Mapping[int, str], pictures: Mapping[int, int | None]) -> dict[str, Any]:
@@ -235,7 +234,7 @@ def say(by: User, pk: int, words: str, key: uuid.UUID) -> None:
 
 def _locked(pk: int) -> Task:
     task = Task.objects.select_for_update(no_key=True).filter(pk=pk).first()
-    if task is None:
+    if task is None or left_out.tasks().filter(pk=pk).exists():
         raise Stop(404, "gone", GONE)
     return task
 

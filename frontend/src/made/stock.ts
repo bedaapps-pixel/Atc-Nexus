@@ -61,7 +61,7 @@ export class Stockroom {
     const pair = (a: Asked) => JSON.stringify([a.row.group, a.row.sec]);
     const of = [...this.asked.keys()].map((m) => this.of(m, months));
     const pairs = [...new Set(of.flatMap((x) => x.needs.map(pair)))].sort();
-    const lates = new Set(DELIVERIES.filter((d) => lateBy(d) && !this.plant.excluded.has(d.material.code) && d.material.fault !== "unit").map((d) => d.material.n));
+    const lates = new Set(DELIVERIES.filter((d) => lateBy(d) && d.material.fault !== "unit").map((d) => d.material.n));
     const rows = of.map(({ row, needs }): ShortageRow => {
       const { n, code, uom, name, conditions, shortFrom, waiting, onHand, held, opening, older, first, category, credit } = row;
       const actions = toDo(row, MATERIALS[n - 1]!, lates.has(n));

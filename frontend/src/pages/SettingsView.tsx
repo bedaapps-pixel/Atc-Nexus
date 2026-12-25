@@ -7,15 +7,17 @@ import { keyOf } from "../api/materials";
 import type { State } from "../api/orders";
 import { may, type User } from "../api/session";
 import { useAct, useAnswer, useList, useView } from "../hooks";
-import { Bar, List, Top, useExcel, type PageProps } from "../parts";
+import { Bar, List, OrderName, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
-import { MATERIALS, NO_FILTERS, NO_SEC, ORDERS } from "../words";
+import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { SettingsTabs } from "./SettingsTabs";
 import { STATE } from "../words/orders";
 import { BACK, EFFECT, EXCLUDED_ROWS, FORM, LIST, named } from "../words/settings";
 
 /** `open` in the address: the form that excludes materials. */
 const ADD = "add";
+/** One is called by its code. */
+const called = (of: Key[], format: Format) => (of.length === 1 ? of[0]!.code : format.count(of.length, MATERIALS));
 
 /** What holds for everybody who uses Nexus. Its first view is the list of excluded materials (T084; R042 to R044). */
 export function SettingsView({ plan, active, user, onStop, onChange }: PageProps) {
@@ -48,7 +50,7 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
     onChange(); // the plan is judged again, and the frame waits for it
   };
   const back = async (of: ExcludedRow[], clear?: () => void) => {
-    const what = of.length === 1 ? of[0]!.code : format.count(of.length, MATERIALS);
+    const what = called(of, format);
     const orders = of.length === 1 && of[0]!.orders ? format.count(of[0]!.orders, ORDERS) : null;
     if (!(await confirm({ title: BACK.title(what), body: BACK.body(of.length, orders), confirm: BACK.button }))) return;
     await act(() => countAgain(of, data!.version), (next) => {
@@ -222,7 +224,7 @@ function ExcludePanel({ list: now, pick, onStop, onThere, onDone, onClose }: Pan
       return;
     }
     void act(() => exclude(chosen, why.trim(), now.version), (next) => {
-      onDone(next, FORM.done(chosen.length === 1 ? chosen[0]!.code : many, chosen.length));
+      onDone(next, FORM.done(called(chosen, format), chosen.length));
       onClose();
     });
   };
@@ -284,7 +286,7 @@ function Effect({ codes, of: { held, freed, moved, months } }: { codes: Tick[]; 
   const { format } = useHadi();
   const [every, setEvery] = useState(false);
   const n = codes.length;
-  const what = n === 1 ? codes[0]!.code : format.count(n, MATERIALS);
+  const what = called(codes, format);
   const state = (is: State) => <Status tone={STATE[is].tone}>{STATE[is].label}</Status>;
   const { columns: say } = EFFECT;
   return (
@@ -293,12 +295,12 @@ function Effect({ codes, of: { held, freed, moved, months } }: { codes: Tick[]; 
         {moved.length === 0 ? <p>{EFFECT.none(months)}</p> : (
           <>
             <Notice tone="warning"><b>{EFFECT.moved(format.count(moved.length, ORDERS), moved.length, moved.filter((o) => o.after === "ready").length, months)}</b> {EFFECT.lack(what, n, moved.length)}</Notice>
-            <table className="hd-table nx-moved">
+            <table className="hd-table nx-states">
               <thead><tr>{Object.values(say).map((head) => <th key={head} scope="col">{head}</th>)}</tr></thead>
               <tbody>
                 {(every ? moved : moved.slice(0, FIRST)).map((o) => (
                   <tr key={o.n}>
-                    <th scope="row"><span className="nx-two"><strong>{o.sec || NO_SEC}</strong><small className="hd-note">{o.ref}</small></span></th>
+                    <th scope="row"><OrderName of={o} /></th>
                     <td>{format.dateShort(o.start)}</td>
                     <td>{state(o.before)}</td>
                     <td>{state(o.after)}</td>

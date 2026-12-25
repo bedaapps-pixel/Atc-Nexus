@@ -57,7 +57,7 @@ def unread(user: User) -> dict[str, int | None]:
 
 def theirs(user: User) -> QuerySet[Notice]:
     """Those of a person, without the ones about a task that speaks of an excluded material."""
-    return Notice.objects.filter(to=user).exclude(task__in=left_out.tasks())
+    return left_out.shown(Notice.objects.filter(to=user))
 
 
 def clean_up() -> None:

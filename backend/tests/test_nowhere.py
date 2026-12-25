@@ -2,6 +2,7 @@
 only the list, its file and the activity still name it. An address that is added has to be named here too."""
 
 import io
+import uuid
 import zipfile
 from datetime import date
 
@@ -11,6 +12,7 @@ from nexus.urls import urlpatterns
 from planning.models import Material, Site
 from planning.reports import REPORTS
 from planning.views import page
+from team.models import Task, TaskLine
 from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
 from tests.test_left_out import NOV, back, exclude, get, judge
 from tests.test_pairs import PROOF
@@ -203,9 +205,33 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     assert [x["title"] for x in get(c, "tasks")["rows"]] == ["Look at order"]
     assert get(c, "revision", team=1)["tasks"]["mine"] == 1 == len(get(c, "notices")["rows"])
     assert SIGN in str(get(c, "excluded")).lower() and SIGN in str(get(c, "activity")).lower()
+    # An old window cannot change a task that is not there, nor read its notice: both come back as they were.
+    kept = [*Task.objects.order_by("pk").values()], TaskLine.objects.count()
+    for kind in ("material", "delivery"):
+        for what, more in (("say", {"words": "x", "key": str(uuid.uuid4())}), ("done", {"version": 1})):
+            assert post(c, f"/api/tasks/{given[kind]}/{what}", **more).status_code == 404
+    assert ([*Task.objects.order_by("pk").values()], TaskLine.objects.count()) == kept
+    assert post(c, "/api/notices/read", until=2**62).json()["unread"] == 0
 
     back(c, (CODE, UNIT), (IDLE, UNIT))
     before["upload"] = work().pk
     again = everything(c, before)
     assert {route for route, said in again.items() if SIGN not in said} == silent
     assert len(get(c, "tasks")["rows"]) == 3
+    assert get(c, "notices")["unread"] == 2
+
+
+def test_r042_a_fault_in_a_line_goes_with_the_material_of_that_line_alone(c):
+    """The code counts by the metre as well. The two lines without a category say the same and differ in the unit."""
+    day = date(2026, 12, 7)
+    orders = [
+        order_row("P/MO/00001", day, 8, CODE, UNIT), order_row(None, None, 5, CODE, UNIT, category=None),
+        order_row("P/MO/00002", day, 2, CODE, "M"), order_row(None, None, 5, CODE, "M", category=None),
+    ]  # fmt: skip
+    publish(c, files(orders=orders))
+    of = lambda: {x["ref"] for x in get(c, "findings", kind="no_category")["rows"]}  # noqa: E731
+    assert of() == {"P/MO/00001", "P/MO/00002"}
+    exclude(c, (CODE, UNIT))
+    assert of() == {"P/MO/00002"}
+    back(c, (CODE, UNIT))
+    assert of() == {"P/MO/00001", "P/MO/00002"}

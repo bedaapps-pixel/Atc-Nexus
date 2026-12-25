@@ -976,7 +976,6 @@ def test_t084_the_answers_the_pages_are_built_on_are_those_of_the_server(c, monk
         "list": get(c, "excluded"),
         "orders": orders,
         "order": get(c, f"orders/{orders['rows'][0]['n']}"),
-        "supplier": get(c, "buying/supplier", key="supplier:Test Vendor"),
     }
     assert {x["there"] for x in said_["list"]["rows"]} == {"asked", "idle", "gone"} and said_["list"]["alike"]
     assert {x["why"] for x in orders["rows"]} >= {"left_out"} and "FB-1700" not in str(said_["order"])

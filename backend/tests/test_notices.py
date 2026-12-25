@@ -330,7 +330,7 @@ def test_t124_ten_thousand_notices_do_not_slow_the_question_of_the_minute(three)
     assert "notice_unread" in str(found) and found[0]["Execution Time"] < 20, found
     with CaptureQueriesContext(connection) as listing:
         assert len(told(b)["rows"]) == bell.PAGE
-    assert len(listing) <= 8  # who asks and their rights are four of them
+    assert len(listing) <= 9  # who asks and their rights are four of them, and one is what is excluded
 
 
 def test_t124_after_90_days_a_notice_is_gone_and_nothing_else_with_it(three):

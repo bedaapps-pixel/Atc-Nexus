@@ -283,8 +283,7 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, onO
     return (
       <>
         <Unit of={r.uom} more={!!r.first || !!r.off} />
-        {r.first && " "}
-        {r.first && <span className="nx-day" title={format.date(r.first)}>needed {r.first >= since ? format.dateShort(r.first) : format.date(r.first)}{!!r.off && ","}</span>}
+        {r.first && <> <span className="nx-day" title={format.date(r.first)}>needed {r.first >= since ? format.dateShort(r.first) : format.date(r.first)}{!!r.off && ","}</span></>}
         {!!r.off && <> <Taken off={r.off} /></>}
       </>
     );

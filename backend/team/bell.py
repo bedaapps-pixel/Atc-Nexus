@@ -20,14 +20,16 @@ from .rights import RIGHT_WORDS
 PAGE = 100
 
 
-def _row(n: Notice, people: dict[int, User], pictures: dict[int, int | None]) -> dict[str, Any]:
+def _row(
+    n: Notice, people: dict[int, User], pictures: dict[int, int | None], excluded: set[left_out.Key]
+) -> dict[str, Any]:
     says = {k: v for k, v in n.detail.items() if k != "by"}
     if "to" in says:
         says["to"] = people[says["to"]].shown
     if "role" in says:
         says = {"role": ROLE_WORDS[ROLES.index(says["role"])], "given": [RIGHT_WORDS[r] for r in says["given"]]}
     if "things" in says:
-        says["things"] = left_out.unnamed(says["things"])
+        says["things"] = left_out.unnamed(says["things"], excluded)
     by = people[n.detail["by"]]
     return {
         "id": n.pk,
@@ -49,9 +51,9 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     some = [*rows[: PAGE + 1]]
     shown = some[:PAGE]
     people = User.objects.in_bulk({n.detail[k] for n in shown for k in ("by", "to") if k in n.detail})
-    pictures = photos(user__in=people)
+    pictures, excluded = photos(user__in=people), left_out.keys()
     return {
-        "rows": [_row(n, people, pictures) for n in shown],
+        "rows": [_row(n, people, pictures, excluded) for n in shown],
         "next": shown[-1].pk if len(some) > PAGE else None,
         **unread(request.user),
     }
@@ -67,5 +69,5 @@ def read(request: HttpRequest) -> dict[str, Any]:
         raise Stop(400, "bad_request", UNREADABLE)
     pk = whole(given[0], "until", 1, 2**63 - 1)
     which = {"pk__lte": pk} if "until" in data else {"pk": pk}
-    Notice.objects.filter(to=request.user, seen_at=None, **which).update(seen_at=timezone.now())
+    theirs(request.user).filter(seen_at=None, **which).update(seen_at=timezone.now())
     return unread(request.user)

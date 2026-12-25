@@ -132,12 +132,12 @@ def secs_of(batch: Batch) -> dict[int, str]:
     return dict(Order.objects.filter(batch=batch).values_list("n", "sec"))
 
 
-def _named(o: model.Order, secs: Mapping[int, str]) -> dict[str, Any]:
+def named(o: model.Order, secs: Mapping[int, str]) -> dict[str, Any]:
     return {"n": o.row, "ref": o.ref, "sec": secs[o.row]}
 
 
 def _change(c: Change, secs: Mapping[int, str]) -> dict[str, Any]:
-    return _named(c.order, secs) | {"start": c.order.start, "before": _stand(c.before), "after": _stand(c.after)}
+    return named(c.order, secs) | {"start": c.order.start, "before": _stand(c.before), "after": _stand(c.after)}
 
 
 def in_turn(changes: Iterable[Change], secs: Mapping[int, str]) -> list[dict[str, Any]]:
@@ -198,14 +198,14 @@ def _takes(batch: Batch, of: Sheet, n: int, secs: Mapping[int, str]) -> list[dic
         needs = [need for pool, need in of.lines([via]).get(via, ()) if (pool.code, pool.uom) == key]
         out.append(
             {
-                **_named(of.orders[via], secs),
+                **named(of.orders[via], secs),
                 "code": m.code,
                 "uom": m.uom,
                 "name": m.name,
                 "lacks": number(sum((x.qty - x.from_stock for x in needs), ZERO)),
                 "givers": [
                     {
-                        **_named(g.order, secs),
+                        **named(g.order, secs),
                         "start": g.order.start,
                         "holds": number(g.holds),
                         "could": number(g.could_give),

@@ -12,7 +12,7 @@ from functools import lru_cache
 from typing import Any
 
 from django.db import connection
-from django.db.models import F, Min, Q
+from django.db.models import Count, F, Min, Q
 
 from engine import model
 from engine.advice import Action, Advice, Condition, advice_of, advise, freed
@@ -175,14 +175,23 @@ def _other_states(batch: Batch, plan: Plan) -> dict[str, int]:
 
 def _mark(batch: Batch, plan: Plan, places: dict[tuple[str, str], int]) -> None:
     """Which rows of the plan are about an excluded material now."""
-    for table, name, now in (
-        (Material, "n", {places[key] for key, p in plan.pools.items() if p.excluded}),
-        (Receipt, "n", {r.row for r in plan.receipts if r.excluded}),
-        (Finding, "code", {f.code for f in plan.findings if f.excluded}),
+    for table, now in (
+        (Material, {places[key] for key, p in plan.pools.items() if p.excluded}),
+        (Receipt, {r.row for r in plan.receipts if r.excluded}),
+        (Finding, _found_about(batch, plan)),
     ):
         rows = table.objects.filter(batch=batch)
-        rows.filter(excluded=True).exclude(**{f"{name}__in": now}).update(excluded=False)
-        rows.filter(excluded=False, **{f"{name}__in": now}).update(excluded=True)
+        rows.filter(excluded=True).exclude(n__in=now).update(excluded=False)
+        rows.filter(excluded=False, n__in=now).update(excluded=True)
+
+
+def _found_about(batch: Batch, plan: Plan) -> set[int]:
+    """Which rows of `Finding` are about an excluded material. By all they say: they may be of the version before."""
+    says = {(str(f.kind), f.role, f.row, f.ref, f.code, f.detail) for f in plan.findings if f.excluded}
+    if not says:
+        return set()
+    rows = Finding.objects.filter(batch=batch).values_list("n", "kind", "role", "row", "ref", "code", "detail")
+    return {n for n, *said in rows if tuple(said) in says}
 
 
 def _places(plan: Plan) -> dict[tuple[str, str], int]:
@@ -330,13 +339,17 @@ def lines(batch_id: int, months: int, skip: int = 0) -> tuple[Line, ...]:
     what holds back the most orders. Never by a raw quantity: metres and pieces cannot be compared.
 
     `skip`: so many months lie before the first one that is looked at. What was left or missing there is carried in."""
-    return _lines(batch_id, months, skip, Batch.objects.values_list("written", flat=True).get(pk=batch_id))[0]
+    return _now(batch_id, months, skip)[0]
 
 
 def every_line(batch_id: int, months: int) -> tuple[Line, ...]:
     """With the excluded ones, for the list of them alone (`excluded.py`)."""
-    shown, left_out = _lines(batch_id, months, 0, Batch.objects.values_list("written", flat=True).get(pk=batch_id))
+    shown, left_out = _now(batch_id, months)
     return shown + left_out
+
+
+def _now(batch_id: int, months: int, skip: int = 0) -> tuple[tuple[Line, ...], tuple[Line, ...]]:
+    return _lines(batch_id, months, skip, Batch.objects.values_list("written", flat=True).get(pk=batch_id))
 
 
 @lru_cache(maxsize=2)
@@ -378,9 +391,7 @@ def _of_materials(
             Line(
                 *(m.n, m.code, m.uom, m.name, m.category, m.fault, m.unread, m.on_hand, m.held, m.opening, advice),
                 from_stock=None if m.fault or blind else _by_month(here, [x.first for x in series]),
-                first=None
-                if left_out
-                else min((first for _, _, first, _ in here if first and first < until), default=None),
+                first=min((first for _, _, first, _ in here if first and first < until), default=None),
                 excluded=left_out,
                 off=sum((off for month, _, _, off in here if month < until), ZERO),
             )
@@ -781,16 +792,24 @@ def _receipt(r: Receipt, serves: list[tuple[Order, Decimal]], cutoff: date, toda
 # ------------------------------------------------------------------ the summary of an upload
 
 
-def shown_summary(batch: Batch) -> dict[str, Any]:
-    """What was written when the files were read, without the materials that are excluded by now and what was found
+def not_shown(batches: Iterable[Batch]) -> dict[int, Counter]:
+    """By plan and kind, how much was found about materials that are excluded. One question for all of them."""
+    rows = Finding.objects.filter(batch__in=[b.pk for b in batches if b.judged], excluded=True)
+    out: dict[int, Counter] = defaultdict(Counter)
+    for pk, kind, count in rows.values_list("batch", "kind").annotate(count=Count("*")):
+        out[pk][kind] = count
+    return out
+
+
+def shown_summary(batch: Batch, found: Counter) -> dict[str, Any]:
+    """What was written when the files were read, without the materials that are excluded by now and what was `found`
     about them (R042)."""
-    if not batch.judged or "materials" not in batch.summary:  # no list was ever there, or nothing was worked out yet
+    if "excluded" not in batch.summary and not found:
         return batch.summary
-    left_out = Finding.objects.filter(batch=batch, excluded=True).values_list("kind", flat=True)
     findings = Counter(batch.summary["findings"])
-    findings.subtract(Counter(left_out))
+    findings.subtract(found)
     return batch.summary | {
-        "materials": batch.summary["materials"] - Material.objects.filter(batch=batch, excluded=True).count(),
+        "materials": batch.summary["materials"] - batch.summary.get("excluded", 0),
         "findings": {kind: n for kind, n in findings.most_common() if n > 0},
     }
 
