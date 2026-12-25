@@ -5,6 +5,7 @@ import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type Mouse
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
+import { useKept } from "../KeptViews";
 import { Bar, Code, Period, Top, Views, Waits, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
@@ -118,6 +119,13 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     excel.write(now.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, now, said.filter(Boolean).join(", ")));
   };
 
+  const absent = !data || answer.old ? [] : [
+    who && !data.calls.some((c) => c.key === who) && `the supplier “${labelOf(who)}”`,
+    country && !data.calls.some((c) => fold(c.country) === fold(country)) && `the country “${country}”`,
+    material && !data.materials.some((m) => keyOf(m) === material) && `the material “${labelOf(material)}”`,
+  ];
+  const kept = useKept({ page: "procurement", view, absent, onStop });
+
   const { open } = view;
   const call = open ? data?.calls.find((c) => c.key === open) : undefined;
   const about = open ? data?.materials.find((m) => keyOf(m) === open) : undefined;
@@ -143,6 +151,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           mayPublish={user.mayPublish}
           excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
+          notice={kept.notice}
         />
       }
       table={
@@ -155,7 +164,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           groups={groups}
           open={open}
           onOpen={press}
-          toolbar={<>{actions}<Bar>{filters}</Bar></>}
+          toolbar={<>{actions}<Bar>{filters}</Bar>{kept.button}</>}
           empty={
             data?.actions.length ? (
               <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />

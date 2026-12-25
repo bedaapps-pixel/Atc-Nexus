@@ -69,6 +69,7 @@ class Col:
     width: int = 110  # on the page
     sheet: int = 13  # in the file
     means: str = ""
+    hidden: bool = False  # until somebody chooses it: the others then stand side by side on a screen of 1440
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,9 +129,9 @@ def _last(none: str) -> Callable[[str], Any]:
     return lambda said: (said == none, said.casefold())
 
 
-CATEGORY = Col("category", "Category", _category, width=170, sheet=26)
-CODE = Col("code", "Material", _of("code"), width=140, sheet=24)
-NAME = Col("name", "Description", _of("name"), width=280, sheet=48)
+CATEGORY = Col("category", "Category", _category, width=160, sheet=26)
+CODE = Col("code", "Material", _of("code"), width=124, sheet=24)
+NAME = Col("name", "Description", _of("name"), width=230, sheet=48)
 UNIT = Col("uom", "Unit", _of("uom"), width=64, sheet=8)
 
 BY_CATEGORY = Filter("category", "Category", "All categories")
@@ -191,21 +192,21 @@ LATE = Report(
     opens="supplier",
     target=_of("supplierKey"),
     columns=(
-        Col("supplier", "Supplier", _of("supplier"), width=190, sheet=30),
-        Col("origin", "Local or import", lambda x: ORIGIN[x["origin"]], width=116, sheet=11),
-        Col("country", "Country", lambda x: x["country"] or NO_COUNTRY, width=130, sheet=16),
-        Col("po", "PO", lambda x: x["po"] or UNKNOWN, width=100, sheet=14),
-        Col("transfer", "Transfer", lambda x: x["transfer"] or UNKNOWN, width=120, sheet=16),
-        Col("row", "Row", _of("row"), "number", 72, 9, "Its row in the file of the transfers"),
+        Col("supplier", "Supplier", _of("supplier"), width=160, sheet=30),
+        Col("origin", "Local or import", lambda x: ORIGIN[x["origin"]], width=88, sheet=11),
+        Col("country", "Country", lambda x: x["country"] or NO_COUNTRY, width=130, sheet=16, hidden=True),
+        Col("po", "PO", lambda x: x["po"] or UNKNOWN, width=90, sheet=14),
+        Col("transfer", "Transfer", lambda x: x["transfer"] or UNKNOWN, width=130, sheet=16),
+        Col("row", "Row", _of("row"), "number", 64, 9, "Its row in the file of the transfers"),
         CODE,
         NAME,
-        Col("open", "Open", _of("open"), "number", 104, means="The whole line of the delivery that has not arrived"),
+        Col("open", "Open", _of("open"), "number", 84, means="The whole line of the delivery that has not arrived"),
         Col("qty", "Counted for orders", lambda x: known(x["qty"]), "number", 116,
             means="The part of it that the orders of these months count on"),
         UNIT,
         Col("due", "Was due", _of("due"), "date", 104),
-        Col("days", "Days late", _of("days"), "number", 92, means="On the day of the files"),
-        Col("category", "Category", _category, width=170, sheet=26),
+        Col("days", "Days late", _of("days"), "number", 72, means="On the day of the files"),
+        replace(CATEGORY, hidden=True),
     ),
     filters=(
         Filter("supplier", "Supplier", "All suppliers"),
@@ -254,20 +255,20 @@ READINESS = Report(
     opens="order",
     target=_of("ref"),
     columns=(
-        Col("state", "State", lambda x: STATE[x["status"]], width=164, sheet=22),
-        Col("ref", "Order", _of("ref"), width=130, sheet=18),
-        Col("product", "Product", _of("product"), width=250, sheet=44),
-        Col("soLine", "Sales line", _of("soLine"), width=110, sheet=16),
-        Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=120, sheet=18),
-        Col("group", "Product group", lambda x: x["group"] or NO_GROUP, width=140, sheet=20),
+        Col("state", "State", lambda x: STATE[x["status"]], width=144, sheet=22),
+        Col("ref", "Order", _of("ref"), width=124, sheet=18),
+        Col("product", "Product", _of("product"), width=190, sheet=44),
+        Col("soLine", "Sales line", _of("soLine"), width=92, sheet=16),
+        Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=104, sheet=18),
+        Col("group", "Product group", lambda x: x["group"] or NO_GROUP, width=112, sheet=20),
         Col("start", "Start", lambda x: known(x["start"]), "date", 104),
         Col("ready", "Can start", _unless_none("ready"), "date", 104,
             means="The day the last of its material can be used"),
-        Col("late", "Days late", _unless_none("lateDays"), "number", 92, means="From the Start to that day"),
-        Col("held", "Held by", lambda x: len(x["held"]), "number", 84, means="How many things hold it"),
-        Col("first", "First of them", _held_first, width=170, sheet=24, means="What holds it most"),
-        Col("leftOut", "Excluded materials", _of("leftOut"), "number", 108, means="Its materials that are excluded"),
-        Col("row", "Row", _of("n"), "number", 76, 9, "Its row in the file of the orders"),
+        Col("late", "Days late", _unless_none("lateDays"), "number", 72, means="From the Start to that day"),
+        Col("held", "Held by", lambda x: len(x["held"]), "number", 64, means="How many things hold it"),
+        Col("first", "First of them", _held_first, width=124, sheet=24, means="What holds it most"),
+        Col("leftOut", "Excluded materials", _of("leftOut"), "number", 84, means="Its materials that are excluded"),
+        Col("row", "Row", _of("n"), "number", 64, 9, "Its row in the file of the orders"),
     ),
     filters=(Filter("state", "State", "All states"), BY_GROUP, BY_SEC),
     groups=(
@@ -336,7 +337,8 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
         "noun": dict(zip(("one", "other"), r.noun, strict=True)),
         "opens": r.opens,
         "columns": [
-            {"id": c.id, "head": c.head, "kind": c.kind, "width": c.width, "means": c.means} for c in r.columns
+            {"id": c.id, "head": c.head, "kind": c.kind, "width": c.width, "means": c.means, "hidden": c.hidden}
+            for c in r.columns
         ],
         "filters": [{"id": f.id, "label": f.label, "all": f.all, "asks": f.asks} for f in r.filters],
         "groups": [{"id": g.id, "label": g.label, "turn": _turn(r, g, rows)} for g in r.groups],

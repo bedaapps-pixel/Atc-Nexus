@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { useAnswer, useList, useTable, useView } from "../hooks";
+import { useKept } from "../KeptViews";
 import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, To, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
@@ -63,6 +64,12 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
     [data, range.every[0], format, phone, narrow],
   );
 
+  const absent = category && data && !data.rows.some((r) => r.category === category) ? [`the category “${category}”`] : [];
+  const kept = useKept({
+    page: "materials", view: { get, set }, columns, absent, onStop,
+    table: { state: idle ? idleTable : list.state, onState: (next, at) => (at.view === "idle" ? setIdleTable : list.onState)(next) },
+  });
+
   const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label }));
   const words = [tab.label, todo && DO[todo as ActionKind]?.label, category && `Category ${category}`, text && `“${text}”`].filter(Boolean).join(", ");
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
@@ -87,7 +94,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const first = data?.months[0];
   const whole = data?.by === "month";
   const later = !!first && first !== range.every[0];
-  const shared = { mayPublish: user.mayPublish, toolbar: <Bar>{filters}</Bar>, noun: MATERIALS, openKey: open };
+  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar>{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
   return (
     <DataPage
       title="Material Explorer"
@@ -112,6 +119,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           mayPublish={user.mayPublish}
           excel={idle ? undefined : { onWrite: write, busy: excel.busy }}
           fault={excel.fault}
+          notice={kept.notice}
         />
       }
       table={
@@ -248,7 +256,7 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
 function columnsOf({ by, periods, rows, later, format, phone, narrow, onOpen }: Layout): Column<Row>[] {
   const month = format.monthShort;
   const short: Column<Row> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
-  const name = nameColumn<Row>(phone, (r) => (r.conditions.includes("excluded") ? <>{r.uom}, <Excluded /></> : r.first ? `${r.uom}, needed ${format.date(r.first)}` : r.uom));
+  const name = nameColumn<Row>(phone, (r) => (r.conditions.includes("excluded") ? <>{r.uom}, <Excluded /></> : r.first ? <>{r.uom}, needed <span className="nx-day">{format.date(r.first)}</span></> : r.uom));
   const plain = { kind: "number", filterable: false } as const;
   const whole = by === "month";
   return [

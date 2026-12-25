@@ -1106,3 +1106,51 @@ a.nx-over-bar:hover {
     gap: 2px;
   }
 }
+
+/* ------ Kept views and Reports (T088, T090) ------ */
+/* One button for the views of the person, which the server keeps. It stands where the table has its own, which are of this browser alone. */
+.hd-toolbar:has(> .nx-kept) > .hd-end > :first-child:nth-last-child(2) {
+  display: none;
+}
+.nx-kept {
+  max-inline-size: 220px;
+  min-inline-size: 0;
+}
+.nx-kept > .hd-btn {
+  max-inline-size: 100%;
+}
+.hd-toolbar > .nx-kept:has(.hd-btn-quiet) {
+  margin-inline-start: auto;
+}
+.hd-toolbar:has(> .nx-kept .hd-btn-quiet) > .hd-end {
+  margin-inline-start: 0;
+}
+.nx-views-kept {
+  inline-size: min(340px, 80vw);
+}
+.nx-views-kept ul {
+  display: grid;
+  max-block-size: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.nx-views-kept li {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  min-block-size: 40px;
+  border-block-end: 1px solid var(--hd-rule);
+}
+.nx-views-kept li > .hd-open {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.nx-views-kept [aria-pressed="true"] {
+  color: var(--hd-link);
+}
+.nx-views-kept form {
+  display: grid;
+  gap: var(--hd-space-2);
+}

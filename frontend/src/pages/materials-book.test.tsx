@@ -47,6 +47,11 @@ describe("the list", () => {
     expect(document.querySelector(".nx-legend")!.textContent).toBe("under Demand: part of the demand from before December 2026");
     expect((await rowOf("LATE")).querySelector(".nx-old")).toBeNull();
   });
+  it("breaks its line before the day that a material is needed by, and never inside it", async () => {
+    open("/materials?view=all");
+    const day = within(await rowOf("RM-01")).getByText("9 Oct 2026");
+    expect([...day.classList]).toContain("nx-day"); // app.css: one line
+  });
   it("T072: shows 0 for nothing and a dash for what is not known (A40)", async () => {
     open("/materials?view=all");
     expect(cells(await rowOf("ZERO")).slice(4, 7)).toEqual(["0", "3, 3 of it on late deliveries without a new date3", "10"]);

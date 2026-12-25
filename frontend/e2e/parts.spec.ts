@@ -219,6 +219,7 @@ test.describe("without a connection", () => {
     await page.goto("/materials");
     await page.getByRole("navigation").getByRole("link", { name: "MO Readiness" }).click();
     await expect(page.getByText("This page did not open")).toBeVisible();
+    await expect(page.getByText(/The plan and every file that was sent are safe\. Files that were chosen on Data and not sent yet/)).toBeVisible();
     await page.getByRole("navigation").getByRole("link", { name: "Data" }).click();
     await expect(page).toHaveURL(/\/data$/);
     await expect(page.getByText("This page did not open")).toHaveCount(0);

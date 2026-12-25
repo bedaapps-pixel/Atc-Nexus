@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import { to } from "../addresses";
 import { keyOf, shortages, shortagesExcel, type ShortageRow, type ToDo } from "../api/materials";
 import { useAnswer, useList, useView } from "../hooks";
+import { useKept } from "../KeptViews";
 import { Bar, List, Named, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
@@ -49,6 +50,13 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
     excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), said.join(", ") || "All materials that need something"));
   };
 
+  const absent = !data ? [] : [
+    category && !all.some((r) => r.category === category) && `the category “${category}”`,
+    group && !data.asks.some((a) => (a.group || NONE) === group) && `the product group “${named(group, GROUP.none)}”`,
+    sec && !data.asks.some((a) => (a.sec || NONE) === sec) && `the SEC item “${named(sec, NO_SEC)}”`,
+  ];
+  const kept = useKept({ page: "shortages", view: { get, set }, table: list, columns, absent, onStop });
+
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
@@ -83,6 +91,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             mayPublish={user.mayPublish}
             excel={{ onWrite: write, busy: excel.busy }}
             fault={excel.fault}
+            notice={kept.notice}
           />
           {(group || sec) && (
             <Notice tone="warning" action={<Button onClick={() => set({ group: null, sec: null })}>{NO_FILTERS}</Button>}>
@@ -99,7 +108,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             failed="The shortages could not be read"
             mayPublish={user.mayPublish}
             label="Shortage Analysis"
-            toolbar={<Bar>{filters}</Bar>}
+            toolbar={<><Bar>{filters}</Bar>{kept.button}</>}
             columns={columns}
             rows={rows}
             rowKey={keyOf}

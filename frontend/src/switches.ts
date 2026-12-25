@@ -22,6 +22,8 @@ const RELEASED = {
   find: true,
   /** Settings: the list of excluded materials, and how Nexus counts. */
   settings: true,
+  /** Reports (T090). */
+  reports: true,
 };
 export type Switch = keyof typeof RELEASED;
 

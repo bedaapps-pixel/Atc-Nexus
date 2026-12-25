@@ -13,6 +13,7 @@ import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import { Stockroom } from "./stock";
+import { Shelf } from "./views";
 
 /** What a page can meet, one or several at once: `?made=slow,reads` in the browser, `pretend("slow", "reads")` in a test. */
 export const SCENES = {
@@ -66,6 +67,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const user = { fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
+  const shelf = new Shelf();
   let signedIn = true;
   let revision = 7;
   let lists = 0;
@@ -90,6 +92,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/revision") return [200, { revision, today, steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
     if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
     if (path === "/api/findings") return [200, { total: 0, rows: [] }];
+
+    if (path.startsWith("/api/views")) return shelf.answer(path, ask.get("page"), body);
 
     if (path.startsWith("/api/excluded") && !path.endsWith(".xlsx")) {
       if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again.");
@@ -132,6 +136,10 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const from = /^\/api\/orders\/(\d+)\/from\/(\d+)$/.exec(path);
     if (from) return hands.from(Number(from[1]), Number(from[2]), ask.get("material") ?? "", ask.get("qty") ?? "", revision);
     if (path === "/api/find") return [200, found(plant, stock, ask.get("q") ?? "", revision)];
+    // What the real server said of another plan, for the reports show what a page has and work nothing out.
+    if (path === "/api/reports") return [200, { ...answers.reports, revision }];
+    const report = /^\/api\/reports\/(\w+)$/.exec(path);
+    if (report) return ((r) => (r ? [200, { ...r, revision }] : say(404, "gone", "There is no such report.")))((answers.report as Record<string, object>)[report[1]!]) as [number, unknown];
     if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];

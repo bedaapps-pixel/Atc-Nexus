@@ -91,16 +91,40 @@ export function useWhileSeen(run: () => void, every: number | null): void {
   }, [every]);
 }
 
+/** The view that a page is opened with (T088), until its table is drawn. `id`: which of the kept ones. */
+interface Opening {
+  /** Which table it is of. */
+  name: string;
+  id: number;
+  table: TableState;
+}
+let opening: Opening | null = null;
+export const openTable = (next: Opening) => void (opening = next);
+/** The view this page is being opened with. */
+export const openedWith = () => opening?.id ?? null;
+
 /** Widths, order and hidden columns are the person's own and stay. A sort or a filter of last week would hide rows, so it ends with the page. */
 export function useTable(name: string, plan: number, before?: Pick<TableState, "sort" | "filters">): [TableState, (next: TableState) => void] {
   const [kept, keep] = useStored<Partial<TableState>>(`table.${name}`, {});
-  const [now, setNow] = useState<TableState>({ ...emptyState, ...kept, sort: before?.sort ?? [], filters: before?.filters ?? {}, page: 1 });
-  const [of, setOf] = useState(plan);
-  if (of !== plan) {
+  const begin = (): TableState => (!before && opening?.name === name ? opening.table : { ...emptyState, ...kept, sort: before?.sort ?? [], filters: before?.filters ?? {}, page: 1 });
+  const [now, setNow] = useState(begin);
+  const [of, setOf] = useState({ plan, name });
+  if (of.name !== name) {
+    // The page shows another table, such as another report.
+    setOf({ plan, name });
+    setNow(begin);
+  } else if (of.plan !== plan) {
     // And with the plan: a tick from the one before could hide what is new and most urgent in this one.
-    setOf(plan);
+    setOf({ plan, name });
     setNow({ ...now, sort: [], filters: {}, page: 1 });
   }
+  const settle = useEffectEvent(() => {
+    if (opening?.name !== name) return;
+    const { widths, order, hidden } = opening.table;
+    opening = null;
+    keep({ widths, order, hidden });
+  });
+  useEffect(() => settle(), [name]);
   return [
     now,
     (next) => {
@@ -235,6 +259,8 @@ interface Place extends Pick<TableState, "sort" | "filters"> {
 const places = new Map<string, Place>();
 /** The same for what is no list: how far a panel was moved, and what was opened in it. */
 const left = new Map<string, Record<string, unknown>>();
+/** Whether a list was drawn at this step before: then Back finds it as it was left. */
+export const wasHere = (key: string) => places.has(key);
 export const forgetPlaces = () => {
   places.clear();
   left.clear();
@@ -410,12 +436,15 @@ export function useBack(): void {
     };
   }, [key, how]);
 }
-/** What was opened in a panel, by its name there: Back finds it open. */
-export function useOpened(name: string): [boolean, (open: boolean) => void] {
+/** Something that belongs to this step in the history of the browser, by its name: Back finds it as it was left. Under another name it begins anew. */
+export function useStep<T>(name: string, begin: () => T): [T, (next: T) => void] {
   const { key } = useLocation();
-  const [open, setOpen] = useState(() => !!left.get(key)?.[name]);
-  return [open, (next) => { setOpen(next); left.set(key, Object.assign(left.get(key) ?? {}, { [name]: next })); }];
+  const [now, setNow] = useState(() => ({ name, value: (left.get(key)?.[name] as T | undefined) ?? begin() }));
+  if (now.name !== name) setNow({ name, value: begin() });
+  return [now.value, (value) => { setNow({ name, value }); left.set(key, Object.assign(left.get(key) ?? {}, { [name]: value })); }];
 }
+/** What was opened in a panel, by its name there: Back finds it open. */
+export const useOpened = (name: string): [boolean, (open: boolean) => void] => useStep(name, () => false);
 /** The box in which a table is moved. */
 function scroller(table: HTMLElement | null | undefined): HTMLElement | null {
   let at = table?.parentElement ?? null;

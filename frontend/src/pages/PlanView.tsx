@@ -5,6 +5,7 @@ import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "
 import { to } from "../addresses";
 import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
+import { useKept } from "../KeptViews";
 import { Bar, Code, ExcludedStory, List, Named, Period, To, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
@@ -69,7 +70,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
       }
       table={
         !open ? (
-          <Every ref={every} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
+          <Every ref={every} view={{ get, set }} onStop={onStop} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
         ) : (
           <div className="nx-page nx-scroll">
             {error && !busy ? (
@@ -309,8 +310,9 @@ const inDoubt = (r: MaterialRow) => (r.actions.some((a) => a.kind === "check") ?
 interface OnScreen {
   now: () => { rows: [number, number][]; said: string[] };
 }
-interface EveryProps {
+interface EveryProps extends Pick<PageProps, "onStop"> {
   ref: Ref<OnScreen>;
+  view: Pick<ReturnType<typeof useView>, "get" | "set">;
   /** The number of the plan. */
   plan: number;
   answer: ReturnType<typeof useAnswer<Awaited<ReturnType<typeof materials>>>>;
@@ -320,7 +322,7 @@ interface EveryProps {
   onOpen: (r: MaterialRow) => void;
   onAll: () => void;
 }
-function Every({ ref, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
+function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const { data } = answer;
@@ -349,6 +351,7 @@ function Every({ ref, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: 
     of("credit", MONTH.credit, (l) => once(l.r.credit, l.i), phone ? 94 : 82, "amber"),
     ...(phone ? [] : [gap, closing]),
   ];
+  const kept = useKept({ page: "plan", view, table: list, columns, onStop });
   useImperativeHandle(ref, () => ({
     now: () => ({
       rows: shown(lines, columns, list.state).rows.map((l) => [l.r.n, l.i]),
@@ -356,22 +359,25 @@ function Every({ ref, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: 
     }),
   }));
   return (
-    <div className="nx-tight">
-      <List
-        list={list}
-        answer={answer}
-        failed="The materials could not be read"
-        mayPublish={mayPublish}
-        label="Material Plan"
-        toolbar={toolbar}
-        columns={columns}
-        rows={lines}
-        rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
-        noun={ROWS}
-        onOpen={(l) => onOpen(l.r)}
-        empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}
-        note={LIST}
-      />
-    </div>
+    <>
+      {kept.notice}
+      <div className="nx-tight">
+        <List
+          list={list}
+          answer={answer}
+          failed="The materials could not be read"
+          mayPublish={mayPublish}
+          label="Material Plan"
+          toolbar={<>{toolbar}{kept.button}</>}
+          columns={columns}
+          rows={lines}
+          rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
+          noun={ROWS}
+          onOpen={(l) => onOpen(l.r)}
+          empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}
+          note={LIST}
+        />
+      </div>
+    </>
   );
 }

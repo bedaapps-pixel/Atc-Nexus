@@ -94,11 +94,11 @@ describe("what is switched on", () => {
     const router = open("/");
     expect(await screen.findByRole("table", { name: /Critical materials/ })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/overview");
-    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Data", "Settings"]);
+    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Data", "Settings"]);
   });
   it.each([
     ["/overview", "Critical materials"], ["/materials", "Material Explorer: Runs short"], ["/plan", "Material Plan"], ["/orders?view=short", "MO Readiness: Uncovered Shortage"],
-    ["/shortages", "Shortage Analysis"], ["/procurement", "Procurement: By Supplier"], ["/procurement?view=material", "Procurement: By Material"],
+    ["/shortages", "Shortage Analysis"], ["/procurement", "Procurement: By Supplier"], ["/procurement?view=material", "Procurement: By Material"], ["/reports?report=late", "Late from suppliers"],
   ])("opens %s", async (at, name) => {
     switchOn("all");
     // A long list draws the rows that its height shows, and nothing has a height here.

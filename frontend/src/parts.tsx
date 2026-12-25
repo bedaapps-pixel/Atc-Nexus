@@ -46,9 +46,11 @@ export interface TopProps {
   excel?: ExcelProps;
   /** What went wrong with something that was asked for on this page. */
   fault?: string;
+  /** From `useKept`: what of a kept view is not there any more. */
+  notice?: ReactNode;
 }
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
-export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, excel, fault }: TopProps) {
+export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, excel, fault, notice }: TopProps) {
   const small = useSmall();
   return (
     <>
@@ -65,6 +67,7 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
         }
       />
       {fault && <Notice tone="danger">{fault}</Notice>}
+      {notice}
     </>
   );
 }
