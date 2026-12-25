@@ -12,6 +12,7 @@ import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
+import { ofShortage } from "../tells/figures";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
@@ -124,6 +125,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={keyOf}
             leads={to.short}
+            tells={(r, column) => ofShortage(r, column, format)}
             noun={MATERIALS}
             onOpen={(r) => void go(to.short(r, months))}
             note={

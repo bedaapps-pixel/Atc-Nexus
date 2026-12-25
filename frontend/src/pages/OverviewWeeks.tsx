@@ -1,3 +1,5 @@
+import { ofWeek } from "../tells/overview";
+import { telling } from "../tells/told";
 import { addDays, Button, Failed, Loading, useHadi, useMedia, type Format } from "hadi-ui";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { to } from "../addresses";
@@ -239,7 +241,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
           {groups.map(({ group, weeks: cells }, r) => (
             <g key={group}>{cells.map((c, i) => c.rows.length > 0 && <rect key={i} className="nx-heat" data-step={stepOf(c.lack / c.rows.length)} x={x(i) + 1} width={step - 2} y={Y5 + r * row + (tight ? 17 : 1)} height={tight ? 20 : row - 3} rx={3} />)}</g>
           ))}
-          {weeks.map((w, i) => <rect key={w.last} className="nx-week" x={x(i)} width={step} y={18} height={foot - 14} onPointerEnter={() => setOver(i)} onClick={() => onAt(i)}><title>{says(i)}</title></rect>)}
+          {weeks.map((w, i) => <rect key={w.last} className="nx-week" x={x(i)} width={step} y={18} height={foot - 14} onPointerEnter={() => setOver(i)} onClick={() => onAt(i)} ref={telling(() => ofWeek(nameWeek(w, format), { due: due[i]!, able: able[i]!, parts: parts[i]!, deliveries: come.deliveries[i]!, below: come.below[i] ?? null }, format))} />)}
         </svg>
         {/* What has no week stays in sight where the weeks move under it. */}
         <div className="nx-hz-side" aria-hidden>

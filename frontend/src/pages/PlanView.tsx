@@ -16,6 +16,7 @@ import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked } from "../table";
 import { useEdge } from "../edge";
+import { ofMonth } from "../tells/figures";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
@@ -397,6 +398,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onO
           rows={lines}
           rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
           leads={leads}
+          tells={(l, column) => ofMonth(l.r, column, l.i, data?.months ?? [], format)}
           noun={ROWS}
           onOpen={(l) => onOpen(l.r)}
           empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}

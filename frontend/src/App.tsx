@@ -28,6 +28,7 @@ import { NexusRing } from "./ring";
 import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
 import { isOn } from "./switches";
+import { Tells } from "./tells/Tells";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE, SHORT } from "./words/menu";
@@ -317,6 +318,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onTask={team ? () => void ask() : undefined} onStop={stop} />
           </Suspense>
         )}
+        {active && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>

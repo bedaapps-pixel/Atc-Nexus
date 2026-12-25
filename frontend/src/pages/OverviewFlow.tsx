@@ -3,12 +3,14 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { to } from "../addresses";
 import type { Board } from "../api/board";
 import type { ApiError } from "../api/call";
-import { answersOf, chosen, count, flowOf, freedBy, gains, NAMED, nameOf, type Answer, type Flow, type FlowNode, type NodeId, type Part, type Ribbon } from "../board";
+import { answersOf, chosen, count, flowOf, freedBy, gains, NAMED, nameOf, PARTS, type Answer, type Flow, type FlowNode, type NodeId, type Part, type Ribbon } from "../board";
 import { useRoom, type useView } from "../hooks";
 import { To } from "../parts";
 import type { Months } from "../range";
 import { ANSWERS, ORDERS } from "../words";
 import { TODO } from "../words/orders";
+import { ofNode } from "../tells/overview";
+import { telling } from "../tells/told";
 import { FLOW, LISTED, PART, WHAT_IF } from "../words/overview";
 import { OrderList, type Behind } from "./OverviewOrders";
 
@@ -170,6 +172,9 @@ const among = (these: number[]) => {
 };
 export const cut = (words: string, most: number) => (words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words);
 
+/** How the orders of a node are parted: by the ribbons that touch it, each of one colour. */
+const partsIn = (flow: Flow, n: FlowNode) => PARTS.map((part) => ({ part, n: flow.ribbons.reduce((sum, r) => (r.part === part && (r.from === n.id || r.to === n.id) ? sum + r.rows.length : sum), 0) })).filter((p) => p.n);
+
 interface ChartProps {
   flow: Flow;
   /** The orders that nothing holds any more: they turn green. */
@@ -235,11 +240,11 @@ function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
               const label = [seen, said !== name && name, under && !(two && under === cut(under, SAYS)) && under].filter(Boolean).join(". ");
               return (
                 <g
+                  ref={telling(() => ofNode(name, under, count, partsIn(flow, n), n.part, format))}
                   key={n.id} className="nx-node" data-part={n.part} data-open={open === n.id || undefined} data-dim={(here && !here(n.rows)) || undefined}
                   role="button" tabIndex={0} aria-label={label} aria-pressed={open === n.id}
                   onPointerEnter={() => setOver(n.id)} onFocus={() => setOver(n.id)} onBlur={() => setOver(null)} onClick={() => onOpen(n.id)} onKeyDown={press}
                 >
-                  <title>{under ? `${name}. ${under}` : name}</title>
                   <rect className="nx-node-hit" x={left} y={n.mid - Math.max(ROOM, n.h) / 2} width={width} height={Math.max(ROOM, n.h)} rx={6} />
                   <rect className="nx-node-bar" x={n.x} y={n.y} width={BAR} height={n.h} rx={2} />
                   {green > 0 && n.column > 0 && <rect className="nx-node-bar" data-free x={n.x} y={n.y} width={BAR} height={Math.max(1, n.h * green)} rx={2} />}
@@ -341,7 +346,7 @@ function Answers({ found, more, ticked, freed, months, onTick, onSee }: AnswersP
               const [on, gain, name] = [ticked.has(a.at), more.get(a.at) ?? 0, who(a)];
               const { material, key } = a.who;
               return (
-                <li key={key} data-on={on || undefined}>
+                <li key={key} data-on={on || undefined} ref={telling(() => (material ? { kind: "material", key: `${material.code}|${material.uom}` } : { kind: "supplier", key }))}>
                   <label>
                     <input type="checkbox" checked={on} onChange={() => change(a.at)} />
                     <span className="nx-over-who"><b title={name}>{name}</b><small title={asks(a)}>{asks(a)}</small></span>

@@ -15,6 +15,7 @@ import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { useOffer } from "./ring/offers";
+import { useTells, type Answer } from "./tells/told";
 import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
@@ -283,20 +284,29 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
   plain?: boolean;
   /** The address of what a row speaks of, from `to` in addresses.ts, for the action ring. The same function each time, or the table is drawn anew. */
   leads?: (row: T) => string | undefined;
+  /** What the card over a cell says (src/tells), by the head of its column. Left out, or nothing: what the column means. */
+  tells?: (row: T, column: string) => Answer;
 }
 /** The rows of a table say nothing of what they are, so the first cell of each does: the column that stays, or the first one. */
-function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"]): Column<T>[] {
+function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"], keyOf: (row: T) => string): Column<T>[] {
   if (!leads) return columns;
   const first = columns.find((c) => c.pinned) ?? columns[0];
-  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads(r)} /></> } : c));
+  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads(r)} data-row={keyOf(r)} /></> } : c));
 }
 /**
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
  * is in it. A list wider than its room fades at its edge (edge.ts), it can fill the window (full.tsx), and Back finds it as it was left.
  */
-export function List<T>({ list, answer, failed, mayPublish, plain, instead, leads, columns, ...table }: ListProps<T>) {
-  const drawn = useMemo(() => led(columns, leads), [columns, leads]);
+export function List<T>({ list, answer, failed, mayPublish, plain, instead, leads, tells, columns, ...table }: ListProps<T>) {
+  const { rowKey, rows } = table;
+  // The key of a row is the same however its function was made.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const drawn = useMemo(() => led(columns, leads, rowKey), [columns, leads]);
   const box = useRef<HTMLDivElement>(null);
+  useTells(box, tells && ((key, column = "") => {
+    const row = rows.find((r) => rowKey(r) === key);
+    return row && tells(row, column);
+  }));
   useEdge(box);
   useSpot(box, list.spot);
   const { data, error, busy, old, again, waits } = answer;

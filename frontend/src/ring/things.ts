@@ -9,7 +9,8 @@ export interface Found {
 }
 
 const NAMED = "a[href^='/'], [data-opens], [data-leads]";
-const named = (el: Element, pathname: string) =>
+/** What a name leads to. */
+export const named = (el: Element, pathname: string) =>
   el instanceof HTMLElement && el.matches(NAMED) ? (opened(el.dataset.leads ?? el.getAttribute("href") ?? "") ?? thingOn(pathname, el.dataset.opens)) : null;
 
 /**

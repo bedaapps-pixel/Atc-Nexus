@@ -16,6 +16,7 @@ import { shown, ticked } from "../table";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
+import { ofColumn } from "../tells/figures";
 import { MaterialPanel, partOf } from "./MaterialPanel";
 import { TasksAbout } from "./TasksAbout";
 import { MissedOn, Periods, begins, keyIn, named, viewOf } from "./periods";
@@ -171,6 +172,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               rows={rows}
               rowKey={keyOf}
               leads={to.material}
+              tells={(r, column) => ofColumn(r, column, (data?.periods ?? []).map((t) => t.first), data?.by === "month" && !later, format)}
               empty={
                 !text && !category && !todo ? (
                   <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
