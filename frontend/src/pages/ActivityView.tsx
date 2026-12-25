@@ -7,7 +7,7 @@ import type { User } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { moment } from "../moment";
-import { Bar, Excel, List, Record, useExcel } from "../parts";
+import { Bar, Clear, Excel, List, Record, useExcel } from "../parts";
 import { either, partsOf } from "../several";
 import { NO_FILTERS } from "../words";
 import { ACTIVITY, LINES, shownIn } from "../words/activity";
@@ -34,6 +34,7 @@ export function ActivityView({ user, onStop }: { user: User; onStop: (e: ApiErro
 
   const { who = "", kind = "", from = "", to = "", q = "" } = asked;
   const on = [who, kind, from || to, q].filter(Boolean).length;
+  const clear = { on, onClear: () => view.set(NOTHING) };
   const people = data?.people ?? [];
   const kinds = data?.kinds ?? [];
   const days = from || to ? `${format.date(from)} to ${format.date(to)}` : undefined;
@@ -54,7 +55,7 @@ export function ActivityView({ user, onStop }: { user: User; onStop: (e: ApiErro
       strip={
         <PageBar
           label={`${ACTIVITY.title}: views and filters`}
-          views={<SettingsTabs value="activity" user={user} />}
+          views={<><SettingsTabs value="activity" user={user} />{small && <Clear {...clear} />}</>}
           filters={small ? filters : undefined}
           on={on}
           actions={<Excel busy={excel.busy} onWrite={() => excel.write(data?.total ?? 0, LINES, () => activityExcel(asked, shown))} />}
@@ -68,7 +69,7 @@ export function ActivityView({ user, onStop }: { user: User; onStop: (e: ApiErro
             failed={ACTIVITY.failed}
             mayPublish={false}
             label={ACTIVITY.title}
-            toolbar={<Bar>{filters}</Bar>}
+            toolbar={<Bar clear={clear}>{filters}</Bar>}
             columns={columnsOf(format)}
             rows={data?.rows ?? []}
             rowKey={(r) => String(r.id)}

@@ -245,4 +245,4 @@ export const ordersExcel = (revision: number, months: Months, view: string, rows
   download("/api/orders.xlsx", { revision, ...asked(months), view, rows, shown }, "Nexus MO Readiness.xlsx");
 /** Without groups all of them. An empty one: the orders that have none. */
 export const readinessExcel = (revision: number, months: Months, groups?: string[]) =>
-  download("/api/orders.xlsx", { revision, ...asked(months), view: "readiness", ...(groups && { group: groups }) }, "Nexus Readiness Chart.xlsx");
+  download("/api/orders.xlsx", { revision, ...asked(months), view: "readiness", ...(groups && { group: groups.length === 1 ? groups[0] : groups }) }, "Nexus Readiness Chart.xlsx");

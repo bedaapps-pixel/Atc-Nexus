@@ -1,5 +1,5 @@
 import { SlidersHorizontal } from "lucide-react";
-import { Badge, Button, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, SidePanel, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
+import { Badge, Button, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
@@ -7,13 +7,16 @@ import { keyOf } from "../api/materials";
 import { may } from "../api/session";
 import { nameOf } from "../board";
 import { Chooser } from "../Chooser";
+import { ColumnsButton, Pull, seen } from "../Columns";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
+import { SidePanel, withSteps } from "../Panel";
 import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
+import { useFollow } from "../steps";
 import { among, either, joined, known, partsOf } from "../several";
 import { isOn } from "../switches";
 import { useEdge } from "../edge";
@@ -87,6 +90,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     </Field>,
   ];
   const chosen = [who, origin, country, material].filter(Boolean).length;
+  const clear = { on: chosen + (action ? 1 : 0) + (text ? 1 : 0), onClear: () => view.set(NONE) };
   const show = (m: string | null) => view.set(inAddress(m));
   useOffer("months", { at: months, show });
   const filters = (
@@ -133,7 +137,9 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
     ...partsOf(country).map((land) => !data.calls.some((c) => fold(c.country) === fold(land)) && `the country “${land}”`),
     ...partsOf(material).map((key) => !data.materials.some((m) => keyOf(m) === key) && `the material “${labelOf(key)}”`),
   ];
-  const kept = useKept({ page: "procurement", view: keptIn(view, plan.defaultMonths), absent, first: active.cutoff, onStop });
+  // On a phone each row is a card, and a card has every figure.
+  const phone = useMedia("(max-width: 640px)");
+  const kept = useKept({ page: "procurement", view: keptIn(view, plan.defaultMonths), table: list, columns: phone ? null : CELLS, absent, first: active.cutoff, onStop });
 
   const { open } = view;
   const call = open ? data?.calls.find((c) => c.key === open) : undefined;
@@ -157,6 +163,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           shows={shows}
           months={months}
           on={chosen + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+          clear={clear}
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
@@ -176,7 +183,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           groups={groups}
           open={open}
           onOpen={press}
-          toolbar={<>{actions}<Bar>{filters}</Bar>{kept.button}</>}
+          toolbar={<>{actions}<Bar clear={clear}>{filters}</Bar>{kept.button}</>}
           empty={
             data?.actions.length ? (
               <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />
@@ -186,7 +193,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           }
         />
       }
-      panel={
+      panel={withSteps(
         !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
           <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
         ) : call ? (
@@ -197,8 +204,11 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           <SidePanel title={open.replace(/^(supplier|po|transfer):|\|.*$/g, "")} onClose={view.close} panelKey={open}>
             <p>There is nothing to buy, to expedite or to ask about it in these months.</p>
           </SidePanel>
-        )
-      }
+        ),
+        open,
+        () => besides(groups, tab.id, open),
+        (key) => view.show(key),
+      )}
     />
   );
 }
@@ -234,6 +244,13 @@ function groupsOf(by: By, rows: ActionRow[], calls: Call[], materials: Affecting
   const group = (key: string, more: Partial<Group> = {}): Group[] => (under.has(key) ? [{ key, rows: under.get(key)!, ...more }] : []);
   if (by === "supplier") return [...calls.flatMap((call) => group(call.key, { call })), ...group(ALL_TO_BUY), ...group("")];
   return materials.flatMap((material) => group(keyOf(material), { material })).map((g) => ({ ...g, rows: g.rows.toSorted((a, b) => FIRST.indexOf(a.action) - FIRST.indexOf(b.action)) }));
+}
+
+/** What the panel goes on to: from a heading to the next one, and from what a row opens to that of the next row, each once. */
+function besides(groups: Group[], by: By, open: string | null): string[] {
+  const heads = groups.map((g) => g.key).filter(Boolean);
+  if (open && heads.includes(open)) return heads;
+  return [...new Set(groups.flatMap((g) => g.rows.map((r) => opensOf(r, by))).filter((key) => !!key))] as string[];
 }
 
 interface GroupedProps {
@@ -275,7 +292,7 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
     if (!rows) return empty;
     return (
       <>
-        <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} />
+        <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} phone={phone} />
         <div className="hd-table-foot">
           <span>{tab.means}{late.length > 0 && ` ${LATE_NEEDED(ofLate(late), ofLate(late.filter((r) => r.qty)), unsure.length ? ofLate(unsure) : null)}`}</span>
           <span className="hd-end">{[by === "supplier" && groups.some((g) => g.call) && format.count(groups.filter((g) => g.call).length, SUPPLIERS), format.count(pairs, MATERIALS), format.count(rows, ACTION_ROWS)].filter(Boolean).join(", ")}</span>
@@ -287,7 +304,7 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
   return (
     <div ref={box} className="nx-list">
       <div className="hd-table-wrap" data-fill>
-        <div className="hd-toolbar nx-actions-bar">{toolbar}{full}</div>
+        <div className="hd-toolbar nx-actions-bar">{toolbar}{full}{!phone && <div className="hd-end hd-row"><ColumnsButton state={list.state} onState={list.onState} heads={CELLS} stays={`${COLUMNS.action}, ${by === "supplier" ? COLUMNS.material : COLUMNS.supplier}`} /></div>}</div>
         {body()}
       </div>
     </div>
@@ -301,10 +318,14 @@ interface TableProps extends Pick<GroupedProps, "list" | "by" | "groups" | "open
   size: number;
   into: (of: HTMLElement | null) => void;
   busy: boolean;
+  phone: boolean;
 }
-function Table({ label, box, list, size, into, busy, by, groups, open, onOpen }: TableProps) {
+function Table({ label, box, list, size, into, busy, by, groups, open, onOpen, phone }: TableProps) {
   useEdge(box);
   useSpot(box, list.spot);
+  useFollow(box, open);
+  const { state, onState } = list;
+  const cells = useMemo(() => (phone ? CELLS : seen({ state, heads: CELLS })), [phone, state]);
   // One ear for all the buttons, so that opening a panel draws only the rows whose mark changes.
   const press = (e: MouseEvent<HTMLElement>) => {
     const { opens, part } = (e.target as HTMLElement).closest<HTMLElement>("[data-opens]")?.dataset ?? {};
@@ -316,17 +337,17 @@ function Table({ label, box, list, size, into, busy, by, groups, open, onOpen }:
   return (
     <div className="hd-scroll nx-room" ref={into} tabIndex={0} role="region" aria-label={label} aria-busy={busy || undefined}>
       {/* The roles are said, since the parts of this table are drawn as blocks and a browser would forget them. */}
-      <table role="table" className="hd-table nx-groups" style={{ zoom: size === 1 ? undefined : size, "--cells": WIDTHS } as CSSProperties} onClick={press}>
+      <table role="table" className="hd-table nx-groups" style={{ zoom: size === 1 ? undefined : size, "--cells": cells.map((c) => `calc(${c.width}px * var(--nx-wider, 1))`).join(" "), "--least": `calc(${FIRST_LEAST + cells.reduce((sum, c) => sum + c.width, 0)}px * var(--nx-wider, 1))` } as CSSProperties} onClick={press}>
         <caption className="hd-sr">{label}</caption>
         <thead role="rowgroup">
           <tr role="row">
             <th scope="col" role="columnheader" data-pin>
               <span className="nx-pair"><span>{COLUMNS.action}</span><span>{by === "supplier" ? COLUMNS.material : COLUMNS.supplier}</span></span>
             </th>
-            {CELLS.map((c) => <th key={c.id} scope="col" role="columnheader" data-kind={c.kind} title={c.means}>{c.header}</th>)}
+            {cells.map((c) => <th key={c.id} scope="col" role="columnheader" data-kind={c.kind} title={c.means}>{c.header}<Pull state={state} onState={onState} head={c} size={size} /></th>)}
           </tr>
         </thead>
-        {drawn.map((g) => <Rows key={g.key} group={g} by={by} opened={g.key === open} open={open && g.rows.some((r) => opensOf(r, by) === open) ? open : null} />)}
+        {drawn.map((g) => <Rows key={g.key} group={g} cells={cells} by={by} opened={g.key === open} open={open && g.rows.some((r) => opensOf(r, by) === open) ? open : null} />)}
       </table>
     </div>
   );
@@ -340,13 +361,16 @@ function head(groups: Group[]): Group[] {
 /** What the name in a row opens: the material, or in By Material the supplier. */
 const opensOf = (r: ActionRow, by: By) => (by === "supplier" ? keyOf(r) : r.supplierKey);
 
-const Rows = memo(function Rows({ group, by, opened, open }: { group: Group; by: By; /** Its own panel is open. */ opened: boolean; /** The panel of one of its rows is. */ open: string | null }) {
+const Rows = memo(function Rows({ group, cells, by, opened, open }: { group: Group; cells: Cell[]; by: By; /** Its own panel is open. */ opened: boolean; /** The panel of one of its rows is. */ open: string | null }) {
   const { format } = useHadi();
   const id = `g-${group.key || "none"}`;
+  const from = cells.findIndex((c) => c.id in DAYS_OF);
+  const after = cells.findIndex((c, i) => i > from && !(c.id in DAYS_OF));
+  const span = { from, of: (after < 0 ? cells.length : after) - from };
   return (
     <tbody role="rowgroup" aria-labelledby={id}>
       <tr role="row" className="nx-group" data-open={opened || undefined}>
-        <td role="cell" colSpan={CELLS.length + 1}>
+        <td role="cell" colSpan={cells.length + 1}>
           <div className="nx-head">
             {group.material ? <MaterialHead id={id} m={group.material} rows={group.rows} /> : <SupplierHead id={id} group={group} />}
           </div>
@@ -359,12 +383,15 @@ const Rows = memo(function Rows({ group, by, opened, open }: { group: Group; by:
             <th scope="row" role="rowheader" data-pin>
               <span className="nx-pair">
                 <span><Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge></span>
-                {by === "supplier" ? <MaterialOf r={r} /> : <SupplierOf r={r} />}
+                {by === "supplier" ? <MaterialOf r={r} says={span.from < 0 && own} /> : <SupplierOf r={r} />}
               </span>
             </th>
-            {CELLS.map((c) => {
-              // What a hold would cover, or which totals differ, stands where a delivery has its days.
-              if (own && c.id in DAYS_OF) return c.id === "due" ? <td key={c.id} role="cell" colSpan={4} className="nx-says">{own}</td> : null;
+            {cells.map((c, i) => {
+              // What a hold would cover, or which totals differ, stands where a delivery has its days: over those that stand together.
+              if (own && c.id in DAYS_OF) {
+                if (i > span.from && i < span.from + span.of) return null;
+                if (i === span.from) return <td key={c.id} role="cell" colSpan={span.of} style={{ "--span": span.of } as CSSProperties} className="nx-says">{own}</td>;
+              }
               const shown = c.cell(r, format);
               return (
                 <td key={c.id} role="cell" data-kind={c.kind} data-id={c.id} data-none={shown === null || undefined}>
@@ -427,11 +454,13 @@ function MaterialHead({ id, m, rows }: { id: string; m: Affecting; rows: ActionR
 }
 const affects = (format: Format, m: Affecting) => (m.orders === null ? "Whom it affects is not known" : m.orders ? `${format.count(m.orders, ORDERS)} affected` : "No order needs it now");
 
-const MaterialOf = ({ r }: { r: ActionRow }) => (
+/** `says`: what stands over the days, where the person has hidden all of them. */
+const MaterialOf = ({ r, says }: { r: ActionRow; says: string | null | false }) => (
   <span className="nx-two">
     <button type="button" className="hd-link nx-one" title={r.code} data-opens={keyOf(r)} data-part={r.action}>{r.code}</button>
     <span className="hd-note nx-one" title={r.name}>{r.name}</span>
     {!!r.off && <span className="hd-note"><Taken off={r.off} /></span>}
+    {says && <span className="hd-note">{says}</span>}
   </span>
 );
 const SupplierOf = ({ r }: { r: ActionRow }) =>
@@ -456,19 +485,20 @@ interface Cell {
 const Much = ({ q, uom, strong }: { q: number; uom: string; strong?: boolean }) => (
   <span className="nx-two" title={`${quantity(q)} ${uom}`}>{strong ? <b>{inList(q)}</b> : <span>{inList(q)}</span>}<span className="hd-note nx-one">{uom}</span></span>
 );
-/** What stands after the action and its material. Together with those they fit beside the menu on a screen of 1280. */
+/** What stands after the action and its material, each day on one line. Together with those they fit beside the menu on a screen of 1280. */
 const CELLS: Cell[] = [
   { id: "po", header: COLUMNS.po, width: 106, cell: (r) => (r.po ? <Code>{r.po}</Code> : r.transfer ? <span className="nx-two"><span>No PO</span><span className="hd-note">{r.transfer}</span></span> : null) },
   { id: "open", header: COLUMNS.open.label, means: COLUMNS.open.means, kind: "number", width: 78, cell: (r) => (r.open === null ? null : <Much q={r.open} uom={r.uom} />) },
   { id: "qty", header: COLUMNS.qty.label, means: COLUMNS.qty.means, kind: "number", width: 80, cell: (r) => (r.qty === null ? null : <Much q={r.qty} uom={r.uom} strong />) },
-  { id: "first", header: COLUMNS.first.label, means: COLUMNS.first.means, kind: "date", width: 90, cell: (r, f) => (r.first ? f.date(r.first) : null) },
-  { id: "due", header: COLUMNS.due, kind: "date", width: 90, cell: (r, f) => (r.due ? f.date(r.due) : null) },
-  { id: "usable", header: COLUMNS.usable, kind: "date", width: 90, cell: (r, f) => (r.usable ? f.date(r.usable) : r.action === "late" ? <span className="hd-muted">Not known</span> : null) },
-  { id: "target", header: COLUMNS.target.label, means: COLUMNS.target.means, kind: "date", width: 90, cell: (r, f) => (r.target && !r.passed ? f.date(r.target) : r.action === "purchase" || r.action === "expedite" ? <span className="nx-soon">{r.passed ? COME : SOON_AS_POSSIBLE}</span> : null) },
+  { id: "first", header: COLUMNS.first.label, means: COLUMNS.first.means, kind: "date", width: 100, cell: (r, f) => (r.first ? f.date(r.first) : null) },
+  { id: "due", header: COLUMNS.due, kind: "date", width: 100, cell: (r, f) => (r.due ? f.date(r.due) : null) },
+  { id: "usable", header: COLUMNS.usable, kind: "date", width: 100, cell: (r, f) => (r.usable ? f.date(r.usable) : r.action === "late" ? <span className="hd-muted">Not known</span> : null) },
+  { id: "target", header: COLUMNS.target.label, means: COLUMNS.target.means, kind: "date", width: 100, cell: (r, f) => (r.target && !r.passed ? f.date(r.target) : r.action === "purchase" || r.action === "expedite" ? <span className="nx-soon">{r.passed ? COME : SOON_AS_POSSIBLE}</span> : null) },
   {
     id: "days", header: COLUMNS.days.label, means: COLUMNS.days.means, kind: "number", width: 92,
     cell: (r) => (r.days !== null ? <span className="nx-two"><b data-tone="warning">{r.days} overdue</b>{r.still && <span className="hd-note" title={STILL_MEANS}>{STILL}</span>}</span> : r.daysEarlier !== null ? `${r.daysEarlier} earlier` : null),
   },
   { id: "orders", header: COLUMNS.orders.label, means: COLUMNS.orders.means, kind: "number", width: 68, cell: (r) => r.orders },
 ];
-const WIDTHS = CELLS.map((c) => `calc(${c.width}px * var(--nx-wider, 1))`).join(" ");
+/** The least that is left for the action and its material. */
+const FIRST_LEAST = 240;

@@ -4,9 +4,23 @@
 const BETWEEN = "\u001f";
 /** Letters of a whole address, as it is sent: a server refuses one line of 4,094. */
 export const ROOM = 3600;
+/** What the choices leave is for the search: some letters more than `ROOM`, so that one can still search when no other choice fits. */
+const ADDRESS = 3900;
+/** As much of what is typed as the address still has room for, beside all else that is in it. */
+export function fitting(typed: string, at: URLSearchParams): string {
+  const rest = new URLSearchParams(at);
+  rest.delete("q");
+  const room = ADDRESS - rest.toString().length;
+  const letters = [...typed];
+  let long = 0;
+  const end = letters.findIndex((x) => (long += new URLSearchParams({ x }).toString().length - 2) > room);
+  return end < 0 ? typed : letters.slice(0, end).join("");
+}
 
-export const partsOf = (chosen: string): string[] => chosen.split(BETWEEN).filter(Boolean);
+export const partsOf = (chosen: string): string[] => [...new Set(chosen.split(BETWEEN))].filter(Boolean);
 export const joined = (parts: string[]): string => parts.join(BETWEEN);
+/** As the list would have written it: nothing twice, and nothing where nothing is chosen. */
+export const tidy = (said: string): string => (said.includes(BETWEEN) ? joined(partsOf(said)) : said);
 /** Only what `of` has: an address can say anything. */
 export const known = (chosen: string, of: object): string => joined(partsOf(chosen).filter((x) => Object.hasOwn(of, x)));
 /** Whether a filter lets this one through: it is one of the chosen, or nothing is chosen. */

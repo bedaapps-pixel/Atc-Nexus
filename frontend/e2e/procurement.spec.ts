@@ -139,7 +139,7 @@ test.describe("call a supplier", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(page.getByRole("radio", { name: "All 7", checked: true })).toBeVisible();
     const button = page.getByRole("button", { name: "Message to Amberline Bushings" });
-    for (let i = 0; i < 12 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 24 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("Tab");
     await expect(button).toBeFocused();
     await page.keyboard.press("Enter");
     // It has the focus a moment after it is drawn, and hears Escape from then on.

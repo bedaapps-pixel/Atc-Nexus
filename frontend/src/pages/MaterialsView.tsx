@@ -1,4 +1,4 @@
-import { Button, Empty, Facts, SearchInput, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { Button, Empty, Facts, SearchInput, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
 import { to } from "../addresses";
@@ -6,6 +6,7 @@ import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type 
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useTable, useView } from "../hooks";
+import { SidePanel, withSteps } from "../Panel";
 import { useKept } from "../KeptViews";
 import { Changed, Follow, MarkFilter, MarksFoot, MarksSmall, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Code, CopyButton, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
@@ -14,7 +15,7 @@ import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, partsOf } from "../several";
-import { shown, ticked } from "../table";
+import { shown, ticked, ticksIn, unticked } from "../table";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
@@ -31,6 +32,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const excel = useExcel(onStop);
   const phone = useMedia("(max-width: 640px)");
   const narrow = useMedia("(max-width: 389px)");
+  const wide = useMedia("(min-width: 1600px)");
   const idle = get("view") === "idle";
   const tab = TABS.find((t) => t.id === get("view")) ?? TABS[0]!;
   const view = idle ? "idle" : tab.id;
@@ -74,10 +76,10 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   // Those of the address stand in the list also when this plan does not have them: a filter that is on is seen.
   const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...partsOf(category)])].sort(), [data, category]);
   const columns = useMemo(
-    () => columnsOf({ by: data?.by ?? "month", periods: data?.periods ?? [], rows: data?.rows ?? [], since: range.every[0]!, later: !!data && data.months[0] !== range.every[0], format, phone, narrow, marks, onOpen: (r, at) => show(keyOf(r), at) }),
+    () => columnsOf({ by: data?.by ?? "month", periods: data?.periods ?? [], rows: data?.rows ?? [], since: range.every[0]!, later: !!data && data.months[0] !== range.every[0], format, phone, narrow, wide, marks, onOpen: (r, at) => show(keyOf(r), at) }),
     // `show` is another one each time and always does the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, range.every[0], format, phone, narrow, marks],
+    [data, range.every[0], format, phone, narrow, wide, marks],
   );
 
   const absent = data ? partsOf(category).filter((c) => !data.rows.some((r) => r.category === c)).map((c) => `the category “${c}”`) : [];
@@ -117,10 +119,12 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
       )}
     </>
   );
+  const table = idle ? idleTable : list;
+  const clear = { on: [text, category, todo, mark].filter(Boolean).length + ticksIn(table.state), onClear: () => { set({ q: null, category: null, do: null, mark: null }); table.onState(unticked(table.state)); } };
   const first = data?.months[0];
   const whole = data?.by === "month";
   const later = !!first && first !== range.every[0];
-  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar>{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
+  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar clear={clear}>{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
   return (
     <DataPage
       title="Material Explorer"
@@ -142,6 +146,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           ticks={ticked(columns, list.state, format.monthShort)}
           months={idle ? undefined : months}
           on={(mark ? 1 : 0) + (category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
+          clear={clear}
           filters={filters}
           plan={plan}
           active={active}
@@ -161,7 +166,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               answer={nobody}
               failed="What is in stock could not be read"
               label={`Material Explorer: ${IDLE.label}`}
-              columns={idleColumns(phone, narrow, marks, (r) => show(keyOf(r)))}
+              columns={idleColumns(phone, narrow, wide, marks, (r) => show(keyOf(r)))}
               rows={nobody.data?.rows ?? []}
               rowKey={keyOf}
               leads={to.idle}
@@ -202,7 +207,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           )}
         </div>
       }
-      panel={
+      panel={withSteps(
         open &&
         (unasked && !opened ? (
           <Unasked of={unasked} marks={marks} mayExclude={may(user, "leave_out")} onClose={close} />
@@ -216,8 +221,11 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               <Remarks about={{ kind: "material", key: open, label: open.split("|")[0]! }} closed />
             </SidePanel>
           )
-        ) : null)
-      }
+        ) : null),
+        open,
+        () => (idle ? shown(nobody.data?.rows ?? [], idleColumns(phone, narrow, wide, marks, () => undefined), idleTable.state).rows : shown(rows, columns, list.state).rows).map(keyOf),
+        (key) => show(key),
+      )}
     />
   );
 }
@@ -262,6 +270,7 @@ interface Layout extends Pick<Shown, "by" | "periods" | "rows"> {
   phone: boolean;
   narrow: boolean;
   marks: Marks | null;
+  wide: boolean;
   onOpen: (r: Row, at?: string) => void;
 }
 /** The code opens the material, and beside it, or under a long one, it can be copied. */
@@ -282,17 +291,17 @@ const codeColumn = <T extends { code: string; uom: string }>(phone: boolean, nar
   pinned: true,
   filterable: false,
 });
-const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) => ReactNode): Column<T> => ({
+const nameColumn = <T extends { name: string }>(phone: boolean, wide: boolean, under: (r: T) => ReactNode): Column<T> => ({
   id: "name",
   header: "Description",
   value: (r) => r.name,
   cell: (r) => (
     <span className="nx-two">
-      <span className="nx-one nx-name" title={r.name}><Code>{r.name}</Code></span>
+      <span className="nx-name" title={r.name}><Code>{r.name}</Code></span>
       <span className="hd-note nx-needs">{under(r)}</span>
     </span>
   ),
-  width: 141,
+  width: wide ? 300 : 196, // “KG, needed 16 Nov 2026” on one line, and on a wide screen most names
   pinned: !phone, // two of them would leave no room there
   filterable: false,
 });
@@ -301,15 +310,15 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
 const Unit = ({ of, more }: { of: string; more?: boolean }) => <span className="nx-one" title={of}>{of}{more && ","}</span>;
 
 /**
- * Page 17: two columns that stand still, what there is, and three for each month. With the menu open on a screen of 1440
- * they and three whole months are in sight, also with seven figures below zero, and 18 stay free. In the letters of the
+ * Page 17: two columns that stand still, what there is, and three for each month. Beside the narrow menu on a screen
+ * of 1440 they and three whole months are in sight, also with seven figures below zero. In the letters of the
  * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */
-function columnsOf({ by, periods, rows, since, later, format, phone, narrow, marks, onOpen }: Layout): Column<Row>[] {
+function columnsOf({ by, periods, rows, since, later, format, phone, narrow, wide, marks, onOpen }: Layout): Column<Row>[] {
   const month = format.monthShort;
   const short: Column<Row> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
-  const name = nameColumn<Row>(phone, (r) => {
+  const name = nameColumn<Row>(phone, wide, (r) => {
     return (
       <>
         <Unit of={r.uom} more={!!r.first || !!r.off} />
@@ -410,9 +419,9 @@ function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }:
     width: rows.some((r) => missedAt(r, i)) ? MISSED : i === periods.length - 1 ? 104 : begins(t) ? 93 : 92,
   };
 }
-const idleColumns = (phone: boolean, narrow: boolean, marks: Marks | null, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
+const idleColumns = (phone: boolean, narrow: boolean, wide: boolean, marks: Marks | null, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
   codeColumn(phone, narrow, marks, onOpen),
-  { ...nameColumn<IdleMaterial>(phone, (r) => <Unit of={r.uom} />), width: phone ? 160 : 420 },
+  { ...nameColumn<IdleMaterial>(phone, wide, (r) => <Unit of={r.uom} />), width: phone ? 160 : 420 },
   ...(phone ? [] : marksColumn(marks, (r: IdleMaterial) => keyOf(r), (r) => r.code)),
   { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 96, filterable: false },
   { id: "held", header: "QC Hold", kind: "number", value: (r) => r.held, cell: (r) => inList(r.held), width: 96, filterable: false },

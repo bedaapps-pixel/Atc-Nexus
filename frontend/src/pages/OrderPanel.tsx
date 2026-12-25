@@ -1,10 +1,11 @@
-import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
+import { Badge, Button, Facts, Failed, Loading, Notice, Section, Status, useHadi, type Format } from "hadi-ui";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
 import { Changed, Follow, Remarks, type Marks } from "../Marks";
 import { bring, useAnswer, useOpened } from "../hooks";
+import { SidePanel } from "../Panel";
 import { Code, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";

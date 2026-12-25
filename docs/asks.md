@@ -51,6 +51,8 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A045 | The side menu far better: no lorry, signs that do not move and do not look ready-made and all alike | 2026-12-25 | the joint release: `Models.tsx` and `menu.css` |
 | A046 | From the reading of the joint release, harmless: the ring’s own question about its places still has the list of the device (repaired with A043); “Rounding” and “Deliveries against the stock report” in How Nexus counts each stand alone in a row at 1440; on a phone on its side “Sign in” ends 1px under the screen; a chart by weeks in the panel does not go to the week that its title names | 2026-12-25 | later: harmless |
 | A047 | Seen in the round, harmless: whoever writes a word on a task and presses “Hand over” before it is kept finds that window closed again, and presses once more | 2026-12-25 | later: harmless, `TaskPanel.tsx` |
+| A048 | A page is found as it was left: its filters, search, order and place, and it is plain that filters are on | 2026-12-25 | the release after A043: `useStay` in `hooks.ts`, `Clear` in `parts.tsx` |
+| A049 | From the reading of A043, harmless: a very long search beside a full filter opened a bare page; a phone did not say why nothing more can be ticked; ticks that Back took away could return; an address with one choice twice; no limit on the server | 2026-12-25 | with A048 |
 | A050 | A ring of actions at the pointer: pages, options, functions and macros, with suggestions first; then the whole of it, and each person's own kept at their account | 2026-12-25 | P058 |
 | A051 | Reader of the ring: a page with a very long search cannot be a step of a macro, and only the saving says so, without naming the step | 2026-12-25 | later: harmless, P058 |
 | A052 | Reader of the ring: two macros of one person may have the same name | 2026-12-25 | later: harmless, P058 |
@@ -77,6 +79,10 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A073 | Size of the text and room between the rows, each person for themselves | 2026-12-25 | P072; pictures agreed by the owner on 25 December |
 | A074 | Reader of the tour and the settings: when a sign-in runs out with something unsent, and the same person changes the same list at another computer before signing in again in the first window, the older widths win | 2026-12-25 | later: harmless, P071 |
 | A075 | Reader of the text sizes: the names under the signs of the narrow menu, the action ring and the letters in the charts do not grow with the text | 2026-12-25 | later: harmless, P072 |
+| A080 | Everything clear and easy to read, in order, nothing over anything else, above all the tables and the side panels: names on two lines, days on one, the button of the ring in the bar of a phone, the end of a long list reached and still | 2026-12-25 | `clear.spec.ts`; pictures agreed by the owner on 25 December |
+| A081 | The width of a side panel, of the assistant and of a column is pulled, and Nexus remembers it | 2026-12-25 | `Panel.tsx`; pictures agreed by the owner on 25 December |
+| A082 | The columns of every table are hidden and put in one's own order, and the first one stands still: Procurement was the one that could not | 2026-12-25 | `Columns.tsx`; pictures agreed by the owner on 25 December |
+| A083 | Next and previous inside a side panel, without closing it | 2026-12-25 | `steps.ts`; pictures agreed by the owner on 25 December |
 | A095 | After each new plan an order or a material whose state is another one has a mark, and resting on it says what it was and what it is now | 2026-12-25 | T130, P061 |
 | A096 | A star on the orders and materials that matter: a list of their own, and a notice when one of them changed | 2026-12-25 | T130, P062 |
 | A097 | A note on an order or a material, such as “called the supplier, they answer on Sunday”, that the whole team sees | 2026-12-25 | T130, P063 |

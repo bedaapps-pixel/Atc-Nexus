@@ -12,7 +12,7 @@ import { Bar, Day, List, Top, Two, Views, useExcel, type PageProps } from "../pa
 import { inList } from "../quantity";
 import { finder, wordsOf } from "../search";
 import { monthsAfter } from "../range";
-import { shown } from "../table";
+import { shown, ticksIn, unticked } from "../table";
 import { MATERIALS, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { IDLE } from "../words/materials";
 import { FOLLOWING, MARKS, NOTES, changeSaid, changesSaid, stateSaid, toneOf } from "../words/marks";
@@ -60,9 +60,10 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
       excel.write(now.length, MATERIALS, () => materialsExcel(plan.revision, plan.defaultMonths, now, FOLLOWING.title, {}));
     }
   };
+  const clear = { on: (text ? 1 : 0) + ticksIn(list.state), onClear: () => { set({ q: null }); list.onState(unticked(list.state)); } };
   const filters = <SearchInput label="Search what I follow" placeholder={view === "orders" ? "Order, product, SEC item" : "Code, name, category"} value={typed} onChange={type} />;
   const shared = {
-    list, answer, failed: FOLLOWING.failed, mayPublish: user.mayPublish, label: `${FOLLOWING.title}: ${FOLLOWING.views[view]}`, toolbar: <Bar>{filters}</Bar>, phone: "cards" as const,
+    list, answer, failed: FOLLOWING.failed, mayPublish: user.mayPublish, label: `${FOLLOWING.title}: ${FOLLOWING.views[view]}`, toolbar: <Bar clear={clear}>{filters}</Bar>, phone: "cards" as const,
     empty: text && data?.[view].length ? (
       <Empty title="Nothing you follow fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} />
     ) : (
@@ -87,6 +88,7 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
           filters={filters}
           shows={[FOLLOWING.views[view], text && `“${text}”`].filter(Boolean).join(", ")}
           on={text ? 1 : 0}
+          clear={clear}
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
@@ -118,7 +120,7 @@ function told<Row>(kind: MarkKind, format: Format, marks: Marks | null, held: bo
   const said = (r: Followed<Row>) => (r.change ? changeSaid(kind, r.change, format) : held && r.row ? FOLLOWING.same : "");
   return {
     change: {
-      id: "change", header: FOLLOWING.change, value: said, width: 280, filterable: false, sortable: false,
+      id: "change", header: FOLLOWING.change, value: said, width: 238, filterable: false, sortable: false,
       cell: (r) => {
         const { change } = r;
         if (!change) return <span className="hd-muted">{said(r) || "—"}</span>;
@@ -127,7 +129,7 @@ function told<Row>(kind: MarkKind, format: Format, marks: Marks | null, held: bo
       },
     },
     note: {
-      id: "note", header: FOLLOWING.note, value: (r) => noteOf(r)?.words, width: 220, filterable: false, sortable: false,
+      id: "note", header: FOLLOWING.note, value: (r) => noteOf(r)?.words, width: 170, filterable: false, sortable: false,
       cell: (r) => { const note = noteOf(r); return note ? <Two first={note.words} then={[`${note.by}, ${format.date(note.at)}`, note.count > 1 && NOTES.open(note.count)].filter(Boolean).join(", ")} /> : <span className="hd-muted">—</span>; },
     },
   };
@@ -137,8 +139,8 @@ function orderColumns(format: Format, cutoff: string, marks: Marks | null, held:
   return [
     { id: "ref", header: "SEC item, order", value: (r) => [r.row?.sec, r.key].filter(Boolean).join(" "), pinned: true, width: 150, filterable: false, cell: ({ key, row }) => <><strong>{row?.sec || key}</strong> <small>{row?.sec ? key : row ? NO_SEC : ""}</small></> },
     ...marksColumn(marks, (r: Followed<OrderRow>) => r.key, (r) => r.key),
-    { id: "product", header: "Product", value: (r) => r.row?.product, width: 172, filterable: false, cell: ({ row }) => (row ? <Two first={row.product} then={row.soLine} /> : "—") },
-    { id: "state", header: FOLLOWING.now, value: ({ row }) => (row ? STATE[row.status].label : FOLLOWING.gone), width: 190, cell: ({ row }) => (row ? <Status tone={STATE[row.status].tone}>{STATE[row.status].label}</Status> : <Gone />) },
+    { id: "product", header: "Product", value: (r) => r.row?.product, width: 140, filterable: false, cell: ({ row }) => (row ? <Two first={row.product} then={row.soLine} /> : "—") },
+    { id: "state", header: FOLLOWING.now, value: ({ row }) => (row ? STATE[row.status].label : FOLLOWING.gone), width: 176, cell: ({ row }) => (row ? <Status tone={STATE[row.status].tone}>{STATE[row.status].label}</Status> : <Gone />) },
     change,
     { id: "start", header: "Start", kind: "date", value: (r) => r.row?.start, width: 116, filterable: false, cell: ({ row }) => (row ? <Day day={row.start} from={cutoff} /> : "—") },
     { id: "ready", header: "Can start", kind: "date", value: (r) => r.row?.ready, width: 134, filterable: false, cell: ({ row }) => (!row ? "—" : row.why ? <span className="nx-why hd-note">— {NO_DAY(row.why)}</span> : <span className="nx-day">{format.date(row.ready)}</span>) },
@@ -150,8 +152,8 @@ function materialColumns(format: Format, marks: Marks | null, held: boolean): Co
   return [
     { id: "code", header: "Code", value: (r) => ofKey(r.key).code, pinned: true, width: 150, filterable: false, cell: (r) => <><strong>{ofKey(r.key).code}</strong> <small>{ofKey(r.key).uom}</small></> },
     ...marksColumn(marks, (r: Followed<FollowedMaterial>) => r.key, (r) => ofKey(r.key).code),
-    { id: "name", header: "Description", value: (r) => r.row?.name, width: 220, filterable: false, cell: ({ row }) => (row ? <Two first={row.name} then={"category" in row ? row.category : IDLE.label} /> : "—") },
-    { id: "state", header: FOLLOWING.now, value: ({ row }) => (row ? stateSaid("material", materialState(row)) : FOLLOWING.gone), width: 200, cell: ({ row }) => (row ? <Status tone={toneOf("material", materialState(row))}>{stateSaid("material", materialState(row))}</Status> : <Gone />) },
+    { id: "name", header: "Description", value: (r) => r.row?.name, width: 170, filterable: false, cell: ({ row }) => (row ? <Two first={row.name} then={"category" in row ? row.category : IDLE.label} /> : "—") },
+    { id: "state", header: FOLLOWING.now, value: ({ row }) => (row ? stateSaid("material", materialState(row)) : FOLLOWING.gone), width: 186, cell: ({ row }) => (row ? <Status tone={toneOf("material", materialState(row))}>{stateSaid("material", materialState(row))}</Status> : <Gone />) },
     change,
     { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.row?.onHand, width: 90, filterable: false, cell: ({ row }) => (row?.onHand != null ? inList(row.onHand) : "—") },
     { id: "short", header: "Short from", kind: "date", value: (r) => (r.row && "shortFrom" in r.row ? r.row.shortFrom : null), width: 104, filterable: false, cell: ({ row }) => (row && "shortFrom" in row && row.shortFrom ? format.monthShort(row.shortFrom) : "—") },

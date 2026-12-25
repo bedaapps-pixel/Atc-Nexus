@@ -9,14 +9,14 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Changed, Follow, MarkFilter, MarksFoot, MarksSmall, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
-import { Bar, Code, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type PageProps } from "../parts";
+import { Bar, Clear, Code, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
 import { finder } from "../search";
 import { either } from "../several";
 import { isOn } from "../switches";
-import { shown, ticked } from "../table";
+import { shown, ticked, ticksIn, unticked } from "../table";
 import { useEdge } from "../edge";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
@@ -387,7 +387,7 @@ function Every({ ref, view, onStop, plan, answer, rows, many, marks, mark, onMar
     { id: "month", header: "Month", kind: "date", value: (l) => l.month, cell: (l) => `${format.monthShort(l.month)}\u00a0${l.month.slice(0, 4)}`, width: 82 },
     ...(phone ? [] : marksColumn(marks, (l: Line) => keyOf(l.r), (l) => l.r.code)),
     ...(phone ? [gap, closing] : []), // beside the month without moving the list
-    { id: "name", header: "Description", value: (l) => l.r.name, cell: (l) => <span className="nx-one" title={l.r.name}>{l.r.name}</span>, width: 150, filterable: false },
+    { id: "name", header: "Description", value: (l) => l.r.name, cell: (l) => <span className="nx-lines-2" title={l.r.name}>{l.r.name}</span>, width: 150, filterable: false },
     { id: "uom", header: "Unit", value: (l) => l.r.uom, width: 62, filterable: false, sortable: false },
     of("demand", MONTH.demand, (l) => l.r.demand[l.i] ?? null, 75),
     of("older", MONTH.older, (l) => once(l.r.older, l.i), 82, "amber"),
@@ -413,7 +413,7 @@ function Every({ ref, view, onStop, plan, answer, rows, many, marks, mark, onMar
           failed="The materials could not be read"
           mayPublish={mayPublish}
           label="Material Plan"
-          toolbar={<>{toolbar}{kept.button}</>}
+          toolbar={<>{toolbar}<Clear on={(text ? 1 : 0) + (mark ? 1 : 0) + ticksIn(list.state)} onClear={() => { onAll(); list.onState(unticked(list.state)); }} />{kept.button}</>}
           columns={columns}
           rows={lines}
           rowKey={(l) => `${keyOf(l.r)} ${l.month}`}

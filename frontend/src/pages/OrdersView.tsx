@@ -1,4 +1,4 @@
-import { Button, Checkbox, Empty, Popover, SearchInput, SidePanel, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
+import { Button, Checkbox, Empty, Popover, SearchInput, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -7,6 +7,7 @@ import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type Orde
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
+import { SidePanel, withSteps } from "../Panel";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
 import { Follow, MarkFilter, MarksFoot, MarksLine, awaiting, awaits, Remarks, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
@@ -129,6 +130,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const chosen = [text, start, held, group, odoo, material, alone, unconfirmed, mark].filter(Boolean).length;
   const reset = () => view.set({ q: null, start: null, held: null, kind: null, group: null, odoo: null, material: null, alone: null, unconfirmed: null, mark: null });
 
+  const clear = { on: chosen, onClear: reset };
+
   const ask = (of: OrderRow[], done: () => void = () => undefined) => setAsking({ orders: of.map((r) => ({ ref: r.ref, note: r.note })), done });
   const columns = columnsOf({ format, cutoff, phone, marks, onAsk: may(user, "reasons") ? (r) => ask([r]) : undefined });
 
@@ -223,6 +226,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             shows={shows}
             months={months}
             on={chosen - (unconfirmed ? 1 : 0) + wide}
+            clear={clear}
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
@@ -243,7 +247,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             label={`MO Readiness: ${tab.label}`}
             // One column has no order to choose and nothing to hide.
             plain={phone}
-            toolbar={phone ? undefined : <><Bar>{filters}</Bar>{kept.button}</>}
+            toolbar={phone ? undefined : <><Bar clear={clear}>{filters}</Bar>{kept.button}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => r.ref}
@@ -262,7 +266,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             note={<>{[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")} <MarksFoot marks={marks} many={(by) => but("mark").filter((r) => by(r.ref)).length} onMark={(m) => view.set({ view: null, mark: m })} /></>}
           />
         }
-        panel={
+        panel={withSteps(
           view.open && data && !answer.error && (
             opened ? (
               <OrderPanel key={opened.ref} marks={marks} n={opened.n} turn={written} part={view.part} onPart={(part) => view.show(opened.ref, part)} months={months} plan={plan} active={active} user={user} onStop={onStop} onClose={view.close} onFollow={view.follow} onReason={(o) => setAsking({ orders: [o], done: () => undefined })} />
@@ -273,8 +277,11 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                 <Remarks about={{ kind: "order", key: view.open, label: view.open }} />
               </SidePanel>
             )
-          )
-        }
+          ),
+          view.open,
+          () => shown(rows, columns, list.state).rows.map((r) => r.ref),
+          (ref) => view.show(ref),
+        )}
       />
       {asking && <ReasonDialog orders={asking.orders} onStop={(e) => { if (e.code === "changed") answer.again(); onStop(e); }} onClose={() => setAsking(null)} onWritten={afterWriting} />}
     </>
@@ -362,18 +369,18 @@ function columnsOf({ format, cutoff, phone, marks, onAsk }: Drawn): Column<Order
     { ...order, width: 136, cell: (r) => <><strong>{r.sec || r.ref}</strong> <small>{r.sec ? r.ref : NO_SEC}</small></> },
     ...marksColumn(marks, (r: OrderRow) => r.ref, (r) => r.ref),
     {
-      id: "product", header: "Product", value: (r) => r.product, width: 174, ...own,
+      id: "product", header: "Product", value: (r) => r.product, width: 214, ...own,
       cell: (r) => <Two first={r.product} then={[r.soLine, r.parentN !== null && PART_OF].filter(Boolean).join(", ")} />,
     },
     { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 98, ...own },
-    { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 112, ...own },
-    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}{r.twiceWith && <span className="hd-note">{TAKEN.with(r.twiceWith)}</span>}</span>, width: 180, ...own },
-    { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 208, sortable: false, ...own },
+    { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 104, ...own },
+    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}{r.twiceWith && <span className="hd-note">{TAKEN.with(r.twiceWith)}</span>}</span>, width: 184, ...own },
+    { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 222, sortable: false, ...own },
     {
-      id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 134, ...own,
+      id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 130, ...own,
       cell: (r) => (r.why ? <span className="nx-why hd-note" title={`${WHY[r.why].says}. ${WHY[r.why].means}`}>— {NO_DAY(r.why)}</span> : <span className="nx-day">{format.date(r.ready)}</span>),
     },
-    { id: "late", header: "Days late", kind: "number", value: (r) => r.lateDays, cell: (r) => (r.lateDays ? <strong>{format.number(r.lateDays)}</strong> : format.number(r.lateDays)), width: 106, ...own },
+    { id: "late", header: "Days late", kind: "number", value: (r) => r.lateDays, cell: (r) => (r.lateDays ? <strong>{format.number(r.lateDays)}</strong> : format.number(r.lateDays)), width: 86, ...own },
   ];
 }
 

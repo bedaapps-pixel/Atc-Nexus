@@ -1,4 +1,4 @@
-import { Button, Facts, Failed, Field, Fold, Loading, Notice, NumberInput, RadioGroup, Section, SidePanel, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
+import { Button, Facts, Failed, Field, Fold, Loading, Notice, NumberInput, RadioGroup, Section, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { to } from "../addresses";
@@ -6,6 +6,7 @@ import type { ApiError } from "../api/call";
 import type { Data } from "../api/data";
 import { PROOF_MOST, approve, both, look, pair, pairThere, undo, type Couple, type Figures, type Off, type PairDetail, type PairLook, type Side, type Two } from "../api/pairs";
 import { useAct, useAnswer } from "../hooks";
+import { SidePanel } from "../Panel";
 import { To, ToOrder } from "../parts";
 import { exactly, inList, quantity } from "../quantity";
 import { DONE, LOOK, OTHERS, PANEL, UNDO } from "../words/data";
@@ -267,7 +268,7 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
   };
   const { before } = p;
   return (
-    <form ref={form} className="nx-gap" onSubmit={send}>
+    <form ref={form} className="nx-gap" data-unsaved={!!proof.trim() || [...typed.values()].some((q) => q !== null) || undefined} onSubmit={send}>
       {before && (
         <Before of={before}>
           {before.put ? (

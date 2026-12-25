@@ -1,4 +1,4 @@
-import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, SidePanel, Status, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
+import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, Status, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ApiError } from "../api/call";
@@ -8,6 +8,7 @@ import type { State } from "../api/orders";
 import { may, type User } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAct, useAnswer, useList, useView } from "../hooks";
+import { SidePanel } from "../Panel";
 import { Bar, List, OrderName, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";

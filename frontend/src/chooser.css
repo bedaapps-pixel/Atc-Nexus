@@ -116,6 +116,13 @@
   font-size: var(--hd-fs-note);
   font-weight: 600;
 }
+.nx-pick-full {
+  margin: 0;
+  padding: 8px 14px;
+  border-block-start: 1px solid var(--hd-line);
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
 .nx-pick-find {
   position: relative;
   padding: 4px 8px 8px;

@@ -208,6 +208,9 @@ def test_t058_the_chart_for_all_groups_for_one_and_for_those_without_a_group(c):
             assert Counter(f.column("State")) == want and want, (months, group)
             assert f.notes["Shown"] == shown and f.notes["Report"] == "Readiness Chart"
     assert Event.objects.last().target == "readiness"
+    for group in (["TX"] * (lists_excel.CHOSEN_MOST + 1), [1], 1):
+        asked = {"revision": get(c, "revision")["revision"], "months": 6, "view": "readiness", "group": group}
+        assert post(c, "/api/orders.xlsx", **asked).status_code == 400
 
 
 def test_c4_the_file_leads_back_to_the_row_of_the_order_and_of_what_holds_it(c, clock):  # noqa: F811

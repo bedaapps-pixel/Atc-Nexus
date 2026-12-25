@@ -322,7 +322,7 @@ def test_t111_what_cannot_be_asked_is_refused_and_an_older_plan_is_told_to_read_
     small()
     now = get(c, "revision")["revision"]
     for bad in ({"sort": "nothing"}, {"sort": "qty,-qty"}, {"sort": "deliveries"}, {"by": "ref"}, {"page": 0},
-                {"page": "x"}, {"q": "x" * 201}):  # fmt: skip
+                {"page": "x"}, {"q": "x" * 201}, {"group": "x" * 4001}):  # fmt: skip
         assert c.get(f"/api/{AT}", {"months": 6} | bad).status_code == 400, bad
         if "page" not in bad:
             asked = {"revision": now, "months": 6, "columns": ["ref"], "ask": bad}

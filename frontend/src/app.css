@@ -26,6 +26,15 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A name is read: it takes a second line before it is cut, and is whole in its title. */
+.nx-lines-2 {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .nx-actions {
   display: flex;
   flex-wrap: wrap;
@@ -208,10 +217,11 @@ body {
 .hd-panel .hd-th-menu {
   display: none;
 }
-/* 16 px more than Hadi's: a scroll bar that takes room, as on Windows, would cut the last figure of each month. */
+/* 16 px more than Hadi's: a scroll bar that takes room, as on Windows, would cut the last figure of each month. As wide
+   as the person pulled it (Panel.tsx): never under 300, and the list keeps 480. */
 @media (min-width: 901px) {
   .hd-beside-open {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 416px);
+    grid-template-columns: minmax(0, 1fr) clamp(300px, var(--nx-panel, calc(416px * var(--nx-wider, 1))), max(300px, 100% - 480px));
   }
 }
 @media (max-width: 389px) {
@@ -220,6 +230,98 @@ body {
   }
   .hd-panel .hd-table :is(th, td)[data-kind="number"] {
     padding-inline: 2px;
+  }
+}
+/* The edge between a list and its panel. It lies over the line between them and takes no room. */
+.hd-beside {
+  position: relative;
+}
+.nx-grip {
+  position: absolute;
+  grid-column: 2;
+  inset-block: 0;
+  inset-inline-start: -6px;
+  z-index: calc(var(--hd-z-sticky) + 4);
+  inline-size: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.nx-grip::before,
+.nx-grip::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 5px;
+}
+/* The line, while it is pulled or has the focus. */
+.nx-grip::before {
+  inset-block: 0;
+  inline-size: 2px;
+}
+/* What says that it can be pulled. */
+.nx-grip::after {
+  inset-block-start: calc(50% - 22px);
+  inset-inline-start: 3px;
+  inline-size: 6px;
+  block-size: 44px;
+  border: 1px solid var(--hd-edge);
+  border-radius: 3px;
+  background: var(--hd-surface);
+}
+.nx-grip:focus-visible {
+  outline: 2px solid var(--hd-action);
+  outline-offset: -2px;
+}
+.nx-grip:is(:hover, :focus-visible, :active, [data-pulled])::before,
+.nx-grip:is(:hover, :focus-visible, :active, [data-pulled])::after {
+  border-color: var(--hd-brand);
+  background: var(--hd-brand);
+}
+/* The assistant stands beside every page, and its edge beside it. The sizes are those of `AssistantGrip` (Panel.tsx). */
+@media (min-width: 968px) {
+  .hd-root .hd-shell > .hd-assistant {
+    inline-size: clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px));
+  }
+  .hd-shell > .nx-grip {
+    position: fixed;
+    inset-inline: auto calc(clamp(320px, var(--nx-ask, calc(400px * var(--nx-wider, 1))), max(320px, 100vw - 648px)) - 6px);
+    z-index: calc(var(--hd-z-panel) + 6);
+  }
+}
+/* Between two heads a thin line says that a column can be pulled there. Hadi shows its grip only under the mouse. */
+.nx-list .hd-grip:not(:hover, :focus-visible) {
+  background: linear-gradient(var(--hd-rule), var(--hd-rule)) center / 1px 16px no-repeat;
+}
+.nx-groups thead th {
+  position: relative;
+}
+.nx-groups thead th[data-pin] {
+  position: sticky;
+}
+/* Next and previous stand over the title, on one line with the cross, and the title has the whole width under them. */
+.hd-panel-head:has(> .nx-steps) {
+  flex-wrap: wrap;
+}
+.hd-panel-head > .nx-steps {
+  flex: 1;
+  margin-inline-start: -8px;
+}
+.nx-steps .hd-row {
+  gap: 2px;
+}
+.nx-steps .hd-note {
+  margin-inline-start: var(--hd-space-2);
+}
+.hd-panel-head:has(> .nx-steps) > .hd-btn {
+  order: 1;
+}
+.hd-panel-head:has(> .nx-steps) > .hd-grow {
+  order: 2;
+  flex: 1 0 100%;
+}
+@media print {
+  .nx-grip,
+  .nx-steps {
+    display: none;
   }
 }
 /* A list wider than its room is moved freely. Where more lies behind the far edge, or under the columns that stay, a fade of
@@ -237,6 +339,17 @@ body {
 .nx-list .hd-scroll,
 .hd-panel .hd-scroll {
   overscroll-behavior-inline: none;
+}
+/* A long list draws only its rows in sight, and takes the others for lower than ours are. At its foot that and the browser's
+   own way of holding a list in place answered each other without an end, and the last rows shook. */
+.nx-list[data-last] .hd-scroll {
+  overflow-anchor: none;
+}
+/* And as much room as one of our rows is higher than it takes them for, or the last one could not be reached. */
+.nx-list .hd-scroll:has(tr[aria-rowindex])::after {
+  content: "";
+  display: block;
+  block-size: 72px;
 }
 /* A row that the keys reach stands clear of the headings and of the totals. */
 .nx-list .hd-scroll {
@@ -294,7 +407,8 @@ body {
 }
 /* Beside the search and the filters its words have room on a wide screen; the way back always says what it does. */
 @media (max-width: 1599px) {
-  html:not([data-full]) .nx-full > span {
+  html:not([data-full]) .nx-full > span,
+  .nx-actions-bar .nx-columns > span {
     display: none;
   }
   html:not([data-full]) .nx-full:not(:hover) {
@@ -445,6 +559,38 @@ body {
     flex: 1 1 100%;
   }
 }
+/* What takes the filters off comes after them. The search gives it its room, so that a filter does not bring a second line. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  .hd-toolbar:has(> .nx-clear) .hd-search {
+    flex: 1 1 124px;
+    max-inline-size: 260px;
+  }
+  .hd-toolbar > .nx-clear {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 900px) {
+  .hd-pagebar-views:has(> .nx-clear) {
+    display: contents;
+  }
+  .hd-pagebar-views > .nx-views:has(~ .nx-clear) {
+    flex: 1 1 100%;
+  }
+  .hd-pagebar .nx-clear {
+    order: 1;
+  }
+}
+/* What is ticked in the heads of the columns is counted in it, and goes with it: the table's own button for that lay over Columns. */
+.hd-toolbar:has(> .nx-clear) > .hd-btn-quiet:not([class*="nx-"]) {
+  display: none;
+}
+/* Views, Filters, this and Full screen stand on one line of a phone. */
+@media (max-width: 640px) {
+  .hd-pagebar .nx-clear,
+  .hd-pagebar:has(.nx-clear) .nx-kept > .hd-btn {
+    padding-inline: 4px;
+  }
+}
 /* The second line of a cell: its words are cut, and never how many more there are. */
 .nx-tail {
   display: flex;
@@ -526,7 +672,7 @@ body {
   font-size: var(--hd-fs-table);
 }
 .nx-actions-bar .hd-search {
-  flex: 1 1 200px;
+  flex: 1 1 170px;
   max-inline-size: 260px;
 }
 .nx-choose {
@@ -541,7 +687,7 @@ body {
 /* Drawn as blocks, and its roles are said in the page: so a browser leaves out the work for rows that are out of sight. */
 .nx-groups {
   display: block;
-  min-inline-size: calc(1024px * var(--nx-wider, 1)); /* beside the open menu on 1280, less a scroll bar of Windows */
+  min-inline-size: var(--least, calc(1024px * var(--nx-wider, 1))); /* what its columns take, as wide as the person made them */
 }
 .nx-groups :is(thead, tbody) {
   display: block;
@@ -633,7 +779,7 @@ body {
   white-space: normal;
 }
 .nx-says {
-  grid-column: span 4;
+  grid-column: span var(--span, 4);
   color: var(--hd-muted);
   font-size: var(--hd-fs-note);
 }
@@ -1701,14 +1847,11 @@ a.nx-over-bar:hover {
   min-block-size: 24px;
   color: var(--hd-muted);
 }
-.nx-both > .hd-btn {
-  margin-inline-start: -4px;
-}
 /* The button stands beside a code of two lines too, and takes no line of its own: the height is for the rows. */
 .nx-both {
   display: flex;
   align-items: center;
-  column-gap: 2px;
+  column-gap: 4px;
 }
 .nx-both > .hd-open {
   flex: 0 1 auto;
@@ -1745,9 +1888,12 @@ a.nx-over-bar:hover {
 }
 .nx-name > .nx-code > :first-child {
   flex: 1;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 /* Set by edge.ts where two of them would leave no room for the figures: only the first one stays. */
 .nx-list[data-one] [data-pin] ~ [data-pin] {
@@ -2077,6 +2223,12 @@ a.nx-over-bar:hover {
 @media (min-width: 1600px) {
   .hd-toolbar {
     --beside: 245px;
+  }
+}
+/* Procurement: there Columns shows its sign alone below that width. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  html:not([data-full]) .nx-actions-bar {
+    --beside: 90px;
   }
 }
 /* The words of a cell in a report, such as a long description. The title has all of them, and so has the file. */
@@ -3050,31 +3202,6 @@ tr[data-ring] > * {
   color: var(--hd-muted);
   font-size: var(--hd-fs-note);
 }
-/* On a phone its button lies on the page, under the thumb. */
-.nx-ring-button {
-  position: fixed;
-  z-index: calc(var(--hd-z-sticky) + 5);
-  inset-block-end: 112px;
-  inset-inline-end: 14px;
-  display: grid;
-  place-items: center;
-  inline-size: 52px;
-  block-size: 52px;
-  border: 1px solid var(--hd-edge);
-  border-radius: 50%;
-  background: var(--hd-surface);
-  color: var(--hd-action);
-  /* hadi-ok: a shadow, for which the library lends no token */
-  box-shadow: 0 6px 18px rgb(8 20 14 / 0.2);
-}
-.nx-ring-button svg {
-  inline-size: 26px;
-  block-size: 26px;
-}
-.nx-ring-button:focus-visible {
-  outline: 2px solid var(--hd-action);
-  outline-offset: 2px;
-}
 /* While a macro runs, or is made. */
 .nx-macro {
   position: fixed;
@@ -3156,7 +3283,6 @@ tr[data-ring] > * {
 }
 @media print {
   .nx-ring-over,
-  .nx-ring-button,
   .nx-macro {
     display: none;
   }
@@ -3171,7 +3297,11 @@ tr[data-ring] > * {
   justify-content: start;
   column-gap: 2px;
 }
-.nx-marks > .nx-noted {
+.nx-marks > span {
+  display: inline-flex;
+  align-items: center;
+}
+.nx-marks > :has(.nx-noted) {
   grid-column: 3;
 }
 .nx-sign {
