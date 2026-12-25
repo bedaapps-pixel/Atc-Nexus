@@ -60,7 +60,7 @@ export const BAR = 17;
 /** Another computer has other letters. The widest are named, so that every machine tries the same ones. */
 export const wider = (page: Page) => page.addStyleTag({ content: '.hd-root.hd-root { --hd-font-latin: "DejaVu Sans", Verdana, system-ui !important }' });
 
-/** What is cut, half under a column that stays, or half out of sight. Empty when all is well. */
+/** What is cut, or half under a column that stays or half out of sight without the fade that says so (edge.ts). Empty when all is well. */
 export const cut = (page: Page) =>
   page.locator(".nx-list").evaluateAll((lists) => {
     const out: string[] = [];
@@ -72,9 +72,8 @@ export const cut = (page: Page) =>
         for (const el of list.querySelectorAll<HTMLElement>("li *")) if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline" || el.getBoundingClientRect().right > all.right + 0.5) out.push(`“${el.textContent}” is cut by its card`);
         continue;
       }
-      const covered = parseFloat(getComputedStyle(list, "::after").inlineSize) || 0;
       const seen = box.getBoundingClientRect();
-      const right = seen.left + box.clientLeft + box.clientWidth - covered;
+      const right = seen.left + box.clientLeft + box.clientWidth;
       for (const cell of box.querySelectorAll<HTMLElement>("tr:not([aria-hidden]) > *")) {
         const at = cell.getBoundingClientRect();
         const css = getComputedStyle(cell);
@@ -88,8 +87,8 @@ export const cut = (page: Page) =>
         }
         if (cell.hasAttribute("data-pin")) continue;
         const still = Math.max(...[...cell.parentElement!.querySelectorAll<HTMLElement>("[data-pin]")].map((p) => (list.hasAttribute("data-one") && p.matches("[data-pin] ~ [data-pin]") ? 0 : p.getBoundingClientRect().right)));
-        if (at.left < still - 1 && at.right > still + 1) out.push(`“${cell.textContent}” is half under a column that stays`);
-        if (at.left < right - 1 && at.right > right + 1) out.push(`“${cell.textContent}” is half out of sight`);
+        if (!list.hasAttribute("data-moved") && at.left < still - 1 && at.right > still + 1) out.push(`“${cell.textContent}” is half under a column that stays`);
+        if (!list.hasAttribute("data-more") && at.left < right - 1 && at.right > right + 1) out.push(`“${cell.textContent}” is half out of sight`);
       }
     }
     return [...new Set(out)];

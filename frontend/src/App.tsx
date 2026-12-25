@@ -14,6 +14,7 @@ import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Writt
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
+import { leaveFull } from "./full";
 import { look } from "./look";
 import { Curtain, Mark, Opens } from "./Mark";
 import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
@@ -160,6 +161,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const pages = PAGES.filter((p) => isOpen(p.href));
   useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
   useBack();
+  useLayoutEffect(() => leaveFull, [pathname]);
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
