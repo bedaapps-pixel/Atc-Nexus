@@ -96,8 +96,8 @@ export const aheadAnswers = {
     "effect": {
       "revision": 1,
       "gets": [
-        {"n": 13, "ref": "MO/1", "sec": "", "product": "[FG-X] Test assembly", "start": "2026-12-21", "ready": "2026-12-12", "onTime": true, "waited": ["CS-23"]},
-        {"n": 15, "ref": "MO/2", "sec": "", "product": "[FG-X] Test assembly", "start": "2027-01-10", "ready": "2027-01-01", "onTime": true, "waited": ["CS-23"]},
+        {"n": 3, "ref": "MO/1", "sec": "", "product": "[FG-X] Test assembly", "start": "2026-12-21", "ready": "2026-12-12", "onTime": true, "waited": ["CS-23"]},
+        {"n": 5, "ref": "MO/2", "sec": "", "product": "[FG-X] Test assembly", "start": "2027-01-10", "ready": "2027-01-01", "onTime": true, "waited": ["CS-23"]},
       ],
       "still": 0,
       "earlier": 0,
@@ -179,7 +179,7 @@ export const aheadAnswers = {
   },
   "rescue": {
     "MO/1": {
-      "order": {"n": 27, "ref": "MO/1", "sec": "", "product": "[FG-X] Test assembly", "start": "2026-12-04", "status": "short", "ready": null},
+      "order": {"n": 17, "ref": "MO/1", "sec": "", "product": "[FG-X] Test assembly", "start": "2026-12-04", "status": "short", "ready": null},
       "held": 1,
       "steps": [
         {"do": "buy", "key": "buy:ST|KG", "code": "ST", "uom": "KG", "name": "Name of ST", "qty": 3, "by": "2026-12-03", "supplier": "", "po": "", "due": null, "days": null, "still": false, "come": false, "held": 0, "others": 0},
@@ -188,7 +188,7 @@ export const aheadAnswers = {
       "revision": 2,
     },
     "MO/9": {
-      "order": {"n": 32, "ref": "MO/9", "sec": "", "product": "[FG-X] Test assembly", "start": "2026-12-21", "status": "data", "ready": null},
+      "order": {"n": 22, "ref": "MO/9", "sec": "", "product": "[FG-X] Test assembly", "start": "2026-12-21", "status": "data", "ready": null},
       "held": 4,
       "steps": [
         {
@@ -197,9 +197,9 @@ export const aheadAnswers = {
           "uom": "KG",
           "name": "Name of CU",
           "qty": 5,
-          "to": 32,
+          "to": 22,
           "via": "MO/9",
-          "giver": {"n": 27, "ref": "MO/1", "sec": "", "start": "2026-12-04", "status": "short", "waits": ["ST"], "back": null, "late": 0, "buy": 5},
+          "giver": {"n": 17, "ref": "MO/1", "sec": "", "start": "2026-12-04", "status": "short", "waits": ["ST"], "back": null, "late": 0, "buy": 5},
         },
         {"do": "call", "key": "supplier:Slow Tapes", "code": "TAPE", "uom": "KG", "name": "Name of TAPE", "qty": 4, "by": "2026-12-20", "supplier": "Slow Tapes", "po": "PO-7", "due": "2026-10-29", "days": 33, "still": false, "come": false, "held": 0, "others": 1},
         {"do": "earlier", "key": "supplier:Late Oils", "code": "OIL", "uom": "KG", "name": "Name of OIL", "qty": 2, "by": "2026-12-20", "supplier": "Late Oils", "po": "PO-8", "due": "2026-12-27", "days": null, "still": false, "come": false, "held": 0, "others": 0},
@@ -209,7 +209,7 @@ export const aheadAnswers = {
       "revision": 2,
     },
     "MO/10": {
-      "order": {"n": 35, "ref": "MO/10", "sec": "", "product": "[FG-X] Test assembly", "start": "2026-12-31", "status": "data", "ready": null},
+      "order": {"n": 25, "ref": "MO/10", "sec": "", "product": "[FG-X] Test assembly", "start": "2026-12-31", "status": "data", "ready": null},
       "held": 2,
       "steps": [
         {"do": "call", "key": "supplier:Slow Tapes", "code": "TAPE", "uom": "KG", "name": "Name of TAPE", "qty": 6, "by": "2026-12-24", "supplier": "Slow Tapes", "po": "PO-7", "due": "2026-10-29", "days": 33, "still": false, "come": false, "held": 0, "others": 1},
@@ -225,7 +225,7 @@ export const aheadAnswers = {
     "needed": 10,
     "rows": [
       {
-        "n": 43,
+        "n": 33,
         "code": "CS-1",
         "uom": "KG",
         "name": "Name of CS-1",
@@ -241,9 +241,9 @@ export const aheadAnswers = {
         "likely": "2026-12-16",
         "needs": "2026-12-04",
         "orders": 4,
-        "risk": [{"n": 48, "ref": "MO/2", "start": "2026-12-09"}, {"n": 51, "ref": "MO/3", "start": "2026-12-13"}],
+        "risk": [{"n": 38, "ref": "MO/2", "start": "2026-12-09"}, {"n": 41, "ref": "MO/3", "start": "2026-12-13"}],
       },
-      {"n": 44, "code": "PB-1", "uom": "KG", "name": "Name of PB-1", "po": "P-IN/2", "transfer": "IN/2", "qty": 10, "supplier": "New Boards", "supplierKey": "supplier:New Boards", "came": 2, "says": "2026-12-07", "first": "2026-12-07", "usual": null, "likely": null, "needs": "2026-12-13", "orders": 1, "risk": null},
+      {"n": 34, "code": "PB-1", "uom": "KG", "name": "Name of PB-1", "po": "P-IN/2", "transfer": "IN/2", "qty": 10, "supplier": "New Boards", "supplierKey": "supplier:New Boards", "came": 2, "says": "2026-12-07", "first": "2026-12-07", "usual": null, "likely": null, "needs": "2026-12-13", "orders": 1, "risk": null},
     ],
     "orders": 2,
     "suppliers": [{"supplier": "Slow Steel", "days": [-1, 0, 3, 9, 10, 10, 10, 12, 20, 41], "usual": 10}, {"supplier": "New Boards", "days": [2, 5], "usual": null}],
@@ -252,7 +252,7 @@ export const aheadAnswers = {
     "found": {
       "total": 3,
       "rows": [
-        {"key": "need CS-23 KG MO/1", "kind": "need", "code": "CS-23", "uom": "KG", "name": "Name of CS-23", "file": "orders", "row": 56, "ref": "MO/1", "po": "", "times": 30.666667, "was": 300, "perhaps": "", "wasUom": "KG", "now": 9200, "orders": 2, "right": null},
+        {"key": "need CS-23 KG MO/1", "kind": "need", "code": "CS-23", "uom": "KG", "name": "Name of CS-23", "file": "orders", "row": 46, "ref": "MO/1", "po": "", "times": 30.666667, "was": 300, "perhaps": "", "wasUom": "KG", "now": 9200, "orders": 2, "right": null},
         {"key": "stock CS-23 KG", "kind": "stock", "code": "CS-23", "uom": "KG", "name": "Name of CS-23", "file": "stock", "row": null, "ref": "", "po": "", "times": 10, "was": 500, "perhaps": "digit", "wasUom": "KG", "now": 5000, "orders": 2, "right": null},
         {"key": "zero PB-30 KG", "kind": "zero", "code": "PB-30", "uom": "KG", "name": "Name of PB-30", "file": "stock", "row": null, "ref": "", "po": "", "times": null, "was": 40, "perhaps": "used", "wasUom": "KG", "now": 0, "orders": 1, "right": null},
       ],
@@ -267,7 +267,7 @@ export const aheadAnswers = {
           "uom": "KG",
           "name": "Name of CS-23",
           "file": "orders",
-          "row": 56,
+          "row": 46,
           "ref": "MO/1",
           "po": "",
           "times": 30.666667,
