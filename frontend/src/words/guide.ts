@@ -15,7 +15,7 @@ import { KEPT } from "./kept";
 import { ACCOUNT, EXPORT, PAGE } from "./menu";
 import { NOTICES } from "./notices";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
-import { CRITICAL, HEADS, OVERDUE } from "./overview";
+import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "./overview";
 import { TITLE as RULES } from "./rules";
 import { BACK, FORM, LIST } from "./settings";
 import { FORM as TASK, PANEL as TASK_PANEL, TASK_VIEWS, TASKS } from "./tasks";
@@ -97,7 +97,9 @@ export const EVERYONE: Topic[] = [
     title: "Begin the day",
     steps: [
       step`Open ${at.overview}. The line at the top says of which day the files are. When they are too old, it has the colour of a warning.`,
-      step`Look at the numbers under ${w(HEADS.orders)} and ${w(HEADS.materials)}. Press one: it opens the orders or materials that it counts.`,
+      step`Look at ${w(STATE.ready.label)} and the figures beside it. Press one: it opens the orders or materials that it counts.`,
+      step`Under ${w(WAYS.answers)} go to ${w(WHAT_IF.label)} and tick who might answer. You see how many orders nothing else holds, and ${w(WHAT_IF.write)} opens the message.`,
+      step`Press ${w(WAYS.weeks)} to see what is due, what arrives and what runs out in each week. Press a week to see it in full.`,
       step`Go through ${w(CRITICAL.label)}. The one that holds the most orders stands first. Press its code to see its months.`,
       step`Go through ${w(OVERDUE.label)}. Press a name to open the message to that supplier.`,
       step`Then open ${w(TEAM.tasks)} and look at ${w(TEAM.mine)}: what waits for you.`,

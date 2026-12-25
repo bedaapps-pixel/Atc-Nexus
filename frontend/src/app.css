@@ -762,80 +762,136 @@ body {
   }
 }
 /* ---- Overview ---- */
-/* White cards on the ground of the application, under a white bar. */
+/* The colour of each part an order can be in: the states of page 12, with Data Issue in two. */
+[data-part="ready"] { --part: var(--hd-success-fill); }
+[data-part="covered"] { --part: var(--hd-info-fill); }
+[data-part="late"] { --part: var(--hd-warning-fill); }
+[data-part="confirm"] { --part: var(--hd-unknown-fill); }
+[data-part="fix"] { --part: var(--hd-unknown); }
+[data-part="short"] { --part: var(--hd-danger-fill); }
+[data-part="none"] { --part: var(--hd-edge); }
+/* White boxes on the ground of the application, under a white bar. */
 .nx-over {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: max-content; /* a box hides what stands out of it, so it would be pressed into the window */
-  gap: var(--hd-space-4);
+  gap: 14px;
   padding-block-start: var(--hd-space-3);
   background: var(--hd-bg);
-}
-.nx-over > :is(p, .nx-over-cards, [data-whole]) {
-  grid-column: 1 / -1;
 }
 /* Another period is on its way: what stands here is still the one before. */
 .nx-over[data-old] {
   opacity: 0.6;
 }
-.nx-over-cards {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 4fr);
-  gap: var(--hd-space-3);
-}
-/* All cards are as high as the one with the most words. */
-.nx-over-cards > section {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.nx-over :is(.nx-over-cards, .nx-over-box) h2 {
+.nx-over h2 {
   font-size: var(--hd-fs-body);
   font-weight: 700;
 }
-.nx-over-cards ul {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: var(--hd-space-3);
-  margin-block-start: 6px;
-}
-.nx-over-card {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  block-size: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-block);
-  background: var(--hd-surface);
-  color: inherit;
-  text-decoration: none;
-}
-a.nx-over-card:hover {
-  border-color: var(--hd-edge);
-}
-.nx-over-card strong {
-  font-size: 26px;
-  line-height: 1.15;
-}
-.nx-over-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-.nx-over-name svg {
-  flex: none;
-  inline-size: 16px;
-  block-size: 16px;
-  color: var(--tone);
+.nx-over small {
+  color: var(--hd-muted);
+  font-size: 12px;
+  font-weight: 400;
 }
 /* The first and the last month of a range of one's own, beside the periods; under them where there is no room. */
 .nx-over-own {
   display: inline-flex;
   gap: var(--hd-space-2);
 }
+/* The six figures, in one line on the ground itself. */
+.nx-band {
+  display: grid;
+  grid-template-columns: minmax(430px, 1.1fr) 3fr;
+  align-items: end;
+  gap: 28px;
+  padding: 0 4px 4px;
+}
+.nx-hero {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+}
+.nx-hero p:nth-child(2) {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+.nx-hero strong {
+  font-size: 60px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+.nx-band-n {
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+a.nx-band-n:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.nx-more-ready {
+  color: var(--hd-success);
+}
+.nx-band > ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.nx-band li {
+  padding-inline: 18px 10px;
+  border-inline-start: 1px solid var(--hd-rule);
+}
+.nx-band li h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nx-band li strong {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.nx-band li .hd-note {
+  display: block;
+  min-block-size: 2.7em;
+}
+.nx-trend {
+  margin: 0;
+  text-align: end;
+}
+.nx-trend path {
+  fill: none;
+  stroke: var(--hd-success-fill);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.nx-trend path[data-area] {
+  fill: var(--hd-success-fill);
+  opacity: 0.1;
+  stroke: none;
+}
+.nx-trend circle {
+  fill: var(--hd-success-fill);
+  stroke: var(--hd-bg);
+  stroke-width: 2;
+}
+:is(.nx-band li h2, .nx-key li, .nx-key > span, .nx-over-side li) > i {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 3px;
+  background: var(--part);
+}
+
+/* A box of the page. */
 .nx-over-box {
+  display: flex;
+  flex-direction: column;
   min-inline-size: 0;
   border: 1px solid var(--hd-border);
   border-radius: var(--hd-radius-block);
@@ -847,13 +903,388 @@ a.nx-over-card:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  padding: 11px 16px;
+  min-block-size: 48px;
+  padding: 8px 16px;
+}
+.nx-over-box > header .hd-end {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.nx-over-box > header > .hd-note:not(:nth-child(2)) {
+  flex: 1 1 100%;
 }
 .nx-over-box > .hd-empty {
   padding: 8px 16px 20px;
 }
 .nx-over-box > p {
   padding: 0 16px 12px;
+}
+.nx-over-box > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 16px;
+  border-block-start: 1px solid var(--hd-rule);
+}
+.nx-over-wait {
+  min-block-size: 480px;
+}
+/* A view and what stands beside it. */
+.nx-over-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 396px;
+  gap: 14px;
+}
+/* A long list moves in its own frame, as high as the drawing beside it. */
+.nx-over-side[data-scrolls] {
+  max-block-size: 0;
+  min-block-size: 100%;
+}
+.nx-over-rows {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+.nx-over-side li {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  border-block-start: 1px solid var(--hd-rule);
+}
+.nx-over-who {
+  min-inline-size: 0;
+}
+.nx-over-who b {
+  font-weight: 600;
+}
+.nx-over-who :is(b, small, a) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nx-over-day {
+  color: var(--hd-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.nx-over-day small {
+  display: block;
+}
+
+/* The flow: when they start, where they stand, whose answer they wait for. */
+.nx-flow-room {
+  position: relative;
+  flex: 1;
+  min-block-size: 590px;
+  margin: 2px 16px 8px;
+}
+:is(.nx-flow-room, .nx-hz) > svg {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: block;
+}
+:is(.nx-flow-room, .nx-hz) text {
+  fill: var(--hd-text);
+  font-size: 13px;
+}
+:is(.nx-flow-room, .nx-hz) .nx-n {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+:is(.nx-flow-room, .nx-hz) .nx-says {
+  fill: var(--hd-muted);
+  font-size: 12px;
+}
+/* Words that stand on what is drawn. */
+.nx-halo {
+  paint-order: stroke;
+  stroke: var(--hd-surface);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+}
+.nx-ribbons path {
+  fill: var(--part);
+  opacity: 0.3;
+  transition: opacity 160ms;
+}
+[data-theme="dark"] .nx-ribbons path {
+  opacity: 0.38;
+}
+/* One name is in hand: what belongs to it, and the rest faint. */
+.nx-ribbons[data-at] path {
+  opacity: 0.07;
+}
+.nx-ribbons[data-at] path[data-lit] {
+  opacity: 0.5;
+}
+.nx-ribbons path[data-free],
+.nx-ribbons[data-at] path[data-free] {
+  fill: var(--hd-success-fill);
+  opacity: 0.85;
+}
+.nx-node:not([data-part]) {
+  --part: var(--hd-edge);
+}
+.nx-node {
+  cursor: pointer;
+  transition: opacity 160ms;
+}
+.nx-node[data-dim] {
+  opacity: 0.5;
+}
+.nx-node:focus {
+  outline: none;
+}
+.nx-node-bar {
+  fill: var(--part);
+}
+.nx-node-bar[data-free] {
+  fill: var(--hd-success-fill);
+}
+.nx-node-hit {
+  fill: transparent;
+}
+.nx-node:is(:hover, [data-open]) .nx-node-hit {
+  fill: var(--hd-quiet);
+}
+.nx-node:focus-visible .nx-node-hit {
+  stroke: var(--hd-action);
+  stroke-width: 2;
+}
+
+/* What if they answered. */
+.nx-ifs-sum {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 58px;
+  padding: 0 16px 10px;
+  color: var(--hd-muted);
+}
+.nx-ifs-sum[data-on] {
+  color: var(--hd-text);
+}
+.nx-ifs-sum p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nx-ifs-sum strong {
+  color: var(--hd-success);
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+.nx-ifs ol {
+  display: flex;
+  flex-direction: column;
+}
+.nx-ifs li {
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  gap: 12px;
+  min-block-size: 46px;
+  padding-block: 0;
+}
+.nx-ifs li:hover {
+  background: var(--hd-quiet);
+}
+.nx-ifs li[data-on] {
+  background: var(--hd-success-tint);
+}
+.nx-ifs label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 60px 58px;
+  align-items: center;
+  gap: 10px;
+  padding-block: 5px;
+  cursor: pointer;
+}
+.nx-ifs input {
+  inline-size: 17px;
+  block-size: 17px;
+  margin: 0;
+  accent-color: var(--hd-action);
+}
+/* What an answer holds, and of it in green what nothing else holds. */
+.nx-meter {
+  position: relative;
+  block-size: 8px;
+}
+.nx-meter i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  min-inline-size: 2px;
+  border-radius: 0 3px 3px 0;
+  background: color-mix(in oklab, var(--hd-edge) 45%, var(--hd-surface));
+}
+.nx-meter i[data-free] {
+  min-inline-size: 0;
+  background: var(--hd-success-fill);
+}
+.nx-gain {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.nx-gain small {
+  display: block;
+}
+
+/* Week by week. */
+.nx-hz {
+  position: relative;
+  flex: 1;
+  margin: 2px 16px 8px;
+  overflow: auto hidden;
+}
+.nx-hz.hd-scroll {
+  min-block-size: 480px;
+  overflow: auto;
+}
+.nx-hz > svg:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--hd-action);
+  outline-offset: -2px;
+}
+.nx-hz .nx-lane {
+  font-weight: 600;
+}
+.nx-hz .nx-lane-n {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.nx-hz :is(.nx-month, .nx-rule) {
+  stroke: var(--hd-rule);
+}
+.nx-hz .nx-axis {
+  stroke: var(--hd-edge);
+}
+.nx-now {
+  fill: var(--hd-text);
+  opacity: 0.07;
+}
+.nx-lack {
+  fill: var(--hd-danger-fill);
+  opacity: 0.13;
+}
+.nx-sum {
+  --part: var(--hd-text);
+}
+.nx-sum[data-of="able"] {
+  --part: var(--hd-success-fill);
+}
+.nx-sum path {
+  fill: none;
+  stroke: var(--part);
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+}
+.nx-sum circle {
+  fill: var(--part);
+  stroke: var(--hd-surface);
+  stroke-width: 2;
+}
+.nx-block {
+  fill: var(--part);
+}
+.nx-block[data-old] {
+  opacity: 0.28;
+}
+.nx-week {
+  fill: transparent;
+  cursor: pointer;
+}
+[data-step="0"] { --lack: 0%; }
+[data-step="1"] { --lack: 22%; }
+[data-step="2"] { --lack: 45%; }
+[data-step="3"] { --lack: 70%; }
+[data-step="4"] { --lack: 100%; }
+.nx-heat {
+  fill: color-mix(in oklab, var(--hd-danger-fill) var(--lack), var(--hd-track));
+}
+.nx-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px 16px 12px;
+  color: var(--hd-muted);
+  font-size: 12px;
+}
+.nx-key > :is(li, span) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nx-key .nx-scale {
+  gap: 3px;
+  margin-inline-start: auto;
+}
+.nx-scale span {
+  margin-inline: 4px;
+}
+.nx-key .nx-scale > i {
+  inline-size: 16px;
+  background: color-mix(in oklab, var(--hd-danger-fill) var(--lack), var(--hd-track));
+}
+/* One week in full. */
+.nx-week-of [data-old] {
+  opacity: 0.6;
+}
+.nx-week-block h3 {
+  display: flex;
+  gap: 6px;
+  padding: 12px 16px 6px;
+  border-block-start: 1px solid var(--hd-rule);
+  font-size: 13px;
+  font-weight: 600;
+}
+.nx-week-block h3 b {
+  margin-inline-start: auto;
+}
+.nx-week-block .hd-note:is(p) {
+  padding: 0 16px 10px;
+}
+.nx-week-block li {
+  border: 0;
+  padding-block: 4px;
+}
+.nx-week-block:not(:first-child) li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.nx-week-block li[data-meter] {
+  grid-template-columns: minmax(0, 1fr) 70px 96px;
+}
+.nx-week-of .nx-over-rows .hd-btn {
+  margin: 0 6px 6px;
+}
+
+/* What stands under both views. */
+.nx-over-below {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.nx-over-below[data-all] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.nx-over-below[data-all] > :first-child {
+  grid-column: 1 / -1;
+}
+/* Boxes beside each other end together: the shorter table is stretched. */
+.nx-over-below .hd-scroll {
+  display: grid;
+  flex: 1;
 }
 .nx-over-box .hd-table :is(th, td) {
   padding-inline: 8px;
@@ -868,20 +1299,58 @@ a.nx-over-card:hover {
   border-block-end-color: transparent;
 }
 /* The names take what the figures leave: a long one is wrapped or cut in its column, and moves no figure out of sight. */
-.nx-over-box .hd-table tbody th {
-  inline-size: 42%;
+.nx-over-below .hd-table tbody th {
+  inline-size: 46%;
   max-inline-size: 0;
-}
-/* The name of a company is longer than a code, and the figures beside it are short. */
-.nx-over-box .hd-table:has(.nx-over-lines) tbody th {
-  inline-size: 50%;
 }
 /* In the middle of the height a thumb needs. */
 .nx-over-box footer .hd-link {
   align-content: center;
 }
-.nx-over-means {
-  flex: 1 1 100%;
+.nx-group-bars {
+  display: grid;
+  flex: 1;
+}
+.nx-group-bars button {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 58px;
+  padding: 8px 16px;
+  border: 0;
+  border-block-start: 1px solid var(--hd-rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.nx-group-bars button:is(:hover, [aria-pressed="true"]) {
+  background: var(--hd-quiet);
+}
+.nx-group-bars button > span:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nx-stack {
+  display: flex;
+  gap: 2px;
+  block-size: 10px;
+}
+.nx-stack i {
+  min-inline-size: 3px;
+  border-radius: 2px;
+  background: var(--part);
+}
+.nx-group-bars .nx-key {
+  gap: 2px 14px;
+  padding: 0;
+}
+.nx-group-bars .nx-key b {
+  color: var(--hd-text);
 }
 /* The bars of the readiness: thin, from one line, square there and round at their end. */
 .nx-over-bars {
@@ -921,29 +1390,6 @@ a.nx-over-bar:hover {
   border-start-end-radius: 4px;
   border-end-end-radius: 4px;
 }
-/* Each supplier's late lines against those of the first one; the number stands beside it. */
-.nx-over-lines {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(24px, auto);
-  align-items: center;
-  gap: 8px;
-}
-.nx-over-lines i {
-  min-inline-size: 3px;
-  block-size: 10px;
-  border-radius: 0 3px 3px 0;
-  background: var(--hd-warning-fill);
-  print-color-adjust: exact;
-  -webkit-print-color-adjust: exact;
-}
-@media (max-width: 640px) {
-  .nx-over-lines {
-    display: inline;
-  }
-  .nx-over-lines i {
-    display: none;
-  }
-}
 /* The part of Data Issue that waits for a day: darker, and its words carry the same mark. */
 .nx-over-bars i[data-of="waits"] {
   background: var(--tone);
@@ -966,17 +1412,106 @@ a.nx-over-bar:hover {
   block-size: 9px;
   border-radius: 2px;
 }
+@media (max-width: 1500px) {
+  .nx-over-main {
+    grid-template-columns: minmax(0, 1fr) 350px;
+  }
+  .nx-band {
+    grid-template-columns: 306px 1fr;
+    gap: 12px;
+  }
+  .nx-hero strong {
+    font-size: 46px;
+  }
+  .nx-trend {
+    white-space: nowrap;
+  }
+  .nx-trend svg {
+    inline-size: 104px;
+  }
+  .nx-ifs label {
+    grid-template-columns: 18px minmax(0, 1fr) 40px 58px;
+  }
+  .nx-band li {
+    padding-inline: 11px 6px;
+  }
+  .nx-band li h2 {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .nx-over-below {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .nx-groups-of {
+    grid-column: 1 / -1;
+  }
+  .nx-over-below[data-all] .nx-groups-of {
+    grid-column: auto;
+  }
+  .nx-over-below:not([data-all]) .nx-group-bars {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* The flow needs the whole width, so what stands beside it goes under it. */
+@media (max-width: 1250px) {
+  .nx-over-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nx-over-side[data-scrolls] {
+    max-block-size: none;
+    min-block-size: 0;
+  }
+  .nx-over-side[data-scrolls] > .nx-over-rows {
+    max-block-size: 70vh;
+  }
+}
+@media (min-width: 901px) and (max-width: 1250px) {
+  .nx-ifs ol {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
 @media (max-width: 1100px) {
-  .nx-over,
-  .nx-over-cards {
+  .nx-band {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .nx-trend svg {
+    inline-size: 190px;
+  }
+}
+@media (max-width: 900px) {
+  .nx-over-below,
+  .nx-over-below[data-all] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nx-over-below:not([data-all]) .nx-group-bars {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 640px) {
-  .nx-over-cards ul {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--hd-space-2);
+  .nx-hero {
+    gap: 8px;
+  }
+  .nx-trend svg {
+    inline-size: 110px;
+  }
+  .nx-hero p:nth-child(2) {
+    display: block;
+  }
+  .nx-band > ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 0;
+  }
+  .nx-band li {
+    padding-inline: 12px 6px;
+  }
+  .nx-band li:nth-child(odd) {
+    border: 0;
+    padding-inline-start: 0;
+  }
+  .nx-band li:last-child {
+    grid-column: 1 / -1;
   }
   .nx-over-bar {
     grid-template-columns: 132px minmax(0, 1fr) minmax(30px, auto);
@@ -986,9 +1521,47 @@ a.nx-over-bar:hover {
     padding-inline-start: 0;
   }
 }
+@media (pointer: coarse) {
+  .nx-ifs li > .hd-link,
+  .nx-over-side li .nx-over-who a {
+    min-block-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-ribbons path,
+  .nx-node {
+    transition: none;
+  }
+}
+/* On paper every list stands whole, and a drawing takes the width of the sheet. */
+@media print {
+  .nx-over-main,
+  .nx-over-below {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nx-over-side[data-scrolls] {
+    max-block-size: none;
+    min-block-size: 0;
+  }
+  :is(.nx-flow-room, .nx-hz) {
+    min-block-size: 0 !important;
+    overflow: visible;
+  }
+  :is(.nx-flow-room, .nx-hz) > svg {
+    position: static;
+    inline-size: 100%;
+    block-size: auto;
+  }
+  :is(.nx-stack, .nx-key, .nx-meter, .nx-over-side li) i,
+  :is(.nx-flow-room, .nx-hz, .nx-trend) * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
 @media (forced-colors: active) {
-  .nx-over-track i,
-  .nx-over-bars p > i {
+  :is(.nx-stack, .nx-key, .nx-meter, .nx-over-side li, .nx-band h2, .nx-over-track) i,
+  .nx-over-bars p > i,
+  :is(.nx-flow-room, .nx-hz, .nx-trend) :is(path, rect, circle) {
     forced-color-adjust: none;
   }
 }
@@ -2069,7 +2642,6 @@ a.nx-over-bar:hover {
 }
 @media (forced-colors: active) {
   :is(.nx-plot, .nx-made-of, .nx-made-of-legend) [data-look],
-  .nx-over-lines i,
   .nx-plot-line {
     forced-color-adjust: none;
   }

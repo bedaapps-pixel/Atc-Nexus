@@ -1,0 +1,85 @@
+/** What the two views of Overview get of the made-up plant (T129). Each figure is counted out of what its other pages say. */
+import { addDays } from "hadi-ui";
+import type { Board, OneWeek, Week, Weeks, Who } from "../api/board";
+import type { State } from "../api/orders";
+import type { Months } from "../range";
+import { CUTOFF, MATERIALS, monthsFrom, type Plant, round } from "./plant";
+import type { Stockroom } from "./stock";
+
+const STATES: State[] = ["data", "short", "late", "covered", "ready", "none"];
+/** Ready Now in the plans before, of every hundred of today. */
+const BEFORE = [["2026-11-19", 67], ["2026-11-23", 71], ["2026-11-26", 70], ["2026-11-30", 77], ["2026-12-03", 83], ["2026-12-07", 80], ["2026-12-10", 86], ["2026-12-14", 92], ["2026-12-17", 95]] as const;
+const SHOWN = 40;
+
+/** The weeks of the book: 1 to 7, 8 to 14, 15 to 21, 22 to the end. The first one holds all that is older, but not where the months begin later. */
+function weeksOf(months: Months, skip: number): Week[] {
+  const every = monthsFrom(months).flatMap((m): Week[] => {
+    const end = addDays(addDays(`${m.slice(0, 7)}-28`, 4).slice(0, 8) + "01", -1);
+    return ([["01", "07"], ["08", "14"], ["15", "21"], ["22", end.slice(8)]] as const).map(([a, b]) => ({ first: `${m.slice(0, 7)}-${a}`, last: `${m.slice(0, 7)}-${b}` }));
+  });
+  if (skip) return every;
+  const here = every.filter((w) => w.last >= CUTOFF);
+  return [{ first: null, last: addDays(here[0]!.first!, -1) }, ...here];
+}
+const weekIn = (weeks: Week[], day: string | null) => (day ? weeks.findIndex((w) => day <= w.last) : -1);
+
+export function boardOf(plant: Plant, months: Months, skip: number, revision: number): Board {
+  const weeks = weeksOf(months, skip);
+  const { rows } = plant.list(months, revision);
+  const answers = new Map<string, Who>();
+  for (const h of rows.flatMap((r) => r.held)) {
+    if (h.kind === "check" || h.kind === "start") continue;
+    const there = answers.get(h.key);
+    if (there) there.kinds = [...new Set([...there.kinds, h.kind])].sort();
+    else answers.set(h.key, { key: h.key, kinds: [h.kind], supplier: h.supplier, material: h.kind === "buy" ? { code: h.material, uom: h.uom, name: h.name } : null });
+  }
+  const keys = [...answers.keys()].sort();
+  const groups = [...new Set(rows.map((r) => r.group))].sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b));
+  const sets = [""];
+  const orders: Board["orders"] = { n: [], week: [], ready: [], state: [], group: [], waits: [], fault: [], unconfirmed: [] };
+  for (const r of rows) {
+    const set = [...new Set(r.held.filter((h) => answers.has(h.key)).map((h) => keys.indexOf(h.key)))].sort((a, b) => a - b).join();
+    if (!sets.includes(set)) sets.push(set);
+    orders.n.push(r.n);
+    orders.week.push(weekIn(weeks, r.start));
+    orders.ready.push(r.ready && r.ready <= CUTOFF ? 0 : weekIn(weeks, r.ready));
+    orders.state.push(STATES.indexOf(r.status));
+    orders.group.push(groups.indexOf(r.group));
+    orders.waits.push(sets.indexOf(set));
+    orders.fault.push(Number(r.held.some((h) => !answers.has(h.key))));
+    orders.unconfirmed.push(Number(r.unconfirmed));
+  }
+  const ready = Object.fromEntries(groups.map((g) => [g, rows.filter((r) => r.group === g && r.status === "ready").length]).filter(([, n]) => n)) as Record<string, number>;
+  const less = (part: number) => Object.fromEntries(Object.entries(ready).map(([g, n]) => [g, Math.round((n * part) / 100)]));
+  return {
+    revision, cutoff: CUTOFF, weeks, states: STATES, groups, answers: keys.map((k) => answers.get(k)!), sets: sets.map((s) => (s ? s.split(",").map(Number) : [])), orders,
+    passed: rows.filter((r) => r.passed !== null).length, plans: skip ? [] : [...BEFORE.map(([cutoff, part]) => ({ cutoff, ready: less(part) })), { cutoff: CUTOFF, ready }],
+  };
+}
+
+/** The balance of each material that runs short at the end of each week, and the deliveries that have a day. */
+function known(stock: Stockroom, months: Months, skip: number) {
+  const weeks = weeksOf(months, skip);
+  const reach = skip + monthsFrom(months).length;
+  const all = MATERIALS.flatMap((m) => stock.detail(m.n, reach) ?? []);
+  const comes = all.filter((m) => !m.excluded).flatMap((m) => m.receipts.filter((r) => r.usable && !r.overdue && r.qty && r.usable <= weeks.at(-1)!.last && (!weeks[0]!.first || r.usable >= weeks[0]!.first)).map((r) => ({ of: m, r })));
+  const closing = (m: (typeof all)[number], last: string) =>
+    round(m.opening! + m.receipts.filter((r) => r.counted && (r.overdue || r.usable! <= last)).reduce((sum, r) => sum + r.qty!, 0) - m.needs.filter((n) => n.start <= last).reduce((sum, n) => sum + n.qty!, 0));
+  const below = weeks.map((w) => (w.first ? new Map(all.filter((m) => m.conditions.includes("short")).map((m) => [m, closing(m, w.last)] as const).filter(([, q]) => q < 0)) : null));
+  const fresh = below.map((b, i) => (b && below[i - 1] ? [...b.keys()].filter((m) => !below[i - 1]!.has(m)) : null));
+  return { weeks, comes, below, fresh, late: all.filter((m) => !m.excluded).flatMap((m) => m.receipts).filter((r) => r.overdue).length };
+}
+export function weeksIn(stock: Stockroom, months: Months, skip: number, revision: number): Weeks {
+  const { weeks, comes, below, fresh, late } = known(stock, months, skip);
+  return { revision, weeks, deliveries: weeks.map((_, i) => comes.filter(({ r }) => weekIn(weeks, r.usable) === i).length), late, below: below.map((b) => b?.size ?? null), fresh: fresh.map((f) => f?.length ?? null) };
+}
+export function weekOf(stock: Stockroom, months: Months, skip: number, revision: number, at: number): OneWeek {
+  const { weeks, comes, below, fresh } = known(stock, months, skip);
+  const here = comes.filter(({ r }) => weekIn(weeks, r.usable) === at).sort((a, b) => a.r.usable!.localeCompare(b.r.usable!) || a.of.code.localeCompare(b.of.code));
+  const under = [...(below[at] ?? [])].map(([m, closing]) => ({ code: m.code, uom: m.uom, name: m.name, closing, fresh: !!fresh[at]?.includes(m) })).sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.code.localeCompare(b.code));
+  return {
+    revision,
+    deliveries: { count: here.length, rows: here.slice(0, SHOWN).map(({ of, r }) => ({ n: r.n, code: of.code, uom: of.uom, name: of.name, supplier: r.supplier, usable: r.usable!, qty: r.qty, asked: true })) },
+    below: { count: under.length, rows: under.slice(0, SHOWN) },
+  };
+}

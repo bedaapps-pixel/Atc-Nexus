@@ -1,0 +1,176 @@
+/**
+ * What the two views of Overview count (T129). Nothing is judged here: each order is as the server says it is, and is
+ * only counted by where it stands. An order is its place in the columns of `Board`, and a list of orders their places.
+ */
+import type { Board, Who } from "./api/board";
+import type { OrderRow, State } from "./api/orders";
+import { NONE } from "./words";
+
+/** The states of page 12, with Data Issue in two: what waits for a date, and what the files have to say first. */
+export type Part = Exclude<State, "data"> | "confirm" | "fix";
+/** From the best to the worst, as the bars stand on each other. */
+export const PARTS: Part[] = ["ready", "covered", "late", "confirm", "short", "fix", "none"];
+/** All of its material is there, or comes in time. */
+const FINE: ReadonlySet<Part> = new Set(["ready", "covered", "none"]);
+
+export function partOf({ states, orders }: Board, i: number): Part {
+  const state = states[orders.state[i]!]!;
+  return state === "data" ? (orders.unconfirmed[i] ? "confirm" : "fix") : state;
+}
+/** The same of an order as MO Readiness lists it. */
+export const partIn = (r: Pick<OrderRow, "status" | "unconfirmed">): Part => (r.status === "data" ? (r.unconfirmed ? "confirm" : "fix") : r.status);
+export const lacks = (b: Board, i: number) => !FINE.has(partOf(b, i));
+export const setOf = ({ sets, orders }: Board, i: number) => sets[orders.waits[i]!]!;
+/** The orders of a product group, or all of them. */
+export function chosen(b: Board, group: string): number[] {
+  const g = b.groups.indexOf(group === NONE ? "" : group);
+  return b.orders.n.flatMap((_, i) => (!group || b.orders.group[i] === g ? [i] : []));
+}
+export const count = (rows: number[], is: (i: number) => boolean) => rows.reduce((sum, i) => sum + Number(is(i)), 0);
+
+// ------------------------------------------------------------------ the answers
+
+export interface Answer {
+  /** Its place in `answers`. */
+  at: number;
+  who: Who;
+  /** The orders that wait for it, and those of them that nothing else holds (R024). */
+  holds: number;
+  frees: number;
+}
+/** What frees the most orders first, then what holds the most. */
+export function answersOf(b: Board, rows: number[]): Answer[] {
+  const [holds, frees] = [b.answers.map(() => 0), b.answers.map(() => 0)];
+  for (const i of rows) {
+    const set = setOf(b, i);
+    for (const a of set) holds[a]!++;
+    if (set.length === 1 && !b.orders.fault[i]) frees[set[0]!]!++;
+  }
+  return b.answers
+    .map((who, at) => ({ at, who, holds: holds[at]!, frees: frees[at]! }))
+    .filter((a) => a.holds)
+    .sort((x, y) => y.frees - x.frees || y.holds - x.holds || nameOf(x.who).localeCompare(nameOf(y.who)) || x.at - y.at);
+}
+/** Where the file names no supplier, each purchase order or transfer is a call of its own: its number tells them apart. */
+export const nameOf = ({ key, supplier, material }: Who) => (material ? material.code : key.startsWith("supplier:") ? supplier : `${supplier || "Supplier not named"}, ${key.slice(key.indexOf(":") + 1)}`);
+
+/**
+ * R024 for a set of answers: the orders that nothing holds any more when all of these have come. A fault in the files
+ * is freed by none. When such an order can start follows from the date that is given.
+ */
+export const freedBy = (b: Board, rows: number[], ticked: ReadonlySet<number>): number[] =>
+  ticked.size ? rows.filter((i) => !b.orders.fault[i] && setOf(b, i).length > 0 && setOf(b, i).every((a) => ticked.has(a))) : [];
+/** For each answer that is not ticked: how many orders more it would free beside those that are. */
+export function gains(b: Board, rows: number[], ticked: ReadonlySet<number>): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const i of rows) {
+    if (b.orders.fault[i]) continue;
+    const missing = setOf(b, i).filter((a) => !ticked.has(a));
+    if (missing.length === 1) out.set(missing[0]!, (out.get(missing[0]!) ?? 0) + 1);
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ the flow: when they start, where they stand, whom they wait for
+
+/** What a node is: a Start (`passed`, a month, `never`), a state, one answer by its key, or what several answers have in common. It stands in the address of the page. */
+export type NodeId = `when:${string}` | `state:${Part}` | `who:${string}` | "other" | "two" | "more" | "files" | "free" | "coming" | "nothing";
+export interface FlowNode {
+  id: NodeId;
+  part?: Part;
+  /** One answer, with a name of its own. */
+  who?: Who;
+  rows: number[];
+}
+export interface Ribbon {
+  from: NodeId;
+  to: NodeId;
+  part: Part;
+  rows: number[];
+}
+export interface Flow {
+  /** Empty nodes are left out. Every order stands once in each column. */
+  columns: [when: FlowNode[], state: FlowNode[], who: FlowNode[]];
+  ribbons: Ribbon[];
+}
+/** So many answers have a node of their own; the others stand together. */
+export const NAMED = 7;
+
+/** The month of its Start as `2026-12`, `passed` when that was by the day of the files, `never` without one. */
+export function whenOf(b: Board, i: number): string {
+  const week = b.orders.week[i]!;
+  return week < 0 ? "never" : i < b.passed ? "passed" : b.weeks[week]!.last.slice(0, 7);
+}
+export function flowOf(b: Board, rows: number[], found: Answer[]): Flow {
+  const named = new Map(found.filter((a) => a.frees).slice(0, NAMED).map((a) => [a.at, a.who]));
+  const who = (i: number, part: Part): NodeId => {
+    if (part === "ready") return "free";
+    if (part === "covered") return "coming";
+    if (part === "none") return "nothing";
+    if (b.orders.fault[i]) return "files";
+    const set = setOf(b, i);
+    return set.length === 1 ? (named.has(set[0]!) ? `who:${named.get(set[0]!)!.key}` : "other") : set.length === 2 ? "two" : "more";
+  };
+  const months = [...new Set(b.weeks.map((w) => w.last.slice(0, 7)))];
+  const turn: [NodeId[], NodeId[], NodeId[]] = [
+    ["when:passed", ...months.map((m): NodeId => `when:${m}`), "when:never"],
+    PARTS.map((p): NodeId => `state:${p}`),
+    ["free", "coming", ...[...named.values()].map((a): NodeId => `who:${a.key}`), "other", "two", "more", "files", "nothing"],
+  ];
+  const nodes = new Map<NodeId, FlowNode>(turn.flat().map((id) => [id, { id, rows: [] }]));
+  for (const p of PARTS) nodes.get(`state:${p}`)!.part = p;
+  for (const [id, part] of [["free", "ready"], ["coming", "covered"], ["files", "fix"], ["nothing", "none"]] as const) nodes.get(id)!.part = part;
+  for (const a of named.values()) nodes.get(`who:${a.key}`)!.who = a;
+  const ribbons = new Map<string, Ribbon>();
+  const flows = (from: NodeId, to: NodeId, part: Part, i: number) => {
+    const key = `${from}>${to}>${part}`;
+    const there = ribbons.get(key) ?? { from, to, part, rows: [] };
+    there.rows.push(i);
+    ribbons.set(key, there);
+  };
+  for (const i of rows) {
+    const part = partOf(b, i);
+    const [from, state, to]: [NodeId, NodeId, NodeId] = [`when:${whenOf(b, i)}`, `state:${part}`, who(i, part)];
+    for (const id of [from, state, to]) nodes.get(id)!.rows.push(i);
+    flows(from, state, part, i);
+    flows(state, to, part, i);
+  }
+  return { columns: turn.map((ids) => ids.map((id) => nodes.get(id)!).filter((n) => n.rows.length)) as Flow["columns"], ribbons: [...ribbons.values()] };
+}
+
+// ------------------------------------------------------------------ the weeks
+
+export interface Lanes {
+  /** By the end of each week: the orders whose Start has come by then, and those of them whose material is there. Without the orders that ask for no material. */
+  due: number[];
+  able: number[];
+  /** The orders that start in each week. */
+  starts: number[][];
+  never: number[];
+  /** Each product group: its orders in each week, and how many of them lack something. */
+  groups: { group: string; lack: number; weeks: { rows: number[]; lack: number }[] }[];
+}
+export function lanesOf(b: Board, rows: number[]): Lanes {
+  const starts = b.weeks.map((): number[] => []);
+  const never: number[] = [];
+  const [due, able] = [b.weeks.map(() => 0), b.weeks.map(() => 0)];
+  for (const i of rows) {
+    const [week, ready] = [b.orders.week[i]!, b.orders.ready[i]!];
+    (starts[week] ?? never).push(i);
+    if (week < 0 || partOf(b, i) === "none") continue;
+    due[week]!++;
+    if (ready >= 0) able[Math.max(week, ready)]!++;
+  }
+  const summed = (each: number[]) => {
+    let sum = 0;
+    return each.map((n) => (sum += n));
+  };
+  const groups = b.groups.flatMap((group, g) => {
+    const weeks = starts.map((of) => {
+      const mine = of.filter((i) => b.orders.group[i] === g);
+      return { rows: mine, lack: count(mine, (i) => lacks(b, i)) };
+    });
+    return weeks.some((w) => w.rows.length) ? [{ group, lack: weeks.reduce((sum, w) => sum + w.lack, 0), weeks }] : [];
+  });
+  return { due: summed(due), able: summed(able), starts, never, groups };
+}
