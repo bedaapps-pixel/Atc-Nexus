@@ -66,14 +66,13 @@ function known(stock: Stockroom, months: Months, skip: number, near = "") {
   const weeks = near ? daysOf(near, skip) : weeksOf(months, skip);
   const reach = skip + monthsFrom(months).length;
   const all = MATERIALS.flatMap((m) => stock.detail(m.n, reach) ?? []);
-  const comes = all.filter((m) => !m.excluded).flatMap((m) => m.receipts.filter((r) => r.usable && !r.overdue && r.qty && r.usable <= weeks.at(-1)!.last && (!weeks[0]!.first || r.usable >= weeks[0]!.first)).map((r) => ({ of: m, r })));
+  const comes = all.flatMap((m) => m.receipts.filter((r) => r.usable && !r.overdue && r.qty && r.usable <= weeks.at(-1)!.last && (!weeks[0]!.first || r.usable >= weeks[0]!.first)).map((r) => ({ of: m, r })));
   const closing = (m: (typeof all)[number], last: string) =>
     round(m.opening! + m.receipts.filter((r) => r.counted && (r.overdue || r.usable! <= last)).reduce((sum, r) => sum + r.qty!, 0) - m.needs.filter((n) => n.start <= last).reduce((sum, n) => sum + n.qty!, 0));
   const below = weeks.map((w) => (w.first || (near && w.last.slice(0, 7) !== near) ? new Map(all.filter((m) => m.conditions.includes("short")).map((m) => [m, closing(m, w.last)] as const).filter(([, q]) => q < 0)) : null));
   const fresh = below.map((b, i) => (b && below[i - 1] ? [...b.keys()].filter((m) => !below[i - 1]!.has(m)) : null));
   // As Procurement has them: one whose quantity is not known is asked about too.
-  const left = new Set(all.filter((m) => m.excluded).map((m) => m.code));
-  return { weeks, comes, below, fresh, late: DELIVERIES.filter((d) => lateBy(d) && !left.has(d.material.code)).length };
+  return { weeks, comes, below, fresh, late: DELIVERIES.filter((d) => lateBy(d) && !stock.plant.excluded.has(d.material.code)).length };
 }
 export function weeksIn(stock: Stockroom, months: Months, skip: number, revision: number, near = "", plant?: Plant): Weeks {
   const { weeks, comes, below, fresh, late } = known(stock, months, skip, near);

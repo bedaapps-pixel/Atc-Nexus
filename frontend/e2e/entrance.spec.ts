@@ -37,7 +37,6 @@ const colours = (page: Page) =>
     return seen.size;
   });
 
-test.use({ menu: "open" });
 
 for (const [name, screen] of [["on a desk", {}], ["on a phone", PHONE]] as const)
   test.describe(name, () => {
@@ -58,11 +57,14 @@ for (const [name, screen] of [["on a desk", {}], ["on a phone", PHONE]] as const
 
 test.describe("where movement is welcome", () => {
   test.use({ viewport: { width: 480, height: 400 } });
-  /** Each picture says that it took so many milliseconds, whatever this machine needs for it. */
+  /**
+   * Each picture says that it took so many milliseconds, whatever this machine needs for it. So the page never notices that
+   * a processor cannot keep up, and would ask for the next one without end: the pause leaves room to look at what is there.
+   */
   const each = (page: Page, took: number) => page.addInitScript((took) => {
     const real = window.requestAnimationFrame.bind(window);
     let clock = 0;
-    window.requestAnimationFrame = (then) => real(() => then((clock += took)));
+    window.requestAnimationFrame = (then) => real(() => setTimeout(() => then((clock += took)), 100));
   }, took);
   test("the line runs", async ({ page }) => {
     await each(page, 20);

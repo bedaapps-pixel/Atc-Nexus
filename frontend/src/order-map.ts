@@ -27,8 +27,6 @@ export interface Thing {
   uom: string;
   name: string;
   holds: boolean;
-  /** Its material is excluded: it raises no alert. */
-  excluded: boolean;
   lines: OrderLine[];
   /** All its lines together. None: not known for one of them. */
   need: number | null;
@@ -71,8 +69,7 @@ export interface Drawing {
 }
 
 /** The colour of a material: its own state (p12). What holds the order for a reason of its files is told from what has no day. */
-export function partOfLine(l: Pick<OrderLine, "check" | "excluded" | "holds" | "status">): Part {
-  if (l.excluded) return "none";
+export function partOfLine(l: Pick<OrderLine, "check" | "holds" | "status">): Part {
   // Figures that differ can stand at a line that is in time.
   if (l.holds && l.check && l.status !== "short") return "fix";
   return l.status === "data" ? "confirm" : l.status;
@@ -103,7 +100,7 @@ export const [BUY, FIX, REST] = ["buy", "fix", "rest"] as const;
 export function thingsOf(lines: OrderLine[]): Thing[] {
   return [...grouped(lines, thingId)].map(([id, of]) => ({
     id, lines: of, part: worse(of.map(partOfLine)), code: of[0]!.code, uom: of[0]!.uom, name: of[0]!.name,
-    holds: of.some((l) => l.holds), excluded: of.every((l) => l.excluded),
+    holds: of.some((l) => l.holds),
     need: sumOf(of.map((l) => l.need)), stock: sumOf(of.map((l) => l.stock)), overdue: sumOf(of.map((l) => l.overdue)), dated: sumOf(of.map((l) => l.dated)), missing: sumOf(of.map((l) => l.missing)),
   }));
 }
@@ -132,9 +129,9 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   const given = grouped(gives, (g) => g.row);
   for (const t of seen) {
     for (const [key, of] of grouped(t.lines.flatMap((l) => given.get(l.row) ?? []), (g) => g.key)) {
-      const part = t.excluded ? "none" : worse(of.map(partOfGive));
+      const part = worse(of.map(partOfGive));
       who(whoId(key), "supplier", part, key, of[0]!.supplier).gives.push(...of);
-      ties.push({ from: whoId(key), to: t.id, part, holds: !t.excluded && of.some((g) => g.waits) });
+      ties.push({ from: whoId(key), to: t.id, part, holds: of.some((g) => g.waits) });
     }
     if (t.lines.some((l) => l.holds && l.check)) {
       who(FIX, "fix", "fix");

@@ -30,14 +30,14 @@ def arrivals(request):
 def marks(batch: Batch) -> dict[int, list[dict[str, Any]]]:
     """What holds an order stands there as MO Readiness has it (`Wait`), and beside it every dated delivery that serves
     a line of the order or of its parts. Of a line whose figures are to be checked no delivery is said: no day can be
-    promised on them (R033)."""
+    promised on them (R033). An excluded material is nowhere (R042)."""
     line = Need.objects.filter(batch=batch, n=OuterRef("need_n")).values("status")
     waits = Wait.objects.filter(batch=batch).annotate(line=Subquery(line))
     waits = sorted(waits, key=lambda w: turn(w.kind, w.line, w.n))
     checked = {(w.order_n, w.need_n) for w in waits if w.kind == Kind.CHECK and w.need_n}
     said = {(w.order_n, w.need_n, w.receipt_n) for w in waits if w.receipt_n}
-    materials = {m.n: m for m in Material.objects.filter(batch=batch).only("n", "code", "name", "uom", "excluded")}
-    receipts = Receipt.objects.filter(batch=batch).only("n", "scheduled", "usable", "overdue", "supplier")
+    materials = {m.n: m for m in Material.shown.filter(batch=batch).only("n", "code", "name", "uom")}
+    receipts = Receipt.shown.filter(batch=batch).only("n", "scheduled", "usable", "overdue", "supplier")
     receipts = {r.n: r for r in receipts}
     starts = dict(Order.objects.filter(batch=batch).values_list("n", "start"))
     out: dict[int, list[dict[str, Any]]] = defaultdict(list)
@@ -50,7 +50,7 @@ def marks(batch: Batch) -> dict[int, list[dict[str, Any]]]:
     for order, some in _takes(batch, starts).items():
         for t in some:
             known = (order, t.need_n, t.receipt_n) in said or (order, t.need_n) in checked
-            if not (known or receipts[t.receipt_n].overdue or materials[t.material_n].excluded):
+            if t.material_n in materials and not (known or receipts[t.receipt_n].overdue):
                 add(order, COMES, t.material_n, t.receipt_n, t.qty)
     for of in out.values():  # sorted keeps the turn of what has no day: what holds the order most comes first
         of.sort(key=lambda x: x["day"] or date.max)

@@ -18,7 +18,7 @@ from engine.model import SEVERITY, ZERO, Inputs, OrderResult, Plan, Receipt, Sta
 from engine.rules import KNOWN_ROUTE, READY_STATUS, VENDORS
 from planning import jobs
 from planning.lists_excel import STATE
-from planning.models import Batch, Order
+from planning.models import Batch, Idle, Material, Order
 
 from .changes import orders_of
 from .ledger import lines_of
@@ -104,6 +104,8 @@ def _change(inputs: Inputs, batch: Batch, kind: str, label: str, of: str, day: A
         for r in some:
             r.scheduled = day
         return f"{label} comes on {day:%d %b %Y}"
+    if not any(t.shown.filter(batch=batch, code=label).exists() for t in (Material, Idle)):
+        raise Refused("This material is not in the plan.")
     stock = [s for s in inputs.stock if s.code == label]
     if kind == "hold_released":
         if not stock or not any(s.held for s in stock):

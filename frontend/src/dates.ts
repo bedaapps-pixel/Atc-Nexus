@@ -85,7 +85,6 @@ export function levelsOf(r: Pick<Figures, "balances" | "demand" | "hangs"> & Par
   return r.balances.map((balance, i) => {
     asked += r.demand[i] ?? 0;
     if (balance == null) return "unknown";
-    if (conditions.includes("excluded")) return "out"; // it raises no alert (R042)
     if (balance < 0) {
       if (!conditions.includes("short")) return "dip";
       const part = asked > 0 ? -balance / asked : 1;

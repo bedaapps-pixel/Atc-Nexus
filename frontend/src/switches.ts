@@ -32,6 +32,18 @@ const RELEASED = {
   assistant: true,
   /** The action ring over every page, and its macros. */
   ring: true,
+  /** “This morning”, above the first page. */
+  morning: true,
+  /** “Rescue plan”, in the panel of an order. */
+  rescue: true,
+  /** “Read their reply”, in the panel of a supplier, and what they promised. */
+  reply: true,
+  /** “What looks odd” in new files, on Data. */
+  odd: true,
+  /** “Likely late”, the third view of Procurement. */
+  likely: true,
+  /** The microphone of Ask AI. A Super Admin opens it in its settings. */
+  voice: true,
 };
 export type Switch = keyof typeof RELEASED;
 

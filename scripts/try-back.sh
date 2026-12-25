@@ -301,28 +301,32 @@ wants("whoever only reads takes an Excel file here again", takes_a_file() == 200
 publish(upload(15))
 wants("a new plan has its steps at once", steps_there())
 
-# The list of excluded materials: the version before does not know it, and judges as if there were none.
+# The list of excluded materials (R042): here no page has such a material, and the version before can still show it. So
+# what both must say the same is every other one.
 key, held = max(rows().items(), key=lambda x: x[1]["waiting"] or 0)
-chosen, there = [{"code": key[0], "uom": key[1]}], page()
+chosen, others = [{"code": key[0], "uom": key[1]}], lambda: Page({k: x for k, x in rows().items() if k != key})
+there = others()
 wants("a material holds orders", held["waiting"] > 0)
-say("/api/excluded", codes=chosen, why="Bought by the workshop itself", version=ask("GET", "/api/excluded")["version"])
+wants("before the press it says how many orders wait for it", say("/api/excluded/look", codes=chosen)["held"] > 0)
+shown = ask("GET", "/api/revision")
+say("/api/excluded", codes=chosen, why="Bought by the workshop itself", version=ask("GET", "/api/excluded")["version"], revision=shown["revision"], written=shown["written"])
 until("it is excluded, and every plan is judged again", judged, 60)
-wants("no order waits for it, and every quantity is the same", rows()[key]["conditions"] == ["excluded"] and page() == there)
+wants("no page has it, and every quantity of the others is the same", key not in rows() and others() == there)
 kept = plans()
 
 start("before")
-wants("the version before shows the same plan", page() == there)
+wants("the version before shows the same of the others", others() == there)
 use(min(kept))
 publish(upload(16))
-seen = page()
+seen = others()
 
 start("now")
 until("the plan of the version before is judged with the list", judged, 120)
-wants("the list is still there", listed() == [key] and rows()[key]["conditions"] == ["excluded"])
+wants("the list is still there", listed() == [key] and key not in rows())
 wants("the waits of the orders are as many as they say", sql(UNLIKE) == "0" and sql(CANNOT) == "0")
 say("/api/excluded/back", codes=chosen, version=ask("GET", "/api/excluded")["version"])
 until("it counts again, and every plan is judged again", judged, 60)
-wants("the page is that of the version before", not listed() and page() == seen and rows()[key]["conditions"] != ["excluded"])
+wants("it is there again, and the others are as the version before had them", not listed() and others() == seen and rows()[key]["conditions"] != ["excluded"])
 
 # A need that stands in an order and in a reservation (R046): the version before does not know what was taken off, and
 # its figures are the ones without it.

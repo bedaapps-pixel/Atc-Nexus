@@ -60,7 +60,7 @@ export interface LetGo {
   revision: number;
   order: Change;
   /** What it and the orders of its parts have from stock. */
-  holds: { code: string; uom: string; name: string; qty: number; excluded: boolean }[];
+  holds: { code: string; uom: string; name: string; qty: number }[];
   /** Those that could start if it let all of that go. */
   starts: Change[];
   /** Every other one that would then wait for something else than now. */

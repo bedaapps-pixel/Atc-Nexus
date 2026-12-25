@@ -66,7 +66,7 @@ export function MaterialsMap({ revision, by: whole, months, periods: all, near: 
     const f = figures(r);
     const of = levels(r);
     return {
-      name: <><strong className="nx-one">{r.code}</strong><span className="hd-sr">, </span><small className="nx-one">{r.conditions.includes("excluded") ? `${CONDITION.excluded.label}, ${r.name}` : r.name}</small></>,
+      name: <><strong className="nx-one">{r.code}</strong><span className="hd-sr">, </span><small className="nx-one">{r.name}</small></>,
       dates: columns.map(({ key, name, begins, style }, i) => (
         <span key={key} role="gridcell" className="nx-square" data-month={begins || undefined} style={style}>
           <button type="button" data-stop data-mark={i} data-level={of[i]} tabIndex={-1} aria-label={`${many ? "" : `${inList(f?.balances[i])}. `}${name}: ${f ? inWords(f, i, r.uom, format) : "—"}`}>

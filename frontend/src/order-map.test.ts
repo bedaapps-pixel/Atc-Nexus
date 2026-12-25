@@ -41,7 +41,7 @@ describe("the drawing holds what the server says", () => {
         const line = d.lines.find((l) => l.row === g.row)!;
         const tie = x.ties.find((e) => e.from === w.id && x.things.find((t) => t.id === e.to)?.lines.includes(line))!;
         expect(tie, `${d.order.ref} ${g.key}`).toBeTruthy();
-        if (g.waits && !line.excluded) expect([tie.holds, tie.part], d.order.ref).toEqual([true, expect.stringMatching(/late|confirm/)]);
+        if (g.waits) expect([tie.holds, tie.part], d.order.ref).toEqual([true, expect.stringMatching(/late|confirm/)]);
         if (g.waits) waited++; else came++;
       }
     }
@@ -95,11 +95,11 @@ describe("the drawing holds what the server says", () => {
 });
 
 describe("the colour of a material", () => {
-  const line = (status: OrderLine["status"], of: Partial<OrderLine> = {}) => partOfLine({ check: null, excluded: false, holds: false, status, ...of });
+  const line = (status: OrderLine["status"], of: Partial<OrderLine> = {}) => partOfLine({ check: null, holds: false, status, ...of });
   const check = {} as OrderLine["check"];
   it("is its own state, as the server says it", () => {
-    expect([line("ready"), line("covered"), line("late", { holds: true }), line("data", { holds: true }), line("short", { holds: true }), line("data", { holds: true, check }), line("covered", { holds: true, check }), line("short", { holds: true, check }), line("short", { excluded: true })])
-      .toEqual(["ready", "covered", "late", "confirm", "short", "fix", "fix", "short", "none"]);
+    expect([line("ready"), line("covered"), line("late", { holds: true }), line("data", { holds: true }), line("short", { holds: true }), line("data", { holds: true, check }), line("covered", { holds: true, check }), line("short", { holds: true, check })])
+      .toEqual(["ready", "covered", "late", "confirm", "short", "fix", "fix", "short"]);
   });
 });
 

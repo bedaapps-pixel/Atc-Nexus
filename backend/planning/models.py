@@ -271,6 +271,14 @@ class Loose(Row):
         abstract = True
 
 
+class Shown(models.Manager):
+    """The rows as every page, report, file and search has them: without those of excluded materials (R042). `objects`
+    has them all: for the calculation, for whoever writes, and for the list of what is excluded."""
+
+    def get_queryset(self) -> models.QuerySet:
+        return super().get_queryset().filter(excluded=False)
+
+
 class Material(Row):
     """One code in one unit, with its twelve months."""
 
@@ -287,6 +295,9 @@ class Material(Row):
     received = quantity()
     months = models.JSONField()
     excluded = models.BooleanField(default=False, db_default=False)  # when the plan was judged (`Batch.judged`)
+
+    objects = models.Manager()
+    shown = Shown()
 
 
 class Order(Row):
@@ -370,6 +381,9 @@ class Receipt(Row):
     excluded = models.BooleanField(default=False, db_default=False)  # its material is: nobody is asked about it
     category = models.TextField(blank=True, default="", db_default="")  # as its file says it; empty: nobody knows it
 
+    objects = models.Manager()
+    shown = Shown()
+
     class Meta:
         indexes = [models.Index(fields=["batch", "material_n"])]  # noqa: RUF012
 
@@ -393,7 +407,11 @@ class Finding(Row):
     ref = models.TextField()
     code = models.TextField()
     detail = models.TextField()
+    uom = models.TextField(null=True)  # None: the code alone is known, or the version before wrote it
     excluded = models.BooleanField(default=False, db_default=False)  # it is about an excluded material
+
+    objects = models.Manager()
+    shown = Shown()
 
     class Meta:
         indexes = [models.Index(fields=["batch", "kind"])]  # noqa: RUF012
@@ -429,6 +447,9 @@ class Idle(Loose):
     on_hand = quantity(null=True)
     held = quantity(null=True)
     excluded = models.BooleanField(default=False, db_default=False)
+
+    objects = models.Manager()
+    shown = Shown()
 
 
 STEP_TABLES = (Part, Wait, Idle)

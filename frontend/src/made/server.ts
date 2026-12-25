@@ -2,6 +2,10 @@
  * Answers in place of the server, for a page that is built or tested before its answers are there. Never in a release:
  * the build stops when something of this folder gets into it (vite.config.ts).
  */
+import { likely } from "./likely";
+import { rescue } from "./rescue";
+import { OddFiles } from "./odd";
+import { Replies } from "./replies";
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
@@ -48,10 +52,13 @@ export const SCENES = {
   confirm: "The same after new files: a deduction of before asks to be confirmed",
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
+  files: "New files of your own wait to be published, and four things in them look odd",
   ai_off: "The assistant has no key: it says that it is not there",
   ai_day: "The limit of the day is reached",
   ai_fails: "The provider does not answer",
   mine: "My upload is worked out and waits for me to publish it",
+  voice: "Questions to the assistant can be spoken",
+  learning: "Nexus has read one plan, and no delivery has come yet",
   nocopy: "The browser refuses to copy",
   first: "Whoever is signed in was never here: the tour begins",
 } as const;
@@ -74,12 +81,13 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   /** The plant as it is judged with the list. */
   const judge = (notes?: Plant["notes"]) => {
     const out = leftOut.codes();
-    const plant = new Plant({ ...size, excluded: new Set(out.keys()) });
+    const plant = new Plant({ ...size, excluded: out });
     for (const [about, note] of notes ?? []) plant.notes.set(about, note);
-    return { plant, stock: new Stockroom(plant, out), hands: new Hands(plant), excluded: [...out.keys()].filter((code) => MATERIALS.some((m) => m.code === code)).length };
+    return { plant, stock: new Stockroom(plant), hands: new Hands(plant), excluded: [...out].filter((code) => MATERIALS.some((m) => m.code === code)).length };
   };
-  const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"));
+  const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"), is("voice"));
   let { plant, stock, hands, excluded } = judge();
+  const replies = new Replies(() => plant, is("ai_fails"));
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
   let written = 1;
   let judgedWith = leftOut.list().version;
@@ -114,7 +122,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     summary: { ...batch.summary, conditions: { short: 11, risk: 3, wait: 3, check: 2, enough: 6 }, against: { conditions: batch.summary.conditions, newlyShort: 3, noLongerShort: 1 } as Batch["summary"]["against"] },
     files: ["orders", "stock", "hold", "receipts", "reference"].map((role, i) => ({ role, name: `${role}.xlsx`, rows: i === 4 ? null : 120 * (i + 1), kept: i === 4 })),
   };
-  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") ? mine : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
+  const oddFiles = new OddFiles();
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") || is("files") ? { ...mine, mine: true } : null, published: is("noplan") ? [] : [{ ...batch, summary: { ...batch.summary, materials: MATERIALS.length - excluded } }], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
@@ -143,6 +152,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const small = twice?.answer(path, ask, body, seen);
     if (small) return small;
     if (path === "/api/data") return [200, data()];
+    if (path.startsWith("/api/uploads/5/odd")) return oddFiles.answer(body);
     if (path === "/api/revision") return [200, { revision, today, ...(ask.has("team") && { tasks: team.glance() }), steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
     if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
     if (path === "/api/findings") return [200, { total: 0, rows: [] }];
@@ -161,7 +171,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (is("reads")) return leftOut.refuse("not_allowed");
       if (path === "/api/excluded/find") return leftOut.find(ask.get("text") ?? "", ask.get("category") ?? "");
       const codes = body.codes as Key[];
-      if (path === "/api/excluded/look") return leftOut.look(codes);
+      if (path === "/api/excluded/look") return due === null ? leftOut.look(codes) : refuse("steps_pending");
       if (is("another") && !refused) {
         refused = true;
         leftOut.byAnother({ code: "GN-0080", uom: "M", why: "Always in the store", by: "Omar Planner", at: `${TODAY}T09:00:00Z` });
@@ -181,6 +191,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (of) shelf.taken[`report-${of}`] = `${TODAY}T10:00:00Z`;
       return [200, body];
     }
+    if (path.startsWith("/api/replies") || path.startsWith("/api/promises")) return replies.answer(path, ask, body, revision) ?? say(404, "missing", "There is no made-up answer for this.");
     if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
     const n = Number(path.split("/").at(-1));
     const nearer = /^\/api\/materials\/(\d+)\/near$/.exec(path);
@@ -210,6 +221,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (letGo) return ((a) => (a ? [200, a] : refuse("goneOrder")))(hands.letGo(Number(letGo[1]), revision)) as [number, unknown];
     const from = /^\/api\/orders\/(\d+)\/from\/(\d+)$/.exec(path);
     if (from) return hands.from(Number(from[1]), Number(from[2]), ask.get("material") ?? "", ask.get("qty") ?? "", revision);
+    const saves = /^\/api\/orders\/(\d+)\/rescue$/.exec(path);
+    if (saves) return ((a) => (a ? [200, a] : refuse("goneOrder")))(rescue(plant, hands, Number(saves[1]), revision)) as [number, unknown];
     if (path === "/api/find") return [200, found(plant, stock, ask.get("q") ?? "", revision)];
     // What the real server said of another plan, for the reports show what a page has and work nothing out.
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
@@ -220,6 +233,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/overview/orders") return ((rows) => [200, { revision, rows: (ask.get("n") ?? "").split(",").flatMap((one) => rows.get(Number(one)) ?? []) }])(new Map(plant.list(12, revision).rows.map((r) => [r.n, r]))) as [number, unknown];
     if (path === "/api/overview/weeks") return [200, weeksIn(stock, months, skip, revision, ask.get("near") ?? "", plant)];
     if (path === "/api/overview/week") return [200, weekOf(stock, months, skip, revision, Number(ask.get("at")), ask.get("near") ?? "")];
+    if (path === "/api/morning") return [200, plant.morning(revision)];
+    if (path === "/api/likely") return [200, likely(plant, revision, !is("learning"))];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];
@@ -251,7 +266,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
 
   return async (input, init) => {
     const url = new URL(String(input), "http://made");
-    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : init?.body instanceof FormData ? Object.fromEntries(init.body) : {};
     if (is("slow")) await new Promise((r) => setTimeout(r, 2000));
     const [status, said] = answer(url.pathname, url.searchParams, body, (init?.headers as Record<string, string> | undefined)?.["Nexus-Written"]);
     // A file holds what was asked for, in place of an Excel sheet.

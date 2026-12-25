@@ -4,6 +4,7 @@ import type { Activity } from "../api/activity";
 import type { Faults } from "../api/faults";
 import type { Notices } from "../api/notices";
 import type { AboutKey, Named, TaskDetail, TaskForm, TaskLine, TaskRow, TaskView } from "../api/tasks";
+import { among, partsOf } from "../several";
 import { teamAnswers as real } from "./team";
 
 type Said = [number, unknown];
@@ -57,8 +58,8 @@ export class Team {
     const words = is("q").toLowerCase().split(/\s+/);
     const fits = this.rows.filter(
       (r) =>
-        (!is("who") || r.who.name === is("who")) &&
-        (!is("kind") || !!KINDS[is("kind")]?.test(r.did)) &&
+        among(is("who"))(r.who.name) &&
+        (!is("kind") || partsOf(is("kind")).some((k) => KINDS[k]?.test(r.did))) &&
         (!is("from") || r.at.slice(0, 10) >= is("from")) &&
         (!is("to") || r.at.slice(0, 10) <= is("to")) &&
         words.every((w) => `${r.who.fullName} ${r.did} ${r.about}`.toLowerCase().includes(w)),
@@ -101,7 +102,7 @@ export class Team {
       const views = this.views();
       const view = (ask.get("view") ?? "mine") as TaskView;
       const words = (ask.get("q") ?? "").toLowerCase().split(/\s+/);
-      const rows = views[view].filter((t) => (!ask.get("who") || t.person.id === Number(ask.get("who"))) && words.every((w) => `${t.title} ${t.words} ${t.about?.label ?? ""} ${t.person.fullName}`.toLowerCase().includes(w)));
+      const rows = views[view].filter((t) => among(ask.get("who") ?? "")(String(t.person.id)) && words.every((w) => `${t.title} ${t.words} ${t.about?.label ?? ""} ${t.person.fullName}`.toLowerCase().includes(w)));
       return [200, { view, total: rows.length, counts: { mine: views.mine.length, team: views.team.length, done: views.done.length }, rows: rows.map((t) => this.row(this.seen(t))), next: null }];
     }
     if (path === "/api/tasks") return this.give(body as unknown as TaskForm & { who: number; about: AboutKey | null });

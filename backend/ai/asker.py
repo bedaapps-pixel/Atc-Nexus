@@ -37,7 +37,8 @@ WRITTEN_AGAIN = 2  # times it may write an answer again that could not be shown
 LAST_SAID = 2  # times it is told so; the second time nothing is looked up any more
 TALK_MOST = 150_000  # letters of what was said before: then a conversation begins anew by itself
 
-MADE_FOR = "made for"  # in what is kept of a conversation: the instructions, the tools and the model it was begun with
+MADE_FOR = "made for"  # in what is kept of a conversation: the instructions, tools, model and list it was begun with
+PLAN = ("revision", "exclusions", "active__written")  # another one of these, and the figures are others
 
 LAST = "This was the last thing you could look up. Answer now with what you have, and say what is missing."
 AGAIN = "Nexus could not show this answer. {} Write the whole answer again, with the symbols, and nothing about this."
@@ -50,6 +51,23 @@ class Ended(Exception):
     def __init__(self, why: str):
         super().__init__(why)
         self.why = why
+
+
+def within_month() -> None:
+    most = Setting.now().month_most
+    if most is not None and money.spent_in_month() >= most:
+        raise Ended("month")
+
+
+def ended_by(stop: str) -> Ended:
+    """Why no answer comes, from what the provider stopped at."""
+    return Ended({"refusal": "declined", "max_tokens": "long"}.get(stop, "fault"))
+
+
+def trouble(why: str = "") -> None:
+    """Whether the provider takes questions of ours: `key` and `credit` last until it takes one again."""
+    why = "" if why == "away" else why
+    Setting.objects.filter(pk=1).exclude(trouble=why).update(trouble=why)
 
 
 class Stopped(Exception):
@@ -65,7 +83,7 @@ def answer(ask: Ask, provider: Provider) -> None:
     except Ended as e:
         _close(ask, Ask.State.FAILED, why=e.why)
     except Away as e:
-        Setting.objects.filter(pk=1).update(trouble="" if e.why == "away" else e.why)
+        trouble(e.why)
         _close(ask, Ask.State.FAILED, why=e.why)
     except Exception as e:
         log.error("a question could not be answered: %s", type(e).__name__)  # its words can hold the question
@@ -74,7 +92,7 @@ def answer(ask: Ask, provider: Provider) -> None:
         Talk.objects.filter(pk=ask.talk_id).update(said=[], ledger={}, revision=0)
         _close(ask, Ask.State.FAILED, why="fault")
     else:
-        Setting.objects.filter(pk=1).exclude(trouble="").update(trouble="")
+        trouble()
         _close(ask, Ask.State.DONE, answer={"text": said, "places": places, "about": about, "plan": plan})
 
 
@@ -91,9 +109,10 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
         raise Ended("no_plan")
     if standing(site.active) != "ready":
         raise Ended("plan")
-    # The figures of another plan are no figures of this one, so nothing of before is carried on. Nor is what was said
-    # under other instructions, as after a release: the provider refuses it.
-    made_for = _made_for(provider.model)
+    # The figures of another plan are no figures of this one, so nothing of before is carried on, nor when the same plan
+    # was worked out anew, as after a material was excluded (R042). Nor is what was said under other instructions, as
+    # after a release: the provider refuses it.
+    made_for = _made_for(provider.model, site)
     same = (
         talk.revision == site.revision
         and talk.ledger.get(MADE_FOR) == made_for
@@ -116,8 +135,9 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
     )
 
 
-def _made_for(model: str) -> str:
-    return hashlib.sha256(json.dumps([model, SYSTEM, TOOLS], sort_keys=True).encode()).hexdigest()[:16]
+def _made_for(model: str, site: Site) -> str:
+    of = [model, SYSTEM, TOOLS, site.exclusions, site.active.written]
+    return hashlib.sha256(json.dumps(of, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any]]) -> str:
@@ -138,7 +158,7 @@ def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any
             broken = True  # nothing of it is kept, and the same question often goes well the second time
             continue
         if reply.stop not in ("tool_use", "end_turn"):
-            raise Ended("declined" if reply.stop == "refusal" else "long" if reply.stop == "max_tokens" else "fault")
+            raise ended_by(reply.stop)
         messages.append({"role": "assistant", "content": reply.content})
         if reply.stop == "tool_use":
             last = bool(told_last) or step >= STEPS_MOST - 1 - WRITTEN_AGAIN or spent >= money.ONE_MOST
@@ -166,10 +186,8 @@ def _still_open(ask: Ask, desk: Desk) -> None:
     desk.user.refresh_from_db()
     if not desk.user.is_active or not may(desk.user, "assistant"):
         raise Ended("not_allowed")
-    most = Setting.now().month_most
-    if most is not None and money.spent_in_month() >= most:
-        raise Ended("month")
-    if Site.objects.values_list("revision", flat=True).get(pk=1) != desk.site.revision:
+    within_month()
+    if Site.objects.values_list(*PLAN).get(pk=1) != (desk.site.revision, desk.site.exclusions, desk.batch.written):
         raise Ended("plan")
 
 

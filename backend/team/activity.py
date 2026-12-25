@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from planning.excel import XLSX, Column, words_of, workbook
 from planning.models import Event, Site, User
-from planning.web import UNREADABLE, Stop, body, call, note, readable, speaks_of, whole
+from planning.web import CHOSEN_MOST, UNREADABLE, Stop, body, call, note, readable, several, speaks_of, whole
 
 from .accounts import ROLE_WORDS, ROLES, photos
 from .acts import ACTS, AT_THE_SERVER, KINDS, NEXUS, UNKNOWN, WHY
@@ -76,8 +76,8 @@ def about_of(e: Event) -> str:
             said = (str(d.get("report") or e.target), _rows(d), _plan(d))
         case "excluded" if not refused:
             return f"{e.target}: {d['why']}" if d.get("why") else e.target
-        case "copied_message" | "wrote_reason":
-            said = (e.target.partition(":")[2] or e.target,) if e.what == "copied_message" else said
+        case "copied_message" | "promise_kept" | "promise_back":
+            said = (e.target.partition(":")[2] or e.target,)
         case "taken_off" | "two_needs" | "undone" | "taken_back" if d.get("pair"):
             said = d["pair"]
         case "account_made" if not refused:
@@ -130,19 +130,20 @@ def _of(day: Any, name: str, days: int = 0) -> datetime | None:
 
 
 def lines(asked: Mapping[str, Any], people: Mapping[str, dict[str, Any]]) -> QuerySet[Event]:
-    """The newest first. `asked`: `who` by the name to sign in with, `kind`, `from`, `to`, and words of which each has
-    to stand somewhere in the line."""
+    """The newest first. `asked`: `who` by the name to sign in with, `kind`, each of them one or several, `from`, `to`,
+    and words of which each has to stand somewhere in the line."""
     said = {k: asked.get(k) or "" for k in ("who", "kind", "from", "to", "q")}
-    if not all(isinstance(x, str) and len(x) <= SAID_MOST and readable(x) for x in said.values()):
+    most = {"who": CHOSEN_MOST, "kind": CHOSEN_MOST}
+    if not all(isinstance(x, str) and len(x) <= most.get(k, SAID_MOST) and readable(x) for k, x in said.items()):
         raise Stop(400, "bad_request", UNREADABLE)
     rows = Event.objects.order_by("-pk")
-    if said["who"]:
-        rows = rows.filter(who=said["who"])
-    if kind := said["kind"]:
-        if kind not in KINDS:
+    if who := several(said["who"]):
+        rows = rows.filter(who__in=who)
+    if kinds := several(said["kind"]):
+        if not {*kinds} <= {*KINDS}:
             raise Stop(400, "bad_request", "There is no such kind.")
         # A line of the version before says only what was done.
-        rows = rows.filter(Q(kind=kind) | Q(kind="", what__in=[w for w, act in ACTS.items() if act.kind == kind]))
+        rows = rows.filter(Q(kind__in=kinds) | Q(kind="", what__in=[w for w, act in ACTS.items() if act.kind in kinds]))
     if at := _of(said["from"], "from"):
         rows = rows.filter(at__gte=at)
     if at := _of(said["to"], "to", 1):

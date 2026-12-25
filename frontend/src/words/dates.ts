@@ -47,7 +47,7 @@ export const TIMELINE_LEGEND: { mark: string; look?: Look; label: string }[] = [
 ];
 
 /** What a square of the map says. The three reds are how much of what was asked for by then is missing. */
-export type Level = "enough" | "hangs" | "dip" | "less1" | "less2" | "less3" | "unknown" | "out";
+export type Level = "enough" | "hangs" | "dip" | "less1" | "less2" | "less3" | "unknown";
 export const MAP = {
   short: "Materials short",
   balance: "Balance",

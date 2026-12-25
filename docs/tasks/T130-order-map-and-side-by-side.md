@@ -6,7 +6,7 @@ Release: a joint one.
 `/orders/map` draws one order: who gives what, for which material and part, with what is stuck lit. `/orders/compare`, `/materials/compare` and `/procurement/compare` put two of a kind on one page, with what they have in common. No new entry in the menu: the three panels lead there, and two ticked orders.
 
 ## Why now
-The owner chose it among six views on 25 December 2026 (A080, A081), and agreed to the pictures the same day.
+The owner chose it among six views on 25 December 2026 (A130, A131), and agreed to the pictures the same day.
 
 ## How
 - One new address, `GET /api/orders/N/map`, for whoever may read: the answer of the panel, and beside it `gives` (what the order has of each delivery, and whether it waits for it) and `ties` (what each part is made for). It reads what the steps have worked out and calculates nothing.

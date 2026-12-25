@@ -58,8 +58,8 @@ export function BalanceChart({ m, revision, at, onStop, onOpen }: Props) {
         { name: CHART.demand, as: "bar", look: "need", values: months.map((t) => t.demand) },
         { name: CHART.dated, as: "bar", look: "comes", stack: "incoming", values: months.map((t) => t.dated) },
         ...(late ? [{ name: CHART.late, as: "bar" as const, look: "unsure" as const, stack: "incoming", values: months.map((t) => t.credit) }] : []),
-        // Red as below zero is everywhere, except of what is excluded: it raises no alert (R042).
-        { name: CHART.balance, as: "line", look: "rest", alarm: !m.excluded, values: months.map((t) => t.closing) },
+        // Red as below zero is everywhere.
+        { name: CHART.balance, as: "line", look: "rest", alarm: true, values: months.map((t) => t.closing) },
       ]}
       unit={m.uom}
       onOpen={(i) => onOpen(partKey(months[i]!, sight.by === whole.by ? undefined : by))}

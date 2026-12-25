@@ -11,7 +11,7 @@ import { useAnswer, useRoom, useStep, useView, Wider } from "../hooks";
 import "../map.css";
 import { drawingOf, orderId, pathOf, placed, REST, todoOf, treeOf, wayOf, type Branch, type Drawing, type Made, type Thing, type Who } from "../order-map";
 import { firstHeld, Shares, useOrderChoices, useOrderRow } from "../order-parts";
-import { Excluded, outside, Period, To, Top, Up, Waits, type PageProps } from "../parts";
+import { outside, Period, To, Top, Up, Waits, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, type Months } from "../range";
 import { DAYS, MATERIALS, NO_SEC } from "../words";
@@ -271,7 +271,7 @@ function Table({ d, data, months }: Shown & { d: Drawing }) {
         <tbody>
           {every.map((t) => (
             <tr key={t.id}>
-              <th scope="row"><span className="nx-two"><strong>{t.code ? <To href={to.material(t, months)} or={t.code}>{t.code}</To> : MAP.noCode}</strong><small className="hd-note">{t.name}{t.uom && `, ${t.uom}`}{t.excluded && <>, <Excluded /></>}</small></span></th>
+              <th scope="row"><span className="nx-two"><strong>{t.code ? <To href={to.material(t, months)} or={t.code}>{t.code}</To> : MAP.noCode}</strong><small className="hd-note">{t.name}{t.uom && `, ${t.uom}`}</small></span></th>
               <td data-kind="number">{quantity(t.need)}</td>
               {figures.map(([of]) => <td key={of} data-kind="number" data-tone={of === "missing" && t.holds && t.missing ? "danger" : undefined}>{quantity(t[of])}</td>)}
               <td>{whos(t).map((w) => { const [name, says] = whoSays({ ...w, gives: w.gives.filter((g) => t.lines.some((l) => l.row === g.row)) }, 1, format); return <span key={w.id} className="nx-under">{name ?? <To href={to.supplier(w.key, months)} or={nameOf(w)}>{nameOf(w)}</To>}{says && <small className="hd-note">, {says}</small>}</span>; })}</td>

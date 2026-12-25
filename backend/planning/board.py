@@ -232,7 +232,7 @@ def weeks(request):
         "revision": site.revision,
         "weeks": _said(every),
         "deliveries": [came[i] for i in range(len(every))],
-        "late": Receipt.objects.filter(LATE, batch=batch, excluded=False).count(),
+        "late": Receipt.shown.filter(LATE, batch=batch).count(),
         "below": [len(below[w]) if w in below else None for w in every],
         # Not below zero at the end of the week before. None: nothing is known of one.
         "fresh": [None if (new := _fresh(below, w)) is None else len(new) for w in every],
@@ -279,7 +279,7 @@ def week(request):
 def _dated(batch: Batch, every: Sequence[Week]) -> QuerySet[Receipt]:
     """The deliveries that can be used in one of these weeks, which follow each other. A line of 0 brings nothing."""
     first = every[0].first or date.min
-    counted = Receipt.objects.filter(batch=batch, counted=True, excluded=False, overdue=False)
+    counted = Receipt.shown.filter(batch=batch, counted=True, overdue=False)
     return counted.filter(usable__gte=first, usable__lte=every[-1].last).exclude(qty=0)
 
 
@@ -301,7 +301,8 @@ def _balances(batch_id: int, months: int, skip: int, written: int, month: date |
     by_n = {x.n: x for x in lines(batch_id, months, skip)}
     out: Below = {}
     for n, series in series_of(batch_id, batch.cutoff, view):
-        line = by_n[n]
+        if (line := by_n.get(n)) is None:
+            continue  # it is excluded (R042)
         short = Condition.SHORT in line.advice.conditions and not line.blind
         if month:  # what the month begins with, so that its first day too says what is new on it
             here = out.setdefault(Week(None, month - timedelta(days=1)), {})

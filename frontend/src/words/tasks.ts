@@ -1,7 +1,7 @@
 /** The words of tasks (T122): the page, the panel, the forms, and what a plan says of what a task is about. */
 import type { Format } from "hadi-ui";
 import type { AboutKind, Says, TaskFacts, TaskLine, TaskRow, TaskView } from "../api/tasks";
-import { CONDITION, DAYS, type Tone } from "../words";
+import { conditionSaid, DAYS, type Tone } from "../words";
 import { LATE_LINES } from "./buying";
 import { STATE } from "./orders";
 
@@ -110,7 +110,7 @@ export const KIND: Record<AboutKind, string> = { order: "Order", material: "Mate
 type Fact = { [K in AboutKind]: (facts: TaskFacts[K], format: Format) => string };
 const FACT: Fact = {
   order: (f) => STATE[f.status].label,
-  material: (f) => (f.conditions[0] ? CONDITION[f.conditions[0]].label : "No open order asks for it"),
+  material: (f) => (f.conditions[0] ? conditionSaid(f.conditions[0]) : "No open order asks for it"),
   supplier: (f, format) => (f.dates ? format.count(f.dates, LATE_LINES) : f.earlier ? `Nothing is late, ${format.number(f.earlier)} to bring forward` : "Nothing is late"),
   delivery: (f, format) => (f.due ? `${f.overdue ? "Late, was due" : "Due"} ${format.date(f.due)}` : "No date"),
   report: () => "",

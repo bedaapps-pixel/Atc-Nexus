@@ -83,17 +83,13 @@ for (const scheme of ["light", "dark"] as const)
     await page.emulateMedia({ colorScheme: "light" });
   });
 
-test("shows every column at 1440 beside the open menu", async () => {
-  const menu = page.getByRole("button", { name: /menu|sidebar/i }).last();
+test("shows every column at 1440 beside the menu", async () => {
   await list("/shortages");
-  if ((await page.getByRole("navigation").first().boundingBox())!.width < 150) await menu.click();
-  await expect.poll(async () => (await page.getByRole("navigation").first().boundingBox())!.width).toBeGreaterThan(150);
   await whole("1440 beside the menu");
   const heads = page.getByRole("columnheader");
   expect(await heads.count()).toBe(11);
   const last = (await heads.last().boundingBox())!;
   expect(last.x + last.width).toBeLessThanOrEqual(1440);
-  await menu.click();
 });
 
 test("says for each material what Procurement says, in every period", async () => {

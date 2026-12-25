@@ -394,10 +394,6 @@
 [data-level="unknown"] {
   --square: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--hd-unknown-fill) 42%, var(--hd-surface)) 0 2px, color-mix(in srgb, var(--hd-unknown-fill) 10%, var(--hd-surface)) 2px 7px);
 }
-[data-level="out"] {
-  --square: var(--hd-quiet);
-  --on: var(--hd-muted);
-}
 .nx-square button > i,
 .hd-root .nx-sign[data-level="comes"] {
   inline-size: 7px;

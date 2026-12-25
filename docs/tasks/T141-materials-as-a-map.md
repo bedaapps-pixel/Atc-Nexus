@@ -6,7 +6,7 @@ Release: a joint one, with T130, T140 and the wheel into the time (A090).
 Each material of the list is a row, each period a column, and a square is red where the material is short. Over each period stands how many are short.
 
 ## Why now
-The owner chose it among six views on 25 December 2026 (A083), and agreed to the pictures the same day.
+The owner chose it among six views on 25 December 2026 (A141), and agreed to the pictures the same day.
 
 ## How
 - No new address: it draws the balances that the list has by month, half month or week.

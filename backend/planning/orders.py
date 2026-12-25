@@ -195,10 +195,10 @@ def asking(batch: Batch, text: str) -> set[int]:
     def fits(code: str) -> bool:
         return words(code) if len(whole) >= LEAST else typed(code) == whole
 
-    materials = Material.objects.filter(batch=batch).values_list("n", "code")
+    materials = Material.shown.filter(batch=batch).values_list("n", "code")
     materials = [n for n, code in materials if fits(code)]
     out = set(Need.objects.filter(batch=batch, material_n__in=materials, qty__gt=0).values_list("order_n", flat=True))
-    unread = Finding.objects.filter(batch=batch, kind__in=UNREAD).exclude(code="").values_list("ref", "code")
+    unread = Finding.shown.filter(batch=batch, kind__in=UNREAD).exclude(code="").values_list("ref", "code")
     unread = {ref for ref, code in unread if fits(code)}
     out |= set(Order.objects.filter(batch=batch, ref__in=unread, start__isnull=False).values_list("n", flat=True))
     return above(out, Part.objects.filter(batch=batch).values_list("parent_n", "child_n"))

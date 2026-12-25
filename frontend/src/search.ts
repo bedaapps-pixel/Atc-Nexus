@@ -45,7 +45,7 @@ export interface Hit {
 }
 type Material = Sorted & { n: number; uom: string; conditions: Condition[] };
 /** One code in two units is two materials. */
-const nameOf = (r: Material, all: Material[]) => `${r.code}  ${r.name}${all.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}${r.conditions.includes("excluded") ? FIND.excluded : ""}`;
+const nameOf = (r: Material, all: Material[]) => `${r.code}  ${r.name}${all.some((o) => o !== r && o.code === r.code) ? `, in ${r.uom}` : ""}`;
 
 /** `shown`: the months of the page the person is on; the search keeps them. `months`: those a page opens with. */
 export async function search(text: string, revision: number, months: number, shown?: Months): Promise<Hit[]> {

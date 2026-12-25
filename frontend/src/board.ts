@@ -4,6 +4,7 @@
  */
 import type { Board, Weeks, Who } from "./api/board";
 import type { OrderRow, State } from "./api/orders";
+import { among } from "./several";
 import { NONE } from "./words";
 import { HELD } from "./words/orders";
 
@@ -24,10 +25,11 @@ export const lacks = (b: Board, i: number) => !FINE.has(partOf(b, i));
 export const setOf = ({ sets, orders }: Board, i: number) => sets[orders.waits[i]!]!;
 /** A product group as the server names it: the orders without one have a sign of their own in the address. */
 export const groupOf = (group: string) => (group === NONE ? "" : group);
-/** The orders of a product group, or all of them. */
+/** The orders of these product groups, or all of them. */
 export function chosen(b: Board, group: string): number[] {
-  const g = b.groups.indexOf(groupOf(group));
-  return b.orders.n.flatMap((_, i) => (!group || b.orders.group[i] === g ? [i] : []));
+  const inGroup = among(group);
+  const of = b.groups.map((g) => inGroup(g || NONE));
+  return b.orders.n.flatMap((_, i) => (of[b.orders.group[i]!] ? [i] : []));
 }
 /** Whose answers an order waits for, where these alone free it (R024). None where nobody can: nothing holds it, or the files have to be put right first. */
 const freeing = (b: Board, i: number): number[] => (b.orders.fault[i] ? [] : setOf(b, i));

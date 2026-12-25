@@ -24,6 +24,7 @@ from team.rights import GIVEN, RIGHTS, YES, may, rights_of, role
 from . import makes, money, regular
 from .models import Ask, Paper, Regular, Setting, Spent, Talk
 from .papers import FILES, file_name
+from .unnamed import Unnamed
 
 QUESTION_MOST = 2000  # letters
 GOES_ON = timedelta(hours=8)  # so long the panel opens with the last conversation
@@ -65,7 +66,8 @@ def state(request: HttpRequest) -> dict[str, Any]:
         .defer(*LARGE)
         .first()
     )
-    return {"why": why, "words": CLOSED.get(why, ""), "talk": _talk(last.talk) if last else None}
+    return {"why": why, "words": CLOSED.get(why, ""), "voice": Setting.now().voice,
+            "talk": _talk(last.talk) if last else None}  # fmt: skip
 
 
 @call("GET", right="assistant")
@@ -82,22 +84,23 @@ def _mine(user: User, key: uuid.UUID) -> Talk:
 
 def _talk(of: Talk) -> dict[str, Any]:
     asks = [*of.asks.order_by("-pk")[:SHOWN_MOST]][::-1]
-    return {"key": of.key, "asks": [_ask(x) for x in asks]}
+    unnamed = Unnamed(but="\n".join(x.question for x in asks))
+    return {"key": of.key, "asks": [_ask(x, unnamed) for x in asks]}
 
 
-def _ask(x: Ask) -> dict[str, Any]:
+def _ask(x: Ask, unnamed: Unnamed) -> dict[str, Any]:
     return {
-        "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": x.doing, "answer": _shown(x),
-        "why": x.why, "good": x.good, "did": x.did,
+        "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": x.doing,
+        "answer": _shown(x, unnamed), "why": x.why, "good": x.good, "did": x.did,
     }  # fmt: skip
 
 
-def _shown(x: Ask) -> dict[str, Any] | None:
+def _shown(x: Ask, unnamed: Unnamed) -> dict[str, Any] | None:
     """What a proposal would do stays here (`makes.carry_out`): the page has it in words."""
     if not x.answer:
         return x.answer
     places = {k: {n: v for n, v in p.items() if n != "give"} for k, p in x.answer["places"].items()}
-    return x.answer | {"places": places}
+    return unnamed.of(x.answer | {"places": places})
 
 
 @call("POST", right="assistant")
@@ -190,7 +193,7 @@ def mine(request: HttpRequest) -> dict[str, Any]:
 
 
 def _mine_all(user: User) -> dict[str, Any]:
-    regulars = Regular.objects.filter(user=user).order_by("-pk")
+    regulars, unnamed = Regular.objects.filter(user=user).order_by("-pk"), Unnamed()
     papers = (
         Paper.objects.filter(user=user)
         .order_by("-pk")
@@ -198,8 +201,8 @@ def _mine_all(user: User) -> dict[str, Any]:
     )
     return {
         "there": Setting.now().seen,
-        "regulars": [regular.said_of(x) for x in regulars],
-        "papers": [x | {"files": [of for of in FILES if of in x["files"]]} for x in papers[:PAPERS_SHOWN]],
+        "regulars": [unnamed.of(regular.said_of(x)) for x in regulars],
+        "papers": [unnamed.of(x | {"files": [of for of in FILES if of in x["files"]]}) for x in papers[:PAPERS_SHOWN]],
     }
 
 
@@ -246,6 +249,14 @@ def paper_pdf(request: HttpRequest, key: uuid.UUID) -> HttpResponse:
     return _paper(request, key, "pdf", "application/pdf", "pdf")
 
 
+SLIDES = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+
+@call("GET", right="export", act="exported")
+def paper_powerpoint(request: HttpRequest, key: uuid.UUID) -> HttpResponse:
+    return _paper(request, key, "powerpoint", SLIDES, "pptx")
+
+
 # ------------------------------------------------------------------ its settings, for a Super Admin
 
 
@@ -275,6 +286,7 @@ def _settings() -> dict[str, Any]:
         "version": of.version,
         "month": money.month_of_settings(of) | {"asks": asks},
         "day": of.day_most,
+        "voice": of.voice,
         "there": of.there,
         "trouble": of.trouble if of.has_key else "none",
         "rated": {
@@ -314,6 +326,22 @@ def set_limits(request: HttpRequest) -> dict[str, Any]:
 
 
 either = one_address(settings, set_limits)
+
+
+@call("POST", right="accounts", act="ai_voice")
+def set_voice(request: HttpRequest) -> dict[str, Any]:
+    """Opens speaking for everybody who may ask, or closes it."""
+    on = body(request).get("on")
+    if not isinstance(on, bool):
+        raise Stop(400, "bad_request", UNREADABLE)
+    speaks_of(request, "Ask AI")
+    with changing(request.user):
+        of = Setting.objects.select_for_update().get(pk=Setting.now().pk)
+        if of.voice != on:  # the limits stand in a form of their own, so their version stays
+            of.voice = on
+            of.save(update_fields=["voice"])
+            note(request.user.username, "ai_voice", "Ask AI", on=on)
+    return _settings()
 
 
 def _dollars(given: Any) -> Decimal | None:

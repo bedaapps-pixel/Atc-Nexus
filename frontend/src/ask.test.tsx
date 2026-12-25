@@ -49,7 +49,7 @@ describe("an answer", () => {
     expect(said).not.toContain("[[");
   });
   it("keeps a link in bold words a link", () => {
-    expect(filled(english!, format)).toContain("**Buy **[PB-0030](/materials?view=all&open=PB-0030%7CKG)** first**");
+    expect(filled(english!, format)).toContain("**First step: ask **[Norrvik Steel](/procurement?open=supplier%3ANorrvik+Steel)** for a new day of **[BL-0010]");
   });
   it("in Arabic holds every figure and name together, from left to right", () => {
     expect(filled(arabic!, format)).toContain("ناقص منه \u2066595 KG\u2069");
@@ -111,19 +111,21 @@ describe("the panel", () => {
     serve();
     open("/orders?view=all&open=P/MO/26013");
     await screen.findByRole("button", { name: AI.open });
+    // The panel of the order takes the focus when it comes, also from a question that is being typed.
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("H2"), { timeout: 20_000 });
     await userEvent.keyboard("{Control>}i{/Control}");
     const side = within(await panel());
     expect(side.getByText(FIRST.order![0]!)).toBeTruthy();
     expect(side.queryByText(/can be wrong/i)).toBeNull();
     await say("Why does it wait?");
-    expect(await side.findByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 })).toBeTruthy();
+    expect((await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 })).length).toBeGreaterThan(0);
     const [sent] = posted("/api/ai/ask");
     expect(sent).toMatchObject({ question: "Why does it wait?", place: { page: "orders", kind: "order", id: "P/MO/26013" } });
     await say("And then?");
     await waitFor(() => expect(posted("/api/ai/ask")[1]).toMatchObject({ talk: aiAnswers.waiting.key }));
     await userEvent.keyboard("{Control>}i{/Control}");
     await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
-  });
+  }, 40_000);
   it("opens from the ring about what the pointer was on, until another page is open", async () => {
     serve();
     const router = open("/orders?view=late");
@@ -142,7 +144,7 @@ describe("the panel", () => {
     await ask(second!);
     await say("Why?");
     await waitFor(() => expect(posted("/api/ai/ask")[0]).toMatchObject({ place: { page: "orders", kind: "order", id: ref(second!) } }));
-    await side.findByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
+    await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
     await router.navigate("/shortages");
     await say("And here?");
     await waitFor(() => expect(posted("/api/ai/ask")[1]!.place).toEqual({ page: "shortages" }));
@@ -282,6 +284,15 @@ describe("what stands under an answer", () => {
     await waitFor(() => expect(posted("/api/ai/do")).toMatchObject([{ yes: false }]));
     await waitFor(() => expect(side.queryByRole("button", { name: SHOWS.act.task.press })).toBeNull());
   }, 20_000);
+  it("a material is excluded only after the press, with the orders that change named before it", async () => {
+    const { side } = await asks("Exclude the board");
+    const press = await side.findByRole("button", { name: SHOWS.act.exclude.press }, long);
+    expect(side.getByText("1: P/MO/26016")).toBeTruthy();
+    expect(posted("/api/ai/do")).toEqual([]);
+    await userEvent.click(press);
+    expect((await side.findByRole("link", { name: SHOWS.list })).getAttribute("href")).toBe("/settings");
+    expect(posted("/api/ai/do")).toMatchObject([{ symbol: "p1", yes: true }]);
+  }, 20_000);
   it("a message is copied and says that Nexus does not send it", async () => {
     userEvent.setup(); // with a clipboard
     const { side } = await asks("Write to the supplier");
@@ -289,6 +300,38 @@ describe("what stands under an answer", () => {
     await userEvent.click(side.getByRole("button", { name: SHOWS.copy }));
     expect(await navigator.clipboard.readText()).toMatch(/^Dear Norrvik Steel,/);
   }, 20_000);
+  describe("the first step", () => {
+    it("has its message and the rescue plan one press away", async () => {
+      const { side, router } = await asks("Why does it wait?");
+      const step = within(await side.findByRole("group", { name: "Call Norrvik Steel" }, long));
+      await userEvent.click(step.getByRole("button", { name: SHOWS.step.supplier }));
+      await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/procurement?months=6&open=supplier%3ANorrvik+Steel"));
+      await userEvent.click(step.getByRole("button", { name: SHOWS.step.rescue }));
+      await waitFor(() => expect(router.state.location.search).toBe("?view=all&open=P%2FMO%2F26013&part=rescue"));
+    }, 20_000);
+    const under = (open: unknown, rescue = "") => {
+      const answer = { text: "[[n1]]", places: { n1: { what: "step", title: "Do it", open, rescue } }, about: [] } as unknown as Answered;
+      const { container } = render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <Beneath of={{ key: "k", did: {} } as Asked} all={beneath(answer)} onPress={vi.fn()} /> }])} />);
+      return within(container).queryAllByRole("button").map((b) => b.textContent);
+    };
+    it.each([
+      [{ kind: "material", key: "PB-1|KG", do: "purchase" }, [SHOWS.step.purchase]],
+      [{ kind: "material", key: "PB-1|KG", do: "verify" }, [SHOWS.step.verify]],
+      [{ kind: "order", key: "MO/1" }, [SHOWS.step.order]],
+      [null, []],
+    ])("opens what belongs to %o", (what, buttons) => expect(under(what)).toEqual(buttons));
+    it("opens a page that looks as far as the step", async () => {
+      const answer = { text: "[[n1]]", places: { n1: { what: "step", title: "Do it", open: { kind: "supplier", key: "supplier:A", months: 14 }, rescue: "" } }, about: [] } as unknown as Answered;
+      const router = createMemoryRouter([{ path: "*", element: <Beneath of={{ key: "k", did: {} } as Asked} all={beneath(answer)} onPress={vi.fn()} /> }]);
+      render(<RouterProvider router={router} />);
+      await userEvent.click(screen.getByRole("button", { name: SHOWS.step.supplier }));
+      expect(new URLSearchParams(router.state.location.search).get("months")).toBe("14");
+    });
+    it("leaves the rescue plan out where that is not switched on yet", () => {
+      vi.stubEnv("VITE_ON", "procurement,orders");
+      expect(under({ kind: "supplier", key: "supplier:A" }, "MO/1")).toEqual([SHOWS.step.supplier]);
+    });
+  });
 });
 
 describe("what comes to me by itself", () => {

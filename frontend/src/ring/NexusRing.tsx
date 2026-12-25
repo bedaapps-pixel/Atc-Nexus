@@ -13,10 +13,9 @@ import type { Data } from "../api/data";
 import type { OrderRow } from "../api/orders";
 import { keepRing, MOST, ring as readRing, ringThere, type Ring, type Step } from "../api/ring";
 import { may, type User } from "../api/session";
-import { copy, useAct } from "../hooks";
+import { copy, useAct, type Begins } from "../hooks";
 import { GiveTask } from "../pages/GiveTask";
 import { ReasonDialog } from "../pages/ReasonDialog";
-import type { Begins } from "../KeptViews";
 import { REACH } from "../range";
 import { COPIED, NOT_COPIED } from "../words";
 import { MACROS, RING } from "../words/ring";
@@ -37,9 +36,9 @@ interface Props {
   pages: PageLink[];
   /** What the page that is open is called. */
   title: string;
-  /** No side menu, and a button that lies on the page. */
+  /** No side menu: its button stands in the bar over the page. */
   small: boolean;
-  /** Where its button stands in the side menu. */
+  /** Where its button stands: in the side menu, or in the bar of a phone. */
   foot: HTMLElement | null;
   onTheme: (to: "light" | "dark") => void;
   onSearch: () => void;
@@ -53,7 +52,6 @@ interface Props {
 const CALLS = 5;
 /** Of the page, or of the panel that is open on it: for a button, which has nothing under it. */
 const PANEL = "#hd-main aside.hd-panel";
-const MENU = ".hd-side :is([aria-label='Make the menu wide'], [aria-label='Make the menu narrow'])";
 
 export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSearch, onAsk, onTask, onStop }: Props) {
   const { revision, defaultMonths } = plan;
@@ -135,14 +133,13 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
     const open = opened(address);
     const other = shown === REACH ? defaultMonths : REACH;
     return {
-      go: (href) => void go(href),
+      go: (href, state) => void go(href, { state }),
       here: here.pathname,
       pages, theme, onTheme, onSearch, ring,
       stands: open ? nameOf(open) : "",
       onAsk: onAsk && (() => onAsk(null, address)),
       months: period && { other, show: () => period.show(other === defaultMonths ? null : String(other)) },
       full: offered("full"),
-      onMenu: small ? undefined : () => document.querySelector<HTMLElement>(MENU)?.click(),
       mayExport: may(user, "export"),
       onExcel: offered("excel"),
       last: last && last !== address ? { name: nameOf(opened(last)!), href: last } : null,
@@ -183,9 +180,8 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
 
   return (
     <>
-      {small ? (
-        <button type="button" className="nx-ring-button" aria-label={RING.title} aria-haspopup="menu" onClick={press}><RingIcon /></button>
-      ) : foot && createPortal(<IconButton label={RING.button} icon={<RingIcon />} aria-haspopup="menu" onClick={press} />, foot)}
+      {/* In the bar over the page on a phone, and not on the page itself: there it lay over the figures. */}
+      {foot && createPortal(<IconButton label={small ? RING.title : RING.button} tip={!small} icon={<RingIcon />} aria-haspopup="menu" onClick={press} />, foot)}
       {open && <OpenRing of={open} title={title} page={page()} doing={doing} revision={revision} months={shown} usual={shown === defaultMonths} onStop={onStop} onClose={() => setOpen(null)} />}
       {run && (
         <RunBar

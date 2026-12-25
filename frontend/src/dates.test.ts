@@ -141,9 +141,6 @@ describe("a square of the map", () => {
   it("is not red for a week below zero in a month that ends with enough: such a material does not run short (R070)", () => {
     expect(level([-4, 3], [5, 0], {}, ["enough"])).toEqual(["dip", "enough"]);
   });
-  it("raises no alert for a material that is left out (R042)", () => {
-    expect(level([-5], [5], {}, ["excluded"])).toEqual(["out"]);
-  });
   it("is red in as many materials as the first page counts, week by week (R070)", () => {
     const list = new Map(materialAnswers.list.rows.map((r) => [r.n as number, r]));
     const weeks = materialAnswers.cut.week.list;

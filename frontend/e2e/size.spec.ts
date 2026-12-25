@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { cut, inside, PHONE, readable, test } from "./made";
 
-const PAGES = ["/overview", "/overview?view=weeks", "/materials", "/plan", "/orders", "/orders/map", "/orders/compare", "/materials/compare", "/procurement/compare", "/shortages", "/procurement", "/procurement?view=material", "/reports", "/reports/requirements", "/tasks", "/data", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/assistant", "/account", "/guide"];
+const PAGES = ["/overview", "/overview?view=weeks", "/materials", "/plan", "/orders", "/orders/map", "/orders/compare", "/materials/compare", "/procurement/compare", "/shortages", "/procurement", "/procurement?view=material", "/procurement?view=likely", "/orders?view=all&open=P/MO/26013&part=rescue", "/procurement/reply?supplier=Norrvik+Steel", "/reports", "/reports/requirements", "/tasks", "/data", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/assistant", "/account", "/guide"];
 
 test("paper is as it always was, whatever size and spacing somebody has", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("hadi.size", JSON.parse(localStorage.getItem("try") ?? "null")));
@@ -34,7 +34,7 @@ for (const [name, of] of [["1440", { viewport: { width: 1440, height: 900 } }], 
           await page.goto(at);
           await expect(page.locator("html[data-text=larger]")).toHaveCount(1);
           await expect(page.locator("main .hd-loading")).toHaveCount(0);
-          await expect(page.locator("main :is(table, form, dl, ol, section, ul)").filter({ visible: true }).first(), at).toBeVisible();
+          await expect(page.locator("main :is(table, form, dl, ol, section, ul, textarea)").filter({ visible: true }).first(), at).toBeVisible();
           await inside(page);
           await expect(async () => expect(await cut(page), at).toEqual([])).toPass({ timeout: 5000 });
         }

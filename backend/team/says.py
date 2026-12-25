@@ -59,7 +59,7 @@ def _material(batch: Batch, key: str) -> Found | None:
 def _supplier(batch: Batch, key: str) -> Found | None:
     kind, _, name = key.partition(":")
     column = {"supplier": "supplier", "po": "po", "transfer": "ref"}.get(kind)
-    if not column or not name or not Receipt.objects.filter(batch=batch, **{column: name}).exists():
+    if not column or not name or not Receipt.shown.filter(batch=batch, **{column: name}).exists():
         return None
     if not _ready(batch):
         return name, None
@@ -71,7 +71,7 @@ def _supplier(batch: Batch, key: str) -> Found | None:
 
 def _delivery(batch: Batch, key: str) -> Found | None:
     transfer, code, uom = key.rsplit("|", 2) if key.count("|") >= 2 else ("", "", "")
-    rows = [*Receipt.objects.filter(batch=batch, ref=transfer, code=code, uom=uom).order_by("scheduled", "n")]
+    rows = [*Receipt.shown.filter(batch=batch, ref=transfer, code=code, uom=uom).order_by("scheduled", "n")]
     if not rows or not transfer:
         return None
     first, qtys = rows[0], [r.qty for r in rows]

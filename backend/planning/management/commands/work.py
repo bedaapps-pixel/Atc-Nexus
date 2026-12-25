@@ -9,6 +9,7 @@ from django.core.management.base import BaseCommand
 from django.db import DatabaseError, InterfaceError, OperationalError, close_old_connections
 from django.utils import timezone
 
+from ahead import history
 from planning import jobs
 from planning.models import Site
 from team import faults
@@ -42,7 +43,8 @@ class Worker:
             if now - self.cleaned > CLEAN_EVERY:
                 jobs.clean_up()
                 self.cleaned = now
-            if now > self.fill_from and jobs.fill_steps():  # when nobody waits for anything else
+            # When nobody waits for anything else.
+            if now > self.fill_from and (jobs.fill_steps() or history.learn()):
                 return
         except DatabaseError as e:
             log.warning("the database did not answer as it should, trying again", exc_info=True)

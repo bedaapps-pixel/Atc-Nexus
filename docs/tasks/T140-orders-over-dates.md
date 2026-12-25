@@ -6,7 +6,7 @@ Release: a joint one, with T130, T141 and the wheel into the time (A090).
 Each order of the list is a strip over the dates: its Start, each delivery it waits for on its day, days late, and beside the dates what has no day yet, by what has to be done.
 
 ## Why now
-The owner chose it among six views on 25 December 2026 (A082), and agreed to the pictures the same day.
+The owner chose it among six views on 25 December 2026 (A140), and agreed to the pictures the same day.
 
 ## How
 - One new address, `GET /api/orders/arrivals`, for whoever may read (`backend/planning/arrivals.py`): what the orders wait for, by day, for the whole plan at once. It reads what the steps have worked out and calculates nothing. At the size of the plant (9,300 orders) 0.55 s and some 600 KB packed.

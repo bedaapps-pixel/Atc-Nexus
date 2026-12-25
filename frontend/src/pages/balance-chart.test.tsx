@@ -145,6 +145,5 @@ describe("the chart of a material", () => {
     expect(reds(having({}))).toEqual([1, false]); // the part of its line below zero, which is empty
     expect(reds(having({ closing: -1 }))).toEqual([2, false]);
     expect(reds(having({ hangs: true }))).toEqual([1, true]);
-    expect(reds({ ...having({ closing: -1 }), excluded: { by: "Ann", at: "2026-12-20" } as unknown as MaterialDetail["excluded"] })).toEqual([0, false]);
   });
 });

@@ -11,11 +11,12 @@ from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from django.db.models import Count, Max
+from django.db.models import Count, F, Func, JSONField, Max, Q, QuerySet
 from django.utils import timezone
 
 from planning.models import User
 
+from . import left_out
 from .models import Notice, Task
 
 KEPT_FOR = timedelta(days=90)
@@ -28,7 +29,7 @@ TAKEN = "taken"  # to whoever had it: `to`, the number of whoever has it now
 SAID = "said"  # to whoever has it and whoever gave it: `words`
 DONE = "done"  # the same
 RIGHTS = "rights"  # to whose they are: `role`, `given`
-PLAN = "plan"  # `did`, `cutoff`, `tasks`, `things`, `more`
+PLAN = "plan"  # `did`, `cutoff`, `things`: all that changed for this person, each with how many tasks speak of it
 # From Nexus itself, to whoever asked for it (ai/regular.py).
 PAPER = "paper"  # a report that was asked for is there: `title`, `paper`, `files`, `rows`, `cutoff`
 ALERT = "alert"  # what somebody waits to hear of: `title`, `new`, `all`, `names`, `table`, `cutoff`
@@ -61,7 +62,16 @@ def short(words: str) -> str:
 def unread(user: User) -> dict[str, int | None]:
     """For the question of every minute. `newest`: by it a page knows that they are others, though as many. An index of
     the unread alone holds both, so what was read long ago costs nothing."""
-    return Notice.objects.filter(to=user, seen_at=None, kind__in=KINDS).aggregate(unread=Count("pk"), newest=Max("pk"))
+    return theirs(user).filter(seen_at=None).aggregate(unread=Count("pk"), newest=Max("pk"))
+
+
+def theirs(user: User) -> QuerySet[Notice]:
+    """Those of a person, without the ones about a task that speaks of an excluded material, and without an alert
+    of which nothing new is left."""
+    json = {"output_field": JSONField()}
+    named = Func(Func(F("detail__names"), function="jsonb_array_length", **json), function="to_jsonb", **json)
+    alone = Q(kind=ALERT, detail__names__contained_by=left_out.code_list(), detail__new=named)
+    return left_out.shown(Notice.objects.filter(to=user, kind__in=KINDS)).exclude(alone)
 
 
 def clean_up() -> None:

@@ -17,12 +17,12 @@ from django.utils import timezone
 from .models import Event, KeptView, User
 from .reports import REPORTS
 from .search import fold
-from .web import UNREADABLE, Stop, body, call, one_address, readable, whole
+from .web import CHOSEN_MOST, UNREADABLE, Stop, body, call, one_address, readable, whole
 
 NAME_MOST = 60  # letters
 VIEWS_MOST = 30  # of one person on one page
 STATE_MOST = 40_000  # letters: a year by week has some fifty columns
-SAID_MOST = 300  # of one filter
+SAID_MOST = 300  # of a search, of a filter of the table and of the name of a column
 _ID_MOST = 40  # of the name of a column
 
 # What a view may hold of the address of each page: its filters, groups and periods. Neither the row that is open nor
@@ -191,7 +191,7 @@ def _is_state(page: str, state: Any) -> bool:
             return False
     return (
         at.keys() <= set(PAGES[page])
-        and all(_is_said(x) and x for x in at.values())
+        and all(_is_said(x, SAID_MOST if name == "q" else CHOSEN_MOST) and x for name, x in at.items())
         and all(_is_id(k) and _is_said(x) for k, x in heads.items())
         and len(json.dumps(state, ensure_ascii=False)) <= STATE_MOST
     )
