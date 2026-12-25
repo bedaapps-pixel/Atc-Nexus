@@ -1,0 +1,347 @@
+/**
+ * The guide (T126): the common tasks, step by step. What a step tells somebody to press or to look for is never written
+ * here: it is the same constant that the button itself has, so a button with another name has it here too.
+ */
+import { to } from "../addresses";
+import type { Right } from "../api/session";
+import { CONDITION, GROUPS, LINE, ROLE, type Tone } from "../words";
+import { ACTIONS, TO_DO } from "./actions";
+import { ACTIVITY } from "./activity";
+import { COPY, UNASSIGNED, VIEWS } from "./buying";
+import { DECIDED, PAIRS, PANEL, UPLOAD } from "./data";
+import { FAULTS } from "./faults";
+import { HANDS } from "./hands";
+import { KEPT } from "./kept";
+import { ACCOUNT, EXPORT, PAGE } from "./menu";
+import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
+import { CRITICAL, HEADS, OVERDUE } from "./overview";
+import { TITLE as RULES } from "./rules";
+import { BACK, FORM, LIST } from "./settings";
+
+/** What stands on a page. */
+export interface Word {
+  is: string;
+  /** Of a page or a view with an address of its own. */
+  href?: string;
+}
+export interface Step {
+  says: (string | Word)[];
+  /** Left out for whoever does not have it. */
+  right?: Right;
+}
+export interface Topic {
+  /** The end of its address, `/guide#supplier`. */
+  id: string;
+  title: string;
+  right?: Right;
+  steps: Step[];
+}
+
+const step = (text: TemplateStringsArray, ...words: Word[]): Step => ({ says: text.flatMap((t, i) => [t, words[i] ?? ""]).filter((part) => part !== "") });
+const only = (right: Right, of: Step): Step => ({ ...of, right });
+const w = (is: string): Word => ({ is });
+/** In a name with something in it that differs each time, such as “Publish the plan of …”. */
+const ANY = "…";
+
+const at = {
+  overview: { is: PAGE.overview, href: to.overview() },
+  materials: { is: PAGE.materials, href: to.materials() },
+  plan: { is: PAGE.plan, href: to.plan() },
+  orders: { is: PAGE.orders, href: to.orders() },
+  procurement: { is: PAGE.procurement, href: to.procurement() },
+  reports: { is: PAGE.reports, href: to.reports() },
+  data: { is: PAGE.data, href: to.data() },
+  twice: { is: PAIRS.title, href: to.twice() },
+  settings: { is: PAGE.settings, href: to.settings() },
+  rules: { is: RULES, href: to.rules() },
+  activity: { is: ACTIVITY.title, href: to.activity() },
+  errors: { is: FAULTS.title, href: to.faults() },
+} satisfies Record<string, Word>;
+
+/**
+ * The names of pages that are not here yet (T119, T122 to T124), as their drawing has them. When those pages are joined,
+ * each of these is taken from the constant of its button, and this list goes. Its test names them until then.
+ */
+export const LATER = {
+  tasks: "Tasks",
+  mine: "My tasks",
+  give: "Give a task",
+  giveIt: "Give the task",
+  hand: "Hand over",
+  complete: "Complete",
+  notices: "Notices",
+  me: "My account",
+  accounts: "Accounts",
+  rights: "Who may do what",
+  add: "New account",
+  make: "Make the account",
+  saveRights: "Save the rights",
+  password: "New temporary password",
+  close: "Close the account",
+  reopen: "Open it again",
+};
+
+export const GUIDE = {
+  title: ACCOUNT.guide,
+  contents: "What do you want to do?",
+  everyone: "For everyone",
+  admin: "For a Super Admin",
+  says: "Words in bold stand on the pages just as they are written here.",
+  /** For whoever does not have every right. */
+  less: "Only what your account may do stands here. A Super Admin gives further rights.",
+};
+
+export const EVERYONE: Topic[] = [
+  {
+    id: "day",
+    title: "Begin the day",
+    steps: [
+      step`Open ${at.overview}. The line at the top says of which day the files are. When they are too old, it has the colour of a warning.`,
+      step`Look at the numbers under ${w(HEADS.orders)} and ${w(HEADS.materials)}. Press one: it opens the orders or materials that it counts.`,
+      step`Go through ${w(CRITICAL.label)}. The one that holds the most orders stands first. Press its code to see its months.`,
+      step`Go through ${w(OVERDUE.label)}. Press a name to open the message to that supplier.`,
+      step`Then open ${w(LATER.tasks)} and look at ${w(LATER.mine)}: what waits for you.`,
+    ],
+  },
+  {
+    id: "order",
+    title: "See why an order cannot start",
+    steps: [
+      step`Open ${at.orders} and type the number of the order in the search. From any other page ${w(ACCOUNT.search)} in the menu of your account finds it too, or Ctrl and K.`,
+      step`Press the order. Its state stands on top, with the day on which it can start.`,
+      step`Read ${w(WHAT_TO_DO)}. Each line is one thing that holds the order: how much, by when, and who has to answer.`,
+      step`Is it urgent? Under ${w(HANDS.title)} press ${w(HANDS.open)}. It shows which orders have the material now. Nothing is moved by that.`,
+      only("reasons", step`Is everything there, and it still did not start? Press ${w(ASK_WHY.other)} and choose the reason. For several orders, tick them and press ${w(SAY_WHY(ANY))}.`),
+    ],
+  },
+  {
+    id: "supplier",
+    title: "Ask a supplier for a date",
+    steps: [
+      step`Open ${at.procurement} and stay on ${w(VIEWS[0].label)}. Choose ${w(ACTIONS.late.label)} to see only what is past its day.`,
+      step`Beside the name of the supplier press ${w(COPY.open)}.`,
+      step`Press ${w(COPY.message)}. It has every delivery that you have to ask about.`,
+      step`Paste it into a mail of your own and send it. Nexus sends nothing.`,
+      only("reasons", step`The day on which you copied it now stands beside the supplier, so nobody asks twice.`),
+      step`Write the new day into Odoo when the supplier has answered. Nexus counts with it from the next files on.`,
+    ],
+  },
+  {
+    id: "buy",
+    title: "See what to buy",
+    steps: [
+      step`Open ${at.procurement} and choose ${w(ACTIONS.purchase.label)}. These are the materials that no stock and no open delivery covers.`,
+      step`Press the code of a material. It says how much to buy, by when, and which orders need it.`,
+      step`Does it speak of quality hold? Ask quality first. A release may be quicker than a purchase.`,
+      step`Press ${w(COPY.request)} and send it to purchasing. The heading ${w(UNASSIGNED.label)} has the same button for all that is in the list.`,
+      step`Does a material say ${w(ACTIONS.verify.label)}? Neither buy nor hurry it. Put the two totals right in Odoo first.`,
+    ],
+  },
+  {
+    id: "exclude",
+    title: "Leave a material out",
+    right: "leave_out",
+    steps: [
+      step`Open ${at.settings}. The first list is ${w(LIST.title)}. Press ${w(LIST.add)}.`,
+      step`Type the beginning of a code, or choose a category. Tick the materials.`,
+      step`Fill in ${w(FORM.why)}. Everybody reads it beside the material. Nexus says how many orders wait for it now.`,
+      step`Press ${w(FORM.save(ANY))}. The material raises no alert and holds no order any more, for everybody. Its quantities stay.`,
+      step`To take it back, press ${w(BACK.button)} beside it in the list.`,
+    ],
+  },
+  {
+    id: "twice",
+    title: "Take off a need that is written twice",
+    right: "deduct",
+    steps: [
+      step`Open ${at.data}, then ${at.twice}. Look for ${w(DECIDED.look.label)}.`,
+      step`Press the pair. It shows an order and a reservation of the same sales line side by side.`,
+      step`Is it one need? Write under ${w(PANEL.takeOff)} how much is written twice, and under ${w(PANEL.proof)} who confirmed it.`,
+      step`Read what would change. Then press ${w(PANEL.button.ready)}.`,
+      step`Are they two needs? Press ${w(PANEL.twoNeeds)}. Both go on counting.`,
+      step`Was it wrong? Open the pair again and press ${w(PANEL.undo)}. New files ask about each pair again.`,
+    ],
+  },
+  {
+    id: "view",
+    title: "Keep a page as you set it up",
+    steps: [
+      step`Set the page up: the filters, the months, the order of the rows, the columns.`,
+      step`Press ${w(KEPT.views)} in the bar of the list. Type a name and press ${w(KEPT.keep)}.`,
+      step`Next time press the same button and choose the name. The view opens on the newest plan.`,
+      step`Press ${w(KEPT.openWith)} beside a view, and the page always opens like that. Only you see your views.`,
+    ],
+  },
+  {
+    id: "report",
+    title: "Take a report or an Excel file",
+    right: "export",
+    steps: [
+      step`Open ${at.reports} and press the name of the one that answers your question. The list says for whom each one is.`,
+      step`Choose the months and the filters. The file has the rows that you see on the page.`,
+      step`Press ${w(EXPORT)}. The file is saved where your browser saves files.`,
+      step`The other lists have ${w(EXPORT)} too, such as ${at.orders} and ${at.procurement}.`,
+    ],
+  },
+  {
+    id: "print",
+    title: "Print a list",
+    steps: [
+      step`Set the page up as you want it on paper. Then press Ctrl and P, as in any other program.`,
+      step`Every row of the list is printed, also those that are not in sight. The head of the sheet says the page, the day of the files and the filters.`,
+      step`Does the sheet say that columns do not fit? Choose fewer months. For a very long list the Excel file is better.`,
+    ],
+  },
+  {
+    id: "upload",
+    title: "Upload new files and publish them",
+    right: "publish",
+    steps: [
+      step`Take four files out of Odoo, one right after the other: ${w(ROLE.orders!)}, ${w(ROLE.stock!)}, ${w(ROLE.hold!)} and ${w(ROLE.receipts!)}. The fifth, ${w(ROLE.reference!)}, only when it changed.`,
+      step`Open ${at.data} and put them all under ${w(UPLOAD.files)}.`,
+      step`Choose the ${w(UPLOAD.day)}. It decides what is late, so take the real one.`,
+      step`Press ${w(UPLOAD.check)}. It takes about a minute, and you can go on working.`,
+      step`Look at what changes and at what was found in the files. Is something wrong? Press ${w(UPLOAD.drop)}, put it right in Odoo and begin again.`,
+      step`Press ${w(UPLOAD.publish(ANY))}. Everybody sees the new plan within a minute. Until you press it, nobody sees anything of it.`,
+      step`A plan that turned out wrong is not lost: a Super Admin can bring the one before back.`,
+    ],
+  },
+  {
+    id: "task",
+    title: "Give a task",
+    right: "tasks",
+    steps: [
+      step`Open the order, the material or the supplier it is about, and press ${w(LATER.give)}. For anything else, press it on the page ${w(LATER.tasks)}.`,
+      step`Say in a few words what has to be done, and choose one person. A day is not needed.`,
+      step`Press ${w(LATER.giveIt)}. The person is told in Nexus, and nowhere else.`,
+      step`A task changes no figure. When a new plan settles the matter, the task says so and stays open until a person completes it.`,
+    ],
+  },
+  {
+    id: "hand",
+    title: "Work on a task, hand it over, complete it",
+    right: "tasks",
+    steps: [
+      step`Open ${w(LATER.tasks)}. Under ${w(LATER.mine)} the one that waits the longest stands first. Press it.`,
+      step`Write below what you did or what you wait for. Everybody can read it, and nobody can change it later.`,
+      step`Is it somebody else’s turn? Press ${w(LATER.hand)} and choose the person. The days with that person begin anew, and the days in all go on.`,
+      step`Is it done? Press ${w(LATER.complete)}. Only who has the task can do these two, or who manages every task.`,
+    ],
+  },
+  {
+    id: "notices",
+    title: "See what concerns you",
+    steps: [
+      step`The bell beside your account shows how many notices you have not read. On a phone it stands in the bar at the top.`,
+      step`Press the bell, then a notice: it opens what it speaks of. All of them stand on ${w(LATER.tasks)} under ${w(LATER.notices)}, for 90 days.`,
+      step`You are told when a task comes to you or leaves you, when somebody writes on one of yours, when your rights change, and when somebody else changes the plan.`,
+    ],
+  },
+  {
+    id: "me",
+    title: "Your account and your password",
+    steps: [
+      step`The menu of your account stands at the foot of the menu. Choose there between light and dark.`,
+      step`Press ${w(ACCOUNT.password)} for a new password. At least ten letters or figures.`,
+      step`Press ${w(LATER.me)} for your name, your position, your department and your photo, and to see what you may do.`,
+      step`Press ${w(ACCOUNT.out)} on a computer that others use too. After eight hours Nexus asks for the password again by itself.`,
+    ],
+  },
+];
+
+export const ADMIN: Topic[] = [
+  {
+    id: "account",
+    title: "Make an account",
+    right: "accounts",
+    steps: [
+      step`Open ${at.settings}, then ${w(LATER.accounts)}. Press ${w(LATER.add)}.`,
+      step`Fill in the name and the name to sign in with, and choose the role. ${w(LATER.rights)} says what each role may do.`,
+      step`Press ${w(LATER.make)}. The temporary password is shown once. Copy it now, and give it to the person yourself.`,
+      step`At the first sign-in Nexus asks the person for a password of their own.`,
+    ],
+  },
+  {
+    id: "right",
+    title: "Give a right, or take one away",
+    right: "accounts",
+    steps: [
+      step`Open ${at.settings}, then ${w(LATER.accounts)}, and press the person.`,
+      step`Tick what the person may do beside their role. What comes with the role is ticked already and stays.`,
+      step`Press ${w(LATER.saveRights)}. Before anything is saved, Nexus says what the person gets and loses.`,
+      step`It holds from the next thing the person presses. Give no more than the work needs.`,
+    ],
+  },
+  {
+    id: "signin",
+    title: "Help somebody who cannot sign in",
+    right: "accounts",
+    steps: [
+      step`Is the password forgotten? Open the person under ${w(LATER.accounts)} and press ${w(LATER.password)}. It is shown once, and it signs the person out everywhere.`,
+      step`Is the account closed? Press ${w(LATER.reopen)}.`,
+      step`Does Nexus speak of too many tries? Wait a quarter of an hour. If it does not end, ask whoever looks after the server.`,
+    ],
+  },
+  {
+    id: "close",
+    title: "Close an account",
+    right: "accounts",
+    steps: [
+      step`Open the person under ${w(LATER.accounts)} and press ${w(LATER.close)}.`,
+      step`Does the person have open tasks? Choose who takes them. Without that the account stays open.`,
+      step`The person is signed out at once. Nothing they wrote is deleted, and ${w(LATER.reopen)} gives the account back.`,
+      step`The last Super Admin cannot be closed. Give the role to somebody else first.`,
+    ],
+  },
+  {
+    id: "back",
+    title: "Bring an earlier plan back",
+    right: "restore",
+    steps: [
+      step`Open ${at.data} and go down to ${w(UPLOAD.others)}. The last ten are kept.`,
+      step`Find the plan by the day of its files and press ${w(UPLOAD.use)}. Nexus asks once more. Then everybody sees that plan.`,
+      step`The wrong one stays in the list, so this too can be taken back in the same way. What people wrote, their tasks and their accounts stay as they are.`,
+      step`Was only the day of the files wrong? Bring back a plan whose day is not later than the right one. Then upload the files again with the right day.`,
+    ],
+  },
+  {
+    id: "error",
+    title: "Follow an error number",
+    right: "activity",
+    steps: [
+      step`When Nexus itself fails, it tells the person a number, such as E-12. Ask for it.`,
+      step`Open ${at.settings}, then ${at.errors}, and find the number. The line says where it happened, how often, and in which version.`,
+      step`Give the whole line to whoever looks after the server. It holds no name and no figure of the plant.`,
+      step`Then press ${w(FAULTS.look)}. If it happens again, it is new again.`,
+    ],
+  },
+  {
+    id: "who",
+    title: "See who did what",
+    right: "activity",
+    steps: [
+      step`Open ${at.settings}, then ${at.activity}. The newest stands first.`,
+      step`Choose a person, a kind or the days. What was refused stands there too, with the reason.`,
+      step`${w(EXPORT)} writes what you see into an Excel file. Nobody can change or delete a line.`,
+    ],
+  },
+];
+
+/** What a colour says, and every word that has it. */
+export const COLOURS = {
+  id: "colours",
+  title: "What the colours and the words mean",
+  says: "A colour never stands alone: a word stands beside it, and it means the same on every page.",
+  more: step`What each word means exactly stands in ${at.settings}, under ${at.rules}.`,
+};
+const MEANS: Record<Tone, string> = {
+  danger: "Something is missing, and nothing that is ordered covers it. Begin here.",
+  warning: "It hangs on something that is late or not certain. Somebody has to be asked.",
+  info: "It is on its way. Sometimes it has to come earlier.",
+  success: "It is there, or comes in time.",
+  unknown: "Something in the files does not agree or cannot be read. Put it right in Odoo first: until then no advice holds.",
+  neutral: "It raises no alarm by itself.",
+};
+const SAID: { label: string; tone: Tone }[] = [...Object.values(STATE), ...GROUPS.map(({ label, of: [first] }) => ({ label, tone: CONDITION[first!].tone })), CONDITION.excluded, ...Object.values(LINE), ...Object.values(TO_DO)];
+/** The words of orders, of materials and of what to do, each once, under their colour. */
+export const TONES = (Object.keys(MEANS) as Tone[]).map((tone) => ({ tone, means: MEANS[tone], words: [...new Set(SAID.filter((s) => s.tone === tone).map((s) => s.label))] }));

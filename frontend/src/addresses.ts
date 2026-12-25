@@ -91,10 +91,12 @@ export const to = {
   activity: (of: { who?: string; kind?: string; from?: string; to?: string; q?: string } = {}) => address("/settings/activity", of),
   /** What broke in Nexus itself. */
   faults: () => "/settings/errors",
+  /** How the common tasks are done, or one of them: its `id` in words/guide.ts. */
+  guide: (topic?: string) => (topic ? `/guide#${topic}` : "/guide"),
 };
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/reports/": "reports", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/settings/activity": "team", "/settings/errors": "team" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/reports/": "reports", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Each report has an address of its own under that of their list. */

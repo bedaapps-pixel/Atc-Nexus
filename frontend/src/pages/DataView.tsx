@@ -10,7 +10,7 @@ import { useAct, useAnswer, useLoad } from "../hooks";
 import { Excluded, PlanLine } from "../parts";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
-import { START_WITHOUT, THEIRS } from "../words/data";
+import { START_WITHOUT, THEIRS, UPLOAD } from "../words/data";
 import { DataTabs } from "./DataTabs";
 
 interface Props {
@@ -105,7 +105,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     const yes = await confirm({
       title: "Drop the upload?",
       body: `The files of ${format.date(b.cutoff)} are deleted and not published.${b.state === "refused" ? " What has to be put right in them is no longer shown." : ""} To have them back, upload them again.${active ? " The plan in use stays as it is." : ""}`,
-      confirm: "Drop the upload",
+      confirm: UPLOAD.drop,
       cancel: "Keep it",
       danger: true,
     });
@@ -185,7 +185,7 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
         {plan.working ? (
           <Job title={theirs ? THEIRS.works(b.uploadedBy) : "Nexus works the files out"} state="running" words="Most files take less than a minute. You can go on working." />
         ) : (
-          <Notice tone="warning" action={b.state === "waiting" && !theirs && <Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>The files wait. The part of Nexus that works them out does not answer: tell whoever looks after the server.</Notice>
+          <Notice tone="warning" action={b.state === "waiting" && !theirs && <Button onClick={() => onDrop(b)} busy={busy}>{UPLOAD.drop}</Button>}>The files wait. The part of Nexus that works them out does not answer: tell whoever looks after the server.</Notice>
         )}
       </Section>
     );
@@ -195,7 +195,7 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
       <div className="nx-gap">
       {b && theirs && <Notice>{THEIRS.waits(b.uploadedBy, format.date(b.cutoff), format.time(b.uploadedAt))} {THEIRS.until(format.time(b.until))}</Notice>}
       {b && !theirs && (
-        <Notice tone="danger" action={<Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>
+        <Notice tone="danger" action={<Button onClick={() => onDrop(b)} busy={busy}>{UPLOAD.drop}</Button>}>
           {b.state === "refused" ? "The last files were not taken. Put this right in them, then upload them again:" : "The last files could not be worked out."}
           <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>
         </Notice>
@@ -243,7 +243,7 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
   return (
     <form className="nx-form" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
       <FileUpload
-        label="Odoo files"
+        label={UPLOAD.files}
         files={files}
         onChange={choose}
         multiple
@@ -251,14 +251,14 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
         maxBytes={32 * 1024 * 1024}
         hint={`Four files together: manufacturing orders, stock on hand, quality hold (HM01) and incoming transfers. ${first ? "Add the classification as the fifth, this first time." : "Add the classification only when it changed."}`}
       />
-      <Field label="Day the files were taken from Odoo" hint="It decides what is late.">
-        <DateInput label="Day the files were taken from Odoo" value={day} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
+      <Field label={UPLOAD.day} hint="It decides what is late.">
+        <DateInput label={UPLOAD.day} value={day} onChange={(cutoff) => onDraft({ ...draft, cutoff })} max={today} />
       </Field>
       {twice.length > 0 && <p className="hd-note">{`${[...new Set(twice)].join(", ")} was there already: the last one counts. Two different files need two names.`}</p>}
       {files.length > MOST && <Notice tone="warning">{`Five files at most. Take ${files.length - MOST} out.`}</Notice>}
       {files.length > 0 && missing > 0 && <p className="hd-note">{missing === 1 ? "One more file is needed." : `${missing} more files are needed.`}</p>}
       {files.length > 0 && missing <= 0 && !day && <p className="hd-note">Choose the day too.</p>}
-      <Button variant="main" type="submit" busy={busy} disabled={missing > 0 || files.length > MOST || !day}>Check the files</Button>
+      <Button variant="main" type="submit" busy={busy} disabled={missing > 0 || files.length > MOST || !day}>{UPLOAD.check}</Button>
     </form>
   );
 }
@@ -283,8 +283,8 @@ function Preview({ b, left, takenOff, inUse, today, months, busy, onPublish, onD
       note={`${b.tooOld ? "" : "Look at what changes and at what was found, then publish. "}${b.uploadedBy} uploaded them, ${format.time(b.uploadedAt)}. They wait until ${format.time(b.until)}.`}
       end={
         <span className="hd-row">
-          <Button onClick={onDrop} busy={busy}>Drop the upload</Button>
-          {!b.tooOld && <Button variant="main" onClick={onPublish} busy={busy}>Publish the plan of {day(b.cutoff)}</Button>}
+          <Button onClick={onDrop} busy={busy}>{UPLOAD.drop}</Button>
+          {!b.tooOld && <Button variant="main" onClick={onPublish} busy={busy}>{UPLOAD.publish(day(b.cutoff))}</Button>}
         </span>
       }
     >
@@ -396,7 +396,7 @@ function Others({ part, plan, mayPublish, mayGoBack, busy, onUse }: { part: RefO
     const yes = await confirm({
       title: `Use the plan of ${format.date(b.cutoff)}, published ${format.time(b.publishedAt)}?`,
       body: "Everyone sees it in place of the present one. The present plan stays in this list.",
-      confirm: "Use this plan",
+      confirm: UPLOAD.use,
     });
     if (yes) onUse(b);
   };
@@ -407,14 +407,14 @@ function Others({ part, plan, mayPublish, mayGoBack, busy, onUse }: { part: RefO
     { id: "short", header: "Ran short", kind: "number", value: (b) => b.summary.conditions.short, width: 114, filterable: false },
     { id: "orders", header: "Open orders", kind: "number", value: (b) => b.summary.orders, width: 136, filterable: false },
     ...(mayGoBack
-      ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button disabled={busy} onClick={() => void ask(b)}>Use this plan</Button>, width: 150, filterable: false, sortable: false }]
+      ? [{ id: "use", header: "", value: () => "", cell: (b: Batch) => <Button disabled={busy} onClick={() => void ask(b)}>{UPLOAD.use}</Button>, width: 150, filterable: false, sortable: false }]
       : []),
   ];
   return (
-    <div ref={part} tabIndex={-1} role="group" aria-label="Other plans">
-      <Section title="Other plans" note="The last ten that were published are kept, each with its files.">
+    <div ref={part} tabIndex={-1} role="group" aria-label={UPLOAD.others}>
+      <Section title={UPLOAD.others} note="The last ten that were published are kept, each with its files.">
         {dialog}
-        <DataTable label="Other plans" columns={columns} rows={rows} rowKey={(b) => String(b.id)} zoom={false} />
+        <DataTable label={UPLOAD.others} columns={columns} rows={rows} rowKey={(b) => String(b.id)} zoom={false} />
       </Section>
     </div>
   );

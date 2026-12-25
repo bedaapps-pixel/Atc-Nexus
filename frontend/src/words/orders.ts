@@ -93,6 +93,10 @@ export const START: Record<"come" | "recent" | "old" | "soon" | "later", string>
 };
 /** An order whose Start is long past is asked about; the others only want to be explained. */
 export const ASK_WHY = { old: "Still needed?", other: "Say why" };
+/** The same for all that are ticked. */
+export const SAY_WHY = (orders: string) => `Say why ${orders} did not start`;
+/** The part of the panel that says what holds the order and who has to answer. */
+export const WHAT_TO_DO = "What to do";
 
 /** Why it did not start (R032). `back` takes the reason back. */
 export const NOT_STARTED: Record<Reason, string> = {

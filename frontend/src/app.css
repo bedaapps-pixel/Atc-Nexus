@@ -1527,3 +1527,81 @@ a.nx-over-bar:hover {
   inline-size: 236px;
   max-inline-size: 100%;
 }
+
+/* ---------- Guide (T126): the list of the tasks beside their steps; on a phone it is folded over them ---------- */
+.nx-guide {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+.nx-guide-list {
+  flex: none;
+  inline-size: 290px;
+  overflow-y: auto;
+  padding: var(--hd-space-4) var(--hd-space-5);
+}
+.nx-guide-list h2 {
+  margin: 0;
+  font-size: inherit;
+}
+.nx-guide-ways ul {
+  display: grid;
+  gap: var(--hd-space-2);
+  margin: var(--hd-space-2) 0 var(--hd-space-4);
+  padding: 0;
+  list-style: none;
+}
+.nx-guide-ways p {
+  margin: var(--hd-space-3) 0 0;
+}
+.nx-guide-ways .hd-link {
+  font-weight: 400;
+}
+.nx-guide-text {
+  display: grid;
+  align-content: start;
+  gap: var(--hd-space-5);
+  padding: var(--hd-space-4) var(--hd-space-5);
+  line-height: 1.6;
+}
+.nx-guide-text > * {
+  max-inline-size: 720px;
+}
+.nx-guide-text section section {
+  margin-block-start: var(--hd-space-4);
+}
+.nx-guide-text h3 {
+  margin: 0;
+  scroll-margin-block-start: var(--hd-space-3);
+}
+.nx-guide-text ol {
+  display: grid;
+  gap: var(--hd-space-2);
+  margin: var(--hd-space-2) 0 0;
+  padding-inline-start: 24px;
+  list-style: decimal;
+}
+.nx-tones {
+  margin-block: var(--hd-space-3);
+}
+.nx-tones > div {
+  padding-block: var(--hd-space-2);
+}
+.nx-tones dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-2);
+}
+.nx-tones dd {
+  margin: var(--hd-space-1, 4px) 0 0;
+}
+@media (max-width: 900px) {
+  .nx-guide-text {
+    padding-inline: var(--hd-space-4);
+  }
+}
+@media print {
+  .nx-guide-list {
+    display: none;
+  }
+}
