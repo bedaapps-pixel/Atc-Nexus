@@ -1,4 +1,4 @@
-/** The map of an order and two of a kind side by side (T130), in a browser: whole on each screen, light and dark, by keyboard, with long codes and wide letters. */
+/** The map of an order and two of a kind side by side (T131), in a browser: whole on each screen, light and dark, by keyboard, with long codes and wide letters. */
 import { expect, type Page } from "@playwright/test";
 import { inside, PHONE, readable, SCREENS, test, wider } from "./made";
 

@@ -102,6 +102,14 @@ describe("what the files leave open", () => {
     expect(drawingOf(differ, true).whos.map((w) => w.id)).not.toContain(BUY);
     expect(drawingOf(differ, true).whos.map((w) => w.id)).toContain(FIX);
   });
+  it("puts nothing that is missing among those in stock", () => {
+    const d = every.find((d) => (drawingOf(d, false).rest?.things.length ?? 0) > 2)!;
+    const row = d.lines.indexOf(drawingOf(d, false).rest!.things[0]!.lines[0]!);
+    const lines = d.lines.map((l, i) => (i === row ? { ...l, status: "short" as const, stock: 0, missing: l.need } : l));
+    const x = drawingOf({ ...d, lines }, false);
+    expect(x.rest!.things.flatMap((t) => t.lines)).not.toContain(lines[row]);
+    expect(x.things.find((t) => t.lines.includes(lines[row]!))!.part).toBe("short");
+  });
   it("says of a component without a code what to do about it, and nothing else", () => {
     const d = every.find((d) => d.lines.some((l) => !l.code && l.holds))!;
     const line = d.lines.find((l) => !l.code && l.holds)!;
