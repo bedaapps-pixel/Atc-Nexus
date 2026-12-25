@@ -2,6 +2,7 @@ from django.urls import path, re_path
 
 from ai import views as ai
 from planning import (
+    board,
     buying,
     excluded,
     finder,
@@ -53,6 +54,10 @@ urlpatterns = [
     path("api/buying/supplier", buying.supplier),
     path("api/buying/material/<int:n>", buying.to_buy),
     path("api/overview", overview.overview),
+    path("api/overview/board", board.board),
+    path("api/overview/orders", board.named),
+    path("api/overview/weeks", board.weeks),
+    path("api/overview/week", board.week),
     path("api/find", finder.find),
     path("api/excluded", excluded.either),
     path("api/excluded.xlsx", excluded.excel),

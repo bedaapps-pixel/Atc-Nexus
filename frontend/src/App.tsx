@@ -308,7 +308,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       foot={
         <Account
           bell={!small && <>
-            {mayAsk && <IconButton label={AI.open} icon={<Sparkles />} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)} />}
+            {mayAsk && <IconButton className="nx-foot-ask" label={AI.open} icon={<Sparkles />} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)} />}
             {isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}
             {bell}
           </>}

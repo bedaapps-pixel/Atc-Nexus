@@ -55,6 +55,9 @@ export function useTold<T>({ data }: Loaded<T>): [T | null, (now: T) => void] {
   return [told && told.of === data ? told.now : data, (now) => setTold({ of: data, now })];
 }
 
+/** Whether something of another question stands in sight and is dimmed until the right one comes: neither an empty place nor the word on a failure is. */
+export const dims = ({ data, error, busy, old }: Loaded<unknown>) => data !== null && old && (busy || !error);
+
 export interface Answered<T> extends Loaded<T> {
   /** What each order waits for is not there: it is being worked out, or only a new upload helps. */
   waits: "pending" | "never" | null;
@@ -431,7 +434,7 @@ interface Pressed {
   /** Which of those that say the same. */
   nth: number;
 }
-const PRESSED = "a[href], button";
+const PRESSED = "a[href], button, [role=button]";
 const named = (el: Element) => [el.tagName, el.getAttribute("href"), el.getAttribute("aria-label") ?? el.textContent, el.closest("tr")?.textContent].join("|");
 const alike = (name: string) => [...document.querySelectorAll<HTMLElement>(PRESSED)].filter((el) => named(el) === name);
 /** A press on a row counts as one on what opens it. */
@@ -554,3 +557,32 @@ export function bring(what: HTMLElement | null | undefined): void {
 /** Puts a text on the clipboard. False: the browser refused, so the person has to do it by hand. */
 export const copy = (text: string): Promise<boolean> =>
   Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => true, () => false);
+
+/** The size of the room a drawing has, before its first picture, or it would be seen growing. `again`: what puts another box in its place. */
+export function useRoom(box: RefObject<HTMLElement | null>, first: { w: number; h: number }, again?: unknown) {
+  const [size, setSize] = useState(first);
+  useLayoutEffect(() => {
+    const at = box.current;
+    if (!at) return;
+    const measure = () => {
+      const [w, h] = [at.clientWidth, at.clientHeight];
+      if (w) setSize((was) => (was.w === w && was.h === h ? was : { w, h }));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const see = new ResizeObserver(measure);
+    see.observe(at);
+    return () => see.disconnect();
+  }, [box, again]);
+  return size;
+}
+/** What was last asked for, once nothing new was for a moment: whoever goes through a row of things quickly asks for the one they stop at. */
+export function useSettled<T>(now: T, pause = PAUSE): T {
+  const [settled, settle] = useState(now);
+  useEffect(() => {
+    if (now === settled) return;
+    const timer = setTimeout(() => settle(now), pause);
+    return () => clearTimeout(timer);
+  }, [now, settled, pause]);
+  return settled;
+}

@@ -126,8 +126,8 @@
 .hd-side[data-narrow] .nx-foot > :first-child {
   margin-inline: 20%;
 }
-/* With the assistant there are four: two lines of two. */
-.hd-side[data-narrow] .nx-foot:has(> :nth-child(4)) > :first-child {
+/* With the assistant there are four: two lines of two, also before the ring is there. */
+.hd-side[data-narrow] .nx-foot:has(> .nx-foot-ask) > :first-child {
   margin-inline: 0;
 }
 .nx-who {

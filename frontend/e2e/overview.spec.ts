@@ -1,19 +1,22 @@
-/** Overview (T064, p17) in a browser: how it stands on each screen, light and dark, by keyboard, and on the way back. */
+/** Overview (T064, T129, p17) in a browser: how its two views stand on each screen, light and dark, by keyboard, and on the way back. */
 import { expect, type Page } from "@playwright/test";
 import { readable, SCREENS, test } from "./made";
 import { choose } from "./choose";
 
-const cards = (page: Page) => page.locator(".nx-over-card");
+const cards = (page: Page) => page.locator(".nx-hero, .nx-band li");
+/** The drawing too, and what stands beside it, or that there is none. */
 const there = async (page: Page) => {
   await expect(cards(page).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".nx-over-main, .nx-over-wait .hd-empty").first()).toBeVisible();
+  await expect(page.locator(".nx-over .hd-loading")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
 };
-/** Nothing of the page is cut, but a description that is whole in its title; many months move in the frame of their chart; and nothing is moved sideways. */
+/** Nothing of the page is cut, but a description that is whole in its title; many weeks move in the frame of their drawing; and nothing is moved sideways. */
 const whole = async (page: Page) =>
   expect(await page.evaluate(() => ({
     sideways: document.documentElement.scrollWidth > innerWidth,
     cut: [...document.querySelectorAll<HTMLElement>(".nx-over, .nx-over *")]
-      .filter((e) => !e.closest(".hd-sr, .nx-one") && !e.matches(".nx-plot-frame") && getComputedStyle(e).display !== "inline" && e.scrollWidth > e.clientWidth + 1)
+      .filter((e) => !e.closest(".hd-sr, .nx-one") && !e.closest("svg, .nx-over-who, .nx-hz") && getComputedStyle(e).display !== "inline" && e.scrollWidth > e.clientWidth + 1)
       .map((e) => `${e.tagName}.${e.className}: ${e.textContent!.slice(0, 40)}`),
     untitled: [...document.querySelectorAll<HTMLElement>(".nx-over .nx-one")].filter((e) => e.scrollWidth > e.clientWidth && e.title !== e.textContent).length,
   }))).toEqual({ sideways: false, cut: [], untitled: 0 });
@@ -25,34 +28,31 @@ for (const { name, of } of SCREENS)
     for (const colorScheme of ["light", "dark"] as const)
       test(`stands whole and can be read, ${colorScheme}`, async ({ page }) => {
         await page.emulateMedia({ colorScheme });
-        for (const at of ["/overview?made=", "/overview?months=1&group=-&all=1", "/overview?made=&from=2027-01&months=9", "/overview?made=one", "/overview?made=empty", "/overview?made=old,reads"]) {
+        for (const at of ["/overview?made=", "/overview?months=1&group=-&all=1", "/overview?made=&from=2027-01&months=9", "/overview?made=&open=state:short", "/overview?made=&view=weeks", "/overview?months=1&view=weeks&group=-", "/overview?from=2026-12&months=12&view=weeks", "/overview?made=one", "/overview?made=empty", "/overview?made=old,reads"]) {
           await page.goto(at);
           await there(page);
           await whole(page);
           await readable(page);
         }
       });
-    test("has its cards and lists in their order", async ({ page }) => {
-      await page.goto("/overview?made=");
-      await there(page);
-      const at = await cards(page).evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
-      const rows = new Set(at.map(([, top]) => top)).size;
-      expect(rows).toBe(name === "390" ? 3 : 1);
-      if (name === "390") {
-        // Cards in rows of two, then the chart, the suppliers, the materials.
-        const heads = await page.locator(".nx-over h2").evaluateAll((all) => all.map((e) => [e.textContent!.replace(/\d+/, "#"), e.getBoundingClientRect().top] as const).sort((a, b) => a[1] - b[1]).map(([t]) => t));
-        expect(heads).toEqual(["Orders", "Materials, each code and unit once", "Readiness of # orders", "Overdue suppliers", "Critical materials"]);
-      }
-      // No card ends above the one beside it, and those of a row fill the page.
-      const boxes = await page.locator(".nx-over > :is(section, figure), .nx-over-card").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), foot: Math.round(r.bottom), right: Math.round(r.right) }; }));
-      for (const row of new Set(boxes.map((b) => b.top))) {
-        const beside = boxes.filter((b) => b.top === row);
-        expect(new Set(beside.map((b) => b.foot)).size, `the cards at ${row}`).toBe(1);
-        expect(Math.max(...beside.map((b) => b.right))).toBe(Math.max(...boxes.map((b) => b.right)));
+    test("has its boxes in their order, and those beside each other end together", async ({ page }) => {
+      for (const at of ["/overview?made=", "/overview?view=weeks"]) {
+        await page.goto(at);
+        await there(page);
+        const boxes = await page.locator(".nx-over-box").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return { name: e.querySelector("h2")!.textContent!.replaceAll(/\d+/g, "#"), top: Math.round(r.top), foot: Math.round(r.bottom), right: Math.round(r.right) }; }));
+        const [drawn, beside] = at.includes("weeks") ? ["By # May #, # orders are due and # can start", "#–# Dec"] : [name === "390" ? "Readiness of # orders" : "# orders wait for one answer each. Dune Wire Works alone holds # of them", "What if they answered?"];
+        expect(boxes.map((b) => b.name)).toEqual([drawn, beside, "Critical materials", "Overdue suppliers", "Product groups"]);
+        const rows = [...new Set(boxes.map((b) => b.top))];
+        expect(rows).toHaveLength(name === "390" ? 5 : 3);
+        for (const row of rows) {
+          const those = boxes.filter((b) => b.top === row);
+          expect(new Set(those.map((b) => b.foot)).size, `the boxes at ${row}`).toBe(1);
+          expect(Math.max(...those.map((b) => b.right))).toBe(Math.max(...boxes.map((b) => b.right)));
+        }
       }
     });
     test("Back finds the page as it was left", async ({ page }) => {
-      await page.goto("/overview?made=&months=3&group=Power+transformers");
+      await page.goto("/overview?made=&months=3&group=Power+transformers&if=supplier%3ANorrvik+Steel");
       await there(page);
       const link = page.getByRole("table", { name: "Overdue suppliers" }).getByRole("link").last();
       await link.scrollIntoViewIfNeeded();
@@ -62,7 +62,7 @@ for (const { name, of } of SCREENS)
       await expect(page).toHaveURL(/\/orders\?/);
       await page.goBack();
       await there(page);
-      await expect(page).toHaveURL(/months=3&group=Power/);
+      await expect(page).toHaveURL(/months=3&group=Power\+transformers&if=supplier/);
       await expect.poll(() => places(page)).toEqual(before);
     });
   });
@@ -87,7 +87,7 @@ test("a range of one's own: chosen, kept by a link and by Back", async ({ page }
   await expect(page.getByText(/^January 2027 to March 2027\. /)).toBeVisible();
   const ready = cards(page).first();
   const n = (await ready.locator("strong").textContent())!;
-  await ready.click();
+  await ready.locator("a").click();
   await expect(page.getByRole("combobox", { name: "Period" })).toHaveAttribute("value", "2027-01.3");
   await expect(page.locator(".nx-orders tbody tr, table tbody tr").first()).toBeVisible();
   await expect(page.getByText(new RegExp(`\\b${n} (of|orders)`)).first()).toBeVisible();
@@ -97,20 +97,126 @@ test("a range of one's own: chosen, kept by a link and by Back", async ({ page }
   await expect(page).toHaveURL(/months=3/);
 });
 
-test("by keyboard alone: every figure is reached and named, and a bar says its share", async ({ page }) => {
+test("by keyboard alone: every figure is reached and named, and a name of the flow opens its orders", async ({ page }) => {
   await page.goto("/overview?made=");
   await there(page);
-  await page.getByRole("radio", { name: "6 months" }).focus();
+  await page.getByRole("combobox", { name: "Product group" }).focus();
   const met: string[] = [];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 90; i++) {
     await page.keyboard.press("Tab");
     const now = page.locator(":focus");
     if (!(await now.count())) break;
-    const { said, ring } = await now.evaluate((e) => ({ said: (e.getAttribute("aria-label") ?? e.textContent ?? "").trim(), ring: ((c) => (c.outlineStyle !== "none" && parseFloat(c.outlineWidth) > 1) || (e instanceof SVGElement && c.stroke !== "none" && parseFloat(c.strokeWidth) > 1))(getComputedStyle(e)) }));
+    const { said, ring } = await now.evaluate((e) => {
+      const lit = (of: Element) => ((c) => (c.outlineStyle !== "none" && parseFloat(c.outlineWidth) > 1) || (of instanceof SVGElement && c.stroke !== "none" && parseFloat(c.strokeWidth) > 1))(getComputedStyle(of));
+      return { said: (e.getAttribute("aria-label") ?? (e.matches("input") ? e.closest("label")!.textContent : e.textContent) ?? "").trim(), ring: lit(e) || !!e.querySelector(".nx-node-hit") && lit(e.querySelector(".nx-node-hit")!) };
+    });
     expect({ said, ring }).toEqual({ said: expect.stringMatching(/\S/), ring: true });
-    if (/^Uncovered Shortage \d+$/.test(said)) await expect(page.getByRole("tooltip").first()).toContainText(/^\d+ of \d+ orders\. Something is covered by neither/);
     met.push(said);
   }
-  const says = [/^Ready Now \d+ of \d+ open orders/, /^Purchase required \d+ materials/, /^Product group of this chart$/, /^Data Issue \d+$/, /^\d+ of them: Overdue Incoming — Delivery Date Unconfirmed$/, /^Orders that wait for the late lines of Norrvik Steel: \d+$/, /^Show all \d+$/];
+  const says = [/^\d+ Ready Now$/, /^\d+ Purchase required$/, /^Start has come \d+ orders$/, /^\d+ .*Data Issue: no date/, /^\d+ Dune Wire Works\. Ask for a new date$/, /^Tick the best three$/, /^Dune Wire Works.*frees \d+ of the \d+ it holds$/, /^Orders that wait for the late lines of Norrvik Steel: \d+$/, /^Show all 24$/, /^Power transformers/];
   for (const what of says) expect(met.filter((m) => what.test(m)), String(what)).toHaveLength(1);
+  await page.locator(".nx-node").nth(3).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".nx-over-side h2")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".nx-node").nth(3)).toBeFocused();
+  // A button that gives its place to the list gets it back with the keyboard on it.
+  await page.getByRole("button", { name: "Tick the best three" }).click();
+  await page.getByRole("button", { name: "See them" }).press("Enter");
+  await expect(page.locator(".nx-over-side h2")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "See them" })).toBeFocused();
+});
+
+test("the weeks go by the arrows, and a press on one shows it", async ({ page }) => {
+  await page.goto("/overview?made=&view=weeks");
+  await there(page);
+  const line = page.getByRole("slider", { name: "Week" });
+  await line.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/week=2026-12-22/);
+  await expect(page.locator(".nx-week-of h2")).toHaveText("22–31 Dec");
+  await page.locator(".nx-week").nth(5).click();
+  await expect(page.locator(".nx-week-of h2")).toHaveText("15–21 Jan");
+  await page.reload();
+  await expect(page.locator(".nx-week-of h2")).toHaveText("15–21 Jan");
+});
+
+test("the week that is chosen is in sight where the weeks move in their frame, and the names of the lanes stay", async ({ page }) => {
+  /** Whether the mark of the week stands right of the names and inside the frame. */
+  const seen = () => page.evaluate(() => {
+    const [frame, mark, names] = [".nx-hz", ".nx-now", ".nx-hz-under"].map((s) => document.querySelector(s)!.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+    return mark.left >= names.right - 1 && mark.right <= frame.right + 1 && Math.abs(names.left - frame.left) <= 1;
+  });
+  for (const width of [360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/overview?made=&view=weeks&from=2026-12&months=12&week=2027-10-01${width < 900 ? "&group=Power+transformers" : ""}`);
+    await there(page);
+    await expect.poll(seen).toBe(true);
+    // Their words cannot be moved into sight, so they fit.
+    expect(await page.locator(".nx-hz").evaluate((frame) => [...frame.querySelectorAll(".nx-hz-side text")].filter((t) => t.getBoundingClientRect().right > frame.getBoundingClientRect().right).map((t) => t.textContent))).toEqual([]);
+    await page.getByRole("slider", { name: "Week" }).focus();
+    for (const key of ["Home", "End", "ArrowLeft"]) {
+      await page.keyboard.press(key);
+      await expect.poll(seen).toBe(true);
+    }
+  }
+});
+
+test("the choices over the page go on in a second line on a small desk, and none is cut", async ({ page }) => {
+  for (const width of [920, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/overview?made=&from=2026-12&months=12");
+    await there(page);
+    const strip = await page.locator(".hd-pagebar").evaluate((bar) => {
+      const [views, actions] = [".hd-pagebar-views", ".hd-pagebar-actions"].map((s) => bar.querySelector(s)!) as [Element, Element];
+      return {
+        over: Math.max(...[...views.children].map((e) => e.getBoundingClientRect().right)) > actions.getBoundingClientRect().left,
+        cut: [...views.querySelectorAll(".hd-segmented")].filter((e) => e.scrollWidth > e.clientWidth || e.clientHeight > 40).length,
+      };
+    });
+    expect(strip, String(width)).toEqual({ over: false, cut: 0 });
+  }
+});
+
+test("beside the assistant the page keeps to the room that is left, and no words stand on others", async ({ page }) => {
+  for (const width of [1280, 1440, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/overview?made=");
+    await there(page);
+    await page.keyboard.press("Control+i");
+    await expect(page.getByRole("complementary", { name: "Ask AI" })).toBeVisible();
+    /** The words of each line of figures, and of the drawing, that lie on others of their kind. */
+    const over = () => page.evaluate(() => [".nx-band li h2", ".nx-node text"].flatMap((of) => {
+      const all = [...document.querySelectorAll(of)].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { words: e.textContent, at: r.getBoundingClientRect() }; });
+      return all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.at.left < b.at.right && b.at.left < a.at.right && a.at.top < b.at.bottom - 3 && b.at.top < a.at.bottom - 3).map((b) => `${a.words} on ${b.words}`));
+    }));
+    await expect.poll(over, String(width)).toEqual([]);
+  }
+});
+
+test("a name in hand leaves only its own orders in colour, and what is ticked turns green", async ({ page }) => {
+  await page.goto("/overview?made=");
+  await there(page);
+  await page.locator(".nx-node[data-part=short]").hover();
+  await expect(page.locator(".nx-ribbons[data-at] [data-part=short] path[data-lit]").first()).toBeVisible();
+  await expect(page.locator(".nx-ribbons [data-part=ready] path[data-lit]")).toHaveCount(0);
+  await expect(page.locator(".nx-ribbons path[data-free]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Tick the best three" }).click();
+  await expect(page.locator(".nx-ribbons path[data-free]").first()).toBeVisible();
+});
+
+test("on paper everything stands under each other, and nothing is cut", async ({ page }) => {
+  for (const at of ["/overview?made=&open=state:short", "/overview?made=&view=weeks"]) {
+    await page.goto(at);
+    await there(page);
+    await page.setViewportSize({ width: 780, height: 1100 }); // as narrow as a sheet
+    await page.emulateMedia({ media: "print" });
+    const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".nx-over-box, .nx-over-rows")].filter((e) => e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflow !== "visible").map((e) => e.className));
+    expect(cut).toEqual([]);
+    // What is no block, or hides what stands out of it, is cut off at the end of a sheet.
+    expect(await page.locator(".nx-over-main, .nx-over-below, .nx-over-box").evaluateAll((all) => all.filter((e) => getComputedStyle(e).display !== "block" || getComputedStyle(e).overflow !== "visible").length)).toBe(0);
+    await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
 });

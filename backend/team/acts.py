@@ -88,7 +88,7 @@ WHY = {
     "choice": "the reason", "orders": "the list", "proof": "without proof", "bad_request": "not readable",
     "method": "not readable", "off": "nothing to take off", "never": "the plan cannot be worked out again",
     "quantity": "the quantity",
-    "month": "the limit of the month", "day": "the limit of a day",
+    "month": "the limit of the month", "day": "the limit of a day", "many": "as many files as a day may have",
     "same_row": "the same line twice", "material": "not the same material",
     "same_person": "the person who has it already", "who": "nobody who can sign in", "done": "completed already",
     "title": "no title", "due": "no day", "hand_to": "open tasks that nobody takes",
