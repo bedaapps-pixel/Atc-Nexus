@@ -4,6 +4,7 @@ is what the plan says, and nothing on it is true only on other days."""
 import io
 import re
 import zipfile
+from collections import Counter
 from datetime import date, datetime, time, timedelta
 from xml.etree import ElementTree
 
@@ -120,7 +121,13 @@ def test_the_meeting_of_nexus_says_what_the_plan_says(c):
     assert f"{ready} of {len(states)} open orders can start now" in of.slide(1)[0]
     assert "[[" not in of.text and "ATC" not in of.text
     assert of.slides == 6
-    assert of.slide(2)[0].endswith(f"of {len(states)} open orders wait for material")
+    assert of.slide(2)[0] == f"{len(states) - ready} of {len(states)} open orders cannot start now"
+    one = Order.objects.filter(batch=d.batch).exclude(alone="")
+    assert f"and {one.count()} more with one answer each" in of.slide(1)[0]
+    # What one supplier frees is never more than what one answer each frees.
+    call = max(Counter(one.filter(alone__startswith="supplier:").values_list("alone", flat=True)).values())
+    assert f"frees {call} order" in of.slide(4)[0] and call <= one.count()
+    assert any(t.startswith("The delivery is late") for t in of.slide(2)), of.slide(2)
     assert re.fullmatch(r"Test wire holds up \d+ orders?", of.slide(3)[0]), of.slide(3)[0]
     calls = of.slide(4)
     assert re.fullmatch(r"One answer from Vendor \d & Sons frees \d+ orders?", calls[0]), calls[0]
@@ -213,7 +220,7 @@ def test_a_set_up_comes_back_with_its_slides(c):
     d = desk()
     meeting(d)
     said = does(d, "my_reports", report="f1")
-    assert "says: “[[k5]] of [[k2]] open orders wait for material”" in said and "cards: true" in said
+    assert "says: “[[k5]] of [[k2]] open orders cannot start now”" in said and "cards: true" in said
     assert "Nobody has ordered it" in said
 
 
