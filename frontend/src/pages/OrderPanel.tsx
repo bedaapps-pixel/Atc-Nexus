@@ -1,5 +1,5 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
-import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
@@ -14,6 +14,8 @@ import { TAKEN } from "../words/data";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
+import { LifeBuoy } from "lucide-react";
+import { Rescue } from "../drawing/Rescue";
 import { TasksAbout } from "./TasksAbout";
 
 export interface PanelProps extends Omit<PageProps, "onChange"> {
@@ -37,6 +39,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
   const body = useRef<HTMLDivElement>(null);
+  const [rescue, setRescue] = useState(false);
   const there = !!data;
   useEffect(() => {
     if (there && part) bring([...(body.current?.querySelectorAll<HTMLElement>("[data-part]") ?? [])].find((e) => e.dataset.part === part));
@@ -49,6 +52,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
       </SidePanel>
     );
   const o = data.order;
+  if (rescue) return <Rescue onBack={() => setRescue(false)} onClose={onClose} />;
   const start = ago(format, o.start, active.cutoff);
   return (
     <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={o.product} onClose={onClose} panelKey={o.ref}>
@@ -60,6 +64,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
             {canStart(o, format.date, (days) => format.count(days, DAYS))}
           </p>
         </div>
+        <span><Button variant="main" icon={<LifeBuoy />} onClick={() => setRescue(true)}>Rescue this order</Button></span>
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />

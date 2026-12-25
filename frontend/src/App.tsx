@@ -1,7 +1,7 @@
 import { BookOpen, CircleUserRound, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
+import { Component, createContext, Suspense, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
@@ -17,7 +17,7 @@ import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
-import { Curtain, Mark, Opens } from "./Mark";
+import { Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
 import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
@@ -34,13 +34,16 @@ import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 
-export function App() {
-  const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
+const Panel = createContext<ReactNode>(null);
+export function App({ drawing, panel }: { drawing?: ReactNode; panel?: ReactNode } = {}) {
+  const [theme, setTheme] = useStored<Theme>("nexus.theme", "light");
+  useEffect(() => { const f = (e: Event) => setTheme((e as CustomEvent<Theme>).detail); document.addEventListener("dr-theme", f); return () => document.removeEventListener("dr-theme", f); }, [setTheme]);
   return (
     <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link}>
       <Fence>
         <ToastProvider>
-          <Door theme={theme} onTheme={setTheme} />
+          <Panel.Provider value={panel}><Door theme={theme} onTheme={setTheme} /></Panel.Provider>
+          {drawing}
         </ToastProvider>
       </Fence>
     </HadiProvider>
@@ -111,7 +114,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
       /></Entrance>
     );
   if (user.mustChange) return <Entrance><PasswordForm first brand={<Mark size={60} />} onDone={setUser} /></Entrance>;
-  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
+  return <><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 
 interface PageEntry {
@@ -279,6 +282,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       brand={<span className="hd-row"><Mark size={36} /> <strong>Nexus</strong></span>}
       mark={<Mark size={36} />}
       title={title}
+      panel={useContext(Panel)}
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
       onSearch={small ? () => setSearching(true) : undefined}

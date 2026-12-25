@@ -19,6 +19,8 @@ import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { ACTIONS, FIRST } from "../words/actions";
 import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
 import { BuyPanel, RequestPanel, holdSays, requestOf, verifySays } from "./BuyPanel";
+import { Reply } from "../drawing/Reply";
+import { Usual } from "../drawing/Usual";
 import { SupplierPanel } from "./SupplierPanel";
 
 const DO = Object.keys(ACTIONS) as Action[];
@@ -134,6 +136,8 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const call = open ? data?.calls.find((c) => c.key === open) : undefined;
   const about = open ? data?.materials.find((m) => keyOf(m) === open) : undefined;
   const panel = { plan, months, onStop, onClose: view.close, onFollow: view.follow };
+  if (view.get("reply")) return <Reply />;
+  const usual = view.get("view") === "usual";
   return (
     <DataPage
       title="Procurement"
@@ -143,9 +147,9 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           views={
             <Views
               label="Procurement by supplier or by material"
-              value={tab.id}
+              value={usual ? ("usual" as never) : tab.id}
               onChange={(v) => view.set({ view: v === "supplier" ? null : v, open: null, part: null })}
-              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
+              tabs={[...VIEWS.map((v) => ({ value: v.id, label: v.label })), { value: "usual" as never, label: "Likely late" }]}
             />
           }
           filters={filters}
@@ -160,7 +164,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
           notice={kept.notice}
         />
       }
-      table={
+      table={usual ? <Usual /> :
         <Grouped
           shows={`${tab.id} ${action} ${months}`}
           list={list}

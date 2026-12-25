@@ -11,6 +11,7 @@ import { Excluded, PlanLine } from "../parts";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 import { START_WITHOUT, THEIRS, UPLOAD } from "../words/data";
+import { Odd } from "../drawing/Odd";
 import { DataTabs } from "./DataTabs";
 
 interface Props {
@@ -134,6 +135,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
               />
             </div>
           )}
+          {ready && <Odd />}
           {ready ? (
             <Checks key={ready.id} title="What was found in the new files" found={ready.summary.findings} before={active?.summary.findings} open={kind} onOpen={setKind} />
           ) : (

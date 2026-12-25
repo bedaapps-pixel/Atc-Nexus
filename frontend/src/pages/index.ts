@@ -6,7 +6,7 @@ import { isOpen, MOVED, pageOf } from "../addresses";
 export class NotLoaded extends Error {}
 
 const FILES = {
-  "/overview": () => import("./OverviewView"),
+  "/overview": () => import("../drawing/Dash"),
   "/materials": () => import("./MaterialsView"),
   "/plan": () => import("./PlanView"),
   "/orders": () => import("./OrdersView"),
