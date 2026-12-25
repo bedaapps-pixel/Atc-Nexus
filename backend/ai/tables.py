@@ -102,12 +102,17 @@ def _of_report(r: Report) -> Table:
     rows = (lambda s: r.long(s, Ask()).all()) if r.long else r.rows
     fields = tuple(_field(r.id, c) for c in r.columns if _sent(r.id, c))
     if r.id == "readiness":
-        rows, fields = _by_month(r.rows), (*fields, MONTH)
+        rows, fields = _by_month(r.rows), (*fields, MONTH, ONE_ANSWER, NEW_DATE)
     return Table(r.id, r.one, r.page, r.noun, rows, fields)
 
 
 MONTH = Field("month", "Month of Start", "month", lambda x: x["startMonth"],
               "The month of the Start; those before the first month of the period stand together")  # fmt: skip
+
+ONE_ANSWER = Field("alone", "One answer frees it", "text", lambda x: "Yes" if x["alone"] else "No",
+                   "Yes: all that it waits for is one supplier's answer, or one purchase")  # fmt: skip
+NEW_DATE = Field("undated", "Waits for a new date", "text", lambda x: "Yes" if x["unconfirmed"] else "No",
+                 "Yes: a delivery that it needs is past its day and has no new one")  # fmt: skip
 
 
 def _by_month(rows: Callable[[Source], Iterable[Row]]) -> Callable[[Source], Iterable[Row]]:
