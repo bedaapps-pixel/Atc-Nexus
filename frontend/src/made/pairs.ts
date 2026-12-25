@@ -675,8 +675,8 @@ export const pairAnswers = {
           },
         ],
         "lines": [
-          {"row": 5, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 4, "overdue": 0, "dated": 1, "late": 1, "missing": 0, "last": "2026-12-13", "noDay": false, "holds": true, "excluded": false, "check": null},
-          {"row": 4, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 6, "stock": 6, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
+          {"row": 5, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 4, "overdue": 0, "dated": 1, "late": 1, "missing": 0, "last": "2026-12-13", "noDay": false, "holds": true, "status": "late", "excluded": false, "check": null},
+          {"row": 4, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 6, "stock": 6, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "status": "ready", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -707,8 +707,8 @@ export const pairAnswers = {
           },
         ],
         "lines": [
-          {"row": 2, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 10, "stock": 8, "overdue": 0, "dated": 0, "late": 0, "missing": 2, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
-          {"row": 3, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 0, "overdue": 0, "dated": 1, "late": 1, "missing": 4, "last": "2026-12-13", "noDay": true, "holds": true, "excluded": false, "check": null},
+          {"row": 2, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 10, "stock": 8, "overdue": 0, "dated": 0, "late": 0, "missing": 2, "last": null, "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
+          {"row": 3, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 0, "overdue": 0, "dated": 1, "late": 1, "missing": 4, "last": "2026-12-13", "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -722,7 +722,7 @@ export const pairAnswers = {
           {"key": "buy:RM-01|KG", "kind": "buy", "material": "RM-01", "name": "Test wire", "qty": 4, "uom": "KG", "held": 0, "by": "2026-12-15", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
         ],
         "lines": [
-          {"row": 6, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 4, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+          {"row": 6, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 4, "last": null, "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -734,7 +734,7 @@ export const pairAnswers = {
         "order": {"n": 7, "ref": "P/MO/00004", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-Y] Test assembly", "sec": "", "secFrom": "unassigned", "group": "", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-B", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": ""},
         "todo": [],
         "lines": [
-          {"row": 7, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 3, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
+          {"row": 7, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 3, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "status": "ready", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -748,7 +748,7 @@ export const pairAnswers = {
           {"key": "buy:RM-03|KG", "kind": "buy", "material": "RM-03", "name": "Test wire", "qty": 1, "uom": "KG", "held": 0, "by": "2026-12-21", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
         ],
         "lines": [
-          {"row": 8, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 2, "overdue": 0, "dated": 0, "late": 0, "missing": 1, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+          {"row": 8, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 2, "overdue": 0, "dated": 0, "late": 0, "missing": 1, "last": null, "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -762,7 +762,7 @@ export const pairAnswers = {
           {"key": "buy:RM-02|KG", "kind": "buy", "material": "RM-02", "name": "Test wire", "qty": 2, "uom": "KG", "held": 0, "by": "2026-12-22", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
         ],
         "lines": [
-          {"row": 9, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 2, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+          {"row": 9, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 2, "last": null, "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -776,7 +776,7 @@ export const pairAnswers = {
           {"key": "buy:RM-03|KG", "kind": "buy", "material": "RM-03", "name": "Test wire", "qty": 1, "uom": "KG", "held": 0, "by": "2026-12-23", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
         ],
         "lines": [
-          {"row": 10, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 1, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+          {"row": 10, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 1, "last": null, "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -1913,6 +1913,7 @@ export const pairAnswers = {
             "last": null,
             "noDay": false,
             "holds": false,
+            "status": "ready",
             "excluded": false,
             "check": null,
             "off": [{"qty": 6, "with": "P/MO/00001"}],
@@ -1932,6 +1933,7 @@ export const pairAnswers = {
             "last": null,
             "noDay": false,
             "holds": false,
+            "status": "ready",
             "excluded": false,
             "check": null,
             "off": [{"qty": 5, "with": "P/MO/00001"}],
@@ -1964,8 +1966,8 @@ export const pairAnswers = {
           },
         ],
         "lines": [
-          {"row": 3, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 4, "overdue": 0, "dated": 1, "late": 1, "missing": 0, "last": "2026-12-13", "noDay": false, "holds": true, "excluded": false, "check": null},
-          {"row": 2, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 10, "stock": 10, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
+          {"row": 3, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 4, "overdue": 0, "dated": 1, "late": 1, "missing": 0, "last": "2026-12-13", "noDay": false, "holds": true, "status": "late", "excluded": false, "check": null},
+          {"row": 2, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 10, "stock": 10, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "status": "ready", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -1977,7 +1979,7 @@ export const pairAnswers = {
         "order": {"n": 6, "ref": "P/MO/00003", "start": "2026-12-16", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-C", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": ""},
         "todo": [],
         "lines": [
-          {"row": 6, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 4, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
+          {"row": 6, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 4, "stock": 4, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "status": "ready", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -1989,7 +1991,7 @@ export const pairAnswers = {
         "order": {"n": 7, "ref": "P/MO/00004", "start": "2026-12-21", "passed": null, "old": false, "product": "[FG-Y] Test assembly", "sec": "", "secFrom": "unassigned", "group": "", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-B", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 0, "ready": "2026-12-01", "lateDays": 0, "alone": ""},
         "todo": [],
         "lines": [
-          {"row": 7, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 3, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
+          {"row": 7, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 3, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "status": "ready", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -2003,7 +2005,7 @@ export const pairAnswers = {
           {"key": "buy:RM-03|KG", "kind": "buy", "material": "RM-03", "name": "Test wire", "qty": 1, "uom": "KG", "held": 0, "by": "2026-12-21", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
         ],
         "lines": [
-          {"row": 8, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 2, "overdue": 0, "dated": 0, "late": 0, "missing": 1, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+          {"row": 8, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 3, "stock": 2, "overdue": 0, "dated": 0, "late": 0, "missing": 1, "last": null, "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -2017,7 +2019,7 @@ export const pairAnswers = {
           {"key": "buy:RM-02|KG", "kind": "buy", "material": "RM-02", "name": "Test wire", "qty": 1, "uom": "KG", "held": 0, "by": "2026-12-22", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
         ],
         "lines": [
-          {"row": 9, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 1, "late": 0, "missing": 1, "last": "2026-12-13", "noDay": true, "holds": true, "excluded": false, "check": null},
+          {"row": 9, "code": "RM-02", "name": "Test wire", "uom": "KG", "via": "", "need": 2, "stock": 0, "overdue": 0, "dated": 1, "late": 0, "missing": 1, "last": "2026-12-13", "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],
@@ -2031,7 +2033,7 @@ export const pairAnswers = {
           {"key": "buy:RM-03|KG", "kind": "buy", "material": "RM-03", "name": "Test wire", "qty": 1, "uom": "KG", "held": 0, "by": "2026-12-23", "come": false, "supplier": "", "delivery": null, "days": null, "still": false, "check": null},
         ],
         "lines": [
-          {"row": 10, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 1, "last": null, "noDay": true, "holds": true, "excluded": false, "check": null},
+          {"row": 10, "code": "RM-03", "name": "Test wire", "uom": "KG", "via": "", "need": 1, "stock": 0, "overdue": 0, "dated": 0, "late": 0, "missing": 1, "last": null, "noDay": true, "holds": true, "status": "short", "excluded": false, "check": null},
         ],
         "noStart": [],
         "parts": [],

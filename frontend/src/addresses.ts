@@ -156,6 +156,7 @@ export function thingOn(pathname: string, key: string | null | undefined, idle =
 /** What an address made by `to` opens: `order`, `supplier`, `material`, `idle`, `plan`, and `about` of these. */
 export function opened(href: string): Thing | null {
   const { pathname, searchParams } = new URL(href, "http://nexus");
+  if (pathname === "/orders/map") return thingOn("/orders", searchParams.get("of")); // there `open` is a piece of its drawing
   return thingOn(pathname, searchParams.get("open"), searchParams.get("view") === "idle");
 }
 

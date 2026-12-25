@@ -1,64 +1,62 @@
-import { ChevronLeft } from "lucide-react";
-import { Button, Empty, Facts, Failed, Link as HadiLink, Loading, Status, useHadi, useMedia, type Format } from "hadi-ui";
+import { Button, Empty, Facts, Failed, Loading, Status, useHadi, useMedia, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { use, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigationType } from "react-router";
 import { to } from "../addresses";
-import { orderMap, orderRow, orders, type Give, type OrderMap, type OrderRow } from "../api/orders";
+import { nameOf } from "../board";
+import { keyOf } from "../api/materials";
+import { orderMap, orders, type Give, type OrderMap } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { useAnswer, useRoom, useStep, useView, Wider } from "../hooks";
 import "../map.css";
-import { drawingOf, pathOf, placed, REST, todoOf, treeOf, wayOf, type Box, type Branch, type Drawing, type Made, type Thing, type Who } from "../order-map";
-import { ago, Excluded, outside, Period, To, Top, Waits, type PageProps } from "../parts";
+import { drawingOf, orderId, pathOf, placed, REST, todoOf, treeOf, wayOf, type Branch, type Drawing, type Made, type Thing, type Who } from "../order-map";
+import { firstHeld, Shares, useOrderChoices, useOrderRow } from "../order-parts";
+import { Excluded, outside, Period, To, Top, Up, Waits, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, type Months } from "../range";
 import { DAYS, MATERIALS, NO_SEC } from "../words";
 import { asksIn } from "../words/buying";
 import { MAP } from "../words/map";
 import { PAGE } from "../words/menu";
-import { canStart, HELD, NO_START, STATE, UNCONFIRMED_SHORT, WHAT_TO_DO, WHY } from "../words/orders";
-import { Entry } from "./OrderPanel";
-
-/** An order in the list to choose from: by its SEC item first, as everywhere. */
-export const orderChoice = (r: OrderRow) => ({ value: r.ref, label: [r.sec, r.ref, r.product].filter(Boolean).join(" · "), tone: STATE[r.status].tone });
+import { NO_DAY, NO_START, STATE, UNCONFIRMED_SHORT, WHAT_TO_DO } from "../words/orders";
+import { Entry, Starts } from "./OrderPanel";
 
 /** One order drawn: who gives what for it, and where it is stuck (T130). */
 export function MapView({ plan, active, user, onStop }: PageProps) {
   const view = useView();
   const { revision } = plan;
   const months = monthsIn(view.get, plan.defaultMonths);
+  const of = view.get("of");
+  const named = useOrderRow(of, revision, months, onStop); // before the list: it is there first
   const list = useAnswer(`${revision} ${months}`, () => orders(revision, months), onStop);
-  const rows = list.data?.rows ?? [];
-  // Without one in the address the first that something holds: there is nothing to see in the others.
-  const ref = view.get("of") || (list.data && !list.old ? (rows.find((r) => r.held.length) ?? rows[0])?.ref : "") || "";
-  const inRows = rows.find((r) => r.ref === ref);
-  // A part, or what a part is made for, can start after the months that are shown.
-  const found = useAnswer(ref && list.data && !list.old && !inRows ? `${revision} ${ref}` : null, () => orderRow(ref, revision, months), onStop);
-  const row = inRows ?? (found.old ? null : found.data);
+  const rows = list.old ? undefined : list.data?.rows;
+  const row = of ? named.row : rows ? firstHeld(rows) : null;
+  const ref = of || row?.ref || "";
   const drawn = useAnswer(row ? `${revision} ${row.n}` : null, () => orderMap(row!.n, revision), onStop);
   const choose = (next: string) => view.set({ of: next, open: null });
 
+  const choices = useOrderChoices(rows, row);
+
   const body = () => {
-    const waits = list.waits ?? found.waits ?? drawn.waits;
+    const answers = [named.answer, drawn, list];
+    const waits = answers.map((x) => x.waits).find(Boolean);
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
     const instead = outside(months, plan, active, list, view.set);
     if (instead) return <div className="nx-scroll">{instead}</div>;
-    const failed = [list, found, drawn].find((a) => a.error && a.error.code !== "stale" && !a.busy);
+    const failed = answers.find((a) => a.error && a.error.code !== "stale" && !a.busy);
     if (failed) return <div className="nx-scroll"><Failed title="The order could not be read" onRetry={failed.again}>{failed.error!.message}</Failed></div>;
-    if (list.data && !list.old && !ref) return <div className="nx-scroll"><Empty title={MAP.none.title}>{MAP.none.means}</Empty></div>;
-    if (ref && list.data && !row && !found.busy && !found.old && found.data === null && !list.busy) return <div className="nx-scroll"><Empty title={MAP.gone.title(ref)}>{MAP.gone.means}</Empty></div>;
+    if (rows && !ref) return <div className="nx-scroll"><Empty title={MAP.none.title}>{MAP.none.means}</Empty></div>;
+    if (named.gone) return <div className="nx-scroll"><Empty title={MAP.gone.title(ref)}>{MAP.gone.means}</Empty></div>;
     if (!drawn.data || !row || drawn.old) return <div className="nx-scroll"><Loading rows={12} /></div>;
     return <div className="nx-scroll nx-map-page" tabIndex={0} role="group" aria-label={MAP.title}><Drawn key={ref} data={drawn.data} months={months} view={view} cutoff={active.cutoff} /></div>;
   };
-  const choices = rows.map(orderChoice);
-  if (ref && row && !inRows) choices.unshift(orderChoice(row));
   return (
     <DataPage
       title={MAP.title}
       strip={
         <Top
           title={MAP.title}
-          views={<><HadiLink className="hd-link nx-up" href={to.orders({ months })} aria-label={PAGE.orders}><ChevronLeft aria-hidden /><span>{PAGE.orders}</span></HadiLink><b className="nx-map-name">{MAP.title}</b><Chooser className="nx-map-pick" label={MAP.choose} says={ref || "…"} value={ref} onChange={choose} options={choices} /><Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} /></>}
+          views={<><Up href={to.orders({ months })}>{PAGE.orders}</Up><b className="nx-page-name">{MAP.title}</b><Chooser className="nx-map-pick" label={MAP.choose} says={ref || "…"} value={ref} onChange={choose} options={choices} /><Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} /></>}
           shows={ref}
           plan={plan}
           active={active}
@@ -95,7 +93,7 @@ function Drawn({ data, months, view, cutoff }: Shown & { view: ReturnType<typeof
   const detail = <Detail d={d} data={data} open={open} months={months} onClose={view.close} cutoff={cutoff} />;
   return (
     <div ref={main} className="nx-over-main nx-map-main">
-      <section className="nx-over-box nx-map-box" aria-labelledby={id}>
+      <section className="nx-over-box" aria-labelledby={id}>
         <header>
           <h2 id={id}>{title}</h2>
           <span className="hd-end">
@@ -128,24 +126,19 @@ function whoSays({ is, gives, part }: Who, things: number, format: Format): [nam
   const day = gives.filter((g) => part !== "late" || g.waits).map((g) => g.usable).filter((u) => u !== null).sort().at(-1);
   return [null, !day ? "" : part === "late" ? MAP.tooLate(format.dateShort(day)) : MAP.inTime(format.dateShort(day))];
 }
-const nameOf = (w: Who) => w.supplier || HELD.unnamed;
 
 function WhoFace({ w, things }: { w: Who; things: number }) {
   const { format } = useHadi();
   const [name, says] = whoSays(w, things, format);
   return <><b title={name ?? nameOf(w)}>{name ?? nameOf(w)}</b><small>{says}</small></>;
 }
-const SHARES = [["good", "stock"], ["unsure", "overdue"], ["ahead", "dated"], ["less", "missing"]] as const;
-/** What it needs, and where that comes from: the same bar as in the panel of an order. */
-export const Shares = ({ t }: { t: Thing }) =>
-  !t.need || SHARES.some(([, of]) => t[of] === null) ? null : <span className="nx-made-of" aria-hidden>{SHARES.map(([look, of]) => t[of]! > 0 && <i key={look} data-look={look === "less" && t.excluded ? "need" : look} style={{ flexGrow: t[of]! / t.need!, flexBasis: 0 }} />)}</span>;
 function ThingFace({ t }: { t: Thing }) {
   const lacks = t.holds ? t.missing || t.overdue : 0;
   return (
     <>
       <span className="nx-map-top"><b>{t.code || MAP.noCode}</b><span>{t.need === null ? "—" : `${inList(t.need)} ${t.uom}`}</span></span>
       <small title={t.name}>{t.name}</small>
-      <Shares t={t} />
+      <Shares of={t} />
       <span className="hd-sr">{MAP.key[t.part]}{lacks ? `, ${quantity(lacks)} ${t.uom}` : ""}</span>
     </>
   );
@@ -160,7 +153,7 @@ function RootFace({ data: { order: o } }: { data: OrderMap }) {
       <small>{o.sec ? o.ref : NO_SEC}</small>
       <small title={o.product}>{o.product}</small>
       <span>{o.start ? <>Start <b>{format.dateShort(o.start)}</b></> : MAP.noStart}</span>
-      <span>{o.ready && o.status !== "ready" ? <>Can start <b>{format.dateShort(o.ready)}</b></> : o.why ? (o.why === "date_unconfirmed" ? UNCONFIRMED_SHORT : WHY[o.why].says) : STATE[o.status].label}</span>
+      <span>{o.ready && o.status !== "ready" ? <>Can start <b>{format.dateShort(o.ready)}</b></> : o.why ? NO_DAY(o.why) : STATE[o.status].label}</span>
     </>
   );
 }
@@ -212,15 +205,19 @@ function Chart({ d, data, open, onPress, label }: PiecesProps & { label: string 
   const [over, setOver] = useState<string | null>(null);
   const at = over ?? open;
   const lit = useMemo(() => (at && boxes.has(at) ? pathOf(at, d.ties) : null), [at, d, boxes]);
-  // What ends at one piece spreads along its edge, in the order in which it comes.
-  const ends = useMemo(() => {
+  /** Every line with its way. A hover changes neither. What ends at one piece spreads along its edge, in the order in which it comes; what holds the order lies on top. */
+  const drawn = useMemo(() => {
     const into = new Map<string, { i: number; y: number }[]>();
-    d.ties.forEach((e, i) => into.set(e.to, [...(into.get(e.to) ?? []), { i, y: boxes.get(e.from)?.y ?? 0 }]));
-    const spread = new Map<number, number>();
-    for (const of of into.values()) of.sort((a, b) => a.y - b.y).forEach(({ i }, k) => spread.set(i, of.length === 1 ? 0.5 : 0.2 + (0.6 * k) / (of.length - 1)));
-    return spread;
+    d.ties.forEach((e, i) => {
+      if (!into.has(e.to)) into.set(e.to, []);
+      into.get(e.to)!.push({ i, y: boxes.get(e.from)!.y });
+    });
+    const ends = new Map<number, number>();
+    for (const of of into.values()) of.sort((a, b) => a.y - b.y).forEach(({ i }, k) => ends.set(i, of.length === 1 ? 0.5 : 0.2 + (0.6 * k) / (of.length - 1)));
+    return d.ties
+      .map((e, i) => ({ ...e, i, worst: e.holds && d.worst.has(e.from) && d.worst.has(e.to), way: wayOf(boxes.get(e.from)!, boxes.get(e.to)!, ends.get(i), boxes.values()) }))
+      .sort((a, b) => Number(a.holds) - Number(b.holds) || Number(a.worst) - Number(b.worst));
   }, [d, boxes]);
-  const drawn = d.ties.map((e, i) => ({ ...e, i, worst: e.holds && d.worst.has(e.from) && d.worst.has(e.to) })).sort((a, b) => Number(a.holds) - Number(b.holds) || Number(a.worst) - Number(b.worst));
   const piece = (id: string, is: PieceProps["is"]) => {
     const b = boxes.get(id)!;
     return <Piece key={id} {...{ d, data, id, is, onPress }} on={open === id} dim={!!lit && !lit.has(id)} onSeen={setOver} style={{ insetInlineStart: b.x, insetBlockStart: b.y, inlineSize: b.w, blockSize: b.h }} />;
@@ -230,17 +227,13 @@ function Chart({ d, data, open, onPress, label }: PiecesProps & { label: string 
       <div className="nx-map" role="group" aria-label={label} style={{ inlineSize: w, blockSize: h }}>
         {columns.map((c, i) => <span key={i} className="nx-map-head" aria-hidden style={{ insetInlineStart: c.x, inlineSize: c.w }}>{MAP.columns[c.is]}</span>)}
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden data-at={lit ? "" : undefined}>
-          {drawn.map(({ i, from, to: end, part, holds, worst }) => {
-            const [a, b] = [boxes.get(from) as Box, boxes.get(end) as Box];
-            const way = wayOf(a, b, ends.get(i), boxes.values());
-            return (
-              <g key={i} data-part={part} data-holds={holds || undefined} data-worst={worst || undefined} data-lit={(lit?.has(from) && lit.has(end)) || undefined}>
-                {worst && <path d={way} className="nx-tie-glow" />}
-                <path d={way} className="nx-tie" />
-                {part === "covered" && !holds && <path d={way} className="nx-tie-moves" />}
-              </g>
-            );
-          })}
+          {drawn.map(({ i, from, to: end, part, holds, worst, way }) => (
+            <g key={i} data-part={part} data-holds={holds || undefined} data-worst={worst || undefined} data-lit={(lit?.has(from) && lit.has(end)) || undefined}>
+              {worst && <path d={way} className="nx-tie-glow" />}
+              <path d={way} className="nx-tie" />
+              {part === "covered" && !holds && <path d={way} className="nx-tie-moves" />}
+            </g>
+          ))}
         </svg>
         {d.whos.map((x) => piece(x.id, "who"))}
         {d.things.map((x) => piece(x.id, "thing"))}
@@ -253,6 +246,7 @@ function Chart({ d, data, open, onPress, label }: PiecesProps & { label: string 
 
 /** On a phone from the order down: what it asks for, and under each who gives it. */
 function Tree({ d, data, open, onPress, detail }: PiecesProps & { detail: ReactNode }) {
+  const tree = useMemo(() => treeOf(d), [d]);
   const branch = ({ id, is, holds, part, first, below }: Branch): ReactNode => (
     <li key={id} data-holds={holds || undefined} data-part={part}>
       <Piece {...{ d, data, id, onPress, is }} on={open === id} />
@@ -260,7 +254,7 @@ function Tree({ d, data, open, onPress, detail }: PiecesProps & { detail: ReactN
       {below.length > 0 && <ul>{below.map(branch)}</ul>}
     </li>
   );
-  return <ul className="nx-map-tree">{branch(treeOf(d))}</ul>;
+  return <ul className="nx-map-tree">{branch(tree)}</ul>;
 }
 
 // ------------------------------------------------------------------ the same as a table
@@ -303,13 +297,12 @@ function Detail({ d, data, open, months, onClose, cutoff }: Shown & { d: Drawing
     if (open && open !== was.current) head.current?.focus({ preventScroll: true });
     was.current = open;
   }, [open]);
-  const root = `order:${data.order.ref}`;
+  const root = orderId(data.order.ref);
   const whole = !open || open === root;
   const o = data.order;
   const [w, t, part] = [d.whos.find((x) => x.id === open), d.things.find((x) => x.id === open), whole ? undefined : d.orders.find((x) => x.id === open)];
   const todo = whole ? data.todo : todoOf(open, d, data.todo);
   const name = w ? (w.is === "supplier" ? nameOf(w) : MAP.who[w.is].name) : t ? t.code || MAP.noCode : part ? part.sec || part.ref : WHAT_TO_DO;
-  const start = ago(format, o.start, cutoff);
   return (
     <section className="nx-over-box nx-map-side" aria-labelledby={id} onKeyDown={(e) => e.key === "Escape" && open && onClose()}>
       <header>
@@ -319,12 +312,7 @@ function Detail({ d, data, open, months, onClose, cutoff }: Shown & { d: Drawing
         {part && <span className="hd-note">{part.ref}</span>}
       </header>
       <div className="nx-map-says" tabIndex={0} role="group" aria-labelledby={id}>
-        {whole && (
-          <p>
-            {o.start && <>Start <b>{format.date(o.start)}</b>{start && `, ${start}`}. </>}
-            {canStart(o, format.date, (days) => format.count(days, DAYS))}
-          </p>
-        )}
+        {whole && <Starts o={o} cutoff={cutoff} />}
         {part && <p><Status tone={STATE[data.parts.find((p) => p.ref === part.ref)!.status].tone}>{STATE[data.parts.find((p) => p.ref === part.ref)!.status].label}</Status></p>}
         {t && <ThingFacts t={t} />}
         {todo.length > 0 ? <ol className="hd-lines nx-lines">{todo.map((x, i) => <Entry key={i} t={x} months={months} format={format} />)}</ol> : !whole && <p className="hd-note">{MAP.nothingToDo}</p>}
@@ -337,7 +325,7 @@ function Detail({ d, data, open, months, onClose, cutoff }: Shown & { d: Drawing
           {part && <To href={to.map(part.ref, months)}>{MAP.open.order}</To>}
         </p>
       </div>
-      {whole && <footer className="hd-note">{format.count(new Set(data.lines.map((l) => `${l.code}|${l.uom}`)).size, MATERIALS)}{data.parts.length > 0 && `, ${MAP.made(data.parts.length)}`}</footer>}
+      {whole && <footer className="hd-note">{format.count(new Set(data.lines.map(keyOf)).size, MATERIALS)}{data.parts.length > 0 && `, ${MAP.made(data.parts.length)}`}</footer>}
     </section>
   );
 }

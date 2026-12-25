@@ -3,8 +3,9 @@
  * which of the two is the better one, what both have in common, and which other one is worth a look.
  */
 import type { Call, SupplierDetail, Waiting } from "./api/buying";
-import type { MaterialDetail, MaterialHead, NeedLine } from "./api/materials";
+import { keyOf, type MaterialDetail, type MaterialHead, type NeedLine } from "./api/materials";
 import type { OrderDetail, OrderRow } from "./api/orders";
+import { nameOf } from "./board";
 import { thingsOf, type Thing } from "./order-map";
 
 export type Side = "a" | "b";
@@ -84,16 +85,16 @@ const best = (all: (Hint | null)[], turn: Because[]) => all.filter((h) => h !== 
 
 export function likeOrder(a: OrderRow, rows: OrderRow[]): Hint[] {
   const keys = new Set(a.held.map((h) => h.key));
-  const day = (r: OrderRow) => (r.start ? Date.parse(r.start) : Infinity);
-  const near = rows.filter((r) => r.ref !== a.ref).toSorted((x, y) => Math.abs(day(x) - day(a)) - Math.abs(day(y) - day(a)) || 0);
+  const from = a.start ? Date.parse(a.start) : 0;
+  const near = rows.filter((r) => r.ref !== a.ref).map((r) => ({ r, far: r.start ? Math.abs(Date.parse(r.start) - from) : Infinity })).sort((x, y) => (x.far === y.far ? 0 : x.far - y.far)).map(({ r }) => r);
   return best(near.map((r) => ({ key: r.ref, name: r.sec || r.ref, under: r.sec && r.ref, because: r.held.some((h) => keys.has(h.key)) ? "answer" : a.sec && r.sec === a.sec ? "sec" : r.group && r.group === a.group ? "group" : "near" })), ["answer", "sec", "group", "near"]);
 }
 type Listed = Pick<MaterialHead, "code" | "uom" | "shortFrom"> & { category: string };
 export function likeMaterial(a: Listed, rows: Listed[]): Hint[] {
   const others = rows.filter((r) => r.code !== a.code || r.uom !== a.uom).toSorted((x, y) => Number(!!y.shortFrom) - Number(!!x.shortFrom));
-  return best(others.map((r) => ({ key: `${r.code}|${r.uom}`, name: r.code, because: r.category === a.category ? "category" : "near" })), ["category", "near"]);
+  return best(others.map((r) => ({ key: keyOf(r), name: r.code, because: r.category === a.category ? "category" : "near" })), ["category", "near"]);
 }
 export function likeSupplier(a: Call, calls: Call[]): Hint[] {
-  const its = new Set(a.materials.map((m) => `${m.code}|${m.uom}`));
-  return best(calls.filter((c) => c.key !== a.key).map((c) => ({ key: c.key, name: c.supplier, because: c.materials.some((m) => its.has(`${m.code}|${m.uom}`)) ? "material" : c.dates ? "late" : "near" })), ["material", "late", "near"]);
+  const its = new Set(a.materials.map(keyOf));
+  return best(calls.filter((c) => c.key !== a.key).map((c) => ({ key: c.key, name: nameOf(c), because: c.materials.some((m) => its.has(keyOf(m))) ? "material" : c.dates ? "late" : "near" })), ["material", "late", "near"]);
 }

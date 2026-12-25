@@ -1,9 +1,4 @@
 /* The drawing of an order (MapView.tsx): its pieces stand where order-map.ts puts them, over the lines that join them. */
-.nx-map-name {
-  font-size: calc(15px * var(--nx-wider, 1));
-  font-weight: 650;
-  white-space: nowrap;
-}
 .hd-pagebar-views > .nx-pick.nx-map-pick {
   flex: none;
   inline-size: auto;
@@ -175,19 +170,10 @@
   opacity: 0.1;
 }
 .nx-map-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
   margin: 0;
-  padding: 0 16px 14px;
+  padding-block-start: 0;
   list-style: none;
-  color: var(--hd-muted);
   font-size: var(--hd-fs-note);
-}
-.nx-map-key li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* Beside it: what to do. */
@@ -278,9 +264,6 @@
     flex: 1 1 60%;
     min-inline-size: 0;
     max-inline-size: none;
-  }
-  .nx-map-name {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -371,7 +371,7 @@ export class Plant {
   private components(o: Made): Omit<OrderLine, "row">[] {
     // Without a Start its components are not kept with the plan.
     if (o.waits.some((w) => w.cause === "no_components") || !o.row.start || o.row.why === "no_material") return [];
-    const nothing = { need: 0, stock: 0, overdue: 0, dated: 0, late: 0, missing: 0, last: null, noDay: false, holds: false, excluded: false, check: null };
+    const nothing = { need: 0, stock: 0, overdue: 0, dated: 0, late: 0, missing: 0, last: null, noDay: false, holds: false, status: "ready" as const, excluded: false, check: null };
     const all = [...o.waits, ...o.left];
     if (o.row.why === "zero") return [{ code: MATERIALS[0]!.code, name: MATERIALS[0]!.name, uom: MATERIALS[0]!.uom, via: "", ...nothing }];
     const by = new Map<string, Wait[]>();
@@ -384,16 +384,16 @@ export class Plant {
       const base = { code: m.code, name: m.name, uom: m.uom, via, holds: !excluded, excluded };
       const fault = waits.find((w) => w.kind === "check");
       // Where the two reports differ the shares are known all the same.
-      if (fault && !differs(m)) return { ...base, need: fault.qty, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: !excluded, check: excluded ? null : this.check(fault, o) };
-      if (fault) return { ...base, need: fault.qty, stock: 0, overdue: 0, dated: 0, late: 0, missing: fault.qty, last: null, noDay: !excluded, check: excluded ? null : this.check(fault, o) };
+      if (fault && !differs(m)) return { ...base, need: fault.qty, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: !excluded, status: "data", check: excluded ? null : this.check(fault, o) };
+      if (fault) return { ...base, need: fault.qty, stock: 0, overdue: 0, dated: 0, late: 0, missing: fault.qty, last: null, noDay: !excluded, status: "data", check: excluded ? null : this.check(fault, o) };
       const [overdue, dated, missing] = [sum("confirm"), sum("advance"), sum("buy")];
       const stock = m.uom === "PC" ? o.row.n % 3 : (o.row.n % 5) * 2.5;
       const last = waits.map((w) => w.delivery && !lateBy(w.delivery) && usableOn(w.delivery.due)).filter(Boolean).at(-1);
-      return { ...base, need: round(stock + overdue + dated + missing), stock, overdue, dated, late: dated, missing, last: last || null, noDay: !excluded && (overdue > 0 || missing > 0), check: null };
+      return { ...base, need: round(stock + overdue + dated + missing), stock, overdue, dated, late: dated, missing, last: last || null, noDay: !excluded && (overdue > 0 || missing > 0), status: missing ? "short" : overdue ? "data" : dated ? "late" : "ready", check: null };
     });
     const unread = o.waits.filter((w) => w.cause === "line_unread").map((w): Omit<OrderLine, "row"> => ({
       code: "", name: UNREAD, uom: "", via: w.via === o.row.ref ? "" : w.via,
-      need: null, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, excluded: false, check: this.check(w, o),
+      need: null, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, status: "data", excluded: false, check: this.check(w, o),
     }));
     const free = MATERIALS.filter((m) => !m.fault && !all.some((w) => w.material === m) && m.code !== "PW-0001").filter((m) => (m.n + o.row.n) % 7 === 0);
     return [
@@ -402,7 +402,7 @@ export class Plant {
       ...free.map((m): Omit<OrderLine, "row"> => {
         const need = m.uom === "PC" ? 4 : 27.35;
         const dated = o.row.status === "covered" ? 2 : 0;
-        return { ...nothing, code: m.code, name: m.name, uom: m.uom, via: "", excluded: this.excluded.has(m.code), need, stock: round(need - dated), dated, last: dated ? o.row.ready : null };
+        return { ...nothing, code: m.code, name: m.name, uom: m.uom, via: "", excluded: this.excluded.has(m.code), need, stock: round(need - dated), dated, last: dated ? o.row.ready : null, status: dated ? "covered" : "ready" };
       }),
     ];
   }

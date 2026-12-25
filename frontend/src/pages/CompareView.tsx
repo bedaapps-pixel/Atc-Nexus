@@ -1,27 +1,30 @@
-import { ArrowLeftRight, Check, ChevronLeft } from "lucide-react";
-import { Button, Empty, Failed, IconButton, Link as HadiLink, Loading, Notice, Status, daysBetween, useHadi, type Format } from "hadi-ui";
+import { ArrowLeftRight, Check } from "lucide-react";
+import { Button, Empty, Failed, IconButton, Loading, Notice, Status, daysBetween, useHadi, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { Fragment, useId, type ReactNode } from "react";
+import { Fragment, useId, useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { ofKey, to, type Thing as Kinds } from "../addresses";
 import { buying, supplier, type Call, type Delivery, type SupplierDetail } from "../api/buying";
 import { keyOf, material, materialPeriods, materials, type MaterialDetail, type MaterialPeriods, type Materials } from "../api/materials";
-import { order, orderRow, orders, type OrderDetail, type OrderRow } from "../api/orders";
+import { order, orders, type OrderDetail, type OrderRow } from "../api/orders";
+import { nameOf } from "../board";
 import { Chooser, type Choice } from "../Chooser";
 import "../compare.css";
 import { useAnswer, useLoad, useView, type Answered, type Loaded } from "../hooks";
-import { outside, Period, To, ToOrder, Top, Waits, Ways, type PageProps } from "../parts";
-import { quantity } from "../quantity";
-import { asked, inAddress, isWithin, monthsIn, type Months } from "../range";
+import { firstHeld, Shares, useOrderChoices, useOrderRow } from "../order-parts";
+import { outside, Period, To, ToOrder, Top, Up, Waits, Ways, type PageProps } from "../parts";
+import { quantity, sumOf } from "../quantity";
+import { asked, inAddress, monthsIn, type Months } from "../range";
 import { bothAskFor, bothWaitFor, fact, freedBy, likeMaterial, likeOrder, likeSupplier, needBoth, share, type Fact, type Hint, type Said, type Side } from "../side-by-side";
 import { CONDITION, DAYS, LINE, NO_SEC, ORDERS } from "../words";
 import { whence } from "../words/buying";
 import { BOX, COMPARE_WORDS as SAYS, FACT, VERDICT } from "../words/compare";
+import { REASON } from "../words/materials";
 import { PAGE } from "../words/menu";
 import { HELD, NO_DAY, STATE } from "../words/orders";
 import { BalanceChart } from "./BalanceChart";
-import { orderChoice, Shares } from "./MapView";
 import { Entry } from "./OrderPanel";
+import { OrdersThatWait } from "./SupplierPanel";
 
 type Kind = Kinds["kind"];
 const BACK: Record<Kind, { name: string; href: (months: Months) => string }> = {
@@ -34,15 +37,19 @@ const BACK: Record<Kind, { name: string; href: (months: Months) => string }> = {
 export function CompareView({ kind, plan, active, user, onStop }: PageProps & { kind: Kind }) {
   const view = useView();
   const months = monthsIn(view.get, plan.defaultMonths);
-  const props: Shown = { plan: plan.revision, months, onStop, a: view.get("a"), b: view.get("b"), onPick: (side, key) => view.set({ [side]: key }), onSwap: (a, b) => view.set({ a: b, b: a }), frame: (answers, body) => {
+  const page = (body: ReactNode) => <div className="nx-scroll nx-vs-page" tabIndex={0} role="group" aria-label={SAYS.title}>{body}</div>;
+  const frame: Shown["frame"] = ({ answers, listed, gone, two, name }, body) => {
     const waits = answers.map((x) => ("waits" in x ? x.waits : null)).find(Boolean);
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
-    const instead = !isWithin(months, active.cutoff) && answers.map((x) => outside(months, plan, active, x, view.set)).find(Boolean);
+    const instead = answers.map((x) => outside(months, plan, active, x, view.set)).find(Boolean);
     if (instead) return <div className="nx-scroll">{instead}</div>;
     const failed = answers.find((x) => x.error && x.error.code !== "stale" && !x.busy);
     if (failed) return <div className="nx-scroll"><Failed title="The two could not be read" onRetry={failed.again}>{failed.error!.message}</Failed></div>;
-    return <div className="nx-scroll nx-vs-page" tabIndex={0} role="group" aria-label={SAYS.title}>{body()}</div>;
-  } };
+    if (gone) return page(<><Notice tone="neutral">{SAYS.gone(name(gone))}</Notice><Button onClick={() => view.set({ a: null, b: null })}>{SAYS.choose}</Button></>);
+    if (two) return page(body());
+    return page(listed ? <Empty title={SAYS.fewer.title}>{SAYS.fewer.means}</Empty> : <Loading rows={14} />);
+  };
+  const props: Shown = { plan: plan.revision, months, onStop, a: view.get("a"), b: view.get("b"), onPick: (side, key) => view.set({ [side]: key }), onSwap: (a, b) => view.set({ a: b, b: a }), frame };
   const Two = { order: TwoOrders, material: TwoMaterials, supplier: TwoSuppliers }[kind];
   return (
     <DataPage
@@ -52,8 +59,8 @@ export function CompareView({ kind, plan, active, user, onStop }: PageProps & { 
           title={SAYS.title}
           views={
             <>
-              <HadiLink className="hd-link nx-up" href={BACK[kind].href(months)} aria-label={BACK[kind].name}><ChevronLeft aria-hidden /><span>{BACK[kind].name}</span></HadiLink>
-              <b className="nx-map-name">{SAYS.title}</b>
+              <Up href={BACK[kind].href(months)}>{BACK[kind].name}</Up>
+              <b className="nx-page-name">{SAYS.title}</b>
               <Ways label={SAYS.title} value={kind} tabs={(["order", "material", "supplier"] as const).map((k) => ({ value: k, label: SAYS.kinds[k], href: to.compare(k, undefined, undefined, months) }))} />
               <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
             </>
@@ -78,8 +85,19 @@ interface Shown extends Pick<PageProps, "onStop"> {
   b: string;
   onPick: (side: Side, key: string) => void;
   onSwap: (a: string, b: string) => void;
-  /** What stands there while the answers are not all here. */
-  frame: (answers: (Answered<unknown> | Loaded<unknown>)[], body: () => ReactNode) => ReactNode;
+  /** The page around the two, and what stands there while they are not both here. */
+  frame: (of: Reading, body: () => ReactNode) => ReactNode;
+}
+interface Reading {
+  answers: (Answered<unknown> | Loaded<unknown>)[];
+  /** All there is to choose from was read, and there are no two. */
+  listed: boolean;
+  /** The key of the address that is not there. */
+  gone: string | false;
+  /** Both are read. */
+  two: boolean;
+  /** How the one that is gone is called. */
+  name: (key: string) => string;
 }
 /** Whether what was read is of what is asked for now. */
 const now = <T,>({ data, old }: Loaded<T>) => (old ? null : data);
@@ -165,49 +183,52 @@ const plain = (text: string | null | undefined): Said => ({ text: text || NOT_TH
 const counted = (n: number | null, format: Format): Said => ({ text: n === null ? NOT_THERE : format.number(n), n });
 
 /** A box under them. */
-function Box({ title, end, wide, children }: { title: string; end?: ReactNode; wide?: boolean; children: ReactNode }) {
+function Box({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="nx-over-box nx-vs-box" data-wide={wide || undefined} aria-labelledby={id}>
-      <header><h2 id={id}>{title}</h2>{end && <span className="hd-end">{end}</span>}</header>
+    <section className="nx-over-box" aria-labelledby={id}>
+      <header><h2 id={id}>{title}</h2></header>
       {children}
     </section>
   );
 }
-const Fewer = () => <Empty title={SAYS.fewer.title}>{SAYS.fewer.means}</Empty>;
-const Gone = ({ name }: { name: string }) => <Notice tone="neutral">{SAYS.gone(name)}</Notice>;
+/** What both have, as a list with its number, or that there is none. */
+function Both({ title, none, count, children }: { title: string; none: string; count: number; children: ReactNode }) {
+  const { format } = useHadi();
+  return (
+    <Box title={count ? `${title} (${format.number(count)})` : title}>
+      {count ? <div className="hd-scroll nx-vs-long" tabIndex={0} role="group" aria-label={title}>{children}</div> : <p>{none}</p>}
+    </Box>
+  );
+}
 
 // ------------------------------------------------------------------ orders
 
+/** It goes through all orders, so it is worked out once for each. */
+const useHints = (one: OrderRow | null, rows: OrderRow[] | undefined) => useMemo(() => (one && rows ? likeOrder(one, rows) : []), [one, rows]);
+
 function TwoOrders({ plan, months, a, b, onStop, onPick, onSwap, frame }: Shown) {
   const { format } = useHadi();
+  const [first, second] = [useOrderRow(a, plan, months, onStop), useOrderRow(b, plan, months, onStop)]; // before the list: they are there first
   const list = useAnswer(`${plan} ${months}`, () => orders(plan, months), onStop);
-  const rows = now(list)?.rows ?? [];
-  /** One that starts after these months, such as a part, is looked for by itself. */
-  const useRow = (ref: string) => {
-    const there = rows.find((r) => r.ref === ref);
-    const beyond = useAnswer(ref && now(list) && !there ? `${plan} ${ref}` : null, () => orderRow(ref, plan, months), onStop);
-    return { row: there ?? now(beyond), beyond };
-  };
-  const first = useRow(a);
-  const one = first.row ?? (a ? null : (rows.find((r) => r.held.length) ?? rows[0] ?? null));
-  const hints = one ? likeOrder(one, rows) : [];
-  const second = useRow(b);
-  const other = second.row ?? (b ? null : (rows.find((r) => r.ref === hints[0]?.key) ?? null));
-  const [x, y] = [useAnswer(one ? `${plan} ${one.n}` : null, () => order(one!.n, plan), onStop), useAnswer(other ? `${plan} ${other.n}` : null, () => order(other!.n, plan), onStop)];
-  return frame([list, first.beyond, second.beyond, x, y], () => {
-    const [of, beside] = [now(x), now(y)];
-    if (now(list) && ((a && !one && !first.beyond.busy) || (b && !other && !second.beyond.busy))) return <><Gone name={a && !one ? a : b} /><Button onClick={() => onSwap("", "")}>{SAYS.choose}</Button></>;
-    if (now(list) && (!one || !other) && !first.beyond.busy && !second.beyond.busy) return <Fewer />;
-    if (!of || !beside || !one || !other) return <Loading rows={14} />;
+  const rows = now(list)?.rows;
+  const one = a ? first.row : rows ? firstHeld(rows) : null;
+  const hints = useHints(one, rows);
+  const other = b ? second.row : (rows?.find((r) => r.ref === hints[0]?.key) ?? null);
+  const choices = useOrderChoices(rows, one, other);
+  const x = useAnswer(one ? `${plan} ${one.n}` : null, () => order(one!.n, plan), onStop);
+  const y = useAnswer(other ? `${plan} ${other.n}` : null, () => order(other!.n, plan), onStop);
+  const [of, beside] = [now(x), now(y)];
+  const gone = (first.gone && a) || (second.gone && b);
+  const listed = !!rows && !(a && !one) && !(b && !other) && !(one && other);
+  return frame({ answers: [first.answer, second.answer, x, y, list], listed, gone, two: !!of && !!beside, name: (ref) => ref }, () => {
+    if (!of || !beside || !one || !other) return null;
     const head = (r: OrderRow): Head => ({
       key: r.ref, name: nameOfOrder(r), under: `${r.ref}${r.sec ? "" : `, ${NO_SEC}`}, ${r.product}`,
       state: <Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>,
       ways: <><To href={to.map(r.ref, months)}>{SAYS.open.map}</To><To href={to.order(r.ref, months)}>{SAYS.open.order}</To></>,
     });
     const both = new Set(bothWaitFor(of, beside));
-    const choices = rows.map(orderChoice);
-    for (const r of [one, other]) if (!rows.includes(r)) choices.unshift(orderChoice(r));
     return (
       <>
         <Facing kind="order" a={head(one)} b={head(other)} choices={choices} hints={hints} facts={orderFacts(of, beside, format)} verdict={orderVerdict(of, beside, [...both], format)} onPick={onPick} onSwap={onSwap} />
@@ -225,7 +246,7 @@ function TwoOrders({ plan, months, a, b, onStop, onPick, onSwap, frame }: Shown)
 }
 const nameOfOrder = (r: Pick<OrderRow, "ref" | "sec">) => r.sec || r.ref;
 function orderFacts(a: OrderDetail, b: OrderDetail, format: Format): Fact[] {
-  const both = (id: keyof typeof FACT, say: (d: OrderDetail) => Said, way?: "less" | "more", one = true) => fact(id, say(a), say(b), way, one);
+  const both = (id: keyof typeof FACT, say: (d: OrderDetail) => Said, way?: "less" | "more") => fact(id, say(a), say(b), way);
   const day = (d: OrderDetail): Said => (d.order.ready ? { text: format.date(d.order.ready), n: daysBetween("2000-01-01", d.order.ready) } : plain(d.order.why && NO_DAY(d.order.why)));
   const ready = both("ready", day, "less");
   // A day is better than none, and no length says how late a day is.
@@ -248,9 +269,15 @@ function orderVerdict(a: OrderDetail, b: OrderDetail, shared: string[], format: 
   const [x, y] = [a.order, b.order];
   const [nx, ny] = [nameOfTwo(x, y), nameOfTwo(y, x)];
   const V = VERDICT.orders;
-  const when = x.ready && y.ready
-    ? x.ready === y.ready ? V.same(format.date(x.ready)) : x.ready < y.ready ? V.first(nx, format.date(x.ready), format.count(daysBetween(x.ready, y.ready), DAYS), ny) : V.first(ny, format.date(y.ready), format.count(daysBetween(y.ready, x.ready), DAYS), nx)
-    : x.ready ? V.only(nx, format.date(x.ready)) : y.ready ? V.only(ny, format.date(y.ready)) : V.none;
+  // The one that can start first stands first.
+  const [p, q] = x.ready && (!y.ready || x.ready <= y.ready) ? [x, y] : [y, x];
+  const name = (o: typeof x) => (o === x ? nx : ny);
+  const said = () => {
+    if (!p.ready) return V.none;
+    if (!q.ready) return V.only(name(p), format.date(p.ready));
+    return p.ready === q.ready ? V.same(format.date(p.ready)) : V.first(name(p), format.date(p.ready), format.count(daysBetween(p.ready, q.ready), DAYS), name(q));
+  };
+  const when = said();
   if (!a.todo.length || !b.todo.length) return when;
   const who = (key: string) => {
     const t = a.todo.find((x) => x.key === key)!;
@@ -264,26 +291,21 @@ function orderVerdict(a: OrderDetail, b: OrderDetail, shared: string[], format: 
 const nameOfTwo = (o: Pick<OrderRow, "ref" | "sec">, other: Pick<OrderRow, "ref" | "sec">) => (o.sec && o.sec !== other.sec ? o.sec : o.ref);
 
 function SharedMaterials({ a, b, months }: { a: OrderDetail; b: OrderDetail; months: Months }) {
-  const { format } = useHadi();
   const rows = bothAskFor(a, b);
   const cell = (t: (typeof rows)[number]["a"]) => (
     <td>
       <span className="nx-vs-needs"><b>{quantity(t.need)} {t.uom}</b>{t.holds && !!t.missing && <span data-tone="danger">{quantity(t.missing)} {BOX.lacks}</span>}{t.holds && !t.missing && !!t.overdue && <span data-tone="warning">{quantity(t.overdue)} late</span>}</span>
-      <Shares t={t} />
+      <Shares of={t} />
     </td>
   );
   const names = [nameOfTwo(a.order, b.order), nameOfTwo(b.order, a.order)];
   return (
-    <Box wide title={`${BOX.ask}${rows.length ? ` (${format.number(rows.length)})` : ""}`}>
-      {!rows.length ? <p>{BOX.askNone}</p> : (
-        <div className="hd-scroll" tabIndex={0} role="group" aria-label={BOX.ask}>
-          <table className="hd-table hd-table-auto nx-vs-shares">
-            <thead><tr><th scope="col">{BOX.material}</th>{names.map((n) => <th key={n} scope="col">{n}</th>)}</tr></thead>
-            <tbody>{rows.map(({ a: t, b: u }) => <tr key={t.id}><th scope="row"><span className="nx-two"><strong><To href={to.material(t, months)} or={t.code}>{t.code}</To></strong><small className="hd-note">{t.name}</small></span></th>{cell(t)}{cell(u)}</tr>)}</tbody>
-          </table>
-        </div>
-      )}
-    </Box>
+    <Both title={BOX.ask} none={BOX.askNone} count={rows.length}>
+      <table className="hd-table hd-table-auto nx-vs-shares">
+        <thead><tr><th scope="col">{BOX.material}</th>{names.map((n) => <th key={n} scope="col">{n}</th>)}</tr></thead>
+        <tbody>{rows.map(({ a: t, b: u }) => <tr key={t.id}><th scope="row"><span className="nx-two"><strong><To href={to.material(t, months)} or={t.code}>{t.code}</To></strong><small className="hd-note">{t.name}</small></span></th>{cell(t)}{cell(u)}</tr>)}</tbody>
+      </table>
+    </Both>
   );
 }
 
@@ -293,26 +315,25 @@ function TwoMaterials({ plan, months, a, b, onStop, onPick, onSwap, frame }: Sho
   const { format } = useHadi();
   const { from, months: count } = asked(months);
   const list = useAnswer<Materials | MaterialPeriods>(`${plan} ${months}`, () => (from ? materialPeriods(plan, count, { from }) : materials(plan, count)), onStop);
-  const rows = now(list)?.rows ?? [];
-  const find = (key: string) => rows.find((r) => keyOf(r) === key);
-  const one = a ? find(a) : (rows.find((r) => r.shortFrom) ?? rows[0]);
-  const hints = one ? likeMaterial(one, rows) : [];
+  const rows = now(list)?.rows;
+  const find = (key: string) => rows?.find((r) => keyOf(r) === key);
+  const one = a ? find(a) : (rows?.find((r) => r.shortFrom) ?? rows?.[0]);
+  const hints = one && rows ? likeMaterial(one, rows) : [];
   const other = b ? find(b) : find(hints[0]?.key ?? "");
   const read = (n: number) => material(n, plan, count, from ? { from } : {});
   const x = useLoad(one ? `${plan} ${one.n} ${months}` : null, () => read(one!.n), onStop);
   const y = useLoad(other ? `${plan} ${other.n} ${months}` : null, () => read(other!.n), onStop);
-  return frame([list, x, y], () => {
-    if (now(list) && ((a && !one) || (b && !other))) return <><Gone name={ofKey(a && !one ? a : b).code} /><Button onClick={() => onSwap("", "")}>{SAYS.choose}</Button></>;
-    if (now(list) && (!one || !other)) return <Fewer />;
-    const [of, beside] = [now(x), now(y)];
-    if (!of || !beside) return <Loading rows={14} />;
+  const [of, beside] = [now(x), now(y)];
+  const gone = !!rows && ((!one && a) || (!other && b));
+  return frame({ answers: [list, x, y], listed: !!rows && !(one && other), gone, two: !!of && !!beside, name: (key) => ofKey(key).code }, () => {
+    if (!of || !beside || !rows) return null;
     const head = (m: MaterialDetail): Head => ({
       key: keyOf(m), name: m.code, under: `${m.name}, ${m.uom}`,
       state: [...new Set(m.conditions.map((c) => CONDITION[c].label))].map((label) => <Status key={label} tone={CONDITION[m.conditions.find((c) => CONDITION[c].label === label)!].tone}>{label}</Status>),
       ways: <To href={to.material(m, months)}>{SAYS.open.material}</To>,
     });
     const both = needBoth(of, beside);
-    const status = (lines: MaterialDetail["needs"]) => lines.map((l) => <span key={l.n} className="nx-vs-needs"><b>{quantity(l.qty)}</b><Status tone={LINE[l.status].tone}>{LINE[l.status].label}</Status></span>);
+    const status = (lines: MaterialDetail["needs"]) => lines.map((l) => <span key={l.n} className="nx-vs-needs"><b>{quantity(l.qty)}</b><Status tone={LINE[l.status].tone}>{REASON[l.reason] ?? LINE[l.status].label}</Status></span>);
     return (
       <>
         <Facing
@@ -323,16 +344,12 @@ function TwoMaterials({ plan, months, a, b, onStop, onPick, onSwap, frame }: Sho
           note={of.uom === beside.uom ? undefined : SAYS.units(of.uom, beside.uom)}
         />
         <div className="nx-vs-two">{[of, beside].map((m) => <div key={keyOf(m)} className="nx-vs-chart" role="group" aria-label={m.code}><p><b>{m.code}</b> <span className="hd-muted">{m.name}</span></p><Charted m={m} months={months} /></div>)}</div>
-        <Box wide title={`${BOX.need}${both.length ? ` (${format.number(both.length)})` : ""}`}>
-          {!both.length ? <p>{BOX.needNone}</p> : (
-            <div className="hd-scroll nx-vs-long" tabIndex={0} role="group" aria-label={BOX.need}>
-              <table className="hd-table hd-table-auto">
-                <thead><tr><th scope="col">{BOX.order}</th><th scope="col">{BOX.start}</th><th scope="col">{of.code}, {of.uom}</th><th scope="col">{beside.code}, {beside.uom}</th></tr></thead>
-                <tbody>{both.map((o) => <tr key={o.a[0]!.orderN}><th scope="row"><ToOrder of={{ ref: o.a[0]!.order, sec: o.a[0]!.sec }} months={months} /></th><td>{format.date(o.a[0]!.start)}</td><td>{status(o.a)}</td><td>{status(o.b)}</td></tr>)}</tbody>
-              </table>
-            </div>
-          )}
-        </Box>
+        <Both title={BOX.need} none={BOX.needNone} count={both.length}>
+          <table className="hd-table hd-table-auto">
+            <thead><tr><th scope="col">{BOX.order}</th><th scope="col">{BOX.start}</th><th scope="col">{of.code}, {of.uom}</th><th scope="col">{beside.code}, {beside.uom}</th></tr></thead>
+            <tbody>{both.map((o) => <tr key={o.a[0]!.orderN}><th scope="row"><ToOrder of={{ ref: o.a[0]!.order, sec: o.a[0]!.sec }} months={months} /></th><td>{format.date(o.a[0]!.start)}</td><td>{status(o.a)}</td><td>{status(o.b)}</td></tr>)}</tbody>
+          </table>
+        </Both>
       </>
     );
   });
@@ -349,15 +366,14 @@ function materialFacts(a: MaterialDetail, b: MaterialDetail, format: Format): Fa
     return fact(id, say(a), say(b), way, one);
   };
   const both = (id: keyof typeof FACT, say: (m: MaterialDetail) => Said, way?: "less" | "more") => fact(id, say(a), say(b), way);
-  const total = (of: (number | null)[]) => (of.includes(null) ? null : Math.round(of.reduce<number>((p, q) => p + q!, 0) * 1000) / 1000);
   return [
     both("short", (m) => plain(m.shortFrom ? format.month(m.shortFrom) : "No month")),
     amount("lowest", (m) => m.lowest, "more"),
     amount("usable", (m) => m.opening),
     amount("hold", (m) => m.held),
-    amount("demand", (m) => total(m.months.map((t) => t.demand))),
-    amount("incoming", (m) => total(m.months.map((t) => t.incoming))),
-    amount("undated", (m) => total(m.months.map((t) => t.credit)), "less"),
+    amount("demand", (m) => sumOf(m.months.map((t) => t.demand))),
+    amount("incoming", (m) => sumOf(m.months.map((t) => t.incoming))),
+    amount("undated", (m) => sumOf(m.months.map((t) => t.credit)), "less"),
     both("waiting", (m) => counted(m.waiting, format), "less"),
     both("first", (m) => plain(m.first && format.date(m.first))),
     both("from", (m) => plain([...new Set(m.receipts.filter((r) => r.counted).map((r) => r.supplier || HELD.unnamed))].join(", "))),
@@ -365,8 +381,9 @@ function materialFacts(a: MaterialDetail, b: MaterialDetail, format: Format): Fa
 }
 function materialVerdict(a: MaterialDetail, b: MaterialDetail, format: Format): string {
   const V = VERDICT.materials;
-  const [x, y] = [a.shortFrom && format.month(a.shortFrom), b.shortFrom && format.month(b.shortFrom)];
-  return x && y ? V.both(a.code, x, b.code, y) : x ? V.only(a.code, x, b.code) : y ? V.only(b.code, y, a.code) : V.none;
+  const [p, q] = a.shortFrom ? [a, b] : [b, a];
+  if (!p.shortFrom) return V.none;
+  return q.shortFrom ? V.both(p.code, format.month(p.shortFrom), q.code, format.month(q.shortFrom)) : V.only(p.code, format.month(p.shortFrom), q.code);
 }
 
 // ------------------------------------------------------------------ suppliers
@@ -381,13 +398,12 @@ function TwoSuppliers({ plan, months, a, b, onStop, onPick, onSwap, frame }: Sho
   const other = b ? find(b) : find(hints[0]?.key ?? "");
   const x = useAnswer(one ? `${plan} ${months} ${one.key}` : null, () => supplier(one!.key, plan, months), onStop);
   const y = useAnswer(other ? `${plan} ${months} ${other.key}` : null, () => supplier(other!.key, plan, months), onStop);
-  return frame([list, x, y], () => {
-    if (now(list) && ((a && !one) || (b && !other))) return <><Gone name={(a && !one ? a : b).replace(/^\w+:/, "")} /><Button onClick={() => onSwap("", "")}>{SAYS.choose}</Button></>;
-    if (now(list) && (!one || !other)) return <Fewer />;
-    const [of, beside] = [now(x), now(y)];
-    if (!of || !beside || !one || !other) return <Loading rows={14} />;
+  const [of, beside] = [now(x), now(y)];
+  const gone = !!now(list) && ((!one && a) || (!other && b));
+  return frame({ answers: [list, x, y], listed: !!now(list) && !(one && other), gone, two: !!of && !!beside, name: (key) => key.slice(key.indexOf(":") + 1) }, () => {
+    if (!of || !beside || !one || !other) return null;
     const head = (c: Call): Head => ({
-      key: c.key, name: nameOfCall(c), under: whence(c.origin, c.country),
+      key: c.key, name: nameOf(c), under: whence(c.origin, c.country),
       state: <Status tone={c.dates ? "warning" : "success"}>{c.dates ? `${format.number(c.dates)} late` : "Nothing is late"}</Status>,
       ways: <To href={to.supplier(c.key, months)}>{SAYS.open.supplier}</To>,
     });
@@ -399,35 +415,26 @@ function TwoSuppliers({ plan, months, a, b, onStop, onPick, onSwap, frame }: Sho
       <>
         <Facing
           kind="supplier" a={head(one)} b={head(other)} hints={hints} onPick={onPick} onSwap={onSwap}
-          choices={calls.map((c) => ({ value: c.key, label: nameOfCall(c), tone: c.dates ? "warning" as const : undefined }))}
+          choices={calls.map((c) => ({ value: c.key, label: nameOf(c), tone: c.dates ? "warning" as const : undefined }))}
           facts={supplierFacts(one, other, format)}
-          verdict={all ? `${V.alone(nameOfCall(one), said(free.a.length), nameOfCall(other), said(free.b.length))} ${V.together(said(all))}` : V.none}
+          verdict={all ? `${V.alone(nameOf(one), said(free.a.length), nameOf(other), said(free.b.length))} ${V.together(said(all))}` : V.none}
         />
         {all > 0 && (
-          <Box wide title={BOX.frees}>
+          <Box title={BOX.frees}>
             <div className="nx-vs-frees">
               <span aria-hidden>{([["a", free.a.length], ["both", free.both.length], ["b", free.b.length]] as const).map(([k, n]) => n > 0 && <i key={k} data-is={k} style={{ flexGrow: n, flexBasis: 0 }}>{format.number(n)}</i>)}</span>
-              <ul>{([["a", BOX.alone(nameOfCall(one)), free.a.length], ["both", BOX.together, free.both.length], ["b", BOX.alone(nameOfCall(other)), free.b.length]] as const).map(([k, name, n]) => <li key={k} data-is={k}><i aria-hidden />{name}: <b>{said(n)}</b></li>)}</ul>
+              <ul>{([["a", BOX.alone(nameOf(one)), free.a.length], ["both", BOX.together, free.both.length], ["b", BOX.alone(nameOf(other)), free.b.length]] as const).map(([k, name, n]) => <li key={k} data-is={k}><i aria-hidden />{name}: <b>{said(n)}</b></li>)}</ul>
             </div>
           </Box>
         )}
         <div className="nx-vs-two">{([[one, of], [other, beside]] as const).map(([c, d]) => <Asked key={c.key} c={c} d={d} months={months} />)}</div>
-        <Box wide title={`${BOX.wait}${free.wait.length ? ` (${format.number(free.wait.length)})` : ""}`}>
-          {!free.wait.length ? <p>{BOX.waitNone}</p> : (
-            <div className="hd-scroll nx-vs-long" tabIndex={0} role="group" aria-label={BOX.wait}>
-              <table className="hd-table hd-table-auto">
-                <thead><tr><th scope="col">{BOX.order}</th><th scope="col">{BOX.start}</th><th scope="col">{BOX.besides}</th></tr></thead>
-                <tbody>{free.wait.map((o) => <tr key={o.n}><th scope="row"><ToOrder of={o} months={months} /></th><td>{format.date(o.start)}</td><td>{o.also.filter((k) => k.key !== other.key).map((k) => k.name).join(", ") || BOX.nobody}</td></tr>)}</tbody>
-              </table>
-            </div>
-          )}
-        </Box>
+        <Both title={BOX.wait} none={BOX.waitNone} count={free.wait.length}>
+          <OrdersThatWait label={BOX.wait} rows={free.wait.map((o) => ({ ...o, also: o.also.filter((k) => k.key !== other.key) }))} months={months} />
+        </Both>
       </>
     );
   });
 }
-/** One without a name is known by its purchase order. */
-const nameOfCall = (c: Call) => (c.key.startsWith("supplier:") ? c.supplier : `${c.supplier}, ${c.key.slice(c.key.indexOf(":") + 1)}`);
 function supplierFacts(a: Call, b: Call, format: Format): Fact[] {
   const both = (id: keyof typeof FACT, of: (c: Call) => number | null, way?: "less" | "more") => fact(id, counted(of(a), format), counted(of(b), format), way);
   const words = (id: keyof typeof FACT, of: (c: Call) => string | null) => fact(id, plain(of(a)), plain(of(b)));
@@ -451,7 +458,7 @@ function Asked({ c, d, months }: { c: Call; d: SupplierDetail; months: Months })
   const those = d.deliveries.filter((x) => x.kind !== "other");
   const says = (x: Delivery) => (x.days !== null ? <Status tone="warning">{format.count(x.days, DAYS)} late</Status> : <Status tone="info">{x.target ? `Wanted by ${format.date(x.target)}` : "Wanted as soon as possible"}</Status>);
   return (
-    <Box title={BOX.asked(nameOfCall(c))}>
+    <Box title={BOX.asked(nameOf(c))}>
       {!those.length ? <p>{BOX.askedNone}</p> : (
         <ul className="hd-lines nx-lines nx-vs-lines">
           {those.slice(0, FIRST).map((x) => (

@@ -205,6 +205,7 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             # Nobody can say when all of it is there, so the order has no day either (p12).
             "noDay": not m.excluded and bool(why or need.from_overdue > 0 or need.uncovered > 0),
             "holds": need.n in holds,
+            "status": need.status,
             "excluded": m.excluded,
             "check": _check_material(x, why, m) if why else None,
         }
@@ -223,6 +224,7 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             **dict.fromkeys(("need", "stock", "overdue", "dated", "late", "missing", "last")),
             "noDay": not excluded,
             "holds": not excluded,
+            "status": Status.DATA,
             "excluded": excluded,
             "check": _check_unread(lacks),
         }
@@ -236,7 +238,8 @@ def _gives(x: Read) -> list[dict[str, Any]]:
     needs = {need.n for need in x.needs}
     takes = Take.objects.filter(batch=x.batch, material_n__in=set(x.materials), need_n__in=needs)
     given = sorted(takes.values_list("need_n", "receipt_n", "qty"))
-    receipts = {r.n: r for r in Receipt.objects.filter(batch=x.batch, n__in={receipt for _, receipt, _ in given})}
+    others = {receipt for _, receipt, _ in given} - x.receipts.keys()  # those it waits for are read already
+    receipts = x.receipts | {r.n: r for r in Receipt.objects.filter(batch=x.batch, n__in=others)}
     waits = {(w.need_n, w.receipt_n) for w in x.waits if w.receipt_n}
     return [
         {

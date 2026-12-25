@@ -2125,6 +2125,12 @@ a.nx-over-bar:hover {
 .nx-up > svg {
   inline-size: 18px;
 }
+/* The name of a page that no entry of the menu has. On a phone it stands in the head. */
+.nx-page-name {
+  font-size: calc(15px * var(--nx-wider, 1));
+  font-weight: 650;
+  white-space: nowrap;
+}
 .nx-pick.nx-report {
   flex: none;
   inline-size: auto;
@@ -2137,7 +2143,7 @@ a.nx-over-bar:hover {
   min-inline-size: 0;
 }
 @media (max-width: 900px) {
-  .hd-pagebar-views > .nx-up > span {
+  :is(.hd-pagebar-views > .nx-up > span, .nx-page-name) {
     display: none;
   }
   .nx-up {

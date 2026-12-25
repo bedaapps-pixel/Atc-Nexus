@@ -3,7 +3,10 @@
  * order and what each delivery gives is as the server says it, and is only joined and put into places.
  */
 import type { Give, OrderLine, OrderMap, State, Todo } from "./api/orders";
+import { OF_MATERIAL } from "./addresses";
+import { keyOf } from "./api/materials";
 import { partIn, type Part } from "./board";
+import { sumOf } from "./quantity";
 
 /** Who gives it: one that has to answer, and what stands in for a supplier where none can. */
 export type Whose = "supplier" | "buy" | "fix";
@@ -67,35 +70,41 @@ export interface Drawing {
   worst: ReadonlySet<string>;
 }
 
-/** The colour of a material: that of the state the order would have if it were its only one (p12). */
-export function partOfLine(l: Pick<OrderLine, "check" | "excluded" | "holds" | "missing" | "noDay" | "overdue" | "late" | "dated">): Part {
+/** The colour of a material: its own state (p12). What holds the order for a reason of its files is told from what has no day. */
+export function partOfLine(l: Pick<OrderLine, "check" | "excluded" | "holds" | "status">): Part {
   if (l.excluded) return "none";
-  if (l.holds) {
-    if (l.check) return "fix";
-    if (l.missing) return "short";
-    if (l.overdue || l.noDay) return "confirm";
-    return "late";
-  }
-  return l.dated || l.overdue ? "covered" : "ready";
+  // Figures that differ can stand at a line that is in time.
+  if (l.holds && l.check && l.status !== "short") return "fix";
+  return l.status === "data" ? "confirm" : l.status;
 }
 /** What is worse stands first and gives the colour, as at the state of an order. */
 const WORST: Part[] = ["fix", "short", "confirm", "late", "covered", "ready", "none"];
 const worse = (parts: Part[]): Part => WORST.find((p) => parts.includes(p)) ?? "none";
 const partOfGive = (g: Give): Part => (!g.waits ? "covered" : g.usable ? "late" : "confirm");
-const sum = (of: (number | null)[]): number | null => (of.includes(null) ? null : Math.round(of.reduce<number>((a, b) => a + b!, 0) * 1000) / 1000);
 
 export const orderId = (ref: string) => `order:${ref}`;
-const thingId = (l: Pick<OrderLine, "code" | "uom" | "row">) => (l.code ? `material:${l.code}|${l.uom}` : `row:${l.row}`);
+export const whoId = (key: string) => `who:${key}`;
+const thingId = (l: Pick<OrderLine, "code" | "uom" | "row">) => (l.code ? OF_MATERIAL + keyOf(l) : `row:${l.row}`);
+/** The material that something is to be done about. Empty: it is about an order. */
+const thingOfTodo = (t: Todo) => t.material && OF_MATERIAL + keyOf({ code: t.material, uom: t.uom });
+/** By a key, in the order they came in. */
+function grouped<T, K>(all: T[], by: (one: T) => K): Map<K, T[]> {
+  const out = new Map<K, T[]>();
+  for (const one of all) {
+    const there = out.get(by(one));
+    if (there) there.push(one);
+    else out.set(by(one), [one]);
+  }
+  return out;
+}
 export const [BUY, FIX, REST] = ["buy", "fix", "rest"] as const;
 
 /** The lines of an order by what they ask for, each code in its unit once. */
 export function thingsOf(lines: OrderLine[]): Thing[] {
-  const by = new Map<string, OrderLine[]>();
-  for (const l of lines) by.set(thingId(l), [...(by.get(thingId(l)) ?? []), l]);
-  return [...by].map(([id, of]) => ({
+  return [...grouped(lines, thingId)].map(([id, of]) => ({
     id, lines: of, part: worse(of.map(partOfLine)), code: of[0]!.code, uom: of[0]!.uom, name: of[0]!.name,
     holds: of.some((l) => l.holds), excluded: of.every((l) => l.excluded),
-    need: sum(of.map((l) => l.need)), stock: sum(of.map((l) => l.stock)), overdue: sum(of.map((l) => l.overdue)), dated: sum(of.map((l) => l.dated)), missing: sum(of.map((l) => l.missing)),
+    need: sumOf(of.map((l) => l.need)), stock: sumOf(of.map((l) => l.stock)), overdue: sumOf(of.map((l) => l.overdue)), dated: sumOf(of.map((l) => l.dated)), missing: sumOf(of.map((l) => l.missing)),
   }));
 }
 
@@ -120,14 +129,12 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
     whos.set(id, { ...there, part: worse([there.part, part]) });
     return whos.get(id)!;
   };
+  const given = grouped(gives, (g) => g.row);
   for (const t of seen) {
-    const rows = new Map(t.lines.map((l) => [l.row, l]));
-    const by = new Map<string, Give[]>();
-    for (const g of gives) if (rows.has(g.row)) by.set(g.key, [...(by.get(g.key) ?? []), g]);
-    for (const [key, of] of by) {
+    for (const [key, of] of grouped(t.lines.flatMap((l) => given.get(l.row) ?? []), (g) => g.key)) {
       const part = t.excluded ? "none" : worse(of.map(partOfGive));
-      who(`who:${key}`, "supplier", part, key, of[0]!.supplier).gives.push(...of);
-      ties.push({ from: `who:${key}`, to: t.id, part, holds: !t.excluded && of.some((g) => g.waits) });
+      who(whoId(key), "supplier", part, key, of[0]!.supplier).gives.push(...of);
+      ties.push({ from: whoId(key), to: t.id, part, holds: !t.excluded && of.some((g) => g.waits) });
     }
     if (t.lines.some((l) => l.holds && l.check)) {
       who(FIX, "fix", "fix");
@@ -164,12 +171,7 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   ];
   const there = new Set(orders.map((x) => x.ref));
   const asks = (of: Thing[], id: string) => {
-    const by = new Map<string, OrderLine[]>();
-    for (const l of of.flatMap((t) => t.lines)) {
-      const ref = l.via && there.has(l.via) ? l.via : o.ref;
-      by.set(ref, [...(by.get(ref) ?? []), l]);
-    }
-    for (const [ref, its] of by) ties.push({ from: id, to: orderId(ref), part: worse(its.map(partOfLine)), holds: its.some((l) => l.holds) });
+    for (const [ref, its] of grouped(of.flatMap((t) => t.lines), (l) => (l.via && there.has(l.via) ? l.via : o.ref))) ties.push({ from: id, to: orderId(ref), part: worse(its.map(partOfLine)), holds: its.some((l) => l.holds) });
   };
   for (const t of seen) asks([t], t.id);
   if (folded.length) asks(folded, REST);
@@ -180,38 +182,39 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   }
 
   // What holds it most first, then what else holds it, then what comes in time; whoever gives several has them together.
-  const rank = turnOf(todo);
-  const turn = (t: Thing) => (t.holds ? (rank.get(t.id) ?? todo.length) : todo.length + 1 + WORST.indexOf(t.part));
-  const giver = (t: Thing) => ties.find((e) => e.to === t.id && e.holds)?.from ?? ties.find((e) => e.to === t.id)?.from ?? "";
-  const first = new Map<string, number>();
-  for (const t of seen) first.set(giver(t), Math.min(first.get(giver(t)) ?? Infinity, turn(t)));
-  const things = seen.toSorted((a, b) => Number(b.holds) - Number(a.holds) || (giver(a) && giver(a) === giver(b) ? 0 : first.get(giver(a))! - first.get(giver(b))!) || giver(a).localeCompare(giver(b)) || turn(a) - turn(b));
+  const rank = new Map(todo.map((t, i) => [thingOfTodo(t), i] as const).reverse()); // the first of a material counts
+  const into = grouped(ties, (e) => e.to);
+  const turns = new Map(seen.map((t) => {
+    const from = into.get(t.id) ?? [];
+    return [t, { at: t.holds ? (rank.get(t.id) ?? todo.length) : todo.length + 1 + WORST.indexOf(t.part), giver: (from.find((e) => e.holds) ?? from[0])?.from ?? "" }];
+  }));
+  const first = new Map([...grouped([...turns.values()], (t) => t.giver)].map(([giver, its]) => [giver, Math.min(...its.map((t) => t.at))]));
+  const things = seen.toSorted((a, b) => {
+    const [x, y] = [turns.get(a)!, turns.get(b)!];
+    const apart = x.giver && x.giver === y.giver ? 0 : first.get(x.giver)! - first.get(y.giver)!;
+    return Number(b.holds) - Number(a.holds) || apart || x.giver.localeCompare(y.giver) || x.at - y.at;
+  });
   const place = new Map(things.map((t, i) => [t.id, i]));
-  const middle = (w: Who) => {
-    const its = ties.filter((e) => e.from === w.id).map((e) => place.get(e.to)!);
-    return its.reduce((a, b) => a + b, 0) / its.length;
-  };
+  const out = grouped(ties, (e) => e.from);
+  const middle = new Map([...whos.keys()].map((id) => {
+    const its = out.get(id)!.map((e) => place.get(e.to)!);
+    return [id, its.reduce((a, b) => a + b, 0) / its.length];
+  }));
   return {
-    whos: [...whos.values()].toSorted((a, b) => middle(a) - middle(b)),
+    whos: [...whos.values()].toSorted((a, b) => middle.get(a.id)! - middle.get(b.id)!),
     things, rest: folded.length ? { id: REST, part: "ready", things: folded } : null, orders, ties,
     worst: worstOf(todo[0], ties, root),
   };
 }
 
-/** The place of each material in what is to be done. */
-function turnOf(todo: Todo[]): Map<string, number> {
-  const rank = new Map<string, number>();
-  todo.forEach((t, i) => t.material && !rank.has(`material:${t.material}|${t.uom}`) && rank.set(`material:${t.material}|${t.uom}`, i));
-  return rank;
-}
 /** From whoever has to answer first, over the material, to the order. */
 function worstOf(t: Todo | undefined, ties: Tie[], root: string): ReadonlySet<string> {
   if (!t) return new Set();
   const lit = new Set<string>([root]);
-  const thing = t.material && `material:${t.material}|${t.uom}`;
+  const thing = thingOfTodo(t);
   const start = thing || (t.check?.ref ? orderId(t.check.ref) : root);
   for (const id of downFrom(start, ties.filter((e) => e.holds))) lit.add(id);
-  const from = t.kind === "buy" ? BUY : t.check ? FIX : `who:${t.key}`;
+  const from = t.kind === "buy" ? BUY : t.check ? FIX : whoId(t.key);
   if (thing && ties.some((e) => e.from === from && e.to === thing)) lit.add(from);
   return lit;
 }
@@ -243,14 +246,16 @@ export interface Branch {
 export function treeOf(d: Drawing): Branch {
   const kinds: [Branch["is"], { id: string; part: Part }[]][] = [["part", d.orders.filter((o) => o.depth)], ["thing", d.things], ["rest", d.rest ? [d.rest] : []], ["who", d.whos], ["root", d.orders.filter((o) => !o.depth)]];
   const of = new Map(kinds.flatMap(([is, all]) => all.map((x) => ({ is, id: x.id, part: x.part }))).map((x, turn) => [x.id, { ...x, turn }]));
+  const under = grouped(d.ties, (e) => e.to);
+  const holding = new Set(d.ties.filter((e) => e.holds).map((e) => e.from));
   const said = new Set<string>();
   const branch = (id: string, been: string[]): Branch => {
     const first = !said.has(id);
     said.add(id);
     // A file can tie orders in a ring.
-    const into = been.includes(id) ? [] : d.ties.filter((e) => e.to === id).toSorted((a, b) => Number(b.holds) - Number(a.holds) || of.get(a.from)!.turn - of.get(b.from)!.turn);
+    const into = been.includes(id) ? [] : (under.get(id) ?? []).toSorted((a, b) => Number(b.holds) - Number(a.holds) || of.get(a.from)!.turn - of.get(b.from)!.turn);
     const { is, part } = of.get(id)!;
-    return { id, is, part, first, holds: d.ties.some((e) => e.from === id && e.holds), below: into.map((e) => branch(e.from, [...been, id])) };
+    return { id, is, part, first, holds: holding.has(id), below: into.map((e) => branch(e.from, [...been, id])) };
   };
   return branch(d.orders.find((o) => !o.depth)!.id, []);
 }
@@ -259,13 +264,13 @@ export function treeOf(d: Drawing): Branch {
 export function todoOf(id: string, d: Drawing, todo: Todo[]): Todo[] {
   if (id === BUY) return todo.filter((t) => t.kind === "buy");
   if (id === FIX) return todo.filter((t) => t.check && t.material);
-  if (id.startsWith("who:")) return todo.filter((t) => t.key === id.slice("who:".length));
-  if (id.startsWith("material:")) return todo.filter((t) => t.material && `material:${t.material}|${t.uom}` === id);
+  if (id.startsWith("who:")) return todo.filter((t) => whoId(t.key) === id);
+  if (id.startsWith(OF_MATERIAL)) return todo.filter((t) => thingOfTodo(t) === id);
   const made = d.orders.find((x) => x.id === id);
   if (!made || made.depth === 0) return todo;
   // Of a part: what is asked for it, and for what is made for it.
   const its = new Set(d.ties.filter((e) => e.to === id && !e.from.startsWith("order:")).map((e) => e.from));
-  return todo.filter((t) => t.check?.ref === made.ref || (t.material && its.has(`material:${t.material}|${t.uom}`)));
+  return todo.filter((t) => t.check?.ref === made.ref || its.has(thingOfTodo(t)));
 }
 
 // ------------------------------------------------------------------ where each piece stands

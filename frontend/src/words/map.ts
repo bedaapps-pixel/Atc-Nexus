@@ -22,13 +22,11 @@ export const MAP = {
   late: (days: string) => `${days} late`,
   tooLate: (day: string) => `Comes ${day}, too late`,
   inTime: (day: string) => `Comes ${day}, in time`,
-  needs: (qty: string) => `Needs ${qty}`,
   unknown: "Quantity not known",
   rest: (n: string) => `${n} more are in stock`,
   fold: "Put those in stock together",
   noCode: "No code",
   noStart: "No Start",
-  first: "Holds it most",
   whole: "Back to the whole order",
   /** Under the drawing. */
   note: "A lit line is stuck. A line that moves comes in time. Press a piece to see what to do about it.",
@@ -41,5 +39,4 @@ export const MAP = {
   none: { title: "No order is open in these months", means: "Choose more months, or upload newer files." },
   gone: { title: (ref: string) => `${ref} is not among the open orders`, means: "It may be finished, or not in the files of this plan. Choose another one above." },
   open: { material: "Open the material", supplier: "Open the message to it", order: "Draw this order" },
-  also: "Its other orders",
 };

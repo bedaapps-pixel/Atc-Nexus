@@ -95,10 +95,11 @@ describe("the drawing holds what the server says", () => {
 });
 
 describe("the colour of a material", () => {
-  const line = (of: Partial<OrderLine>) => partOfLine({ check: null, excluded: false, holds: false, missing: 0, noDay: false, overdue: 0, late: 0, dated: 0, ...of } as OrderLine);
-  it("is that of what holds it", () => {
-    expect([line({}), line({ dated: 2 }), line({ holds: true, late: 2, dated: 2 }), line({ holds: true, overdue: 2 }), line({ holds: true, missing: 1, overdue: 2 }), line({ holds: true, missing: 1, check: {} as never }), line({ holds: true, missing: 1, excluded: true })])
-      .toEqual(["ready", "covered", "late", "confirm", "short", "fix", "none"]);
+  const line = (status: OrderLine["status"], of: Partial<OrderLine> = {}) => partOfLine({ check: null, excluded: false, holds: false, status, ...of });
+  const check = {} as OrderLine["check"];
+  it("is its own state, as the server says it", () => {
+    expect([line("ready"), line("covered"), line("late", { holds: true }), line("data", { holds: true }), line("short", { holds: true }), line("data", { holds: true, check }), line("covered", { holds: true, check }), line("short", { holds: true, check }), line("short", { excluded: true })])
+      .toEqual(["ready", "covered", "late", "confirm", "short", "fix", "fix", "short", "none"]);
   });
 });
 

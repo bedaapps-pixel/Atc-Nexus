@@ -1,5 +1,5 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
-import { Copy } from "lucide-react";
+import { ChevronLeft, Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { use, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
@@ -434,6 +434,8 @@ export function CopyText({ text, label, done, onCopied }: { text: string; /** â€
 export const Named = ({ code, under, excluded, off }: { code: string; under?: string; excluded?: boolean; /** What was taken off its need. */ off?: number }) =>
   under || excluded || off ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{under && excluded && ", "}{excluded && <Excluded />}{!!off && (under || excluded) && ", "}<Taken off={off} /></small></span> : <strong>{code}</strong>;
 
+/** The way back to the page it stands under, first in the strip. On a phone the arrow alone. */
+export const Up = ({ href, children }: { href: string; children: string }) => <HadiLink className="hd-link nx-up" href={href} aria-label={children}><ChevronLeft aria-hidden /><span>{children}</span></HadiLink>;
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>
   isOpen(href) ? <HadiLink className="hd-link" href={href}>{children}</HadiLink> : or;

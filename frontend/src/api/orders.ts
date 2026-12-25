@@ -1,5 +1,6 @@
 /** What MO Readiness and the panel of an order ask for (T053, T054, T057; p12, p18). */
 import { asked, REACH, type Months } from "../range";
+import type { LineStatus } from "./materials";
 import { ApiError, download, forget, get, once, query, read, readBefore, send } from "./call";
 
 /** The five states of page 12 in their order, the most severe first, and `none`: no material lines. */
@@ -175,6 +176,8 @@ export interface OrderLine {
   noDay: boolean;
   /** It is among what holds the order: such lines stand first. The others are for “Show all materials” (p18). */
   holds: boolean;
+  /** Its own state of page 12. */
+  status: LineStatus;
   /** What was taken off `need`, and the order that still asks for it. Left out: nothing was. */
   off?: { qty: number; with: string }[];
   /** Its material is excluded: it stands here with its quantities and holds nothing. */

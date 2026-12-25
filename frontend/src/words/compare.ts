@@ -24,7 +24,6 @@ export const COMPARE_WORDS = {
 
 /** The name of each fact in the middle. */
 export const FACT = {
-  state: "State",
   start: "Start",
   ready: "Can start",
   late: "Days after its start",
@@ -45,7 +44,6 @@ export const FACT = {
   waiting: "Orders affected",
   first: "The first of them starts",
   from: "Suppliers",
-  country: "Country",
   dates: "Late lines",
   still: "More than 60 days late",
   oldest: "The oldest, days late",
@@ -93,8 +91,6 @@ export const BOX = {
   together: "Only when both answer",
   wait: "Orders that wait for both",
   waitNone: "No order waits for both.",
-  besides: "Also waits for",
-  nobody: "Nobody else",
   asked: (name: string) => `What to ask ${name}`,
   askedNone: "Nothing is late, and nothing has to come earlier.",
   more: (n: number) => `${n} more in its message`,
