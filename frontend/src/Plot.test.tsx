@@ -23,6 +23,13 @@ describe("a chart", () => {
       expect(new Set(all).size).toBe(all.length);
     }
   });
+  it("counts in whole things, and names a single one in its title alone", () => {
+    expect(ticksOf(0, 1, 1)).toEqual([0, 1]);
+    expect(ticksOf(0, 3, 1)).toEqual([0, 1, 2, 3]);
+    expect(ticksOf(0, 0, 1)).toEqual([0, 1]);
+    show([bar([1, 0, 1])]);
+    expect(document.querySelector(".hd-legend")).toBeNull();
+  });
   it("never hides a shortage by rounding, and writes a figure as every table does", async () => {
     show([bar([0.004, 1234.5, null]), line([-0.004, -1234.567, 3])]);
     expect(screen.getAllByRole("img").map((r) => r.getAttribute("aria-label"))).toEqual(["Dec: Demand < 0.01 KG, Balance > −0.01 KG", "Jan: Demand 1,234.5 KG, Balance −1,234.57 KG", "Feb: Demand —, Balance 3 KG"]);

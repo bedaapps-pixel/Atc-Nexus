@@ -7,16 +7,16 @@ const there = async (page: Page) => {
   await expect(cards(page).first()).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
 };
-/** Nothing of the page is cut, but a description that is whole in its title; and nothing is moved sideways. */
+/** Nothing of the page is cut, but a description that is whole in its title; many months move in the frame of their chart; and nothing is moved sideways. */
 const whole = async (page: Page) =>
   expect(await page.evaluate(() => ({
     sideways: document.documentElement.scrollWidth > innerWidth,
     cut: [...document.querySelectorAll<HTMLElement>(".nx-over, .nx-over *")]
-      .filter((e) => !e.closest(".hd-sr, .nx-one") && getComputedStyle(e).display !== "inline" && e.scrollWidth > e.clientWidth + 1)
+      .filter((e) => !e.closest(".hd-sr, .nx-one") && !e.matches(".nx-plot-frame") && getComputedStyle(e).display !== "inline" && e.scrollWidth > e.clientWidth + 1)
       .map((e) => `${e.tagName}.${e.className}: ${e.textContent!.slice(0, 40)}`),
     untitled: [...document.querySelectorAll<HTMLElement>(".nx-over .nx-one")].filter((e) => e.scrollWidth > e.clientWidth && e.title !== e.textContent).length,
   }))).toEqual({ sideways: false, cut: [], untitled: 0 });
-const places = (page: Page) => page.locator(".nx-over > *, .nx-over-first > *").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().top)));
+const places = (page: Page) => page.locator(".nx-over > *").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().top)));
 
 for (const { name, of } of SCREENS)
   test.describe(name, () => {
@@ -41,6 +41,13 @@ for (const { name, of } of SCREENS)
         // Cards in rows of two, then the chart, the suppliers, the materials.
         const heads = await page.locator(".nx-over h2").evaluateAll((all) => all.map((e) => [e.textContent!.replace(/\d+/, "#"), e.getBoundingClientRect().top] as const).sort((a, b) => a[1] - b[1]).map(([t]) => t));
         expect(heads).toEqual(["Orders", "Materials, each code and unit once", "Readiness of # orders", "Overdue suppliers", "Critical materials"]);
+      }
+      // No card ends above the one beside it, and those of a row fill the page.
+      const boxes = await page.locator(".nx-over > :is(section, figure), .nx-over-card").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), foot: Math.round(r.bottom), right: Math.round(r.right) }; }));
+      for (const row of new Set(boxes.map((b) => b.top))) {
+        const beside = boxes.filter((b) => b.top === row);
+        expect(new Set(beside.map((b) => b.foot)).size, `the cards at ${row}`).toBe(1);
+        expect(Math.max(...beside.map((b) => b.right))).toBe(Math.max(...boxes.map((b) => b.right)));
       }
     });
     test("Back finds the page as it was left", async ({ page }) => {
@@ -98,7 +105,7 @@ test("by keyboard alone: every figure is reached and named, and a bar says its s
     await page.keyboard.press("Tab");
     const now = page.locator(":focus");
     if (!(await now.count())) break;
-    const { said, ring } = await now.evaluate((e) => ({ said: (e.getAttribute("aria-label") ?? e.textContent ?? "").trim(), ring: getComputedStyle(e).outlineStyle !== "none" && parseFloat(getComputedStyle(e).outlineWidth) > 1 }));
+    const { said, ring } = await now.evaluate((e) => ({ said: (e.getAttribute("aria-label") ?? e.textContent ?? "").trim(), ring: ((c) => (c.outlineStyle !== "none" && parseFloat(c.outlineWidth) > 1) || (e instanceof SVGElement && c.stroke !== "none" && parseFloat(c.strokeWidth) > 1))(getComputedStyle(e)) }));
     expect({ said, ring }).toEqual({ said: expect.stringMatching(/\S/), ring: true });
     if (/^Uncovered Shortage \d+$/.test(said)) await expect(page.getByRole("tooltip").first()).toContainText(/^\d+ of \d+ orders\. Something is covered by neither/);
     met.push(said);

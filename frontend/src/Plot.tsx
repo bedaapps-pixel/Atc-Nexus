@@ -1,5 +1,5 @@
 import { Button, useHadi } from "hadi-ui";
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { inList, quantity } from "./quantity";
 
@@ -77,14 +77,19 @@ export function Plot({ title, labels, series, unit, onOpen, note, height: least 
       removeEventListener("afterprint", off);
     };
   }, []);
-  useEffect(() => {
-    if (!frame.current || typeof ResizeObserver === "undefined") return;
-    const see = new ResizeObserver(([e]) => {
-      if (!e!.contentRect.width) return;
-      setRoom(Math.floor(e!.contentRect.width));
-      setHigh(Math.floor(e!.contentRect.height));
-    });
-    see.observe(frame.current);
+  // Before the first picture of it, or it would be seen growing.
+  useLayoutEffect(() => {
+    const box = frame.current;
+    if (!box) return;
+    const measure = () => {
+      if (!box.clientWidth) return;
+      setRoom(box.clientWidth);
+      setHigh(box.clientHeight);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const see = new ResizeObserver(measure);
+    see.observe(box);
     return () => see.disconnect();
   }, [table]);
 

@@ -87,12 +87,19 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 | Material Explorer | The first month that runs short, then the most orders | A code in one unit |
 | Shortage Analysis | As the critical materials | A code in one unit |
 
+## The charts of Overview and of an order
+
+- Overview has rows that fill the page: the states beside the orders by month, the overdue suppliers beside the materials below zero, the critical materials over the whole width. A chart grows to the height of the card beside it, so that no card ends above another. With fewer than five late suppliers, no material below zero, or one month alone, what stood beside takes the whole width.
+- Both charts count what is worked out already. The orders have the states and the colours of the bars beside them; what is from before the files stands in the first month, and an order without a Start in no bar, which the chart says. A material counts in each month that ends below zero. A press on a month opens those rows: the orders of that month, or what runs short in it.
+- Late lines have a bar beside their number, against those of the first supplier. On a phone the number stands alone.
+- In the panel of an order each material has one bar over its figures: in stock green, late amber, dated blue, missing red (grey where the material is excluded). Where a figure is not known there is no bar.
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |
 |---|---|---|---|
-| Where we stand | Six cards and the chart of the states | The numbers on the views | The numbers on the actions |
-| What needs a look | Critical materials, overdue suppliers | A start that has passed; more than 30 days: “Still needed?” | Days overdue; more than 60 days: “still coming?” |
+| Where we stand | Six cards, the chart of the states, and beside it the same orders by the month they start in | The numbers on the views | The numbers on the actions |
+| What needs a look | Overdue suppliers, how many materials are below zero at the end of each month, critical materials | A start that has passed; more than 30 days: “Still needed?” | Days overdue; more than 60 days: “still coming?” |
 | The work | Opens the rows behind a card, a bar, a name | Orders, the earliest start first | Suppliers with the most late lines first |
 | Why | One press further | The panel: what holds it first, then all materials, the parts orders | The panel: the lines, the orders that wait, transfer and row |
 | What to do | The action beside each critical material | “Buy”, “Ask for a new date”, “Say why” | Copy the message or the request |
