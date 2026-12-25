@@ -38,7 +38,7 @@ for (const { name, of } of SCREENS)
             await inside(page);
             await expect.poll(() => cut(page)).toEqual([]);
             // Nothing in the panel or on the page is wider than its room.
-            expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".hd-panel-body, .nx-scroll")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.className))).toEqual([]);
+            expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".hd-panel-body, .nx-scroll, .hd-scroll")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.className))).toEqual([]);
           }
         }
       });

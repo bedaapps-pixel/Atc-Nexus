@@ -91,12 +91,12 @@ function columnsOf(format: Format, beside: boolean): Column<Account>[] {
   const { columns: say } = ACCOUNTS;
   const every: (Column<Account> & { always?: boolean })[] = [
     { id: "person", header: say.person, value: (a) => a.fullName, cell: (a) => <Person name={a.fullName} picture={photoOf(a)} note={a.name} />, width: 218, pinned: true, always: true, ...own },
-    { id: "role", header: say.role, value: (a) => ROLES[a.role], cell: (a) => <strong>{ROLES[a.role]}</strong>, width: 140, always: true },
-    { id: "given", header: say.given, value: (a) => inWords(a.given) || ACCOUNTS.none, width: 270, ...own },
-    { id: "department", header: say.department, value: (a) => a.department || null, cell: (a) => (a.department || a.position ? <span className="nx-two"><span>{a.department || a.position}</span>{a.department && a.position && <small className="hd-note">{a.position}</small>}</span> : "—"), width: 188 },
-    { id: "lastSignIn", header: say.lastSignIn, value: (a) => a.lastSignIn, cell: (a) => (a.lastSignIn ? moment(format, a.lastSignIn) : ACCOUNTS.never), width: 170, always: true, ...own },
-    { id: "tasks", header: say.tasks, kind: "number", value: (a) => a.openTasks, width: 100, ...own },
-    { id: "state", header: say.state, value: (a) => STATE[a.state].label, cell: (a) => <Status tone={STATE[a.state].tone}>{STATE[a.state].label}</Status>, width: 224, always: true },
+    { id: "role", header: say.role, value: (a) => ROLES[a.role], cell: (a) => <strong>{ROLES[a.role]}</strong>, width: 125, always: true },
+    { id: "given", header: say.given, value: (a) => inWords(a.given) || ACCOUNTS.none, width: 200, ...own },
+    { id: "department", header: say.department, value: (a) => a.department || null, cell: (a) => (a.department || a.position ? <span className="nx-two"><span>{a.department || a.position}</span>{a.department && a.position && <small className="hd-note">{a.position}</small>}</span> : "—"), width: 150 },
+    { id: "lastSignIn", header: say.lastSignIn, value: (a) => a.lastSignIn, cell: (a) => (a.lastSignIn ? moment(format, a.lastSignIn) : ACCOUNTS.never), width: 165, always: true, ...own },
+    { id: "tasks", header: say.tasks, kind: "number", value: (a) => a.openTasks, width: 95, ...own },
+    { id: "state", header: say.state, value: (a) => STATE[a.state].label, cell: (a) => <Status tone={STATE[a.state].tone}>{STATE[a.state].label}</Status>, width: 215, always: true },
   ];
   return every.flatMap(({ always, ...c }) => (always || !beside ? [c] : []));
 }
