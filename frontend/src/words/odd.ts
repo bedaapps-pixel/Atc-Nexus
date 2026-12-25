@@ -12,6 +12,7 @@ export const ODD = {
   title: (left: number, all: number) => (!all ? "Nothing looks odd against the plan in use" : !left ? "All that looked odd is right" : `${left} ${left === 1 ? "thing looks" : "things look"} odd against the plan in use`),
   note: "Look at them before you publish. Nothing here stops you.",
   learning: (left: string, x: { left: number; seen: number; needed: number }) => `${left} of the plan in use ${x.left === 1 ? "is" : "are"} not in the new files. Whether that is many Nexus can say after ${x.needed} plans; it has learned from ${x.seen}.`,
+  looking: "Looking for what looks odd",
   failed: "What looks odd could not be worked out. You can publish all the same.",
   table: "What looks odd in the new files",
   what: "What looks odd",

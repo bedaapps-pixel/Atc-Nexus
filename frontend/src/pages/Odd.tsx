@@ -1,5 +1,5 @@
 /** What looks odd in the new files, before they are published. It warns and stops nobody (the owner, 25 December 2026). */
-import { Badge, Button, DataTable, Failed, Notice, Section, useHadi, type Column, type Format } from "hadi-ui";
+import { Badge, Button, DataTable, Failed, Loading, Notice, Section, useHadi, type Column, type Format } from "hadi-ui";
 import { useContext } from "react";
 import { odd, sayRight, type OddRow } from "../api/odd";
 import type { ApiError } from "../api/call";
@@ -20,7 +20,7 @@ export function Odd({ upload, of, onStop }: { upload: number; of: string; onStop
   const [data, told] = useTold(loaded);
   const { busy, fault, act } = useAct(onStop);
   const ask = useContext(OpenAsk);
-  if (!data) return loaded.error && !loaded.busy ? <Section title={ODD.table}><Failed title={ODD.failed} onRetry={loaded.again}>{loaded.error.message}</Failed></Section> : null;
+  if (!data) return loaded.error && !loaded.busy ? <Section title={ODD.table}><Failed title={ODD.failed} onRetry={loaded.again}>{loaded.error.message}</Failed></Section> : <Section title={ODD.looking}><Loading rows={2} /></Section>;
   const { rows, total } = data;
   const say = { number: (n: number) => format.number(n), days: (n: number) => format.count(n, DAYS) };
   const right = (x: OddRow, yes: boolean) => void act(() => sayRight(upload, x.key, yes), told);
