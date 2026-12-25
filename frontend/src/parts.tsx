@@ -15,6 +15,7 @@ import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { useOffer } from "./ring/offers";
+import { StorySign } from "./Story";
 import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
@@ -109,6 +110,7 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
         actions={
           <>
             <PlanLine plan={plan} active={active} mayPublish={mayPublish} />
+            <StorySign />
             {excel && <Excel {...excel} />}
           </>
         }
