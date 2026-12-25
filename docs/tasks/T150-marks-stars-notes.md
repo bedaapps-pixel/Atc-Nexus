@@ -1,6 +1,6 @@
 # T150 · What changed, stars and notes
 State: built. After: T127. Feature: P061, P062, P063. Rules: R071, R072, R073.
-Release: joint, with the timeline, the maps and the ticked rows.
+Release: joint, fourth batch of 25 December.
 
 ## What
 - A mark beside each order and material that stands better, worse or is new since the plan before, with what it was and what it is. A filter, and the count at the foot.
