@@ -11,13 +11,13 @@ from typing import Any
 from django.db.models import QuerySet
 
 from engine.model import Status
-from engine.rules import months_from
 
 from .buying import Do, actions, calls, counts
 from .models import Batch, Order
+from .periods import firsts_of, range_of
 from .steps import answers, in_period
 from .store import by_affected, late_since, lines, number, to_do
-from .web import Stop, call, months_of, with_steps
+from .web import Stop, call, with_steps
 
 AND_THE_NEXT_TWO = 3  # what the figures of the materials cover when one month is asked for (p17)
 SHOWN = 10  # rows of a list of this page; `count` says how many there are
@@ -25,25 +25,27 @@ SHOWN = 10  # rows of a list of this page; `count` says how many there are
 
 @call("GET")
 def overview(request):
-    """`critical=all`: every critical material, in place of the first ten (p17: a figure opens its records)."""
-    site, months = with_steps(request.GET.get("revision")), months_of(request)
+    """`critical=all`: every critical material, in place of the first ten (p17: a figure opens its records). `from`: a
+    range of one's own, and then every figure is of its months, also where it is a single one."""
+    site = with_steps(request.GET.get("revision"))
     asked = request.GET.get("critical", "")
     if asked not in ("", "all"):
         raise Stop(400, "bad_request", "critical is all, or it is left out.")
     batch = site.active
-    wide = AND_THE_NEXT_TWO if months == 1 else months
-    found = answers(batch, wide)
+    months, skip = range_of(request.GET, batch.cutoff)
+    wide = AND_THE_NEXT_TWO if months == 1 and not request.GET.get("from") else months
+    found = answers(batch, wide, skip)
     suppliers = calls(batch, found)
-    pairs, needed, unsure = _pairs(actions(batch, wide, found, suppliers))
+    pairs, needed, unsure = _pairs(actions(batch, wide, found, suppliers, skip))
     late = [x for x in suppliers if x["dates"]]
-    readiness = _readiness(in_period(batch, months), set().union(*(a.unsure for a in found.values())))
+    readiness = _readiness(in_period(batch, months, skip), set().union(*(a.unsure for a in found.values())))
     state: Counter[str] = Counter()
     for x in readiness:
         state[x["state"]] += x["orders"]
     return {
         "revision": site.revision,
         "cutoff": batch.cutoff,
-        "months": {"orders": months_from(batch.cutoff, months), "materials": months_from(batch.cutoff, wide)},
+        "months": {part: firsts_of(batch.cutoff, n, skip) for part, n in (("orders", months), ("materials", wide))},
         "orders": {
             "all": state.total(),
             "ready": state[Status.READY],
@@ -54,7 +56,7 @@ def overview(request):
         "needed": needed,
         "unsure": unsure,
         "readiness": readiness,
-        "critical": _critical(batch, wide, None if asked else SHOWN),
+        "critical": _critical(batch, wide, skip, None if asked else SHOWN),
         "suppliers": {
             "count": len(late),
             "rows": [
@@ -92,10 +94,10 @@ def _readiness(orders: QuerySet[Order], unsure: Collection[int]) -> list[dict[st
     ]
 
 
-def _critical(batch: Batch, months: int, most: int | None) -> dict[str, Any]:
+def _critical(batch: Batch, months: int, skip: int, most: int | None) -> dict[str, Any]:
     """The materials that affect an order: the first `most` of them, or all. What is to be done about each is what
     Shortage Analysis says, in the same quantities."""
-    found = [x for x in lines(batch.pk, months) if x.waiting]
+    found = [x for x in lines(batch.pk, months, skip) if x.waiting]
     found.sort(key=lambda x: by_affected(x.waiting, x.first, x.code, x.uom))
     since = late_since(batch.pk)
     return {

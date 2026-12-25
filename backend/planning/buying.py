@@ -20,10 +20,11 @@ from engine.rules import STILL_COMING, ask_for
 from engine.steps import material_key, still_coming, supplier_key
 
 from .models import Batch, Material, Need, Note, Order, Receipt, Take, Wait
+from .periods import range_of
 from .steps import AFFECTED, Answer, answers, in_period
 from .store import Line, by_affected, lines, number
 from .views import _day
-from .web import Stop, call, months_of, with_steps
+from .web import Stop, call, with_steps
 
 NOT_NAMED = "Supplier not named"
 UNASSIGNED = "Unassigned"  # nobody has ordered it, so it has no supplier (p14)
@@ -136,17 +137,21 @@ def _most_late(row: Mapping[str, Any]) -> tuple:
 
 
 def actions(
-    batch: Batch, months: int, found: Mapping[str, Answer], suppliers: Iterable[Mapping[str, Any]]
+    batch: Batch,
+    months: int,
+    found: Mapping[str, Answer],
+    suppliers: Iterable[Mapping[str, Any]],
+    skip: int = 0,
 ) -> list[dict[str, Any]]:
     """The rows of Procurement (p14, p19): one for each delivery that is late or comes too late, supplier by supplier
     in the order of `calls`; then one for each material to buy, to ask quality about and to check.
 
     `qty` is the part that the orders of these months need, the same as on Material Explorer, and exact here; of a hold
     it is what the hold would cover, of totals to verify there is none. `orders` and `first` are those whose component
-    it is, as there: an order that waits only through its part is not among them."""
+    it is, as there: an order that waits only through its part is not among them. `skip`: as in `steps.in_period`."""
     today = timezone.localdate()
     return [
-        *_on_deliveries(batch, months, found, suppliers, today),
+        *_on_deliveries(batch, months, skip, found, suppliers, today),
         *(
             _row(Do.PURCHASE, material_key(x), _material(x), qty, len(a.own), needed)
             | {
@@ -155,9 +160,9 @@ def actions(
                 "request": _request(x, qty, target),
             }
             | ({"off": number(x.off)} if x.off else {})
-            for x, qty, a, needed in _buys(batch, months, found)
+            for x, qty, a, needed in _buys(batch, months, skip, found)
         ),
-        *sorted(_to_review(batch, months), key=_first_need),
+        *sorted(_to_review(batch, months, skip), key=_first_need),
         *sorted(_to_verify(batch, found), key=_first_need),
     ]
 
@@ -166,11 +171,13 @@ def _first_need(row: Mapping[str, Any]) -> tuple:
     return (row["first"], row["code"], row["uom"])
 
 
-def _buys(batch: Batch, months: int, found: Mapping[str, Answer]) -> list[tuple[Line, Decimal, Answer, date]]:
+def _buys(
+    batch: Batch, months: int, skip: int, found: Mapping[str, Answer]
+) -> list[tuple[Line, Decimal, Answer, date]]:
     """What Material Explorer says to buy, in its quantity, who waits for it, and the first Start of those whose
     component it is. What has to arrive first stands first."""
     out = []
-    for x in lines(batch.pk, months):
+    for x in lines(batch.pk, months, skip):
         qty = dict(x.advice.actions).get(Action.BUY)
         if qty is not None:
             a = found[f"buy:{material_key(x)}"]
@@ -208,7 +215,12 @@ def _row(
 
 
 def _on_deliveries(
-    batch: Batch, months: int, found: Mapping[str, Answer], suppliers: Iterable[Mapping[str, Any]], today: date
+    batch: Batch,
+    months: int,
+    skip: int,
+    found: Mapping[str, Answer],
+    suppliers: Iterable[Mapping[str, Any]],
+    today: date,
 ) -> list[dict[str, Any]]:
     """One row for each line of the file. Every late one, also when nobody needs it; one in time for all is none."""
     lots: dict[str, list[Receipt]] = defaultdict(list)
@@ -220,13 +232,13 @@ def _on_deliveries(
         for kind, r in _in_turn(lots[s["key"]], found[s["key"]], batch.cutoff)
         if kind != "other"
     ]
-    given = _given(batch, months, [r for *_, r in asked])
-    faulty = {x.n for x in lines(batch.pk, months) if x.fault}
+    given = _given(batch, months, skip, [r for *_, r in asked])
+    faulty = {x.n for x in lines(batch.pk, months, skip) if x.fault}
     out = []
     for s, kind, r in asked:
         to = given.get(r.n, {})
         if not r.overdue and not to:
-            continue  # only a part that starts after these months needs it earlier
+            continue  # only a part that starts outside these months needs it earlier
         first = min((start for start, _ in to.values()), default=None)
         target = None if r.overdue else ask_for(first, today)
         # Nothing is given out of a material with a fault: how much and to whom is not known, and not zero (R014).
@@ -249,14 +261,14 @@ def _on_deliveries(
     return out
 
 
-def _given(batch: Batch, months: int, lots: Sequence[Receipt]) -> dict[int, dict[int, tuple[date, Decimal]]]:
+def _given(batch: Batch, months: int, skip: int, lots: Sequence[Receipt]) -> dict[int, dict[int, tuple[date, Decimal]]]:
     """By delivery, what the orders of these months take of it, with their Start: of a late one everything, since it
     has no day; else what can be used only after the Start (p14)."""
     usable = {r.n: r.usable for r in lots}
     takes = Take.objects.filter(batch=batch, receipt_n__in=usable)
     takes = list(takes.values_list("receipt_n", "need_n", "qty"))
     order_of = dict(Need.objects.filter(batch=batch, n__in={n for _, n, _ in takes}).values_list("n", "order_n"))
-    inside = in_period(batch, months).filter(n__in=set(order_of.values()))
+    inside = in_period(batch, months, skip).filter(n__in=set(order_of.values()))
     starts = dict(inside.values_list("n", "start"))
     out: dict[int, dict[int, tuple[date, Decimal]]] = defaultdict(dict)
     for lot, need, qty in takes:
@@ -268,14 +280,16 @@ def _given(batch: Batch, months: int, lots: Sequence[Receipt]) -> dict[int, dict
     return out
 
 
-def _to_review(batch: Batch, months: int) -> list[dict[str, Any]]:
+def _to_review(batch: Batch, months: int, skip: int) -> list[dict[str, Any]]:
     """“Review hold” of Material Explorer: what is short at the end of the worst month, and what of it the hold would
     cover. It never counts as supply. Who is counted misses some of the material, or hangs on a late delivery or on
     one that comes too late (p14). `adds` is what a release would add: more can be on hold than there is."""
-    holds = {x.n: (x, a[Action.HOLD]) for x in lines(batch.pk, months) if Action.HOLD in (a := dict(x.advice.actions))}
+    holds = {
+        x.n: (x, a[Action.HOLD]) for x in lines(batch.pk, months, skip) if Action.HOLD in (a := dict(x.advice.actions))
+    }
     exposed = Need.objects.filter(AFFECTED, batch=batch, material_n__in=holds)
     exposed = list(exposed.values_list("material_n", "order_n"))
-    starts = dict(in_period(batch, months).filter(n__in={n for _, n in exposed}).values_list("n", "start"))
+    starts = dict(in_period(batch, months, skip).filter(n__in={n for _, n in exposed}).values_list("n", "start"))
     own: dict[int, dict[int, date]] = defaultdict(dict)
     for n, order in exposed:
         if start := starts.get(order):
@@ -328,10 +342,10 @@ def _to_verify(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]
     return out
 
 
-def materials(batch: Batch, months: int, rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def materials(batch: Batch, months: int, rows: Iterable[Mapping[str, Any]], skip: int = 0) -> list[dict[str, Any]]:
     """The materials of the rows, for By Material: who affects the most orders first, then the earliest need, then the
     code (R035). A row counts the orders of one action; here each order counts once (`Line.waiting`)."""
-    known = {(x.code, x.uom): x for x in lines(batch.pk, months)}
+    known = {(x.code, x.uom): x for x in lines(batch.pk, months, skip)}
     out = []
     for pair, name in {(x["code"], x["uom"]): x["name"] for x in rows}.items():
         x = known.get(pair)  # None: no open order asks for it, and a delivery of it is late
@@ -349,14 +363,15 @@ def counts(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
 
 @call("GET")
 def buying(request):
-    batch, months = with_steps(request.GET.get("revision")).active, months_of(request)
-    found = answers(batch, months)
+    batch = with_steps(request.GET.get("revision")).active
+    months, skip = range_of(request.GET, batch.cutoff)
+    found = answers(batch, months, skip)
     suppliers = calls(batch, found)
-    rows = actions(batch, months, found, suppliers)
+    rows = actions(batch, months, found, suppliers, skip)
     return {
         "actions": [x | {"qty": number(x["qty"])} for x in rows],
         "counts": counts(rows),
-        "materials": materials(batch, months, rows),
+        "materials": materials(batch, months, rows, skip),
         "calls": suppliers,
     }
 
@@ -366,14 +381,15 @@ def buying(request):
 
 @call("GET")
 def supplier(request):
-    batch, months = with_steps(request.GET.get("revision")).active, months_of(request)
+    batch = with_steps(request.GET.get("revision")).active
+    months, skip = range_of(request.GET, batch.cutoff)
     key = request.GET.get("key", "")
-    found = answers(batch, months)
+    found = answers(batch, months, skip)
     a = found.get(key)
     if a is None or not a.deliveries:
         raise Stop(404, "gone", "There is nothing to ask this supplier for in the plan in use.")
-    materials = {x.n: x for x in lines(batch.pk, months)}
-    rows = _deliveries(batch, months, a, found, materials)
+    materials = {x.n: x for x in lines(batch.pk, months, skip)}
+    rows = _deliveries(batch, months, skip, a, found, materials)
     return {
         "message": message(a.supplier, rows),
         "deliveries": [_out(x) for x in rows],
@@ -382,11 +398,11 @@ def supplier(request):
 
 
 def _deliveries(
-    batch: Batch, months: int, a: Answer, found: Mapping[str, Answer], materials: Mapping[int, Line]
+    batch: Batch, months: int, skip: int, a: Answer, found: Mapping[str, Answer], materials: Mapping[int, Line]
 ) -> list[dict[str, Any]]:
     """Every delivery of the supplier that counts. Quantities are still exact here."""
     lots = [r for r in Receipt.objects.filter(batch=batch, supplier=a.supplier) if supplier_key(r) == a.key]
-    serves = _serves(batch, months, a, lots)
+    serves = _serves(batch, months, skip, a, lots)
     differ = Material.objects.filter(batch=batch, n__in={r.material_n for r in lots if r.material_n})
     differ = {
         m.n: _figures(m)
@@ -425,7 +441,9 @@ def _deliveries(
     return out
 
 
-def _serves(batch: Batch, months: int, a: Answer, lots: Iterable[Receipt]) -> dict[int, list[dict[str, Any]]]:
+def _serves(
+    batch: Batch, months: int, skip: int, a: Answer, lots: Iterable[Receipt]
+) -> dict[int, list[dict[str, Any]]]:
     """The orders each delivery goes to, in their turn, with the quantity of each: those of these months, as on
     Material Explorer, and a part that starts later when an order of these months waits for it. `waits`: it comes too
     late for this one, or nobody knows when."""
@@ -438,7 +456,7 @@ def _serves(batch: Batch, months: int, a: Answer, lots: Iterable[Receipt]) -> di
     order_of = {n: (place, order) for n, order, place in needs.values_list("n", "order_n", "place")}
     named = Order.objects.filter(batch=batch, n__in={order for _, order in order_of.values()})
     orders = {n: (ref, start) for n, ref, start in named.values_list("n", "ref", "start")}
-    inside = set(in_period(batch, months).filter(n__in=orders).values_list("n", flat=True))
+    inside = set(in_period(batch, months, skip).filter(n__in=orders).values_list("n", flat=True))
     out: dict[int, dict[int, dict[str, Any]]] = defaultdict(dict)
     for lot, need, qty in sorted(given, key=lambda x: order_of[x[1]][0]):
         order, waits = order_of[need][1], (lot, need) in late
@@ -484,14 +502,15 @@ def _waiting(batch: Batch, a: Answer, materials: Mapping[int, Line]) -> list[dic
 
 @call("GET")
 def to_buy(request, n: int):
-    batch, months = with_steps(request.GET.get("revision")).active, months_of(request)
-    found = answers(batch, months)
-    row = next((row for row in _buys(batch, months, found) if row[0].n == n), None)
+    batch = with_steps(request.GET.get("revision")).active
+    months, skip = range_of(request.GET, batch.cutoff)
+    found = answers(batch, months, skip)
+    row = next((row for row in _buys(batch, months, skip, found) if row[0].n == n), None)
     if row is None:
         raise Stop(404, "gone", "There is nothing to buy of this material in these months.")
     x, qty, a, needed = row
     by = ask_for(needed, timezone.localdate())
-    materials = {x.n: x for x in lines(batch.pk, months)}
+    materials = {x.n: x for x in lines(batch.pk, months, skip)}
     each: dict[int, Decimal] = defaultdict(Decimal)
     for order, some in Wait.objects.filter(batch=batch, key=a.key).values_list("order_n", "qty"):
         each[order] += some

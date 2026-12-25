@@ -51,6 +51,19 @@ def view_of(asked: Mapping[str, Any], cutoff: date) -> View | None:
     return None if view.by == By.MONTH and not view.skips(cutoff) else view
 
 
+def range_of(asked: Mapping[str, Any], cutoff: date) -> tuple[int, int]:
+    """The whole months of a page that is not cut finer: how many, and how many lie between the month of the files and
+    the first of them (p17). Refused as `view_of` does."""
+    months = whole(asked.get("months", DEFAULT_MONTHS), "months", 1, MAX_MONTHS)
+    view = view_of({"months": months, "from": asked.get("from")}, cutoff)
+    return months, view.skips(cutoff) if view else 0
+
+
+def firsts_of(cutoff: date, months: int, skip: int = 0) -> list[date]:
+    """The first day of each month of such a range."""
+    return months_from(cutoff, skip + months)[skip:]
+
+
 def series(batch_id: int, cutoff: date, view: View) -> Iterator[tuple[int, list[Month]]]:
     """Every material by its `n`, in the periods of the view. One after the other, and nothing is kept: a plan has more
     than 100,000 needs, and by week more than 80,000 periods."""

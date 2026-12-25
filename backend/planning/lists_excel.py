@@ -10,6 +10,7 @@ from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 
 from engine.model import Fault, Status
+from engine.months import View
 from engine.rules import MAX_MONTHS
 from engine.steps import Kind
 
@@ -29,6 +30,7 @@ from .excel import (
 )
 from .models import Batch, Order, Site
 from .orders import order_rows
+from .periods import firsts_of, range_of
 from .steps import answers
 from .store import Line, lines
 from .web import LIST_MOST, Stop, active, body, call, whole, with_steps
@@ -166,13 +168,19 @@ ORDER_NOTES = [
     UNKNOWN_IS,
 ]  # fmt: skip
 
+# In place of the first of them, for a range that begins later.
+LATER = (
+    "Every open order whose Start is in the period, and those without a Start. Those that start before are left out."
+)
+
 
 @call("POST", reads=True, most=LIST_MOST)
 def orders_excel(request: HttpRequest) -> HttpResponse:
     """The rows on the screen; or, with the view `readiness`, the orders that the chart of Overview counts, of one
     product group or of all."""
     data, site, months = asked(request)
-    rows = order_rows(site.active, months)
+    months, skip = range_of(data, site.active.cutoff)
+    rows = order_rows(site.active, months, skip=skip)
     view, group = data.get("view", "all"), data.get("group")
     if view == "readiness":
         report, target = "Readiness Chart", view
@@ -186,7 +194,9 @@ def orders_excel(request: HttpRequest) -> HttpResponse:
         shown = words_of(data) or "All"
     else:
         raise _no_view()
-    return written(request, site, months, report, target, shown, _of_order(site.active, rows), rows, ORDER_NOTES)
+    columns = _of_order(site.active, rows)
+    told = [("Scope", LATER), *ORDER_NOTES[1:]] if skip else ORDER_NOTES
+    return written(request, site, months, report, target, shown, columns, rows, told, skip)
 
 
 # ------------------------------------------------------------------ Procurement
@@ -281,10 +291,12 @@ def buying_excel(request: HttpRequest) -> HttpResponse:
     view = data.get("view", "supplier")
     if view not in ("supplier", "material"):
         raise _no_view()
-    found = answers(site.active, months)
-    rows = actions(site.active, months, found, calls(site.active, found))
+    months, skip = range_of(data, site.active.cutoff)
+    found = answers(site.active, months, skip)
+    rows = actions(site.active, months, found, calls(site.active, found), skip)
     rows, shown = chosen(data, {x["key"]: x for x in rows}), words_of(data) or "All"
-    return written(request, site, months, "Procurement", "procurement", shown, _of_action(view), rows, ACTION_NOTES)
+    columns = _of_action(view)
+    return written(request, site, months, "Procurement", "procurement", shown, columns, rows, ACTION_NOTES, skip)
 
 
 # ------------------------------------------------------------------ Material Plan
@@ -359,7 +371,9 @@ def written(
     cells: Sequence[Cell],
     rows: Sequence[Any],
     notes: Iterable[tuple[str, str]],
+    skip: int = 0,
 ) -> HttpResponse:
-    told = [*about(report, site, months, shown, len(rows), request.user), *notes]
+    view = View(firsts_of(site.active.cutoff, 1, skip)[0], months)
+    told = [*about(report, site, months, shown, len(rows), request.user, view), *notes]
     file = workbook(report, site, [column for column, _ in cells], [[of(x) for _, of in cells] for x in rows], told)
     return handed(request, site, report, target, len(rows), shown, file)

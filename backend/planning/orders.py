@@ -11,14 +11,15 @@ from typing import Any
 from django.db.models import OuterRef, Subquery
 
 from engine.model import SEVERITY, Status
-from engine.rules import months_from, rank
+from engine.rules import rank
 from engine.steps import Kind, still_needed
 
 from . import deductions, notes, steps
 from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
+from .periods import firsts_of, range_of
 from .search import LEAST, fold, wanted
 from .store import number
-from .web import call, months_of, with_steps
+from .web import call, with_steps
 
 # What holds an order with lines that are equally severe: what is to be put right first, then what is to be bought.
 TURN = {kind.value: i for i, kind in enumerate((Kind.CHECK, Kind.BUY, Kind.CONFIRM, Kind.ADVANCE, Kind.START))}
@@ -29,16 +30,16 @@ UNREAD = ("no_category", "no_code", "no_quantity", "no_unit")
 @call("GET")
 def orders(request):
     site = with_steps(request.GET.get("revision"))
-    months = months_of(request)
+    months, skip = range_of(request.GET, site.active.cutoff)
     material = request.GET.get("material", "").strip()
-    rows = order_rows(site.active, months, material)
+    rows = order_rows(site.active, months, material, skip)
     count = Counter(r["status"] for r in rows)
     return {
         "revision": site.revision,
-        "months": months_from(site.active.cutoff, months),
+        "months": firsts_of(site.active.cutoff, months, skip),
         "states": {state.value: count[state] for state in Status},
         "unconfirmed": sum(r["unconfirmed"] for r in rows),
-        "notSearched": _not_searched(site.active, months, rows) if material else 0,
+        "notSearched": _not_searched(site.active, rows) if material else 0,
         "rows": rows,
     }
 
@@ -46,9 +47,9 @@ def orders(request):
 # ------------------------------------------------------------------ the rows
 
 
-def order_rows(batch: Batch, months: int, material: str = "") -> list[dict[str, Any]]:
+def order_rows(batch: Batch, months: int, material: str = "", skip: int = 0) -> list[dict[str, Any]]:
     """The earliest start first, then by number (R004); an order without a start stands last."""
-    found = steps.in_period(batch, months)
+    found = steps.in_period(batch, months, skip)
     if material:
         found = found.filter(n__in=asking(batch, material))
     found = sorted(found, key=lambda o: (o.start or date.max, rank(o.ref) or (0, 0), o.ref))
@@ -191,9 +192,9 @@ def asking(batch: Batch, text: str) -> set[int]:
     return above(out, Part.objects.filter(batch=batch).values_list("parent_n", "child_n"))
 
 
-def _not_searched(batch: Batch, months: int, rows: Iterable[Mapping[str, Any]]) -> int:
-    """How many orders of the period have components that nobody looked at, because they have no Start."""
-    unknown = steps.in_period(batch, months).filter(start=None, reasons__contains=["no_start"])
+def _not_searched(batch: Batch, rows: Iterable[Mapping[str, Any]]) -> int:
+    """How many orders have components that nobody looked at, because they have no Start. They are in every period."""
+    unknown = Order.objects.filter(batch=batch).filter(start=None, reasons__contains=["no_start"])
     return len(set(unknown.values_list("n", flat=True)) - {r["n"] for r in rows})
 
 
