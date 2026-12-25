@@ -9,6 +9,7 @@ from datetime import date
 import pytest
 from django.utils import timezone
 
+from ahead.models import Line, Promise, Reply
 from ai.models import Ask, Regular, Talk
 from ai.query import Query
 from nexus.urls import urlpatterns
@@ -34,13 +35,20 @@ NOT_ABOUT_MATERIALS = {
     "api/views", "api/me/profile", "api/views/reports", "api/ring", "api/ai/settings",
 }  # fmt: skip
 # A file that was made before is what it was on its day, like one that somebody took to their own computer.
-MADE_BEFORE = {"api/ai/papers/<uuid:key>.xlsx", "api/ai/papers/<uuid:key>.pdf"}
+MADE_BEFORE = {f"api/ai/papers/<uuid:key>.{x}" for x in ("xlsx", "pdf", "pptx")}
 
 
 @pytest.fixture
 def c(monkeypatch):
     monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: CUTOFF)
     return person()
+
+
+def in_stock(qty):
+    return [
+        stock_row("RM-01", 50), stock_row("RM-02", 1), stock_row(CODE, qty, 9, UNIT) | {"Name": NAME},
+        stock_row(IDLE, 4, 0, UNIT) | {"Name": NAME},
+    ]  # fmt: skip
 
 
 def files(**more):
@@ -60,10 +68,7 @@ def files(**more):
             row("P/MO/00005", 11, 6, **twice), row(None, 0, 2, "RM-02", "KG", **twice),
             row("P/PCON/00006", 12, 4, **twice), row(None, 0, 1, "RM-02", "KG", **twice),
         ],
-        "stock": [
-            stock_row("RM-01", 50), stock_row("RM-02", 1), stock_row(CODE, 3, 9, UNIT) | {"Name": NAME},
-            stock_row(IDLE, 4, 0, UNIT) | {"Name": NAME},
-        ],
+        "stock": in_stock(3),
         "hold": [stock_row(CODE, 1, 0, UNIT) | {"Name": NAME}],
         "receipts": [
             receipt_row("IN/QUIRK/1", NOV, 6, CODE, UNIT)
@@ -117,6 +122,12 @@ def asked(c, before):
         "api/ai": [("ai", {})],
         "api/ai/mine": [("ai/mine", {})],
         "api/ai/talks/<uuid:key>": [(f"ai/talks/{before['talk']}", {})],
+        "api/morning": [("morning", {})],
+        "api/likely": [("likely", {})],
+        "api/orders/<int:n>/rescue": [(f"orders/{n}/rescue", {}) for n in of_order],
+        "api/uploads/<int:pk>/odd": [(f"uploads/{before['upload']}/odd", {})],
+        "api/promises": [("promises", {"supplier": key}) for key in before["suppliers"]],
+        "api/replies/<uuid:key>": [(f"replies/{before['reply']}", {})],
     }  # fmt: skip
 
 
@@ -139,6 +150,30 @@ def said_before(user):
     return talk.key
 
 
+def written_before(user):
+    """What a supplier wrote of it and of another material, a day of it that was kept, and one of its deliveries that
+    came."""
+    line = lambda code, uom, **more: {  # noqa: E731
+        "delivery": f"PO-QUIRK|{code}|{uom}", "po": "PO-QUIRK", "transfer": "", "code": code, "uom": uom, "name": "",
+        "open": 6, "due": "2026-11-01", "sentences": [1], "says": "arrives", "qty": 6, "day": "2026-12-28",
+        "either": [], "doubt": "",
+    } | more  # fmt: skip
+    reply = Reply.objects.create(
+        key=uuid.uuid4(), user=user, state=Reply.State.DONE, pieces=["All of it comes on 28 December."],
+        found=[line(CODE, UNIT, name=NAME), line("RM-02", "KG", po="", delivery="|RM-02|KG")],
+        supplier="supplier:Test Vendor",
+    )  # fmt: skip
+    Promise.objects.create(
+        set=reply.key, po="PO-QUIRK", code=CODE, uom=UNIT, name=NAME, qty=6, open=6, day=date(2026, 12, 28),
+        words=f"{NAME} comes on 28 December.", by=user,
+        supplier="supplier:Quirk Supplies",
+    )  # fmt: skip
+    day = date(2026, 11, 20)
+    Line.objects.create(ref="IN/0", supplier="Quirk Supplies", code=CODE, uom=UNIT, first_seen=day, last_seen=day,
+                        first_due=day, due=day, left=day)  # fmt: skip
+    return reply.key
+
+
 def taken(c):
     """Every file, of the rows that its page has at the moment."""
     rows = lambda path, key="n", **q: [x[key] for x in get(c, path, **q)["rows"]]  # noqa: E731
@@ -153,6 +188,7 @@ def taken(c):
             {"rows": [x["key"] for x in get(c, "buying")["actions"]], "view": v} for v in ("supplier", "material")
         ],
         "api/pairs.xlsx": [{}],
+        "api/likely.xlsx": [{"rows": rows("likely")}],
     }
     out = [(route, route, all_ | more) for route, some in calls.items() for more in some]
     for r in REPORTS:
@@ -201,7 +237,8 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         assert r.status_code == 200, r.json()
         given[kind] = r.json()["id"]
     talk = said_before(User.objects.get(pk=me))
-    send(c, files(hold=[stock_row("RM-01", 1)]))
+    reply = written_before(User.objects.get(pk=me))
+    send(c, files(hold=[stock_row("RM-01", 1)], stock=in_stock(30)))  # ten times as much: that looks odd
     before = {
         "orders": get(c, "orders")["rows"],
         "materials": [x["n"] for x in get(c, "materials")["rows"]],
@@ -210,6 +247,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         "pair": pair["pair"],
         "tasks": given.values(),
         "talk": talk,
+        "reply": reply,
         "upload": work().pk,
     }
     assert "supplier:Quirk Supplies" in before["suppliers"]

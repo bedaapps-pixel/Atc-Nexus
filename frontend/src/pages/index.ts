@@ -12,6 +12,7 @@ const FILES = {
   "/orders": () => import("./OrdersView"),
   "/shortages": () => import("./ShortageView"),
   "/procurement": () => import("./BuyingView"),
+  "/procurement/reply": () => import("./ReplyView"),
   "/reports": () => import("./ReportsView"),
   "/reports/mine": () => import("./MineView"),
   "/reports/": () => import("./ReportView"),
@@ -60,6 +61,7 @@ export const PlanView = page("/plan", (file) => file.PlanView);
 export const OrdersView = page("/orders", (file) => file.OrdersView);
 export const ShortageView = page("/shortages", (file) => file.ShortageView);
 export const BuyingView = page("/procurement", (file) => file.BuyingView);
+export const ReplyView = page("/procurement/reply", (file) => file.ReplyView);
 export const ReportsView = page("/reports", (file) => file.ReportsView);
 export const ReportView = page("/reports/", (file) => file.ReportView);
 export const MineView = page("/reports/mine", (file) => file.MineView);

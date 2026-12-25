@@ -15,6 +15,7 @@ from django.utils import timezone
 from team.models import account
 
 KEPT_FOR = timedelta(days=30)
+LEFT_ALONE = timedelta(minutes=12)  # longer than any question can take: whoever had it is gone
 SEEN_WITHIN = timedelta(minutes=2)
 
 
@@ -23,6 +24,8 @@ class Setting(models.Model):
 
     month_most = models.DecimalField(max_digits=8, decimal_places=2, null=True, default=50)  # dollars; empty: no limit
     day_most = models.PositiveIntegerField(null=True, default=20)  # questions of one person in a day; empty: no limit
+    # Speaking to it: the browser's maker turns the sound into words, so nobody can until a Super Admin opens it.
+    voice = models.BooleanField(default=False)
     version = models.PositiveIntegerField(default=1)  # whoever writes says which one they read
     seen_at = models.DateTimeField(null=True)  # the assistant's container, by itself
     has_key = models.BooleanField(default=False)
@@ -32,6 +35,10 @@ class Setting(models.Model):
     @classmethod
     def now(cls) -> Setting:
         return cls.objects.get_or_create(pk=1)[0]
+
+    @classmethod
+    def listens(cls) -> bool:
+        return cls.objects.filter(pk=1, voice=True).exists()
 
     @property
     def seen(self) -> bool:
@@ -101,6 +108,7 @@ class Paper(models.Model):
     rows = models.PositiveIntegerField()
     excel = models.BinaryField(null=True)
     pdf = models.BinaryField(null=True)
+    powerpoint = models.BinaryField(null=True)
 
 
 class Regular(models.Model):

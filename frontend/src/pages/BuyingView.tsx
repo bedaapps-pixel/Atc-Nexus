@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { Badge, Button, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { may } from "../api/session";
@@ -24,10 +24,14 @@ import { useFullList } from "../full";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { ACTIONS, FIRST } from "../words/actions";
 import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
+import { LIKELY } from "../words/likely";
 import { BuyPanel, RequestPanel, holdSays, requestOf, verifySays } from "./BuyPanel";
+import { LikelyView } from "./LikelyView";
 import { SupplierPanel } from "./SupplierPanel";
 
 const DO = Object.keys(ACTIONS) as Action[];
+/** In the address. */
+const LIKELY_VIEW = "likely";
 type By = (typeof VIEWS)[number]["id"];
 /** Its panel holds the request for all that is to be bought. Any other key is the one of a supplier, or `code|unit`. */
 const ALL_TO_BUY = "unassigned";
@@ -35,7 +39,32 @@ const ALL_TO_BUY = "unassigned";
 const FILTERS = ["q", "action", "origin", "country", "supplier", "material"] as const;
 const NONE = Object.fromEntries(FILTERS.map((f) => [f, null]));
 
-export function BuyingView({ plan, active, user, onStop }: PageProps) {
+/** The tabs of the page. “Likely late” is a list of its own, so it is another page behind the same tabs, which keep the focus of the one that was pressed. */
+export function BuyingView(props: PageProps) {
+  const view = useView();
+  const box = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  const ahead = isOn("likely") && view.get("view") === LIKELY_VIEW;
+  useEffect(() => {
+    if (pressed.current) box.current?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus();
+    pressed.current = false;
+  }, [ahead]);
+  const views = (
+    <Views
+      ref={box}
+      label="Procurement: its views"
+      value={ahead ? LIKELY_VIEW : (VIEWS.find((v) => v.id === view.get("view")) ?? VIEWS[0]).id}
+      onChange={(v) => {
+        pressed.current = true;
+        view.set({ view: v === "supplier" ? null : v, open: null, part: null });
+      }}
+      tabs={[...VIEWS.map((v) => ({ value: v.id as string, label: v.label as string })), ...(isOn("likely") ? [{ value: LIKELY_VIEW, label: LIKELY.tab }] : [])]}
+    />
+  );
+  return ahead ? <LikelyView {...props} views={views} /> : <ActionsView {...props} views={views} />;
+}
+
+function ActionsView({ plan, active, user, onStop, views }: PageProps & { views: ReactNode }) {
   const { format } = useHadi();
   const toast = useToast();
   const excel = useExcel(onStop);
@@ -151,14 +180,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
       strip={
         <Top
           title="Procurement"
-          views={
-            <Views
-              label="Procurement by supplier or by material"
-              value={tab.id}
-              onChange={(v) => view.set({ view: v === "supplier" ? null : v, open: null, part: null })}
-              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
-            />
-          }
+          views={views}
           filters={filters}
           shows={shows}
           months={months}
@@ -197,7 +219,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
         !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
           <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
         ) : call ? (
-          <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} onCopied={answer.again} />
+          <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} mayRead={may(user, "assistant") && isOn("assistant")} onCopied={answer.again} />
         ) : about ? (
           <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
         ) : (

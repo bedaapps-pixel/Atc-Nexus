@@ -16,6 +16,7 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
  && useradd --system --no-create-home --shell /usr/sbin/nologin nexus
 COPY backend/manage.py .
+COPY backend/ahead ahead
 COPY backend/ai ai
 COPY backend/engine engine
 COPY backend/nexus nexus
