@@ -169,7 +169,8 @@ def test_t058_one_view_holds_only_its_state_and_only_rows_of_the_period(c):
     assert refused(c, "orders", view="all", rows=[rows["MO/3"]["n"]], months=3) == "bad_request"
     for rows_ in (None, 7, ["1"], [[1]], [{}], [1.0], [rows["MO/1"]["n"]] * 2):
         assert refused(c, "orders", view="all", rows=rows_) == "bad_request", rows_
-    for asked in ({"view": "step"}, {"view": 7}, {"months": 0}, {"months": 13}, {"view": "readiness", "group": 7}):
+    for asked in ({"view": "step"}, {"view": 7}, {"months": 0}, {"months": 13}, {"view": "readiness", "group": 7},
+                  {"view": "readiness", "group": []}, {"view": "readiness", "group": ["TX", 7]}):  # fmt: skip
         assert refused(c, "orders", **asked) == "bad_request", asked
     assert orders_file(c, []).rows == []
 
@@ -195,12 +196,14 @@ def test_t058_the_chart_for_all_groups_for_one_and_for_those_without_a_group(c):
             (None, "All product groups"),
             ("TX", "Product group TX"),
             ("", "No product group"),
+            (["SUB"], "Product group SUB"),
+            (["TX", ""], "Product group TX, No product group"),
         ):
             asked = {} if group is None else {"group": group}
             f = File(c, "orders", months=months, view="readiness", **asked)
             want = Counter()
             for x in bars:
-                if group is None or x["group"] == group:
+                if group is None or x["group"] in (group if isinstance(group, list) else [group]):
                     want[lists_excel.STATE[x["state"]]] += x["orders"]
             assert Counter(f.column("State")) == want and want, (months, group)
             assert f.notes["Shown"] == shown and f.notes["Report"] == "Readiness Chart"
@@ -444,7 +447,7 @@ def test_i02_a_file_of_a_plan_that_is_not_in_use_any_more_is_refused_and_none_wa
 def test_t058_who_took_which_file_stays_written_down_and_whoever_reads_may_take_one(c):
     use([order("MO/1", day(3), 5)], [stock(0)])
     reader = person("reader", publish=False)
-    f = orders_file(reader, shown="x" * 400)
+    f = orders_file(reader, shown="x" * 1300)
     buying_file(reader)
     File(reader, "plan", rows=[])
     told = Event.objects.filter(what="exported").order_by("pk").values_list("who", "target", "detail")
@@ -452,7 +455,7 @@ def test_t058_who_took_which_file_stays_written_down_and_whoever_reads_may_take_
     assert [(who, target, d["rows"], d["revision"]) for who, target, d in told] == [
         ("reader", "orders", 1, revision), ("reader", "procurement", 1, revision), ("reader", "plan", 0, revision),
     ]  # fmt: skip
-    assert f.notes["Shown"] == "x" * 299 + "…" and f.notes["Exported"].endswith(" by Pat")
+    assert f.notes["Shown"] == "x" * 1199 + "…" and f.notes["Exported"].endswith(" by Pat")
     assert (f.notes["Snapshot date"], f.notes["Period"]) == ("01 Dec 2026", "Dec 2026 to May 2027")
     assert f.notes["Plan revision"] == str(revision) and f.notes["Calculation"].startswith("Version")
 

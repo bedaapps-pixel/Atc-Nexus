@@ -33,7 +33,7 @@ export const CHART = {
   share: (orders: string, of: string) => `${orders} of ${of}`,
   waits: (n: string, words: string) => `${n} of them: ${words}`,
   empty: "No order is open in these months",
-  emptyGroup: "No order of this product group is open in these months",
+  emptyGroup: (n: number) => `No order of ${n === 1 ? "this product group" : "these product groups"} is open in these months`,
 };
 /** The orders by the month they start in, one bar for each month, of the same states. */
 export const STARTS = {

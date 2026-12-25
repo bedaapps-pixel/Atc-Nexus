@@ -323,9 +323,9 @@ def test_t049_only_the_classification_may_be_left_out_of_the_files_of_the_plan_i
 def test_t049_long_filters_are_cut_with_a_mark():
     c = person()
     row, _ = one(c, files(stock=[stock_row("RM-01", 5)]))
-    r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="x" * 400)
+    r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="x" * 1300)
     assert r.status_code == 200
-    assert Event.objects.filter(what="exported").get().detail["shown"] == "x" * 299 + "…"
+    assert Event.objects.filter(what="exported").get().detail["shown"] == "x" * 1199 + "…"
 
 
 # ------------------------------------------------------------ T073: an older day is always refused

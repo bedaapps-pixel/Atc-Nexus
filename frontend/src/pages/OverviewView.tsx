@@ -12,6 +12,7 @@ import { Plot, type Drawn } from "../Plot";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
+import { among, partsOf } from "../several";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS, type Tone } from "../words";
 import { ACTIONS, FIRST, TO_DO } from "../words/actions";
@@ -34,9 +35,10 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const answer = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
   const { data, error, busy, old, again, waits } = answer;
 
-  const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
+  const inGroup = among(group);
+  const chosen = (data?.readiness ?? []).filter((x) => inGroup(x.group || NONE));
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
-  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? (group === NONE ? "" : group) : undefined));
+  const write = () => excel.write(count, ORDERS, () => readinessExcel(plan.revision, months, group ? partsOf(group).map((g) => (g === NONE ? "" : g)) : undefined));
 
   const body = () => {
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
@@ -198,9 +200,10 @@ function Readiness({ of, whole, group, count, onGroup }: { of: Overview; whole: 
   const { orders: months } = lengths(of);
   const groups = [...new Set(of.readiness.map((x) => x.group || NONE))];
   // One that these months do not have stays chosen, and the chart says that it has no order.
-  if (group && !groups.includes(group)) groups.push(group);
+  groups.push(...partsOf(group).filter((g) => !groups.includes(g)));
+  const inGroup = among(group);
   const bars = STATES.map((state) => {
-    const here = of.readiness.filter((x) => x.state === state && (!group || (x.group || NONE) === group));
+    const here = of.readiness.filter((x) => x.state === state && inGroup(x.group || NONE));
     return { state, n: here.reduce((sum, x) => sum + x.orders, 0), waits: here.reduce((sum, x) => sum + x.unconfirmed, 0) };
   });
   const most = Math.max(...bars.map((b) => b.n));
@@ -215,6 +218,7 @@ function Readiness({ of, whole, group, count, onGroup }: { of: Overview; whole: 
       end={
         <Chooser
           label={CHART.pick}
+          several={GROUP.several}
           value={group}
           onChange={onGroup}
           all={GROUP.all}
@@ -223,7 +227,7 @@ function Readiness({ of, whole, group, count, onGroup }: { of: Overview; whole: 
       }
     >
       {count === 0 ? (
-        <Empty title={group ? CHART.emptyGroup : CHART.empty} />
+        <Empty title={group ? CHART.emptyGroup(partsOf(group).length) : CHART.empty} />
       ) : (
         <ul className="nx-over-bars">
           {bars.map(({ state, n, waits }) => (

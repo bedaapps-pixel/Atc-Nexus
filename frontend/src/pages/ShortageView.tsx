@@ -11,6 +11,7 @@ import { Bar, List, Named, Period, To, Top, monthsOf, useExcel, type PageProps }
 import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
+import { among, either, joined, known, partsOf } from "../several";
 import { shown, ticked } from "../table";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
@@ -25,7 +26,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   const phone = useMedia("(max-width: 640px)");
   const months = monthsOf(get("months"), plan);
   const [text, category, group, sec] = [get("q"), get("category"), get("group"), get("sec")];
-  const action = Object.hasOwn(TO_DO, get("action")) ? (get("action") as ToDo) : "";
+  const action = known(get("action"), TO_DO);
   const list = useList("shortages", plan.revision, JSON.stringify([months, text, category, group, sec, action]));
   const answer = useAnswer(`${plan.revision} ${months}`, () => shortages(plan.revision, months), onStop);
   const { data } = answer;
@@ -38,29 +39,32 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
     return (other: Partial<Record<"category" | "group" | "sec" | "action", string>> = {}) => {
       const now = { category, group, sec, action, ...other };
       // One order has to have both: a group with a SEC item of another one is nobody.
-      const asks = (data?.asks ?? []).map((a) => (!now.group || (a.group || NONE) === now.group) && (!now.sec || (a.sec || NONE) === now.sec));
+      const [inCategory, inGroup, inSec, kinds] = [among(now.category), among(now.group), among(now.sec), partsOf(now.action)];
+      const asks = (data?.asks ?? []).map((a) => inGroup(a.group || NONE) && inSec(a.sec || NONE));
       return said.filter(
-        (r) => (!now.category || r.category === now.category) && (!now.action || r.actions.some((a) => a.kind === now.action)) && ((!now.group && !now.sec) || r.asks.some((i) => asks[i])),
+        (r) => inCategory(r.category) && (!kinds.length || r.actions.some((a) => kinds.includes(a.kind))) && ((!now.group && !now.sec) || r.asks.some((i) => asks[i])),
       );
     };
   }, [all, data, text, category, group, sec, action]);
   const rows = useMemo(() => leaves(), [leaves]);
   const columns = useMemo(() => columnsOf(format.date, phone), [format, phone]);
 
-  const secsOf = (of: string) => (data?.asks ?? []).filter((a) => !of || (a.group || NONE) === of).map((a) => a.sec || NONE);
+  const secsOf = (groups: string) => { const inGroup = among(groups); return (data?.asks ?? []).filter((a) => inGroup(a.group || NONE)).map((a) => a.sec || NONE); };
+  /** Those of the chosen SEC items that a choice of product groups has. */
+  const secsIn = (groups: string) => { const there = secsOf(groups); return joined(partsOf(sec).filter((s) => there.includes(s))); };
   const named = (of: string, none: string) => (of === NONE ? none : of);
   const filtered = [text, category, group, sec, action].filter(Boolean).length;
   const clear = () => set({ q: null, category: null, group: null, sec: null, action: null });
-  const shows = [action && TO_DO[action].label, category && `Category ${category}`, group && (group === NONE ? GROUP.none : `Product group ${group}`), sec && (sec === NONE ? NO_SEC : `SEC item ${sec}`), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean).join(", ");
+  const shows = [either(partsOf(action).map((a) => TO_DO[a as ToDo].label)), category && `Category ${either(partsOf(category))}`, either(partsOf(group).map((g) => (g === NONE ? GROUP.none : `Product group ${g}`))), either(partsOf(sec).map((s) => (s === NONE ? NO_SEC : `SEC item ${s}`))), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean).join(", ");
   const write = () => {
     const now = shown(rows, columns, list.state).rows;
     excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), shows || "All materials that need something"));
   };
 
   const absent = !data ? [] : [
-    category && !all.some((r) => r.category === category) && `the category “${category}”`,
-    group && !data.asks.some((a) => (a.group || NONE) === group) && `the product group “${named(group, GROUP.none)}”`,
-    sec && !data.asks.some((a) => (a.sec || NONE) === sec) && `the SEC item “${named(sec, NO_SEC)}”`,
+    ...partsOf(category).map((c) => !all.some((r) => r.category === c) && `the category “${c}”`),
+    ...partsOf(group).map((g) => !data.asks.some((a) => (a.group || NONE) === g) && `the product group “${named(g, GROUP.none)}”`),
+    ...partsOf(sec).map((s) => !data.asks.some((a) => (a.sec || NONE) === s) && `the SEC item “${named(s, NO_SEC)}”`),
   ];
   const kept = useKept({ page: "shortages", view: { get, set }, table: list, columns, absent, onStop });
 
@@ -70,10 +74,10 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
       <Period months={months} plan={plan} onChange={show} />
-      <Among label="Category" all="All categories" value={category} of={all.map((r) => r.category)} many={(v) => leaves({ category: v }).length} onChange={(v) => set({ category: v })} />
-      <Among label="Product group" all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} many={(v) => leaves({ group: v, ...(!secsOf(v).includes(sec) && { sec: "" }) }).length} onChange={(v) => set({ group: v, sec: secsOf(v).includes(sec) ? sec : null })} />
-      <Among label="SEC item" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} many={(v) => leaves({ sec: v }).length} onChange={(v) => set({ sec: v })} />
-      <Chooser label="Action" all="All actions" value={action} onChange={(v) => set({ action: v })} options={Object.entries(TO_DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: leaves({ action: value }).length }))} />
+      <Among label="Category" several="categories" all="All categories" value={category} of={all.map((r) => r.category)} many={(v) => leaves({ category: v }).length} onChange={(v) => set({ category: v })} />
+      <Among label="Product group" several={GROUP.several} all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} many={(v) => leaves({ group: v, sec: secsIn(v) }).length} onChange={(v) => set({ group: v, sec: secsIn(v) })} />
+      <Among label="SEC item" several="SEC items" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} many={(v) => leaves({ sec: v }).length} onChange={(v) => set({ sec: v })} />
+      <Chooser label="Action" several="actions" all="All actions" value={action} onChange={(v) => set({ action: v })} options={Object.entries(TO_DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: leaves({ action: value }).length }))} />
     </>
   );
   const unasked = data && !filtered ? data.lateUnasked : 0;
@@ -151,9 +155,9 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
 }
 
 /** A filter with what the plan has, each once. What the address asks for stands in it also when the plan does not have it: a filter that is on is seen. */
-function Among({ label, all, value, of, name = (v) => v, many, onChange }: { label: string; all: string; value: string; of: string[]; name?: (value: string) => string; /** How many materials it leaves. */ many: (value: string) => number; onChange: (value: string) => void }) {
-  const each = [...new Set(value ? [...of, value] : of)].sort((a, b) => Number(a === NONE) - Number(b === NONE) || a.localeCompare(b, undefined, { numeric: true }));
-  return <Chooser label={label} all={all} value={value} onChange={(v) => onChange(v)} options={each.map((v) => ({ value: v, label: name(v), count: many(v) }))} />;
+function Among({ label, several, all, value, of, name = (v) => v, many, onChange }: { label: string; several: string; all: string; value: string; of: string[]; name?: (value: string) => string; /** How many materials it leaves. */ many: (value: string) => number; onChange: (value: string) => void }) {
+  const each = [...new Set([...of, ...partsOf(value)])].sort((a, b) => Number(a === NONE) - Number(b === NONE) || a.localeCompare(b, undefined, { numeric: true }));
+  return <Chooser label={label} several={several} all={all} value={value} onChange={(v) => onChange(v)} options={each.map((v) => ({ value: v, label: name(v), count: many(v) }))} />;
 }
 
 /** Every column stands in sight on a screen of 1440 with the menu open. On a phone what to do and what is missing come right after the code. */

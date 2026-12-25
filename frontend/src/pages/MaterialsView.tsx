@@ -12,6 +12,7 @@ import { inAddress } from "../range";
 import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
+import { among, either, partsOf } from "../several";
 import { shown, ticked } from "../table";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
@@ -56,15 +57,18 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const leaves = useMemo(() => {
     const fits = finder(text);
     // “Verify Supply” is about two totals that differ. What cannot be read stands in its own view, To check.
-    const asks = (r: Row, kind: string) => r.actions.some((a) => a.kind === kind) && (kind !== "check" || r.disputed);
+    const asks = (r: Row, kinds: string[]) => r.actions.some((a) => kinds.includes(a.kind) && (a.kind !== "check" || r.disputed));
     const said = (data?.rows ?? []).filter(fits);
-    return (now: { category: string; todo: string }) => said.filter((r) => (!now.category || r.category === now.category) && (!now.todo || asks(r, now.todo)));
+    return (now: { category: string; todo: string }) => {
+      const [inCategory, kinds] = [among(now.category), partsOf(now.todo)];
+      return said.filter((r) => inCategory(r.category) && (!kinds.length || asks(r, kinds)));
+    };
   }, [data, text]);
   const found = useMemo(() => leaves({ category, todo }), [leaves, category, todo]);
   const has = (r: Row, of: Condition[]) => r.conditions.some((c) => of.includes(c));
   const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
-  // The one of the address stands in the list also when this plan does not have it: a filter that is on is seen.
-  const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...(category ? [category] : [])])].sort(), [data, category]);
+  // Those of the address stand in the list also when this plan does not have them: a filter that is on is seen.
+  const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...partsOf(category)])].sort(), [data, category]);
   const columns = useMemo(
     () => columnsOf({ by: data?.by ?? "month", periods: data?.periods ?? [], rows: data?.rows ?? [], since: range.every[0]!, later: !!data && data.months[0] !== range.every[0], format, phone, narrow, onOpen: (r, at) => show(keyOf(r), at) }),
     // `show` is another one each time and always does the same.
@@ -72,7 +76,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
     [data, range.every[0], format, phone, narrow],
   );
 
-  const absent = category && data && !data.rows.some((r) => r.category === category) ? [`the category “${category}”`] : [];
+  const absent = data ? partsOf(category).filter((c) => !data.rows.some((r) => r.category === c)).map((c) => `the category “${c}”`) : [];
   const kept = useKept({
     page: "materials", view: { get, set }, columns, absent, first: active.cutoff, onStop,
     table: {
@@ -87,7 +91,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
 
   const many = (now: { category: string; todo: string }) => leaves(now).filter((r) => has(r, tab.of)).length;
   const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: many({ category, todo: value }) }));
-  const words = [tab.label, todo && DO[todo as ActionKind]?.label, category && `Category ${category}`, text && `“${text}”`].filter(Boolean).join(", ");
+  const words = [tab.label, either(partsOf(todo).flatMap((a) => DO[a as ActionKind]?.label ?? [])), category && `Category ${either(partsOf(category))}`, text && `“${text}”`].filter(Boolean).join(", ");
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const unasked = open && nobody.data?.rows.find((r) => keyOf(r) === open);
   const write = () => {
@@ -101,8 +105,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
       {!idle && (
         <>
-          <Chooser label="Action" all="All actions" value={todo} onChange={(v) => set({ do: v })} options={todos} />
-          <Chooser label="Category" all="All categories" value={category} onChange={(v) => set({ category: v })} options={categories.map((c) => ({ value: c, label: c, count: many({ category: c, todo }) }))} />
+          <Chooser label="Action" several="actions" all="All actions" value={todo} onChange={(v) => set({ do: v })} options={todos} />
+          <Chooser label="Category" several="categories" all="All categories" value={category} onChange={(v) => set({ category: v })} options={categories.map((c) => ({ value: c, label: c, count: many({ category: c, todo }) }))} />
           <Periods of={range} plan={plan} format={format} set={set} />
         </>
       )}

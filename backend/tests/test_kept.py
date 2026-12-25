@@ -10,6 +10,7 @@ from django.contrib.auth import get_user_model
 from planning import kept
 from planning.models import Event, KeptView
 from planning.reports import REPORTS
+from planning.web import BETWEEN
 from tests.make import day, line, order, stock
 from tests.test_buying import use
 from tests.test_server import person, post
@@ -150,6 +151,7 @@ def test_t088_a_name_is_there_once_and_there_is_a_limit(c):
     "bad",
     [
         None, [], {}, {"at": {}}, state({"q": 5}), state({"q": ""}), state({"q": "x" * 301}), state({"q": "a\0"}),
+        state({"group": "x" * 4001}),
         state(sort=[{"id": "ref"}]), state(sort=[{"id": "ref", "desc": 1}]), state(sort={}), state(order=[5]),
         state(order=["x" * 41]), state(filters={"a": "b"}), state(filters={"a": [1]}), state(hidden={"a": 1}),
         state(widths={"a": "5"}), state(widths={"a": 0}), state(widths={"a": True}), state(heads={"a": 1}),
@@ -159,6 +161,12 @@ def test_t088_a_name_is_there_once_and_there_is_a_limit(c):
 def test_t088_what_is_no_view_is_refused(c, bad):
     assert said(post(c, "/api/views", page="orders", name="x", version=0, state=bad), 400)["code"] == "bad_request"
     assert views(c) == []
+
+
+def test_a043_several_choices_of_one_filter_are_kept_as_the_address_has_them(c):
+    many = BETWEEN.join(f"supplier:Test Vendor {i}" for i in range(100))
+    (x,) = keep(c, state=state({"held": many, "months": "3"}))["views"]
+    assert x["state"]["at"]["held"] == many
 
 
 def test_t088_what_else_is_refused(c):

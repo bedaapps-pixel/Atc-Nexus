@@ -34,7 +34,7 @@ export const UNREAD = "None of the order lines that ask for it can be read, so w
 
 /** In an address and in a list of choices: those that have none. */
 export const NONE = "-";
-export const GROUP = { all: "All product groups", none: "No product group" };
+export const GROUP = { all: "All product groups", several: "product groups", none: "No product group" };
 /** After a press on a copy button. */
 export const COPIED = (what: string) => `${what} is copied.`;
 export const NOT_COPIED = (what: string) => `The browser did not copy ${what}. Mark it and copy it by hand.`;

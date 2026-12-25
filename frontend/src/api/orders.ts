@@ -243,6 +243,6 @@ export const notesThere = (e: ApiError): There[] => (e.body as { notes?: There[]
 
 export const ordersExcel = (revision: number, months: Months, view: string, rows: number[], shown: string) =>
   download("/api/orders.xlsx", { revision, ...asked(months), view, rows, shown }, "Nexus MO Readiness.xlsx");
-/** Without a group all of them. An empty one: the orders that have none. */
-export const readinessExcel = (revision: number, months: Months, group?: string) =>
-  download("/api/orders.xlsx", { revision, ...asked(months), view: "readiness", ...(group === undefined ? {} : { group }) }, "Nexus Readiness Chart.xlsx");
+/** Without groups all of them. An empty one: the orders that have none. */
+export const readinessExcel = (revision: number, months: Months, groups?: string[]) =>
+  download("/api/orders.xlsx", { revision, ...asked(months), view: "readiness", ...(groups && { group: groups }) }, "Nexus Readiness Chart.xlsx");

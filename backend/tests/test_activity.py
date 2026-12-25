@@ -17,7 +17,7 @@ from django.utils import timezone
 from engine.pairs import Why
 from planning import jobs
 from planning.models import Batch, Event, Site, User
-from planning.web import call, note
+from planning.web import BETWEEN, call, note
 from team.acts import ACTS, KINDS, WHY
 from team.models import Fault
 from team.rights import RIGHT_WORDS, RIGHTS
@@ -84,6 +84,15 @@ def test_t120_who_has_to_wait_is_a_line_and_a_flood_of_names_fills_nothing():
         web.not_done("an unknown name", "signed_in", "wrong")
         assert Event.objects.count() == before + n + 1
     assert told(c, who="an unknown name")[0][0] == "An unknown name"
+    both = told(c, who=BETWEEN.join(["an unknown name", "omar"]))
+    assert (
+        len(both) == len(told(c, who="an unknown name")) + len(told(c, who="omar")) and len({x[0] for x in both}) == 2
+    )
+    assert len(told(c, kind=BETWEEN.join(["sign_in", "accounts"]))) == len(told(c, kind="sign_in")) + len(
+        told(c, kind="accounts")
+    )
+    for wrong in ({"kind": BETWEEN.join(["sign_in", "none"])}, {"who": "x" * 4001}, {"q": "x" * 201}):
+        assert c.get("/api/activity", wrong).status_code == 400
 
 
 def test_t120_accounts_and_rights():

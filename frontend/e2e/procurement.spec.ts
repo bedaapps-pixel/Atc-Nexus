@@ -199,6 +199,22 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL(/\/orders$/);
   });
 
+  test("several are ticked in one list, which “Done” closes", async ({ page }) => {
+    await page.goto("/orders");
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const box = page.getByRole("combobox", { name: "Start" });
+    await box.click();
+    await page.waitForTimeout(600); // the library takes a press right after another in the same place for one
+    const months = page.getByRole("option", { name: /^(Jan|Feb)/ });
+    for (const i of [0, 1]) await months.nth(i).tap();
+    await expect(page.locator("[role=option][aria-selected=true]")).toHaveCount(2);
+    await readable(page);
+    await page.getByRole("button", { name: "Done" }).tap();
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(box).toHaveText("2 starts");
+    await expect(page).toHaveURL(/start=2027-01%1F2027-02$/);
+  });
+
   test("the filters stand in a sheet, and what a thumb has to meet is large enough", async ({ page }) => {
     await open(page, "/procurement");
     await choose(page.getByRole("combobox", { name: "Action" }), "QC hold review");

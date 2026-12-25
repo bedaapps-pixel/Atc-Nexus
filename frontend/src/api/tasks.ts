@@ -100,7 +100,7 @@ export interface TaskForm {
   due: string | null;
 }
 
-export const tasks = (view: TaskView, of: { q?: string; who?: number; before?: string } = {}) => get<Tasks>(`/api/tasks?${query({ view, ...of })}`);
+export const tasks = (view: TaskView, of: { q?: string; /** One of `people()` by the id, or several (several.ts). */ who?: string; before?: string } = {}) => get<Tasks>(`/api/tasks?${query({ view, ...of })}`);
 export const task = (id: number) => get<TaskDetail>(`/api/tasks/${id}`);
 /** What is open about one thing, for its panel, and how many are completed. It asks nothing of the plan, so it comes at once. */
 export const tasksAbout = ({ kind, key }: AboutKey) => get<{ rows: TaskRow[]; done: number }>(`/api/tasks/about?${query({ kind, key })}`);

@@ -10,6 +10,8 @@ import { App } from "../App";
 import { materialAnswers } from "../made/materials";
 import { pretend, type Scene } from "../made/server";
 import { inList } from "../quantity";
+import { partsOf } from "../several";
+import { NONE } from "../words";
 import { TO_DO } from "../words/actions";
 import { choicesOf, choose } from "../test-choose";
 
@@ -182,6 +184,30 @@ describe("its filters", () => {
     await pick("Period", "3 months");
     await waitFor(() => expect(router.state.location.search).toBe("?q=wire+held&category=Raw+Material+%2F+Wire&months=3"));
     expect(asked.filter((a) => a.path.startsWith("/api/shortages")).map((a) => a.path)).toEqual(["/api/shortages?months=6&revision=7", "/api/shortages?months=3&revision=7"]);
+  });
+  it("choose several of one filter: any of them, with one of each other filter", async () => {
+    const router = open();
+    const said = () => new URLSearchParams(router.state.location.search);
+    const box = (name: string) => screen.findByRole<HTMLButtonElement>("combobox", { name });
+    const of = (fits: (r: (typeof real.rows)[number]) => boolean) => real.rows.filter((r) => r.actions.length && fits(r)).map((r) => r.code);
+    await table();
+    await choose(await box("Action"), "QC hold review", "Verify Supply");
+    await waitFor(async () => expect(await codes()).toEqual(of((r) => r.actions.some((a) => a.kind === "hold" || a.kind === "verify"))));
+    expect((await box("Action")).textContent).toBe("2 actions");
+    await choose(await box("Action"));
+    await choose(await box("Product group"), "SUB", "No product group");
+    expect(await choices("SEC item")).toEqual(["All SEC items", "TEST-02", "No SEC item"]);
+    await choose(await box("SEC item"), "TEST-02", "No SEC item");
+    expect([said().get("group"), said().get("sec")].map((x) => partsOf(x!))).toEqual([["SUB", NONE], ["TEST-02", NONE]]);
+    const asks = new Set(real.asks.flatMap((a, i) => (["SUB", ""].includes(a.group) && ["TEST-02", ""].includes(a.sec) ? [i] : [])));
+    await waitFor(async () => expect(await codes()).toEqual(of((r) => r.asks.some((i) => asks.has(i)))));
+    expect(screen.getByText(/what orders of product group SUB or without a product group with SEC item TEST-02 or without a SEC item ask for/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(asked.at(-1)!.body?.shown).toBe("Product group SUB or No product group, SEC item TEST-02 or No SEC item"));
+    // Of the SEC items those stay that one of the product groups has.
+    await userEvent.click(await box("Product group"));
+    await userEvent.click(screen.getByRole("option", { name: /^No product group/ }));
+    expect(said().get("sec")).toBe("TEST-02");
   });
   it("takes an action of the address that there is not for none", async () => {
     open("/shortages?action=toString");
