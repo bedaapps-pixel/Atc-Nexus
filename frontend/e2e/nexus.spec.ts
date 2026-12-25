@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { asOnWindows } from "./windows";
+import { choose } from "./choose";
 
 const samples = process.env.NEXUS_SAMPLES!;
 const files = readdirSync(samples).map((f) => join(samples, f));
@@ -255,7 +256,7 @@ test("shows what runs short, why, and what to do", async () => {
 });
 
 test("narrows by what is to be done, and the address keeps it", async () => {
-  await page.getByRole("combobox", { name: "Action" }).selectOption({ label: "Purchase required" });
+  await choose(page.getByRole("combobox", { name: "Action" }), "Purchase required");
   await expect(page).toHaveURL(/do=buy/);
   const table = page.getByRole("table", { name: "Material Explorer: Runs short" });
   const some = await table.locator("tbody tr strong").allInnerTexts();
@@ -264,7 +265,7 @@ test("narrows by what is to be done, and the address keeps it", async () => {
   await table.locator("tbody tr strong").first().click();
   await expect(page.getByRole("complementary").getByText("Purchase required")).toBeVisible();
   await page.getByRole("complementary").getByRole("button", { name: "Close" }).click();
-  await page.getByRole("combobox", { name: "Action" }).selectOption("");
+  await choose(page.getByRole("combobox", { name: "Action" }), "");
 });
 
 test("gives the same rows to Excel", async () => {

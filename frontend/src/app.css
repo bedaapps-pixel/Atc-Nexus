@@ -182,12 +182,6 @@ body {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--hd-space-4);
 }
-@media (min-width: 901px) {
-  .nx-pick {
-    inline-size: auto;
-    max-inline-size: 160px;
-  }
-}
 /* Exact quantities, seven figures and two decimals, stand whole in the width of the panel. */
 .hd-panel .hd-table :is(th, td) {
   padding-inline: 6px;
@@ -411,13 +405,14 @@ body {
 /* What holds an order is one of many, so it is found by typing. All of the bar stands on one line at 1440 with the
    menu open; what is chosen has more room than “anything”. */
 @media (min-width: 901px) {
-  .nx-held {
+  .nx-pick.nx-held {
     inline-size: 150px;
+    max-inline-size: none;
   }
-  .nx-held[data-on] {
+  .nx-pick.nx-held[data-on] {
     inline-size: 230px;
   }
-  .nx-start {
+  .nx-pick.nx-start {
     max-inline-size: 140px;
   }
   .hd-toolbar:has(> .nx-held) .hd-search {
@@ -1460,10 +1455,12 @@ a.nx-over-bar:hover {
 .nx-up > svg {
   inline-size: 18px;
 }
-.nx-report {
+.nx-pick.nx-report {
   flex: none;
   inline-size: auto;
   max-inline-size: 230px;
+}
+.nx-report > .nx-pick-face {
   font-weight: 600;
 }
 .hd-pagebar-views:has(> .nx-report) > .nx-views {
@@ -1486,7 +1483,7 @@ a.nx-over-bar:hover {
   .hd-pagebar-views:has(> .nx-report) {
     display: contents;
   }
-  .hd-pagebar-views > .nx-report {
+  .hd-pagebar-views > .nx-pick.nx-report {
     flex: 1 1 0;
     min-inline-size: 0;
     max-inline-size: none;

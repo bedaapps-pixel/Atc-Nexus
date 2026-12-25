@@ -5,6 +5,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { BAR, PHONE, SCREENS, cut, inside, readable, test, wider } from "./made";
+import { choose } from "./choose";
 
 /** Twelve months of weeks, each figure as wide as it can be: seven figures below zero, and under it what is missing on a day. */
 const largest = (page: Page) =>
@@ -60,7 +61,7 @@ for (const theme of ["light", "dark"] as const)
         await page.emulateMedia({ colorScheme: theme });
         await page.goto("/materials?view=all&months=3");
         if (screen.of === PHONE) await page.getByRole("button", { name: /^Filters/ }).click();
-        await page.getByRole("combobox", { name: "Cut the months" }).selectOption({ label: "By week" });
+        await choose(page.getByRole("combobox", { name: "Cut the months" }), "By week");
         await expect(page).toHaveURL(/by=week/);
         if (screen.of === PHONE) await page.keyboard.press("Escape");
         await expect(heads(page).filter({ hasText: "No date yet" })).toHaveCount(1);
@@ -89,7 +90,7 @@ for (const theme of ["light", "dark"] as const)
 test("from a later month on, the first figure is what is carried in", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/materials?view=all&months=3");
-  await page.getByRole("combobox", { name: "First month" }).selectOption({ label: "From Jan 2027" });
+  await choose(page.getByRole("combobox", { name: "First month" }), "From Jan 2027");
   await expect(heads(page).nth(4)).toHaveText("Carried in");
   await expect(page.getByText(/Carried in is the balance at the end of December 2026/)).toBeVisible();
   await expect.poll(() => cut(page)).toEqual([]);

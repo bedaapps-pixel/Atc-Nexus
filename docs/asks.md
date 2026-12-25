@@ -45,3 +45,6 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A039 | The sign-in page looks better, with a strong animation in three dimensions; shown to the owner first, who said yes to it | 2026-12-25 | the joint release: `Entrance.tsx`, `works.ts` |
 | A040 | The round with real containers runs only when the server or the way of releasing is touched: it ran for two lines of `index.html` | 2026-12-25 | the joint release: `touches-release.sh` |
 | A041 | From the reading of A039, harmless: after the computer took the picture back it comes again only with a reload; “Save the password” is a short button and “Sign in” a wide one, on the same page; “Show the password” of the library is 32px high on a phone | 2026-12-25 | later: harmless |
+| A042 | The lists of the filters are Nexus' own and not those of the device, and look professional | 2026-12-25 | the joint release, `Chooser.tsx` |
+| A043 | Several choices in one filter, released by itself after A042 | 2026-12-25 | the release after it |
+| A044 | From the reading of A042, harmless: a list of thousands of materials opens in 0.9 s where it took 0.6; Tab in an open list closes it and stays on its button | 2026-12-25 | later: harmless |

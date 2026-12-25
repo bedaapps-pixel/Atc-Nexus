@@ -15,6 +15,7 @@ import { pretend, type Scene } from "./made/server";
 import { Code, CopyText, Day, Do, Period, PlanLine, To, Views } from "./parts";
 import { shown, ticked } from "./table";
 import { EXCLUDED } from "./words";
+import { choose } from "./test-choose";
 
 /** The first to open a page would wait until its file is made ready, on a busy machine longer than a test waits for anything. */
 beforeAll(() => Promise.all(Object.values(import.meta.glob("./pages/*View.tsx")).map((file) => file())), 60_000);
@@ -382,8 +383,8 @@ describe("the shared parts", () => {
     const change = vi.fn();
     part(<Period months={3} plan={{ defaultMonths: 6 } as Parameters<typeof Period>[0]["plan"]} onChange={change} />);
     const pick = screen.getByRole("combobox", { name: "Period" });
-    await userEvent.selectOptions(pick, "12");
-    await userEvent.selectOptions(pick, "6");
+    await choose(pick, "12");
+    await choose(pick, "6");
     expect(change.mock.calls).toEqual([["12"], [null]]);
   });
   it("shows no number on a view before it is known, not even 0", () => {
