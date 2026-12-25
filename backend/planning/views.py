@@ -12,7 +12,7 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
-from django.http import FileResponse, HttpRequest, HttpResponse
+from django.http import FileResponse, HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.views.decorators.http import require_safe
@@ -21,11 +21,11 @@ from psycopg import Cursor
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
 
-from . import steps, store
+from . import door, steps, store
 from .excel import materials_book
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
-from .web import Stop, active, address, body, call, let_try, note, same_plan, whole
+from .web import Stop, active, address, body, call, let_try, may_try, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 5000
@@ -60,17 +60,23 @@ def me(request):
 def sign_in(request):
     data = body(request)
     name, password = str(data.get("name", "")).strip()[:150], str(data.get("password", ""))
-    where = address(request)
     # “Ann” and “ann” are one person, for the door and for the count of wrong tries.
-    name = User.objects.filter(username__iexact=name).values_list("username", flat=True).first() or name.lower()
-    let_try(name, where)
-    user = authenticate(request, username=name, password=password)
+    person = User.objects.filter(username__iexact=name).first()
+    name = person.username if person else name.lower()
+    browser = door.known(request, person)
+    where, own = browser or address(request), bool(browser)
+    may_try(name, where, own=own)  # who has to wait anyway takes nobody's turn
+    with door.turn(own=own):
+        let_try(name, where, own=own)
+        user = authenticate(request, username=name, password=password)
     if user is None:
         raise Stop(401, "wrong", "The name or the password is wrong.")
     SignInTry.objects.filter(name=name, address=where).delete()
     login(request, user)
     note(user.username, "signed_in")
-    return _me(request)
+    response = JsonResponse(_me(request))
+    door.remember(response, user)
+    return response
 
 
 @call("POST", open_to_all=True)
@@ -84,8 +90,11 @@ def password(request):
     data, user = body(request), request.user
     old, new = str(data.get("old", "")), str(data.get("new", ""))
     where = address(request)
-    let_try(user.username, where)
-    if not user.check_password(old):
+    may_try(user.username, where, own=True)
+    with door.turn(own=True):
+        let_try(user.username, where, own=True)
+        right = user.check_password(old)
+    if not right:
         raise Stop(400, "old", "The present password is wrong.")
     SignInTry.objects.filter(name=user.username, address=where).delete()
     if old == new:
@@ -99,7 +108,9 @@ def password(request):
     user.save(update_fields=["password", "must_change"])
     update_session_auth_hash(request, user)
     note(user.username, "changed_password")
-    return _me(request)
+    response = JsonResponse(_me(request))
+    door.remember(response, user)
+    return response
 
 
 # ------------------------------------------------------------------ the data

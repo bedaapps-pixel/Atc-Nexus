@@ -174,6 +174,7 @@ export class ApiError extends Error {
 
 let csrf = "";
 const NO_ANSWER = "Nexus does not answer. Check the connection, then try again.";
+const TOO_OFTEN = "Too many requests came from your network at once. Wait a minute, then try again.";
 
 async function call(url: string, init: RequestInit = {}): Promise<Response> {
   let r: Response;
@@ -184,6 +185,8 @@ async function call(url: string, init: RequestInit = {}): Promise<Response> {
     throw new ApiError("offline", NO_ANSWER);
   }
   if (r.ok) return r;
+  // The proxy in front says this without words of its own (compose.traefik.yaml).
+  if (r.status === 429 && !r.headers.get("Content-Type")?.startsWith("application/json")) throw new ApiError("busy", TOO_OFTEN);
   const body: { code?: string; message?: string } = await r.json().catch(() => ({}));
   throw new ApiError(body.code ?? "offline", body.message ?? NO_ANSWER);
 }

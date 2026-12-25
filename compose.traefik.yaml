@@ -21,15 +21,20 @@ services:
       traefik.http.routers.nexus.service: nexus
       # Traefik takes a request in whole before it passes it on, so nobody who sends half of one and stops holds Nexus up.
       # More than 128 KB it refuses itself, as Nexus does (DATA_UPLOAD_MAX_MEMORY_SIZE).
-      traefik.http.routers.nexus.middlewares: nexus-whole
+      traefik.http.routers.nexus.middlewares: nexus-steady,nexus-whole
       traefik.http.middlewares.nexus-whole.buffering.maxRequestBodyBytes: "131072"
       traefik.http.middlewares.nexus-whole.buffering.memRequestBodyBytes: "131072"
+      # From one address: a whole department that opens Nexus in the same moment stays far below, a program that never stops
+      # does not. A page is about ten requests, and then one a minute.
+      traefik.http.middlewares.nexus-steady.ratelimit.average: "100"
+      traefik.http.middlewares.nexus-steady.ratelimit.burst: "500"
       # Files go straight through: Nexus asks who sends them, and that they may, before it reads any.
       traefik.http.routers.nexus-uploads.entrypoints: https
       traefik.http.routers.nexus-uploads.rule: Host(`${NEXUS_DOMAIN}`) && Path(`/api/uploads`)
       traefik.http.routers.nexus-uploads.priority: "1001"
       traefik.http.routers.nexus-uploads.tls: "true"
       traefik.http.routers.nexus-uploads.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.nexus-uploads.middlewares: nexus-steady
       traefik.http.routers.nexus-uploads.service: nexus
       # Guessing passwords, from one address: twenty at once, then one a second.
       traefik.http.routers.nexus-sign-in.entrypoints: https

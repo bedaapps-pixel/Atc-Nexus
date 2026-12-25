@@ -1,0 +1,14 @@
+{
+  "piece": "L012",
+  "name": "The sign-in under many tries",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-25T04:01:49.399Z",
+  "log": [
+    {
+      "at": "2026-12-25T04:02:12.684Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}
