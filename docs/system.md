@@ -727,6 +727,7 @@ Why the ties are so:
 |---|---|
 | Decimals drift | D005 |
 | Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file, wrote a reason or copied a message (each with what stood there before). Accounts and rights stand there too, also those made with the command at the server, and what was refused, with why (T118, T120). A Super Admin reads them in Settings, Activity, a hundred at a time, and takes them as a file. Nobody changes or deletes a line: the database refuses it (D024) |
+| A new colleague does not know which button | The Guide (T126), in the menu of the account: the common tasks step by step, only those the account may do. A step has no name of a button in it by hand: it takes the constant that the button has (`words/guide.ts`), so a renamed button renames the guide, and a test looks for each on its page. What to do on the server: `running.md` |
 | The same files twice | The same files for the same day as the plan in use are known by their content and refused. With a later day they are a new plan, with an earlier one they are refused as all files are (p5). A wrong day is put right by using a kept plan again whose day is not after the right one, then sending the files with the right day, and the classification with them when that plan has another one: the page says so until the next plan is published. When that plan was made from the same files for the right day, using it again is all |
 | Two people publish | A lock, the revision, one upload at a time, and a preview that only who uploaded it can publish or drop (p5): anybody else is refused by the server, not only by the page |
 | Two people decide about one pair | The version of the pair, the lock on `Site`, and one decision at a time: the second is shown what the first one did, and nothing is taken off twice |
@@ -759,7 +760,7 @@ Why the ties are so:
 
 What differs from server to server comes from the environment: the address, the keys, the port, the network of the proxy, where backups go, how much room a release wants. Those a person must fill in stand in `.env.example`; the others have a value that works, and stand in `compose.yaml`, `backend/nexus/settings.py` and the scripts that read them. Nobody writes a secret into this repository.
 
-What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour and ten plans in `planning/jobs.py`, the tries in `planning/web.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
+What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour and ten plans in `planning/jobs.py` (which plan was in use before is read by `plan_changes()`: a change that was refused is a line of the activity, and none of the plan), the tries in `planning/web.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
 
 ## What protects it
 

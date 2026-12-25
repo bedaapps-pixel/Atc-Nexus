@@ -9,6 +9,7 @@ from django.db import connection
 from django.utils import timezone
 
 from planning import jobs
+from planning.jobs import kept_plans, plan_changes
 from planning.models import Batch, Event, Site, User
 from tests.make import ORDER_COLUMNS, book, fixture, order_row, receipt_row, stock_row
 from tests.test_acceptance import refused
@@ -437,6 +438,23 @@ def test_t073_after_going_back_the_page_names_the_plan_with_the_other_classifica
     assert other() == "2026-12-10" and work().state == "ready" and other() == "2026-12-10"
     publish(c, FOUR | NEW, cutoff="2026-12-01")
     assert other() is None
+
+
+def test_t126_a_refused_going_back_or_publication_is_no_change_of_the_plan():
+    """Two presses, or two people: the second is refused, and its line of the activity (R062) says of no plan before."""
+    c = person()
+    first = publish(c, more(1), cutoff="2026-11-28")
+    second = publish(c, FIVE | NEW, cutoff="2026-12-10")
+    kept = set(kept_plans(second.pk))
+    assert post(c, "/api/uploads/999999/publish", revision=1).status_code >= 400
+    assert set(kept_plans(second.pk)) == kept
+    assert post(c, f"/api/plans/{first.pk}/use", revision=2).status_code == 200
+    assert post(c, f"/api/plans/{first.pk}/use", revision=2).status_code == 409
+    assert Event.objects.filter(what__in=("published", "used_again"), result="refused").count() == 2
+    data = c.get("/api/data")
+    assert data.status_code == 200 and data.json()["otherClassification"] == "2026-12-10"
+    # The step back can be taken: the plan that was left is named by the line that changed something, not by the last one.
+    assert plan_changes().first().detail["before"] == second.pk
 
 
 def test_t073_every_plan_that_was_left_since_the_last_publication_counts():

@@ -4,6 +4,16 @@ import { quantity } from "../quantity";
 import { ORDERS, type Tone } from "../words";
 
 export const FILES = "Files";
+export const UPLOAD = {
+  files: "Odoo files",
+  day: "Day the files were taken from Odoo",
+  check: "Check the files",
+  drop: "Drop the upload",
+  publish: (day: string) => `Publish the plan of ${day}`,
+  /** The plans of before, and the button that brings one of them back. */
+  others: "Other plans",
+  use: "Use this plan",
+};
 /** A preview belongs to who uploaded the files (p5). To everybody else. */
 export const THEIRS = {
   works: (who: string) => `Nexus works out the files of ${who}`,

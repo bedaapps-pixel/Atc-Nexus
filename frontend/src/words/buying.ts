@@ -61,6 +61,8 @@ export const SOON_AS_POSSIBLE = "as soon as possible";
 export const COME = "Ask when it arrives";
 
 export const COPY = {
+  /** On the heading of a supplier. */
+  open: "Message",
   message: "Copy the message",
   request: "Copy the request",
   /** `day` without its year: the marks are of these weeks. */

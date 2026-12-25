@@ -15,7 +15,7 @@ import { isOn } from "../switches";
 import { shown } from "../table";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { TAKEN } from "../words/data";
-import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
+import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
 import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
 
@@ -233,7 +233,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
-            bulk={may(user, "reasons") && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>Say why {format.count(of.length, ORDERS)} did not start</Button> : undefined}
+            bulk={may(user, "reasons") && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button> : undefined}
             empty={
               chosen ? (
                 <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>

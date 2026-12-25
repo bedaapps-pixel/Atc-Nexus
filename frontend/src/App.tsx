@@ -1,4 +1,4 @@
-import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, ListTodo, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
+import { BookOpen, Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, ListTodo, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
@@ -15,7 +15,7 @@ import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
-import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
@@ -24,6 +24,7 @@ import { search as searchFor } from "./search";
 import { isOn } from "./switches";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
+import { ACCOUNT, PAGE } from "./words/menu";
 import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
@@ -125,16 +126,16 @@ interface PageEntry {
 }
 /** Every page, in the order of the menu (p18). One that is not released yet (switches.ts) is left out, and the others keep their order. */
 const PAGES: PageEntry[] = [
-  { href: "/overview", label: "Overview", icon: <LayoutDashboard />, view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
-  { href: "/materials", label: "Material Explorer", icon: <Boxes />, view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
-  { href: "/plan", label: "Material Plan", icon: <ChartColumn />, view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
-  { href: "/orders", label: "MO Readiness", icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
-  { href: "/shortages", label: "Shortage Analysis", icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
-  { href: "/procurement", label: "Procurement", icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
-  { href: "/reports", label: "Reports", icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
-  { href: "/tasks", label: "Tasks", icon: <ListTodo /> },
-  { href: "/data", label: "Data", icon: <Database /> },
-  { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
+  { href: "/overview", label: PAGE.overview, icon: <LayoutDashboard />, view: { Page: OverviewView, may: "Nexus works out where the orders and materials stand from four files of Odoo.", reads: "Where the orders and materials stand shows here when a plan is published." } },
+  { href: "/materials", label: PAGE.materials, icon: <Boxes />, view: { Page: MaterialsView, may: "Nexus works out what runs short from four files of Odoo.", reads: "What runs short shows here when a plan is published." } },
+  { href: "/plan", label: PAGE.plan, icon: <ChartColumn />, view: { Page: PlanView, may: "Nexus works out each month of a material from four files of Odoo.", reads: "Each month of a material shows here when a plan is published." } },
+  { href: "/orders", label: PAGE.orders, icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
+  { href: "/shortages", label: PAGE.shortages, icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
+  { href: "/procurement", label: PAGE.procurement, icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
+  { href: "/reports", label: PAGE.reports, icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
+  { href: "/tasks", label: PAGE.tasks, icon: <ListTodo /> },
+  { href: "/data", label: PAGE.data, icon: <Database /> },
+  { href: "/settings", label: PAGE.settings, icon: <Settings />, view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
 
 /** With the view that the person chose for it. The other pages have none. */
@@ -245,7 +246,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   }, [upload, user, pathname, toast]);
 
   const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
-  const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : "Nexus");
+  const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : "Nexus");
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
   }, [title]);
@@ -279,10 +280,11 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             "line",
-            { label: "Search", icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
+            { label: ACCOUNT.search, icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
             ...(isOpen(to.me()) ? [{ label: ME.title, icon: <CircleUserRound />, onSelect: () => void go(to.me()) }] : []),
-            { label: "Change my password", icon: <KeyRound />, onSelect: () => setPassword(true) },
-            { label: "Sign out", icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
+            ...(isOpen(to.guide()) ? [{ label: ACCOUNT.guide, icon: <BookOpen />, onSelect: () => void go(to.guide()) }] : []),
+            { label: ACCOUNT.password, icon: <KeyRound />, onSelect: () => setPassword(true) },
+            { label: ACCOUNT.out, icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
           ]}
         /></Account>
       }
@@ -326,6 +328,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
               {isOpen(to.me()) && <Route path={to.me()} element={<MyAccount user={user} onStop={stop} onUser={onUser} onSelf={askWho} />} />}
               {may(user, "activity") && isOpen(to.activity()) && <Route path={to.activity()} element={<ActivityView user={user} onStop={stop} />} />}
               {may(user, "activity") && isOpen(to.faults()) && <Route path={to.faults()} element={<FaultsView user={user} onStop={stop} />} />}
+              {isOpen(to.guide()) && <Route path={to.guide()} element={<GuideView user={user} />} />}
               {/* Not released yet: its address leads to Material Explorer. */}
               {PAGES.filter((p) => !pages.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}
               {Object.entries(MOVED).map(([from, now]) => <Route key={from} path={from} element={<Navigate to={{ pathname: now, search }} replace />} />)}

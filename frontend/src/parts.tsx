@@ -14,6 +14,7 @@ import { useWholeColumns } from "./whole";
 import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
+import { EXPORT } from "./words/menu";
 import { OUTSIDE } from "./words/periods";
 
 /** What the frame gives to a page. It is opened only when there is a plan. */
@@ -243,7 +244,7 @@ interface ExcelProps {
 }
 /** The green button, in one place on every page (p18). */
 export const Excel = ({ onWrite, busy }: ExcelProps) =>
-  use(TakesFiles) && <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>Export</Button>;
+  use(TakesFiles) && <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>{EXPORT}</Button>;
 /** Writes a file once, however often it is pressed, and says how much is in it. */
 export function useExcel(onStop: (e: ApiError) => void) {
   const { format } = useHadi();
