@@ -246,7 +246,7 @@ def checked(
         if e["delivery"] not in lines or not numbers:
             continue
         x, said = lines[e["delivery"]], " ".join(pieces[n - 1] for n in numbers)
-        day, other, doubt = _day(e, said, today)
+        day, either, doubt = _day(e, said, today)
         qty = _qty(e["quantity"], said, left[e["delivery"]])
         if qty is None:
             doubt = doubt or "quantity"
@@ -256,25 +256,25 @@ def checked(
             "sentences": numbers, "says": e["says"], "delivery": x.key, "po": x.po, "transfer": x.ref, "code": x.code,
             "uom": x.uom, "name": x.name, "open": number(x.qty), "due": x.due.isoformat(),
             "qty": None if qty is None else number(qty), "day": day and day.isoformat(),
-            "other": other and other.isoformat(), "doubt": doubt,
+            "either": [d.isoformat() for d in either], "doubt": doubt,
         }  # fmt: skip
         if row not in out:
             out.append(row)
     return out
 
 
-def _day(e: Mapping[str, Any], said: str, today: date) -> tuple[date | None, date | None, str]:
-    """`other`: the day it can mean as well. Then neither is taken."""
+def _day(e: Mapping[str, Any], said: str, today: date) -> tuple[date | None, list[date], str]:
+    """`either`: the two days it can mean. Then neither is taken."""
     if e["says"] != "arrives":
-        return None, None, ""
+        return None, [], ""
     try:
         day = date.fromisoformat(e["day"])
     except ValueError:
-        return None, None, "day"
+        return None, [], "day"
     there = days_in(said, today)
     if day not in there:
-        return None, None, "day"
-    return (None, there[day], "two") if there[day] else (day, None, "")
+        return None, [], "day"
+    return (None, sorted((day, there[day])), "two") if there[day] else (day, [], "")
 
 
 def _qty(asked: str, said: str, left: Decimal) -> Decimal | None:

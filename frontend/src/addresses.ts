@@ -80,6 +80,8 @@ export const to = {
   materials: (of: { q?: string; months?: Months } = {}) => address("/materials", { view: "all", ...of }),
   /** What is in stock and no open order asks for, found by its code and opened. */
   idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
+  /** What a supplier wrote back: the form for one of them, or the reply with this key. */
+  reply: (of: { supplier: string } | { key: string }) => ("key" in of ? `/procurement/reply/${of.key}` : address("/procurement/reply", of)),
   /** The orders that wait for a material, whatever is asked about it. */
   waiting: (of: Of, months?: Months) => address("/orders", { months, held: `${OF_MATERIAL}${of.code}|${of.uom}` }),
   /** Material Plan: one material, or the list of all of them. */
@@ -127,11 +129,11 @@ export const to = {
 };
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/procurement/reply": "reply", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Each report has an address of its own under that of their list. */
-export const pageOf = (pathname: string) => (pathname.startsWith("/reports/") && pathname !== "/reports/mine" ? "/reports/" : pathname);
+export const pageOf = (pathname: string) => (pathname.startsWith("/procurement/reply/") ? "/procurement/reply" : pathname.startsWith("/reports/") && pathname !== "/reports/mine" ? "/reports/" : pathname);
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
   const what = BEHIND[pageOf(href.split("?")[0]!)];

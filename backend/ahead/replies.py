@@ -211,8 +211,10 @@ def keep(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
         )
         for read, of, qty, day in rows
     )  # fmt: skip
+    for read, _, qty, day in rows:
+        read["kept"] = {"qty": number(qty), "day": day.isoformat()}  # as the person had it, beside what was read
     reply.kept_by, reply.kept_at = request.user, timezone.now()
-    reply.save(update_fields=["kept_by", "kept_at"])
+    reply.save(update_fields=["kept_by", "kept_at", "found"])
     note(request.user.username, "promise_kept", reply.supplier, rows=len(rows))
     return _told(reply) | {"count": len(rows)}
 
