@@ -1,5 +1,5 @@
-import { SlidersHorizontal } from "lucide-react";
-import { Badge, Button, Empty, Field, Notice, Popover, SearchInput, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { ChevronLeft, SlidersHorizontal } from "lucide-react";
+import { Badge, Button, Empty, Field, Link as HadiLink, Notice, Popover, SearchInput, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
@@ -10,13 +10,14 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView, type Begins } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
 import { useKept } from "../KeptViews";
-import { Bar, List, outside, Period, Top, Up, Views, useExcel, type PageProps } from "../parts";
+import { Bar, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
 import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { among, either, partsOf } from "../several";
 import { shown } from "../table";
+import { ofReport, ofReportHead } from "../tells/reports";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { KEPT } from "../words/kept";
 import { FROM, REPORTS, SHARE } from "../words/reports";
@@ -127,7 +128,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   }, [there, focus]);
   const views = (
     <>
-      <Up href={to.reports()}>{REPORTS.all}</Up>
+      <HadiLink className="hd-link nx-up" href={to.reports()} aria-label={REPORTS.all}><ChevronLeft aria-hidden /><span>{REPORTS.all}</span></HadiLink>
       <Chooser ref={pick} className="nx-report" label={REPORTS.choose} value={whole?.id ?? ""} onChange={(v) => lead(v, "report")} options={heads?.map((r) => ({ value: r.id, label: r.name })) ?? [{ value: "", label: data?.name ?? "" }]} />
       {tabs && <Views ref={strip} label={REPORTS.ofIt(whole.name)} value={kept.on ? `${id} ${kept.on.id}` : id} onChange={choose} tabs={tabs} />}
     </>
@@ -204,7 +205,6 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             active={active}
             mayPublish={user.mayPublish}
             // How many rows a long one has is known when they are here.
-            excel={{ onWrite: write, busy: excel.busy || (long && answer.busy && !old) }}
             part={total > size ? REPORTS.part(format.number(first + 1), format.number(Math.min(first + size, total)), format.number(total)) : undefined}
             fault={excel.fault}
             notice={kept.notice}
@@ -220,6 +220,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
         <div className="nx-tight">
           <List
             list={list}
+            excel={{ onWrite: write, busy: excel.busy || (long && answer.busy && !old) }}
             answer={{ ...answer, data, old, busy: answer.busy || (!known && !!asks), waits: answer.waits ?? every.waits }}
             failed={REPORTS.failed}
             instead={instead}
@@ -230,6 +231,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={(r) => String(r.key)}
             leads={leads}
+            tells={(r, column) => ofReport(data!, r, column)}
+            means={(column) => ofReportHead(data, column)}
             noun={data?.noun}
             server={data?.long ? { total, pageSize: size } : undefined}
             expand={data?.long ? (r) => <From of={r} columns={data.columns} format={format} /> : undefined}

@@ -71,5 +71,5 @@ export interface Overview {
 }
 
 /** `all`: every critical material, in place of the first ten. */
-export const overview = (revision: number, months: Months, all = false) =>
-  once<Overview>(`/api/overview?${query({ revision, ...asked(months), critical: all ? "all" : undefined })}`, revision, 120_000);
+export const overview = (revision: number, months: Months, all = false, fresh = 120_000) =>
+  once<Overview>(`/api/overview?${query({ revision, ...asked(months), critical: all ? "all" : undefined })}`, revision, fresh);

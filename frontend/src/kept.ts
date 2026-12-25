@@ -9,9 +9,9 @@ import { asked, countOf, isRange, monthsAfter, REACH } from "./range";
  * says its own filters (`REPORT_NAMES` and those of the server).
  */
 export const PAGES: Record<string, readonly string[]> = {
-  materials: ["view", "q", "category", "do", "by", "from", "months", "show"],
+  materials: ["view", "q", "category", "do", "by", "from", "months"],
   plan: ["q", "months"],
-  orders: ["view", "q", "start", "held", "kind", "group", "odoo", "material", "alone", "unconfirmed", "months", "show"],
+  orders: ["view", "q", "start", "held", "kind", "group", "odoo", "material", "alone", "unconfirmed", "months"],
   shortages: ["q", "category", "group", "sec", "action", "months"],
   procurement: ["view", "q", "action", "origin", "country", "supplier", "material", "months"],
 };
@@ -86,10 +86,9 @@ export const same = (a: Pick<KeptState, "at" | "table">, b: Pick<KeptState, "at"
 
 /** What the table begins with when a view is chosen, or none. */
 export const tableOf = (state?: Pick<KeptState, "table">): TableState => ({ ...emptyState, ...state?.table, page: 1 });
-/** The address of a page under a view, or without one: what was chosen before goes, and so do an open row and the time that a chart was looked at (`near`). */
+/** The address of a page under a view, or without one: what was chosen before goes, and so does an open row. */
 export const addressOf = (names: readonly string[], state?: Pick<KeptState, "at">): Record<string, string | null> => ({
   ...Object.fromEntries(names.map((n) => [n, state?.at[n] ?? null])),
   open: null,
   part: null,
-  near: null,
 });

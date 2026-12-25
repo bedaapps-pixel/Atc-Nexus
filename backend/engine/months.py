@@ -102,8 +102,7 @@ class Cut:
         whole = view.by == By.MONTH
         spans: list[tuple[date, date | None]] = []
         for month in months_from(cutoff, view.skips(cutoff) + view.count):
-            # What lies before the view is only carried in, so it is added up by whole months.
-            spans += days_of(month, view.by if month >= view.first else By.MONTH)
+            spans += days_of(month, view.by)
             if not whole and month == spans[0][0]:
                 spans.append((month, None))  # for what is overdue, after the last half month or week (R040)
         self.spans = spans

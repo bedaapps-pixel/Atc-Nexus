@@ -3,7 +3,6 @@ from django.urls import path, re_path
 from ahead import likely, morning, odd, replies, rescue
 from ai import views as ai
 from planning import (
-    arrivals,
     board,
     buying,
     excluded,
@@ -16,10 +15,10 @@ from planning import (
     orders,
     overview,
     pairs,
-    plans,
     reports,
     ring,
     rules,
+    start,
     views,
 )
 from planning.web import asks, every_one_asks
@@ -28,6 +27,7 @@ from team import accounts, activity, bell, errors, own, tasks
 # Each view names the right it asks for (`right=` of `planning.web.call`), or `asks` names it here.
 urlpatterns = [
     path("api/me", views.me),
+    path("api/start", start.start),
     path("api/sign-in", views.sign_in),
     path("api/sign-out", views.sign_out),
     path("api/password", views.password),
@@ -44,18 +44,12 @@ urlpatterns = [
     path("api/materials.xlsx", views.materials_excel),
     path("api/materials/idle", views.idle_materials),
     path("api/materials/<int:n>", views.material),
-    path("api/materials/<int:n>/near", views.material_near),
     path("api/shortages", views.shortages),
     path("api/shortages.xlsx", views.shortages_excel),
-    path("api/shortages/plans", plans.shortages),
-    path("api/shortages/plans.xlsx", plans.excel),
-    path("api/shortages/plans/material", plans.material),
     path("api/plan.xlsx", lists_excel.plan_excel),
     path("api/orders", orders.orders),
     path("api/orders.xlsx", lists_excel.orders_excel),
-    path("api/orders/arrivals", arrivals.arrivals),
     path("api/orders/<int:n>", order.order),
-    path("api/orders/<int:n>/map", order.order_map),
     path("api/orders/<int:n>/let-go", hands.letting_go),
     path("api/orders/<int:n>/from/<int:giver>", hands.handing_over),
     path("api/orders/<int:n>/rescue", rescue.rescue),
@@ -69,6 +63,7 @@ urlpatterns = [
     path("api/notes/messages", notes.messages),
     path("api/buying", buying.buying),
     path("api/buying.xlsx", lists_excel.buying_excel),
+    path("api/buying/call", buying.one_call),
     path("api/buying/supplier", buying.supplier),
     path("api/buying/material/<int:n>", buying.to_buy),
     path("api/overview", overview.overview),

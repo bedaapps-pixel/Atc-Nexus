@@ -1,6 +1,5 @@
 /** What MO Readiness and the panel of an order ask for (T053, T054, T057; p12, p18). */
 import { asked, REACH, type Months } from "../range";
-import type { LineStatus } from "./materials";
 import { ApiError, download, forget, get, once, query, read, readBefore, send } from "./call";
 
 /** The five states of page 12 in their order, the most severe first, and `none`: no material lines. */
@@ -176,8 +175,6 @@ export interface OrderLine {
   noDay: boolean;
   /** It is among what holds the order: such lines stand first. The others are for “Show all materials” (p18). */
   holds: boolean;
-  /** Its own state of page 12. */
-  status: LineStatus;
   /** What was taken off `need`, and the order that still asks for it. Left out: nothing was. */
   off?: { qty: number; with: string }[];
   check: Check | null;
@@ -203,38 +200,11 @@ export interface OrderDetail {
   note: Note | null;
 }
 
-/** What a delivery gives to one component of an order or of its parts. */
-export interface Give {
-  /** That component, as in `OrderLine`. */
-  row: number;
-  /** Who has to answer for the delivery, as in `Held`. */
-  key: string;
-  supplier: string;
-  transfer: string;
-  po: string;
-  due: string | null;
-  /** None: it is late, and has no new day. */
-  usable: string | null;
-  /** How many days it is late. */
-  days: number | null;
-  qty: number | null;
-  /** It comes too late for this order, or nobody knows when. */
-  late: boolean;
-  /** The order waits for it as well. Not for what is excluded, nor where the files disagree: nobody is asked then. */
-  waits: boolean;
-}
-/** What the drawing of an order needs beside its panel. */
-export interface OrderMap extends OrderDetail {
-  gives: Give[];
-  /** Each part, and the order it is made for: the order itself, or another part of it. */
-  ties: { ref: string; to: string }[];
-}
-
 /** Others write reasons too, so it is asked for again after two minutes. */
 const FRESH = 120_000;
 
 const listOf = (revision: number, months: Months) => `/api/orders?${query({ revision, ...asked(months) })}`;
-export const orders = (revision: number, months: Months) => once<Orders>(listOf(revision, months), revision, FRESH);
+export const orders = (revision: number, months: Months, fresh = FRESH) => once<Orders>(listOf(revision, months), revision, fresh);
 /**
  * One order as the list has it, for a press on its number: from a list that this window has read, else by itself, since
  * the list of a whole plant takes many seconds on a slow line. Null: it is not open, or starts after all the months.
@@ -252,7 +222,6 @@ export async function orderRow(ref: string, revision: number, months: Months): P
 export const ordersWith = (material: string, revision: number, months: Months) =>
   once<Orders>(`/api/orders?${query({ revision, ...asked(months), material })}`, revision, FRESH);
 export const order = (n: number, revision: number) => get<OrderDetail>(`/api/orders/${n}?revision=${revision}`);
-export const orderMap = (n: number, revision: number) => get<OrderMap>(`/api/orders/${n}/map?revision=${revision}`);
 
 /**
  * One reason for one order or for many. It is refused as a whole (`changed`) when one of them was changed by somebody

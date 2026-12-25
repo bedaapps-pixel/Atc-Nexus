@@ -1,5 +1,6 @@
 /** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
 import type { Action, Origin } from "./api/buying";
+import type { ActionKind } from "./api/materials";
 import type { AboutKey, TaskView } from "./api/tasks";
 import type { Kind, State } from "./api/orders";
 import { asked, type Months } from "./range";
@@ -42,8 +43,6 @@ export interface ProcurementAt {
   part?: string;
 }
 export interface ShortagesAt {
-  /** “Earlier plans”. */
-  view?: "plans";
   months?: number;
   q?: string;
   category?: string;
@@ -61,16 +60,10 @@ export interface TasksAt {
   open?: number;
 }
 type Of = { code: string; uom: string };
-/** From `code|unit`. An address that somebody wrote can lack the unit. */
-export const ofKey = (key: string): Of => {
-  const at = key.lastIndexOf("|");
-  return at < 0 ? { code: key, uom: "" } : { code: key.slice(0, at), uom: key.slice(at + 1) };
-};
+/** From `code|unit`. */
+export const ofKey = (key: string): Of => ({ code: key.slice(0, key.lastIndexOf("|")), uom: key.slice(key.lastIndexOf("|") + 1) });
 /** Before `code|unit`: a `held` that is a material, and no key of an answer. */
 export const OF_MATERIAL = "material:";
-
-/** Each stands under the page of its own kind, so the menu says where one is. */
-export const COMPARE: Record<Thing["kind"], string> = { order: "/orders/compare", material: "/materials/compare", supplier: "/procurement/compare" };
 
 const address = (page: string, of: object) => {
   const said = Object.entries(of).flatMap(([k, v]): [string, string][] => (v === undefined || v === "" || v === false ? [] : k === "months" ? Object.entries(asked(v as Months)).map(([name, part]) => [name, String(part)]) : [[k, v === true ? "1" : String(v)]]));
@@ -78,16 +71,10 @@ const address = (page: string, of: object) => {
 };
 
 export const to = {
-  overview: (of: { months?: number; group?: string } = {}) => address("/overview", of),
-  /** The first page for a television or a meeting. */
-  screen: (of: { months?: number; group?: string } = {}) => address("/screen", of),
+  overview: (of: { months?: Months; group?: string } = {}) => address("/overview", of),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),
-  /** The drawing of one order. `open`: the piece of it that is in hand. */
-  map: (ref: string, months?: Months) => address("/orders/map", { months, of: ref }),
-  /** Two of a kind side by side, by their keys. Without the second one the page asks for it. */
-  compare: (kind: Thing["kind"], a?: string, b?: string, months?: Months) => address(COMPARE[kind], { months, a, b }),
   procurement: (of: ProcurementAt = {}) => address("/procurement", of),
   supplier: (key: string, months?: Months) => address("/procurement", { months, open: key }),
   /** `part`: the figure whose sum stands on top of the panel, such as `balance:2026-12-01`. */
@@ -95,8 +82,12 @@ export const to = {
   /** What runs short in these months: the view that Material Explorer opens with. */
   runShort: (months?: Months) => address("/materials", { months }),
   /** The whole list of Material Explorer, or only what fits `q`. */
-  materials: (of: { q?: string; months?: Months } = {}) => address("/materials", { view: "all", ...of }),
-  /** What is in stock and no open order asks for, found by its code and opened. */
+  materials: (of: { q?: string; months?: Months; /** What is to be done about them. */ do?: ActionKind } = {}) => address("/materials", { view: "all", ...of }),
+  /** What has to be put right in the files, or whose totals differ. */
+  toCheck: (months?: Months) => address("/materials", { view: "check", months }),
+  /** All that is in stock and no open order asks for. */
+  unasked: () => address("/materials", { view: "idle" }),
+  /** One of these, found by its code and opened. */
   idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
   /** What a supplier wrote back: the form for one of them, or the reply with this key. */
   reply: (of: { supplier: string } | { key: string }) => ("key" in of ? `/procurement/reply/${of.key}` : address("/procurement/reply", of)),
@@ -165,16 +156,17 @@ export function thingOn(pathname: string, key: string | null | undefined, idle =
 /** What an address made by `to` opens: `order`, `supplier`, `material`, `idle`, `plan`, and `about` of these. */
 export function opened(href: string): Thing | null {
   const { pathname, searchParams } = new URL(href, "http://nexus");
-  if (pathname === "/orders/map") return thingOn("/orders", searchParams.get("of")); // there `open` is a piece of its drawing
   return thingOn(pathname, searchParams.get("open"), searchParams.get("view") === "idle");
 }
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/screen": "screen", "/plan": "plan", "/orders": "orders", "/orders/map": "orders", "/orders/compare": "orders", "/materials/compare": "orders", "/procurement/compare": "procurement", "/shortages": "shortages", "/procurement": "procurement", "/procurement/reply": "reply", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/procurement/reply": "reply", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Each report has an address of its own under that of their list. */
 export const pageOf = (pathname: string) => (pathname.startsWith("/procurement/reply/") ? "/procurement/reply" : pathname.startsWith("/reports/") && pathname !== "/reports/mine" ? "/reports/" : pathname);
+/** The page that a visitor of an address sees. */
+export const pageAt = (pathname: string) => (pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname)));
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
   const what = BEHIND[pageOf(href.split("?")[0]!)];

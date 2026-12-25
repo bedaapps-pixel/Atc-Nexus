@@ -37,18 +37,27 @@ for (const { name, of } of SCREENS)
       });
   });
 
-test("the bell stands under the account in the menu", async ({ page }) => {
+test("the bell stands at the top right, over the page, and the ring under the account", async ({ page }) => {
   await page.goto("/reports");
   await still(page);
   await expect(page.locator(".nx-foot").getByRole("button", { name: "Actions" })).toBeVisible();
   const [bell, account] = await Promise.all([page.getByRole("button", { name: "Notifications: 2" }).boundingBox(), page.getByRole("button", { name: /^Account of/ }).boundingBox()]);
-  expect(account!.y + account!.height).toBeLessThanOrEqual(bell!.y);
+  expect(bell!.y + bell!.height).toBeLessThan(48);
+  expect(bell!.x + bell!.width).toBeGreaterThan(page.viewportSize()!.width - 24);
+  expect(account!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
 });
 
 test("by keyboard: from the bell to the task, and the notice is read there and in the list", async ({ page }) => {
   await page.goto("/reports");
   await page.getByRole("button", { name: "Notifications: 2" }).press("Enter");
-  await expect(page.getByRole("button", { name: "Mark all as read" })).toBeFocused();
+  // It begins above the tasks: Enter once more marks nothing as read.
+  const bell = page.getByRole("dialog", { name: "Notifications" });
+  await expect(bell.locator(".nx-bell-in")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(bell.getByRole("link", { name: "Open Tasks" })).toBeFocused();
+  await expect(bell.getByRole("listitem")).toHaveCount(8);
+  for (let n = 0; n < 5; n++) await page.keyboard.press("Tab");
+  await expect(bell.getByRole("button", { name: "Mark all as read" })).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
@@ -68,4 +77,13 @@ test("with the switch off there is no bell", async ({ page, off }) => {
   await still(page);
   await expect(page.getByRole("button", { name: /^Account of/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Notifications/ })).toHaveCount(0);
+});
+
+test("while nothing is known the bell does not say that nothing waits", async ({ page }) => {
+  await page.goto("/reports?made=slow");
+  await page.getByRole("button", { name: "Notifications" }).click();
+  const bell = page.getByRole("dialog", { name: "Notifications" });
+  await expect(bell.locator(".hd-loading")).toHaveCount(2);
+  await expect(bell.getByText(/Nothing/)).toHaveCount(0);
+  await expect(bell.getByRole("listitem")).toHaveCount(8, { timeout: 20_000 });
 });

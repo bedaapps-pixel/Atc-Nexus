@@ -1,7 +1,7 @@
 /*
  * The letters as each person has them (own.ts). As Nexus begins, 13 in a table: nothing stands here for that, but that
  * more room does not change the letters too, as it does in the library. The width of a column grows with them (`wider`).
- * The large screen (`board`) has letters of its own, and paper is always as Nexus begins, letters and room.
+ * Paper is always as Nexus begins, letters and room.
  */
 @media print {
   .hd-root[data-density="comfortable"] {
@@ -23,7 +23,7 @@
     --hd-fs-title: 20px;
     --hd-fs-figure: 24px;
   }
-  html[data-text="large"] .hd-root[data-density]:not([data-density="board"]) {
+  html[data-text="large"] .hd-root[data-density] {
     --nx-wider: 1.154;
     --hd-fs-note: 13px;
     --hd-fs-table: 15px;
@@ -32,7 +32,7 @@
     --hd-fs-title: 22px;
     --hd-fs-figure: 27px;
   }
-  html[data-text="larger"] .hd-root[data-density]:not([data-density="board"]) {
+  html[data-text="larger"] .hd-root[data-density] {
     --nx-wider: 1.308;
     --hd-fs-note: 15px;
     --hd-fs-table: 17px;

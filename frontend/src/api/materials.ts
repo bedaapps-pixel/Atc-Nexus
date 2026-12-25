@@ -1,6 +1,6 @@
 /** What Material Explorer, Material Plan, Shortage Analysis and the panel of a material ask for. Every quantity is plant-wide. */
 import type { Action as Do } from "./buying";
-import { download, get, once, query } from "./call";
+import { download, get, once, query, readBefore } from "./call";
 import type { TakenOff } from "./pairs";
 
 export type Condition = "short" | "risk" | "wait" | "check" | "enough";
@@ -32,8 +32,8 @@ export interface MaterialHead {
   /** What was taken off its need, written twice (R046). It is in no figure. Left out: nothing was. */
   off?: number;
 }
-/** How the months are cut: half months are 1 to 15 and 16 to the end, weeks 1 to 7, 8 to 14, 15 to 21 and 22 to the end. By day only one material is: `materialNear`. */
-export type By = "month" | "half" | "week" | "day";
+/** How the months are cut: half months are 1 to 15 and 16 to the end, weeks 1 to 7, 8 to 14, 15 to 21 and 22 to the end. */
+export type By = "month" | "half" | "week";
 /** Other periods than the months from that of the files on. `from`: 2027-01. */
 export interface Cut {
   from?: string;
@@ -246,18 +246,18 @@ export interface MaterialDetail extends MaterialHead {
   receipts: ReceiptLine[];
 }
 
-export interface MaterialNear {
-  revision: number;
-  by: By;
-  months: MonthLine[];
-}
-
 /** The materials of one plan and period never change, so they are fetched once. */
-export const materials = (revision: number, months: number) => once<Materials>(`/api/materials?months=${months}&revision=${revision}`, revision);
+const listOf = (revision: number, months: number) => `/api/materials?months=${months}&revision=${revision}`;
+export const materials = (revision: number, months: number) => once<Materials>(listOf(revision, months), revision);
+/** One of them, for the card over its name: from the list that this window has read, else by itself, since the whole list takes seconds on a slow line. Null: no open order asks for it. */
+export async function materialRow(key: string, revision: number, months: number): Promise<{ row: MaterialRow; months: string[] } | null> {
+  const all = readBefore<Materials>(listOf(revision, months)) ?? once<Materials>(`/api/materials?${query({ months, revision, key })}`, revision);
+  const { rows, months: firsts } = await all;
+  const row = rows.find((r) => keyOf(r) === key);
+  return row ? { row, months: firsts } : null;
+}
 export const materialPeriods = (revision: number, months: number, cut: Cut) => once<MaterialPeriods>(`/api/materials?${query({ months, ...cut, revision })}`, revision);
 export const material = (n: number, revision: number, months: number, cut: Cut = {}) => get<MaterialDetail>(`/api/materials/${n}?${query({ months, ...cut, revision })}`);
-/** The periods of one material alone, in any cut: what its chart asks for on the way into a month. */
-export const materialNear = (n: number, revision: number, months: number, cut: Cut) => once<MaterialNear>(`/api/materials/${n}/near?${query({ months, ...cut, revision })}`, revision);
 /** Those with every word of the text in their code or name. */
 export const idleMaterials = (text: string, revision: number) => get<IdleMaterials>(`/api/materials/idle?${query({ q: text, revision })}`);
 export const shortages = (revision: number, months: number) => once<Shortages>(`/api/shortages?months=${months}&revision=${revision}`, revision);

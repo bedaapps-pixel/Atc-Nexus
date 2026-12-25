@@ -6,9 +6,12 @@ import { to } from "../addresses";
 import { promises, type PromisedDay } from "../api/reply";
 import { useAct, useAnswer, useLoad, useOpened } from "../hooks";
 import { SidePanel } from "../Panel";
-import { Beside, Code, CopyText, SmallTable, To, ToOrder, type PageProps } from "../parts";
+import { Code, CopyText, SmallTable, To, ToOrder, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
+import { ofSupplier } from "../tells/buying";
+import { ofDelivery } from "../tells/deliveries";
+import { telling } from "../tells/told";
 import { DAYS, ORDERS } from "../words";
 import { isOn } from "../switches";
 import { Promised, TheirReplies, type PromisedProps } from "./Promised";
@@ -39,11 +42,10 @@ export function SupplierPanel({ call, plan, months, mayMark, mayRead, onStop, on
   const of = (part: keyof typeof DELIVERY) => (data?.deliveries ?? []).filter((d) => partOf(d) === part);
   return (
     <SidePanel title={call.supplier} sub={whence(call.origin, call.country)} onClose={onClose} panelKey={call.key}>
-      <p>
+      <p ref={telling(() => ofSupplier(call, format))}>
         {call.dates ? <><b>{format.count(call.dates, LATE_LINES)}</b>, the oldest {format.count(call.oldest!, DAYS)}. </> : "Nothing is late. "}
         <span title={COUNTS.wait}>{WAITS(call.orders, call.ordersForLate, format.count(call.orders, ORDERS))}{call.frees > 0 && `; ${call.frees} can start after its answer`}.</span>
       </p>
-      <Beside kind="supplier" of={call.key} months={months} />
       {error && !busy ? (
         <Failed title="The supplier could not be read" onRetry={again}>{error.message}</Failed>
       ) : !data ? (
@@ -93,7 +95,7 @@ function Line({ d, months, onFollow, promises, ...about }: More & { d: Delivery 
   const { format } = useHadi();
   const part = partOf(d);
   return (
-    <li>
+    <li ref={telling(() => ofDelivery(d, format))}>
       <span className="hd-row">
         <b><Code>{d.po || d.transfer}</Code></b>
         <span className="hd-end"><b>{quantity(d.open)} {d.uom}</b> open</span>

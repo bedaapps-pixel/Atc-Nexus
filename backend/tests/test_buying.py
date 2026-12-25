@@ -16,7 +16,7 @@ from django.utils import timezone
 from engine.allocate import plan
 from engine.model import Inputs
 from engine.steps import is_late
-from planning import steps, store
+from planning import once, steps, store
 from planning.buying import DIFFERS, origin, quantity
 from planning.models import Batch, Need, Note, Order, Receipt, Site, User, Wait
 from tests.make import CUTOFF, day, fixture, line, order, order_row, receipt, ref, stock
@@ -639,6 +639,32 @@ def test_t055_one_code_in_two_units_is_two_materials(c):
     assert calls(c)[VENDOR]["materials"] == [{"code": "RM-01", "uom": "KG", "name": "Name of RM-01"}]
 
 
+def test_one_name_alone_has_the_line_of_its_list(c):
+    """The card over a name asks for one supplier or one material, and gets the very line of the list."""
+    lots = [by(receipt(3, NOV, f"A{i}"), f"S{i % 3}") for i in range(6)]
+    use(
+        [order(f"MO/{i}", day(5), line(5, f"A{i}")) for i in range(6)]
+        + [order("MO/9", day(6), line(2, "A1", uom="M"))],
+        [stock(i, code=f"A{i}", held=0) for i in range(6)],
+        lots,
+    )
+    for months in (1, 6):
+        suppliers = get(c, months=months)["calls"]
+        assert {x["key"] for x in suppliers} == {"supplier:S0", "supplier:S1", "supplier:S2"}
+        for row in suppliers:
+            assert get(c, "/call", key=row["key"], months=months) == {"calls": [row]}
+        rows = c.get("/api/materials", {"months": months}).json()
+        assert len(rows["rows"]) == 7  # A1 in KG and in M are two
+        for row in rows["rows"]:
+            one = c.get("/api/materials", {"months": months, "key": f"{row['code']}|{row['uom']}"}).json()
+            assert one == rows | {"rows": [row]}
+    for key in ("", "supplier:Nobody", "buy:A1|KG", "x" * 5000):
+        assert get(c, "/call", key=key) == {"calls": []}
+    for key in ("", "A1", "a1|KG", "A1|KG|"):
+        assert c.get("/api/materials", {"key": key}).json()["rows"] == []
+    assert c.get("/api/buying/call?key=%00").status_code == 400
+
+
 # ------------------------------------------------------------ what quality holds
 
 
@@ -862,7 +888,12 @@ def test_p14_the_quantity_is_of_the_orders_of_these_months(c):
 # ------------------------------------------------------------ who asks, and for what
 
 
-PATHS = ("/api/buying", "/api/buying/supplier?key=supplier:Test Vendor", "/api/buying/material/1")
+PATHS = (
+    "/api/buying",
+    "/api/buying/call?key=supplier:Test Vendor",
+    "/api/buying/supplier?key=supplier:Test Vendor",
+    "/api/buying/material/1",
+)
 
 
 def ready_plan():
@@ -889,6 +920,7 @@ def test_t055_who_may_ask_and_what_is_refused(c, path):
         assert code(f"{to}months={months}") == (400, "bad_request")
     assert c.post(path).status_code == 405
     Order.objects.filter(batch=batch).update(step="")
+    once.forget()  # the rows of a plan never change without another writing
     assert code(path) == (409, "steps_pending")
     Batch.objects.update(rules=steps.CANNOT)
     assert code(path) == (409, "steps_never")
@@ -1115,7 +1147,12 @@ def test_t055_the_number_of_questions_to_the_database_does_not_grow(c):
         use(orders, [stock(0, code=f"{x}{i}", held=0) for i in range(n) for x in "AB"], lots)
         counts = []
         buy = rows_of(c, "purchase")[0]["n"]
-        for path in ("/api/buying", "/api/buying/supplier?key=supplier:S0", f"/api/buying/material/{buy}"):
+        for path in (
+            "/api/buying",
+            "/api/buying/call?key=supplier:S0",
+            "/api/buying/supplier?key=supplier:S0",
+            f"/api/buying/material/{buy}",
+        ):
             store.lines.cache_clear()
             with CaptureQueriesContext(connection) as q:
                 assert c.get(path).status_code == 200

@@ -5,9 +5,8 @@
  * answers.test.ts holds it against the real answers in answers.ts.
  */
 import { addDays, daysBetween } from "hadi-ui";
-import type { Mark } from "../api/arrivals";
 import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Origin, SupplierDetail, Waiting } from "../api/buying";
-import type { Check, Fault, Give, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderMap, OrderRow, Orders, State, Todo, Written } from "../api/orders";
+import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
 import type { Morning } from "../api/morning";
 import type { Critical, LateSupplier, Overview, Readiness } from "../api/overview";
 import { quantity } from "../quantity";
@@ -344,21 +343,6 @@ export class Plant {
     return { revision, months: monthsFrom(months), states, unconfirmed: rows.filter((r) => r.unconfirmed).length, notSearched: code ? left.length : 0, rows };
   }
 
-  /** What each of these orders waits for with its first usable day, and what stock does not cover and comes in time. */
-  arrivals(): { n: number; marks: Mark[] }[] {
-    return this.orders.flatMap((o) => {
-      const { n, start } = o.row;
-      const mark = (kind: Mark["kind"], m: Partial<Mark>): Mark => ({ kind, code: "", name: "", uom: "", qty: null, day: null, due: null, supplier: "", ...m, late: kind === "advance" || (!!m.day && !!start && m.day > start) });
-      const waits = o.waits.map(({ kind, material: m, delivery: d, qty }) => mark(kind, {
-        ...(m && { code: m.code, name: m.name, uom: m.uom }), ...(kind !== "check" && kind !== "start" && { qty }),
-        ...(d && { day: lateBy(d) ? null : usableOn(d.due), due: d.due, supplier: SUPPLIERS[d.material.supplier]!.name }),
-      }));
-      const comes = this.lines(o).filter((l) => l.dated && !l.holds && l.last).map((l) => mark("comes", { code: l.code, name: l.name, uom: l.uom, qty: l.dated, day: l.last, due: addDays(l.last!, -1), supplier: SUPPLIERS[find(l.code).supplier]!.name }));
-      const marks = [...waits, ...comes].sort((a, b) => (a.day ?? "9999").localeCompare(b.day ?? "9999"));
-      return marks.length ? [{ n, marks }] : [];
-    });
-  }
-
   /** What is to be put right, in the words of the server. */
   private check(w: Wait, above: Made): Check {
     const { cause, material: m, via } = w;
@@ -389,7 +373,7 @@ export class Plant {
   private components(o: Made): Omit<OrderLine, "row">[] {
     // Without a Start its components are not kept with the plan.
     if (o.waits.some((w) => w.cause === "no_components") || !o.row.start || o.row.why === "no_material") return [];
-    const nothing = { need: 0, stock: 0, overdue: 0, dated: 0, late: 0, missing: 0, last: null, noDay: false, holds: false, status: "ready" as const, check: null };
+    const nothing = { need: 0, stock: 0, overdue: 0, dated: 0, late: 0, missing: 0, last: null, noDay: false, holds: false, check: null };
     const all = [...o.waits, ...o.left];
     if (o.row.why === "zero") return [{ code: MATERIALS[0]!.code, name: MATERIALS[0]!.name, uom: MATERIALS[0]!.uom, via: "", ...nothing }];
     const by = new Map<string, Wait[]>();
@@ -401,16 +385,16 @@ export class Plant {
       const base = { code: m.code, name: m.name, uom: m.uom, via, holds: true };
       const fault = waits.find((w) => w.kind === "check");
       // Where the two reports differ the shares are known all the same.
-      if (fault && !differs(m)) return { ...base, need: fault.qty, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, status: "data", check: this.check(fault, o) };
-      if (fault) return { ...base, need: fault.qty, stock: 0, overdue: 0, dated: 0, late: 0, missing: fault.qty, last: null, noDay: true, status: "data", check: this.check(fault, o) };
+      if (fault && !differs(m)) return { ...base, need: fault.qty, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, check: this.check(fault, o) };
+      if (fault) return { ...base, need: fault.qty, stock: 0, overdue: 0, dated: 0, late: 0, missing: fault.qty, last: null, noDay: true, check: this.check(fault, o) };
       const [overdue, dated, missing] = [sum("confirm"), sum("advance"), sum("buy")];
       const stock = m.uom === "PC" ? o.row.n % 3 : (o.row.n % 5) * 2.5;
       const last = waits.map((w) => w.delivery && !lateBy(w.delivery) && usableOn(w.delivery.due)).filter(Boolean).at(-1);
-      return { ...base, need: round(stock + overdue + dated + missing), stock, overdue, dated, late: dated, missing, last: last || null, noDay: overdue > 0 || missing > 0, status: missing ? "short" : overdue ? "data" : dated ? "late" : "ready", check: null };
+      return { ...base, need: round(stock + overdue + dated + missing), stock, overdue, dated, late: dated, missing, last: last || null, noDay: overdue > 0 || missing > 0, check: null };
     });
     const unread = o.waits.filter((w) => w.cause === "line_unread").map((w): Omit<OrderLine, "row"> => ({
       code: "", name: UNREAD, uom: "", via: w.via === o.row.ref ? "" : w.via,
-      need: null, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, status: "data", check: this.check(w, o),
+      need: null, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, check: this.check(w, o),
     }));
     const free = MATERIALS.filter((m) => !m.fault && !all.some((w) => w.material === m) && m.code !== "PW-0001").filter((m) => (m.n + o.row.n) % 7 === 0);
     return [
@@ -419,7 +403,7 @@ export class Plant {
       ...free.map((m): Omit<OrderLine, "row"> => {
         const need = m.uom === "PC" ? 4 : 27.35;
         const dated = o.row.status === "covered" ? 2 : 0;
-        return { ...nothing, code: m.code, name: m.name, uom: m.uom, via: "", need, stock: round(need - dated), dated, last: dated ? o.row.ready : null, status: dated ? "covered" : "ready" };
+        return { ...nothing, code: m.code, name: m.name, uom: m.uom, via: "", need, stock: round(need - dated), dated, last: dated ? o.row.ready : null };
       }),
     ];
   }
@@ -458,23 +442,6 @@ export class Plant {
       order, todo: keys.flatMap((k) => todo.filter((t) => t.key === k)), lines: this.lines(o),
       noStart: [o, ...below(o)].filter((x) => !x.row.start).map((x) => x.row.ref), parts: below(o).map(named), partOf: parent ? named(parent) : null, note: this.noted(r.ref), revision,
     };
-  }
-
-  /** The same with what its drawing needs: what comes too late from the deliveries it waits for, and one in time for each share that has a day. */
-  map(n: number, revision: number): OrderMap | null {
-    const [o, detail] = [this.orders.find((x) => x.row.n === n), this.one(n, revision)];
-    if (!o || !detail) return null;
-    const of = (d: Brought) => ({ key: keyOfDelivery(d), supplier: SUPPLIERS[d.material.supplier]!.name, transfer: d.transfer, po: d.po, due: d.due, usable: lateBy(d) ? null : usableOn(d.due), days: lateBy(d) || null });
-    const gives = detail.lines.flatMap((l): Give[] => {
-      if (l.check || !(l.overdue || l.dated)) return [];
-      const late = [...o.waits, ...o.left].filter((w) => w.delivery && w.material?.code === l.code && (w.via === o.row.ref ? "" : w.via) === l.via);
-      if (late.length) return late.map((w) => ({ row: l.row, ...of(w.delivery!), qty: w.qty, late: true, waits: true }));
-      const m = find(l.code);
-      const { name } = SUPPLIERS[m.supplier]!;
-      return [{ row: l.row, key: name ? `supplier:${name}` : `po:P0${2700 + m.n}`, supplier: name, transfer: `RM01/IN/${3800 + m.n}`, po: `P0${2700 + m.n}`, due: addDays(l.last!, -1), usable: l.last, days: null, qty: l.dated, late: false, waits: false }];
-    });
-    const ties = (x: Made): OrderMap["ties"] => x.parts.flatMap((p) => [{ ref: p.row.ref, to: x.row.ref }, ...ties(p)]);
-    return { ...detail, gives, ties: ties(o) };
   }
 
   /** Whoever has to answer, and what hangs on it. */

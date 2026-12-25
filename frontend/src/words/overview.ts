@@ -150,12 +150,6 @@ export const WEEKS = {
   earlier: "Earlier",
   later: "Later",
 };
-/** The same of one month by day, where it says something else. */
-export const BY_DAY = {
-  week: "Day",
-  lanes: { below: ["Materials below zero", "after the last day\nSolid: new on that day"] } as const,
-  heads: ["Day", ...WEEKS.heads.slice(1)],
-};
 export const ONE_WEEK = {
   held: "Start without all their material",
   noneStart: "No order starts",
@@ -167,7 +161,7 @@ export const ONE_WEEK = {
   nobody: "Nobody has to answer",
   holds: (n: string, of: string) => `holds ${n} of ${of}`,
   deliveries: "Deliveries that can be used",
-  noDelivery: (day: boolean) => (day ? "None on this day" : "None in this week"),
+  noDelivery: "None in this week",
   late: (n: string) => `${n} late ${n === "1" ? "one has" : "ones have"} no new day`,
   below: "Materials below zero at its end",
   noneBelow: "None",
@@ -192,6 +186,7 @@ export const OVERDUE = {
   empty: "No delivery is late",
   all: "Open every late delivery",
   /** The head of the number, and its name for a screen reader. Procurement counts beside them who only wants an earlier day. */
+  lines: "Deliveries whose day has passed. The supplier has given no new one",
   wait: "Orders wait for them",
   waitFor: (name: string) => `Orders that wait for the late lines of ${name}: `,
 };

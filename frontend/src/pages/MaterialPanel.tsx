@@ -1,22 +1,25 @@
 import { Badge, Explained, Failed, Fold, Loading, Notice, Section, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
 import { SidePanel } from "../Panel";
-import { Beside, Code, CopyButton, SmallTable, Taken, To, ToOrder } from "../parts";
+import { Code, CopyButton, SmallTable, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { asksIn, source } from "../words/buying";
 import { TAKEN } from "../words/data";
-import { LATE, NOTHING_OPEN, REASON, namesOf } from "../words/materials";
-import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
+import { LATE, NOTHING_OPEN, REASON, affected, namesOf } from "../words/materials";
+import { BY, CARRIED, NO_DATE, NO_DATE_MEANS, USABLE } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
-import { monthOf, type Months as Reach } from "../range";
-import { BalanceChart, nearOf } from "./BalanceChart";
+import type { Months as Reach } from "../range";
+import { BalanceChart } from "./BalanceChart";
 import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
+import { ofNeed, ofReceipt } from "../tells/deliveries";
+import { ofFigure, rowOf } from "../tells/figures";
+import { telling } from "../tells/told";
 import { MissedOn, keyIn, named, type View } from "./periods";
 
 /** A figure of the list that was pressed. */
@@ -24,14 +27,14 @@ export interface Pressed {
   what: "demand" | "incoming" | "balance";
   /** The first day of its period, or `late`. */
   month: string;
-  /** Pressed in the chart, in a finer cut than that of the page. */
-  by?: By;
 }
-/** From the address: “balance:2026-12-01”, “balance:late”, “balance:2027-02-05:day”. Anything else opens the panel at its beginning. */
+/** From the address: “balance:2026-12-01”, “balance:late”. Anything else opens the panel at its beginning. */
 export function partOf(text: string): Pressed | null {
-  const [, what, month, by] = /^(demand|incoming|balance):(\d{4}-\d\d-\d\d|late)(?::(half|week|day))?$/.exec(text) ?? [];
-  return what && month ? { what: what as Pressed["what"], month, ...(by && { by: by as By }) } : null;
+  const [, what, month] = /^(demand|incoming|balance):(\d{4}-\d\d-\d\d|late)$/.exec(text) ?? [];
+  return what && month ? { what: what as Pressed["what"], month } : null;
 }
+/** The month that a day is in, as the months of the server are written. */
+export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
 
 /** How the panel speaks of its periods. */
 interface Speak {
@@ -48,8 +51,9 @@ interface Speak {
   /** Whether a day counts in this one. */
   holds: (day: string, t: MonthLine) => boolean;
 }
-function speak(m: MaterialDetail, later: boolean, format: Format): Speak {
+function speak(m: MaterialDetail, view: View, format: Format): Speak {
   const by = m.by ?? "month";
+  const later = view.skip > 0;
   const first = m.months[0]!.first;
   const name = (t: MonthLine) => named(t, by, format, true);
   return {
@@ -78,26 +82,13 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
   const { count: months, reach, cut } = view;
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
   const error = busy ? null : fault;
-  // What a press opens stands above everything else: whoever pressed further down is taken to it.
-  const opened = useRef<HTMLDivElement>(null);
-  const key = at ? `${at.what} ${at.month} ${at.by}` : "";
-  const was = useRef(key);
-  useEffect(() => {
-    if (was.current === key) return;
-    was.current = key;
-    const body = opened.current?.parentElement;
-    if (body) body.scrollTop = 0;
-  }, [key]);
   if (!data || error || (busy && fault))
     return (
       <SidePanel title="Material" onClose={onClose} panelKey={String(n)}>
         {error ? <Failed title="The material could not be read" onRetry={again}>{error.message}</Failed> : <Loading rows={8} />}
       </SidePanel>
     );
-  const as = speak(data, view.skip > 0, format);
-  // A part of a month, from the chart. One of a month that the period does not hold is an address of another plan.
-  const near = at?.by && at.by !== as.by ? { by: at.by, month: at.month === "late" ? view.every[0]! : monthOf(at.month) } : null;
-  const held = near && data.months.some((t) => monthOf(t.first) === near.month);
+  const as = speak(data, view, format);
   return (
     <SidePanel
       title={data.code}
@@ -108,12 +99,11 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
         </>
       }
       onClose={onClose}
-      panelKey={`${data.code} ${key}`}
+      panelKey={`${data.code} ${at?.what} ${at?.month}`}
     >
-      {at && <div ref={opened} className="nx-opened">{near ? held && <BehindNear m={data} at={at} by={near.by} month={near.month} since={view.every[0]!} revision={revision} period={reach} onStop={onStop} /> : <Behind m={data} at={at} as={as} period={reach} />}</div>}
+      {at && <Behind m={data} at={at} as={as} period={reach} />}
       <Story m={data} />
-      <Beside kind="material" of={keyOf(data)} months={reach} />
-      <BalanceChart m={data} revision={revision} at={at && near && held ? { day: at.month === "late" ? data.months[0]!.first : at.month, by: near.by } : null} onStop={onStop} onOpen={onPart} />
+      <BalanceChart m={data} onOpen={(period) => onPart(`balance:${period}`)} />
       <WhatToDo m={data} period={reach} />
       <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />
       <Months m={data} as={as} period={reach} />
@@ -122,25 +112,6 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
       <Needs m={data} period={reach} />
       {mayExclude && <p><To href={to.exclude(data)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
-  );
-}
-
-/** The same of a period that the page does not have, from the chart: its balance, and what comes and what starts in it. `since`: the month of the files. */
-function BehindNear({ m, at, by, month, since, revision, period, onStop }: { m: MaterialDetail; at: Pressed; by: By; month: string; since: string; revision: number; period: Reach; onStop: (e: ApiError) => void }) {
-  const { format } = useHadi();
-  const { data, error, busy, again } = useLoad(`${revision} ${m.n} ${month} ${by}`, () => nearOf(m.n, revision, { first: month, months: 1, by }), onStop);
-  if (error && !busy) return <Failed title="The period could not be read" onRetry={again}>{error.message}</Failed>;
-  if (!data) return <Loading rows={3} />;
-  const later = month !== since;
-  const near: MaterialDetail = { ...m, by, months: data.months, olderDemand: later ? [] : m.olderDemand };
-  const as = speak(near, later, format);
-  const t = data.months.find((x) => keyIn(x) === at.month);
-  return (
-    <>
-      <Behind m={near} at={at} as={as} period={period} />
-      {!!t?.demand && <Behind m={near} at={{ what: "demand", month: at.month }} as={as} period={period} />}
-      {!!t?.incoming && <Behind m={near} at={{ what: "incoming", month: at.month }} as={as} period={period} />}
-    </>
   );
 }
 
@@ -161,7 +132,7 @@ function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Spe
   if (at.what === "incoming") {
     const those = m.receipts.filter((r) => r.counted && (r.overdue ? !!t.credit : r.usable !== null && as.holds(r.usable, t)));
     return (
-      <Section title={`Incoming ${as.by === "day" ? "on" : "in"} ${as.name(t)}, in ${u}`} level={3}>
+      <Section title={`Incoming in ${as.name(t)}, in ${u}`} level={3}>
         <Sum
           lines={[
             ...(t.credit ? [{ label: "Late deliveries, no confirmed date", value: quantity(t.credit) }] : []),
@@ -185,7 +156,7 @@ function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Spe
   }
   const those = m.needs.filter((n) => as.holds(n.start, t));
   return (
-    <Section title={`Demand ${as.by === "day" ? "on" : "in"} ${as.name(t)}, in ${u}`} level={3}>
+    <Section title={`Demand in ${as.name(t)}, in ${u}`} level={3}>
       {t.demand === null ? (
         <p>Not known.</p>
       ) : (
@@ -231,7 +202,7 @@ function Story({ m }: { m: MaterialDetail }) {
   if (m.fault && m.conditions.includes("enough")) return <p>No order asks for it through the end of {format.month(m.months[m.months.length - 1]?.first)}. {FAULT[m.fault]}</p>;
   if (m.fault) return <Notice tone="unknown">{FAULT[m.fault]}</Notice>;
   if (m.waiting === null) return <Notice tone="unknown">{UNREAD}</Notice>;
-  const orders = m.waiting > 0 && ` ${format.count(m.waiting, ORDERS)} ${m.waiting === 1 ? "is" : "are"} affected${m.first ? `, the first starts ${format.date(m.first)}` : ""}.`;
+  const orders = m.waiting > 0 && ` ${affected(m.waiting, m.first, format)}`;
   const last = m.months[m.months.length - 1];
   if (m.shortFrom)
     return (
@@ -327,10 +298,12 @@ function Months({ m, as, period }: { m: MaterialDetail; as: Speak; period: Reach
   const { format } = useHadi();
   const narrow = useNarrow();
   const whole = as.by === "month";
+  /** With the card of the same figure in the list. */
+  const tells = (what: string, t: MonthLine) => telling(() => ofFigure(rowOf(m), what, m.months.indexOf(t), { periods: m.months, by: as.by, later: as.later }, format));
   const columns: Column<MonthLine>[] = [
     { id: "month", header: whole ? "Month" : "Period", value: (t) => t.first, cell: (t) => (t.last === null ? <span title={NO_DATE_MEANS}>{NO_DATE}</span> : named(t, as.by, format)), width: narrow ? 42 : whole ? 53 : 65 },
-    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: narrow || !whole ? 89 : 95 },
-    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : quantity(t.incoming)), width: narrow || !whole ? 89 : 95 },
+    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => <span ref={tells("Demand", t)}>{quantity(t.demand)}</span>, width: narrow || !whole ? 89 : 95 },
+    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span ref={tells("Incoming", t)} className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : <span ref={tells("Incoming", t)}>{quantity(t.incoming)}</span>), width: narrow || !whole ? 89 : 95 },
     { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} as={as} first={t === m.months[0]} />, width: narrow ? 108 : 115 },
   ];
   return (
@@ -356,7 +329,7 @@ const missed = (t: MonthLine, format: Format) => (t.missed ? `On ${format.date(t
 const moves = (t: MonthLine) =>
   t.nextMonth
     ? `${quantity(t.nextMonth)} is due on day 25 or later, so it counts from the first of the next month.`
-    : "A delivery is usable the day after it is due. From day 25 it counts from the first of the next month.";
+    : USABLE;
 
 /** The balance, with the sum behind it. */
 function Balance({ t, as, first }: { t: MonthLine; as: Speak; first: boolean }) {
@@ -448,6 +421,7 @@ export function TakenOnce({ m, months }: { m: MaterialDetail; months: Reach }) {
 }
 
 function Deliveries({ m, period }: { m: MaterialDetail; period: Reach }) {
+  const { format } = useHadi();
   const counted = m.receipts.filter((r) => r.counted);
   const rest = m.receipts.filter((r) => !r.counted);
   const differs = !m.disputed && !m.fault && m.control !== null && Math.abs(m.control - m.received) > 0.001;
@@ -459,7 +433,7 @@ function Deliveries({ m, period }: { m: MaterialDetail; period: Reach }) {
         <Fold title="Not counted" count={rest.length}>
           <ul className="hd-lines nx-lines">
             {rest.map((r) => (
-              <li key={r.n}>
+              <li key={r.n} ref={telling(() => ofReceipt(r, format))}>
                 <span>{r.po || r.ref}, {quantity(r.qty)} {r.uom}</span>
                 <span className="hd-note">{NOT_COUNTED[r.whyNot]}. {source(r.n, r.po && r.ref)}</span>
               </li>
@@ -481,7 +455,7 @@ function Delivery({ r, code, uom, period }: { r: ReceiptLine; code: string; uom:
     r.spare ? `${quantity(r.spare)} ${uom} to spare` : "",
   ].filter(Boolean).join(", ");
   return (
-    <li>
+    <li ref={telling(() => ofReceipt(r, format))}>
       <span className="hd-row">
         <b>{ordered ? <Code>{ordered}</Code> : "No number"}</b>
         <span className="hd-end">{quantity(r.qty)} {uom}</span>
@@ -530,7 +504,7 @@ function Needs({ m, period }: { m: MaterialDetail; period: Reach }) {
       ),
       width: narrow ? 115 : 139,
     },
-    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => <span className="nx-two">{quantity(n.qty)}{!!n.off && <span className="hd-note"><Taken off={n.off} /></span>}</span>, width: narrow ? 91 : 95 },
+    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => <span className="nx-two" ref={telling(() => ofNeed(n, m.code, m.uom, format))}>{quantity(n.qty)}{!!n.off && <span className="hd-note"><Taken off={n.off} /></span>}</span>, width: narrow ? 91 : 95 },
     {
       id: "status",
       header: "State",

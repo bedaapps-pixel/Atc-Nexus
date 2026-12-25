@@ -8,6 +8,7 @@ import "hadi-ui/styles.css";
 import "../app.css";
 import "../mark.css";
 import "../menu.css";
+import "../strip.css";
 import { to } from "../addresses";
 import { look } from "../look";
 import { Code, CopyText, Day, Do, Excel, NoPlan, Period, PlanLine, To, Views, Waits } from "../parts";
@@ -31,10 +32,11 @@ function Parts() {
         label="MO Readiness: views and filters"
         views={<Views label="Views with their numbers" value={view} onChange={setView} tabs={tabs((n) => n)} />}
         filters={<><SearchInput label="Search" placeholder="Order, product or sales line" value="" onChange={() => undefined} /><Period months={months} plan={plan} onChange={(m) => setMonths(Number(m ?? 6))} /></>}
-        actions={<>{age(CUTOFF)}<Excel busy={false} onWrite={() => say("Export was pressed.")} /></>}
+        actions={age(CUTOFF)}
       />
       <Row name="Numbers that are late"><Views label="Views whose numbers are late" value={view} onChange={setView} tabs={tabs(() => null)} /></Row>
       <Row name="Data too old">{age("2026-12-10")}</Row>
+      <Row name="The file of a list"><Excel busy={false} onWrite={() => say("Export was pressed.")} /></Row>
       <Row name="A day"><div className="hd-row"><Day day="2026-09-15" from={CUTOFF} /><Day day="2027-02-10" from={CUTOFF} /><Day day={null} from={CUTOFF} /></div></Row>
       <Row name="What to do">
         <div className="hd-row">

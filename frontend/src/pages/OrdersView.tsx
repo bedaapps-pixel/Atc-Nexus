@@ -2,12 +2,10 @@ import { Button, Checkbox, Empty, Popover, SearchInput, Status, addDays, useHadi
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router";
 import { OF_MATERIAL, to } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
-import { DateFrame, Shapes } from "../DateRows";
 import { useAnswer, useList, useView } from "../hooks";
 import { SidePanel, withSteps } from "../Panel";
 import { useOffer } from "../ring/offers";
@@ -19,13 +17,11 @@ import { wordsOf } from "../search";
 import { among, either, joined, partsOf } from "../several";
 import { isOn } from "../switches";
 import { shown } from "../table";
+import { ORDER_STATE, ofOrderCell } from "../tells/orders";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
-import { COMPARE_WORDS } from "../words/compare";
 import { TAKEN } from "../words/data";
-import { TIMELINE } from "../words/dates";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
-import { OrdersTimeline, TimelineLegend } from "./OrdersTimeline";
 import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
 
 /** What can be chosen for “what holds it” besides the keys of the server: a material whatever is asked about it, and a fault wherever it stands. */
@@ -159,11 +155,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   );
   const show = (m: string | null) => view.set(inAddress(m));
   useOffer("months", { at: months, show });
-  const timeline = view.get("show") === "timeline";
-  // `columns` are others each time and always say the same of a row.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const drawn = useMemo(() => (timeline ? shown(rows, columns, list.state).rows : []), [timeline, rows, list.state]);
-  const shapes = <Shapes value={timeline ? "timeline" : "list"} other="timeline" onChange={(s) => view.set({ show: s === "list" ? null : s, near: null })} />;
   const filters = (
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
@@ -200,15 +191,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     setAsking(null);
     reread();
   };
-  const instead = outside(months, plan, active, answer, view.set);
-  const nothing = chosen ? (
-    <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
-  ) : (
-    <Empty title={tab.none} />
-  );
-  const note = [tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ");
-  // Before the server has looked for a component nobody can say that nothing is found.
-  const answered = { ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) };
   return (
     <>
       <DataPage
@@ -230,7 +212,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                   onChange={(v) => view.set({ view: v === "all" ? null : v, open: null, part: null })}
                   tabs={VIEWS.map((v) => ({ value: v.id, label: v.label, count: known ? found.filter((r) => v.id === "all" || r.status === v.id).length : null }))}
                 />
-                {small && shapes}
                 {small && waits}
                 {phone && kept.button}
               </>
@@ -243,45 +224,42 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
-            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             fault={excel.fault || (asks.error && !asks.busy && !answer.error ? `The components were not searched. ${asks.error.message}` : "")}
             notice={kept.notice}
           />
         }
         table={
-          timeline ? (
-            <DateFrame
-              answer={answered} failed="The orders could not be read" instead={instead} empty={rows.length ? null : nothing} mayPublish={user.mayPublish}
-              toolbar={phone ? undefined : <><Bar>{shapes}{filters}</Bar>{kept.button}</>} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
-            >
-              {data && <OrdersTimeline key={tab.id} {...{ revision, cutoff, onStop }} months={data.months} near={{ said: view.get("near"), say: (near) => view.set({ near }) }} rows={drawn} openKey={view.open} onOpen={view.show} />}
-            </DateFrame>
-          ) : <List
+          <List
             key={tab.id}
             list={list}
-            answer={answered}
+            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
+            // Before the server has looked for a component nobody can say that nothing is found.
+            answer={{ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }}
             failed="The orders could not be read"
-            instead={instead}
+            instead={outside(months, plan, active, answer, view.set)}
             mayPublish={user.mayPublish}
             label={`MO Readiness: ${tab.label}`}
             // One column has no order to choose and nothing to hide.
             plain={phone}
-            toolbar={phone ? undefined : <><Bar clear={clear}>{shapes}{filters}</Bar>{kept.button}</>}
+            toolbar={phone ? undefined : <><Bar clear={clear}>{filters}</Bar>{kept.button}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => r.ref}
             leads={leads}
+            tells={(r, column) => ofOrderCell(r, column, format, cutoff)}
+            means={(column) => (column === "State" ? ORDER_STATE : null)}
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
-            bulk={phone ? undefined : (of, clear) => (
-              <>
-                {of.length === 2 ? <Link className="hd-btn" to={to.compare("order", of[0]!.ref, of[1]!.ref, months)}>{COMPARE_WORDS.two}</Link> : !may(user, "reasons") && <span className="hd-muted">{COMPARE_WORDS.tick}</span>}
-                {may(user, "reasons") && <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button>}
-              </>
-            )}
-            empty={nothing}
-            note={note}
+            bulk={may(user, "reasons") && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button> : undefined}
+            empty={
+              chosen ? (
+                <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
+              ) : (
+                <Empty title={tab.none} />
+              )
+            }
+            note={[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}
           />
         }
         panel={withSteps(
@@ -375,7 +353,7 @@ interface Drawn {
   /** Left out for whoever only reads. */
   onAsk?: (r: OrderRow) => void;
 }
-/** All of them stand in sight at 1440 with the menu open, and at 1280 with it closed. What is chosen above narrows the rows, so their heads only sort. */
+/** All of them stand in sight at 1440 and at 1280. What is chosen above narrows the rows, so their heads only sort. */
 function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] {
   const own = { filterable: false };
   const order: Column<OrderRow> = { id: "ref", header: "SEC item, order", value: (r) => [r.sec, r.ref].filter(Boolean).join(" "), pinned: true, ...own };

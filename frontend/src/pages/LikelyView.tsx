@@ -56,7 +56,7 @@ export function LikelyView({ plan, active, user, onStop, views }: PageProps & { 
   return (
     <DataPage
       title="Procurement"
-      strip={<Top title="Procurement" views={views} filters={filters} shows={says} on={text ? 1 : 0} plan={plan} active={active} mayPublish={user.mayPublish} excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined} fault={excel.fault} />}
+      strip={<Top title="Procurement" views={views} filters={filters} shows={says} on={text ? 1 : 0} plan={plan} active={active} mayPublish={user.mayPublish} fault={excel.fault} />}
       table={
         <div className="nx-likely" ref={box}>
           <section className="nx-pane">
@@ -79,6 +79,7 @@ export function LikelyView({ plan, active, user, onStop, views }: PageProps & { 
               noun={LINES}
               empty={text ? <Empty title={LIKELY.fits} action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : LIKELY.none}
               note={phone ? undefined : <Key />}
+              excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             />
             {axis && createPortal(<span aria-hidden><Months of={time} /></span>, axis)}
           </section>

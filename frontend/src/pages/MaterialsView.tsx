@@ -5,7 +5,6 @@ import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
-import { DateFrame, Shapes } from "../DateRows";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { SidePanel, withSteps } from "../Panel";
 import { useKept } from "../KeptViews";
@@ -17,13 +16,12 @@ import { finder } from "../search";
 import { among, either, partsOf } from "../several";
 import { shown, ticked, ticksIn, unticked } from "../table";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
-import { MAP, TICKED } from "../words/dates";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
+import { headOf, ofColumn } from "../tells/figures";
 import { MaterialPanel, partOf } from "./MaterialPanel";
-import { MapLegend, MaterialsMap } from "./MaterialsMap";
 import { TasksAbout } from "./TasksAbout";
-import { MissedOn, Periods, begins, keyIn, missedAt, named, viewOf } from "./periods";
+import { MissedOn, Periods, begins, keyIn, viewOf } from "./periods";
 
 /** A row, with what it says only by half month or week, or from a later month on. */
 type Row = Figures & Partial<Pick<PeriodRow, "carried" | "missed">>;
@@ -33,7 +31,6 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const { get, set, typed, type, open, part, show, close } = useView();
   const excel = useExcel(onStop);
   const phone = useMedia("(max-width: 640px)");
-  const small = useMedia("(max-width: 900px)");
   const narrow = useMedia("(max-width: 389px)");
   const wide = useMedia("(min-width: 1600px)");
   const idle = get("view") === "idle";
@@ -106,9 +103,6 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   };
 
   useOffer("months", idle ? undefined : { at: range.reach, show: (m) => set(inAddress(m)) });
-  const map = !idle && get("show") === "map";
-  const drawn = useMemo(() => (map ? shown(rows, columns, list.state).rows : []), [map, rows, columns, list.state]);
-  const shapes = !idle && <Shapes value={map ? "map" : "list"} other="map" onChange={(s) => set({ show: s === "map" ? s : null, near: null })} />;
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
@@ -126,21 +120,14 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const first = data?.months[0];
   const whole = data?.by === "month";
   const later = !!first && first !== range.every[0];
-  const nothing = !text && !category && !todo ? (
-    <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
-  ) : (
-    <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>{NO_FILTERS}</Button>} />
-  );
-  // The map has no heads to take a tick off from.
-  const byTicks = <Empty title="No material fits" action={<Button onClick={() => list.onState(unticked(list.state))}>{NO_FILTERS}</Button>}>{TICKED}</Empty>;
-  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar clear={clear}>{shapes}{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
+  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar clear={clear}>{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
   return (
     <DataPage
       title="Material Explorer"
       strip={
         <Top
           title="Material Explorer"
-          views={<>
+          views={
             <Views
               label="Materials by what they need"
               value={view}
@@ -150,18 +137,16 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
                 { value: "idle", label: IDLE.label, count: nobody.data && !nobody.old ? nobody.data.total : nobody.busy ? null : undefined },
               ]}
             />
-            {small && shapes}
-          </>}
+          }
           shows={words}
           ticks={ticked(columns, list.state, format.monthShort)}
           months={idle ? undefined : months}
-          on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(range.skip || range.by !== range.usual || months !== plan.defaultMonths) ? 0 : 1)}
+          on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
           clear={clear}
           filters={filters}
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={idle ? undefined : { onWrite: write, busy: excel.busy }}
           fault={excel.fault}
           notice={kept.notice}
         />
@@ -183,14 +168,11 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
               note={nobody.data && nobody.data.total > nobody.data.rows.length ? `${IDLE.means} The first ${nobody.data.rows.length} of ${format.number(nobody.data.total)}, by code: search for the others.` : IDLE.means}
             />
-          ) : map ? (
-            <DateFrame answer={answer} failed="The materials could not be read" empty={!rows.length ? nothing : drawn.length ? null : byTicks} mayPublish={user.mayPublish} toolbar={shared.toolbar} legend={<MapLegend />} note={`${tab.means} ${MAP.means}`}>
-              {data && <MaterialsMap key={view} revision={data.revision} by={data.by} months={data.months} periods={data.periods} near={{ said: get("near"), say: (near) => set({ near }) }} rows={drawn} openKey={open} onOpen={show} onStop={onStop} />}
-            </DateFrame>
           ) : (
             <List
               key={view}
               {...shared}
+              excel={{ onWrite: write, busy: excel.busy }}
               list={list}
               answer={answer}
               failed="The materials could not be read"
@@ -199,7 +181,14 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               rows={rows}
               rowKey={keyOf}
               leads={to.material}
-              empty={nothing}
+              tells={(r, column) => ofColumn(r, column, { periods: data?.periods ?? [], by: data?.by ?? "month", later }, format)}
+              empty={
+                !text && !category && !todo ? (
+                  <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
+                ) : (
+                  <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>{NO_FILTERS}</Button>} />
+                )
+              }
               note={
                 <>
                   {tab.means} {PRESS}
@@ -302,8 +291,8 @@ const nameColumn = <T extends { name: string }>(phone: boolean, wide: boolean, u
 const Unit = ({ of, more }: { of: string; more?: boolean }) => <span className="nx-one" title={of}>{of}{more && ","}</span>;
 
 /**
- * Page 17: two columns that stand still, what there is, and three for each month. Beside the narrow menu on a screen
- * of 1440 they and three whole months are in sight, also with seven figures below zero. In the letters of the
+ * Page 17: two columns that stand still, what there is, and three for each month. On a screen of 1440
+ * they and three whole months are in sight, also with seven figures below zero, and 18 stay free. In the letters of the
  * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */
@@ -332,8 +321,7 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, wid
     ...(later ? [carriedColumn(plain)] : []),
     ...(whole ? [] : periods.map((t, i) => periodColumn(t as Span, i, { by, periods, rows, format, onOpen }))),
     ...(whole ? periods : []).flatMap(({ first: m }, i): Column<Row>[] => {
-      // The month stays one word: its head breaks before it.
-      const of = `${month(m)}\u00a0${m.slice(0, 4)}`;
+      const of = headOf({ first: m }, by, format);
       const last = i === periods.length - 1;
       return [
         {
@@ -371,6 +359,8 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, wid
 }
 /** Room for “−2,639 on 13 Jan” in one line. */
 const MISSED = 116;
+/** What was missing on a day stands under a balance that ends with enough; under one below zero it would say less than that. */
+const missedAt = (r: Row, i: number) => ((r.balances[i] ?? -1) >= 0 ? r.missed?.[i] : null);
 const Below = ({ r, i, format }: { r: Row; i: number; format: Format }) => {
   const missed = missedAt(r, i);
   return missed ? <MissedOn of={missed} format={format} say={inList} /> : r.hangs[i] ? <small className="hd-note">{HANGS.short}</small> : null;
@@ -394,8 +384,7 @@ const carriedColumn = (plain: { kind: "number"; filterable: false }): Column<Row
 function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }: Pick<Layout, "by" | "periods" | "rows" | "format" | "onOpen">): Column<Row> {
   return {
     id: `p${i}`,
-    // The month stays one word: its head breaks before it.
-    header: t.last === null ? `${NO_DATE}, ${format.monthShort(t.first)}` : `${named(t, by, format)}\u00a0${t.first.slice(0, 4)}`,
+    header: headOf(t, by, format),
     kind: "number",
     filterable: false,
     value: (r) => r.balances[i],

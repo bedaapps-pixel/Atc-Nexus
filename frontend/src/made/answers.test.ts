@@ -14,7 +14,6 @@ import { Hands } from "./hands";
 import { materialAnswers } from "./materials";
 import { handsAnswers } from "./moves";
 import { MATERIALS, monthsFrom, Plant } from "./plant";
-import { materialFrom, plansFrom } from "./plans";
 import { pretend } from "./server";
 import { LeftOut } from "./settings";
 import { Stockroom } from "./stock";
@@ -45,14 +44,9 @@ const list = plant.list(6, 1);
 const buying = plant.buying(6);
 const toBuy = buying.actions.filter((r) => r.action === "purchase").map((r) => plant.bought(r.n!, 6)!);
 const stock = new Stockroom(plant);
-/** Without the material of which no line can be read: the plan of answers.ts has none. */
-const one = plansFrom(plant, stock, 6, 1, true);
-one.rows = one.rows.filter((r) => !r.orders.includes(null));
 const pairs = {
   orders: [answers.orders, list],
   order: [answers.order, list.rows.map((r) => plant.one(r.n, 1))],
-  arrivals: [answers.arrivals, { revision: 1, rows: plant.arrivals() }],
-  map: [answers.map, list.rows.map((r) => (({ gives, ties }) => ({ gives, ties }))(plant.map(r.n, 1)!))],
   buying: [answers.buying, buying],
   supplier: [Object.values(answers.supplier), buying.calls.map((c) => plant.supplier(c.key, 6))],
   toBuy: [Object.values(answers.toBuy), toBuy],
@@ -60,26 +54,16 @@ const pairs = {
   board: [byGroup(answers.board), byGroup(boardOf(plant, 6, 0, 1))],
   weeks: [answers.weeks, weeksIn(stock, 6, 0, 1)],
   week: [answers.week, answers.weeks.weeks.map((_, i) => weekOf(stock, 6, 0, 1, i))],
-  days: [answers.days, weeksIn(stock, 6, 0, 1, "2027-01", plant)],
-  day: [answers.day, Array.from({ length: 32 }, (_, i) => weekOf(stock, 6, 0, 1, i, "2027-01"))],
   materials: [materialAnswers.list, { revision: 1, months: monthsFrom(6), rows: stock.list(6) }],
   material: [materialAnswers.detail, MATERIALS.map((m) => stock.detail(m.n, 6))],
   idle: [materialAnswers.idle, { revision: 1, ...stock.idle("") }],
-  earlierPlans: [answers.earlierPlans, one],
   shortages: [materialAnswers.shortages, { revision: 1, months: monthsFrom(6), ...stock.shortages(6) }],
 } as const;
-
-const shorts = plansFrom(plant, stock, 6, 1);
 
 describe("the made-up answers are made as the real ones", () => {
   it.each(Object.keys(pairs) as (keyof typeof pairs)[])("%s", (name) => {
     const [real, made] = pairs[name];
     expect(lines(made)).toEqual(lines(real));
-  });
-  it("one material over the plans, also where a plan did not ask for it", () => {
-    const [here, gone] = [shorts.rows.find((r) => r.shortage.every(Boolean))!, shorts.rows.find((r) => r.code === "CW-0315")!].map((r) => materialFrom(shorts, stock, r.code, r.uom)!);
-    expect(lines(here)).toEqual(lines(answers.overPlans));
-    expect(gone!.plans.at(-1)).toBeNull();
   });
 });
 

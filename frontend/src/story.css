@@ -1,0 +1,225 @@
+/* The story of a page (StoryCard.tsx), in the card of the tour. */
+.nx-story {
+  inline-size: min(480px, 100vw - 24px);
+  max-block-size: calc(100dvh - 24px);
+  overflow: auto;
+  gap: var(--hd-space-4);
+}
+.nx-story-head {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+}
+.nx-story-head > .nx-model {
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+}
+.nx-story-head > .hd-note {
+  flex: 1;
+}
+/* The four parts, one line under each: where the story is, and a way to each. */
+.nx-story-beats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-story-beats button {
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-block-end: 3px solid var(--hd-border);
+  background: none;
+  color: var(--hd-muted);
+  font: inherit;
+  font-size: var(--hd-fs-note);
+  text-align: start;
+  cursor: pointer;
+}
+.nx-story-beats button[data-on] {
+  border-color: var(--hd-brand);
+}
+.nx-story-beats button[aria-current] {
+  color: var(--hd-text);
+  font-weight: 600;
+}
+.nx-story-told {
+  display: grid;
+  gap: var(--hd-space-2);
+}
+.nx-story-strip {
+  display: grid;
+  gap: var(--hd-space-3);
+}
+.nx-story-strip .nx-stack i {
+  block-size: 22px;
+}
+.nx-story-strip .nx-key {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-story-strip .nx-key b {
+  color: var(--hd-text);
+}
+.nx-story-rows,
+.nx-story-ways {
+  display: grid;
+  gap: var(--hd-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-story-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px var(--hd-space-3);
+  align-items: end;
+}
+.nx-story-rows li > span:not(.nx-meter) {
+  display: grid;
+  min-inline-size: 0;
+}
+.nx-story-rows small,
+.nx-story-ways small {
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+  font-weight: 400;
+}
+.nx-story-rows b {
+  font-variant-numeric: tabular-nums;
+}
+.nx-story-rows .nx-meter {
+  grid-column: 1 / -1;
+  border-radius: 4px;
+  background: var(--hd-quiet);
+}
+.nx-story-rows .nx-meter i {
+  border-radius: 4px;
+}
+.nx-story-rows .nx-meter i:not([data-free]) {
+  background: var(--part, color-mix(in oklab, var(--hd-edge) 45%, var(--hd-surface)));
+}
+.nx-story-ways {
+  grid-template-columns: minmax(40px, auto) minmax(0, 1fr) auto;
+  gap: var(--hd-space-2) var(--hd-space-3);
+}
+.nx-story-ways li,
+.nx-story-ways :is(a, button) {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.nx-story-ways :is(a, button) {
+  align-items: center;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-2) var(--hd-space-3);
+  border: 1px solid var(--hd-border);
+  border-inline-start: 4px solid var(--part);
+  border-radius: var(--hd-radius-control);
+  background: none;
+  color: var(--hd-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nx-story-ways :is(a, button):hover {
+  background: var(--hd-quiet);
+}
+.nx-story-ways :is(a, button) > b {
+  font-size: var(--hd-fs-heading);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.nx-story-ways :is(a, button) > span {
+  display: grid;
+}
+.nx-story-ways :is(a, button) > svg {
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--hd-muted);
+}
+.nx-story-ways + .hd-note {
+  margin-block-start: var(--hd-space-3);
+}
+@media (max-width: 640px) {
+  .nx-story-beats button {
+    min-block-size: 44px;
+  }
+}
+/* Bars beside each other along the time, with the line of zero where it falls. */
+.nx-story-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-story-columns[data-few] {
+  gap: 10px;
+}
+.nx-story-columns li {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  min-inline-size: 0;
+}
+.nx-story-columns li > span {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 56px;
+  block-size: 96px;
+}
+.nx-story-columns i {
+  position: absolute;
+  inset-inline: 0;
+  min-block-size: 2px;
+  border-radius: 3px;
+  background: var(--part);
+}
+.nx-story-columns :is(b, small) {
+  font-size: var(--hd-fs-note);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nx-story-columns small {
+  color: var(--hd-muted);
+}
+.nx-story-columns [data-off] {
+  visibility: hidden;
+}
+/* Where they are many, the words are wider than their bar and lie over the empty ones beside it. */
+.nx-story-columns:not([data-few]) :is(b, small) {
+  display: flex;
+  justify-content: center;
+  inline-size: 0;
+}
+.nx-story-columns:not([data-few]) li:first-child {
+  justify-items: start;
+}
+.nx-story-columns:not([data-few]) li:last-child {
+  justify-items: end;
+}
+.nx-story-columns:not([data-few]) li:first-child > :is(b, small) {
+  justify-content: flex-start;
+}
+.nx-story-columns:not([data-few]) li:last-child > :is(b, small) {
+  justify-content: flex-end;
+}
+/* In large letters on a phone the name of the next chapter takes two lines. */
+.nx-story .nx-tour-foot {
+  flex-wrap: wrap;
+}
+.nx-story .nx-tour-foot > .hd-btn-main {
+  flex: 0 1 auto;
+  block-size: auto;
+  min-block-size: var(--hd-control);
+  white-space: normal;
+}

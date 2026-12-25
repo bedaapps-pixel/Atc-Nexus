@@ -63,13 +63,8 @@ body {
   align-items: center;
   gap: var(--hd-space-1);
 }
-.nx-day,
-.nx-plan {
+.nx-day {
   white-space: nowrap;
-}
-/* Files that are too old: the whole line says it. */
-.nx-plan[data-tone] b {
-  color: inherit;
 }
 /* Where the line over a page takes two, they stand close: the rows below need the height. */
 .hd-fillpage > .hd-pagebar {
@@ -80,9 +75,7 @@ body {
   row-gap: 4px;
   padding-block: 4px 8px;
 }
-/* At a desk the line over a page is one, and as high on every page: Export stands at the same place on all of them
-   (p18), whatever is beside it. Where there is no room, the line of the plan takes two lines of small letters first,
-   and then the views move in their own strip. */
+/* At a desk the line over a page is one, and as high on every page. Where there is no room, the views move in their own strip. */
 @media (min-width: 901px) {
   .hd-fillpage > .hd-pagebar {
     flex-wrap: nowrap;
@@ -101,18 +94,6 @@ body {
     flex-wrap: nowrap;
     min-inline-size: min-content;
   }
-  .hd-pagebar-actions > .nx-plan {
-    white-space: normal;
-    text-align: end;
-  }
-  .hd-pagebar-actions > .nx-plan[data-more] {
-    min-inline-size: 200px;
-  }
-  .hd-pagebar-actions > .nx-excel {
-    flex: none;
-    align-self: start;
-    margin-block-start: 4px;
-  }
 }
 /* On a small screen it stands over the views, so there too it is always at one place. */
 @media (max-width: 900px) {
@@ -121,9 +102,6 @@ body {
     flex-wrap: nowrap;
     inline-size: 100%;
     justify-content: space-between;
-  }
-  .hd-pagebar-actions > .nx-excel {
-    align-self: start;
   }
 }
 /* One piece of the line of the plan stays on one line. */
@@ -431,12 +409,6 @@ body {
 .nx-list .hd-groups > th {
   text-align: start;
 }
-/* The two ways out of a panel, in one line. */
-.nx-beside {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-}
 .nx-lines > li {
   display: grid;
   gap: 2px;
@@ -486,11 +458,6 @@ body {
   display: none;
 }
 @media (max-width: 640px) {
-  /* Beside the day of the files: over the whole width it would take a row of the list. */
-  .hd-pagebar-actions .nx-excel {
-    flex: none;
-    margin-inline-start: auto;
-  }
   /* At the end of the line of Filters. */
   .hd-pagebar-views:has(> .nx-full) {
     display: contents;
@@ -539,8 +506,8 @@ body {
 }
 
 /* ------ MO Readiness ------ */
-/* What holds an order is one of many, so it is found by typing. All of the bar stands on one line at 1440 with the
-   menu open; what is chosen has more room than “anything”. */
+/* What holds an order is one of many, so it is found by typing. All of the bar stands on one line at 1440;
+   what is chosen has more room than “anything”. */
 @media (min-width: 901px) {
   .nx-pick.nx-held {
     inline-size: calc(150px * var(--nx-wider, 1));
@@ -1518,6 +1485,7 @@ a.nx-band-n:hover strong {
   pointer-events: none;
 }
 /* The whole of a name that is cut, for whoever points at it. */
+.nx-hz-side .nx-lane-of > text,
 .nx-hz-side text:has(> title) {
   pointer-events: auto;
 }
@@ -1525,16 +1493,9 @@ a.nx-band-n:hover strong {
   fill: var(--hd-surface);
   pointer-events: auto;
 }
-.nx-over-box > .nx-where {
-  padding-inline: 16px;
-}
 .nx-hz.hd-scroll {
   min-block-size: 480px;
   overflow: auto;
-}
-/* A browser frames a drawing also when it is pressed with the mouse. */
-.nx-hz > svg:focus:not(:focus-visible) {
-  outline: 0; /* hadi-ok: only after a press of the mouse; the keyboard keeps its frame */
 }
 .nx-hz > svg:focus-visible {
   border-radius: 8px;
@@ -2383,12 +2344,6 @@ a.nx-over-bar:hover {
 .nx-taken {
   white-space: nowrap;
 }
-/* With all that may stand in it now, the line of the plan is longer than a phone is wide. */
-@media (max-width: 640px) {
-  .nx-plan {
-    white-space: normal;
-  }
-}
 /* The foot of a list is as high as its buttons. What it says takes a second line beside them, and not one of its own. */
 @media (min-width: 901px) {
   .hd-root .hd-fillpage .nx-list .hd-table-foot {
@@ -2492,12 +2447,6 @@ a.nx-over-bar:hover {
 }
 .nx-up > svg {
   inline-size: 18px;
-}
-/* The name of a page that no entry of the menu has. */
-.nx-page-name {
-  font-size: calc(15px * var(--nx-wider, 1));
-  font-weight: 650;
-  white-space: nowrap;
 }
 .nx-pick.nx-report {
   flex: none;
@@ -2969,9 +2918,6 @@ a.nx-over-bar:hover {
 /* The box has no words under it. */
 .hd-assistant-foot > .hd-note:empty {
   display: none;
-}
-.nx-foot [aria-busy="true"] svg {
-  animation: nx-waits 1.2s ease-in-out infinite alternate;
 }
 @keyframes nx-waits {
   to {
@@ -3620,7 +3566,7 @@ th:has(> .nx-time-axis) .hd-clip {
     flex: none;
   }
   .nx-likely > section:first-child {
-    max-block-size: 85dvh;
+    max-block-size: max(320px, calc(100dvh - 204px)); /* so that its foot stands in sight */
   }
 }
 
@@ -3680,7 +3626,7 @@ th:has(> .nx-time-axis) .hd-clip {
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
-.nx-plot-frame circle {
+.nx-plot circle {
   stroke: var(--hd-surface);
   stroke-width: 1.5;
 }
@@ -3758,120 +3704,6 @@ th:has(> .nx-time-axis) .hd-clip {
 }
 .nx-plot .hd-hit:is(:hover, :focus-visible) {
   fill: color-mix(in srgb, var(--hd-text) 7%, transparent);
-}
-/* What a press on a figure of the panel opens (MaterialPanel). */
-.nx-opened {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--hd-space-5);
-}
-.nx-opened:empty {
-  display: none;
-}
-/* Into the time of a chart (nearer.tsx): one finger moves the page or the frame, two go into it. */
-[data-time] {
-  touch-action: pan-x pan-y;
-}
-[data-time][aria-busy] > svg {
-  opacity: 0.55;
-  transition: opacity 0.15s 0.15s;
-}
-[data-time] [data-turned] {
-  transform-origin: var(--from, 50%) 50%;
-  animation: nx-into 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-[data-time] [data-turned="out"] {
-  animation-name: nx-out;
-}
-[data-time] [data-turned="aside"] {
-  animation-name: nx-aside;
-}
-@keyframes nx-into {
-  from {
-    opacity: 0.2;
-    transform: scaleX(0.45);
-  }
-}
-@keyframes nx-out {
-  from {
-    opacity: 0.2;
-    transform: scaleX(1.6);
-  }
-}
-@keyframes nx-aside {
-  from {
-    opacity: 0.2;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-time] > svg,
-  [data-time] [data-turned] {
-    transition: none;
-    animation: none;
-  }
-}
-.nx-where {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-/* Each of the two takes as much room as at its longest, so that no step moves the drawing under the pointer. */
-.nx-where ol {
-  display: flex;
-  flex: 1 1 290px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.nx-where li + li::before {
-  content: "›";
-  padding-inline: 6px;
-  color: var(--hd-muted);
-}
-.nx-where li > button {
-  min-block-size: 28px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hd-link, var(--hd-text));
-  font: inherit;
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.nx-where li > button[aria-current] {
-  color: var(--hd-text);
-  font-weight: 600;
-  text-decoration: none;
-  cursor: default;
-}
-.nx-where-ways {
-  display: flex;
-  flex: 1 1 250px;
-  align-items: center;
-}
-.nx-where-ways > b {
-  min-inline-size: 86px;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-}
-.nx-where-ways > b + button {
-  margin-inline-end: auto;
-}
-@media (pointer: coarse) {
-  .nx-where li > button {
-    min-block-size: 44px;
-  }
-}
-@media print {
-  .nx-where-ways > button {
-    display: none;
-  }
 }
 /* As a table: a period and a figure stay on one line, and what has no room moves in its frame. */
 .nx-plot .hd-table :is(th, td) {
