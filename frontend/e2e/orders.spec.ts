@@ -12,14 +12,14 @@ const open = async (page: Page, path: string) => {
   await expect(page.locator(".nx-list tbody th").or(panel(page).getByRole("heading", { name: "More about it" })).first()).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
 };
-/** The columns in sight, up to where the list covers what its edge would cut. One that stands there in part is marked. */
+/** The columns in sight. The last one may lie in part under the fade at the edge (edge.ts), and is then left out; any other that is cut is marked. */
 const heads = (page: Page) =>
   box(page).evaluate((e) => {
-    const { left, right: edge } = e.getBoundingClientRect();
-    const right = edge - parseFloat(getComputedStyle(e).getPropertyValue("--cover") || "0");
+    const { left, right } = e.getBoundingClientRect();
+    const faded = e.closest(".nx-list")!.hasAttribute("data-more");
     return [...e.querySelectorAll("thead th")].flatMap((th) => {
       const [r, said] = [th.getBoundingClientRect(), th.textContent!.trim()];
-      return !said || r.left >= right - 1 ? [] : [r.right > right + 1 || r.left < left - 1 ? `${said}, cut` : said];
+      return !said || r.left >= right - 1 || (faded && r.right > right + 1) ? [] : [r.right > right + 1 || r.left < left - 1 ? `${said}, cut` : said];
     });
   });
 /** The rows that stand whole between the head and the foot of the list. */
