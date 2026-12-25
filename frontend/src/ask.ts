@@ -26,6 +26,8 @@ export interface Asking {
   talk: Talked | null;
   sending: Sending | null;
   busy: boolean;
+  /** Questions can be spoken. */
+  voice: boolean;
   /** Why nobody can ask, in words. */
   closed: string;
   send: (question: string, place: Place | null) => void;
@@ -41,6 +43,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const [open, setOpen] = useState(false);
   const [talk, setTalk] = useState<Talked | null>(null);
   const [closed, setClosed] = useState("");
+  const [voice, setVoice] = useState(false);
   const [sending, setSending] = useState<Sending | null>(null);
   const shown = may && open;
   const last = talk?.asks.at(-1);
@@ -56,6 +59,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const begins = () => {
     opening().then((now) => {
       setClosed(now.words);
+      setVoice(now.voice);
       setTalk((before) => before ?? now.talk);
     }, stopped);
   };
@@ -98,6 +102,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     talk,
     sending,
     busy: answering || (!!sending && !sending.fault),
+    voice,
     closed,
     send,
     // The same press once more when the server did not hear it, else the same question anew.

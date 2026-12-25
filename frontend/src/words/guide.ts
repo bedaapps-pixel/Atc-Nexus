@@ -9,6 +9,7 @@ import { ACTIONS, TO_DO } from "./actions";
 import { ACTIVITY } from "./activity";
 import { AI_SETTINGS, MINE, SHOWS, WHEN } from "./ai";
 import { AI } from "./ask";
+import { VOICE } from "./voice";
 import { COPY, UNASSIGNED, VIEWS } from "./buying";
 import { DECIDED, PAIRS, PANEL, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
@@ -231,6 +232,7 @@ export const EVERYONE: Topic[] = [
       step`Ask in Arabic or English, as you would ask a colleague: which orders wait for this supplier, what runs short first, what if this order starts a week later.`,
       step`Every figure in the answer comes from Nexus, and an underlined name opens its page. What Nexus does not know, the answer says it does not know.`,
       step`Ask for a chart in the same way: late deliveries of each supplier as bars, or the balance of a material over the months as a line.`,
+      step`Is there a microphone in the box? Then the question can be spoken: press it, choose the language, speak, and press ${w(VOICE.finish)}. The words land in the box. Read them before you send them. ${w(VOICE.read)} under an answer reads it to you.`,
       step`It can also write a message to a supplier, prepare a task or tell you when something runs short. Nothing of that happens before you press the button under the answer.`,
     ],
   },

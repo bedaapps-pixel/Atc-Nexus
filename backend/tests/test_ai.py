@@ -244,7 +244,7 @@ def test_it_is_closed_until_it_is_opened_for_somebody(c, here):
     pk = User.objects.get(username="reader").pk
     r = post(c, f"/api/ai/people/{pk}", on=True)
     assert r.status_code == 200 and next(p for p in r.json()["people"] if p["id"] == pk)["on"] is True
-    assert reader.get("/api/ai").json() == {"why": "", "words": "", "talk": None}
+    assert reader.get("/api/ai").json() == {"why": "", "words": "", "voice": False, "talk": None}
     assert Notice.objects.filter(to=pk).count() == 1 and Event.objects.filter(what="rights_changed").count() == 1
     post(c, f"/api/ai/people/{pk}", on=True)  # nothing changes, so nothing is written
     assert Event.objects.filter(what="rights_changed").count() == 1
@@ -270,6 +270,24 @@ def test_somebody_whose_right_is_taken_meanwhile_gets_no_answer(c, here):
     post(reader, "/api/ai/ask", key=str(uuid.uuid4()), question="What?")
     answer(take(), Made(taken))
     assert Ask.objects.get().why == "not_allowed"
+
+
+def test_speaking_is_closed_until_it_is_opened(c, here, tmp_path, settings):
+    settings.SITE = tmp_path
+    (tmp_path / "index.html").write_text("<p>")
+    page = lambda: c.get("/overview")["Permissions-Policy"]  # noqa: E731
+    assert (c.get("/api/ai").json()["voice"], c.get("/api/ai/settings").json()["voice"]) == (False, False)
+    assert "microphone=()" in page()
+    r = post(c, "/api/ai/voice", on=True)
+    assert r.json()["voice"] is True and r.json()["version"] == 1
+    assert c.get("/api/ai").json()["voice"] is True
+    assert "microphone=(self)" in page() and "camera=()" in page()
+    assert "microphone=()" in c.get("/api/ai")["Permissions-Policy"]
+    post(c, "/api/ai/voice", on=True)
+    assert Event.objects.filter(what="ai_voice").count() == 1  # nothing changed the second time
+    assert post(c, "/api/ai/voice", on="yes").status_code == 400
+    post(c, "/api/ai/voice", on=False)
+    assert "microphone=()" in page()
 
 
 def test_the_limits_are_those_of_the_settings(c, here):

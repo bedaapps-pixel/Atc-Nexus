@@ -41,6 +41,7 @@ ACTS = {
     "password_given": Act("accounts", "Gave a new temporary password"),
     "let_in": Act("accounts", "Forgot the wrong tries for a name"),
     "ai_changed": Act("accounts", "Changed the limits of the assistant"),
+    "ai_voice": Act("accounts", "Opened or closed speaking to the assistant"),
     "profile_changed": Act("accounts", "Changed what is said of themselves"),
     "photo_changed": Act("accounts", "Changed their photo"),
     "rights_changed": Act("rights", "Changed a role or rights"),
