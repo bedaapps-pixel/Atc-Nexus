@@ -12,7 +12,7 @@ from functools import lru_cache
 from typing import Any
 
 from django.db import connection
-from django.db.models import F, Min
+from django.db.models import F, Min, Q
 
 from engine import model
 from engine.advice import Action, Advice, Condition, advice_of, advise, freed
@@ -21,7 +21,7 @@ from engine.months import WAITING, Cut, Month, View, counted_in, gap_at_start, l
 from engine.readiness import disagree
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, month_end, next_month
 
-from . import bulk, periods
+from . import bulk, deductions, periods
 from .models import BATCH_TABLES, Batch, Excluded, Finding, Idle, Material, Need, Order, Receipt, Take
 from .search import wanted
 from .steps import Found
@@ -128,16 +128,46 @@ def add_steps(
     if not (
         materials.same(batch.pk, ("n", "code", "uom"))
         and orders.same(batch.pk, ("n", "ref", "start"))
-        and needs.same(
-            batch.pk, ("n", "material_n", "order_n", "qty", "from_stock", "from_overdue", "from_dated", "uncovered")
-        )
+        and needs.same(batch.pk, FIGURES)
     ):
         return None
-    was = dict(Order.objects.filter(batch=batch).values_list("n", "status"))
-    changed = Counter((was[r.order.row], r.status.value) for r in plan.orders if was[r.order.row] != r.status.value)
+    changed = _other_states(batch, plan)
     orders.put(batch.pk, ("status", "reasons", "ready", "late_days", "step", "alone", "held", "left_out"))
     _mark(batch, plan, places)
     found.write(batch)
+    return changed
+
+
+FIGURES = ("n", "material_n", "order_n", "qty", "off", "from_stock", "from_overdue", "from_dated", "uncovered")
+
+
+def write_again(
+    batch: Batch, plan: Plan, stock: Iterable[Stock], excluded: frozenset[tuple[str, str]] = frozenset()
+) -> dict[str, int] | None:
+    """The whole plan once more, after something was taken off it or given back (D019). Only the materials of the rows
+    that are reduced may get other figures by it, now or before. None, and nothing is written: something else would
+    change too, so the files give other figures today than those that were published. Else as `add_steps`."""
+    places = _places(plan)
+    touched = set(Need.objects.filter(batch=batch, off__gt=0).values_list("material_n", flat=True))
+    touched |= {places[key] for key, p in plan.pools.items() if any(n.component.off for n in p.needs)}
+    materials = bulk.Beside(Material, ((n, *key) for key, n in places.items()), ("n", "code", "uom"))
+    orders = bulk.Beside(Order, _orders(batch, plan, Found(plan, stock, places, excluded)))
+    needs = bulk.Beside(Need, _needs(batch, plan, places))
+    if not (
+        materials.same(batch.pk, ("n", "code", "uom"))
+        and orders.same(batch.pk, ("n", "ref", "start"))
+        and needs.same(batch.pk, ("n", "material_n", "order_n"), added=("qty", "off"))
+        and needs.same(batch.pk, FIGURES, without=("material_n", touched))
+    ):
+        return None
+    changed = _other_states(batch, plan)
+    save(batch, plan, stock, excluded)
+    return changed
+
+
+def _other_states(batch: Batch, plan: Plan) -> dict[str, int]:
+    was = dict(Order.objects.filter(batch=batch).values_list("n", "status"))
+    changed = Counter((was[r.order.row], r.status.value) for r in plan.orders if was[r.order.row] != r.status.value)
     return {f"{a} → {b}": n for (a, b), n in sorted(changed.items())}
 
 
@@ -202,6 +232,7 @@ def _needs(batch: Batch, plan: Plan, places: dict[tuple[str, str], int]) -> Iter
                 n.status.value,
                 n.reason,
                 n.last_usable,
+                n.component.off,
             )
 
 
@@ -255,6 +286,9 @@ class Line:
     from_stock: list[Decimal] | None  # month by month: what of the usable stock its orders have
     first: date | None  # the earliest Start that is affected: the first of the orders `waiting` counts
     excluded: bool  # by a person: no alert, no order held, nothing to buy; every figure as before (R042)
+    # What was taken off the orders of these months, written twice (R046). It is in no figure: with it they would need
+    # what the files say.
+    off: Decimal = ZERO
 
     @property
     def blind(self) -> bool:
@@ -316,7 +350,7 @@ def _of_materials(
 ) -> tuple[Line, ...]:
     """`excluded`: by this list, and not by the one that the plan was judged with."""
     out = []
-    served = _served(batch_id)
+    served, off = _served(batch_id), _taken_off(batch_id)
     for m in Material.objects.filter(batch_id=batch_id):
         series = _months_in(m.months, skip, months)
         here = [x for x in served[m.n] if not skip or x[0] >= series[0].first]
@@ -342,6 +376,10 @@ def _of_materials(
                 if left_out
                 else min((first for _, _, first in here if first and first < until), default=None),
                 excluded=left_out,
+                off=sum(
+                    (q for start, q in off.get(m.n, ()) if start < until and (not skip or start >= series[0].first)),
+                    ZERO,
+                ),
             )
         )
     out.sort(key=lambda x: (x.advice.short_from or date.max, -x.advice.waiting, x.code, x.uom))
@@ -369,6 +407,17 @@ def _served(batch_id: int) -> dict[int, list[tuple[date, Decimal, date | None]]]
             min(orders.start) FILTER (WHERE need.status = ANY(%s)) {tables}
         WHERE need.batch_id = %s AND need.qty > 0 GROUP BY 1, 2""",
         [[x.value for x in WAITING], batch_id],
+    )
+
+
+def _taken_off(batch_id: int) -> dict[int, list[tuple[date, Decimal]]]:
+    """By material: the Start of each order that something was taken off, and how much."""
+    rows = set(deductions.counted(batch_id).values_list("reduce_n", flat=True))
+    if not rows:
+        return {}
+    return _of_needs(
+        "SELECT need.material_n, orders.start, need.off {tables} WHERE need.batch_id = %s AND need.n = ANY(%s)",
+        [batch_id, list(rows)],
     )
 
 
@@ -419,7 +468,7 @@ def _head(x: Line) -> dict[str, Any]:
         "opening": number(x.opening),
         "older": number(x.older),
         "first": x.first,
-    }
+    } | ({"off": number(x.off)} if x.off else {})
 
 
 def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
@@ -557,6 +606,9 @@ def not_requested(batch_id: int, text: str) -> list[dict[str, Any]]:
     ]
 
 
+ASKED = Q(qty__gt=0) | Q(off__gt=0)  # a line of which all was taken off stays in sight, with 0
+
+
 def material_detail(batch: Batch, n: int, months: int, today: date, view: View | None = None) -> dict[str, Any] | None:
     """`view`: other periods than the `months` from that of the files on."""
     line = next((x for x in (lines_of(batch, view) if view else lines(batch.pk, months)) if x.n == n), None)
@@ -564,7 +616,7 @@ def material_detail(batch: Batch, n: int, months: int, today: date, view: View |
         return None
     m = Material.objects.defer("months").get(batch=batch, n=n)
     until = next_month(line.advice.months[-1].first)
-    needs = list(Need.objects.filter(batch=batch, material_n=n, qty__gt=0).order_by("place"))
+    needs = list(Need.objects.filter(ASKED, batch=batch, material_n=n).order_by("place"))
     orders = {
         o.n: o
         for o in Order.objects.filter(batch=batch, n__in={x.order_n for x in needs}).only(
@@ -575,13 +627,19 @@ def material_detail(batch: Batch, n: int, months: int, today: date, view: View |
     # A view that begins later has what came before it in the balance that is carried in.
     since = view.first if view and view.skips(batch.cutoff) else date.min
     shown = {k: x for k, x in inside.items() if orders[x.order_n].start >= since}
+    twice = deductions.by_row(batch) if any(x.off > 0 for x in shown.values()) else {}
     receipts = list(Receipt.objects.filter(batch=batch, material_n=n))
     by_n = {r.n: r for r in receipts}
     serves: dict[int, list[tuple[Order, Decimal]]] = defaultdict(list)
     later: dict[int, Decimal] = defaultdict(Decimal)
     earlier: dict[int, Decimal] = defaultdict(Decimal)
-    # The rows that are kept, as the calculation reads them: a need is its own component here.
-    needed = {x.n: model.Need(orders[x.order_n], x, from_stock=x.from_stock) for x in inside.values()}
+    # The rows that are kept, as the calculation reads them.
+    needed = {
+        x.n: model.Need(
+            orders[x.order_n], model.Component(x.n, line.code, line.name, "", line.uom, x.qty), x.from_stock
+        )
+        for x in inside.values()
+    }
     for t in Take.objects.filter(batch=batch, material_n=n).order_by("n"):
         if x := inside.get(t.need_n):
             need, r = needed[x.n], by_n[t.receipt_n]
@@ -634,6 +692,7 @@ def material_detail(batch: Batch, n: int, months: int, today: date, view: View |
                     "reason": x.reason,
                     "lastUsable": x.last_usable,
                 }
+                | ({"off": number(x.off)} if x.off else {})
                 for x in shown.values()
             ],
             "laterNeeds": len(needs) - len(inside),
@@ -645,6 +704,7 @@ def material_detail(batch: Batch, n: int, months: int, today: date, view: View |
             ],
         }
         | ({"by": view.by, "earlierNeeds": len(inside) - len(shown)} if view else {})
+        | ({"twice": [deductions.shown(t) for x in shown.values() for t in twice.get(x.n, ())]} if twice else {})
     )
 
 
@@ -733,6 +793,10 @@ def standing(plan: Plan) -> dict[str, Any]:
     return _counted(advice_of(p, plan.cutoff, DEFAULT_MONTHS) for p in plan.pools.values())
 
 
+def what_was_found(plan: Plan) -> dict[str, Any]:
+    return {"findings": dict(Counter(str(f.kind) for f in plan.findings).most_common())}
+
+
 def _counted(advice: Iterable[Advice]) -> dict[str, Any]:
     """`excluded` only where there are any: they stand under no other condition."""
     found = Counter(c for a in advice for c in a.conditions)
@@ -747,7 +811,7 @@ def summarise(plan: Plan, before: Batch | None, excluded: frozenset[tuple[str, s
         "orders": len(plan.orders),
         "materials": len(plan.pools),
         **_counted(now.values()),
-        "findings": dict(Counter(str(f.kind) for f in plan.findings).most_common()),
+        **what_was_found(plan),
         "against": None,
     }
     if before:

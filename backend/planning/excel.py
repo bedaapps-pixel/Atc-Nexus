@@ -17,9 +17,10 @@ from django.utils import timezone
 from engine.advice import Condition
 from engine.model import ZERO
 from engine.months import Cut, Month, View
-from engine.rules import By, month_of, months_from
+from engine.rules import By, month_of, months_from, plain
 
-from .models import Material, Site, User
+from . import deductions
+from .models import Batch, Material, Site, User
 from .steps import judging
 from .store import Line, late_since, to_do
 from .web import Stop, note
@@ -41,6 +42,7 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 SHOWN_MOST = 300
 EXCEPTIONS = {"verify": "Verify Supply", "data": "Data Issue"}
 ON_A_DAY = "Missing on a Day"
+TWICE = "Taken Off, Written Twice"
 EXCLUDED_IS = "They raise no alert, hold no order and ask for no purchase. Their quantities stay as they are."
 UNCONFIRMED = "Overdue Incoming — Delivery Date Unconfirmed"  # C24
 
@@ -166,10 +168,27 @@ def about(
         # p23. Of a plan that could not be worked out again nobody knows which one it was.
         ("Calculation", "Not known" if batch.rules < 0 else f"Version {batch.rules}"),
         *([("Excluded materials", f"{excluded}. {EXCLUDED_IS}{list_of}")] if excluded or list_of else []),
+        *_taken_off(batch),
         ("Published", f"{timezone.localtime(batch.published_at):%d %b %Y %H:%M}"),
         ("Exported", f"{timezone.localtime():%d %b %Y %H:%M} by {user.shown}"),
         ("", ""),
     ]
+
+
+def _taken_off(batch: Batch) -> list[tuple[str, str]]:
+    """What these figures are without, each with its proof (R046), and whether they are to change."""
+    told = [
+        (
+            TWICE,
+            f"{x.code}: {plain(x.qty)} {x.uom} taken off {x.order}, needed once and written in {x.keep} too. "
+            f"Proof: {x.proof} Approved by {x.by}, {timezone.localtime(x.at):%d %b %Y %H:%M}.",
+        )
+        for x in deductions.told(batch)
+    ]
+    if batch.due:
+        told.append((TWICE, "A deduction was approved or undone, and the plan is being worked out again: these figures "
+                     "are the ones of before."))  # fmt: skip
+    return told
 
 
 def exceptions(x: Line, late: bool) -> str:
@@ -300,6 +319,7 @@ def materials_book(
     assert batch
     firsts = months_from(view.first if view else batch.cutoff, months)
     later = bool(view and view.skips(batch.cutoff))
+    twice = any(x.off for x in rows)
     columns = [
         Column("Material Code", 24),
         Column("Material Description", 48),
@@ -327,6 +347,7 @@ def materials_book(
         Column(UNCONFIRMED, 26),
         *map(Column, ("Oldest Was Due", "Days Overdue", "QC Hold Review")),
         Column("Exceptions", 26),
+        *([Column(TWICE)] if twice else []),
     ]
     since = late_since(batch.pk)
 
@@ -358,6 +379,7 @@ def materials_book(
             (batch.cutoff - since[x.n]).days if credit else None,
             qty["hold"],
             exceptions(x, x.n in since),
+            *([x.off or None] if twice else []),
         ]
 
     notes = [
@@ -390,5 +412,15 @@ def materials_book(
         ),
         ("Unknown", "The figures of this material cannot be worked out until its data is put right."),
         ("Adding up", "Balances are carried from month to month, so they are never added together."),
+        *(
+            [
+                (
+                    f"Column “{TWICE}”",
+                    "What the orders of the period would need more by the files. It is in no figure here.",
+                )
+            ]
+            if twice
+            else []
+        ),
     ]
     return workbook(report, site, columns, list(map(cells, rows)), notes)

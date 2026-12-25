@@ -146,7 +146,7 @@ def _order(
     """The materials of the order and of the parts that are made for it. Each keeps its own Start."""
     o, *parts = family
     own = faults.get(o.row, ())
-    left_out = len({c.code for m in family for c in m.components if c.excluded and (c.qty is None or c.qty > 0)})
+    left_out = len({c.code for m in family for c in m.components if c.excluded and (c.qty is None or c.qty > c.off)})
     if "no_components" in own:
         findings.append(Finding("no_components", "orders", o.row, o.ref, detail=o.product))
         return OrderResult(o, Status.DATA, needs, reasons=["no_components"], left_out=left_out)
@@ -158,7 +158,8 @@ def _order(
     # R021: a part of which nobody knows what it needs, or when
     empty = [why for why in ("no_components", "no_start") if why in beneath]
     if not asked and not lost and not empty:
-        return OrderResult(o, Status.NONE, needs, left_out=left_out)
+        twice = any(c.off > 0 for m in family for c in m.components)  # R046: all it asks for stands in another order
+        return OrderResult(o, Status.NONE, needs, reasons=["written_twice"] if twice else [], left_out=left_out)
     status = min((n.status for n in asked), key=SEVERITY.__getitem__, default=Status.DATA)
     reasons = sorted({n.reason for n in asked if n.status not in (Status.READY, Status.COVERED)})
     if any(n.overdue for n in asked) and "date_unconfirmed" not in reasons:

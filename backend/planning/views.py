@@ -21,7 +21,7 @@ from psycopg import Cursor
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
 
-from . import jobs, steps, store
+from . import deductions, jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, Material, SignInTry, Site, SourceFile, User
@@ -132,8 +132,9 @@ def revision(request):
 
 def _judged(site: Site, plan: Batch) -> dict[str, Any]:
     """`written`: which writing of the plan the pages read; when it is another one they read again (D018). `judging`:
-    whether it was judged with the list of excluded materials as it is now (`steps.judging`)."""
-    return {"written": plan.written, "judging": steps.judging(plan, site.exclusions)}
+    whether it was judged with the list of excluded materials as it is now (`steps.judging`); `due`, a deduction that
+    was approved or undone is not in its figures yet, and that says more (D019)."""
+    return {"written": plan.written, "judging": "due" if plan.due else steps.judging(plan, site.exclusions)}
 
 
 @call("GET")
@@ -157,6 +158,7 @@ def data(request):
         "otherClassification": _other_classification(site) if request.user.may_publish else None,
         **(_judged(site, site.active) if site.active else {"written": 0, "judging": "ready"}),
         "excluded": Material.objects.filter(batch=site.active_id, excluded=True).count(),
+        **({"takenOff": off} if site.active and (off := deductions.counted(site.active).count()) else {}),
         "published": [
             _batch(b, site)
             for b in batches.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id)).order_by(
@@ -325,6 +327,7 @@ def publish(request, pk: int):
         if batch.compared_with == site.revision and steps.judging(batch, site.exclusions) == "ready":
             batch.state, batch.published_by, batch.published_at = Batch.State.PUBLISHED, request.user, timezone.now()
             batch.save(update_fields=["state", "published_by", "published_at"])
+            deductions.carry_on(site.active, batch)
             return _use(request, site, batch, "published")
         batch.state, batch.tries = Batch.State.WAITING, 0
         batch.save(update_fields=["state", "tries"])

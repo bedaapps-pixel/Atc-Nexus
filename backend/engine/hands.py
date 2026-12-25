@@ -1,8 +1,9 @@
 """If material changed hands: two answers that are only looked at (R025, R026).
 
 `let_go`: which orders could start if this one gave its stock back. `move`: what happens to both orders and to every
-other when one gives a quantity to the other. Both work on copies of the materials they touch: the plan stays as it is,
-and nobody else is told. What an order may take, its state and its step come from `allocate`, `readiness` and `steps`.
+other when one gives a quantity to the other. `take_off`: the same look at a deduction before it is approved (R046). All
+work on copies of the materials they touch: the plan stays as it is, and nobody else is told. What an order may take,
+its state and its step come from `allocate`, `readiness` and `steps`.
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from .allocate import cover, in_turn, share, turn
-from .model import ZERO, Need, Order, Plan, Pool, Status
+from .allocate import cover, fault_of_turns, in_turn, share, turn
+from .model import ZERO, Fault, Need, Off, Order, Plan, Pool, Status
 from .readiness import Line, family_of, faults_of, judge_line, judge_orders, linked
 from .steps import Step, Wait, step, waits_of
 
@@ -84,6 +85,13 @@ class Move:
     others: list[Change]
     same_step: list[Change]
     pools: list[Pool]
+
+
+@dataclass(slots=True, frozen=True)
+class TakenOff:
+    changes: list[Change]  # the orders that were asked about, and every other one that stands otherwise, in their turn
+    before: list[Pool]
+    after: list[Pool]  # the touched materials as they would be given out, in the same order
 
 
 @dataclass(slots=True, frozen=True)
@@ -176,6 +184,31 @@ def move(of: Sheet, giver: int, receiver: int, material: Key, qty: Decimal) -> M
     return Move(changes[giver], changes[receiver], *_rest(changes, {giver, receiver}), [after])
 
 
+def take_off(of: Sheet, offs: Collection[Off], materials: Collection[Key], asked: Collection[int]) -> TakenOff:
+    """What becomes of everyone when these quantities are taken off, by the way the calculation would go
+    (`allocate.plan`): the reduced rows ask for less, and what they touch is given out from the start. The caller has
+    held them against the rows (`pairs.check`)."""
+    less: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    for x in offs:
+        less[x.reduce] += x.qty
+    before = list(of.pools(materials))
+    after = [_copy(pool) for pool in before]
+    for pool in after:
+        for n in pool.needs:
+            if n.component.row in less:
+                n.component = replace(n.component, off=n.component.off + less[n.component.row])
+            n.from_stock = n.uncovered = ZERO
+        if pool.fault in (Fault.SAME_RANK, Fault.NO_RANK):  # the others do not come from who asks
+            found = fault_of_turns(pool)
+            pool.fault = Fault(found.kind) if found else None
+        if not pool.fault:
+            share(pool.needs, pool.opening or ZERO)
+            cover(pool)
+    changes = _changes(of, before, after, asked)
+    told = [c for row, c in changes.items() if row in asked or c.told or c.held_otherwise]
+    return TakenOff(told, before, after)
+
+
 def givers(of: Sheet, receiver: int, material: Key) -> list[Giver]:
     """Who has this material from stock and waits for something else. Whoever has all of what is missing stands first,
     and among those whoever starts last.
@@ -244,11 +277,11 @@ def _families(of: Sheet, rows: Iterable[int]) -> dict[int, list[Order]]:
 
 def _changes(of: Sheet, before: Iterable[Pool], after: Iterable[Pool], asked: Iterable[int]) -> dict[int, Change]:
     """The orders that were asked about, whoever gets other shares, and every order above them: before and after."""
-    was = {n.component.row: _shares(n) for pool in before for n in pool.needs}
+    was = {n.component.row: (pool.fault, *_shares(n)) for pool in before for n in pool.needs}
     new: dict[int, Need] = {}
     for pool in after:
         for need in pool.needs:
-            if _shares(need) != was[need.component.row]:
+            if (pool.fault, *_shares(need)) != was[need.component.row]:
                 need.status, need.reason = judge_line(pool, need)
                 new[need.component.row] = need
     above = defaultdict(list)
@@ -264,14 +297,18 @@ def _changes(of: Sheet, before: Iterable[Pool], after: Iterable[Pool], asked: It
                 queue.append(parent)
     families = _families(of, rows)
     lines = of.lines(families)
-    then = {row: [(pool, new.get(n.component.row, n)) for pool, n in own] for row, own in lines.items()}
+    now_of = {(pool.code, pool.uom): pool for pool in after}
+    then = {
+        row: [(now_of.get((pool.code, pool.uom), pool), new.get(n.component.row, n)) for pool, n in own]
+        for row, own in lines.items()
+    }
     old, now = _stands(of, rows, families, lines), _stands(of, rows, families, then)
     ordered = sorted(rows, key=lambda row: turn(of.orders[row]))
     return {row: Change(of.orders[row], old[row], now[row]) for row in ordered}
 
 
 def _shares(n: Need) -> tuple:
-    return n.from_stock, [(r.row, q) for r, q in n.overdue], [(r.row, q) for r, q in n.dated]
+    return n.qty, n.from_stock, [(r.row, q) for r, q in n.overdue], [(r.row, q) for r, q in n.dated]
 
 
 def _stands(

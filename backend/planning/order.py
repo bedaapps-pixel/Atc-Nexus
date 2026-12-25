@@ -19,7 +19,7 @@ from engine.rules import ask_for
 from engine.steps import Kind, still_coming
 from engine.workbooks import ORDERS
 
-from . import notes
+from . import deductions, notes
 from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
 from .orders import UNREAD, asks_for_zero, cause, head, turn
 from .store import number
@@ -85,7 +85,9 @@ def order_detail(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
     zero = asks_for_zero(batch, {n} if o.status == Status.NONE else set())
     note = notes.standing(Note.Kind.REASON, [o.ref]).get(o.ref)
     return {
-        "order": head(o, batch.cutoff, [{"key": w.key, "kind": w.kind} for w in x.waits], zero),
+        "order": head(
+            o, batch.cutoff, [{"key": w.key, "kind": w.kind} for w in x.waits], zero, deductions.with_whom(batch)
+        ),
         "todo": _todo(x, today),
         "lines": _lines(x),
         # The order itself or parts of it: what they ask for is not kept with the plan, so no line of them is there.
@@ -165,6 +167,7 @@ def _lines(x: Read) -> list[dict[str, Any]]:
     to_check = {w.need_n: cause(w.key) for w in x.waits if w.kind == Kind.CHECK and w.need_n}
     place = {o.n: i for i, o in enumerate(x.family)}
     ref, at = {o.n: o.ref for o in x.family}, {o.ref: o.n for o in x.family}
+    off = deductions.by_row(x.batch) if any(need.off > 0 for need in x.needs) else {}
     out: list[tuple[tuple, dict[str, Any]]] = []
     for need in x.needs:
         m = x.materials[need.material_n]
@@ -189,6 +192,8 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             "excluded": m.excluded,
             "check": _check_material(x, why, m) if why else None,
         }
+        if need.n in off:
+            line["off"] = [{"qty": number(t.qty), "with": t.keep} for t in off[need.n]]
         out.append(((holds.get(need.n, LAST), place[need.order_n], need.n), line))
     for row, lacks in x.unread.items():
         o = at[lacks[0].ref]

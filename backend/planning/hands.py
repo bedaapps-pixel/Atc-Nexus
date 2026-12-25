@@ -51,7 +51,7 @@ def letting_go(request, n: int):
             for p in [_pool(a.pools, key)]
         ],
         "starts": [_change(c) for c in a.starts],
-        "others": _in_turn([*a.others, *a.same_step]),
+        "others": in_turn([*a.others, *a.same_step]),
         "takes": _takes(site.active, of, n),
     }
 
@@ -75,7 +75,7 @@ def handing_over(request, n: int, giver: int):
         "qty": number(qty),
         "receiver": _change(a.receiver),
         "giver": _change(a.giver),
-        "others": _in_turn([*a.others, *a.same_step]),
+        "others": in_turn([*a.others, *a.same_step]),
     }
 
 
@@ -126,7 +126,7 @@ def _change(c: Change) -> dict[str, Any]:
     return {"n": o.row, "ref": o.ref, "start": o.start, "before": _stand(c.before), "after": _stand(c.after)}
 
 
-def _in_turn(changes: Iterable[Change]) -> list[dict[str, Any]]:
+def in_turn(changes: Iterable[Change]) -> list[dict[str, Any]]:
     """In the turn of the orders (R004), whatever it is that changes for them."""
     return [_change(c) for c in sorted(changes, key=lambda c: allocate.turn(c.order))]
 
@@ -294,7 +294,9 @@ class Kept:
         for m in Material.objects.filter(batch=self.batch, n__in=new).defer("months"):
             stock = model.Stock(0, m.code, "", "", m.uom, m.on_hand, m.control, m.held)
             fault = Fault(m.fault) if m.fault else None
-            self.materials[m.n] = Pool(m.code, m.uom, m.name, stock=stock, fault=fault, excluded=m.excluded)
+            self.materials[m.n] = Pool(
+                m.code, m.uom, m.name, stock=stock, fault=fault, unread=m.unread, excluded=m.excluded
+            )
         for r in Receipt.objects.filter(batch=self.batch, material_n__in=new, counted=True).order_by("n"):
             self.lots[r.n] = lot = model.Receipt(
                 row=r.n,

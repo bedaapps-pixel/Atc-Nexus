@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 
 from django.db import connection, models
 from psycopg import sql
@@ -51,13 +51,22 @@ class Beside:
         self._do("CREATE TEMP TABLE {again} ON COMMIT DROP AS SELECT {columns} FROM {kept} WITH NO DATA", columns)
         _copy(self.name, columns, rows)
 
-    def same(self, batch: int, columns: Sequence[str]) -> bool:
-        """Whether the batch holds these very rows, no more and no less."""
+    def same(
+        self,
+        batch: int,
+        columns: Sequence[str],
+        added: Sequence[str] = (),
+        without: tuple[str, Collection[int]] = ("n", ()),
+    ) -> bool:
+        """Whether the batch holds these very rows, no more and no less. `added`: columns that are held against each
+        other as their sum. `without`: a column, and the values of it whose rows are passed by."""
         differ = """
-            WITH kept AS (SELECT {columns} FROM {kept} WHERE batch_id = %(batch)s),
-                 again AS (SELECT {columns} FROM {again})
+            WITH kept AS (SELECT {columns}, {added} FROM {kept} WHERE batch_id = %(batch)s AND {by} <> ALL(%(passed)s)),
+                 again AS (SELECT {columns}, {added} FROM {again} WHERE {by} <> ALL(%(passed)s))
             SELECT EXISTS (TABLE kept EXCEPT ALL TABLE again) OR EXISTS (TABLE again EXCEPT ALL TABLE kept)"""
-        return not self._do(differ, columns, batch)[0]
+        total = sql.SQL(" + ").join([sql.SQL("0"), *map(sql.Identifier, added)])
+        by, passed = without
+        return not self._do(differ, columns, batch, list(passed), added=total, by=sql.Identifier(by))[0]
 
     def put(self, batch: int, columns: Sequence[str]) -> None:
         """These columns of the rows that are kept take the new values. The row is found by its `n`."""
@@ -67,8 +76,10 @@ class Beside:
             WHERE kept.batch_id = %(batch)s AND kept.n = again.n"""
         self._do(update, batch=batch, values=values)
 
-    def _do(self, text: str, columns: Sequence[str] = (), batch: int = 0, **more: sql.Composable) -> tuple:
+    def _do(
+        self, text: str, columns: Sequence[str] = (), batch: int = 0, passed: Sequence[int] = (), **more: sql.Composable
+    ) -> tuple:
         said = sql.SQL(text).format(kept=self.kept, again=self.name, columns=_names(columns), **more)
         with connection.cursor() as cursor:
-            cursor.execute(said, {"batch": batch})
+            cursor.execute(said, {"batch": batch, "passed": passed})
             return cursor.fetchone() if cursor.description else ()

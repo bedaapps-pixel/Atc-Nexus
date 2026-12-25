@@ -14,7 +14,7 @@ from engine.model import SEVERITY, Status
 from engine.rules import months_from, rank
 from engine.steps import Kind, still_needed
 
-from . import notes, steps
+from . import deductions, notes, steps
 from .models import Batch, Finding, Material, Need, Note, Order, Part, Receipt, Wait
 from .search import LEAST, fold, wanted
 from .store import number
@@ -56,8 +56,9 @@ def order_rows(batch: Batch, months: int, material: str = "") -> list[dict[str, 
     parents = dict(Part.objects.filter(batch=batch).values_list("child_n", "parent_n"))
     reasons = notes.standing(Note.Kind.REASON, Order.objects.filter(batch=batch).values("ref"))
     zero = asks_for_zero(batch, {o.n for o in found if o.status == Status.NONE})
+    twice = deductions.with_whom(batch)
     return [
-        head(o, batch.cutoff, waits := held.get(o.n, []), zero)
+        head(o, batch.cutoff, waits := held.get(o.n, []), zero, twice)
         | {
             "parentN": parents.get(o.n),
             "held": waits,
@@ -67,9 +68,16 @@ def order_rows(batch: Batch, months: int, material: str = "") -> list[dict[str, 
     ]
 
 
-def head(o: Order, cutoff: date, held: Sequence[Mapping[str, Any]], zero: Collection[int]) -> dict[str, Any]:
+def head(
+    o: Order,
+    cutoff: date,
+    held: Sequence[Mapping[str, Any]],
+    zero: Collection[int],
+    twice: Mapping[int, Sequence[str]],
+) -> dict[str, Any]:
     """What the list and the panel both say of an order. What is not known is empty (R014). `held`: what holds it, in
-    turn, with its `kind` and its `key`. `zero`: the orders that ask for 0 of what they need."""
+    turn, with its `kind` and its `key`. `zero`: the orders that ask for 0 of what they need. `twice`: with which others
+    something of an order is written twice and was taken off it (R046); said only where that is so."""
     return {
         "n": o.n,
         "ref": o.ref,
@@ -94,13 +102,15 @@ def head(o: Order, cutoff: date, held: Sequence[Mapping[str, Any]], zero: Collec
         "ready": o.ready,
         "lateDays": o.late_days,
         "alone": o.alone,
-    }
+    } | ({"twiceWith": twice[o.n]} if o.n in twice else {})
 
 
 def _why(o: Order, held: Sequence[Mapping[str, Any]], zero: Collection[int]) -> str:
     """Why there is no day on which it can start: what holds it first, a fault in the files by its name. Empty where
     there is a day."""
     if o.status == Status.NONE:
+        if "written_twice" in o.reasons:
+            return "written_twice"
         return "left_out" if o.left_out else "zero" if o.n in zero else "no_material"
     if o.status not in (Status.DATA, Status.SHORT):
         return ""

@@ -125,12 +125,12 @@ def _unjudged(exclusions: int) -> QuerySet[Batch]:
 
 def behind() -> QuerySet[Batch]:
     """Published plans whose steps have to be worked out: from an older calculation, or written by the version before
-    this one, which knows no steps; and those that were judged with another list of excluded materials than the one of
-    now (D018). Never those that cannot be."""
+    this one, which knows no steps; those that were judged with another list of excluded materials than the one of now
+    (D018); and those whose deductions were changed (D019). Never those that cannot be."""
     lacking = Order.objects.filter(batch=OuterRef("pk"), step="")
     published = Batch.objects.filter(state=Batch.State.PUBLISHED).exclude(rules=CANNOT)
     unjudged = _unjudged(Site.objects.values_list("exclusions", flat=True).get(pk=1))
-    return published.filter(Q(rules__lt=RULES) | Exists(lacking) | Q(pk__in=unjudged.values("pk")))
+    return published.filter(Q(rules__lt=RULES) | Q(due=True) | Exists(lacking) | Q(pk__in=unjudged.values("pk")))
 
 
 def standing(batch: Batch) -> str:

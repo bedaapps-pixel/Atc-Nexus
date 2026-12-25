@@ -154,6 +154,7 @@ def actions(
                 "target": (target := ask_for(needed, today)),
                 "request": _request(x, qty, target),
             }
+            | ({"off": number(x.off)} if x.off else {})
             for x, qty, a, needed in _buys(batch, months, found)
         ),
         *sorted(_to_review(batch, months), key=_first_need),
@@ -500,7 +501,7 @@ def to_buy(request, n: int):
         "by": by,
         "held": number(freed(x.on_hand, x.opening)),  # what a release would add, as at an order
         "orders": [o | {"qty": number(each[o["n"]])} for o in _waiting(batch, a, materials)],
-    }
+    } | ({"off": number(x.off)} if x.off else {})
 
 
 # ------------------------------------------------------------------ the words that are sent

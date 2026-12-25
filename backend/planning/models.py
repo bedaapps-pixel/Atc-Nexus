@@ -158,6 +158,12 @@ class Pair(models.Model):
         BOTH = "both"  # two real needs
         OFF = "off"  # one need: something is taken off
 
+    class Work(models.TextChoices):
+        """Where the last change of its deductions stands: they are in the figures, or not in them yet."""
+
+        DUE = "due"  # the worker has to put them in, or to take them out again (`Batch.due`)
+        FAILED = "fail"  # the plan could not be worked out with that change, so it was taken back
+
     batch = plan_of()
     so_line = models.TextField()
     product = models.TextField()
@@ -167,6 +173,10 @@ class Pair(models.Model):
     by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", null=True)
     at = models.DateTimeField(null=True)
     version = models.PositiveIntegerField(default=1)
+    work = models.CharField(max_length=4, choices=Work, blank=True, default="", db_default="")
+    # What was taken off in the plan before, where both rows are the same in this one. It counts here only when somebody
+    # confirms it again (D020).
+    again = models.JSONField(null=True)
 
     class Meta:
         constraints = [  # noqa: RUF012
@@ -306,6 +316,8 @@ class Need(Row):
     status = models.CharField(max_length=8)
     reason = models.CharField(max_length=20)
     last_usable = models.DateField(null=True)
+    # What was taken off it, written twice (R046): `qty` is what is asked for, and with this what the file says.
+    off = quantity(default=0, db_default=0)
 
     class Meta:
         indexes = [models.Index(fields=["batch", "material_n", "place"])]  # noqa: RUF012

@@ -58,6 +58,7 @@ WHY = {
     "no_material": "No raw material and no consumable",
     "zero": "Asks for 0 of its material",
     "left_out": "All its materials are excluded",
+    "written_twice": "Written twice with another order",
     "uncovered": "Not covered",
     "date_unconfirmed": UNCONFIRMED,
 }
@@ -145,6 +146,11 @@ def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
         (Column("Reason By", 18), _note(lambda n: n["by"])),
         (Column("Reason Of"), _note(lambda n: timezone.localtime(n["at"]).date())),
         *([(Column("Excluded Materials"), lambda x: x["leftOut"])] if any(x["leftOut"] for x in rows) else []),
+        *(
+            [(Column("Written Twice With", 24), lambda x: ", ".join(x.get("twiceWith", ())))]
+            if any("twiceWith" in x for x in rows)
+            else []
+        ),
     ]
 
 

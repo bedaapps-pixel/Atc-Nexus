@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
+from typing import NamedTuple
 
 ZERO = Decimal(0)
 
@@ -56,6 +57,8 @@ class Component:
     uom: str
     qty: Decimal | None
     bom: str = ""  # the code in the BoM columns: compared, never used
+    # Worked out by the calculation: what of `qty` was proven to be written twice (R046). `qty` stays that of the file.
+    off: Decimal = ZERO
     excluded: bool = False  # worked out by the calculation: its material raises no alert (R042)
 
 
@@ -123,6 +126,15 @@ class Reference:
     group: str
 
 
+class Off(NamedTuple):
+    """What a person took off with proof: so much of the row `reduce` is the need that the row `keep` has too (R046).
+    Both are named by their row in the workbook."""
+
+    keep: int
+    reduce: int
+    qty: Decimal
+
+
 @dataclass(slots=True)
 class Inputs:
     cutoff: date
@@ -132,6 +144,7 @@ class Inputs:
     references: list[Reference] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     excluded: frozenset[tuple[str, str]] = frozenset()  # the excluded materials, each a whole code with its unit (R044)
+    deductions: tuple[Off, ...] = ()  # approved for these files and no others (R046)
 
 
 @dataclass(slots=True)
@@ -149,7 +162,9 @@ class Need:
 
     @property
     def qty(self) -> Decimal:
-        return self.component.qty or ZERO
+        """What is asked for: the quantity of the file, less what was taken off it."""
+        c = self.component
+        return (c.qty or ZERO) - c.off if c.off else c.qty or ZERO
 
     @property
     def start(self) -> date:

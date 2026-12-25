@@ -8,15 +8,15 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import DatabaseError, connection, transaction
-from django.db.models import Case, F, When
+from django.db.models import Case, F, Model, When
 from django.utils import timezone
 
 from engine import workbooks
 from engine.allocate import plan
-from engine.model import Plan
+from engine.model import Off, Plan
 from engine.workbooks import REFERENCE, Refused, Upload, read_batch
 
-from . import bulk, steps, store
+from . import bulk, deductions, steps, store
 from .models import BATCH_TABLES, STEP_TABLES, Batch, Event, Order, SignInTry, Site, SourceFile
 from .sessions import SessionStore
 from .web import note
@@ -82,20 +82,34 @@ def _written(
     *,
     whole: bool = True,
 ) -> bool:
-    """The one road of every plan that is worked out, new or again (D021): reads its files and the list of excluded
-    materials, works out, and writes with `Site` locked, all in one transaction. What `write` puts into the rows is
-    kept together with the state of the list, and under a new number (`Batch.written`).
+    """The one road of every plan that is worked out, new or again (D021): reads its files, its deductions and the list
+    of excluded materials, works out, and writes with `Site` locked, all in one transaction. What `write` puts into the
+    rows is kept together with the state of the list, and under a new number (`Batch.written`). A plan that was `due`
+    has its deductions in its figures with that, and when it is the one in use the revision grows: a figure never
+    changes under the old one (D019).
 
-    False, and nothing is written: the list changed since it was read, or `write` said so. It has to begin again.
+    False, and nothing is written: the list or the deductions changed since they were read, or `write` said so. It has
+    to begin again.
     """
     exclusions, excluded = steps.excluded()
-    read, result = _from_files(batch, files, kept, excluded, whole=whole)
+    off = deductions.approved(batch)
+    read, result = _from_files(batch, files, kept, excluded, off, whole=whole)
     with transaction.atomic():
-        # Nobody changes the plan or the list while this is written.
+        # Nobody changes the plan, the list or a deduction while this is written.
         site = Site.objects.select_for_update().get(pk=1)
-        if site.exclusions != exclusions or not write(site, Worked(read, result, exclusions, excluded)):
+        if site.exclusions != exclusions or deductions.approved(batch) != off:
             return False
-        Batch.objects.filter(pk=batch.pk).update(written=F("written") + 1, judged=exclusions)
+        if not write(site, Worked(read, result, exclusions, excluded)):
+            return False
+        of_plan = Batch.objects.filter(pk=batch.pk)
+        due = of_plan.values_list("due", flat=True).get()
+        of_plan.update(written=F("written") + 1, judged=exclusions, due=False)
+        if due:
+            deductions.settle(batch)
+            if site.active_id == batch.pk:
+                site.revision += 1
+                site.save(update_fields=["revision"])
+                compare_again()
     return True
 
 
@@ -138,32 +152,35 @@ def _from_files(
     batch: Batch,
     files: list[SourceFile],
     kept: SourceFile | None,
-    excluded: frozenset[steps.Material],
+    excluded: frozenset[steps.Material] = frozenset(),
+    off: tuple[Off, ...] = (),
     *,
     whole: bool = True,
 ) -> tuple[workbooks.Batch, Plan]:
     """From files to figures. `kept`: the classification of the plan before; `whole` as in `read_batch`."""
     reference = Upload(kept.name, bytes(kept.data)) if kept else None
     read = read_batch([Upload(f.name, bytes(f.data)) for f in files], batch.cutoff, reference, whole=whole)
-    read.inputs.excluded = excluded
+    read.inputs.excluded, read.inputs.deductions = excluded, off
     return read, plan(read.inputs)
 
 
 def fill_steps() -> bool:
     """Works out the steps of one published plan that has none, or judges one again after the list of excluded materials
-    changed (D018), the one in use first (D014). True when there was one.
+    changed (D018), or works one out again after a deduction was approved or undone (D019), the one in use first
+    (D014). True when there was one.
 
-    No figure changes, nor the revision: nobody is told that the plan changed, and a preview can still be published.
-    One worker at a time, or two would count each other's work as a try that failed.
+    Only the last of them changes a figure, and the revision with it. After the others nobody is told that the plan
+    changed, and a preview can still be published. One worker at a time, or two would count each other's work as a try
+    that failed.
     """
     with connection.cursor() as c:
         c.execute("select pg_try_advisory_lock(%s)", [FILLING])
         if not c.fetchone()[0]:
             return False
     try:
-        if done := _fill_steps():
-            bulk.count((*STEP_TABLES, Order))
-        return done
+        if wrote := _fill_steps():
+            bulk.count(wrote)
+        return wrote is not None
     finally:
         try:
             with connection.cursor() as c:
@@ -172,14 +189,15 @@ def fill_steps() -> bool:
             connection.close()  # the lock goes with it
 
 
-def _fill_steps() -> bool:
+def _fill_steps() -> tuple[type[Model], ...] | None:
+    """The tables that were written: none when it was given up or has to begin again. None: there was nothing to do."""
     with transaction.atomic():
         active = Site.objects.values_list("active", flat=True).get(pk=1)
         first = Case(When(pk=active or 0, then=0), default=1)
         behind = steps.behind().select_for_update(skip_locked=True, no_key=True)
         batch = behind.order_by(first, "-published_at").first()
         if batch is None:
-            return False
+            return None
         batch.begun += 1  # kept whatever comes next: also a stop of the whole program is counted
         batch.save(update_fields=["begun"])
     if batch.begun > TRIES_AGAIN:
@@ -191,29 +209,32 @@ def _fill_steps() -> bool:
             # only while it is written, a moment, and not while it is worked out.
             batch = steps.behind().select_for_update(skip_locked=True, no_key=True).filter(pk=batch.pk).first()
             if batch is None:
-                return True
+                return ()
             files = list(batch.files.all())
             other: list[bool] = []
 
             def write(_: Site, worked: Worked) -> bool:
-                changed = store.add_steps(batch, worked.plan, worked.read.inputs.stock, worked.excluded)
+                again = store.write_again if batch.due else store.add_steps
+                changed = again(batch, worked.plan, worked.read.inputs.stock, worked.excluded)
                 if changed is None:
                     other.append(True)
                     return False
                 _tell(batch, worked, changed)
-                if worked.exclusions != batch.judged:
+                if worked.exclusions != batch.judged or batch.due:
                     said = {k: v for k, v in batch.summary.items() if k != "excluded"}
                     batch.summary = said | store.standing(worked.plan)
+                if batch.due:  # two orders with one turn: that can end with a deduction
+                    batch.summary |= store.what_was_found(worked.plan)
                 batch.rules, batch.begun = steps.RULES, 0
                 batch.save(update_fields=["rules", "begun", "summary"])
                 return True
 
             sent, kept = [f for f in files if not f.kept], next((f for f in files if f.kept), None)
             if _written(batch, sent, kept, write, whole=False):
-                return True
+                return BATCH_TABLES if batch.due else (*STEP_TABLES, Order)
             if not other:  # the list changed while it was judged: it was no try that failed
                 Batch.objects.filter(pk=batch.pk).update(begun=0, judged=max(batch.judged, 0))
-                return True
+                return ()
         return _cannot(batch, "its files give other figures than those that were published")
     except DatabaseError:
         raise  # the database may be away for a moment: the next round tries again
@@ -226,7 +247,10 @@ def _fill_steps() -> bool:
 
 def _tell(batch: Batch, worked: Worked, changed: dict[str, int]) -> None:
     """Who looks at an old plan later finds why an order in it stands otherwise than when it was published."""
-    if batch.rules != steps.RULES or worked.exclusions == batch.judged:
+    if batch.due:
+        off = [[*map(str, x)] for x in worked.read.inputs.deductions]
+        note("Nexus", "taken_off_worked", str(batch.pk), deductions=off, orders=changed)
+    elif batch.rules != steps.RULES or worked.exclusions == batch.judged:
         note("Nexus", "worked_again", str(batch.pk), rules=[batch.rules, steps.RULES], orders=changed)
     if worked.exclusions != batch.judged:
         note("Nexus", "judged_again", str(batch.pk), exclusions=[batch.judged, worked.exclusions], orders=changed)
@@ -245,16 +269,22 @@ def judge_again() -> None:
     Batch.objects.filter(pk__in=list(left.values_list("pk", flat=True))).update(judged=0, begun=0)
 
 
-def _cannot(batch: Batch, why: str) -> bool:
+def _cannot(batch: Batch, why: str) -> tuple[()]:
     """Said on the pages, and not tried again and again. A plan whose steps are there keeps them: only its judgement
-    stays that of the list before."""
+    stays that of the list before. With a change of its deductions it is that change which is taken back (D019), and
+    whatever else is to be done about the plan has its turn after that."""
+    if batch.due:
+        log.error("plan %s stays without the change of its deductions: %s", batch.pk, why)
+        for pair in deductions.take_back(batch.pk):
+            note("Nexus", "taken_back", str(batch.pk), pair=[pair.order_ref, pair.reservation_ref], why=why)
+        return ()
     if steps.standing(batch) == "ready":
         log.error("plan %s stays as it was judged: %s", batch.pk, why)
         Batch.objects.filter(pk=batch.pk).update(judged=steps.CANNOT, begun=0)
     else:
         log.error("plan %s stays without steps: %s", batch.pk, why)
         Batch.objects.filter(pk=batch.pk).update(rules=steps.CANNOT, begun=0)
-    return True
+    return ()
 
 
 def _end(batch: Batch, state: str, problems: list[str]) -> None:

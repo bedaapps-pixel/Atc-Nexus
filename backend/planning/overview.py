@@ -110,6 +110,7 @@ def _critical(batch: Batch, months: int, most: int | None) -> dict[str, Any]:
                 "orders": x.waiting,
                 "first": x.first,
             }
+            | ({"off": number(x.off)} if x.off else {})
             for x in found[:most]
         ],
     }

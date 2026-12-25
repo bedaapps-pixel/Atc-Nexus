@@ -114,11 +114,15 @@ def _one_moment(request: HttpRequest) -> Iterator[None]:
         if outermost:
             with connection.cursor() as c:
                 c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-        if (seen := request.headers.get(WRITTEN)) is not None:
-            now = Site.objects.values_list("active__written", flat=True).get(pk=1)
-            if now is not None and whole(seen, WRITTEN, 0, 10**9) != now:
-                raise Stop(409, "stale", "The plan was judged again since this page was read. Look at it as it is now.")
+        same_writing(request, Site.objects.values_list("active__written", flat=True).get(pk=1))
         yield
+
+
+def same_writing(request: HttpRequest, written: int | None) -> None:
+    """The page shows the plan as it is `written` now, or it does not say what it shows."""
+    seen = request.headers.get(WRITTEN)
+    if seen is not None and written is not None and whole(seen, WRITTEN, 0, 10**9) != written:
+        raise Stop(409, "stale", "The plan was judged again since this page was read. Look at it as it is now.")
 
 
 def body(request: HttpRequest) -> dict[str, Any]:
