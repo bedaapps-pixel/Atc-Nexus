@@ -87,7 +87,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | Plans without steps after a release | Nothing to do: the worker fills them in, the plan in use first; ten plans of the plant's size took about a minute on the machine where it was built. One that it cannot do stands in `docker compose logs worker` with the reason, and its pages say so until the next upload |
 | Go back a version | Revert the commit on `main`. It comes like any other version. How it passes the gates: “The gates before a merge”. The new tables stay, and the version before runs on them |
 | The old one is wanted back at once | `scripts/server/install.sh --take-away; scripts/server/first-day.sh back` |
-| An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close` |
+| An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close`. Without `--may-publish` a new account reads and takes no Excel files. The last Super Admin can be neither closed nor lowered |
 
 ## Tried, and not
 

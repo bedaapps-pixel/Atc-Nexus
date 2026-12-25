@@ -28,6 +28,8 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_lists_excel.py`, `frontend/e2e/xlsx.spec.ts` | The Excel files of MO Readiness, the readiness chart, Procurement and Material Plan: every cell against the answer of the page, the words of the pages, the figures of the book, a filter that changes no figure; and as a browser saves them | the same; the second as `nexus.spec.ts`, after it |
 | `backend/tests/test_answers.py`, `frontend/src/made/answers.test.ts` | The types and the made-up answers of the pages are those of the server. The first keeps the real answers to one made-up plan, with every state, kind and cause, in `frontend/src/made/answers.ts`; `tsc` reads it as the types of `src/api`; the second holds the made-up plant against it. After a wanted change of an answer: `WRITE_ANSWERS=1 python -m pytest tests/test_answers.py` | `python -m pytest` in `backend`, then `npm run check` in `frontend` |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
+| `backend/tests/test_team_tables.py`, `conftest.py` | The tables of the team (T116): what the database itself refuses, also straight there; that the version before can write; what is written down of today's accounts; that going back, dropping and the clean-up leave every row | the same |
+| `backend/tests/test_rights.py`, `frontend/src/rights.test.tsx` | Every address with every kind of account, asked without the page (T117, I08); the table of `system.md` against the code; an address without a right stops the start; a right that is taken away; the last Super Admin, also in two connections at once. And what each page offers, right by right | the same; `npm run check` |
 | `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/src/pages/materials-book.test.tsx` | Material Explorer as page 17 has it, on the real answers of `src/made/materials.ts`: columns, older demand, 0 and dash, the names of page 14, copying, what nobody asks for, what each figure opens and that it adds up | the same |
@@ -54,7 +56,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
 | `scripts/try-gap.sh` | That a release leaves nobody without an answer: real containers behind a Traefik, asked all the time | by itself; in the checks the job `gap`, only when the change can touch the server or a release (`scripts/touches-release.sh`) |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
-| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database; the same with an excluded material, and with a need that was taken off because it is written twice, which the version before does not know. Held side by side are the quantities that both versions give | `scripts/try-back.sh`, by itself |
+| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database; the same with an excluded material, and with a need that was taken off because it is written twice, which the version before does not know. An account that only reads takes an Excel file in each of the versions, and no line of the activity is lost or can be changed. Held side by side are the quantities that both versions give | `scripts/try-back.sh`, by itself |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
 ## The scenarios of the specification
@@ -279,8 +281,8 @@ A look at a deduction, a change of the list and a publication at the same moment
 |---|---|---|
 | C5, C46 for all eight; I05 by product, country, supplier | T110 to T113, T115 | Each report against its page |
 | QC hold impact and Verify supply, each accepted by a person (p19) | T113, T115 | By hand |
-| I07 | T116, T121, T127 | A task changed, then the plan of yesterday: person, days, history, rights and accounts stay |
-| I08 | T117, T118, T127 | Every address with every role, without the page; closing ends the session |
+| I07 | T116, T121, T127 | A task changed, then the plan of yesterday: person, days, history, rights and accounts stay. The rows: `test_i07_…` in `test_team_tables.py` |
+| I08 | T117, T118, T127 | Every address with every role, without the page: `test_t117_every_address_…` and `test_i08_…` in `test_rights.py`; closing ends the session |
 | The clock test of p22 | T121 | 6 days in all, 3 with the last, and the same a day later |
 | p22, handing over before closing | T118, T127 | The account closes with its tasks handed over |
 

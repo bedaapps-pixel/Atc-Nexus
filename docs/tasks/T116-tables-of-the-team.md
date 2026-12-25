@@ -32,5 +32,13 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+- `backend/team/` with `models.py` and two steps of its own; `planning` got two: `0006` for `User.engineer` and `0007` for the three columns of `Event`, each by itself, so that a step never holds one table while it waits for the other. `Dockerfile` takes the new folder along.
+- The trigger is one function, `nexus_stays()`, on `planning_event` and `team_taskline`: no update, no delete, no truncate. For the program it is an `IntegrityError`. Consequence for whoever builds on it: a line is written whole, once, and nothing is filled in later.
+- `Grant.by` may be empty: the rows of today's accounts were given by nobody. Closed accounts have theirs too, since a closed account that is opened again had the files before.
+- `Task` holds that a day and a person of completion stand together or not at all; `Turn` one open turn; `Task.key` one task for a press; `Fault` one line for place, kind and version.
+- Two things that were there emptied a table that now stays: a line in `test_review.py`, taken out (the test does not need it), and `scripts/try-backup.sh`, which spoils its trial now by dropping the tables. In the databases of the tests alone `truncate` is let through (`tests/conftest.py`), because the tests that write for good clean up with it.
+- An account that the version before makes, or lowers from Super Admin, after a going back, has no row `export` when this version comes again: the step runs once. It is refused with words and given by name (T118).
+
+Run: `test_team_tables.py`; `scripts/try-back.sh origin/main` with the stand-in for docker: there, back and there again, with an account that only reads and takes a file in each of the versions, and every line of the activity there at the end. Not run: the same and `try-backup.sh` with real containers; the checks do that.
 
 ## Review

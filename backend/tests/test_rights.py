@@ -131,6 +131,12 @@ def test_t117_the_table_is_the_one_of_the_paper_and_what_waits_for_a_yes_is_clos
         assert RIGHTS[right] == ((YES, NO, NO) if right in waits else how), right
 
 
+def test_t117_the_pages_know_the_rights_by_the_same_names():
+    text = (BACKEND.parent / "frontend" / "src" / "api" / "session.ts").read_text(encoding="utf-8")
+    [line] = re.findall(r"^export type Right = (.+);$", text, re.M)
+    assert re.findall(r'"(\w+)"', line) == [r for r in RIGHTS if r != "rules"]  # nobody has that one
+
+
 def test_t117_every_address_with_every_kind_of_account():
     """Without a plan, so that nobody changes anything: what is refused is refused before that is looked at."""
     everyone = {name: (role, given, signed_in(name, *given, **kind)) for name, (role, given, kind) in PEOPLE.items()}
