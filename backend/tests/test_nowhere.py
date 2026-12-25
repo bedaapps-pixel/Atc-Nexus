@@ -25,7 +25,7 @@ NAMES_IT = {  # the list of what is excluded, what was done, and the search in t
 }  # fmt: skip
 NOT_ABOUT_MATERIALS = {
     "api/me", "api/rules", "api/accounts", "api/people", "api/people/<int:pk>/photo", "api/faults", "api/health",
-    "api/views", "api/me/profile", "api/views/reports",
+    "api/views", "api/me/profile", "api/views/reports", "api/ring",
 }  # fmt: skip
 
 

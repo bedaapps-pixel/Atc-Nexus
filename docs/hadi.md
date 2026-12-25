@@ -25,6 +25,7 @@
 | 25 December, 10:32 UTC | The far edge of a list stands still while it is moved: no column is covered and the list is not pulled to one; a fade of one width says that there is more. Each list can fill the window and come back | The owner |
 | 25 December, 10:39 UTC | `hadi-gate` no longer holds a merge; its files stay. The five other checks of `main`, a trial in a browser and a second reader do | The owner |
 | 25 December, 10:54 UTC | What a page holds fills its whole width, on every page, from now on | The owner |
+| 25 December, 12:34 UTC | An excluded material is on no page, in no report, file or search, and in no count; an order says how many it leaves out and not which. R042 and R043 say so now; stock and the states of orders are worked out as before | The owner |
 
 ## Piece 2
 

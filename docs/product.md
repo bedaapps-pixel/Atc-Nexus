@@ -69,8 +69,8 @@ Planned on 24 December 2026; to be built after piece 2, as the specification has
 |---|---|---|---|---|---|
 | P040 | See the balance of a material by half month and by week | Planner | R040 | The last balance of a month is the same in all three (I09) | agreed, 23 December 2026 |
 | P041 | Choose the first month and how many | Planner | R041 | From a later month on, what was left or missing is carried in; no figure changes (p11, p20) | agreed, 23 December 2026 |
-| P042 | Leave materials out of the alerts, for everybody, by code, the beginning of a code or category | Whoever may publish | R042, R044 | It says who, when and why; a new code is not left out by itself (A48) | agreed, 23 December 2026 |
-| P043 | See what is left out wherever it changes a judgement, and take it back in | Everyone; taking back: whoever may publish | R042, R043 | Every quantity is the same before, between and after (A49, I06) | agreed, 23 December 2026 |
+| P042 | Leave materials out of all of Nexus, for everybody, by code, the beginning of a code or category; every order that changes is named before the press | Whoever may publish | R042, R044 | It says who, when and why; a new code is not left out by itself (A48) | agreed, 25 December 2026 |
+| P043 | See how many materials an order leaves out, find what they are in the one list, and bring them back | Everyone; taking back: whoever may publish | R042, R043 | No other page, report, file or search names one; every quantity is the same before and after (A49, I06) | agreed, 25 December 2026 |
 | P044 | See which needs may be written in an order and in a reservation | Planner | R045 | A pair changes no figure (A13) | agreed, 24 December 2026, as the book has it |
 | P045 | Take off what is proven to be written twice, after seeing what it changes | Whoever may publish: the owner alone today | R046 | 10 and 6 with 4 proven: 12 (A14) | agreed, 24 December 2026 |
 | P046 | Undo it, and see on each figure that something was taken off | As P045 | R046 | Every figure as before, line by line | agreed, 24 December 2026: the page of the plan of piece 3 that got the yes says “you can take it back” |

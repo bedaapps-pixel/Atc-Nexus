@@ -175,8 +175,8 @@ def test_t120_excluded_materials_reasons_and_files():
     assert told(c, kind="materials") == [
         ("Pat", "Excluded materials", "RM-01: Bought by the workshop itself", "done"),
         ("Pat", "Excluded materials", "RM-01", "refused: somebody else was quicker"),
-        ("Pat", "Counted materials again", "RM-01", "done"),
-        ("Pat", "Counted materials again", "RM-01", "refused: not there any more"),
+        ("Pat", "Brought materials back", "RM-01", "done"),
+        ("Pat", "Brought materials back", "RM-01", "refused: not there any more"),
     ]
     assert told(c, kind="notes") == [
         ("Pat", "Wrote a reason", "P/MO/00002", "done"),

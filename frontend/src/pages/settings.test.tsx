@@ -86,7 +86,7 @@ describe("the list", () => {
     open("/settings?open=add");
     expect(await codes()).toEqual(["FB-1660", "ZZ-0001"]);
     expect(screen.queryByRole("button", { name: LIST.add })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Count again/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Bring back/ })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("complementary")).toBeNull();
   });
