@@ -6,6 +6,7 @@ answer is held against it there. Whoever changes one writes the file again:
 
 import json
 import os
+from itertools import count
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from django.utils import timezone
 
 from ai.models import Setting
 from planning.models import Event, Order
-from tests import test_likely, test_odd, test_rescue
+from tests import make, test_likely, test_odd, test_rescue
 from tests.make import CUTOFF, line, order, stock
 from tests.test_ai_answers import KEY
 from tests.test_answers import written
@@ -39,6 +40,7 @@ export const aheadAnswers = """
 def asked(monkeypatch):
     counted_anew()
     monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: CUTOFF)
+    monkeypatch.setattr(make, "_row", count(2))  # the rows, whatever ran before
     c = signed_in("ann", is_superuser=True, first_name="Ann Planner")
     out = {}
 
