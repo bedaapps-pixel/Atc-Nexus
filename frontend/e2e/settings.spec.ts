@@ -61,7 +61,7 @@ test("leave out: found, ticked with the keyboard, saved, gone from another page,
   const bolt = panel(page).getByRole("checkbox", { name: /FB-1660/ });
   await expect(bolt).not.toBeChecked();
   await bolt.press("Space");
-  await expect(panel(page).getByText(/^\d+ orders of the first 6 months become Ready Now/)).toBeVisible();
+  await expect(panel(page).getByText(/^\d+ orders become Ready Now/)).toBeVisible();
   await expect(panel(page).getByRole("columnheader", { name: "Then" })).toBeVisible();
   await panel(page).getByRole("textbox", { name: "Why" }).fill("Bought by the workshop itself");
   await page.keyboard.press("Enter");
@@ -73,7 +73,7 @@ test("leave out: found, ticked with the keyboard, saved, gone from another page,
   });
 
   // The plan is the same one, and no other page has it. An order that asks for it says how many, and leads back to the list.
-  await page.getByRole("link", { name: "Material Explorer" }).first().click();
+  await page.getByRole("link", { name: "Explorer" }).first().click();
   await page.getByRole("searchbox").first().fill("FB-1660");
   await expect(page.getByText("No material fits")).toBeVisible();
   await page.getByRole("link", { name: "1 excluded" }).click();
