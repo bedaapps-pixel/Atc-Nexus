@@ -87,7 +87,7 @@ def calls(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
     """Every supplier with a late delivery or one to bring forward (R027), in the order of page 17."""
     asked = {key: a for key, a in found.items() if a.deliveries}
     lots: dict[str, list[Receipt]] = defaultdict(list)
-    for r in Receipt.objects.filter(batch=batch).order_by("n"):
+    for r in Receipt.objects.filter(batch=batch, supplier__in={a.supplier for a in asked.values()}).order_by("n"):
         lots[supplier_key(r)].append(r)
     marks = {
         note.about: {"at": note.at, "by": note.by.shown, "version": note.version}
@@ -383,6 +383,15 @@ def buying(request):
 
 
 # ------------------------------------------------------------------ one supplier
+
+
+@call("GET", right="read")
+def one_call(request):
+    """The line of one supplier in the list of suppliers, for the card over a name. None when nothing is asked of it."""
+    batch = with_steps(request.GET.get("revision")).active
+    months, skip = range_of(request.GET, batch.cutoff)
+    key = request.GET.get("key", "")
+    return {"calls": calls(batch, {k: a for k, a in answers(batch, months, skip).items() if k == key})}
 
 
 @call("GET", right="read")

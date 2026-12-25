@@ -798,4 +798,5 @@ What is the same everywhere stands in the code: four days and the 25th in `engin
 - A photo is a PNG, JPEG or WebP of 256 by 256 and 100 KB at most, by what is in it. Only the parts that draw it are kept (`team/pictures.py`): where it was taken goes, and a picture with anything behind it is refused. It is given out as a picture and with a rule that lets nothing in it run, only to whoever is signed in.
 - What is refused is written down with the code of the refusal and never with its words, 60 lines in an hour at most for one person and act, and the last says that more are not written.
 - Files are read in memory, by what is in them; formulas and errors in cells are refused; text in the Excel file is written as text.
+- One line of a list by its name (`/api/materials?key=`, `/api/buying/call?key=`) is given by the same right as the list, and a name that is not there gives an empty list, not an error.
 - Backups are encrypted. Without the key nobody opens one, the owner included.

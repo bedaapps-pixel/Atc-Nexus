@@ -20,7 +20,7 @@ from engine.model import ZERO, Plan, Stock
 from engine.months import WAITING, Cut, Month, View, counted_in, gap_at_start, ledger, overdue_demand
 from engine.readiness import disagree
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, month_end, next_month
-from engine.steps import is_late
+from engine.steps import is_late, material_key
 
 from . import bulk, deductions, periods
 from .models import BATCH_TABLES, Batch, Excluded, Finding, Idle, Material, Need, Order, Receipt, Take
@@ -460,8 +460,9 @@ def _head(x: Line) -> dict[str, Any]:
     } | ({"off": number(x.off)} if x.off else {})
 
 
-def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
-    """What stands month by month is one list for each figure, in the order of the months."""
+def material_rows(batch_id: int, months: int, only: str | None = None) -> list[dict[str, Any]]:
+    """What stands month by month is one list for each figure, in the order of the months. `only`: the row of this one
+    material, `code|unit`."""
     return [
         _head(x)
         | {
@@ -477,6 +478,7 @@ def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
             "credit": number(x.unconfirmed),
         }
         for x in lines(batch_id, months)
+        if only is None or material_key(x) == only
     ]
 
 

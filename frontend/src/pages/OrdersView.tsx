@@ -15,6 +15,7 @@ import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { shown } from "../table";
+import { ORDER_STATE, ofOrderCell } from "../tells/orders";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { TAKEN } from "../words/data";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
@@ -238,6 +239,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={(r) => r.ref}
             leads={leads}
+            tells={(r, column) => ofOrderCell(r, column, format, cutoff)}
+            means={(column) => (column === "State" ? ORDER_STATE : null)}
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}

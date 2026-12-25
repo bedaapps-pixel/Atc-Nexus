@@ -65,6 +65,7 @@ export function AccountsView({ user, onStop, onSelf }: { user: User; onStop: (e:
             noun={ACCOUNT_ROWS}
             onOpen={(a) => view.show(String(a.id))}
             openKey={open}
+            means={(column) => (column === ACCOUNTS.columns.state ? { title: column, counts: ACCOUNTS.stateMeans, source: "Kept by Nexus" } : null)}
             plain={phone}
             phone="cards"
             empty={<Empty title={ACCOUNTS.noneFits} action={<Button onClick={() => view.set({ q: null })}>{NO_FILTERS}</Button>} />}

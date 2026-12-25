@@ -1,6 +1,6 @@
 /** What Material Explorer, Material Plan, Shortage Analysis and the panel of a material ask for. Every quantity is plant-wide. */
 import type { Action as Do } from "./buying";
-import { download, get, once, query } from "./call";
+import { download, get, once, query, readBefore } from "./call";
 import type { TakenOff } from "./pairs";
 
 export type Condition = "short" | "risk" | "wait" | "check" | "enough" | "excluded";
@@ -258,7 +258,15 @@ export interface MaterialDetail extends MaterialHead {
 }
 
 /** The materials of one plan and period never change, so they are fetched once. */
-export const materials = (revision: number, months: number) => once<Materials>(`/api/materials?months=${months}&revision=${revision}`, revision);
+const listOf = (revision: number, months: number) => `/api/materials?months=${months}&revision=${revision}`;
+export const materials = (revision: number, months: number) => once<Materials>(listOf(revision, months), revision);
+/** One of them, for the card over its name: from the list that this window has read, else by itself, since the whole list takes seconds on a slow line. Null: no open order asks for it. */
+export async function materialRow(key: string, revision: number, months: number): Promise<{ row: MaterialRow; months: string[] } | null> {
+  const all = readBefore<Materials>(listOf(revision, months)) ?? once<Materials>(`/api/materials?${query({ months, revision, key })}`, revision);
+  const { rows, months: firsts } = await all;
+  const row = rows.find((r) => keyOf(r) === key);
+  return row ? { row, months: firsts } : null;
+}
 export const materialPeriods = (revision: number, months: number, cut: Cut) => once<MaterialPeriods>(`/api/materials?${query({ months, ...cut, revision })}`, revision);
 export const material = (n: number, revision: number, months: number, cut: Cut = {}) => get<MaterialDetail>(`/api/materials/${n}?${query({ months, ...cut, revision })}`);
 /** Those with every word of the text in their code or name. */

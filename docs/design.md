@@ -118,6 +118,18 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - Late lines have a bar beside their number, against those of the first supplier. On a phone the number stands alone.
 - In the panel of an order each material has one bar over its figures: in stock green, late amber, dated blue, missing red (grey where the material is excluded). Where a figure is not known there is no bar.
 
+## The card over what the pointer rests on
+
+- One layer for the whole application (`frontend/src/tells/Tells.tsx`). It listens at the document and finds what lies under the pointer from the inside out: something with a hint of its own is left alone; then what a page has marked by `telling()`, a name, a state, a tab, a legend, a figure in a table, the head of its column. A new table with the `List` of `parts.tsx` has cards by itself; a page gives `tells` only where it knows more than the head of the column.
+- **What the page says goes first**: what it marked, then a sign in the cell, then the name the row is about, then what the column means there (`means` of the list, or the hint on its head), and last what a head of these words means in general. A card says “in time” or “enough” only where that is known.
+- **It works no figure out by a rule.** What it shows is the row the page already has, or the answer the page would ask for. Only one line is asked for by name (`/api/materials?key=`, `/api/buying/call?key=`), and that is the line of the list. Where a sum stands in it (“10 + 4 − 6 = 8”), its parts and its result are all from the answer.
+- From above: what it is, the figure, one picture, what belongs to it, and at the foot from which file of Odoo it comes. The colours are those of the states; no colour stands without its word. A name that means the same on every page stands once, in `frontend/src/words/tells.ts`.
+- It opens a moment after the pointer rests and at once from one thing to the next. It never lies over what it explains, is no stop on the way of Tab, lets a press through to what lies under it, and goes when the page is moved, when something is pressed, and by Escape, which then closes nothing else.
+- The pointer cannot move onto the card: a card that could be entered would take the press meant for the row under it. WCAG 1.4.13 would like it otherwise. Whoever needs the card to stay opens it by the keyboard.
+- By keyboard “?” (also “؟”) opens it at what has the focus, and it follows the arrows. By finger a tap on something that has no press of its own; the touch that closes it presses nothing.
+- “Explain what I point at” in the menu of the account switches it off.
+- Not here: inside the drawing of a chart over time, which has its own line and its own words (`Plot.tsx`).
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |

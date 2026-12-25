@@ -13,6 +13,8 @@ import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
+import { ofGroup, ofPairs, ofReady, ofShortOrders } from "../tells/overview";
+import { telling } from "../tells/told";
 import { ACTIONS, FIRST, TO_DO } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
@@ -179,6 +181,12 @@ const Way = ({ href, className, words, children }: { href: string | null; classN
 
 type Rows = Overview["readiness"];
 const total = (rows: Rows) => rows.reduce((sum, x) => sum + x.orders, 0);
+/** How many of them stand where: the states of page 12, with Data Issue in two. */
+function partsOf(rows: Rows): Record<Part, number> {
+  const of = (state: State) => total(rows.filter((x) => x.state === state));
+  const waits = rows.reduce((sum, x) => sum + x.unconfirmed, 0);
+  return { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
+}
 
 /** What page 17 asks for, in one line: the one large figure, then the others. `freed`: what the ticked answers would add to it. */
 function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; board: Board | null; group: string; freed: number }) {
@@ -202,7 +210,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   return (
     <section className="nx-band" aria-label={BAND.label}>
       <div className="nx-hero">
-        <div>
+        <div ref={telling(() => ofReady(partsOf(rows), plans, format))}>
           <h2>{STATE.ready.label}</h2>
           <p><Way href={ready ? to.orders({ ...at, view: "ready" }) : null} className="nx-band-n"><strong>{format.number(ready)}</strong><span className="hd-sr"> {STATE.ready.label}</span></Way> <span>{BAND.of(format.count(total(rows), ORDERS))}</span></p>
           <p className="hd-note" aria-live="polite">
@@ -213,7 +221,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
       </div>
       <ul>
         {[{ id: "short", part: "short" as Part, name: STATE.short.label, n: short!, says: OF_SHORT(short === 1), href: to.orders({ ...at, view: "short" }) }, ...materials].map((c) => (
-          <li key={c.id} data-part={c.part}>
+          <li key={c.id} data-part={c.part} ref={telling(() => (c.id === "short" ? ofShortOrders(short!, total(rows), format) : ofPairs(c.id as keyof typeof OF_MATERIALS, c.n, of, format)))}>
             <h2><i aria-hidden />{c.name}</h2>
             <Way href={c.n ? c.href : null} className="nx-band-n"><strong>{format.number(c.n)}</strong><span className="hd-sr"> {c.name}</span></Way>
             <span className="hd-note">{c.says}</span>
@@ -304,10 +312,7 @@ function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpe
   const { format } = useHadi();
   const groups = [...new Set(rows.map((x) => x.group))].map((name) => {
     const mine = rows.filter((x) => x.group === name);
-    const of = (state: State) => total(mine.filter((x) => x.state === state));
-    const waits = mine.reduce((sum, x) => sum + x.unconfirmed, 0);
-    const parts: Record<Part, number> = { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
-    return { name, all: total(mine), parts };
+    return { name, all: total(mine), parts: partsOf(mine) };
   });
   const there = PARTS.filter((p) => groups.some((g) => g.parts[p]));
   return (
@@ -317,7 +322,7 @@ function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpe
       ) : (
         <ul className="nx-group-bars" data-few={groups.length <= 4 || undefined}>
           {groups.map(({ name, all, parts }) => (
-            <li key={name}>
+            <li key={name} ref={telling(() => ofGroup(name || GROUP.none, parts, format))}>
               <button type="button" aria-pressed={open === (name || NONE)} disabled={!onOpen} onClick={() => onOpen?.(name || NONE)}>
                 <span><b>{name || GROUP.none}</b> <span>{GROUPS_OF.ready(format.number(parts.ready), format.number(all))}</span></span>
                 <span className="nx-stack" aria-hidden>{there.map((p) => parts[p] > 0 && <i key={p} data-part={p} style={{ flexGrow: parts[p] }} title={`${PART[p].label}: ${format.number(parts[p])}`} />)}</span>
@@ -358,7 +363,7 @@ function Suppliers({ of, plant }: { of: Overview; plant: boolean }) {
       {!count ? (
         <Empty title={OVERDUE.empty} />
       ) : (
-        <Ranked of={id} heads={[["Supplier"], [small ? "Lines" : "Late lines", "number"], ["Oldest", "number"], ["Orders", "number", OVERDUE.wait]]}>
+        <Ranked of={id} heads={[["Supplier"], small ? ["Lines", "number", OVERDUE.lines] : ["Late lines", "number"], ["Oldest", "number"], ["Orders", "number", OVERDUE.wait]]}>
           {rows.map((s) => (
             <tr key={s.key}>
               <th scope="row"><To href={to.procurement({ action: "late", months, supplier: s.key, open: s.key })} or={nameOf(s)}>{nameOf(s)}</To><small>{whence(s.origin, s.country)}</small></th>

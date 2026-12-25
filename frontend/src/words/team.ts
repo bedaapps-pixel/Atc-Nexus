@@ -37,6 +37,7 @@ export const ACCOUNTS = {
   add: "New account",
   search: "Name, department",
   columns: { person: "Person", role: "Role", given: "Rights given beside the role", department: "Department", lastSignIn: "Last sign-in", tasks: "Open tasks", state: "State" },
+  stateMeans: "Whether the person can sign in.",
   none: "None",
   never: "Never",
   foot: "An account is closed and never deleted: what the person did stays under their name.",

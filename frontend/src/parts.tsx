@@ -16,6 +16,8 @@ import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { Files } from "./Models";
 import { useOffer } from "./ring/offers";
+import { ofPlan } from "./tells/plan";
+import { byRow, telling, useTells, type Answer } from "./tells/told";
 import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
@@ -124,7 +126,7 @@ export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Bat
   /** Then its second line has no room for what the files are. */
   const more = plan.excluded > 0 || !!plan.takenOff || plan.judging !== "ready";
   return (
-    <span className="hd-age nx-plan" data-tone={old ? "warning" : undefined} data-more={more || undefined}>
+    <span ref={telling(() => ofPlan(plan, active, days, old, format))} className="hd-age nx-plan" data-tone={old ? "warning" : undefined} data-more={more || undefined}>
       <Files />
       <span className="nx-plan-says">
         <span>
@@ -289,21 +291,28 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
   plain?: boolean;
   /** The address of what a row speaks of, from `to` in addresses.ts, for the action ring. The same function each time, or the table is drawn anew. */
   leads?: (row: T) => string | undefined;
+  /** What the card over a cell says (src/tells), by the head of its column. Left out, or nothing: what the column means. */
+  tells?: (row: T, column: string) => Answer;
+  /** What a column means, by its head, where src/words/tells.ts does not know it. */
+  means?: (column: string) => Answer;
 }
 /** The rows of a table say nothing of what they are, so the first cell of each does: the column that stays, or the first one. */
-function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"]): Column<T>[] {
-  if (!leads) return columns;
+export function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"], keyOf: (row: T) => string): Column<T>[] {
   const first = columns.find((c) => c.pinned) ?? columns[0];
-  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads(r)} /></> } : c));
+  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads?.(r)} data-row={keyOf(r)} /></> } : c));
 }
 /**
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
  * is in it. A list wider than its room fades at its edge (edge.ts), it can fill the window (full.tsx), and Back finds it as it was left.
  */
-export function List<T>({ list, answer, failed, mayPublish, plain, instead, leads, columns, excel, ...table }: ListProps<T>) {
-  const drawn = useWider(useMemo(() => led(columns, leads), [columns, leads]));
+export function List<T>({ list, answer, failed, mayPublish, plain, instead, leads, tells, means, columns, excel, ...table }: ListProps<T>) {
+  const { rowKey, rows } = table;
+  // The key of a row is the same however its function was made.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const drawn = useWider(useMemo(() => led(columns, leads, rowKey), [columns, leads]));
   const by = use(Wider);
   const box = useRef<HTMLDivElement>(null);
+  useTells(box, (tells || means) && ((key, column) => (key === null ? means?.(column) : byRow(rows, rowKey, tells)(key, column))));
   useEdge(box);
   useSpot(box, list.spot);
   const { data, error, busy, old, again, waits } = answer;

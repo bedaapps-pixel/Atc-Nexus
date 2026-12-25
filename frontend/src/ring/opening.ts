@@ -5,8 +5,8 @@ import type { Point } from "./ActionRing";
 /** A finger that stays so long, and moves no further than that, asks for the ring: else it scrolls. */
 const [LONG, DRIFT] = [450, 10];
 /** While something of the page stands over it, the ring stays closed. */
-const OVER = "[role=dialog], [role=alertdialog], [role=menu], .nx-ring-over";
-const TYPES = "input, select, textarea, [contenteditable]";
+export const OVER = "[role=dialog], [role=alertdialog], [role=menu], .nx-ring-over";
+export const TYPES = "input, select, textarea, [contenteditable]";
 /** Here the wheel stays the browser's: a new tab, or what a system pastes with it. */
 const WHEELS = `a[href], :is(${TYPES})`;
 const ROW = "#hd-main :is(tr, li, [data-opens]), aside.hd-panel";

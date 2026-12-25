@@ -1133,6 +1133,7 @@ a.nx-band-n:hover strong {
   pointer-events: none;
 }
 /* The whole of a name that is cut, for whoever points at it. */
+.nx-hz-side .nx-lane-of > text,
 .nx-hz-side text:has(> title) {
   pointer-events: auto;
 }

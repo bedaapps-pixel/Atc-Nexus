@@ -1,4 +1,4 @@
-import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
+import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, MessageSquareQuote, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
 import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
@@ -32,6 +32,7 @@ import { monthsIn } from "./range";
 import { SizeDialog } from "./SizeDialog";
 import { search as searchFor } from "./search";
 import { isOn } from "./switches";
+import { Tells } from "./tells";
 import { AI } from "./words/ask";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
@@ -229,6 +230,8 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const small = useMedia("(max-width: 1023px)");
   const [password, setPassword] = useState(false);
   const [sizing, setSizing] = useState(false);
+  /** The cards over figures and names. */
+  const [explains, setExplains] = useStored("nexus.explains", true);
   const [draft, setDraft] = useState<Draft>({ files: [] });
   /** Where the button of the action ring stands in the side menu. */
   const [foot, setFoot] = useState<HTMLElement | null>(null);
@@ -375,6 +378,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             ...(own ? [{ label: SIZE.title, icon: <ALargeSmall />, onSelect: () => setSizing(true) }] : []),
             "line",
+            { label: ACCOUNT.explains, icon: <MessageSquareQuote />, keys: explains ? "✓" : undefined, onSelect: () => setExplains(!explains) },
             { label: ACCOUNT.search, icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
             ...(isOpen(to.me()) ? [{ label: ME.title, icon: <CircleUserRound />, onSelect: () => void go(to.me()) }] : []),
             ...(isOpen(to.guide()) ? [{ label: ACCOUNT.guide, icon: <BookOpen />, onSelect: () => void go(to.guide()) }] : []),
@@ -409,6 +413,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
             <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onAsk={mayAsk ? asking.about : undefined} onTask={team ? () => void ask() : undefined} onStop={stop} />
           </Suspense>
         )}
+        {active && explains && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>

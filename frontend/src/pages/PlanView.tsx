@@ -8,7 +8,7 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, Excel, ExcludedStory, List, Named, Period, SmallTable, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type ExcelProps, type PageProps } from "../parts";
+import { Bar, Code, Excel, ExcludedStory, led, List, Named, Period, SmallTable, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type ExcelProps, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
@@ -16,6 +16,9 @@ import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked } from "../table";
 import { useEdge } from "../edge";
+import { ofNeed, ofReceipt } from "../tells/deliveries";
+import { ofMonth, rowOf } from "../tells/figures";
+import { byRow, useTells, type Answer } from "../tells/told";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
@@ -190,12 +193,13 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
 }
 
 /** A table inside the page: it fades at its edge where there is more, and on a phone each row is a card. */
-function Table<T>(props: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[] }) {
+function Table<T>({ tells, ...props }: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[]; tells: (row: T, column: string) => Answer }) {
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
+  useTells(box, byRow(props.rows, props.rowKey, tells));
   return (
     <div ref={box} className="nx-list nx-plain">
-      <SmallTable {...props} columns={props.columns.map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" />
+      <SmallTable {...props} columns={led(props.columns, undefined, props.rowKey).map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" />
     </div>
   );
 }
@@ -226,7 +230,7 @@ function Months({ m }: { m: MaterialDetail }) {
   ];
   return (
     <Section title={`Month by month, in ${m.uom}`} note={SUM}>
-      <Table label={`${m.code} month by month`} columns={columns} rows={m.months} rowKey={(t) => t.first} noun={MONTHS} />
+      <Table label={`${m.code} month by month`} columns={columns} rows={m.months} rowKey={(t) => t.first} noun={MONTHS} tells={(t, column) => ofMonth(rowOf(m), column, m.months.indexOf(t), m.months.map((x) => x.first), format)} />
       <Older m={m} />
     </Section>
   );
@@ -277,7 +281,7 @@ function Deliveries({ m, months }: { m: MaterialDetail; months: number }) {
     <Section title="Deliveries" note={DELIVERY}>
       <div className="nx-gap">
         {late && m.months.every((t) => t.dated === 0) && <Notice tone="warning">{ONLY_LATE}</Notice>}
-        {m.receipts.length ? <Table label={`Deliveries of ${m.code}`} columns={columns} rows={m.receipts} rowKey={(r) => String(r.n)} noun={DELIVERIES} /> : <p>No delivery is open.</p>}
+        {m.receipts.length ? <Table label={`Deliveries of ${m.code}`} columns={columns} rows={m.receipts} rowKey={(r) => String(r.n)} noun={DELIVERIES} tells={(r) => ofReceipt(r, format)} /> : <p>No delivery is open.</p>}
       </div>
     </Section>
   );
@@ -312,7 +316,7 @@ function Turn({ m, months }: { m: MaterialDetail; months: number }) {
   return (
     <Section title="Who gets it, in their turn" note={TURN}>
       {m.needs.length ? (
-        <Table label={`Orders that need ${m.code}`} columns={columns} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={m.needs.length > 25 ? 25 : undefined} />
+        <Table label={`Orders that need ${m.code}`} columns={columns} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} tells={(n, column) => (column.startsWith("SEC") ? { kind: "order", key: n.order } : ofNeed(n, m.code, m.uom, format))} pageSize={m.needs.length > 25 ? 25 : undefined} />
       ) : (
         <p>No order of these months asks for it.</p>
       )}
@@ -401,6 +405,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, exc
           rows={lines}
           rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
           leads={leads}
+          tells={(l, column) => ofMonth(l.r, column, l.i, data?.months ?? [], format)}
           noun={ROWS}
           onOpen={(l) => onOpen(l.r)}
           empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}
