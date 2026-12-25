@@ -13,3 +13,6 @@ export const inList = (q: number | null | undefined): string => quantity(q != nu
 /** To the last digit, where a figure is a limit that is typed against: “At most 0.12” would be wrong of 0.117. */
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 20 });
 export const exactly = (q: number): string => whole.format(q).replace("-", "−");
+
+/** All of them together. One that nobody knows leaves the whole unknown. */
+export const sumOf = (all: (number | null)[]): number | null => (all.includes(null) ? null : Math.round(all.reduce<number>((a, b) => a + b!, 0) * 1000) / 1000);

@@ -316,7 +316,7 @@ export function Remarks({ about, onThere }: { about: About; onThere?: (there: bo
   return here && <Written key={`${about.kind} ${about.key}`} about={about} here={here} onThere={onThere} />;
 }
 /** Of what the list beside it does not have: it left the plan, starts later, or is only on its way. Only what the plan has can be followed and written about; a star that is on can always be taken off. */
-export function Besides({ marks, about, children }: { marks: Marks | null; about: About; children: (there: boolean) => ReactNode }) {
+export function Elsewhere({ marks, about, children }: { marks: Marks | null; about: About; children: (there: boolean) => ReactNode }) {
   const [there, setThere] = useState(false);
   return (
     <>

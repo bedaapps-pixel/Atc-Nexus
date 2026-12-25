@@ -47,6 +47,8 @@ const stock = new Stockroom(plant);
 const pairs = {
   orders: [answers.orders, list],
   order: [answers.order, list.rows.map((r) => plant.one(r.n, 1))],
+  arrivals: [answers.arrivals, { revision: 1, rows: plant.arrivals() }],
+  map: [answers.map, list.rows.map((r) => (({ gives, ties }) => ({ gives, ties }))(plant.map(r.n, 1)!))],
   buying: [answers.buying, buying],
   supplier: [Object.values(answers.supplier), buying.calls.map((c) => plant.supplier(c.key, 6))],
   toBuy: [Object.values(answers.toBuy), toBuy],
@@ -54,6 +56,8 @@ const pairs = {
   board: [byGroup(answers.board), byGroup(boardOf(plant, 6, 0, 1))],
   weeks: [answers.weeks, weeksIn(stock, 6, 0, 1)],
   week: [answers.week, answers.weeks.weeks.map((_, i) => weekOf(stock, 6, 0, 1, i))],
+  days: [answers.days, weeksIn(stock, 6, 0, 1, "2027-01", plant)],
+  day: [answers.day, Array.from({ length: 32 }, (_, i) => weekOf(stock, 6, 0, 1, i, "2027-01"))],
   materials: [materialAnswers.list, { revision: 1, months: monthsFrom(6), rows: stock.list(6) }],
   material: [materialAnswers.detail, MATERIALS.map((m) => stock.detail(m.n, 6))],
   idle: [materialAnswers.idle, { revision: 1, ...stock.idle("") }],

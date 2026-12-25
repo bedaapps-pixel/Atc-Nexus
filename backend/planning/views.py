@@ -526,6 +526,19 @@ def material(request, n: int):
 
 
 @call("GET", right="read")
+def material_near(request, n: int):
+    """The periods of one material alone, by day too: its chart asks for them on the way into a month."""
+    site = active(request.GET.get("revision"))
+    view = view_of(request.GET, site.active.cutoff, days=True)
+    if view is None:
+        raise Stop(400, "bad_request", "“by” is half, week or day.")
+    near = store.material_near(site.active, n, view)
+    if near is None:
+        raise Stop(404, "gone", "This material is not in the plan.")
+    return {"revision": site.revision, "by": view.by, "months": near}
+
+
+@call("GET", right="read")
 def idle_materials(request):
     """What nobody asks for, apart from the materials and from every total of them (p17). It was found together with the
     steps, so it is asked for as they are."""

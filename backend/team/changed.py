@@ -1,4 +1,4 @@
-"""Whom another plan concerns (T124, T130): asked when a plan is published or brought back, of the plan before and of
+"""Whom another plan concerns (T124, T150): asked when a plan is published or brought back, of the plan before and of
 the new one. Each person hears in one notice of their own open tasks that speak of something that stands otherwise now,
 and in another one of what they follow (R072).
 

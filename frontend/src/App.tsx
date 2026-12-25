@@ -3,7 +3,7 @@ import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider
 import { SignInPage } from "hadi-ui/templates";
 import { Component, lazy, Suspense, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
-import { isOpen, MOVED, to } from "./addresses";
+import { COMPARE, isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
 import { broke } from "./api/faults";
@@ -24,7 +24,7 @@ import type { TourProps } from "./Tour";
 import { NAMES, sizeOf, storeOf, USUAL, wider, type OwnStore, type Size } from "./own";
 import { Curtain, Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Flagged, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, FollowingView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReplyView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
+import { AccountsView, ActivityView, AssistantView, BuyingView, CompareView, DataView, FaultsView, FollowingView, GuideView, MapView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReplyView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -450,6 +450,8 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
               ))}
               {mayAsk && isOpen(to.mine()) && <Route path={to.mine()} element={<MineView onStop={stop} onAsk={() => openAsk(true)} />} />}
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
+              {active && isOpen("/orders/map") && <Route path="/orders/map" element={<MapView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} />} />}
+              {active && Object.entries(COMPARE).map(([kind, path]) => isOpen(path) && <Route key={path} path={path} element={<CompareView kind={kind as keyof typeof COMPARE} plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />} />)}
               {active && mayAsk && isOpen("/procurement/reply") && ["/procurement/reply", "/procurement/reply/:key"].map((path) => <Route key={path} path={path} element={<ReplyView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />} />)}
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}

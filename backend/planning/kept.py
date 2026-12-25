@@ -28,7 +28,7 @@ _ID_MOST = 40  # of the name of a column
 # What a view may hold of the address of each page: its filters, groups and periods. Neither the row that is open nor
 # the plan. The page has the same list (`PAGES` in frontend/src/kept.ts); a test holds the two together.
 PAGES: dict[str, tuple[str, ...]] = {
-    "materials": ("view", "q", "category", "do", "mark", "by", "from", "months"),
+    "materials": ("view", "q", "category", "do", "mark", "by", "from", "months", "show"),
     "plan": ("q", "mark", "months"),
     "orders": (
         "view",
@@ -43,6 +43,7 @@ PAGES: dict[str, tuple[str, ...]] = {
         "unconfirmed",
         "mark",
         "months",
+        "show",
     ),
     "shortages": ("q", "category", "group", "sec", "action", "mark", "months"),
     "procurement": ("view", "q", "action", "origin", "country", "supplier", "material", "months"),

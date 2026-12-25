@@ -95,9 +95,12 @@ def asked(c, before):
         "api/materials": [("materials", {}), ("materials", {"by": "week", "months": 3})],
         "api/materials/idle": [("materials/idle", {})],
         "api/materials/<int:n>": [(f"materials/{n}", {}) for n in materials],
+        "api/materials/<int:n>/near": [(f"materials/{n}/near", {"by": by, "months": 1, "from": "2026-12"}) for n in materials for by in ("half", "day")],
         "api/shortages": [("shortages", {})],
         "api/orders": [("orders", {}), ("orders", {"material": f"{CODE}|{UNIT}"})],
         "api/orders/<int:n>": [(f"orders/{n}", {}) for n in of_order],
+        "api/orders/<int:n>/map": [(f"orders/{n}/map", {}) for n in of_order],
+        "api/orders/arrivals": [("orders/arrivals", {})],
         "api/orders/<int:n>/let-go": [(f"orders/{n}/let-go", {}) for n in of_order],
         "api/orders/<int:n>/from/<int:giver>": [
             (f"orders/{a}/from/{b}", {"material": f"{code}|{uom}"})
@@ -282,7 +285,15 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     assert set(then) | NAMES_IT | NOT_ABOUT_MATERIALS | MADE_BEFORE == can_say, "name the new address here"
     silent = {route for route, said in then.items() if SIGN not in said}
     # What says nothing of it before proves nothing afterwards: these hold no name of a material, only counts.
-    only_counts = {"api/revision", "api/data", "api/pairs", "api/reports", "api/notices", "api/overview/weeks"}
+    only_counts = {
+        "api/revision",
+        "api/data",
+        "api/pairs",
+        "api/reports",
+        "api/notices",
+        "api/overview/weeks",
+        "api/materials/<int:n>/near",
+    }
     assert silent <= only_counts, silent
     counts = {k: get(c, k) for k in ("data", "revision", "overview/weeks")}
     n = len(get(c, "materials")["rows"])
