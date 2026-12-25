@@ -21,6 +21,8 @@ COPY backend/engine engine
 COPY backend/nexus nexus
 COPY backend/planning planning
 COPY backend/team team
+COPY backend/ai ai
+COPY backend/ahead ahead
 COPY --from=pages /pages/dist site
 # Compressed once here, so that a first visit fetches 190 KB and not 620.
 RUN python -m whitenoise.compress --quiet site

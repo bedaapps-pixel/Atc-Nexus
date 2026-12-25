@@ -1,5 +1,6 @@
 from django.urls import path, re_path
 
+from ahead import morning, rescue
 from ai import views as ai
 from planning import (
     buying,
@@ -45,6 +46,7 @@ urlpatterns = [
     path("api/orders/<int:n>", order.order),
     path("api/orders/<int:n>/let-go", hands.letting_go),
     path("api/orders/<int:n>/from/<int:giver>", hands.handing_over),
+    path("api/orders/<int:n>/rescue", rescue.rescue),
     path("api/notes/reasons", notes.reasons),
     path("api/notes/messages", notes.messages),
     path("api/buying", buying.buying),
@@ -108,6 +110,7 @@ urlpatterns = [
     path("api/ai/talks/<uuid:key>", ai.talk),
     path("api/ai/settings", ai.either),
     path("api/ai/people/<int:pk>", ai.switch),
+    path("api/morning", morning.morning),
     path("api/health", views.health),
     re_path(r"^api/(?P<rest>.*)$", views.unknown),
     re_path(r"^.*$", views.page),

@@ -10,8 +10,8 @@ import pytest
 
 from engine import hands
 from engine.allocate import plan
-from engine.hands import Refused, Why, givers, let_go, move, sheet
-from engine.model import ZERO, Fault, Status
+from engine.hands import Refused, Why, gather, givers, let_go, move, sheet
+from engine.model import SEVERITY, ZERO, Fault, Status
 from engine.readiness import family_of, faults_of, judge_orders, linked
 from engine.steps import Kind, Step, step, waits
 from engine.workbooks import read_batch
@@ -579,3 +579,82 @@ def test_t051_five_hundred_made_up_plans():
                 _, giver, receiver, key, qty = what
                 assert by_ref(move(moved, rows[giver], rows[receiver], key, qty)) == answer, (seed, what)
     assert min(seen.values()) >= 50, seen
+
+
+# ---------------------------------------------------------------- all that others could hand over
+
+
+def gathering(p, ref="MO/9"):
+    before = repr(p)
+    a = gather(sheet(p), row(p, ref))
+    assert repr(p) == before
+    return a
+
+
+def handed(a):
+    return [(m.giver.ref, m.receiver.ref, m.material[0], m.qty) for m in a.moves]
+
+
+def test_whoever_waits_for_something_else_hands_over_and_the_last_to_start_first():
+    blocked = [order(f"MO/{i}", day(i), 5, STEEL) for i in (1, 3, 2)]
+    p = run([*blocked, order("MO/4", day(4), 5), order("MO/9", day(9), 5)], [stock(20), stock(0, code="ST")])
+    a = gathering(p)
+    assert handed(a) == [("MO/3", "MO/9", "RM-01", 5)]  # MO/4 starts later still, but nothing else holds it
+    assert steps(a.order) == (Step.BUY, Step.READY)
+    assert {c.order.ref: (c.before.status, c.after.status) for c in a.givers.values()} == {
+        "MO/3": (Status.SHORT, Status.SHORT)
+    }
+
+
+def test_nobody_is_named_who_would_stand_worse_or_start_later():
+    late = [order("MO/1", day(20), 5, line(5, "ST")), order("MO/9", day(21), 5)]
+    steel = [stock(5), stock(0, 0, 5, "ST")]
+    # Its steel comes too late, but on a day. Without the copper it has no day any more.
+    p = run(late, steel, [receipt(5, day(22), "ST")])
+    assert result(p, "MO/1").status is Status.LATE
+    assert [g.order.ref for g in givers(sheet(p), row(p, "MO/9"), RM)] == ["MO/1"]
+    assert gathering(p).moves == []
+    # And whoever waits for the same thing is no giver at all.
+    p = run([order("MO/1", day(5), 8), order("MO/9", day(9), 10)], [stock(5)])
+    assert gathering(p).moves == []
+
+
+def test_only_all_that_is_missing_is_handed_over():
+    p = run([order("MO/1", day(5), 4, STEEL), order("MO/9", day(9), 5)], [stock(4), stock(0, code="ST")])
+    assert gathering(p).moves == []
+
+
+def test_two_that_need_the_same_do_not_get_it_twice():
+    """MO/9 and the order that makes its part both lack 5, and MO/1 has 5 only."""
+    top, part = family(day(9), day(8), 5, own=[line(5)])
+    p = run([order("MO/0", day(5), 5, STEEL), top, part], [stock(5), stock(0, code="ST")])
+    a = gathering(p, "MO/1")
+    assert len(a.moves) == 1 and steps(a.order) == (Step.BUY, Step.BUY)
+    assert sum(lacks(a.order.after).values()) == 5
+
+
+def test_nothing_is_handed_over_on_figures_that_do_not_agree():
+    p = run([order("MO/1", day(5), 5, STEEL), order("MO/9", day(9), 5)], [stock(5, incoming=3), stock(0, code="ST")])
+    assert gathering(p).moves == []
+
+
+def test_what_is_handed_over_in_a_thousand_made_up_plans():
+    seen = Counter()
+    for seed in range(1000):
+        p = plan(made_up(random.Random(seed)))
+        of, all_waits = sheet(p), waits(p)
+        for r in p.orders:
+            if not all_waits[r.order.row]:
+                continue
+            a = gather(of, r.order.row)
+            seen["moves"] += len(a.moves)
+            assert SEVERITY[a.order.after.status] >= SEVERITY[r.status], seed
+            for m in a.moves:
+                c = a.givers[m.giver.row]
+                assert any((w.need and w.need.component.code) != m.material[0] for w in all_waits[m.giver.row]), seed
+                assert SEVERITY[c.after.status] >= SEVERITY[c.before.status], seed
+                assert c.before.ready is None or (c.after.ready and c.after.ready <= c.before.ready), seed
+                # Nothing appears and nothing is lost: what is given out from stock is what it was.
+                own = pool(p, *m.material)
+                assert sum(n.from_stock for n in a.pools[m.material].needs) == sum(n.from_stock for n in own.needs)
+    assert seen["moves"] > 50

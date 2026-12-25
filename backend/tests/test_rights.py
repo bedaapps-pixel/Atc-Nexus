@@ -55,6 +55,8 @@ ADDRESSES = {
     ("GET", "/api/orders/7"): (SIGNED_IN, "read"),
     ("GET", "/api/orders/7/let-go"): (SIGNED_IN, "read"),
     ("GET", "/api/orders/7/from/8"): (SIGNED_IN, "read"),
+    ("GET", "/api/orders/7/rescue"): (SIGNED_IN, "read"),
+    ("GET", "/api/morning"): (SIGNED_IN, "read"),
     ("POST", "/api/notes/reasons"): (PUBLISHES, "reasons"),
     ("POST", "/api/notes/messages"): (PUBLISHES, "reasons"),
     ("GET", "/api/buying"): (SIGNED_IN, "read"),
