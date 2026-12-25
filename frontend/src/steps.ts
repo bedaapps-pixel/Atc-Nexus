@@ -11,17 +11,22 @@ export interface Steps {
 export const StepsHere = createContext<Steps | null>(null);
 
 /** What was opened by a step and not by a press in the list: the focus stays on the button, and the list follows. */
-let reached: { key: string; at: number } | null = null;
-export const isReached = (key: string) => reached?.key === key;
+let reached: { key: string; at: number; past: string[] } | null = null;
+/** Also one that was passed: whoever presses fast is further than what is drawn. */
+export const isReached = (key: string) => reached?.key === key || !!reached?.past.includes(key);
 export function step({ keys, now, onGo }: Steps, by: 1 | -1): void {
-  const at = keys.indexOf(now) + by;
+  const last = reached && keys[reached.at] === reached.key ? reached : { key: now, at: keys.indexOf(now), past: [] };
+  const at = last.at + by;
   const key = keys[at];
   if (key === undefined) return;
-  reached = { key, at };
+  reached = { key, at, past: [...last.past, last.key] };
   onGo(key);
 }
-/** Another one was opened from the list, or none is any more. */
-export const forget = () => void (reached = null);
+/** This one is drawn: opened by a step, and those before it are done with; or from the list, and no step is on its way. */
+export function arrived(key: string): void {
+  if (reached?.key === key) reached.past = [];
+  else if (!isReached(key)) reached = null;
+}
 
 /** So often is looked where a row stands that is not drawn yet. Each look is nearer: ten are enough for some ten thousand rows, each with a few frames. */
 const LOOKS = 60;
@@ -38,7 +43,7 @@ export function useFollow(within: RefObject<HTMLElement | null>, open: string | 
       const row = last.current;
       last.current = null;
       if (reached && row?.isConnected && (!document.activeElement || document.activeElement === document.body)) row.focus({ preventScroll: true });
-      forget();
+      reached = null;
       return;
     }
     if (reached?.key !== open || !list) return;

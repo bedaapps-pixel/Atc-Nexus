@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { use, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
-import { StepsHere, forget, isReached, step, type Steps } from "./steps";
+import { StepsHere, arrived, isReached, step, type Steps } from "./steps";
 import { SIDE } from "./words/panel";
 
 /**
@@ -18,7 +18,7 @@ export function SidePanel({ children, quiet, ...panel }: SidePanelProps) {
   const stepped = now !== undefined && isReached(now);
   // Asked only when another row is there: until then the one before it can be drawn once more.
   useLayoutEffect(() => {
-    if (now !== undefined && !isReached(now)) forget();
+    if (now !== undefined) arrived(now);
   }, [now]);
   const there = !!steps && steps.keys.includes(steps.now);
   // Its head has no place for more than a title, so one is made there, before the title.
