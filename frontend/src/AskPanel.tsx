@@ -6,6 +6,7 @@ import type { Asked } from "./api/ai";
 import type { Asking } from "./ask";
 import { Beneath } from "./AskShows";
 import { FIRST, OTHER_PAGES, WHY } from "./words/ai";
+import { AssistantGrip } from "./Panel";
 import { AI } from "./words/ask";
 import { PAGE } from "./words/menu";
 
@@ -49,20 +50,23 @@ export function AskPanel({ asking, revision }: { asking: Asking; revision: numbe
     turns.push({ id: sending.key, from: "assistant", state: sending.fault ? "failed" : "writing", error: sending.fault || undefined });
   }
   return (
-    <Assistant
-      name={AI.name}
-      turns={turns}
-      busy={asking.busy}
-      about={sees && page in PAGE ? { label: label ?? PAGE[page], onRemove: () => setWithout(here) } : undefined}
-      suggestions={turns.length ? [] : (FIRST[sees?.kind ?? page] ?? OTHER_PAGES)}
-      blocked={asking.closed || undefined}
-      note={false}
-      onSend={(text) => asking.send(text, sees)}
-      onStop={asking.stop}
-      onClose={() => asking.onOpen(false)}
-      onNew={turns.length ? asking.begin : undefined}
-      onRetry={asking.closed ? undefined : (turn) => asking.again(turn.id, sees)}
-      onRate={(turn, good) => asking.rate(turn.id, good)}
-    />
+    <>
+      <AssistantGrip />
+      <Assistant
+        name={AI.name}
+        turns={turns}
+        busy={asking.busy}
+        about={sees && page in PAGE ? { label: label ?? PAGE[page], onRemove: () => setWithout(here) } : undefined}
+        suggestions={turns.length ? [] : (FIRST[sees?.kind ?? page] ?? OTHER_PAGES)}
+        blocked={asking.closed || undefined}
+        note={false}
+        onSend={(text) => asking.send(text, sees)}
+        onStop={asking.stop}
+        onClose={() => asking.onOpen(false)}
+        onNew={turns.length ? asking.begin : undefined}
+        onRetry={asking.closed ? undefined : (turn) => asking.again(turn.id, sees)}
+        onRate={(turn, good) => asking.rate(turn.id, good)}
+      />
+    </>
   );
 }

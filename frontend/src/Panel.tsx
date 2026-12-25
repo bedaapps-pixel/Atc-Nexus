@@ -82,21 +82,35 @@ function Stepper({ steps, stepped }: { steps: Steps; stepped: boolean }) {
   );
 }
 
-/** The narrowest a panel gets, and the least that it leaves for the list. Both stand in app.css too (`.hd-beside-open`). */
-const [LEAST, LIST] = [300, 480];
-const USUAL = 416;
+/** What has an edge: the narrowest it gets, the least that it leaves for what stands beside it, and its width at first. All three stand in app.css too. */
+interface Sizes {
+  /** Under which name its width is kept. */
+  name: string;
+  least: number;
+  leaves: number;
+  usual: number;
+  /** The property that says the width, on what holds both. */
+  says: string;
+  label: string;
+}
 /** A key moves it by so much, as it does a column. */
 const BY = 16;
 /** So long a finger rests on it before it pulls: a thumb that only passes moves nothing. */
 const REST = 350;
-const within = (width: number, room: number) => Math.round(Math.max(LEAST, Math.min(width, room - LIST)));
 
 /** The edge between the list and its panel. Under 900px the panel stands in place of the list, and there is none. */
-const Grip = () => (useMedia("(max-width: 900px)") ? null : <Edge />);
-function Edge() {
+function Grip() {
   const { pathname } = useLocation();
   // As the library will name it: `panel.orders`, `panel.accounts`.
-  const [kept, keep] = useStored<number | null>(`panel.${pathname.split("/").filter(Boolean).at(-1) ?? "page"}`, null);
+  const name = `panel.${pathname.split("/").filter(Boolean).at(-1) ?? "page"}`;
+  return useMedia("(max-width: 900px)") ? null : <Edge key={name} name={name} least={300} leaves={480} usual={416} says="--nx-panel" label={SIDE.width} />;
+}
+/** That of the assistant, which stands beside every page. */
+export const AssistantGrip = () => (useMedia("(max-width: 967px)") ? null : <Edge name="panel.assistant" least={320} leaves={648} usual={400} says="--nx-ask" label={SIDE.assistant} />);
+
+function Edge({ name, least, leaves, usual, says, label }: Sizes) {
+  const within = (width: number, room: number) => Math.round(Math.max(least, Math.min(width, room - leaves)));
+  const [kept, keep] = useStored<number | null>(name, null);
   const grip = useRef<HTMLSpanElement>(null);
   const [room, setRoom] = useState(0);
   /** While it is pulled: it is kept when it is let go. */
@@ -114,10 +128,10 @@ function Edge() {
   useLayoutEffect(() => {
     const beside = grip.current?.parentElement;
     if (asked === null) return;
-    beside?.style.setProperty("--nx-panel", `${asked}px`);
-    return () => void beside?.style.removeProperty("--nx-panel");
-  }, [asked]);
-  const width = within(asked ?? USUAL, room);
+    beside?.style.setProperty(says, `${asked}px`);
+    return () => void beside?.style.removeProperty(says);
+  }, [asked, says]);
+  const width = within(asked ?? usual, room);
   const turned = () => (grip.current && getComputedStyle(grip.current).direction === "rtl" ? -1 : 1);
 
   const pull = (e: PointerEvent<HTMLElement>) => {
@@ -148,7 +162,7 @@ function Edge() {
     for (const over of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(over, end);
   };
   const press = (e: KeyboardEvent) => {
-    const to = { ArrowLeft: width + BY * turned(), ArrowRight: width - BY * turned(), Home: LEAST, End: room }[e.key];
+    const to = { ArrowLeft: width + BY * turned(), ArrowRight: width - BY * turned(), Home: least, End: room }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     keep(within(to, room));
@@ -157,12 +171,12 @@ function Edge() {
     <span
       ref={grip}
       className="nx-grip"
-      hidden={room > 0 && room < LEAST + LIST}
+      hidden={room > 0 && room < least + leaves}
       role="separator"
       aria-orientation="vertical"
-      aria-label={SIDE.width}
+      aria-label={label}
       aria-valuenow={width}
-      aria-valuemin={LEAST}
+      aria-valuemin={least}
       aria-valuemax={within(room, room)}
       title={SIDE.widthHow}
       tabIndex={0}

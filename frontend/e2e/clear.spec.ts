@@ -86,6 +86,34 @@ test.describe("the width of a panel", () => {
   });
 });
 
+test("the assistant beside a page is pulled too, and the page keeps its room", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Ask AI", exact: false }).first().click();
+  const edge = page.getByRole("separator", { name: "Width of the assistant" });
+  const width = () => page.locator(".hd-assistant").evaluate((e) => Math.round(e.getBoundingClientRect().width));
+  await expect(edge).toBeVisible();
+  expect(await width()).toBe(400);
+  const at = (await edge.boundingBox())!;
+  await page.mouse.move(at.x + 6, 300);
+  await page.mouse.down();
+  await page.mouse.move(at.x - 94, 300, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(width).toBe(500);
+  await edge.press("End");
+  await expect.poll(width).toBe(1440 - 648);
+  await inside(page);
+  await page.reload();
+  if (!(await edge.isVisible())) await page.getByRole("button", { name: "Ask AI", exact: false }).first().click();
+  await expect.poll(width).toBe(1440 - 648);
+  // Where it lies over the page it is pulled as well, and on a phone it has the whole screen.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect.poll(width).toBe(1100 - 648);
+  await page.setViewportSize({ width: 800, height: 800 });
+  await expect(edge).toHaveCount(0);
+  await expect.poll(width).toBe(400);
+});
+
 test.describe("next and previous", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 

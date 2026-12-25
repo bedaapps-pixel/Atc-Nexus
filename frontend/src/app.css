@@ -276,6 +276,17 @@ body {
   border-color: var(--hd-brand);
   background: var(--hd-brand);
 }
+/* The assistant stands beside every page, and its edge beside it. The sizes are those of `AssistantGrip` (Panel.tsx). */
+@media (min-width: 968px) {
+  .hd-root .hd-shell > .hd-assistant {
+    inline-size: clamp(320px, var(--nx-ask, 400px), max(320px, 100vw - 648px));
+  }
+  .hd-shell > .nx-grip {
+    position: fixed;
+    inset-inline: auto calc(clamp(320px, var(--nx-ask, 400px), max(320px, 100vw - 648px)) - 6px);
+    z-index: calc(var(--hd-z-panel) + 6);
+  }
+}
 /* Between two heads a thin line says that a column can be pulled there. Hadi shows its grip only under the mouse. */
 .nx-list .hd-grip:not(:hover, :focus-visible) {
   background: linear-gradient(var(--hd-rule), var(--hd-rule)) center / 1px 16px no-repeat;

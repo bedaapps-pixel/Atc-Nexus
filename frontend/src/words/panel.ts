@@ -1,6 +1,7 @@
 /** What the side panel of every page says about itself. */
 export const SIDE = {
   width: "Width of the panel",
+  assistant: "Width of the assistant",
   widthHow: "Pull to make the panel wider or narrower. Press twice for its usual width.",
   previous: "Previous in the list",
   next: "Next in the list",
