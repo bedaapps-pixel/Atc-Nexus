@@ -122,7 +122,7 @@ export function partsOf({ text, places }: Pick<Answered, "text" | "places">, for
     if (says && !line && !says.length) continue;
     if (says) { out.says = put(says.join("\n")); says = null; }
     if (of) { ends(); out.figures.push({ label: bare(put(of[1]!)), value: bare(put(of[2]!)), note: put(of[3] ?? "") }); }
-    else if (step) { ends(); out.step = { head: step[1]!, words: put(step[2]!) }; }
+    else if (step) { ends(); out.step = { head: step[1]!, words: put(step[2]!).replace(/^\p{Ll}/u, (x) => x.toUpperCase()) }; } // it stands as a line of its own
     else if (line.startsWith("|")) { if (words) ends(); table.push(line); }
     else if (head) { ends(); words = { head: bare(line).slice(0, -1), lines: [] }; }
     else if (line || words) {

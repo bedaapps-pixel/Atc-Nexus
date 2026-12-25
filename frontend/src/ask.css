@@ -76,6 +76,9 @@
 }
 
 /* ---- The list of conversations */
+.nx-talks-find .hd-search {
+  inline-size: 100%;
+}
 .nx-talks-find {
   padding: 12px 16px;
   border-block-end: 1px solid var(--hd-border);
@@ -159,6 +162,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--hd-space-4);
   overflow-wrap: anywhere;
+}
+/* A line that begins with a code still reads as the rest of its answer does. */
+.nx-reply[dir="rtl"] :is(p, li, h3) {
+  direction: rtl;
 }
 .nx-reply h3 {
   margin: 0;
@@ -411,17 +418,8 @@
   white-space: nowrap;
 }
 
-/* ---- On a phone it fills the window already */
+/* ---- On a phone */
 @media (max-width: 640px) {
-  .hd-btn.nx-ask-full {
-    display: none;
-  }
-  .hd-assistant.nx-ask[data-full] {
-    flex-direction: column;
-  }
-  .nx-ask-side {
-    display: none;
-  }
   .nx-talks li {
     grid-template-columns: minmax(0, 1fr) auto 44px;
   }

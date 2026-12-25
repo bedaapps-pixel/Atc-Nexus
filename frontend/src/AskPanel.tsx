@@ -33,7 +33,10 @@ export function AskPanel({ asking, revision, onStop }: { asking: Asking; revisio
   const here = `${pathname} ${place.id ?? ""} ${pointed?.press ?? ""}`;
   const sees = without === here ? null : place;
   const page = place.page as keyof typeof PAGE;
-  const { talk, shared, sending, full } = asking;
+  const { talk, shared, sending } = asking;
+  // A phone has no room for the list at its side, and the panel fills it already.
+  const small = useMedia("(max-width: 640px)");
+  const full = asking.full && !small;
   const voice = asking.voice && isOn("voice");
   const [listed, setListed] = useState(false);
   const [sharing, setSharing] = useState<Asked | null>(null);
@@ -92,10 +95,10 @@ export function AskPanel({ asking, revision, onStop }: { asking: Asking; revisio
           {(full || !some || inside) && <Sparkles aria-hidden />}
           <h2 id={id} className="hd-title-2 hd-grow hd-clip" dir="auto" title={title}>{inside ? TALKS.title : title}</h2>
           {inside ? fresh : <>
-            <Button className="nx-ask-list" variant="quiet" icon={<MessagesSquare />} onClick={() => setListed(true)}>{TALKS.open}</Button>
+            {!full && <Button className="nx-ask-list" variant="quiet" icon={<MessagesSquare />} onClick={() => setListed(true)}>{TALKS.open}</Button>}
             {some && !full && <IconButton label={TALKS.fresh} icon={<SquarePen />} onClick={begins} />}
           </>}
-          <IconButton className="nx-ask-full" label={full ? TALKS.beside : TALKS.full} icon={full ? <Minimize2 /> : <Maximize2 />} onClick={() => asking.onFull(!full)} />
+          {!small && <IconButton className="nx-ask-full" label={full ? TALKS.beside : TALKS.full} icon={full ? <Minimize2 /> : <Maximize2 />} onClick={() => asking.onFull(!full)} />}
           <IconButton label={inside ? TALKS.back : t.close} icon={<X />} onClick={() => (inside ? setListed(false) : asking.onOpen(false))} />
         </header>
         {inside && list}
