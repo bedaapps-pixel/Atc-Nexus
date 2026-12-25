@@ -1,4 +1,4 @@
-/** The words of the dashboard a person makes (T130), and of the cards that are ready for it. */
+/** The words of the dashboard a person makes (T132), and of the cards that are ready for it. */
 import { CARDS_MOST, ROWS_MOST, type Kind, type Slicer } from "../dashboard";
 import type { Part } from "../board";
 import { ACTIONS } from "./actions";

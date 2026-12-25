@@ -46,6 +46,8 @@ LAST = "This was the last thing you could look up. Answer now with what you have
 AGAIN = "Nexus could not show this answer. {} Write the whole answer again, with the symbols, and nothing about this."
 IN_SHORT = "They want it short."
 IN_DETAIL = "They want it in detail."
+ON_BOARD = ("They look at My dashboard now: a chart, a table or a figure that they ask for belongs on it, and “it” or "
+            "“this card” is one of its cards. A question gets an answer as always.")  # fmt: skip
 NO_TITLE = "The conversation has no title yet."
 EMPTY = "There were no words in it."
 
@@ -219,6 +221,8 @@ def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
         around.append(f"The person is on the page {page}.")
     if thing := _thing(desk, ask.place):
         around.append(f"{thing} is open there: “this” means it.")
+    if ask.place.get("board"):
+        around.append(ON_BOARD)
     around.append(IN_DETAIL if ask.place.get("length") else IN_SHORT)
     if ask.talk.title_by == Talk.TitleBy.QUESTION:
         around.append(NO_TITLE)

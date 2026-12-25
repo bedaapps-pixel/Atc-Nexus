@@ -117,7 +117,7 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
             {!some && !asking.coming && (
               <div className="hd-assistant-first">
                 <p>{t.askAbout}</p>
-                {!asking.closed && <Chips label={t.suggestions} all={(FIRST[sees?.kind ?? page] ?? OTHER_PAGES).filter((x) => sees || x !== PAGE_ASKS)} onPress={(q) => fill(box.current, q)} />}
+                {!asking.closed && <Chips label={t.suggestions} all={(FIRST[sees?.kind ?? (sees?.board ? "board" : page)] ?? OTHER_PAGES).filter((x) => sees || x !== PAGE_ASKS)} onPress={(q) => fill(box.current, q)} />}
               </div>
             )}
             {shared && <Notice>{SHARE.from(shared.by)}</Notice>}

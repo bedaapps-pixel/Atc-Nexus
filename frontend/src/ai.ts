@@ -168,5 +168,7 @@ export const isOpen = (x: Asked | undefined) => x?.state === "waiting" || x?.sta
 export function placeOf(pathname: string, search: string, pointed?: Thing): { place: Place; label: string | null } {
   const page = pathname.slice(1);
   const of = pointed ?? opened(pathname + search);
-  return of ? { place: { page, kind: of.kind, id: of.key }, label: nameOf(of) } : { place: { page }, label: null };
+  const at = new URLSearchParams(search);
+  const board = pathname === to.overview() && at.get("view") === "mine" && !at.has("of") ? { board: true as const } : {};
+  return of ? { place: { page, kind: of.kind, id: of.key }, label: nameOf(of) } : { place: { page, ...board }, label: null };
 }

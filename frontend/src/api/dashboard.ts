@@ -1,4 +1,4 @@
-/** The dashboard a person makes (T130): what stands on it, who else sees it, and the figures of its cards. */
+/** The dashboard a person makes (T132): what stands on it, who else sees it, and the figures of its cards. */
 import type { Card, Kind, Row, Slicer } from "../dashboard";
 import { asked, type Months } from "../range";
 import type { Drawn } from "./ai";

@@ -1,5 +1,5 @@
 /**
- * What a card of a dashboard shows (T130): the answer of the server for it (`look`), or what the page draws itself of the
+ * What a card of a dashboard shows (T132): the answer of the server for it (`look`), or what the page draws itself of the
  * plan it has read, and where each part of it leads. A way is there only where the page behind it lists the very rows
  * that were counted: under a slicer that this page cannot take, there is none.
  */

@@ -1,9 +1,9 @@
 /**
- * My dashboard on the made-up plant (T130). It speaks as team/dashboards.py and ai/cards.py do, of the rows that the
+ * My dashboard on the made-up plant (T132). It speaks as team/dashboards.py and ai/cards.py do, of the rows that the
  * plant's other pages have: a card counts what they list, and a slicer leaves the same rows out.
  */
 import type { Cell, Head, Kept, Mine, Shown, Theirs } from "../api/dashboard";
-import { ROWS_MOST, SLICERS, type Card, type Slicer } from "../dashboard";
+import { add, ROWS_MOST, SLICERS, type Card, type Slicer } from "../dashboard";
 import { asked as saidIn, rangeOf, type Months } from "../range";
 import { GROUP } from "../words";
 import { HELD, STATE } from "../words/orders";
@@ -93,6 +93,10 @@ export class Boards {
     if (path === "/api/dashboard") return "version" in body ? this.held(body, () => { this.kept = { rows: body.rows as Kept["rows"], slicers: body.slicers as Slicer[], version: this.kept.version + 1 }; }) : [200, this.mine()];
     const there = !this.alone && this.others.find((x) => path === `/api/dashboard/${x.by.id}`);
     return there ? [200, there] : [404, { code: "gone", message: "This dashboard is not shown to you, or not any more." }];
+  }
+  /** Ask AI put a card there. */
+  asked() {
+    this.kept = { ...this.kept, version: this.kept.version + 1, rows: add(this.kept.rows, { id: crypto.randomUUID().slice(0, 8), of: "late", kind: "lying", title: "" }) };
   }
   private mine = (): Mine => ({ ...this.kept, shownTo: this.shownTo, others: this.alone ? [] : this.others.map((x) => x.by) });
   private held({ version }: Record<string, unknown>, change: () => void): Said {

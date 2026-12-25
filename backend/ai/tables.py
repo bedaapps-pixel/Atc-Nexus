@@ -264,7 +264,5 @@ def _who_answers(x: Row) -> str | None:
     return wait["supplier"] or (UNASSIGNED if wait["kind"] == Kind.BUY else NOT_NAMED)
 
 
-# Not offered to the provider: the cards of a dashboard read it (`cards.py`).
-OWN_TABLES = {t.id: t for t in (_waits(),)}
-_OWN = (_materials(), *map(_of_report, REPORTS), _changed_orders(), _changed_materials(), _suppliers())
+_OWN = (_materials(), *map(_of_report, REPORTS), _waits(), _changed_orders(), _changed_materials(), _suppliers())
 TABLES = {t.id: t for t in _OWN}

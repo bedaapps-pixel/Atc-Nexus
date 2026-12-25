@@ -8,7 +8,7 @@
 |---|---|---|
 | Looks up tables of the plan, compares it with the one before, works out a “what if” in memory | Gives a task, sets a report or an alert at an hour, keeps a view | Publishes, deletes, touches an account or a right |
 | Draws charts and makes files, for whoever may take Excel files | Excludes a material from all of Nexus or brings it back, for whoever has the right `leave_out`. The card names the orders whose state changes; another plan or another list since then is refused | Writes to Odoo, or sends anything out of Nexus |
-| Writes a message for a supplier, to copy | | Works out a figure by itself |
+| Writes a message for a supplier, to copy. Puts, draws, moves and takes off the cards of the person's own dashboard, where Undo takes it back | | Works out a figure by itself |
 
 A person never gets more through it than their own rights allow, also in a report of every morning: it is asked again each time.
 
@@ -31,6 +31,24 @@ Real data goes to the provider only after the factory has agreed to that in writ
 ## A material that is excluded
 
 It is not there for the assistant either (R042): no table, search, look at a thing or “what if” has it. Its code still goes out as a symbol when somebody types it. Answers, charts, alerts and what they told of from before say “an excluded material” in its place, or leave it out, as long as it is excluded; whoever types the code reads it. A file that was made before keeps what it held on its day. One that is made afterwards, also by a set-up that was kept before, does not name it. A conversation begins anew once the list has changed: the plan keeps its number then, and its figures are others.
+
+## Chats
+
+A person has as many as they like, each under a subject that the answer gives it. Tables `Talk` and `Ask`, addresses `/api/ai/talks…` (`talks.py`, `views.py`); on the page `AskTalks.tsx`, over the whole window or beside the page.
+
+- **A chat stays 30 days after it was last used**, a pinned one until it is unpinned. Its owner can rename it and delete it. Deleting is for good, and takes the answers that were shared along; files, reports, alerts and tasks made from it stay.
+- **A chat knows what it was about.** The panel of an order, a material or a supplier lists the chats that spoke of it (“Asked about it”).
+- **One answer can be shared**, never a chat, with whoever has the right `assistant`. They hear of it in their notices and see the question and the answer as they were, without files, proposals and steps. To take it back is one press.
+- **An answer has one order**: the conclusion, two to four figures, a chart or a table, why, the first step, then what was made, and two or three questions that may come next. The rule stands in `prompt.py`; `partsOf` in `frontend/src/ai.ts` takes it apart, and what is not written so is shown as it came.
+- Short or detailed is kept with the account and goes out with each question.
+
+## My dashboard, by words
+
+`my_dashboard` looks at what stands there and `change_dashboard` changes it (`boards.py`, by `team/dashboards.py`): put a card, draw it otherwise, let it show something else, rename it, to the top or the end, take it off, a slicer on or off. The owner agreed to the drawing on 25 December 2026: it happens at once, without a press, since the page is the person's own and Undo there takes it back.
+
+- A card is a question of `query.py` with what is drawn of it, and never a figure. It is worked out once before it is put there, so none is put there that the page could not show.
+- It goes to nobody else's dashboard, and the assistant cannot share one.
+- The names on it go out as symbols, those of excluded materials not at all.
 
 ## On the page
 
@@ -129,7 +147,7 @@ Counted from the prices of the provider on 25 December 2026, in `money.py`. For 
 
 ## How long it is kept
 
-Questions, answers and files: 30 days, then the assistant's container deletes them. Reports and alerts at an hour stay until their owner takes them away. What was spent stays, by day and person, without the words.
+Chats: 30 days after they were last used, a pinned one until it is unpinned. Files: 30 days. Then the assistant's container deletes them. Reports and alerts at an hour stay until their owner takes them away. What was spent stays, by day and person, without the words.
 
 ## When it does not answer
 

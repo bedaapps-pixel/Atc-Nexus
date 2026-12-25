@@ -23,7 +23,7 @@ from planning.web import Stop
 
 from .changes import NoneBefore
 from .looks import rank
-from .tables import NAMELESS, OWN_TABLES, TABLES, Field, Row, Table
+from .tables import NAMELESS, TABLES, Field, Row, Table
 
 ROWS_MOST = 5000  # in a file or a chart; the provider reads far fewer
 CHOICES_MOST = 40
@@ -143,7 +143,7 @@ def rows_of(table: Table, source: Source) -> list[Row]:
 
 
 def table_of(query: Query) -> Table:
-    table = TABLES.get(query.table) or OWN_TABLES.get(query.table)
+    table = TABLES.get(query.table)
     if table is None:
         raise Refused(f"There is no table “{query.table}”. There are: {', '.join(TABLES)}.")
     return table

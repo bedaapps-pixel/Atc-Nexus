@@ -238,7 +238,8 @@ def _in_report(r: Report, f: Filter) -> Callable[[Desk, str], Told]:
 
 PAGES: dict[str, Page] = {
     "overview": Page("/overview", "Overview", (
-        Choice("view", "View", _words(answers="Who frees them", weeks="Week by week"), "answers or weeks"), GROUP,
+        Choice("view", "View", _words(answers="Who frees them", weeks="Week by week", mine="My dashboard"),
+               "answers, weeks or mine"), GROUP,
     ), months=True, files=True, usual="answers"),
     "materials": Page("/materials", "Material Explorer", (
         Choice("view", "View", _words(short="Runs short", wait="Waits for a delivery", check="To check", all="All",
@@ -488,6 +489,9 @@ class _Walk:
             raise Refused(f"{page.label} cannot filter by “{name}”. {there} Tell the person so.")
         if self.bare() and name not in ("view", "search"):
             raise Refused(f"This view of {page.label} can only be searched. Open another view, or tell the person so.")
+        if name == "group" and self.at.get("view") == "mine":
+            raise Refused("My dashboard has slicers of its own: change_dashboard puts one on it, and the person "
+                          "chooses in it.")  # fmt: skip
         value, words = choice.of(self.desk, said) if said else ("", "")
         if name == "view" and value == page.usual:
             value = ""
@@ -546,7 +550,7 @@ class _Walk:
         page = self.here()
         if not may(self.desk.user, "export"):
             raise Refused(makes.NO_FILES)
-        if not page.files or self.at.get("view") == "idle" or (self.page == "plan" and "open" in self.at):
+        if not page.files or self.at.get("view") in ("idle", "mine") or (self.page == "plan" and "open" in self.at):
             raise Refused(f"{page.label} has no list here that can be taken as Excel.")
         self.put("excel", "Take the list as Excel", control="Export")
 

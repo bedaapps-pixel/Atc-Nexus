@@ -177,7 +177,7 @@ export interface AiAnswers {
   /** What a colleague shared with whoever asks here. */
   shared: { rows: SharedRow[]; one: SharedAnswer };
   /** With a file and a report, an alert, a task and a page, a message, and a material to be excluded, before any press; `did`: after it, of the first three. */
-  makes: Record<"report" | "alert" | "task" | "message" | "exclude", Asked>;
+  makes: Record<"report" | "alert" | "task" | "message" | "exclude" | "board", Asked>;
   did: Record<string, Did>[];
   /** Carried out on the pages: a list with its file, a message, and two forms that wait for a press. */
   runs: Record<"list" | "letter" | "exclude" | "task", Asked>;

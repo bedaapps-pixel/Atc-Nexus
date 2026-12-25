@@ -22,6 +22,8 @@ export const WHY: Record<string, string> = {
 export const PAGE_ASKS = "What is this page for?";
 export const FIRST: Record<string, string[]> = {
   overview: ["What needs me today?", "Which suppliers hold the most orders?", "What has to be bought first?", "Make me slides for the planning meeting.", PAGE_ASKS],
+  /** My dashboard. */
+  board: ["Put late delivery lines by supplier here.", "Add a table of what the orders wait for: order, material, supplier, delivery due.", "Add a slicer by product group.", "What needs me today?", PAGE_ASKS],
   orders: ["Which orders can start now?", "Why do the late orders wait?", "Which one answer frees the most orders?", "What changed since the last files?", "Open what starts in the next 30 days and take it as Excel.", PAGE_ASKS],
   materials: ["What runs short first?", "What is on quality hold and needed?", "Which materials have data to be put right?", "Send me what is short as Excel every day at seven.", PAGE_ASKS],
   plan: ["Which materials go below zero next month?", "What arrives this month?", PAGE_ASKS],

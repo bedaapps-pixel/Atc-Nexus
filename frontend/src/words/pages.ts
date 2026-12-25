@@ -10,6 +10,7 @@ import { ACTIVITY } from "./activity";
 import { AI_SETTINGS, LENGTH, MINE, SHARE, TALKS } from "./ai";
 import { AI } from "./ask";
 import { COLUMNS, COPY, STILL, STILL_MEANS, UNASSIGNED, VIEWS as BUYING } from "./buying";
+import { KIND, MINE as BOARD, SHARE as SHOW, SLICE, SLICER, THEIRS } from "./dashboard";
 import { DECIDED, FILES, PAIRS, PANEL as PAIR, TAKEN, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
 import { GUIDE } from "./guide";
@@ -61,18 +62,24 @@ const named = ({ label, means }: { label: string; means: string }) => part(label
 export const PAGES: Record<Route, About> = {
   "/overview": {
     name: PAGE.overview,
-    is: "The first page: how the plant stands today, and what to do about it first. On top stands the summary of the morning, then six figures, below them one of two views, and under these the critical materials, the overdue suppliers and the product groups. Everything on it opens the list behind it.",
+    is: "The first page: how the plant stands today, and what to do about it first. On top stands the summary of the morning, then six figures, below them one of the views, and under these the critical materials, the overdue suppliers and the product groups. Everything on it opens the list behind it. One of its views is a page that each person makes for themselves.",
     parts: [
       part(MORNING.name, `Three lines over the figures: “${MORNING.changed}” is what became different since the files of before, “${MORNING.worst}” the material that holds the most orders, and “${MORNING.start}” whose answer frees the most. An underlined word opens what it speaks of. It can be folded.`),
       part("The six figures on top", "How many orders can start now, how many lack something that nobody has ordered, and how many materials have to be bought, asked about, brought forward or may be released. An order that waits for a delivery is in none of them: MO Readiness has every state. Beneath the first stands how it changed since the plan before. Press one: it opens the orders or materials it counts."),
       part(WAYS.answers, "The view that the page opens with. Its drawing leads from the month in which the orders start, over the state they are in, to the one whose answer they wait for. A ribbon is as thick as it has orders, and each order stands once in every column. Press a name to see its orders."),
       part(WHAT_IF.label, "Beside each supplier or purchase stands how many orders wait for it alone, and how many it holds in all. Tick who might answer: Nexus says how many orders nothing else would hold then. It is only tried out, and nothing is changed or sent. The link at the end of a line opens the message to send, or what to buy."),
       part(FLOW.freed, "How many orders nothing else holds once those that are ticked have answered."),
-      part(WAYS.weeks, "The other view: week after week, how many orders are due and how many are able to start, the orders by their Start, the deliveries that can be used, and the materials below zero. Press a week to see it in full."),
+      part(WAYS.weeks, "The second view: week after week, how many orders are due and how many are able to start, the orders by their Start, the deliveries that can be used, and the materials below zero. Press a week to see it in full."),
       ...WEEKS_PARTS(),
       part(CRITICAL.label, `The materials that hold the most orders: ${CRITICAL.order}. ${CRITICAL.means}`),
       part(OVERDUE.label, `The suppliers whose deliveries are past their day: ${OVERDUE.order}. ${OVERDUE.wait} counts the orders that need one of these deliveries. Press a name to open the message to that supplier.`),
       part(GROUPS_OF.label, "The orders of each product group by their state, so that one sees which products are ready and which are not."),
+      part(WAYS.mine, `The third view: a page of one's own, with the cards that one puts there. Each is a figure, a chart, a table or a list, and always of the plan in use. ${AI.name} puts one there when it is told what to show, such as “${BOARD.examples[0]!.toLowerCase()}”; the ready ones are put there with a press.`),
+      part(BOARD.arrange, `On ${WAYS.mine}: moves the cards. ${BOARD.how} While it is on, further ready cards stand under the page. “${BOARD.done}” ends it.`),
+      part(BOARD.undo, `On ${WAYS.mine}: takes the last change back, also one that ${AI.name} made. Several can be taken back, one after the other, until the page is left.`),
+      part(`More, at a card`, `On ${WAYS.mine}: draws it another way (${[KIND.bars, KIND.lying, KIND.line, KIND.ring, KIND.table].join(", ").toLowerCase()}, as far as its figures allow), moves it, or takes it off.`),
+      part(SLICE.label, `On ${WAYS.mine}: choices over all cards at once (${Object.values(SLICER).map((x) => x.label).join(", ")}). “${SLICE.add}” puts one there while the cards are arranged. ${SLICE.missedMeans} The card then says so beside its title.`),
+      part(`${SHOW.press} the dashboard`, `On ${WAYS.mine}: who else may look at it. ${SHOW.means} They find it under “${THEIRS.whose}”, and “${THEIRS.copy}” gives them one like it that they can change.`),
     ],
   },
   "/materials": {

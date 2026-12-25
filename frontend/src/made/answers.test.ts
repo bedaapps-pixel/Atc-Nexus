@@ -92,7 +92,7 @@ describe("the made-up answers of a move and of a search are made as the real one
   });
 });
 
-/** My dashboard (T130): the figures of every ready card, with slicers and without. */
+/** My dashboard (T132): the figures of every ready card, with slicers and without. */
 describe("the made-up answers of a dashboard are made as the real ones", () => {
   const boards = new Boards();
   const made = (path: string, body = {}) => boards.answer(`/api/dashboard${path}`, body, plant, 6, 1);

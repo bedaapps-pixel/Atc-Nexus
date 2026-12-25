@@ -1,4 +1,4 @@
-"""The dashboard a person makes (T130): what the server keeps of it, who else sees it, and what it refuses."""
+"""The dashboard a person makes (T132): what the server keeps of it, who else sees it, and what it refuses."""
 
 from threading import Barrier, Thread
 

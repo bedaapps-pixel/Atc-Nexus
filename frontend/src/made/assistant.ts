@@ -8,6 +8,8 @@ type Said = [number, unknown];
 /** So many readings until the answer is there, and what it does at each. */
 const MEANWHILE = ["", "Looking for it", "Looking at it"];
 
+/** Asked on My dashboard, or for it: then the card stands there with the answer. */
+const forBoard = (question: string, place: Place | null) => /dashboard|داشبورد/i.test(question) || !!place?.board;
 const answerTo = (question: string, revision: number): Asked["answer"] => {
   const { report, alert, task, message, exclude } = real.makes as unknown as Record<keyof typeof real.makes, Asked>;
   const { list, letter, exclude: filled, task: given } = real.runs as unknown as Record<"list" | "letter" | "exclude" | "task", Asked>;
@@ -17,7 +19,7 @@ const answerTo = (question: string, revision: number): Asked["answer"] => {
   const one = /exclude|استبعد/i.test(question) ? exclude : /excel|pdf|every/i.test(question) ? report : /tell me when/i.test(question) ? alert : /task/i.test(question) ? task : /^write/i.test(question) ? message : null;
   return (one ?? (real.answers[/this page|الصفحة دي/i.test(question) ? 3 : /month|chart|شهر|شارت/i.test(question) ? 2 : /[\u0600-\u06ff]/.test(question) ? 1 : 0] as unknown as Asked)).answer;
 };
-type Kept = Omit<TalkRow, "says" | "open"> & { asks: (Asked & { read: number })[] };
+type Kept = Omit<TalkRow, "says" | "open"> & { asks: (Asked & { read: number; board?: boolean })[] };
 const format = createFormat("en-GB", "latn");
 
 export class Assistant {
@@ -27,7 +29,7 @@ export class Assistant {
   private refused = false;
   private mine: Mine = structuredClone(real.mine);
   /** `before`: there are conversations from before, and one answer that a colleague shared. */
-  constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean, voice = false, private readonly before = false, private readonly revision = () => 1) {
+  constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean, voice = false, private readonly before = false, private readonly revision = () => 1, private readonly onBoard = () => {}) {
     if (before) this.talks = real.list.talks.map((x, i) => ({ ...x, asks: [{ ...structuredClone(real.answers[real.answers.length - 1 - i]! as unknown as Asked), read: 0 }] }));
     this.settings.voice = voice;
     if (is === "off") this.settings = { ...this.settings, there: false, trouble: "none" };
@@ -95,7 +97,7 @@ export class Assistant {
       const about = place?.kind && place.id ? [{ kind: place.kind, id: place.id }] : [];
       of = { key: this.talks.some((t) => t.key === real.waiting.key) ? crypto.randomUUID() : real.waiting.key, title: question.slice(0, 70), at: new Date().toISOString(), pinned: false, about, asks: [] };
     }
-    if (!of.asks.some((x) => x.key === key)) of.asks.push({ ...real.waiting.asks[0]!, key, question, read: 0 });
+    if (!of.asks.some((x) => x.key === key)) of.asks.push({ ...real.waiting.asks[0]!, key, question, read: 0, board: forBoard(question, place) });
     this.talks = [of, ...this.talks.filter((t) => t !== of)];
     return [200, this.talk(of)];
   }
@@ -104,7 +106,10 @@ export class Assistant {
     if (last && (last.state === "waiting" || last.state === "working")) {
       if (last.read < MEANWHILE.length) Object.assign(last, { state: "working", doing: MEANWHILE[last.read++] });
       else if (this.is === "fails") Object.assign(last, { state: "failed", why: real.failed.asks[0]!.why, doing: "" });
-      else Object.assign(last, { state: "done", doing: "", answer: answerTo(last.question, this.revision()) });
+      else {
+        if (last.board) this.onBoard();
+        Object.assign(last, { state: "done", doing: "", answer: last.board ? real.makes.board.answer : answerTo(last.question, this.revision()) });
+      }
     }
     return this.talk(of);
   }

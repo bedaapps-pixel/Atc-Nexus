@@ -135,7 +135,7 @@ export interface Talked {
   asks: Asked[];
 }
 /** What a conversation speaks of, as the pages name it. */
-export type About = Required<Omit<Place, "page">>;
+export type About = Required<Pick<Place, "kind" | "id">>;
 export interface TalkRow {
   key: string;
   title: string;
@@ -184,6 +184,8 @@ export interface Place {
   page: string;
   kind?: "order" | "material" | "supplier";
   id?: string;
+  /** They look at their own dashboard: a chart that they ask for belongs on it. */
+  board?: true;
 }
 
 const post = async <T>(url: string, body: object) => read<T>(await send(url, body));

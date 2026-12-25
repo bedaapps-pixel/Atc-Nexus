@@ -1,4 +1,4 @@
-"""The figures of a dashboard (T130, `team/dashboards.py`): what each card asks is worked out here when somebody looks,
+"""The figures of a dashboard (T132, `team/dashboards.py`): what each card asks is worked out here when somebody looks,
 of the plan in use and with their rights. Nothing of it needs the provider, so a dashboard works with Ask AI closed.
 
 A card holds the name of one of `READY`, or a description of its own, as Ask AI laid it down: a question (`Query`) and

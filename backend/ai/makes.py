@@ -18,7 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from planning import excluded, kept
-from planning.lists_excel import STATE
+from planning.lists_excel import NO_GROUP, STATE
 from planning.models import Excluded, Idle, Material, Site, User
 from planning.reports import REPORTS
 from planning.web import Stop, needs
@@ -285,7 +285,7 @@ def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
 
 
 _PAGES = {"changed_orders": "orders", "changed_materials": "materials", "materials": "materials",
-          "suppliers": "procurement"}  # fmt: skip
+          "suppliers": "procurement", "waits": "orders"}  # fmt: skip
 
 
 def page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
@@ -298,6 +298,8 @@ def page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
         one = len(values) == 1 and values[0]
         if query.table.startswith("changed_"):
             left.append(in_words(Query(query.table, where=((name, op, values),))))
+        elif query.table == "waits" and op == "is" and one and (there := _of_wait(desk, query, name, one)):
+            at |= there
         elif op == "is" and one and name in filters and (value := _as_there(desk, query, name, one)):
             at[name] = value
         elif one and "q" not in at and ((op == "is" and f.hides and one not in NAMELESS) or op == "contains"):
@@ -305,7 +307,7 @@ def page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
         else:
             left.append(in_words(Query(query.table, where=((name, op, values),))))
     if page in ("orders", "materials"):
-        at["view"] = "all"
+        at.setdefault("view", "all")
     if report and len(query.by) == 1 and query.by[0] in {g.id for g in report.groups}:
         at["by"] = query.by[0]
     if query.start:
@@ -315,6 +317,17 @@ def page_of(desk: Desk, query: Query) -> tuple[str, dict[str, str], list[str]]:
     if query.limit:
         left.append(f"the first {query.limit}")
     return page, at, left
+
+
+def _of_wait(desk: Desk, query: Query, name: str, said: str) -> dict[str, str]:
+    """MO Readiness has a filter for some of what stands beside a thing that an order waits for."""
+    value = _as_there(desk, query, name, said) if name in ("supplier", "group", "state") else ""
+    if name == "state":
+        view = next((state for state, words in STATE.items() if words == value), "")
+        return {"view": view} if view else {}
+    if not value or value in NAMELESS or value == NO_GROUP:
+        return {}
+    return {"held": f"supplier:{value}"} if name == "supplier" else {"group": value}
 
 
 def _as_there(desk: Desk, query: Query, name: str, said: str) -> str:

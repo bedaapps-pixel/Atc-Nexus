@@ -2,7 +2,7 @@
  "pages": {
   "/overview": {
    "name": "Overview",
-   "is": "The first page: how the plant stands today, and what to do about it first. On top stands the summary of the morning, then six figures, below them one of two views, and under these the critical materials, the overdue suppliers and the product groups. Everything on it opens the list behind it.",
+   "is": "The first page: how the plant stands today, and what to do about it first. On top stands the summary of the morning, then six figures, below them one of the views, and under these the critical materials, the overdue suppliers and the product groups. Everything on it opens the list behind it. One of its views is a page that each person makes for themselves.",
    "parts": [
     {
      "name": "This morning",
@@ -26,7 +26,7 @@
     },
     {
      "name": "Week by week",
-     "means": "The other view: week after week, how many orders are due and how many are able to start, the orders by their Start, the deliveries that can be used, and the materials below zero. Press a week to see it in full."
+     "means": "The second view: week after week, how many orders are due and how many are able to start, the orders by their Start, the deliveries that can be used, and the materials below zero. Press a week to see it in full."
     },
     {
      "name": "Due, and able to start",
@@ -55,6 +55,30 @@
     {
      "name": "Product groups",
      "means": "The orders of each product group by their state, so that one sees which products are ready and which are not."
+    },
+    {
+     "name": "My dashboard",
+     "means": "The third view: a page of one's own, with the cards that one puts there. Each is a figure, a chart, a table or a list, and always of the plan in use. Ask AI puts one there when it is told what to show, such as “late delivery lines by supplier”; the ready ones are put there with a press."
+    },
+    {
+     "name": "Arrange",
+     "means": "On My dashboard: moves the cards. Pull a card to where you want it. Pull the line between two to share the width, and the line under a row for its height. While it is on, further ready cards stand under the page. “Done” ends it."
+    },
+    {
+     "name": "Undo",
+     "means": "On My dashboard: takes the last change back, also one that Ask AI made. Several can be taken back, one after the other, until the page is left."
+    },
+    {
+     "name": "More, at a card",
+     "means": "On My dashboard: draws it another way (bars, lying bars, line, ring, table, as far as its figures allow), moves it, or takes it off."
+    },
+    {
+     "name": "Slicers",
+     "means": "On My dashboard: choices over all cards at once (Supplier, Product group, State, Month of Start). “Add a slicer” puts one there while the cards are arranged. What stands here knows nothing of this slicer, so it shows all of it. The card then says so beside its title."
+    },
+    {
+     "name": "Share the dashboard",
+     "means": "On My dashboard: who else may look at it. They only look: nobody but you changes it. Each sees the figures with the rights that they have. They find it under “Whose dashboard”, and “Copy it to mine” gives them one like it that they can change."
     }
    ]
   },
@@ -2115,6 +2139,28 @@
    ]
   },
   {
+   "id": "dashboard",
+   "title": "Make a dashboard of your own",
+   "steps": [
+    {
+     "says": "Open “Overview” and press “My dashboard”. Press a card to put it there: a figure, a chart or a table."
+    },
+    {
+     "says": "Press “Arrange”. Pull a card to where you want it, pull the line between two cards to share the width, and press “Done”. “Undo” takes the last step back."
+    },
+    {
+     "says": "While you arrange, “Add a slicer” puts a choice over all cards, such as the supplier. A card that it does not touch says so beside its title."
+    },
+    {
+     "says": "Or say it to “Ask AI”: put late deliveries by supplier on my dashboard, make it a table, put it on top, take the slicer off. It is done at once, and “Undo” takes it back.",
+     "right": "assistant"
+    },
+    {
+     "says": "Press “Share” and tick who may look at it. They change nothing, and see what their own rights give."
+    }
+   ]
+  },
+  {
    "id": "order",
    "title": "See why an order cannot start",
    "steps": [
@@ -2356,6 +2402,15 @@
     },
     {
      "says": "Ask for a chart in the same way: late deliveries of each supplier as bars, or the balance of a material over the months as a line."
+    },
+    {
+     "says": "Ask it to do something on a page: open the orders that a supplier holds, sort them, and take the list as Excel. It does it before your eyes, and “Stop” ends it. What changes something for others waits for your press."
+    },
+    {
+     "says": "Each subject can have a chat of its own: “New chat” begins one, and “Chats” has them all. “Full screen” gives it the whole window, and “Detailed” longer answers."
+    },
+    {
+     "says": "“Share this answer” under an answer gives it to a colleague. They see that answer alone."
     },
     {
      "says": "Is there a microphone in the box? Then the question can be spoken: press it, choose the language, speak, and press “Finish”. The words land in the box. Read them before you send them. “Read it aloud” under an answer reads it to you."

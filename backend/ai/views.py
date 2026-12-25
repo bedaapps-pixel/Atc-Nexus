@@ -142,15 +142,16 @@ def _length(data: dict[str, Any]) -> dict[str, str]:
     return {"length": "detailed"} if data.get("detailed") is True else {}
 
 
-def _place(given: Any) -> dict[str, str]:
-    """The page, and the thing that is open there. It is only a hint, so what cannot be read is left out."""
+def _place(given: Any) -> dict[str, Any]:
+    """The page, and the thing that is open there; `board`: they look at their own dashboard. It is only a hint, so what
+    cannot be read is left out."""
     if not isinstance(given, dict):
         return {}
     said = {k: v for k in ("page", "kind", "id") if isinstance(v := given.get(k), str) and readable(v) and len(v) < 400}
     if said.get("kind") not in KINDS:
         said.pop("kind", None)
         said.pop("id", None)
-    return said
+    return said | ({"board": True} if given.get("board") is True else {})
 
 
 @call("POST", right="assistant")

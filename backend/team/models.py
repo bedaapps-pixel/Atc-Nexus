@@ -158,7 +158,7 @@ class Notice(models.Model):
 
 
 class Dashboard(OfPerson):
-    """The dashboard one person made (T130): which cards stand where, and which slicers stand over them. It holds no
+    """The dashboard one person made (T132): which cards stand where, and which slicers stand over them. It holds no
     figure and no plan: each card is worked out afresh, with the rights of whoever looks."""
 
     rows = models.JSONField(default=list)

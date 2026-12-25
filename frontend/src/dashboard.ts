@@ -1,5 +1,5 @@
 /**
- * The dashboard a person makes (T130): rows whose cards share the whole width, so that no hole can be made. Every change
+ * The dashboard a person makes (T132): rows whose cards share the whole width, so that no hole can be made. Every change
  * gives a new dashboard and leaves the one before as it was, so Undo is that one. The server holds what is sent to the
  * same measures (backend/team/dashboards.py).
  */

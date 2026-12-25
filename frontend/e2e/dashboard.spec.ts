@@ -1,4 +1,4 @@
-/** My dashboard (T130) in a browser: how it stands on each screen, light and dark, what a hand pulls, and that it can all be done without one. */
+/** My dashboard (T132) in a browser: how it stands on each screen, light and dark, what a hand pulls, and that it can all be done without one. */
 import { expect, type Page } from "@playwright/test";
 import { readable, SCREENS, test } from "./made";
 import { choose } from "./choose";

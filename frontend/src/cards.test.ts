@@ -1,4 +1,4 @@
-/** What the cards of a dashboard make of the server's answers (T130), and that a way is there only where its page lists the very rows that were counted. */
+/** What the cards of a dashboard make of the server's answers (T132), and that a way is there only where its page lists the very rows that were counted. */
 import { createFormat } from "hadi-ui";
 import { describe, expect, it } from "vitest";
 import type { Look, Shown } from "./api/dashboard";

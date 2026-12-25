@@ -1,4 +1,4 @@
-"""The figures of a dashboard (T130, `ai/cards.py`): each ready card against the page that it is taken from, what a
+"""The figures of a dashboard (T132, `ai/cards.py`): each ready card against the page that it is taken from, what a
 slicer leaves out and what it says that it cannot, tables with exactly the columns named, and what is refused."""
 
 import random

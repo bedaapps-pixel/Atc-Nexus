@@ -1,4 +1,4 @@
-/* My dashboard (T130): rows of cards that share the whole width, the slicers over them, and the choice of ready cards. */
+/* My dashboard (T132): rows of cards that share the whole width, the slicers over them, and the choice of ready cards. */
 .nx-scroll:has(> .nx-mine) {
   display: flex;
   flex-direction: column;

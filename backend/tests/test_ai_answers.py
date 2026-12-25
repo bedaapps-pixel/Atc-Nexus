@@ -115,6 +115,10 @@ CALL = """[[S1]] is late with [[M1]], so a call comes first.
 LEAVE = """Nothing changes before you press. These orders stand otherwise without [[M1]]:
 
 [[p1]]"""
+BOARD_NOW = """**Late delivery lines by supplier** is on your dashboard. Say “make it a table” or “put it on top”, or pull \
+it yourself with **Arrange**.
+
+[[w1]]"""
 LETTER = """Dear [[S1]],
 
 [[a4]] of [[M1]] were expected on [[a6]] and have not arrived. Please confirm the new delivery date.
@@ -156,6 +160,10 @@ def made(c):
     out["makes"]["message"] = letter["asks"][-1]
     out["makes"]["exclude"] = ask(c, f"Exclude {BOARD}, the workshop buys it itself", Made(
         calls("propose_exclude", materials=["M1"], why="The workshop buys it itself"), says(LEAVE)))["asks"][-1]  # fmt: skip
+    put = {k: "" for k in ("card", "set", "kind", "labels", "split", "title", "slicer")}
+    out["makes"]["board"] = ask(c, "Put late delivery lines by supplier on my dashboard", Made(
+        calls("change_dashboard", changes=[put | {"do": "put", "ready": "late", "values": []}]), says(BOARD_NOW)),
+        place={"page": "overview", "board": True})["asks"][-1]  # fmt: skip
     for x in (report, alert, task):
         r = post(c, "/api/ai/do", key=x["asks"][-1]["key"], symbol="p1", yes=x is not task)
         assert r.status_code == 200, r.json()

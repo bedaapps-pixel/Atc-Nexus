@@ -1,11 +1,11 @@
-"""The dashboard a person makes (T130): rows of cards that share the whole width, and slicers over all of them. It is
+"""The dashboard a person makes (T132): rows of cards that share the whole width, and slicers over all of them. It is
 theirs alone until they show it to somebody, who only looks.
 
 What is kept says what a card asks, never what the answer was: the figures are worked out when somebody looks, of the
 plan in use then and with the rights of whoever looks. So showing a dashboard shows nobody more than they may see.
 
 The page sends the whole dashboard with the version it had read. Ask AI changes one thing at a time (`add`,
-`take_off`, `change`, `slicer`), and Undo of both is the page sending what stood before.
+`take_off`, `change`, `move`, `slicer`), and Undo of both is the page sending what stood before.
 """
 
 from __future__ import annotations
@@ -294,6 +294,16 @@ def change(user: User, pk: str, said: Mapping[str, Any]) -> None:
     with _changing(user) as now:
         row, i = _where(now["rows"], pk)
         row["cards"][i] |= {k: v for k, v in said.items() if k in ("of", "kind", "title")}
+
+
+def move(user: User, pk: str, top: bool) -> None:
+    """In a row of its own, over all others or under them."""
+    with _changing(user) as now:
+        row, i = _where(now["rows"], pk)
+        card = row["cards"].pop(i) | {"span": WIDE}
+        if row["cards"]:
+            _shared(row)
+        now["rows"].insert(0 if top else len(now["rows"]), {"high": row["high"], "cards": [card]})
 
 
 def slicer(user: User, name: str, on: bool) -> None:
