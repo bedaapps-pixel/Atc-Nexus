@@ -224,18 +224,18 @@ def keep(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     rows = _rows(data, reply, open_of(batch, reply.supplier), batch.cutoff)
     if not rows:
         raise Stop(400, "row", "Tick one line at least.")
-    set_of = uuid.uuid4()
+    set_of, at = uuid.uuid4(), timezone.now()
     Promise.objects.bulk_create(
         Promise(
             set=set_of, supplier=reply.supplier, po=of.po, ref=of.ref, code=of.code, uom=of.uom, name=of.name, qty=qty,
-            day=day, words=" ".join(reply.pieces[n - 1] for n in read["sentences"]), by=request.user,
+            day=day, words=" ".join(reply.pieces[n - 1] for n in read["sentences"]), by=request.user, at=at,
             had=[ref for ref, on, _ in of.lines if on == day],
         )
         for read, of, qty, day in rows
     )  # fmt: skip
     for read, _, qty, day in rows:
         read["kept"] = {"qty": number(qty), "day": day.isoformat()}  # as the person had it, beside what was read
-    reply.kept_by, reply.kept_at = request.user, timezone.now()
+    reply.kept_by, reply.kept_at = request.user, at
     reply.save(update_fields=["kept_by", "kept_at", "found"])
     note(request.user.username, "promise_kept", reply.supplier, rows=len(rows))
     return _told(reply)
