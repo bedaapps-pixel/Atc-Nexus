@@ -273,6 +273,15 @@ export const EVERYONE: Topic[] = [
     ],
   },
   {
+    id: "rest",
+    title: "Ask what a figure means",
+    steps: [
+      step`Rest the pointer on any figure, state, bar or name. A card says what it is, where it comes from and what belongs to it.`,
+      step`From the keyboard press ? on a cell or a name. The card goes along with the arrows, and Escape shuts it.`,
+      step`You do not need the cards any more? Press your name at the foot of the menu and switch ${w(ACCOUNT.explains)} off.`,
+    ],
+  },
+  {
     id: "ring",
     title: "Do it from where the pointer is",
     steps: [

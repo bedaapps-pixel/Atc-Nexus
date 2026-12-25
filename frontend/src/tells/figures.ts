@@ -43,13 +43,13 @@ export function ofFigure(r: Figures, what: string, at: number, { periods, by, la
   if (what === CARRIED) return card(carried, { facts: r.credit ? [{ label: CARD.late, value: `${quantity(r.credit)} ${r.uom}`, tone: "warning" }] : undefined });
   const t = periods[at];
   if (!t) return null;
-  const month = t.last === null ? NO_DATE : headOf(t, by, format);
+  const month = t.last === null ? NO_DATE : headOf(t, by, format).replace("\u00a0", " ");
   const [demand, incoming, balance] = [r.demand[at], r.incoming[at], r.balances[at]];
   // The late deliveries count once: in the first month, or in the period that no day belongs to.
   const credit = !later && (by === "month" ? at === 0 : t.last === null) ? (r.credit ?? 0) : 0;
   const older = at === 0 && !later ? (r.older ?? 0) : 0;
   const need = CARD.need(BY[by].of);
-  const chart = { label: `Balance at the end of each ${BY[by].one}, ${r.uom}`, months: periods.map((p) => (p.last === null ? "Late" : p.last ? format.dateShort(p.first) : format.monthShort(p.first))), values: r.balances, at };
+  const chart = { label: `Balance at the end of each ${BY[by].one}, ${r.uom}`, months: periods.map((p) => (p.last === null ? "Late" : by === "month" ? format.monthShort(p.first) : format.dateShort(p.first))), values: r.balances, at };
   if (what === "Demand") return card(demand, { title: `Demand, ${month}`, shares: demand ? [{ of: [...(older ? [{ label: CARD.older, qty: older, look: "less" as const }] : []), { label: need, qty: demand - older, look: "rest" as const }] }] : undefined, rule: older ? meant.rule : undefined, press: CARD.press.figure });
   if (what === "Incoming") return card(incoming, { title: `Incoming, ${month}`, shares: incoming ? [{ of: [{ label: CARD.incoming, qty: incoming - credit, look: "comes" as const }, ...(credit ? [{ label: CARD.late, qty: credit, look: "unsure" as const }] : [])] }] : undefined, press: CARD.press.figure });
   if (what !== "Balance") return null;
@@ -81,7 +81,7 @@ export function rowOf(m: MaterialDetail): MaterialRow & PeriodRow {
   return {
     ...m, category: "", carried: m.months[0]?.opening ?? null, missed: m.months.map((t) => t.missed ?? null),
     demand: each("demand"), incoming: each("incoming"), balances: each("closing"), hangs: each("hangs"), dated: each("dated"), fromStock: each("fromStock"), gaps: each("gap"),
-    credit: m.months.reduce((sum, t) => sum + (t.credit ?? 0), 0), older: m.months[0]?.backlog ?? null,
+    credit: m.months.reduce((sum, t) => sum + (t.credit ?? 0), 0),
   };
 }
 

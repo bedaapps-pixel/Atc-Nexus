@@ -116,13 +116,15 @@ function ofCell(e: HTMLTableCellElement, el: Element, row: Subject["row"], pathn
   }
   const first = row.querySelector<HTMLElement>("[data-row]:not(tr)");
   const key = first?.dataset.row;
-  const own = (key !== undefined && askList(e, key, words)) || askMarked(row) || (row.parentElement && askMarked(row.parentElement));
+  // Beside its figure a cell is empty, and there it is the same figure.
+  const inside = [...e.querySelectorAll("span")].find((x) => askMarked(x));
+  const own = (key !== undefined && askList(e, key, words)) || (inside && askMarked(inside)) || askMarked(row) || (row.parentElement && askMarked(row.parentElement));
   if (own) return { el: e, row, what: own };
   const thing = (first && e.contains(first) && named(first, pathname)) || thingBy(el, row, pathname);
   const head = e.colSpan === 1 ? headOf(words) : undefined;
   if (thing && (!head || head.named || (first && e.contains(first)))) return { el: e, row, what: thing };
   if (!head) return null;
-  const [text = "", unit] = e.innerText.split("\n").map((s) => s.trim()).filter(Boolean);
+  const [text = "", unit] = (e.innerText ?? e.textContent).split("\n").map((s) => s.trim()).filter(Boolean);
   const name = textOf(row.querySelector("th strong, th .hd-link, th .hd-open, th") ?? row.firstElementChild ?? row);
   return { el: e, row, what: { ...cardOf(words, head), of: name, value: e.dataset.kind && text && text.length < 16 ? { text, unit: unit && unit.length < 16 ? unit : undefined } : undefined } };
 }
