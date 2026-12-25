@@ -4,7 +4,7 @@ import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
 import { bring, useAnswer, useOpened } from "../hooks";
-import { Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
+import { Beside, Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";
 import { isOn } from "../switches";
@@ -59,6 +59,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
             {o.start ? <>Start <b>{format.date(o.start)}</b>{start && `, ${start}`}. </> : o.why !== "no_start" && "It has no start date. "}
             {canStart(o, format.date, (days) => format.count(days, DAYS))}
           </p>
+          <Beside kind="order" of={o.ref} months={months} />
         </div>
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
@@ -133,7 +134,8 @@ function WhatToDo({ data, months, format }: Shown) {
     </Section>
   );
 }
-function Entry({ t, months, format }: { t: Todo } & Pick<Shown, "months" | "format">) {
+/** One line of what is to be done, or two where quality is asked before anything is bought. */
+export function Entry({ t, months, format }: { t: Todo } & Pick<Shown, "months" | "format">) {
   const kind = t.come ? "come" : t.kind;
   // Held stock that would do is asked about before anything is bought.
   const release = t.kind === "buy" && (t.held ?? 0) > 0 ? t.held! : 0;

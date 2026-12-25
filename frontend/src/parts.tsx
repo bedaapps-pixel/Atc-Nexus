@@ -3,7 +3,7 @@ import { Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { use, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
-import { isOpen, to } from "./addresses";
+import { isOpen, to, type Thing } from "./addresses";
 import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
 import type { ExcludedBy } from "./api/materials";
@@ -17,7 +17,9 @@ import { Mark } from "./Mark";
 import { useOffer } from "./ring/offers";
 import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
+import { COMPARE_WORDS } from "./words/compare";
 import { TAKEN } from "./words/data";
+import { MAP } from "./words/map";
 import { EXPORT } from "./words/menu";
 import { OUTSIDE } from "./words/periods";
 
@@ -431,6 +433,14 @@ export const Named = ({ code, under, excluded, off }: { code: string; under?: st
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>
   isOpen(href) ? <HadiLink className="hd-link" href={href}>{children}</HadiLink> : or;
+
+/** In a panel, under what it says first: the drawing of an order, and the way to hold what it is about against another one of its kind. */
+export const Beside = ({ kind, of, months }: { kind: Thing["kind"]; /** Its key, as in an address. */ of: string; months?: Months }) => (
+  <p className="nx-beside">
+    {kind === "order" && <To href={to.map(of, months)}>{MAP.see}</To>}
+    <To href={to.compare(kind, of, undefined, months)}>{COMPARE_WORDS.see}</To>
+  </p>
+);
 
 /**
  * An order in a list (p18): its SEC item first, by which people know it, and its number small under it, as MO Readiness

@@ -2,6 +2,7 @@ import { Button, Checkbox, Empty, Popover, SearchInput, SidePanel, Status, addDa
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { OF_MATERIAL, to } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
@@ -16,6 +17,7 @@ import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { shown } from "../table";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
+import { COMPARE_WORDS } from "../words/compare";
 import { TAKEN } from "../words/data";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
@@ -241,7 +243,12 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
-            bulk={may(user, "reasons") && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button> : undefined}
+            bulk={phone ? undefined : (of, clear) => (
+              <>
+                {of.length === 2 ? <Link className="hd-btn" to={to.compare("order", of[0]!.ref, of[1]!.ref, months)}>{COMPARE_WORDS.two}</Link> : !may(user, "reasons") && <span className="hd-muted">{COMPARE_WORDS.tick}</span>}
+                {may(user, "reasons") && <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button>}
+              </>
+            )}
             empty={
               chosen ? (
                 <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>

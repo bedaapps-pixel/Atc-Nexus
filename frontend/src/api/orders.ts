@@ -202,6 +202,31 @@ export interface OrderDetail {
   note: Note | null;
 }
 
+/** What a delivery gives to one component of an order or of its parts. */
+export interface Give {
+  /** That component, as in `OrderLine`. */
+  row: number;
+  /** Who has to answer for the delivery, as in `Held`. */
+  key: string;
+  supplier: string;
+  transfer: string;
+  po: string;
+  due: string | null;
+  /** None: it is late, and has no new day. */
+  usable: string | null;
+  /** How many days it is late. */
+  days: number | null;
+  qty: number | null;
+  /** It comes too late for this order, or nobody knows when. */
+  waits: boolean;
+}
+/** What the drawing of an order needs beside its panel. */
+export interface OrderMap extends OrderDetail {
+  gives: Give[];
+  /** Each part, and the order it is made for: the order itself, or another part of it. */
+  ties: { ref: string; to: string }[];
+}
+
 /** Others write reasons too, so it is asked for again after two minutes. */
 const FRESH = 120_000;
 
@@ -224,6 +249,7 @@ export async function orderRow(ref: string, revision: number, months: Months): P
 export const ordersWith = (material: string, revision: number, months: Months) =>
   once<Orders>(`/api/orders?${query({ revision, ...asked(months), material })}`, revision, FRESH);
 export const order = (n: number, revision: number) => get<OrderDetail>(`/api/orders/${n}?revision=${revision}`);
+export const orderMap = (n: number, revision: number) => get<OrderMap>(`/api/orders/${n}/map?revision=${revision}`);
 
 /**
  * One reason for one order or for many. It is refused as a whole (`changed`) when one of them was changed by somebody

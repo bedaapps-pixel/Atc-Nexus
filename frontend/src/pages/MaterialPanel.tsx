@@ -4,7 +4,7 @@ import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
-import { Code, CopyButton, ExcludedStory, Taken, To, ToOrder } from "../parts";
+import { Beside, Code, CopyButton, ExcludedStory, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
@@ -99,6 +99,7 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
     >
       {at && <Behind m={data} at={at} as={as} period={reach} />}
       <Story m={data} />
+      <Beside kind="material" of={keyOf(data)} months={reach} />
       <BalanceChart m={data} onOpen={(period) => onPart(`balance:${period}`)} />
       <WhatToDo m={data} period={reach} />
       <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />

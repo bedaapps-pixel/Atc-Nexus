@@ -311,6 +311,12 @@ body {
 .nx-list .hd-groups > th {
   text-align: start;
 }
+/* The two ways out of a panel, in one line. */
+.nx-beside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
 .nx-lines > li {
   display: grid;
   gap: 2px;

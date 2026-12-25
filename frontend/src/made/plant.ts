@@ -6,7 +6,7 @@
  */
 import { addDays, daysBetween } from "hadi-ui";
 import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Origin, SupplierDetail, Waiting } from "../api/buying";
-import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
+import type { Check, Fault, Give, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderMap, OrderRow, Orders, State, Todo, Written } from "../api/orders";
 import type { Critical, LateSupplier, Overview, Readiness } from "../api/overview";
 import { quantity } from "../quantity";
 import { typed, wordsOf } from "../search";
@@ -441,6 +441,23 @@ export class Plant {
       order, todo: keys.flatMap((k) => todo.filter((t) => t.key === k)), lines: this.lines(o),
       noStart: [o, ...below(o)].filter((x) => !x.row.start).map((x) => x.row.ref), parts: below(o).map(named), partOf: parent ? named(parent) : null, note: this.noted(r.ref), revision,
     };
+  }
+
+  /** The same with what its drawing needs: what comes too late from the deliveries it waits for, and one in time for each share that has a day. */
+  map(n: number, revision: number): OrderMap | null {
+    const [o, detail] = [this.orders.find((x) => x.row.n === n), this.one(n, revision)];
+    if (!o || !detail) return null;
+    const of = (d: Brought) => ({ key: keyOfDelivery(d), supplier: SUPPLIERS[d.material.supplier]!.name, transfer: d.transfer, po: d.po, due: d.due, usable: lateBy(d) ? null : usableOn(d.due), days: lateBy(d) || null });
+    const gives = detail.lines.flatMap((l): Give[] => {
+      if (l.check || !(l.overdue || l.dated)) return [];
+      const late = [...o.waits, ...o.left].filter((w) => w.delivery && w.material?.code === l.code && (w.via === o.row.ref ? "" : w.via) === l.via);
+      if (late.length) return late.map((w) => ({ row: l.row, ...of(w.delivery!), qty: w.qty, waits: !l.excluded }));
+      const m = find(l.code);
+      const { name } = SUPPLIERS[m.supplier]!;
+      return [{ row: l.row, key: name ? `supplier:${name}` : `po:P0${2700 + m.n}`, supplier: name, transfer: `RM01/IN/${3800 + m.n}`, po: `P0${2700 + m.n}`, due: addDays(l.last!, -1), usable: l.last, days: null, qty: l.dated, waits: false }];
+    });
+    const ties = (x: Made): OrderMap["ties"] => x.parts.flatMap((p) => [{ ref: p.row.ref, to: x.row.ref }, ...ties(p)]);
+    return { ...detail, gives, ties: ties(o) };
   }
 
   /** Whoever has to answer, and what hangs on it. */
