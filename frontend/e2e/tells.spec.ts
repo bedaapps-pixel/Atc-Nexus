@@ -28,10 +28,10 @@ async function beside(page: Page) {
 }
 
 const PLACES: [string, string, RegExp][] = [
-  ["/materials?view=all", "tbody tr:nth-child(3) td:nth-child(8)", /^Balance, Dec 2026[\s\S]*Usable now[\s\S]*Balance at the end of each month/],
+  ["/materials?view=all", "tbody tr:nth-child(3) td:nth-child(9)", /^Balance, Dec 2026[\s\S]*Usable now[\s\S]*Balance at the end of each month/],
   ["/materials?view=all", "tbody tr:nth-child(3) th .hd-open", /Balance at the end of each month[\s\S]*Usable now/],
   ["/materials?view=all", "tbody tr:nth-child(3) .nx-name", /Balance at the end of each month[\s\S]*Usable now/],
-  ["/materials?view=all&by=week", "tbody tr:nth-child(1) td:nth-child(8)", /^Balance, 8–14 Dec 2026/],
+  ["/materials?view=all&by=week", "tbody tr:nth-child(1) td:nth-child(9)", /^Balance, 8–14 Dec 2026/],
   ["/orders?view=all", "tbody tr:nth-child(4) .hd-status", /The most severe thing|Usable stock|Stock covers/],
   ["/orders?view=all", "tbody tr:nth-child(4) th", /P\/MO\//],
   ["/procurement", ".nx-group .hd-link", /Its open deliveries/],
@@ -40,7 +40,7 @@ const PLACES: [string, string, RegExp][] = [
   ["/overview?view=weeks", ".nx-lane-of .nx-lane-n", /^Due, and able to start/],
   ["/reports/projection", "tbody tr:nth-child(1) td[data-kind=number]", /Its figures are those of Material Explorer/],
   ["/materials", ".nx-plan", /^Plan \d+/],
-  ["/orders?view=all", "thead th:nth-child(6) .hd-clip", /^State/],
+  ["/orders?view=all", "thead th:nth-child(7) .hd-clip", /^State/],
 ];
 for (const scheme of ["light", "dark"] as const)
   test(`every kind of thing says what it is, in ${scheme}`, async ({ page }) => {
@@ -157,7 +157,7 @@ test("a figure is of its own column, also where columns are hidden and in anothe
     let seen = 0;
     for (const n of [3, 5, 6]) {
       const cell = page.locator(row).first().locator("> *").nth(n);
-      if (!(await cell.innerText()).trim() || (await cell.getAttribute("colspan"))) continue;
+      if (heads[n] === "Marks" || !(await cell.innerText()).trim() || (await cell.getAttribute("colspan"))) continue; // the marks have signs of their own
       await cell.evaluate((c) => c.setAttribute("data-tried", ""));
       await rest(page, "[data-tried]");
       const of = await card(page).locator(".nx-tell-head").innerText();
