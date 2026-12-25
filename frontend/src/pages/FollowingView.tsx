@@ -137,7 +137,7 @@ function told<Row>(kind: MarkKind, format: Format, marks: Marks | null, held: bo
 function orderColumns(format: Format, cutoff: string, marks: Marks | null, held: boolean): Column<Followed<OrderRow>>[] {
   const { change, note } = told<OrderRow>("order", format, marks, held);
   return [
-    { id: "ref", header: "SEC item, order", value: (r) => [r.row?.sec, r.key].filter(Boolean).join(" "), pinned: true, width: 150, filterable: false, cell: ({ key, row }) => <><strong>{row?.sec || key}</strong> <small>{row?.sec ? key : row ? NO_SEC : ""}</small></> },
+    { id: "ref", header: "SEC item, order", value: (r) => [r.row?.sec, r.key].filter(Boolean).join(" "), pinned: true, width: 134, filterable: false, cell: ({ key, row }) => <><strong>{row?.sec || key}</strong> <small>{row?.sec ? key : row ? NO_SEC : ""}</small></> },
     ...marksColumn(marks, (r: Followed<OrderRow>) => r.key, (r) => r.key),
     { id: "product", header: "Product", value: (r) => r.row?.product, width: 140, filterable: false, cell: ({ row }) => (row ? <Two first={row.product} then={row.soLine} /> : "—") },
     { id: "state", header: FOLLOWING.now, value: ({ row }) => (row ? STATE[row.status].label : FOLLOWING.gone), width: 176, cell: ({ row }) => (row ? <Status tone={STATE[row.status].tone}>{STATE[row.status].label}</Status> : <Gone />) },
