@@ -32,6 +32,8 @@ Newest seen: 0.17.7. It is a change of its own, after the second release.
 | 25 December, 11:45 UTC | Small finished pieces go out together: one branch, one reader who built none of it, one full round. What fails is taken out and the rest goes; a wrong figure goes out alone at once, and large work alone | The owner |
 | 25 December, 12:34 UTC | An excluded material is on no page, in no report, file or search, and in no count; an order says how many it leaves out and not which. R042 and R043 say so now; stock and the states of orders are worked out as before | The owner |
 | 25 December, 14:22 UTC | At a desk the menu is always narrow: no button, no key and no pointer opens it, and a menu left wide before is narrow too. On a phone it opens as a drawer. `AppShell` has no such choice, so `menu.css` hides its button: proposed to Hadi | The owner |
+| 25 December, 14:33 UTC | The tour of five steps at the first sign-in, by the pictures that were shown. It is Nexus' own: the library has no tour | The owner, by a button |
+| 25 December, 14:50 UTC | Text in three sizes and rows in two spacings, by the pictures that were shown. The spacing is the `density` of `hadi-ui`; the sizes set its `--hd-fs-*` in `size.css`, until the library has them | The owner, by a button |
 
 ## Piece 2
 
