@@ -38,3 +38,6 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A032 | From the reading of A029 and A030, harmless: a mark on a phone that a filter is on while the list fills the window; “Normal size” at the end of its line also when it takes one of its own; Tab in the order of the bar | 2026-12-25 | later: harmless |
 | A033 | Readers of the same change, harmless: on a phone the button of the filled list takes a line of its own where the views, Filters and it do not fit one (Written twice?, and Procurement with a filter on) | 2026-12-25 | later: harmless |
 | A034 | `hadi-measure` on the six pages, there before this change: the views of Data and of Settings move by 49px when their counts come late; “choose files” is 32px high on a phone, and the links of the Guide 17px | 2026-12-25 | later: harmless |
+| A035 | The mark is the box that an order builds, and it moves in the menu all the time, stronger under the pointer | 2026-12-25 | #49 |
+| A036 | The sign-in page looks better, with a strong animation in three dimensions; shown to the owner first, who said yes to it | 2026-12-25 | this change: `Entrance.tsx`, `works.ts` |
+| A037 | The round with real containers runs only when the server or the way of releasing is touched: it ran for two lines of `index.html` | 2026-12-25 | this change: `touches-release.sh` |
