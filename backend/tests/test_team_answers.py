@@ -15,7 +15,7 @@ from django.apps import apps
 from django.core.management.color import no_style
 from django.db import connection
 
-from planning.models import SignInTry
+from planning.models import Event, SignInTry, User
 from team import faults
 from team.models import Task
 from tests.test_accounts import as_is, made, new, png, sign_in
@@ -62,6 +62,8 @@ def said(r, status=200):
 def asked(clock):
     counted_anew()
     c = signed_in("ann", is_superuser=True, first_name="Ann Planner")
+    # Two writes of one sign-in: whether they fall into one thousandth of a second is chance, and moves every moment after.
+    User.objects.filter(username="ann").update(last_login=Event.objects.get(what="signed_in").at)
     out = {"start": said(c.get("/api/accounts"))}
     omar, _ = made(c, "omar", "engineer", fullName="Omar Planner", position="Planner")
     rana, _ = made(c, "rana", given=["export"], fullName="Rana Reader")
