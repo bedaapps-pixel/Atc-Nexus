@@ -1,5 +1,6 @@
 import { Button, useHadi } from "hadi-ui";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { inList, quantity } from "./quantity";
 
 /** One thing that is drawn. What is not known is null: a gap, and never 0. */
@@ -29,6 +30,8 @@ interface Props {
 /** As wide as a finger, however many there are: then they move in their own frame. */
 const FINGER = 44;
 const [TOP, FOOT] = [8, 24];
+/** On paper no finger presses, so all periods stand in this width, and the drawing with its axis grows to the width of the sheet. */
+const PAPER = 900;
 
 /** Round steps for an axis from `low` to `high`, with zero on it. */
 export function ticksOf(low: number, high: number): number[] {
@@ -41,6 +44,7 @@ export function ticksOf(low: number, high: number): number[] {
 }
 
 /**
+ * Until the Chart of Hadi has what it lacks for this (docs/design.md, Material Explorer); then it goes.
  * Bars and lines over one axis, in the shape of the charts of Hadi. Its own part, because theirs has no line over bars,
  * writes figures in another way than our tables, and presses many periods into the width of a panel. It draws what it is
  * given and works out nothing; the same figures stand as a table, in the words of every other page.
@@ -56,6 +60,17 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
   const frame = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [seen, setSeen] = useState(0);
+  const [paper, setPaper] = useState(false);
+  useEffect(() => {
+    // Drawn anew before the sheet is: a browser does not wait for the next turn.
+    const [on, off] = [() => flushSync(() => setPaper(true)), () => setPaper(false)];
+    addEventListener("beforeprint", on);
+    addEventListener("afterprint", off);
+    return () => {
+      removeEventListener("beforeprint", on);
+      removeEventListener("afterprint", off);
+    };
+  }, []);
   useEffect(() => {
     if (!frame.current || typeof ResizeObserver === "undefined") return;
     const see = new ResizeObserver(([e]) => e!.contentRect.width > 0 && setRoom(Math.floor(e!.contentRect.width)));
@@ -72,12 +87,17 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
   const ticks = ticksOf(Math.min(0, ...tops), Math.max(0, ...tops));
   const [floor, top] = [ticks[0]!, ticks.at(-1)!];
   const y = (v: number) => TOP + ((top - v) / (top - floor)) * (height - TOP - FOOT);
-  const width = Math.max(room, labels.length * FINGER);
+  const width = paper ? PAPER : Math.max(room, labels.length * FINGER);
+  const edge = paper ? Math.max(...ticks.map((v) => inList(v).length)) * 7 + 8 : 0;
   const step = width / Math.max(1, labels.length);
   const mid = (i: number) => step * (i + 0.5);
   const bar = Math.min(20, (step * 0.64) / Math.max(1, stacks.length));
-  // A label that has no room for its letters is left out, and stands in what is said of its place.
+  // A label that has no room for its letters is left out, and stands in what is said of its place. The first and the last one stay inside.
   const every = Math.ceil((Math.max(...labels.map((l) => l.length)) * 7 + 8) / step);
+  const word = (l: string, i: number) => {
+    const half = l.length * 4;
+    return mid(i) < half ? { x: 0, textAnchor: "start" as const } : mid(i) + half > width ? { x: width, textAnchor: "end" as const } : { x: mid(i), textAnchor: "middle" as const };
+  };
   const one = (i: number) => series.map((s) => `${s.name} ${quantity(s.values[i])}${unit && s.values[i] !== null ? ` ${unit}` : ""}`).join(", ");
 
   const go = (e: KeyboardEvent, i: number) => {
@@ -97,7 +117,7 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
     <figure className="hd-chart hd-block nx-plot" aria-labelledby={id}>
       <figcaption>
         <strong id={id}>{title}</strong>
-        <Button variant="quiet" onClick={() => setTable(!table)}>{table ? t.showChart : t.showTable}</Button>
+        <Button variant="quiet" onClick={() => { setTable(!table); setSeen(0); }}>{table ? t.showChart : t.showTable}</Button>
       </figcaption>
       {table ? (
         <div className="hd-scroll" tabIndex={0} role="region" aria-label={title}>
@@ -110,18 +130,19 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
         <>
           <ul className="hd-legend">{series.map((s) => <li key={s.name}><i data-look={s.look} data-as={s.as} aria-hidden />{s.name}</li>)}</ul>
           <div className="nx-plot-body" onPointerLeave={() => setAt(null)}>
-            <ol className="nx-plot-axis" aria-hidden style={{ blockSize: height }}>
+            {!paper && <ol className="nx-plot-axis" aria-hidden style={{ blockSize: height }}>
               {ticks.map((v) => <li key={v} style={{ insetBlockStart: y(v) }}>{inList(v)}</li>)}
               {/* It takes the room of the longest one: the others are placed. */}
               {ticks.map((v) => <li key={`room ${v}`} data-room>{inList(v)}</li>)}
-            </ol>
+            </ol>}
             <div className="nx-plot-frame" ref={frame} onScroll={(e) => setSeen(e.currentTarget.scrollLeft)}>
-              <svg ref={svg} viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="group" aria-label={title}>
+              <svg ref={svg} viewBox={`${-edge} 0 ${width + edge} ${height}`} width={width + edge} height={height} data-paper={paper || undefined} role="group" aria-label={title}>
                 <defs>
                   <clipPath id={`${id}over`}><rect x={0} y={0} width={width} height={y(0)} /></clipPath>
                   <clipPath id={`${id}under`}><rect x={0} y={y(0)} width={width} height={height} /></clipPath>
                 </defs>
                 {ticks.map((v) => <line key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} className={v === 0 ? "hd-axis" : "hd-grid"} />)}
+                {paper && ticks.map((v) => <text key={v} x={-8} y={y(v)} textAnchor="end" dominantBaseline="middle">{inList(v)}</text>)}
                 {labels.map((l, i) => {
                   const up = new Map<string, number>();
                   return (
@@ -135,7 +156,7 @@ export function Plot({ title, labels, series, unit, onOpen, note, height = 190 }
                         const [a, b] = [y(Math.max(from, from + v)), y(Math.min(from, from + v))];
                         return <rect key={s.name} data-look={s.look} x={mid(i) + bar * (stacks.indexOf(k) - stacks.length / 2) + 1} width={Math.max(1, bar - 2)} y={a} height={Math.max(1, b - a - (from ? 1 : 0))} />;
                       })}
-                      {i % every === 0 && <text x={mid(i)} y={height - 6} textAnchor="middle">{l}</text>}
+                      {i % every === 0 && <text {...word(l, i)} y={height - 6}>{l}</text>}
                     </g>
                   );
                 })}

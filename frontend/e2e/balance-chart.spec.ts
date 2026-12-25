@@ -72,6 +72,39 @@ test("it is on the paper too", async ({ page }) => {
   for (const mark of await chart(page).locator(".hd-legend i").all()) expect(await mark.evaluate((i) => getComputedStyle(i).printColorAdjust)).toBe("exact");
 });
 
+test("all weeks fill the width of a sheet with their axis, and stand on the screen again after it", async ({ page }) => {
+  await page.goto("/materials?view=all&by=week&months=3&open=RM-01|KG");
+  await expect(chart(page)).toBeVisible();
+  const drawn = () => chart(page).evaluate((c) => {
+    const [svg, card] = [c.querySelector("svg")!, c.getBoundingClientRect()];
+    const r = svg.getBoundingClientRect();
+    const words = [...svg.querySelectorAll("text")].filter((t) => { const w = t.getBoundingClientRect(); return w.left < card.left || w.right > card.right || w.bottom > r.bottom + 1; });
+    return { share: r.width / card.width, inside: r.right <= card.right, cut: words.length, axis: svg.textContent.includes("−100") };
+  });
+  const before = await drawn();
+  await page.evaluate(() => { dispatchEvent(new Event("beforeprint")); });
+  await page.emulateMedia({ media: "print" });
+  const sheet = await drawn();
+  expect(sheet.share).toBeGreaterThan(0.93);
+  expect(sheet).toMatchObject({ inside: true, cut: 0, axis: true });
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => { dispatchEvent(new Event("afterprint")); });
+  await expect.poll(drawn).toEqual(before);
+});
+
+/** Letters that stand out of the plot at either end, and those of a table that are broken inside a word or cut. */
+for (const width of [1440, 390, 360])
+  test(`the first and the last week are whole, and so is the table of the chart, on ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/materials?view=all&by=week&months=3&open=RM-01|KG");
+    await expect(chart(page)).toBeVisible();
+    await wider(page);
+    expect(await chart(page).locator("svg").evaluate((s) => { const r = s.getBoundingClientRect(); return [...s.querySelectorAll("text")].filter((t) => { const w = t.getBoundingClientRect(); return w.left < r.left - 0.5 || w.right > r.right + 0.5; }).map((t) => t.textContent); })).toEqual([]);
+    await chart(page).getByRole("button", { name: "Show as a table" }).click();
+    for (const cell of await chart(page).locator("tbody :is(th, td)").all()) expect(await cell.evaluate((c) => { const all = document.createRange(); all.selectNodeContents(c); return [all.getClientRects().length, c.scrollWidth <= c.clientWidth + 1]; })).toEqual([1, true]);
+    await inside(page);
+  });
+
 for (const width of [390, 360])
   test(`a finger hits each week on ${width}, and the axis stays while they move`, async ({ browser, served }) => {
     const page = await (await browser.newContext({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true, baseURL: served })).newPage();

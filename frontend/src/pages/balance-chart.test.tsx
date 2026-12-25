@@ -3,11 +3,14 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HadiProvider } from "hadi-ui";
 import { forget } from "../api/call";
+import type { MaterialDetail } from "../api/materials";
 import { App } from "../App";
 import { book } from "../made/book";
 import { materialAnswers } from "../made/materials";
 import { quantity } from "../quantity";
+import { BalanceChart } from "./BalanceChart";
 
 beforeEach(() => {
   vi.unstubAllGlobals();
@@ -70,15 +73,18 @@ describe("the chart of a material", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/materials"));
     expect(await screen.findByRole("heading", { name: "Balance at the end of February 2027, in KG" })).toBeTruthy();
   });
-  it("is red only below zero, and never of what is excluded; and says what hangs on a late delivery", async () => {
-    const reds = () => document.querySelectorAll('.nx-plot circle[data-look="less"]').length;
-    for (const m of materialAnswers.detail.filter((d) => d.months.every((t) => t.closing !== null))) {
-      open(`/materials?view=all&open=${encodeURIComponent(`${m.code}|${m.uom}`)}`);
-      await chart();
-      expect(reds(), m.code).toBe(m.excluded ? 0 : m.months.filter((t) => t.closing! < 0).length);
-      expect(!!screen.queryByText(/only if a late delivery without a confirmed date still comes\. Press/), m.code).toBe(m.months.some((t) => t.hangs));
+  it("is red only below zero, and never of what is excluded; and says what hangs on a late delivery", () => {
+    const of = materialAnswers.detail.find((d) => d.code === "RM-01")!;
+    const reds = (m: MaterialDetail) => {
+      render(<HadiProvider locale="en-GB"><BalanceChart m={m} onOpen={() => undefined} /></HadiProvider>);
+      const [seen, said] = [document.querySelectorAll('[data-look="less"]').length, document.querySelector(".hd-note")!.textContent];
       cleanup();
-      forget();
-    }
+      return [seen, /^Part of the balance is there only if a late delivery/.test(said)];
+    };
+    const having = (change: Partial<MaterialDetail["months"][0]>): MaterialDetail => ({ ...of, months: of.months.map((t, i) => ({ ...t, closing: 5, hangs: false, ...(i === 1 && change) })) });
+    expect(reds(having({}))).toEqual([1, false]); // the part of its line below zero, which is empty
+    expect(reds(having({ closing: -1 }))).toEqual([2, false]);
+    expect(reds(having({ hangs: true }))).toEqual([1, true]);
+    expect(reds({ ...having({ closing: -1 }), excluded: { by: "Ann", at: "2026-12-20" } as unknown as MaterialDetail["excluded"] })).toEqual([0, false]);
   });
 });
