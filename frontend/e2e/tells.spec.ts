@@ -63,11 +63,14 @@ test("a name of a material reads one row where the list was never read", async (
   const asked: string[] = [];
   await page.exposeFunction("asked", (url: string) => void asked.push(url));
   await page.addInitScript(() => {
+    // On a fast line the whole list is there by itself after a quiet moment (ahead.ts), and then no row is asked for.
+    Object.defineProperty(navigator, "connection", { value: { saveData: true } });
     let made = window.fetch;
     const told = (url: RequestInfo | URL, init?: RequestInit) => { void (window as unknown as { asked: (u: string) => void }).asked(String(url)); return made(url, init); };
     Object.defineProperty(window, "fetch", { get: () => told, set: (f: typeof fetch) => (made = f) });
   });
   await page.goto("/procurement?view=material");
+  await page.waitForTimeout(3_000);
   await rest(page, ".nx-group .hd-link");
   await expect(card(page)).toContainText("Balance at the end of each month");
   const rows = asked.filter((u) => u.startsWith("/api/materials?"));
