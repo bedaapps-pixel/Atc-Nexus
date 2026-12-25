@@ -64,7 +64,7 @@ const at = {
 /** The buttons and pages of accounts, tasks and notices. */
 export const TEAM = {
   tasks: PAGE.tasks,
-  mine: TASK_VIEWS[0].label,
+  mine: TASK_VIEWS[0]!.label,
   give: TASKS.give,
   giveIt: TASK.give,
   hand: TASK_PANEL.hand,

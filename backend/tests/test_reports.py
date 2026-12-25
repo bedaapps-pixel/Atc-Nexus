@@ -372,3 +372,14 @@ def test_t089_every_report_is_declared_whole():
         assert all(f.asks or f.id in ids for f in r.filters) and all(g.id in ids for g in r.groups) and r.groups
         assert len({f.id for f in r.filters}) == len(r.filters)
         assert {x.kind for x in r.columns if x.id in {g.id for g in r.groups}} == {"text"}
+
+
+def test_t114_a_page_of_the_release_before_gets_the_texts_in_their_places(c):
+    """Two versions answer side by side at a release, and a tab may stay open longer."""
+    a_plan()
+    for r in REPORTS:
+        plain = c.get(f"/api/reports/{r.id}", {"months": 6}).json()
+        packed = c.get(f"/api/reports/{r.id}", {"months": 6, "packed": 1}).json()
+        assert "texts" not in plain and "texts" in packed, r.id
+        assert all("asks" in x and isinstance(x["opens"], str) for x in plain["rows"]), r.id
+        assert plain == unpacked(packed), r.id

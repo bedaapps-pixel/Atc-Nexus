@@ -50,7 +50,7 @@ def _origin(x: Row) -> str:
 
 
 ACTION_TURN = list(ACTIONS.values())
-FIRST = Col("first", "Needed by", lambda x: UNKNOWN if hidden(x) else x["first"], "date", 94,
+FIRST = Col("first", "Needed by", lambda x: UNKNOWN if hidden(x) else x["first"], "date", 98,
             means="The first Start that is affected")  # fmt: skip
 ORDERS = Col("orders", "Orders", lambda x: known(x["orders"]), "number", 64, means="The orders this is for")
 TARGET = Col("target", "Target day", target_of, "date", 106, 18,
@@ -64,7 +64,7 @@ PO = Col("po", "PO", _of_delivery("po"), width=84, sheet=14)
 TRANSFER = Col("transfer", "Transfer", _of_delivery("transfer"), width=130, sheet=16, hidden=True)
 ROW = Col("row", "Row", of("row"), "number", 64, 9, "Its row in the file of the transfers", hidden=True)
 OPEN = Col("open", "Open", of("open"), "number", 76, means="The whole line of the delivery that has not arrived")
-USABLE = Col("usable", "Usable from", lambda x: UNKNOWN if x["action"] == Do.LATE else x["usable"], "date", 94,
+USABLE = Col("usable", "Usable from", lambda x: UNKNOWN if x["action"] == Do.LATE else x["usable"], "date", 98,
              means="The day the goods can be used")  # fmt: skip
 
 BY_SUPPLIER = Filter("supplier", "Supplier", "All suppliers")

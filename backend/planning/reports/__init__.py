@@ -113,11 +113,12 @@ def _cell(value: Any) -> str | float | None:
 class _Texts:
     """Every text of the rows once, since the same names stand in many of them; a cell says which one it is."""
 
-    def __init__(self) -> None:
+    def __init__(self, packed: bool) -> None:
+        self.packed = packed
         self.at: dict[str, int] = {}
 
-    def place(self, text: str) -> int:
-        return self.at.setdefault(text, len(self.at))
+    def place(self, text: str) -> int | str:
+        return self.at.setdefault(text, len(self.at)) if self.packed else text
 
     def cell(self, c: Col, x: Row) -> str | float | None:
         value = _cell(c.of(x))
@@ -134,7 +135,9 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
     long = r.long(source, _ask(r, request.GET)) if r.long else None
     first = (whole(request.GET.get("page", 1), "page", 1, 10**6) - 1) * PART
     rows = long.part(first, PART) if long else r.rows(source)
-    columns, texts = r.shown(source), _Texts()
+    # A page of the release before does not ask for the texts apart, and would show their numbers.
+    packed = request.GET.get("packed") == "1"
+    columns, texts = r.shown(source), _Texts(packed)
     pairs, asks = source.asks if any(f.asks for f in r.filters) else ([], {})
     return {
         "revision": site.revision,
@@ -166,13 +169,12 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
                 "opens": texts.place(r.target(x)),
                 "cells": [texts.cell(c, x) for c in columns],
             }
-            | ({"asks": who} if asks and (who := asks.get(x["n"])) else {})
+            | ({"asks": who} if (who := asks.get(x["n"], []) if asks else []) or not packed else {})
             | ({"under": under} if (under := _under(columns, x)) else {})
             | ({"detail": r.detail(x)} if r.detail else {})
             for x in rows
         ],
-        "texts": list(texts.at),
-    }  # fmt: skip
+    } | ({"texts": list(texts.at)} if packed else {})  # fmt: skip
 
 
 def _under(columns: Iterable[Col], x: Row) -> dict[str, str | float | None]:

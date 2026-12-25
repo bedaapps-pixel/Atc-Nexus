@@ -3451,7 +3451,7 @@ export const answers = {
         {"id": "open", "head": "Open", "kind": "number", "width": 76, "means": "The whole line of the delivery that has not arrived", "hidden": false, "sorts": true},
         {"id": "qty", "head": "Action quantity", "kind": "number", "width": 84, "means": "The part that the action is about", "hidden": false, "sorts": true},
         {"id": "uom", "head": "Unit", "kind": "text", "width": 72, "means": "", "hidden": false, "sorts": true},
-        {"id": "first", "head": "Needed by", "kind": "date", "width": 94, "means": "The first Start that is affected", "hidden": false, "sorts": true},
+        {"id": "first", "head": "Needed by", "kind": "date", "width": 98, "means": "The first Start that is affected", "hidden": false, "sorts": true},
         {
           "id": "due",
           "head": "Scheduled",
@@ -3462,7 +3462,7 @@ export const answers = {
           "sorts": true,
           "under": {"says": "days late: {}", "means": "On the day of the files."},
         },
-        {"id": "usable", "head": "Usable from", "kind": "date", "width": 94, "means": "The day the goods can be used", "hidden": false, "sorts": true},
+        {"id": "usable", "head": "Usable from", "kind": "date", "width": 98, "means": "The day the goods can be used", "hidden": false, "sorts": true},
         {
           "id": "target",
           "head": "Target day",
@@ -3684,9 +3684,9 @@ export const answers = {
         {"id": "open", "head": "Open", "kind": "number", "width": 76, "means": "The whole line of the delivery that has not arrived", "hidden": false, "sorts": true},
         {"id": "qty", "head": "To bring forward", "kind": "number", "width": 90, "means": "The part of it that comes after the Start of its order", "hidden": false, "sorts": true},
         {"id": "uom", "head": "Unit", "kind": "text", "width": 72, "means": "", "hidden": false, "sorts": true},
-        {"id": "first", "head": "Needed by", "kind": "date", "width": 94, "means": "The first Start that is affected", "hidden": false, "sorts": true},
+        {"id": "first", "head": "Needed by", "kind": "date", "width": 98, "means": "The first Start that is affected", "hidden": false, "sorts": true},
         {"id": "due", "head": "Scheduled", "kind": "date", "width": 100, "means": "", "hidden": false, "sorts": true},
-        {"id": "usable", "head": "Usable from", "kind": "date", "width": 94, "means": "The day the goods can be used", "hidden": false, "sorts": true},
+        {"id": "usable", "head": "Usable from", "kind": "date", "width": 98, "means": "The day the goods can be used", "hidden": false, "sorts": true},
         {
           "id": "target",
           "head": "Target day",

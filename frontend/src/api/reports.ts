@@ -129,11 +129,11 @@ export function unpacked({ texts, ...of }: Packed): Report {
 }
 
 export const reports = (revision: number, months: Months) => once<Reports>(`/api/reports?${query({ revision, ...period(months) })}`, revision);
-/** `end`: the month whose end the report looks at, `2027-01`. Without one, the end that runs lowest. `ask`: of a long one. */
+/** `packed`: see `Packed`; a page that does not say it gets the texts in their places. `end`: the month whose end the report looks at, `2027-01`. Without one, the end that runs lowest. `ask`: of a long one. */
 export async function report(id: string, revision: number, months: Months, end?: string, ask?: Ask): Promise<Report> {
   const { chosen, page, ...said } = ask ?? {};
   const asked = query({ ...chosen, ...said, page: page === 1 ? undefined : page });
-  const url = `/api/reports/${encodeURIComponent(id)}?${query({ revision, ...period(months), end })}`;
+  const url = `/api/reports/${encodeURIComponent(id)}?${query({ revision, ...period(months), end, packed: 1 })}`;
   // What is typed letter by letter is not kept.
   return unpacked(await (asked ? get<Packed>(`${url}&${asked}`) : once<Packed>(url, revision)));
 }
