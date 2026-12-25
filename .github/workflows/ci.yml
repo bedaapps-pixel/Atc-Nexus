@@ -150,7 +150,7 @@ jobs:
       - working-directory: backend
         run: |
           python manage.py migrate --noinput
-          echo 'Try-Nexus-2030' | python manage.py account ann --full-name "Ann Planner" --may-publish
+          echo 'Try-Nexus-2030' | python manage.py account ann --full-name "Ann Planner" --super-admin
           NEXUS_SITE="$GITHUB_WORKSPACE/frontend/dist" nohup gunicorn nexus.wsgi --bind 127.0.0.1:8010 --workers 2 --threads 45 --timeout 60 --no-control-socket > "$RUNNER_TEMP/nexus.log" 2>&1 &
           nohup python manage.py work > "$RUNNER_TEMP/work.log" 2>&1 &
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8010/api/health

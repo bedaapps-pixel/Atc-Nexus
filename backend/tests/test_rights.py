@@ -149,15 +149,13 @@ PEOPLE = {
 # ------------------------------------------------------------ the table
 
 
-def test_t117_the_table_is_the_one_of_the_paper_and_what_waits_for_a_yes_is_closed():
+def test_t117_the_table_is_the_one_of_the_paper():
     text = (BACKEND.parent / "docs" / "system.md").read_text(encoding="utf-8")
     words = {"yes": YES, "if given": GIVEN, "no": NO}
     rows = re.findall(r"^\| [^|]+ \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \| [^|]+ \|$", text, re.M)
     paper = {right: tuple(words[w] for w in how) for right, *how in rows}
-    waits = {"reasons", "publish", "leave_out", "deduct", "tasks_all"}  # R066, until the owner says yes
     assert len(paper) == 12 and [*RIGHTS] == [*paper] == [*rights.REFUSED]
-    for right, how in paper.items():
-        assert RIGHTS[right] == ((YES, NO, NO) if right in waits else how), right
+    assert paper == RIGHTS
 
 
 def test_t117_the_pages_know_the_rights_by_the_same_names():
@@ -298,10 +296,7 @@ def test_r054_a_role_that_is_lowered_counts_at_once_in_a_session_that_is_open():
     assert Batch.objects.count() == 2 and Site.objects.get().revision == 3
 
 
-def test_r066_the_yes_of_the_owner_changes_the_table_and_nothing_else(monkeypatch):
-    """With the table of the paper: an Engineer writes reasons, and publishes when it was given; a Viewer never does."""
-    monkeypatch.setitem(RIGHTS, "reasons", (YES, YES, NO))
-    monkeypatch.setitem(RIGHTS, "publish", (YES, GIVEN, NO))
+def test_r066_an_engineer_writes_reasons_and_publishes_when_it_was_given_and_a_viewer_never_does():
     plain, chosen = signed_in("plain", engineer=True), signed_in("chosen", "publish", engineer=True)
     viewer = signed_in("viewer", "publish")
     for c, writes, uploads in ((plain, True, False), (chosen, True, True), (viewer, False, False)):
@@ -320,7 +315,7 @@ def test_r066_the_yes_of_the_owner_changes_the_table_and_nothing_else(monkeypatc
     ("kind", "given", "told"),
     [
         (dict(is_superuser=True), (), [r for r in RIGHTS if r != "rules"]),
-        (dict(engineer=True), ("publish",), ["read", "tasks", "export"]),
+        (dict(engineer=True), ("publish",), ["read", "tasks", "export", "reasons", "publish"]),
         ({}, ("export", "publish", "of-a-later-version"), ["read", "tasks", "export"]),
         ({}, (), ["read", "tasks"]),
     ],
@@ -341,14 +336,14 @@ def test_t117_the_page_is_told_what_this_person_may_do(kind, given, told):
 
 
 def test_r055_the_last_open_super_admin_is_neither_closed_nor_lowered_at_the_server():
-    account("ann", "--may-publish")
+    account("ann", "--super-admin")
     was = User.objects.values().get()
     with pytest.raises(CommandError, match="last Super Admin"):
         call_command("account", "ann", "--close")
     with pytest.raises(CommandError, match="last Super Admin"):
         account("ann", "--may-not-publish", password="Another-Word-2031")
     assert User.objects.values().get() == was  # nor is the password another one
-    account("ben", "--may-publish")
+    account("ben", "--super-admin")
     call_command("account", "ben", "--close")
     with pytest.raises(CommandError, match="last Super Admin"):  # one who is closed does not count
         call_command("account", "ann", "--close")
@@ -367,8 +362,8 @@ def test_r055_where_there_is_no_super_admin_yet_an_account_can_be_made_and_close
 @pytest.mark.parametrize("how", ["--close", "--may-not-publish"])
 def test_r055_two_who_close_or_lower_each_other_in_the_same_moment_leave_one(how):
     """Two connections, each with its own account. Without the lock both see the other one and both go."""
-    account("ann", "--may-publish")
-    account("ben", "--may-publish")
+    account("ann", "--super-admin")
+    account("ben", "--super-admin")
     said, both, real = [], Barrier(2), User.save
 
     def save(user, **more_):  # both have looked by now, or one of them waits for the lock
@@ -410,8 +405,8 @@ def test_r055_whoever_writes_in_here_is_undone_with_it():
 
 
 def test_t117_a_new_password_at_the_server_gives_back_no_right_that_was_taken_meanwhile():
-    account("ann", "--may-publish")
-    account("ben", "--may-publish")
+    account("ann", "--super-admin")
+    account("ben", "--super-admin")
     real = sys.stdin
 
     class Slow(io.StringIO):
@@ -428,7 +423,7 @@ def test_t117_a_new_password_at_the_server_gives_back_no_right_that_was_taken_me
 
 
 def test_t117_the_server_says_of_an_account_what_it_may():
-    account("keeper", "--may-publish")
+    account("keeper", "--super-admin")
     new, said = account("sara")
     assert "only reads, without Excel files" in said  # a new Viewer: files only by name
     Grant.objects.create(user=new, right="export")

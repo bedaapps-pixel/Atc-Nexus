@@ -25,7 +25,7 @@ Nothing reaches into the server: it asks, with a key that can only read this one
 
 ## The release that brings the team: who may do what, before and after
 
-No account is new, none is changed, and each can do afterwards what it could before (R057). Whoever looks after the server takes two lists and holds one against the other. They hold names, so they stay on the server or with the owner's papers and never come into this repository.
+No account is new, and each can do afterwards what it could before, but for one step towards less (R057): the first open account that could publish is the Super Admin, a second one becomes an Engineer who uploads and publishes, and no longer leaves materials out, takes off what is written twice or goes back to an earlier plan. A closed one that could publish becomes a Viewer. Whoever looks after the server takes two lists and holds one against the other. They hold names, so they stay on the server or with the owner's papers and never come into this repository.
 
 Before the merge, in the folder Nexus stands in:
 
@@ -40,12 +40,12 @@ docker compose exec -T db psql -U nexus -d nexus -c "select u.id, username, case
 ```
 
 - The same lines, with the same number, name, `is_active` and password. (A password that somebody changed in between is another one.)
-- `is_superuser` `t` is Super Admin now, `f` is Viewer. Nobody is an Engineer.
+- The first line with `is_superuser` and `is_active` both `t` is Super Admin now. Another such line is Engineer with `publish` under `given`. All others are Viewers.
 - Every Viewer of before has `export` under `given`, a closed one too. A Viewer without it was made by the version before during the half minute of the release: see 3 above.
 
 What is new for everybody who may sign in: Tasks, notices, one's own account and the guide. Only a Super Admin sees Accounts, Activity and Errors.
 
-**Going back a version** keeps the tasks, the rights and the photos; the version before does not show them. An Engineer reads there, as a Viewer does, and everybody takes Excel files, for it knows no right to them. An account that it makes has no `export` when the new version is back: the same way as in 3 gives it.
+**Going back a version** keeps the tasks, the rights and the photos; the version before does not show them. An Engineer reads there, as a Viewer does, also one who may publish here (`--may-publish` gives it back there, and makes a Super Admin of the account when the new version returns: take it back on the page Accounts), and everybody takes Excel files, for it knows no right to them. An account that it makes has no `export` when the new version is back: the same way as in 3 gives it.
 
 ## The gates before a merge
 
@@ -124,7 +124,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | Bring one back | `scripts/restore.sh FILE --yes`. What is there now is backed up first |
 | Plans without steps after a release | Nothing to do: the worker fills them in, the plan in use first; ten plans of the plant's size took about a minute on the machine where it was built. One that it cannot do stands in `docker compose logs worker` with the reason, and its pages say so until the next upload |
 | Go back a version | A pull request that reverts the commit on `main`. It comes like any other version. How it passes the gates, and what to do when the site is down: “The gates before a merge”. The new tables stay, and the version before runs on them |
-| An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close`. Without `--may-publish` a new account reads and takes no Excel files. The last Super Admin can be neither closed nor lowered, and whoever has open tasks is closed on the page alone, which asks who takes them. What is done here stands in the activity as done “at the server” |
+| An account | `account NAME --full-name "…" [--may-publish or --super-admin]`, a temporary password on the input; `--close`. Without either a new account reads and takes no Excel files. The last Super Admin can be neither closed nor lowered, and whoever has open tasks is closed on the page alone, which asks who takes them. What is done here stands in the activity as done “at the server” |
 | “Too many tries for this name”, in a new browser, and it does not end | Somebody goes on guessing at that name. A browser that the person has signed in with before comes in all the same. For a new one: `docker compose exec app python manage.py account NAME --let-in`, and sign in at once: ten more tries by the others close it again, and then the same once more |
 
 ## Tried, and not

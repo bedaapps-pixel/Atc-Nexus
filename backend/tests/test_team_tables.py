@@ -15,6 +15,7 @@ from django.utils import timezone
 from planning import jobs
 from planning.models import Batch, Event, Site, User
 from team.models import Fault, Grant, Notice, Photo, Profile, Task, TaskLine, Turn
+from team.rights import rights_of
 from tests.test_server import fresh, more, person, post, publish, send, work  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -143,6 +144,39 @@ def test_t116_whoever_has_an_account_may_go_on_taking_files_and_nobody_gets_more
     assert {(g.user, g.right, g.by) for g in Grant.objects.all()} == {(a, "export", None), (closed, "export", None)}
     assert [*User.objects.order_by("pk").values()] == accounts  # nobody was made, and nobody is an engineer now
     assert not User.objects.filter(engineer=True).exists() and Event.objects.count() == lines
+
+
+def test_r057_only_the_first_open_account_that_could_publish_stays_a_super_admin():
+    """The account of the first day has the lowest number of all and is closed. A later one that could publish goes on
+    uploading and publishing, and gets nothing that came with the roles."""
+    [write] = import_module("team.migrations.0005_one_super_admin").Migration.operations
+    ada("reads", is_superuser=False)
+    sql(write.sql)  # nobody who could publish: nothing happens
+    assert not Grant.objects.exists() and not Event.objects.exists()
+
+    first_day = ada("first-day", is_superuser=False, is_active=False)
+    closed = ada("closed", is_superuser=True, is_active=False)
+    owner, second = ada("owner", is_superuser=True), ada("second", is_superuser=True)
+    old = {u.pk: u.password for u in User.objects.all()}
+    for _ in range(2):  # and once more changes nothing
+        sql(write.sql)
+        now = {u.username: (u.is_superuser, u.engineer, u.is_active) for u in User.objects.all()}
+        assert now == {
+            "reads": (False, False, True),
+            "first-day": (False, False, False),
+            "closed": (False, False, False),
+            "owner": (True, False, True),
+            "second": (False, True, True),
+        }
+        assert {(g.user, g.right, g.by) for g in Grant.objects.all()} == {(second, "publish", None)}
+        assert [*Event.objects.order_by("pk").values_list("what", "ref", "kind")] == [
+            ("rights_changed", str(closed.pk), "rights"),
+            ("rights_changed", str(second.pk), "rights"),
+        ]
+    assert {u.pk: u.password for u in User.objects.all()} == old and first_day.pk < owner.pk
+    second = User.objects.get(pk=second.pk)
+    assert rights_of(second) == ["read", "tasks", "export", "reasons", "publish"]
+    assert "accounts" in rights_of(User.objects.get(pk=owner.pk))
 
 
 # ------------------------------------------------------------ nothing of a plan reaches them (I07, D022)

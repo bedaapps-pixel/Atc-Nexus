@@ -235,6 +235,8 @@ compose("exec", "-T", "app", "python", "manage.py", "account", "ann", "--may-pub
 say("/api/sign-in", name="ann", password=PASSWORD)
 say("/api/password", old=PASSWORD, new=PASSWORD + "-own")
 compose("exec", "-T", "app", "python", "manage.py", "account", "rita", said=PASSWORD + "\n")
+# A second one who publishes. Before there were roles that was all there was; afterwards the first alone does everything (R057).
+compose("exec", "-T", "app", "python", "manage.py", "account", "beth", "--may-publish", said=PASSWORD + "\n")
 mine, cookies = cookies, theirs
 say("/api/sign-in", name="rita", password=PASSWORD)
 say("/api/password", old=PASSWORD, new=PASSWORD + "-own")
@@ -243,13 +245,13 @@ first, second = publish(upload(1)), publish(upload(2))
 waiting, seen, number = upload(3), page(), revision()
 wants("two plans are published, and a preview waits", plans() == {first, second} and len(seen) > 10)
 wants("whoever only reads takes an Excel file", takes_a_file() == 200)
-ACCOUNTS = "select md5(string_agg(concat_ws(' ', id, username, password, is_superuser, is_active, must_change), ',' order by id)) from planning_user"
+ACCOUNTS = "select md5(string_agg(concat_ws(' ', id, username, password, is_superuser and username <> 'beth', is_active, must_change), ',' order by id)) from planning_user"
 LINES = "select id::text || ' ' || at || who || what || target || detail::text from planning_event order by id"
 accounts, lines = sql(ACCOUNTS), sql(LINES)
 
 start("now")
-wants("no account is made or changed by it, and nobody is an engineer", sql(ACCOUNTS) == accounts and sql("select count(*) from planning_user where engineer") == "0")
-wants("whoever only reads takes an Excel file as before, and that is written down", takes_a_file() == 200 and sql('select username, "right", by_id is null from team_grant join planning_user u on u.id = user_id') == "rita|export|t")
+wants("no account is made or changed by it, but for the second who publishes: an engineer now", sql(ACCOUNTS) == accounts and sql("select username || is_superuser from planning_user where engineer") == "bethfalse")
+wants("whoever only reads takes an Excel file as before, and that is written down", takes_a_file() == 200 and sql('select username, "right", by_id is null from team_grant join planning_user u on u.id = user_id order by 1') == "beth|publish|t\nrita|export|t")
 wants("every line of the activity is there, and the database refuses to change one", sql(LINES).startswith(lines) and stays("planning_event"))
 print("   the pages say of the steps:", ask("GET", "/api/revision")["steps"], flush=True)
 until("the plan in use gets its steps by itself, within a minute", steps_there, 60)

@@ -12,7 +12,7 @@ Today there are two kinds of people: whoever may publish, and everyone else. Acc
 - `backend/team/rights.py`: the twelve rights with what each role has (yes, by grant, no), and `may(user, right)`. A Super Admin is `is_superuser` as today, an engineer `User.engineer`, everyone else a viewer.
 - `web.call(method, right="…")` takes the place of `publish=True`. An address without a right named does not start: a test goes through `urls.py`.
 - The rights are read at each request, not kept in the session: a right taken away ends with the next press (R054).
-- Publishing, reasons, left out materials and deductions ask for their own right. **As long as the owner has not said yes to the table (R066), only a Super Admin has them, as today.** The table is one constant; his yes changes that constant and nothing else.
+- Publishing, reasons, left out materials and deductions ask for their own right. The table stands as the owner agreed to it on 25 December 2026 (R066). Of the accounts of before only the first open one that could publish becomes a Super Admin (`team/0005`, R057).
 - The page hides what a person may not do; the server refuses it all the same.
 
 ## Done when
@@ -37,7 +37,7 @@ To the owner: the table of rights (question 1 of the plan). The task does not wa
 - In a view, for a part of an answer: `web.needs(user, right)`. A GET and a POST at one address: `web.one_address(read, write)`.
 - `/api/me` says `rights` beside `user`; `mayPublish` stays for a page of the version before. In the pages `may(user, "…")` of `api/session.ts` decides on each button by its own right, and the green button of every page goes by `export`. Whoever has an account today sees what they saw.
 - **R055 is built here**, for T118 to use: `with one_super_admin_stays(refusal):` around whatever closes an account or lowers a role. `manage.py account` goes through it, so the last Super Admin cannot be closed at the server either. Two tests of before did exactly that, and have a second one now.
-- Changed on purpose: a **new** account made at the server without `--may-publish` takes no Excel files (R053), and the command says so. A new password there no longer writes the role back that somebody took away meanwhile.
+- Changed on purpose: a **new** account made at the server without `--may-publish` or `--super-admin` takes no Excel files (R053), and the command says so. A new password there no longer writes the role back that somebody took away meanwhile.
 - `person()` in `test_server.py` gives whoever only reads the right `export`: that is an account of today after the step of T116. No other test of the addresses was changed.
 
 ### Every address, before and now

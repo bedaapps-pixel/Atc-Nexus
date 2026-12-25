@@ -21,18 +21,17 @@ if TYPE_CHECKING:
 YES, GIVEN, NO = "yes", "given", "no"  # `GIVEN`: only who was given it by name
 SUPER_ADMIN, ENGINEER, VIEWER = range(3)  # the columns of the table
 
-# The table of docs/system.md. As long as the owner has not said yes to the five that are marked, only a Super Admin has
-# them, as before there were rights (R066). His yes puts in what stands behind them, and changes nothing else.
+# The table of docs/system.md, as the owner agreed to it on 25 December 2026 (R066).
 RIGHTS = {
     # right:     Super Admin, Engineer, Viewer
     "read":      (YES, YES, YES),
     "tasks":     (YES, YES, YES),
     "export":    (YES, YES, GIVEN),
-    "reasons":   (YES, NO, NO),  # after his yes: an Engineer yes
-    "publish":   (YES, NO, NO),  # after his yes: an Engineer if given
-    "leave_out": (YES, NO, NO),  # after his yes: an Engineer if given
-    "deduct":    (YES, NO, NO),  # after his yes: an Engineer if given
-    "tasks_all": (YES, NO, NO),  # after his yes: an Engineer if given
+    "reasons":   (YES, YES, NO),
+    "publish":   (YES, GIVEN, NO),
+    "leave_out": (YES, GIVEN, NO),
+    "deduct":    (YES, GIVEN, NO),
+    "tasks_all": (YES, GIVEN, NO),
     "restore":   (YES, NO, NO),
     "accounts":  (YES, NO, NO),
     "activity":  (YES, NO, NO),

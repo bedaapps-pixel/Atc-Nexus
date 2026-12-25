@@ -83,13 +83,13 @@ For a new, empty Nexus, or when nobody can manage the accounts any more. All oth
 
 ```
 read -rs WORD
-echo "$WORD" | docker compose exec -T app python manage.py account NAME --full-name "First Last" --may-publish
+echo "$WORD" | docker compose exec -T app python manage.py account NAME --full-name "First Last" --super-admin
 unset WORD
 ```
 
 After the first line type a temporary password and Enter: it is not shown, and does not stay in the history of the shell. It needs ten characters, and not a common word; when it is refused, the last line says why, and nothing was changed. Nexus asks the person for one of their own at the first sign-in.
 
-`--may-publish` makes a Super Admin. **Without it a new account only reads.** For an account that is there already, the same three lines give a new password, and `--may-publish` makes that person a Super Admin.
+`--super-admin` makes a Super Admin, `--may-publish` an Engineer who uploads and publishes. **Without either a new account only reads.** For an account that is there already, the same three lines give a new password, and the word at the end the role.
 
 ## The people, for the owner to fill in
 
@@ -102,15 +102,15 @@ Empty on purpose. **This repository is public: copy the table out of it, and fil
 | | | | | | |
 
 - **Role:** Super Admin, Engineer or Viewer. What each may do stands in Nexus, in Settings, Who may do what.
-- **Rights beside the role:** today there is one that can be given, “Take Excel files”, to a Viewer. An Engineer has it.
-- **Manages every task:** hands over, completes and changes the tasks of others. Until the owner says otherwise only a Super Admin does (R066).
+- **Rights beside the role:** to a Viewer “Take Excel files”. To an Engineer “Upload and publish”, “Leave materials out”, “Take off what is written twice” and “Manage every task”.
+- **Manages every task:** hands over, completes and changes the tasks of others. A Super Admin does, and an Engineer to whom it was given (R066).
 - Leave two people as Super Admin, so that one can let the other in again.
 
 ## An account that cannot come in
 
 | What the person sees or says | What to do |
 |---|---|
-| The password is forgotten | A Super Admin gives a new one in Settings, Accounts. When there is none who can: the three lines above, without `--may-publish`. Their role stays as it was |
+| The password is forgotten | A Super Admin gives a new one in Settings, Accounts. When there is none who can: the three lines above, without `--super-admin`. Their role stays as it was |
 | The account is closed | A Super Admin opens it again, on the same page. From the server a new password opens it too, with the role it had |
 | “Too many tries” | Wait a quarter of an hour. When it does not end, somebody goes on guessing at that name: `docker compose exec app python manage.py account NAME --let-in`, and the person signs in at once |
 | Everybody is asked to sign in again | After eight hours that is meant so. After a copy was brought back too |

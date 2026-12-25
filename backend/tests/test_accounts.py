@@ -9,6 +9,7 @@ import zlib
 from base64 import b64decode
 from datetime import timedelta
 from threading import Barrier, Thread
+from unittest.mock import patch
 
 import pytest
 from django.contrib.sessions.models import Session
@@ -22,6 +23,7 @@ from planning.web import REFUSED_MOST
 from team import accounts as of_accounts
 from team.models import Grant, Photo, Profile
 from team.pictures import NoPicture, picture
+from team.rights import may
 from tests.test_rights import signed_in
 from tests.test_server import PASSWORD, account, fresh, post  # noqa: F401
 
@@ -531,14 +533,14 @@ def test_t118_of_a_photo_only_what_draws_it_is_kept():
 
 
 def test_t118_what_is_done_at_the_server_stands_in_the_activity_too():
-    who, _ = account("ann", "--may-publish", "--full-name", "Ann Planner")
+    who, _ = account("ann", "--super-admin", "--full-name", "Ann Planner")
     account("ann", password="Another-Word-2031")
     call_command("account", "ann", "--let-in", stdout=io.StringIO())
     with pytest.raises(CommandError, match="last Super Admin"):
         call_command("account", "ann", "--close")
     with pytest.raises(CommandError, match="last Super Admin"):
         account("ann", "--may-not-publish", password="A-Third-Word-2032")
-    account("ben", "--may-publish")
+    account("ben", "--super-admin")
     call_command("account", "ann", "--close", stdout=io.StringIO())
     account("ann", "--may-not-publish", password="A-Third-Word-2032")
     server = "at the server"
@@ -574,3 +576,42 @@ def test_t118_a_session_that_ran_out_troubles_nobody():
     )
     of_accounts.sign_out_everywhere(User.objects.get(pk=a["id"]))
     assert Session.objects.filter(session_key="spoilt").exists()
+
+
+def test_r057_who_may_publish_at_the_server_becomes_no_super_admin():
+    account("ann", "--super-admin")
+    ben, said = account("ben", "--may-publish")
+    assert (ben.is_superuser, ben.engineer, may(ben, "publish"), may(ben, "accounts")) == (False, True, True, False)
+    assert "uploads and publishes" in said
+    account("ben", "--may-publish", password="Another-Word-2031")  # twice is the same as once
+    assert Grant.objects.filter(user=ben, right="publish").count() == 1
+    ann, said = account("ann", "--may-publish", password="Another-Word-2031")
+    assert ann.is_superuser and not ann.engineer and "everything" in said  # who may do more loses nothing by it
+    ben, _ = account("ben", "--may-not-publish", password="A-Third-Word-2032")
+    assert ben.engineer and not may(ben, "publish")
+    detail = Event.objects.filter(what="rights_changed").values_list("detail", flat=True).last()
+    assert (detail["before"], detail["after"]) == (
+        {"role": "engineer", "given": ["publish"]},
+        {"role": "engineer", "given": []},
+    )
+
+
+def test_r054_a_new_password_from_a_super_admin_is_not_written_over_by_the_old_one():
+    """Both in the same second: the password that was checked is not the one of now, so nothing is changed."""
+    account("ann", "--super-admin")
+    c = Client()
+    assert post(c, "/api/sign-in", name="ann", password="A-First-Word-2030").status_code == 200
+    real = User.check_password
+
+    def slowly(user, word):
+        right = real(user, word)
+        other = User.objects.get(username="ann")
+        other.set_password("Given-By-Another-2031")
+        other.save(update_fields=["password"])
+        return right
+
+    with patch.object(User, "check_password", slowly):
+        r = post(c, "/api/password", old="A-First-Word-2030", new="One-Of-My-Own-2032")
+    assert (r.status_code, r.json()["code"]) == (409, "changed")
+    assert real(User.objects.get(username="ann"), "Given-By-Another-2031")
+    assert not Event.objects.filter(what="changed_password", result="done").exists()

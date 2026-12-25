@@ -37,8 +37,8 @@ Written on 24 December 2026 with the plan of the eight reports and the team. The
 | Look and analyse: all three roles | T117 |
 | Take part in tasks: all three | T117, T121 |
 | Excel: Super Admin and Engineer; Viewer if given | T117, T116 for whoever has an account today (R057) |
-| Review and publish: Super Admin; Engineer if given | T117, after the owner's yes (R066) |
-| Exclusions: Super Admin; Engineer if given | T117 with T084, after the owner's yes (R066) |
+| Review and publish: Super Admin; Engineer if given | T117 (R066) |
+| Exclusions: Super Admin; Engineer if given | T117 with T084 (R066) |
 | Bring back a plan; accounts and settings; activity: Super Admin alone | T117, T118, T120 |
 | Change the rules of the calculation: nobody | R049; there is no address for it |
 | Profile: full name, user name, role, open or closed, last sign-in, rights by name | T118, T119 |

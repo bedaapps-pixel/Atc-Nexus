@@ -75,7 +75,7 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 | R054 | The server looks at the rights each time something is asked for. A right taken away ends with the next press; a new password, a closed account or a lowered role ends the sessions (p21) | Closed at 10:00, the page left open says at the next press that one has to sign in | agreed, 25 December 2026 |
 | R055 | The last open Super Admin can be neither closed nor lowered (p21) | Two close each other in the same second: one stays | agreed, 25 December 2026 |
 | R056 | An account is closed and never deleted. Its open tasks go to somebody else in the same step (p21, p22) | Three open tasks: the account closes when it is said who takes them | agreed, 25 December 2026 |
-| R057 | No release makes an account or gives a right. Whoever has an account keeps exactly what it could do before | Today everyone may take Excel files: each account of today keeps that, by name | agreed, 25 December 2026 |
+| R057 | No release makes an account or gives a right. Whoever has an account keeps what it could do before, with one exception towards less: only the first open account that could publish becomes a Super Admin. Every other one becomes an Engineer who uploads and publishes, a closed one a Viewer | Today everyone may take Excel files: each account of today keeps that, by name. The second of two who publish goes on publishing, and sees no accounts and no activity | agreed, 25 December 2026 |
 | R058 | Everyone may give a task, read all and write on all. The person who has a task, and whoever manages every task, may hand it over, complete it and change its words. Having a task gives no other right (p21, p22) | Whoever gave it cannot complete it while a colleague has it | agreed, 25 December 2026 |
 | R059 | A task has two clocks, in days of the calendar in Riyadh: in all since it was given, and with the person who has it since they got it. Both stop on the day it is completed (p22) | Given on the 10th, handed over on the 13th, completed on the 16th: 6 and 3, and on the 17th still 6 and 3 | agreed, 25 December 2026 |
 | R060 | Only handing over to another person begins the second clock again. A comment, a change of the words or saving the same person does not (p22) | A comment on the 11th: nothing begins again | agreed, 25 December 2026 |
@@ -84,7 +84,7 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 | R063 | A notice goes to whom it concerns, inside Nexus only, and never about what one did oneself. It goes after 90 days | Handed over by A from B to C: B and C are told, A is not | agreed, 25 December 2026 |
 | R064 | What was written on a task cannot be changed or deleted, also not by whoever wrote it (p22, full signed history) | A mistake is put right with a second line | agreed, 25 December 2026 |
 | R065 | A fault of Nexus itself is kept with its place, kind and count, without a figure of the plant, a name or anything typed | “E-1042, the file of a report could not be written, 3 times” | agreed, 25 December 2026 |
-| R066 | Writing reasons, leaving materials out, taking off what is written twice, publishing and managing every task become rights of their own after the owner's yes to the table. Until then only whoever may publish today has them (R032, R042, R046) | On the day of the release an Engineer can do no more than read, take part in tasks and take files | agreed, 25 December 2026 |
+| R066 | Writing reasons, leaving materials out, taking off what is written twice, publishing and managing every task are rights of their own, as the table below has them since the owner's yes to it (R032, R042, R046) | An Engineer writes reasons, and publishes only when that was given by name | agreed, 25 December 2026 |
 
 **What each role may do** (R053). “If given”: to one person by name. The lines marked * are not in the table of p21 and were added because Nexus has something there that the book does not name.
 
@@ -103,7 +103,7 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 | See the activity | `activity` | yes | no | no | Activity, its file, errors |
 | Change how Nexus counts | `rules` | no | no | no | There is no such address (R049) |
 
-The table in the code is `RIGHTS` in `backend/team/rights.py`; a test holds the two together. Until the owner's yes the five rights of R066 (`reasons`, `publish`, `leave_out`, `deduct`, `tasks_all`) say “no” there for an Engineer. His yes puts in what stands above and changes nothing else. Which address asks for which right stands line by line in T117.
+The table in the code is `RIGHTS` in `backend/team/rights.py`; a test holds the two together. Which address asks for which right stands line by line in T117.
 
 On the pages the table stands under Settings, Who may do what, as the server answers it, and a right is given in the panel of an account under Settings, Accounts. Both are seen only with the right `accounts`, also before the first plan; everybody has My account in the menu of the account (T119, behind the switch `team`).
 
@@ -678,7 +678,7 @@ None of them has a tie to `Batch`: a plan that is published, brought back or del
 
 **Lines that stay** (D024). A trigger of the database refuses to change or to delete a row of `Event` and of `TaskLine`, and to empty the two tables, whoever asks; the program sees an `IntegrityError`. So a line is written once and whole: nothing is filled in later. The key of the database can still take the trigger or a whole table away, as `restore.sh` does before it puts a backup in; no address and no command of Nexus does. In the databases of the tests alone emptying is let through (`tests/conftest.py`).
 
-**What was so before is written down** (R057). The step `team/0002` gives every account that is not a Super Admin the row `export`, closed ones too, since until then everybody who was signed in could take the Excel files. It runs once. An account that is made, or lowered from Super Admin, by the version before after a going back has no such row: somebody gives it by name.
+**What was so before is written down** (R057). The step `team/0002` gives every account that is not a Super Admin the row `export`, closed ones too, since until then everybody who was signed in could take the Excel files. It runs once. The step `team/0005` keeps the first open Super Admin and makes the others Engineers who publish (R057); it writes each into the activity as done “at the server”. An account that is made, or lowered from Super Admin, by the version before after a going back has no such row: somebody gives it by name.
 
 | What | Unique | Deleted |
 |---|---|---|

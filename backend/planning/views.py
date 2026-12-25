@@ -141,9 +141,14 @@ def password(request):
         validate_password(new, user)
     except ValidationError as e:
         raise Stop(400, "new", " ".join(e.messages)) from None
-    user.set_password(new)  # every other session of the account ends with this
-    user.must_change = False
-    user.save(update_fields=["password", "must_change"])
+    with transaction.atomic():
+        # A Super Admin may have given another one while this was looked at: that one stays (R054).
+        now = User.objects.select_for_update(no_key=True).get(pk=user.pk)
+        if now.password != user.password or not now.is_active:
+            raise Stop(409, "changed", "The password was changed meanwhile, so nothing was changed. Sign in again.")
+        user.set_password(new)  # every other session of the account ends with this
+        user.must_change = False
+        user.save(update_fields=["password", "must_change"])
     update_session_auth_hash(request, user)
     note(user.username, "changed_password")
     response = JsonResponse(_me(request))

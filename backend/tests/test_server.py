@@ -693,11 +693,11 @@ def account(name, *options, password="A-First-Word-2030"):
 
 
 def test_t020_an_account_reads_unless_it_is_given_the_right_to_publish():
-    account("keeper", "--may-publish")  # the last Super Admin cannot be lowered (R055)
+    account("keeper", "--super-admin")  # the last Super Admin cannot be lowered (R055)
     reader, said = account("sara", "--full-name", "Sara")
     assert not reader.may_publish and "reads" in said
-    owner, said = account("beth", "--may-publish")
-    assert owner.may_publish and "publishes" in said
+    beth, said = account("beth", "--may-publish")
+    assert beth.may_publish and beth.engineer and not beth.is_superuser and "publishes" in said
     again, _ = account("beth", password="Another-Word-2031")
     assert again.may_publish  # a new password alone changes no right
     lower, _ = account("beth", "--may-not-publish", password="Another-Word-2032")
@@ -705,7 +705,7 @@ def test_t020_an_account_reads_unless_it_is_given_the_right_to_publish():
 
 
 def test_t020_an_account_can_be_closed_and_is_out_at_once():
-    account("keeper", "--may-publish")  # the last Super Admin cannot be closed (R055)
+    account("keeper", "--super-admin")  # the last Super Admin cannot be closed (R055)
     account("beth", "--may-publish")
     c = Client()
     assert post(c, "/api/sign-in", name="beth", password="A-First-Word-2030").status_code == 200

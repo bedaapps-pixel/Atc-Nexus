@@ -199,11 +199,15 @@ def test_t121_only_who_has_it_or_may_with_every_task_moves_it_and_the_refusal_is
 
 
 def test_t121_a_right_that_the_role_cannot_have_moves_nothing():
-    """Until the owner's yes nobody but a Super Admin has `tasks_all`, also not with a row that says so (R066)."""
+    """A Viewer never has `tasks_all`, also not with a row that says so; an Engineer has it with one, and not without."""
     a, ann = someone("ann")
-    b, _ = someone("omar", "tasks_all", engineer=True)
+    b, _ = someone("omar", "tasks_all")
     assert Grant.objects.filter(right="tasks_all").exists()
     refused(do(b, give(a, ann), "done"), 403, "not_allowed")
+    c, _ = someone("lena", engineer=True)
+    refused(do(c, give(a, ann), "done"), 403, "not_allowed")
+    d, _ = someone("sara", "tasks_all", engineer=True)
+    assert done(do(d, give(a, ann), "done"))["done"]
 
 
 # ------------------------------------------------------------ the history (R064)

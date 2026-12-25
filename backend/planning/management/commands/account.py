@@ -1,7 +1,7 @@
 """Makes an account, or gives an existing one a new password. The password is read from the input, never an argument.
 What is done here stands in the activity as done “at the server” (R062).
 
-echo 'temporary password' | python manage.py account NAME --full-name "Full Name" [--may-publish]
+echo 'temporary password' | python manage.py account NAME --full-name "Full Name" [--may-publish | --super-admin]
 python manage.py account NAME --close
 python manage.py account NAME --let-in      others keep trying this name: it can be used in a new browser, now
 echo 'pbkdf2_sha256$…' | python manage.py account NAME --hashed      the password as another Django kept it
@@ -18,6 +18,7 @@ from planning.models import SignInTry, User
 from planning.web import counted_as, not_done, note
 from team.accounts import ROLES, profile_of, sign_out_everywhere, touched
 from team.acts import AT_THE_SERVER
+from team.models import Grant
 from team.rights import may, one_super_admin_stays, role
 from team.turns import held_by
 
@@ -34,7 +35,10 @@ class Command(BaseCommand):
         parser.add_argument("name")
         parser.add_argument("--full-name", default="")
         right = parser.add_mutually_exclusive_group()
-        right.add_argument("--may-publish", action="store_true", default=None, help="May upload and publish a plan")
+        right.add_argument(
+            "--may-publish", action="store_true", default=None, help="An Engineer who uploads and publishes"
+        )
+        right.add_argument("--super-admin", action="store_true", help="May do everything, accounts too")
         right.add_argument("--may-not-publish", action="store_false", dest="may_publish", help="Only reads")
         parser.add_argument("--close", action="store_true", help="Ends the account. A new password opens it again")
         parser.add_argument("--let-in", action="store_true", help="Forgets the wrong tries for this name")
@@ -63,13 +67,14 @@ class Command(BaseCommand):
         name: str,
         full_name: str,
         may_publish: bool | None,
+        super_admin: bool,
         close: bool,
         hashed: bool,
         let_in: bool,
         **options,
     ):
         user = User.objects.filter(username__iexact=name).first()
-        if let_in and (close or hashed or full_name or may_publish is not None):
+        if let_in and (close or hashed or full_name or super_admin or may_publish is not None):
             raise CommandError("--let-in goes by itself: nothing was done.")
         if close:
             if not user:
@@ -98,8 +103,14 @@ class Command(BaseCommand):
         was, was_open, was_named = role(user), user.is_active, user.first_name
         if full_name:
             user.first_name = full_name
-        if may_publish is not None:  # the one right there is: without it a person only reads (I08)
-            user.is_superuser = may_publish
+        # Who is a Super Admin publishes already. Nobody becomes one by a word that speaks of publishing alone (R057).
+        gets = may_publish and not user.is_superuser
+        if super_admin:
+            user.is_superuser, user.engineer = True, False
+        elif gets:
+            user.engineer = True
+        elif may_publish is False:
+            user.is_superuser = False
         password = sys.stdin.readline().rstrip("\n")
         if hashed:
             try:
@@ -117,23 +128,36 @@ class Command(BaseCommand):
             one_super_admin_stays(CommandError(LAST)),
         ):
             # Only what was asked for: a right that somebody else took away meanwhile does not come back.
-            named = {"first_name": full_name, "is_superuser": may_publish is not None}
+            named = {
+                "first_name": full_name,
+                "is_superuser": super_admin or may_publish is False,
+                "engineer": super_admin or gets,
+            }
             changed = ["password", "must_change", "is_active", *(field for field, on in named.items() if on)]
             user.save(update_fields=None if new else changed)
+            had = [] if new else sorted(Grant.objects.filter(user=user).values_list("right", flat=True))
+            if gets:
+                Grant.objects.get_or_create(user=user, right="publish")
+            elif may_publish is False:
+                Grant.objects.filter(user=user, right="publish").delete()
+            has = sorted(Grant.objects.filter(user=user).values_list("right", flat=True))
             sign_out_everywhere(user)
             touched(profile_of(user))
             if new:
-                self.wrote("account_made", user, role=ROLES[role(user)], given=[])
+                self.wrote("account_made", user, role=ROLES[role(user)], given=has)
             else:
                 self.wrote("password_given", user)
-                if role(user) != was:
-                    self.wrote("rights_changed", user, before={"role": ROLES[was]}, after={"role": ROLES[role(user)]})
+                if (role(user), has) != (was, had):
+                    before, after = {"role": ROLES[was], "given": had}, {"role": ROLES[role(user)], "given": has}
+                    self.wrote("rights_changed", user, before=before, after=after)
                 if user.first_name != was_named:
                     self.wrote("account_changed", user, fullName=[was_named, user.first_name])
                 if not was_open:
                     self.wrote("account_opened", user)
         SignInTry.objects.filter(name=counted_as(user.username)).delete()  # with a new password no browser is known
         reads = "reads and takes Excel files" if may(user, "export") else "only reads, without Excel files"
-        does = "reads, uploads and publishes" if user.may_publish else reads
+        does = (
+            "may do everything" if user.is_superuser else "reads, uploads and publishes" if user.may_publish else reads
+        )
         way = "with the password they have" if hashed else "with this password and is asked for a new one"
         self.stdout.write(f"{name} signs in {way}. This account {does}.")

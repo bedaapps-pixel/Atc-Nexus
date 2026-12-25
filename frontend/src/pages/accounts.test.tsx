@@ -192,7 +192,7 @@ describe("the panel of an account", () => {
     const side = await panel("Omar Planner");
     await userEvent.selectOptions(side.getByLabelText(PANEL.role), "viewer");
     expect(side.getByText(PANEL.signedOut("Omar Planner"))).toBeTruthy();
-    expect(side.getByText(PANEL.loses("Omar Planner", "Take Excel files"))).toBeTruthy();
+    expect(side.getByText(PANEL.loses("Omar Planner", `${RIGHTS.export.label}, ${RIGHTS.reasons.label}`))).toBeTruthy();
     await press(PANEL.back, side);
     expect(side.getByLabelText<HTMLSelectElement>(PANEL.role).value).toBe("engineer");
     expect(posted(`/api/accounts/${omar.id}`)).toEqual([]);
